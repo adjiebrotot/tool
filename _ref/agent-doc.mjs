@@ -28,7 +28,8 @@
 //   llms.txt             the site-wide section between the same markers: the #load protocol,
 //                        the rules, one line per tool, then the Indonesian AI pages.
 // Each page reference and llms.txt carry AI_RULES verbatim. Old <page>/agent.txt and
-// agent.html files are removed.
+// agent.html files are removed, except an agent.html that moved-pages.mjs wrote to forward
+// the old address.
 //
 // Order with _ref/bake-id.mjs: either order is stable. bake-id rebuilds an id/ page from its
 // English page but keeps the id/ page's own AI section (the one this script wrote, in which
@@ -515,8 +516,10 @@ if (hub.length) outputs.push([join('ai', 'index.html'), aiHub(hub)]);
 if (hub.some(x => x.demoId)) outputs.push([join('ai', 'id', 'index.html'), aiHub(hub, 'id')]);
 for (const M of models) if (!TOOLS.some(T => T.tool === toolOf(M.P.page))) problem(M.P.page, 'its tool is not in TOOLS (_ref/ai-skill.mjs)');
 outputs.push(['llms.txt', withLlms(readFileSync(join(ROOT, 'llms.txt'), 'utf8'), models)]);
-// The old per-page reference files, replaced by the skills.
-const retired = PAGES.flatMap(P => ['agent.txt', 'agent.html'].map(f => join(P.page, f))).filter(rel => existsSync(join(ROOT, rel)));
+// The old per-page reference files, replaced by the skills. An agent.html that is now the
+// stub sending its old address on to the AI page (_ref/moved-pages.json) stays.
+const retired = PAGES.flatMap(P => ['agent.txt', 'agent.html'].map(f => join(P.page, f))).filter(rel => existsSync(join(ROOT, rel)))
+  .filter(rel => !readFileSync(join(ROOT, rel), 'utf8').includes('Written by _ref/moved-pages.mjs'));
 
 // Every generated text carries the rules exactly (check A7 in agent-check holds them to it too).
 for (const [rel, text] of outputs) {

@@ -1,9 +1,14 @@
 // Shared footer renderer for the Rent vs Own calculator.
-// Usage: renderRVOFooter(logosPath)
-//   logosPath — path prefix to the /logos/ directory, relative to the calling page.
-//               e.g. '../logos/' from rentvsownhouse/index.html
-//                    '../../logos/' from rentvsownhouse/sensitivity/index.html
+// Usage: renderRVOFooter()
+//   The site root is found from this file's own address (it lives at
+//   rentvsownhouse/footer.js), so a page names no folder in its inline call:
+//   a bare '../logos/' in a page's script is a string search engines try as an
+//   address, and /logos/ has no page ("Not found (404)" in Search Console).
+//   An explicit logosPath (the old calls, e.g. '../logos/') still works.
 (function(){
+  var SELF = document.currentScript && document.currentScript.src;
+  var ROOT = '';
+  try { if(SELF) ROOT = new URL('..', new URL('.', SELF)).href; } catch(e){}
   // Inject required CSS once
   if(!document.getElementById('rvo-footer-styles')){
     var style = document.createElement('style');
@@ -32,7 +37,7 @@
   }
 
   window.renderRVOFooter = function(logosPath, containerId){
-    logosPath  = logosPath  || '../logos/';
+    logosPath  = logosPath  || (ROOT ? ROOT + 'logos/' : '../logos/');
     containerId = containerId || 'siteFooterContent';
     var el = document.getElementById(containerId);
     if(!el) return;

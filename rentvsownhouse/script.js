@@ -2675,16 +2675,23 @@ persist = Persist.init('rentvsownhouse', {
 // opens on the other.
 SharedScenario.mount('.quick-start-row', { tool: 'rentvsownhouse', persist: persist, onLoaded: qsReset });
 
-/* A link from the assumptions page, ?qs=<city>/<home>, opens on that
-   scenario. It is taken off the address once loaded, so a reload restores
-   the reader's edits rather than the preset again. */
+/* A link from the assumptions page, #qs=<city>/<home>, opens on that
+   scenario. It rides in the hash so a search engine sees one page, not one
+   address per home (_ref/crawl-check.mjs); ?qs= is how those links were
+   written until November 2026 and still opens. Either is taken off the
+   address once loaded, so a reload restores the reader's edits rather than
+   the preset again. */
 qsReset();
 (function(){
-  let want = null;
+  let want = null, inHash = false;
   try { want = new URLSearchParams(location.search).get('qs'); } catch(e){}
+  if(!want){
+    const m = /^#qs=([^&]+)$/.exec(location.hash);
+    if(m){ try { want = decodeURIComponent(m[1]); inHash = true; } catch(e){} }
+  }
   if(!want || !QS || !QS.preset(want)) return;
   applyPreset(want);
-  try { history.replaceState(null, '', location.pathname + location.hash); } catch(e){}
+  try { history.replaceState(null, '', location.pathname + (inHash ? location.search : location.hash)); } catch(e){}
 })();
 
 /* ── AI assistant links (SharedAgent in shared.js) ─────────────────────────

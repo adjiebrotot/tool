@@ -23,7 +23,10 @@
     var REF = esc(root.getAttribute('data-ref') || 'tool.md');
     var NFILES = esc(root.getAttribute('data-files') || '4');
     var HUB = esc(root.getAttribute('data-hub') || '/ai/');
-    var DESC = 'Opens Adjie Brotools\' ' + NAME + ' (https://tool.adjiebrotots.com/…) on the user\'s own scenario with one link, and the tool computes the answer.';
+    // The tool's own address (this page is <tool>/ai/ or <tool>/ai/id/), so the text names a real
+    // page rather than a '/…' a search engine would try and find missing (crawl-check.mjs K4).
+    var TOOL_URL = 'https://tool.adjiebrotots.com' + esc(location.pathname.replace(/ai\/(?:id\/)?(?:index\.html)?$/, ''));
+    var DESC = 'Opens Adjie Brotools\' ' + NAME + ' (' + TOOL_URL + ') on the user\'s own scenario with one link, and the tool computes the answer.';
 
     /* ---- A small kit for drawing each app's screens (classes .m-* in ai-page.css) ------------ */
     var P = {

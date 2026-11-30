@@ -23,6 +23,29 @@ guide and AI page in Indonesian: `<tool>/guides/id/` (written by hand, its demos
 Indonesian pages (the home `id/`, the blog's `id/`) where one exists, and to the English tool
 where none does. Indonesian copy follows the blog's `bahasa-indonesia` skill (saya and kamu).
 
+## What search engines crawl
+
+Every address Google has met keeps answering, and no link makes a second address for a page.
+`node _ref/crawl-check.mjs` checks it the way GitHub Pages answers (run it before shipping, and
+after any generator that writes the sitemap; `--check` writes nothing):
+
+- **A page that moves or goes leaves its address behind.** Add `"old": "new"` to `stubs` in
+  `_ref/moved-pages.json` and run `node _ref/moved-pages.mjs`, which writes a noindex page there
+  that sends readers on with their query and hash. A page removed for good goes under `gone`.
+  `_ref/known-urls.txt` lists every address the sitemap ever had (crawl-check adds new ones);
+  both files are frozen like `share-links.json`.
+- **What a page should open on rides in the hash, never the query.** A crawlable
+  `href="…?qs=…"` is a new address to Google, which files it as "Alternative page" or, when
+  the tool then tidies the address, "Page with redirect". Write `#qs=…` and keep reading the
+  old `?qs=` for links already out there (`rentvsownhouse/script.js`).
+- **Link folders with their trailing slash, never `…/index.html`**, and name no bare folder
+  path in an inline script (`'../logos/'`): Google tries such strings as addresses.
+- **`.nojekyll` stays.** Without it GitHub Pages runs Jekyll, which turns a `.md` with front
+  matter (every `ai/skill/SKILL.md`) into `.html` and the `.md` link 404s.
+
+A guide's demo frame (`<tool>/?demo`) is the one query by design: its canonical names the tool,
+so Search Console lists it under "Alternative page with proper canonical tag", which is correct.
+
 ## Change an existing tool with the least damage
 
 A reader's work outlives the version of the tool it was made on. It lives in four places:

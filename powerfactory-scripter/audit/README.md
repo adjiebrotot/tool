@@ -13,7 +13,7 @@ Two harnesses live here:
 
 `audit_nine_bus_system.py` is a standalone smoke-test that exercises **every
 PowerFactory Python-API call, pattern and result-handling assumption** the
-[PowerFactory Scripter](https://tool.adjiebrotots.com/powerfactory-scripter)
+[PowerFactory Scripter](https://tool.adjiebrotots.com/powerfactory-scripter/)
 code generator emits — run against a live PowerFactory instance with the
 bundled **Nine-bus System** demo project.
 

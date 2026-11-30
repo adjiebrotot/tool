@@ -106,7 +106,6 @@ const TOOLS = [
     ogDescription: 'Simulasikan sewa vs beli rumah dalam jangka panjang dengan membandingkan kas, ekuitas, dan kekayaan bersih.',
     sameDirAssets: ['script.js', 'style.css', 'tooltips.js', 'footer.js', 'cashflow-export.js', 'engine.js', 'quickstart-data.js', 'abbr.js'],
     extraReplacements: [
-      ["renderRVOFooter('../logos/')", "renderRVOFooter('../../logos/')"],
       ['</svg>Rent vs Own</h1>', '</svg>Sewa vs Beli Rumah</h1>'],
       // "Semua angka dan sumbernya" opens the Indonesian assumptions page (script.js keeps it there).
       ['id="qsAll" href="/rentvsownhouse/quickstart-assumptions/"', 'id="qsAll" href="/rentvsownhouse/quickstart-assumptions/id/"'],
@@ -157,7 +156,6 @@ const TOOLS = [
     ogDescription: 'Bandingkan beberapa skenario sewa vs beli sekaligus dan lihat asumsi mana yang paling menggerakkan kekayaan bersih. Alternatif gratis untuk pemodelan properti buatan khusus yang biasanya mahal.',
     sameDirAssets: ['script.js', 'style.css', 'fx.js'],
     extraReplacements: [
-      ["renderRVOFooter('../../logos/')", "renderRVOFooter('../../../logos/')"],
       ['<a href="../../" class="btn-theme btn-back" data-i18n="btnBack">', '<a href="../../id/" class="btn-theme btn-back" data-i18n="btnBack">'],
       ['title="Open a sensitivity CSV to rebuild the scenarios"', 'title="Buka CSV sensitivitas untuk memuat ulang skenario"'],
       ['title="Compare all scenarios in one chart"', 'title="Bandingkan semua skenario dalam satu grafik"'],
@@ -269,7 +267,6 @@ const TOOLS = [
     ogDescription: 'Semua angka yang dimuat Quick Start Sewa vs Beli Rumah, per kota dan per jenis hunian, lengkap dengan sumbernya.',
     sameDirAssets: ['script.js', 'style.css', 'abbr.js'],
     extraReplacements: [
-      ["renderRVOFooter('../../logos/')", "renderRVOFooter('../../../logos/')"],
       ['<a href="../../" class="btn-theme btn-back" data-i18n="btnBack">', '<a href="../../id/" class="btn-theme btn-back" data-i18n="btnBack">'],
       // The share card is the calculator's; its alt names the calculator, as the English page's does.
       ['<meta property="og:image:alt" content="Asumsi Quick Start Sewa vs Beli Rumah: Harga Rumah, Sewa, dan Syarat KPR per Kota, tool gratis di Adjie Brotools">',

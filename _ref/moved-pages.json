@@ -1,0 +1,29 @@
+{
+  "_about": "Addresses that were public once and are not pages any more. Frozen like share-links.json: add, never change or remove. stubs: an old address and where it lives now; moved-pages.mjs writes a small page at the old address that sends a reader (and a search engine) on, keeping the query and the hash. gone: an old address left to 404 on purpose, with why. Every address the sitemap ever listed (known-urls.txt) must be a page, a stub, forwarded by 404.html, or gone (crawl-check.mjs).",
+  "stubs": {
+    "/borrowingcapacity/agent.html": "/borrowingcapacity/ai/",
+    "/capacity-expansion-planner/agent.html": "/capacity-expansion-planner/ai/",
+    "/costofliving-comparator/agent.html": "/costofliving-comparator/ai/",
+    "/costofliving-comparator/map/agent.html": "/costofliving-comparator/ai/",
+    "/dcasimulator/agent.html": "/dcasimulator/ai/",
+    "/dcasimulator/portfolio/agent.html": "/dcasimulator/ai/",
+    "/ed-uc-simulator/agent.html": "/ed-uc-simulator/ai/",
+    "/financialfreedom/agent.html": "/financialfreedom/ai/",
+    "/financingvscash/agent.html": "/financingvscash/ai/",
+    "/loadflow-simulator/agent.html": "/loadflow-simulator/ai/",
+    "/pisahvsgabung/agent.html": "/pisahvsgabung/ai/",
+    "/pisahvsgabung/id/agent.html": "/pisahvsgabung/ai/id/",
+    "/powerfactory-scripter/builder/agent.html": "/powerfactory-scripter/ai/",
+    "/powerfactory-scripter/legacy/agent.html": "/powerfactory-scripter/ai/",
+    "/rentvsownhouse/agent.html": "/rentvsownhouse/ai/",
+    "/rentvsownhouse/id/agent.html": "/rentvsownhouse/ai/id/",
+    "/rentvsownhouse/sensitivity/agent.html": "/rentvsownhouse/ai/",
+    "/rentvsownhouse/sensitivity/id/agent.html": "/rentvsownhouse/ai/id/",
+    "/valuateeverything/agent.html": "/valuateeverything/ai/"
+  },
+  "gone": {
+    "/sldmaker/": "SLD Maker was removed in June 2026 and nothing replaced it.",
+    "/financialfreedom/id/": "The Indonesian Financial Freedom Calculator was dropped in September 2026; 404.html shows the Indonesian not-found page and links home.",
+    "/logos/": "A folder of images, never a page. Search engines tried it from the Rent vs Own footer call, which no longer names it (November 2026)."
+  }
+}

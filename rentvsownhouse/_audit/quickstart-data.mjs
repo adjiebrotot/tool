@@ -190,7 +190,7 @@ const yieldOf = p => p.rentAmount * PER_YEAR[p.rentFreq] / p.propertyPrice * 100
       const price = row.children[2].textContent.replace(/[^0-9]/g, '');
       if(price !== String(Math.round(p.propertyPrice))) bad.push(sid + ': price ' + price + ' vs ' + p.propertyPrice);
       const open = row.querySelector('.qa-open');
-      if(!open || decodeURIComponent(open.getAttribute('href')) !== '../?qs=' + sid) bad.push(sid + ': open link');
+      if(!open || decodeURIComponent(open.getAttribute('href')) !== '../#qs=' + sid) bad.push(sid + ': open link');
     });
     const gaps = Q.data.cities.reduce((n, c) => n + Object.keys(c.unavailable).length, 0);
     const dashes = [...document.querySelectorAll('.qa-dash')].filter(d => d.getAttribute('data-tip')).length;
@@ -246,11 +246,14 @@ const yieldOf = p => p.rentAmount * PER_YEAR[p.rentFreq] / p.propertyPrice * 100
     window.Chart = Chart;
     try { localStorage.clear(); } catch(e){}
   });
-  // Each city's default home, opened the way the assumptions page links it.
+  // Each city's default home, opened the way the assumptions page links it (#qs=), every other
+  // city the way it linked until November 2026 (?qs=), which old links still use. A blank page
+  // between keeps each a full load: an address differing only in its hash would not reload.
   const got = [];
-  for(const c of Q.data.cities){
+  for(const [i, c] of Q.data.cities.entries()){
     const sid = Q.id(c.key, Q.defaultType(c.key));
-    await page.goto(pathToFileURL(join(RVO, 'index.html')).href + '?qs=' + encodeURIComponent(sid));
+    await page.goto('about:blank');
+    await page.goto(pathToFileURL(join(RVO, 'index.html')).href + (i % 2 ? '?qs=' : '#qs=') + encodeURIComponent(sid));
     await page.waitForTimeout(300);
     got.push(await page.evaluate(sid => ({
       sid,

@@ -16,7 +16,9 @@ one word says it (`worldclock`, `eggprice`, `randompicker`). When it needs to be
 the reader or for search, write it as lowercase words separated by a hyphen between every
 word (`capacity-expansion-planner`, `ed-uc-simulator`), never words run together and then
 hyphenated halfway (`capacityexpansion-planner`). Moving a published tool later means a
-forwarding page at the old address and a `MOVED` entry in `_ref/share-check.mjs`.
+forwarding page at the old address (a line in `_ref/moved-pages.json`, written by
+`node _ref/moved-pages.mjs`) and a `MOVED` entry in `_ref/share-check.mjs`; `node
+_ref/crawl-check.mjs` fails until the old address answers.
 
 ## 1. Design — use the design reference
 

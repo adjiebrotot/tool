@@ -12,7 +12,12 @@
        the new one, query and hash along (a Share link, an AI link or an embed carries its
        scenario there), before anything is drawn. */
     (function () {
-      var moved = { '/global-salary-calculator/': '/global-income-tax-calculator/' };
+      // A folder that is gone as a whole (crawl-check.mjs reads this table). A single page that
+      // moves gets a stub at its old address instead (_ref/moved-pages.json), which answers 200.
+      var moved = {
+        '/global-salary-calculator/': '/global-income-tax-calculator/',
+        '/capacityexpansion-planner/': '/capacity-expansion-planner/'
+      };
       for (var from in moved) {
         if (location.pathname.indexOf(from) === 0) {
           location.replace(moved[from] + location.pathname.slice(from.length) + location.search + location.hash);
