@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)</title>
+<meta name="description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and save it as Excel or CSV.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/project-scheduler/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)">
+<meta property="og:description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and save it as Excel or CSV.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/project-scheduler/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/project-scheduler.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA), a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)">
+<meta name="twitter:description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and save it as Excel or CSV.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/project-scheduler.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Project Scheduler",
+  "url": "https://tool.adjiebrotots.com/project-scheduler/",
+  "description": "A free online Gantt chart maker and activity on arrow (AOA) diagram builder. Build a work breakdown structure, link tasks finish-to-start, start-to-start, finish-to-finish or start-to-finish with lags, find the critical path and float with the critical path method (CPM), flag missed deadlines and over-allocated resources, and save the project as an Excel or CSV file.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-03",
+  "screenshot": "https://tool.adjiebrotots.com/og/project-scheduler.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": [
+    "Gantt Chart Maker",
+    "Free Online Gantt Chart",
+    "Activity on Arrow Diagram",
+    "Arrow Diagramming Method (ADM)",
+    "AOA Network Diagram",
+    "Critical Path Method Calculator",
+    "Project Schedule Builder"
+  ],
+  "keywords": "Gantt chart maker, free online Gantt chart, Gantt chart Excel template, project schedule builder, activity on arrow diagram, arrow diagramming method, ADM, AOA network diagram, critical path method calculator, CPM, total float, work breakdown structure, WBS, project scheduling",
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/project-scheduler/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How are the critical path and total float worked out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when a task has both a Finish and a Duration?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are FS, SS, FF and SF links and lags counted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the arrow diagram add dashed arrows that are not tasks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are resource conflicts found, and are tasks moved to fix them?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261116">
+<link rel="stylesheet" href="../tour-shared.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3.5 5.5h7M7.5 11.5h9"/> <path stroke="var(--accent2)" d="M12.5 17.5h8"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M3.5 2.5v19"/> </svg>Project Scheduler</h1>
+    <p class="subtitle">Gantt chart and arrow diagram from one table, with the critical path worked out for you.</p>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- THE PROJECT: a sample to start from, its name and start -->
+<section class="card project-card" id="projectCard">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house: permits, groundworks, structure, services and finishes. One deadline is missed, so you can see how it is flagged.">House build</button>
+      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, with design and build overlapping (start-to-start links) and a launch date to meet.">App release</button>
+      <button class="quick-start-btn" data-preset="event" data-tip="A conference with two organisers who are needed in three places at once, and a budget that runs over.">Conference</button>
+      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise. Open Arrow to see the dummy activities it needs.">Textbook A to G</button>
+    </div>
+    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the project and start a blank one" aria-label="Clear the project and start a blank one">Clear</button>
+  </div>
+  <div class="project-fields">
+    <label class="pf-field pf-name"><span class="pf-label">Project name</span>
+      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
+    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
+      <input class="txt-input" id="projStart" type="text" maxlength="24" placeholder="Earliest Start" autocomplete="off" data-no-persist></label>
+    <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
+  </div>
+</section>
+
+<!-- THE ANSWER: one sentence, then the summary -->
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<div class="metrics" id="metrics">
+  <div class="metric card"><div class="label">Project start</div><div class="value" id="mStart">–</div><div class="sub" id="mStartSub"></div></div>
+  <div class="metric card"><div class="label">Project finish</div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
+  <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="A Finish entered together with a Duration is a deadline. This counts the ones the schedule runs past.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Resource conflicts <span class="tip-icon" data-tip="A resource needed beyond its capacity, over its budget, or outside the dates it is available.">?</span></span></div><div class="value" id="mRes">–</div><div class="sub" id="mResSub"></div></div>
+</div>
+
+<!-- THE WORKSPACE: the toolbar, then the table, the Gantt chart or the arrow diagram -->
+<div class="workspace" id="workspace">
+  <div class="toolbar card" id="toolbar">
+    <div class="tb-group">
+      <span class="tb-label" id="viewLabel">View</span>
+      <select id="viewSel" aria-labelledby="viewLabel">
+        <option value="table">Table</option>
+        <option value="gantt">Gantt</option>
+        <option value="arrow">Arrow</option>
+      </select>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label" id="scaleLabel"><span class="tip-wrap">Show in <span class="tip-icon" data-tip="How time is drawn and counted on screen. Dates and durations are always stored in days.">?</span></span></span>
+      <select id="scaleSel" aria-labelledby="scaleLabel">
+        <option value="day">Daily</option>
+        <option value="week">Weekly</option>
+        <option value="month">Monthly</option>
+      </select>
+    </div>
+    <div class="tb-group tb-files">
+      <select id="fileFmt" aria-label="File format">
+        <option value="xlsx">Excel</option>
+        <option value="csv">CSV</option>
+      </select>
+      <button type="button" class="btn-theme" id="templateBtn" title="Download a template to fill in, with sample rows and notes on each column">⬇ Template</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden data-no-persist>
+      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel or CSV project file from this device. It is read here and not uploaded anywhere">Upload</button>
+      <button type="button" class="btn-theme" id="downloadBtn" title="Download this project, with its calculated schedule, to edit or open again later">⬇ Download</button>
+    </div>
+    <div class="tb-summary" id="tbSummary" aria-hidden="true"></div>
+    <button type="button" class="tb-full" id="fullBtn" title="Fill the screen with the workspace" aria-label="Fill the screen with the workspace" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
+  </div>
+  <div class="file-report" id="fileReport" hidden></div>
+
+  <!-- TABLE -->
+  <section class="card view-card table-card" id="tableCard" data-view="table">
+    <div class="detail-head">
+      <h2>Activities</h2>
+      <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
+        <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="outdentBtn" title="Outdent: move the row up a level (Alt+Shift+←)" aria-label="Outdent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="indentBtn" title="Indent: put the row under the one above it (Alt+Shift+→)" aria-label="Indent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="upBtn" title="Move the row (and the rows under it) up" aria-label="Move the selected row up"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button type="button" class="btn-bare" id="downBtn" title="Move the row (and the rows under it) down" aria-label="Move the selected row down"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button type="button" class="btn-bare" id="dupBtn" data-icon="duplicate" title="Duplicate the selected row" aria-label="Duplicate the selected row"></button>
+        <button type="button" class="btn-bare" id="delBtn" data-icon="trash" title="Delete the selected row" aria-label="Delete the selected row"></button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="undoBtn" title="Undo (Ctrl+Z outside a cell)" aria-label="Undo">↶</button>
+        <button type="button" class="btn-bare" id="redoBtn" title="Redo (Ctrl+Shift+Z outside a cell)" aria-label="Redo">↷</button>
+      </div>
+    </div>
+    <div class="sheet-note" id="sheetNote" role="status" hidden></div>
+    <div class="sheet-wrap" id="sheetWrap">
+      <table class="dt sheet" id="sheet">
+        <thead>
+          <tr>
+            <th class="c-num" scope="col">#</th>
+            <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
+            <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Type 2027-03-04, 4/3/2027 or 4 Mar.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="With a Start, it sets the duration. With a Duration, it is a deadline (⚑): the task is flagged late if the schedule runs past it.">?</span></span></th>
+            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
+            <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
+            <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
+            <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
+            <th class="c-out" scope="col">Scheduled finish</th>
+            <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
+            <th class="c-status" scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
+
+    <div class="res-section">
+      <div class="detail-head">
+        <h3><span class="tip-wrap">Resources <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man:&lt;/strong&gt; people, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Machine:&lt;/strong&gt; equipment, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; a budget, the total to spend.&lt;/li&gt;&lt;/ul&gt;">?</span></span></h3>
+      </div>
+      <div class="sheet-wrap res-wrap">
+        <table class="dt sheet res-sheet" id="resSheet">
+          <thead>
+            <tr>
+              <th class="r-name" scope="col">Resource</th>
+              <th class="r-type" scope="col">Type</th>
+              <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many are available each day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the budget.&lt;/li&gt;&lt;/ul&gt;Leave blank for no limit.">?</span></span></th>
+              <th class="r-date" scope="col"><span class="tip-wrap">Available from <span class="tip-icon" data-tip="Optional. Using it before this date, or after Available to, is flagged.">?</span></span></th>
+              <th class="r-date" scope="col">Available to</th>
+              <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
+              <th class="r-status" scope="col">Status</th>
+              <th class="r-del" scope="col"><span class="sr-only">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody id="resBody" data-no-abbr data-no-persist></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-add" id="addResBtn">+ Add resource</button>
+    </div>
+
+    <div class="checks" id="checks" hidden>
+      <h3>Checks</h3>
+      <ul class="check-list" id="checkList" data-no-abbr></ul>
+    </div>
+  </section>
+
+  <!-- GANTT -->
+  <section class="card chart-card view-card" id="ganttCard" data-view="gantt" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2>Gantt chart</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="ganttSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="ganttPngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="ganttCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="ganttResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt chk-opt"><input type="checkbox" id="gLinks" checked data-embed-mode><span>Links</span></label>
+      <label class="opt chk-opt"><input type="checkbox" id="gFloat" checked data-embed-mode><span>Float</span></label>
+      <div class="legend" id="ganttLegend" aria-hidden="true"></div>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage gantt-stage" id="ganttScroll" data-no-abbr><div id="ganttStage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="gZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="gZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="hover-box" id="ganttHover"></div>
+  </section>
+
+  <!-- ARROW (ACTIVITY ON ARROW) -->
+  <section class="card chart-card view-card" id="arrowCard" data-view="arrow" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2>Arrow diagram <span class="h-sub">(activity on arrow)</span></h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="arrowSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="arrowPngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="arrowCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="arrowResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
+      <div class="legend" id="arrowLegend" aria-hidden="true"></div>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage arrow-stage" id="arrowScroll" data-no-abbr><div id="arrowStage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="aZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="aZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="hover-box" id="arrowHover"></div>
+  </section>
+</div>
+
+<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+<div class="ad-slot">
+  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- WHAT THIS ASSUMES -->
+<section class="assumes-card card">
+  <h2>What this assumes</h2>
+  <ul class="assumptions" id="assumptions"></ul>
+</section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>How are the critical path and total float worked out?</h3>
+        <p>By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What happens when a task has both a Finish and a Duration?</h3>
+        <p>The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How are FS, SS, FF and SF links and lags counted?</h3>
+        <p>Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why does the arrow diagram add dashed arrows that are not tasks?</h3>
+        <p>In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How are resource conflicts found, and are tasks moved to fix them?</h3>
+        <p>They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</div>
+
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-03">3 December 2026</time></span></p>
+    <p>
+      A schedule is a plan, not a promise. This one counts calendar days and works out dates from the links and durations you enter, with no working calendar, holidays or resource levelling, so check it against how your team really works.
+    </p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261127"></script>
+<script src="abbr.js"></script>
+<script src="engine.js"></script>
+<script src="draw.js"></script>
+<script src="fileio.js"></script>
+<script src="presets.js"></script>
+<script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your project is on the critical path. My coffee has plenty of float!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

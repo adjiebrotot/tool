@@ -29,7 +29,7 @@ const PROBLEMS = [];
 // domain headings, the visible tags and the typewriter.
 const LABELS = {
   'Active': 'Aktif', 'Coming soon': 'Segera hadir', 'Deprecated': 'Tidak dilanjutkan',
-  'Engineering': 'Teknik', 'Finance': 'Keuangan', 'Quick Utilities': 'Tool Praktis',
+  'Engineering': 'Teknik', 'Finance': 'Keuangan', 'Project Management': 'Manajemen Proyek', 'Quick Utilities': 'Tool Praktis',
   'Visualisation': 'Visualisasi', 'Others': 'Lainnya',
   'Universal': 'Global', 'Indonesia': 'Indonesia', 'Australia': 'Australia',
   'Converter': 'Konverter', 'Documents': 'Dokumen', 'Power Systems': 'Sistem tenaga listrik',
@@ -38,6 +38,7 @@ const LABELS = {
   'Geoarbitrage': 'Geo-arbitrage', 'Randomiser': 'Acak', 'Decision': 'Keputusan',
   'Time Zones': 'Zona waktu', 'Meetings': 'Rapat', 'Groceries': 'Belanja bulanan', 'Pricing': 'Harga',
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
+  'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -89,6 +90,7 @@ const CARDS = {
   'worldclock': { desc: 'Cek jam di kota mana pun di dunia langsung dari peta.' },
   'eggprice': { desc: 'Telur kemasan mana yang paling murah kalau dihitung per gram?' },
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
+  'project-scheduler': { desc: 'Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel atau CSV.' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },
 };
@@ -109,7 +111,7 @@ const OG_DESC = 'Kumpulan tool yang membantu saya mengambil keputusan sehari-har
 const TITLE_EN = 'Adjie Brotools';
 const TITLE_ID = 'Adjie Brotools';
 
-// ---- The directory's groups: the two fields, then the Quick Utilities and their subsections.
+// ---- The directory's groups: the fields, then the Quick Utilities and their subsections.
 // `id` is the section's id on the page (and the #fragment of its ItemList in the structured data).
 const GROUPS = [
   { id: 'engineering', domain: 'Engineering', en: 'Engineering', idName: 'Teknik',
@@ -118,6 +120,9 @@ const GROUPS = [
   { id: 'finance', domain: 'Finance', en: 'Finance', idName: 'Keuangan',
     enLede: 'Tax, property, lending and investing, modelled year by year: take-home pay in 31 countries, renting or buying, cash or finance, and when you can stop working.',
     idLede: 'Pajak, properti, pinjaman, dan investasi yang dihitung per tahun: gaji bersih di 31 negara, sewa atau beli rumah, bayar tunai atau kredit, sampai kapan kamu bisa berhenti bekerja.' },
+  { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
+    enLede: 'Plan a project and see when it finishes: Gantt charts, arrow diagrams and the critical path, from a table you keep in Excel.',
+    idLede: 'Rencanakan proyekmu dan lihat kapan selesainya: <em>Gantt chart</em>, diagram panah, dan jalur kritis, dari tabel yang bisa kamu simpan di Excel.' },
   { id: 'utilities', domain: 'Quick Utilities', en: 'Quick Utilities', idName: 'Tool Praktis' },
 ];
 const SUBGROUPS = [
@@ -280,11 +285,11 @@ function build(){
     '@type': 'CollectionPage',
     name: 'Adjie Brotools',
     url: `${SITE}id/`,
-    description: 'Tool gratis berbasis browser untuk keuangan dan teknik sistem tenaga listrik: pajak penghasilan, properti, pinjaman, dan investasi, serta studi sistem tenaga listrik dan otomasi PowerFactory dan PSCAD, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.',
+    description: 'Tool gratis berbasis browser untuk keuangan, teknik sistem tenaga listrik, dan manajemen proyek: pajak penghasilan, properti, pinjaman, dan investasi; studi sistem tenaga listrik dan otomasi PowerFactory dan PSCAD; serta jadwal proyek dengan Gantt chart dan jalur kritis, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.',
     inLanguage: 'id',
     isPartOf: { '@id': `${SITE}#website` },
     publisher: { '@id': 'https://www.adjiebrotots.com/#person' },
-    // The two fields are the page's subject; the Quick Utilities are named beside them.
+    // The fields are the page's subject; the Quick Utilities are named beside them.
     mainEntity: GROUPS.filter(g => g.domain !== 'Quick Utilities').map(g => list(g, items.filter(it => it.domain === g.domain))),
     mentions: (g => ({
       '@type': 'ItemList', '@id': `${SITE}id/#${g.id}`, name: g.idName,

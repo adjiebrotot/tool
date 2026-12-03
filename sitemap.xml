@@ -3620,6 +3620,12 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/privacy/"/>
   </url>
   <url>
+    <loc>https://tool.adjiebrotots.com/project-scheduler/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://tool.adjiebrotots.com/randompicker/</loc>
     <lastmod>2026-08-10</lastmod>
     <changefreq>monthly</changefreq>

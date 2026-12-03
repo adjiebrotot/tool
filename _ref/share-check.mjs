@@ -285,7 +285,11 @@ async function download(page, key, kind) {
   // A GIF may ask first (the ED/UC Simulator: the diagram, or the hours with
   // charts): its Download takes what it offers, the diagram as it is.
   if (kind === 'gif') await page.locator('.share-embed-overlay.is-open .gif-dlg-go').click({ timeout: 1500 }).catch(() => {});
-  return readFileSync(await (await dl).path());
+  const file = readFileSync(await (await dl).path());
+  // Every download is followed by the site's "Saved" note (shared.js,
+  // initSavedNote); close it as a reader would, so the next click lands.
+  await page.locator('.dl-note-overlay.is-open .dl-note-close').click({ timeout: 2500 }).catch(() => {});
+  return file;
 }
 async function clipboardSize(page, key) {
   await page.evaluate(() => navigator.clipboard.writeText('-'));
@@ -485,6 +489,25 @@ const PAGES = [
         }
       });
       await page.waitForTimeout(300);
+    },
+  },
+  {
+    // The Project Scheduler's two SVG views, drawn from one table. The house
+    // build: phases, links, float, a missed deadline and resources on the Gantt
+    // chart; events, dummies and SS/FF links on the arrow diagram.
+    name: 'project-scheduler (gantt)', url: '/project-scheduler/', charts: ['ganttStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="house"]');
+      await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'gantt'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await page.waitForFunction(() => /\S/.test(document.getElementById('ganttStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
+    },
+  },
+  {
+    name: 'project-scheduler (arrow)', url: '/project-scheduler/', charts: ['arrowStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="software"]');
+      await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'arrow'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await page.waitForFunction(() => /\S/.test(document.getElementById('arrowStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
     },
   },
   {
