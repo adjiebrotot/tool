@@ -186,7 +186,10 @@ const CLUSTER_PROBE = () => {
         where: (head.className || '') + ' | ' + norm((head.querySelector('h2,h3') || {}).textContent).slice(0, 40),
         // Only what the reader sees: the ⬇ SVG, ⬇ PNG and ⧉ the markup still
         // lists are folded out of sight into the Share menu.
-        buttons: [...cluster.querySelectorAll('button')].filter(b => b.offsetParent !== null).map(b => {
+        buttons: [...cluster.querySelectorAll('button')].filter(b => b.offsetParent !== null)
+          // A split button's chevron (no words, a menu of its own) belongs to the button before it.
+          .filter(b => !(b.getAttribute('aria-haspopup') && !norm(b.textContent) && b.previousElementSibling && b.previousElementSibling.tagName === 'BUTTON'))
+          .map(b => {
           const cs = getComputedStyle(b), r = b.getBoundingClientRect();
           return {
             // The fold chevron (SharedFold) is a glyph with no text of its own.
@@ -694,8 +697,10 @@ const PLOTLY_PROBE = async () => {
 
 /* The order every export cluster reads in. A cluster may carry a subset (a
    table has only CSV), but never a different order. Share is Bagikan on an
-   Indonesian page. A folded table's chevron comes last, after CSV. */
-const ORDER = [['Share', 'Bagikan'], ['⟳'], ['⬇ CSV'], ['▾']];
+   Indonesian page. A folded table's chevron comes last, after CSV. A network
+   diagram that rearranges itself (the Project Scheduler) leads with Compact,
+   whose own chevron is read as part of it. */
+const ORDER = [['Compact'], ['Share', 'Bagikan'], ['⟳'], ['⬇ CSV'], ['▾']];
 const rank = label => {
   const i = ORDER.findIndex(o => o.some(w => label.startsWith(w)));
   return i < 0 ? 99 : i;

@@ -67,6 +67,7 @@ Assumptions:
 - `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>;<Name>:...`
 - `dur.<WBS>=<days>`
+- `layout=<1:1, 4:3, 16:9, 21:9 or auto>`
 
 name: the project's name, as it heads the table, the charts and the Excel file. At most 80 characters.
 `name=Office fit-out`
@@ -92,6 +93,9 @@ resources: the people, machines and money the tasks use, one per `;`, its fields
 dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.
 `dur.1.2=42`
 
+layout: the shape the arrow diagram and the node diagram are arranged to, as the Compact button does: 1:1 (square), 4:3 (a screen or a slide), 16:9 (widescreen) or 21:9 (ultrawide). The tool wraps a long network into bands so the drawing comes close to that shape, with no node on top of another, which suits a diagram the user will put on a slide or a page. auto draws each diagram by itself again, one column per step, which is what happens without the key. It is fitted to the tasks as the rest of the link leaves them. Leave it out unless the user asks for a shape, or for a diagram to fit a slide or a page (4:3 or 16:9). The user can then drag any node to move it, and its arrows follow.
+`layout=16:9`
+
 tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it.
 
 ## Json
@@ -102,3 +106,4 @@ rows: a list in outline order of {"id","lvl","name","start","finish","dur","ms",
 links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
 res: a list of {"id","name","type","cap","from","to"}, where type is man, machine or money and cap is a number or null.
 nextId: a whole number above every id. Leave it out.
+lay: where the user moved the diagrams' nodes, as the tool saves it. Leave it out: the diagrams then draw themselves, and layout arranges them to a shape.

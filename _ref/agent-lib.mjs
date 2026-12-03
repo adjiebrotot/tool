@@ -447,6 +447,8 @@ export function psProbe() {
     res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to })),
     finish: S && S.acts.length ? PS.iso(S.finish - 1) : '',
     critical: S ? S.counts.critical : 0, late: S ? S.counts.late : 0, conflicts: S ? S.counts.conflicts : 0,
+    // Where the diagrams' nodes are: the shape they were arranged to and which diagram holds a layout of its own.
+    layout: p.lay ? { fit: p.lay.fit || '', arrow: !!p.lay.arrow, node: !!p.lay.node } : null,
     shown: { rows: document.querySelectorAll('#sheetBody tr[data-k]').length }
   };
 }
