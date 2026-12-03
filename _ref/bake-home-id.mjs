@@ -38,7 +38,7 @@ const LABELS = {
   'Geoarbitrage': 'Geo-arbitrage', 'Randomiser': 'Acak', 'Decision': 'Keputusan',
   'Time Zones': 'Zona waktu', 'Meetings': 'Rapat', 'Groceries': 'Belanja bulanan', 'Pricing': 'Harga',
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
-  'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan',
+  'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -91,6 +91,7 @@ const CARDS = {
   'eggprice': { desc: 'Telur kemasan mana yang paling murah kalau dihitung per gram?' },
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
   'project-scheduler': { desc: 'Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
+  's-curve-generator': { desc: 'Buat kurva S gratis: plot progres kumulatif rencana vs realisasi per periode atau dari jadwal WBS, lengkap dengan deviasinya dalam nilai dan waktu. Bisa membaca file Excel dari Project Scheduler.' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },
 };
@@ -121,8 +122,8 @@ const GROUPS = [
     enLede: 'Tax, property, lending and investing, modelled year by year: take-home pay in 31 countries, renting or buying, cash or finance, and when you can stop working.',
     idLede: 'Pajak, properti, pinjaman, dan investasi yang dihitung per tahun: gaji bersih di 31 negara, sewa atau beli rumah, bayar tunai atau kredit, sampai kapan kamu bisa berhenti bekerja.' },
   { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
-    enLede: 'Plan a project and see when it finishes: Gantt charts, arrow diagrams and the critical path, from a table you keep in Excel.',
-    idLede: 'Rencanakan proyekmu dan lihat kapan selesainya: <em>Gantt chart</em>, diagram panah, dan jalur kritis, dari tabel yang bisa kamu simpan di Excel.' },
+    enLede: 'Plan a project and see when it finishes, then track it: Gantt charts, arrow diagrams and the critical path, and planned vs actual S-curves, from tables you keep in Excel.',
+    idLede: 'Rencanakan proyekmu dan lihat kapan selesainya, lalu pantau progresnya: <em>Gantt chart</em>, diagram panah, jalur kritis, dan kurva S rencana vs realisasi, dari tabel yang bisa kamu simpan di Excel.' },
   { id: 'utilities', domain: 'Quick Utilities', en: 'Quick Utilities', idName: 'Tool Praktis' },
 ];
 const SUBGROUPS = [

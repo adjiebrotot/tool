@@ -1,0 +1,34 @@
+{
+  "en": [
+    {
+      "q": "How is the planned S-curve built from a WBS schedule?",
+      "a": [
+        "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done."
+      ]
+    },
+    {
+      "q": "How does Task % × weight turn into project progress?",
+      "a": [
+        "Each work item's percent complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned."
+      ]
+    },
+    {
+      "q": "Can I make an S-curve from the Project Scheduler's Excel file?",
+      "a": [
+        "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column."
+      ]
+    },
+    {
+      "q": "What does schedule variance in time mean?",
+      "a": [
+        "It is the earned schedule (ES): the moment the plan reached the progress made so far, minus the time actually gone. It turns a gap in value into weeks or months. In the building example, $1,380,000 is done after 7 months, and the plan reached that figure at about 6.5 months, so the work is about half a month behind, while the gap in value is $150,000."
+      ]
+    },
+    {
+      "q": "Why does the actual line stop before the end of the chart?",
+      "a": [
+        "The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+      ]
+    }
+  ]
+}

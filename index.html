@@ -1667,8 +1667,8 @@
         "@type": "ItemList",
         "@id": "https://tool.adjiebrotots.com/#project-management",
         "name": "Project management tools",
-        "description": "Project schedules from one table: a Gantt chart, an activity on arrow (AOA) network and the critical path, with deadlines and resources checked.",
-        "numberOfItems": 1,
+        "description": "Project schedules from one table: a Gantt chart, an activity on arrow (AOA) network and the critical path, with deadlines and resources checked. Then progress against the plan as a planned vs actual S-curve.",
+        "numberOfItems": 2,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -1687,6 +1687,27 @@
                 "Critical path method: forward and backward pass, total and free float",
                 "Deadlines flagged with the days late; man, machine and money resources checked",
                 "Excel template, upload and download, with the calculated dates as live formulas; nothing stored on a server"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "item": {
+              "@type": "WebApplication",
+              "name": "S-Curve Generator",
+              "alternateName": "S-Curve Maker",
+              "url": "https://tool.adjiebrotots.com/s-curve-generator/",
+              "description": "Free online S-curve generator: a planned vs actual S-curve of cumulative progress by day, week or month, or spread from a work breakdown structure (WBS) schedule, with the variance in value and in time (earned schedule). Imports the Project Scheduler's Excel file.",
+              "applicationCategory": "BusinessApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "Simple mode: planned and actual per period, per period or cumulative",
+                "Detailed mode: tasks spread over their dates, even, front-loaded, back-loaded or bell",
+                "Nominal values in any unit, task percent complete times weight, or overall percent",
+                "S-curve chart of cumulative planned and actual, with a table of every period and the variance",
+                "Imports the Project Scheduler's Excel export through its shared template"
               ]
             }
           }
@@ -2545,7 +2566,7 @@
         <section class="tool-group" id="project-management" aria-labelledby="project-management-heading">
           <div class="group-head">
             <h3 class="group-heading" id="project-management-heading">Project Management</h3>
-            <p class="group-lede">Plan a project and see when it finishes: Gantt charts, arrow diagrams and the critical path, from a table you keep in Excel.</p>
+            <p class="group-lede">Plan a project and see when it finishes, then track it: Gantt charts, arrow diagrams and the critical path, and planned vs actual S-curves, from tables you keep in Excel.</p>
           </div>
           <div class="tool-grid">
 
@@ -2576,6 +2597,37 @@
 
             <div class="tool-footer">
               <a class="tool-link" href="https://tool.adjiebrotots.com/project-scheduler/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Progress Tracking, Planning"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="s-curve-generator" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/s-curve-generator/" target="_blank" rel="noopener noreferrer">S-Curve Generator</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Free S-curve maker: plot planned vs actual cumulative progress by period or from a WBS schedule, with the variance in value and in time. Imports the Project Scheduler's Excel file.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Project Management</li>
+              <li>Universal</li>
+              <li>Progress Tracking</li>
+              <li>Planning</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/s-curve-generator/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
             </div>
           </div>
         </article>

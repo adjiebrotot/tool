@@ -323,6 +323,11 @@ const PAGES = [
     async prep(page) { await page.click('.quick-start-btn[data-preset="couple"]'); },
   },
   {
+    // The office fit-out: a WBS spread as bells, actual stopping at the status date, per-period bars on.
+    name: 's-curve-generator', url: '/s-curve-generator/', charts: ['chartCanvas'],
+    async prep(page) { await page.click('.quick-start-btn[data-preset="fitout"]'); },
+  },
+  {
     name: 'global-income-tax-calculator', url: '/global-income-tax-calculator/', charts: ['chartCanvas'],
     async prep(page) { await page.click('.quick-start-btn[data-preset="asia"]'); },
   },

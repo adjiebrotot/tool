@@ -1,6 +1,6 @@
 # Adjie Brotools (Adjie Brotot Tools)
 
-> Free, privacy-first, browser-based tools for finance, power system engineering and project management, created by Adjie Brotosukmono, an economics consultant and power system engineer. Finance: income tax, property, lending and investing decisions. Engineering: power system studies and PowerFactory and PSCAD automation. Project management: Gantt charts, arrow diagrams and the critical path. A few quick utilities (charts, file converters, everyday helpers) sit alongside.
+> Free, privacy-first, browser-based tools for finance, power system engineering and project management, created by Adjie Brotosukmono, an economics consultant and power system engineer. Finance: income tax, property, lending and investing decisions. Engineering: power system studies and PowerFactory and PSCAD automation. Project management: Gantt charts, arrow diagrams, the critical path and planned vs actual S-curves. A few quick utilities (charts, file converters, everyday helpers) sit alongside.
 
 Canonical site: https://tool.adjiebrotots.com/
 Sitemap: https://tool.adjiebrotots.com/sitemap.xml
@@ -203,6 +203,7 @@ These tools exist to answer questions that usually require bespoke, proprietary,
 - Capacity Expansion Planner: "What power plants should we build, and when?", "Least-cost generation expansion plan online", "How much solar, wind and battery storage do I need for a growing load?", "When should a coal plant be replaced, and with what?", "Multi-period investment optimisation with PyPSA in the browser" https://tool.adjiebrotots.com/capacity-expansion-planner/
 - Valuate Everything: "Is this used car overpriced?", "What should a 2021 Camry Hybrid with 68,000 km cost?", "How much is an extra bedroom or 100 m² of land worth in my suburb?", "How do I compare listings from different years?" https://tool.adjiebrotots.com/valuateeverything/
 - Project Scheduler: "Free online Gantt chart maker", "Gantt chart Excel template", "How do I draw an activity on arrow (AOA) diagram?", "Arrow diagramming method (ADM) with dummy activities", "Critical path method calculator with total float", "Which tasks are on the critical path of my project?", "Will my project meet its deadline?", "Is my crew or budget over-allocated?" https://tool.adjiebrotots.com/project-scheduler/
+- S-Curve Generator (S-Curve Maker): "Free S-curve generator", "How do I make a planned vs actual S-curve?", "Project S-curve chart from my weekly progress", "Construction S-curve from a cost loaded schedule", "Make an S-curve from an Excel schedule", "WBS S-curve with task weights", "Cumulative progress curve with variance", "How far behind schedule is my project in weeks?" https://tool.adjiebrotots.com/s-curve-generator/
 
 Quick utilities (smaller helpers beside the finance and engineering tools):
 
@@ -393,7 +394,7 @@ Power system studies and automation: load flow, economic dispatch and unit commi
 
 ## Project management tools
 
-Project schedules from one table, drawn as a Gantt chart and an arrow diagram.
+Project schedules from one table, drawn as a Gantt chart and an arrow diagram, and progress against the plan as an S-curve.
 
 ### Project Scheduler
 
@@ -403,6 +404,15 @@ Project schedules from one table, drawn as a Gantt chart and an arrow diagram.
 - Views: Table, Gantt and Arrow, shown Daily, Weekly or Monthly (dates and durations always kept in days). The Gantt chart draws phases, links, float, deadlines and the past-deadline part of a late task. The arrow diagram (arrow diagramming method, ADM) numbers each event with its earliest and latest event time, adds dummy activities where the logic needs them, and draws SS, FF and SF links and lags as labelled dashed arrows.
 - Files: Excel only (.xlsx). A template workbook with sample rows and notes; upload with row-by-row errors (a bad date, an unknown predecessor, a missing name, an unknown column); and download of the whole project as a workbook whose calculated columns (scheduled start and finish, total and free float, Critical, days late) and Project summary are live formulas, so changing a duration or a date in Excel updates the schedule at once (a change to the links or the rows is rebuilt by opening the file in the tool and downloading it again). Critical rows and late tasks are highlighted, Milestone and resource Type have drop-down lists, phases group as outline rows, and the sheets print to the page width. Every input column reads back the same. Charts export as SVG or PNG, or copy to the clipboard.
 - Privacy: the project stays in the browser; nothing is stored on a server.
+
+### S-Curve Generator (S-Curve Maker)
+
+- URL: https://tool.adjiebrotots.com/s-curve-generator/
+- Best for: project managers, quantity surveyors, cost controllers, site engineers, PMO staff and students who want a planned vs actual S-curve (a project, progress, construction or WBS S-curve) for a report, without building one in Excel.
+- What it does: draws the cumulative planned and actual curves and works out the variance. Simple mode: one row a period (daily, weekly, monthly or numbered), planned and actual entered per period or as running totals; leave Actual blank for periods not reported yet and the line stops there. Detailed mode: a work breakdown structure (WBS) of tasks with planned Start and Finish, each task's planned value spread over its calendar days evenly, front-loaded, back-loaded or as a bell (S); actual work is spread from each task's actual start to its actual finish or the status date. Value types, the same for Planned and Actual: Nominal (an amount in a unit the user picks, such as $, Rp, hours or m³), Task % × weight (each task's percent complete times its weight, weights scaled to 100%), or Overall % (the project's percent complete, entered directly). Results: a one-sentence answer, planned and actual to date, the variance in value and in time (earned schedule, in days, weeks or months), the S-curve chart with optional per-period bars, and a table of planned, actual, cumulative planned, cumulative actual and variance for every period.
+- Project Scheduler import: Detailed mode opens the Excel file the Project Scheduler downloads as it is. The sheet and column names come from the Project Scheduler's own template file, shared by both tools, so a change to that template carries over; a file that does not match is refused with a message naming each missing column. Money resource costs become planned values; Actual start, Actual finish, % complete or Actual value columns beside the template's are read too.
+- Exports: chart images (SVG, PNG, copy), a CSV of the table, a scenario file, a share link and an embed code.
+- Privacy: everything runs in the browser; nothing is uploaded.
 
 ## Quick utilities
 

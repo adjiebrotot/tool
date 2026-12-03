@@ -396,7 +396,19 @@
         '<g class="g1"><rect class="fg" x="20" y="24.5" width="22" height="9" rx="2.5"/><path class="sg t" d="M42 29H47V38L44 35L47 38L50 35"/></g>' +
         '<g class="g2"><rect class="fg" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sg t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
         '<g class="g3"><rect class="fg" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sg t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
-        '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>'
+        '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
+
+    // The planned S-curve draws in, then the actual curve follows it and falls short; the status date drops
+    // in where Actual stops, its dot pops, and the gap to the plan opens as a bracket. The whole chart fades
+    // as one group, so the loop resets while it is invisible.
+    's-curve-generator':
+      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
+      '<path class="sq t" d="M22 26V94H100"/><g class="al">' +
+        '<path class="sc1 sb" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92C50 92 56 30 98 30"/>' +
+        '<path class="sc2 sg" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92C44 92 52 70 62 62"/>' +
+        '<path class="sc3 ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M62 30V94"/>' +
+        '<circle class="sc4 oc fg" cx="62" cy="62" r="4"/>' +
+        '<path class="sc5 ob sm t" d="M66 51.5H71M68.5 51.5V61.5M66 61.5H71"/></g>'
   };
 
   var CSS = {
@@ -549,6 +561,16 @@
     // Bars grow and links draw in turn (dash 10 of 12 on a 10-long path: offset 11 hides it whole); the gold
     // copies flick on quickly, start to finish, and the milestone nods. The whole chart fades as one group, so
     // the loop resets while it is invisible and gold never mixes with the blue under it on the way out.
+    // Both curves draw in by dash (100 of 110 on a 100-long path: offset 101 hides it whole), Planned first.
+    's-curve-generator': '&{--d:7s}&.al{animation-name:taSc0}&.sc1{animation-name:taSc1}&.sc2{animation-name:taSc2}' +
+      '&.sc3{animation-name:taSc3}&.sc4{animation-name:taSc4}&.sc5{animation-name:taSc5}' +
+      '@keyframes taSc0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taSc1{0%,3%{stroke-dashoffset:101}28%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taSc2{0%,30%{stroke-dashoffset:101}48%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taSc3{0%,48%{transform:scaleY(0);opacity:0}54%,100%{transform:none;opacity:1}}' +
+      '@keyframes taSc4{0%,50%{transform:scale(0)}55%{transform:scale(1.3)}59%,100%{transform:none}}' +
+      '@keyframes taSc5{0%,58%{transform:scaleY(0);opacity:0}64%,100%{transform:none;opacity:1}}',
+
     'project-scheduler': '&{--d:7.5s}&.al{animation-name:taPs0}&.p1{animation-name:taPs1}&.k1{animation-name:taPs2}' +
       '&.p2{animation-name:taPs3}&.pn{animation-name:taPs4}&.kn{animation-name:taPs5}&.k2{animation-name:taPs6}' +
       '&.p3{animation-name:taPs7}&.k3{animation-name:taPs8}&.ms{animation-name:taPs9}' +
