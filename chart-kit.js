@@ -227,6 +227,8 @@
       point: null
     };
     if(out.hatch && s.hatchDir === 'down') out.hatchDir = 'down';
+    // A hollow bar (an outline with nothing inside) keys as an outlined box.
+    if(s.outline) out.outline = true;
     if(out.type === 'line' && out.width <= 0 && out.fill) out.type = 'area';
     if(s.point){
       var p = s.point === true ? {} : s.point;
@@ -323,6 +325,10 @@
 
     if(s.type === 'bar'){
       var bw = W * 0.56;
+      if(s.outline){
+        var ow = Math.max(1.2, Math.min(2, s.width || 1.5)) * k;
+        out.push({t:'rect', x:(W - bw)/2 + ow/2, y:cy - 4.5*k + ow/2, w:bw - ow, h:9*k - ow, r:1.5*k, fill:s.fill, stroke:s.color, sw:ow});
+      } else
       out.push({t:'rect', x:(W - bw)/2, y:cy - 4.5*k, w:bw, h:9*k, r:1.5*k, fill:s.fill || s.color});
       if(s.hatch) legHatch(out, (W - bw)/2, cy - 4.5*k, bw, 9*k, s.hatch, k, s.hatchDir === 'down');
       if(s.dots) legDots(out, (W - bw)/2, cy - 4.5*k, bw, 9*k, s.dots, k);

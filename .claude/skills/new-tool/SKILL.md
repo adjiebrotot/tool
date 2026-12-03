@@ -33,13 +33,13 @@ tables, tooltips, charts) rather than inventing new ones. Include the shared lay
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261116">   <!-- same ?v= as every page; see the note below -->
+<link rel="stylesheet" href="../shared.css?v=20261203">   <!-- same ?v= as every page; see the note below -->
 <link rel="stylesheet" href="style.css">   <!-- page-specific only -->
 ...
 <script src="../dropdown.js"></script>     <!-- every dropdown's open list (dropdown.css comes via shared.css) -->
 <script src="../chart-kit.js"></script>    <!-- what a chart is drawn with: SharedLegend, SharedChartTip, SharedZoom, SharedPane, ChartKit -->
 <script src="chart-kit.js"></script>       <!-- only if the tool has chart pieces of its own (below) -->
-<script src="../shared.js?v=20261116"></script>       <!-- helpers: SharedFmt, tooltips, Persist… -->
+<script src="../shared.js?v=20261203"></script>       <!-- helpers: SharedFmt, tooltips, Persist… -->
 <script src="script.js"></script>
 ```
 
@@ -56,6 +56,15 @@ would scroll one by one (cities, time zones) is a searchable `.combo-input` + `.
 Size a select if you must (padding, font-size, width, `--radius-sm`), never re-colour,
 re-border or re-font it. See "Dropdowns: one look, two kinds" in the design reference and
 run `node _ref/dropdown-check.mjs`.
+
+**Every date is a date picker.** A date a reader enters (a start, a finish, a status date,
+a date in a table row) is `<input type="date">`, never a text field with a `yyyy-mm-dd`
+placeholder. Write the plain element, in the page or in a table the tool draws: `shared.js`
+(`SharedDate`) dresses it to show `4 Jan 2027`, opens the calendar on a click, keeps a
+half-typed year from reaching the tool, and reads an old typed value (`4 Jan 2027`,
+`4/1/2027`) as the same day, so its value is always `YYYY-MM-DD`. Put the blank hint in
+`placeholder`. See "Dates: one picker" in the design reference and run
+`node _ref/date-check.mjs`.
 
 ### A finance tool: the seven-rule checklist
 
@@ -241,8 +250,9 @@ Scale the rigor to the risk:
   axis units, no em-dash, no red option, answer and caveats) alongside `_ref/quickstart-check.mjs`,
   `_ref/scenario-check.mjs`, `_ref/chart-check.mjs`, `_ref/tip-check.mjs` and `_ref/abbr-check.mjs`.
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
-  reachable main action) and `node _ref/dropdown-check.mjs` (every dropdown has the shared look
-  and opens the shared list).
+  reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
+  and opens the shared list) and `node _ref/date-check.mjs` (every date is a dressed date
+  picker, never a text field).
 - **Every chart** gets the Share menu for free: write the usual `⬇ SVG`, `⬇ PNG`, `⧉`, `⟳`
   cluster (see Chart Card Scaffold and Share Menu in the design reference), export through
   `SharedExport.atDesktopSize`, and copy through `SharedShare.copyImage`. Add the page to

@@ -134,11 +134,32 @@
 
   /* ══ The input tables ═════════════════════════════════════════════════ */
   function del(label, attrs) { return SharedIcon.button('trash', label, 'row-del', attrs); }
+  /* A date cell is a date picker (SharedDate dresses it): its value is
+     YYYY-MM-DD and it shows 4 Jan 2027. A value kept from before that no
+     date can be read from is shown as it was typed, in the cell's hint, and
+     marked to fix; the table keeps it until the reader picks a day. */
   function cellIn(f, r, v, opts) {
     opts = opts || {};
-    return '<input class="cell' + (opts.num ? ' num' : '') + (opts.date ? ' date' : '') + '" type="text" data-f="' + f + '" data-r="' + r + '"' +
-      (opts.c != null ? ' data-c="' + opts.c + '"' : '') + (opts.num ? ' inputmode="decimal"' : '') + ' value="' + esc(v) + '"' +
-      (opts.ph ? ' placeholder="' + esc(opts.ph) + '"' : '') + ' aria-label="' + esc(opts.label || f) + '" autocomplete="off" spellcheck="false">';
+    var shown = v, ph = opts.ph, bad = false;
+    if (opts.date) {
+      shown = SharedDate.parse(v);
+      if (v && !shown) { ph = v; bad = true; }
+    } else if (opts.num) shown = groupNum(v);
+    return '<input class="cell' + (opts.num ? ' num' : '') + (opts.date ? ' date' : '') + (bad ? ' is-bad' : '') + '" type="' + (opts.date ? 'date' : 'text') + '" data-f="' + f + '" data-r="' + r + '"' +
+      (opts.c != null ? ' data-c="' + opts.c + '"' : '') + (opts.num ? ' inputmode="decimal"' : '') + ' value="' + esc(shown) + '"' +
+      (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' aria-label="' + esc(opts.label || f) + '" autocomplete="off" spellcheck="false">';
+  }
+  // A plain figure as typed (60000, 1234.5) shown with its thousands (60,000).
+  // The table keeps what was typed; both read as the same number.
+  function groupNum(v) {
+    var t = String(v == null ? '' : v).trim(), m = /^(-?)(\d+)(\.\d+)?$/.exec(t);
+    if (!m || m[2].length < 4) return v == null ? '' : v;
+    return m[1] + m[2].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (m[3] || '');
+  }
+  // A period's name over its dates ("Week 1" over "4 to 10 Jan 2027").
+  function perCell(p) {
+    var i = p.label.indexOf(', ');
+    return i < 0 ? '<span class="per"><b>' + esc(p.label) + '</b></span>' : '<span class="per"><b>' + esc(p.label.slice(0, i)) + '</b><span>' + esc(p.label.slice(i + 2)) + '</span></span>';
   }
   function th(text, unitText, cls, tip) {
     return '<th class="' + (cls || '') + '" scope="col">' + (tip ? '<span class="tip-wrap">' + text + ' <span class="tip-icon" data-tip="' + esc(tip) + '">?</span></span>' : text) +
@@ -155,6 +176,7 @@
     $('itemsBlock').hidden = !(m === 'simple' && vt === 'weighted');
     $('readingsBlock').hidden = !(m === 'detailed' && vt === 'overall');
     var cum = val('entry') === 'cumulative';
+    $('sheetTitle').hidden = !(m === 'simple' && vt === 'weighted');
     if (m === 'simple') {
       $('dataTitle').textContent = 'Planned and actual by period';
       $('addRowBtn').textContent = '+ Add period';
@@ -169,7 +191,28 @@
       renderDetailed(u, vt);
       if (vt === 'overall') renderReadings();
     }
-    SharedIcon.hydrate($('dataCard'));
+    SharedIcon.hydrate($('dataShell'));
+    SharedDate.hydrate($('dataShell'));
+    countRows();
+    fitHead();
+  }
+  // How much the table holds, beside it and in the enlarged view.
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function countRows() {
+    var m = mode(), vt = vtype(), t;
+    if (m === 'simple') t = vt === 'weighted' ? plural(D.simple.items.length, 'work item') + ', ' + plural(D.simple.grid.length, 'period') : plural(D.simple.rows.length, 'period');
+    else {
+      var ph = D.detailed.rows.filter(function (r) { return r.phase; }).length, tk = D.detailed.rows.length - ph;
+      t = plural(tk, 'task') + (ph ? ' in ' + plural(ph, 'phase') : '') + (vt === 'overall' ? ', ' + plural(D.detailed.readings.length, 'reading') : '');
+    }
+    $('gridCount').textContent = $('gridModalCount').textContent = t;
+    var n = val('projName').trim();
+    $('gridModalTitle').textContent = $('dataTitle').textContent + (n ? ': ' + n : '');
+  }
+  // The weighted grid's second heading row sticks just under the first.
+  function fitHead() {
+    var r = $('sheetHead').rows[0], h = r ? r.offsetHeight : 0;
+    if (h > 0) $('sheet').style.setProperty('--head1', h + 'px');
   }
   function renderSimple(u, cum) {
     var unitText = (u.pct ? '%' : u.sym) + (cum ? ', cumulative' : '');
@@ -177,7 +220,7 @@
       '<th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr>';
     var rows = D.simple.rows, per = periodsForInput(rows.length);
     $('sheetBody').innerHTML = rows.map(function (r, i) {
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per"><span class="ro">' + esc(per[i].label) + '</span></td>' +
+      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per">' + perCell(per[i]) + '</td>' +
         '<td class="c-val">' + cellIn('p', i, r.p, { num: 1, label: 'Planned, ' + per[i].label }) + '</td>' +
         '<td class="c-val">' + cellIn('a', i, r.a, { num: 1, label: 'Actual, ' + per[i].label }) + '</td>' +
         '<td class="c-del">' + del('Delete ' + per[i].label, 'data-del="' + i + '"') + '</td></tr>';
@@ -207,7 +250,7 @@
         return '<td class="c-val">' + cellIn('gp', i, g.p[j], { num: 1, c: j, label: nm + ' planned, ' + per[i].label }) + '</td>' +
           '<td class="c-val">' + cellIn('ga', i, g.a[j], { num: 1, c: j, label: nm + ' actual, ' + per[i].label }) + '</td>';
       }).join('');
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per"><span class="ro">' + esc(per[i].label) + '</span></td>' + cells +
+      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per">' + perCell(per[i]) + '</td>' + cells +
         '<td class="c-del">' + del('Delete ' + per[i].label, 'data-del="' + i + '"') + '</td></tr>';
     }).join('');
   }
@@ -230,17 +273,20 @@
           '<td class="c-del">' + del('Delete ' + nm, 'data-del="' + i + '"') + '</td></tr>';
       }
       return '<tr data-k="' + i + '">' + head +
-        '<td class="c-date">' + cellIn('start', i, r.start, { date: 1, label: 'Start of ' + nm, ph: 'yyyy-mm-dd' }) + '</td>' +
-        '<td class="c-date">' + cellIn('finish', i, r.finish, { date: 1, label: 'Finish of ' + nm, ph: 'yyyy-mm-dd' }) + '</td>' +
+        '<td class="c-date">' + cellIn('start', i, r.start, { date: 1, label: 'Start of ' + nm, ph: 'Start' }) + '</td>' +
+        '<td class="c-date">' + cellIn('finish', i, r.finish, { date: 1, label: 'Finish of ' + nm, ph: 'Finish' }) + '</td>' +
         (planHead ? '<td class="c-val">' + cellIn('plan', i, r.plan, { num: 1, label: (vt === 'nominal' ? 'Planned value of ' : 'Weight of ') + nm }) + '</td>' : '') +
-        (actHead ? '<td class="c-date">' + cellIn('aStart', i, r.aStart, { date: 1, label: 'Actual start of ' + nm }) + '</td><td class="c-date">' + cellIn('aFinish', i, r.aFinish, { date: 1, label: 'Actual finish of ' + nm }) + '</td>' : '') +
+        (actHead ? '<td class="c-date">' + cellIn('aStart', i, r.aStart, { date: 1, label: 'Actual start of ' + nm, ph: aStartHint(r) }) + '</td><td class="c-date">' + cellIn('aFinish', i, r.aFinish, { date: 1, label: 'Actual finish of ' + nm, ph: 'Running' }) + '</td>' : '') +
         (progHead ? '<td class="c-val">' + cellIn(vt === 'nominal' ? 'actv' : 'prog', i, vt === 'nominal' ? r.actv : r.prog, { num: 1, label: (vt === 'nominal' ? 'Actual value of ' : 'Percent complete of ') + nm }) + '</td>' : '') +
         '<td class="c-del">' + del('Delete ' + nm, 'data-del="' + i + '"') + '</td></tr>';
     }).join('');
   }
+  var DATE_HINT = { start: 'Start', finish: 'Finish', aStart: 'As planned', aFinish: 'Running', date: 'Date' };
+  // A blank Actual start reads as the planned Start: say so in the cell.
+  function aStartHint(r) { var s = PS.parseDate(r.start); return s == null ? 'As planned' : PS.fmt(s); }
   function renderReadings() {
     $('readBody').innerHTML = D.detailed.readings.map(function (r, i) {
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-date">' + cellIn('date', i, r.date, { date: 1, label: 'Date of reading ' + (i + 1), ph: 'yyyy-mm-dd' }) + '</td>' +
+      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-date">' + cellIn('date', i, r.date, { date: 1, label: 'Date of reading ' + (i + 1), ph: 'Date' }) + '</td>' +
         '<td class="c-val">' + cellIn('pct', i, r.pct, { num: 1, label: 'Overall complete, reading ' + (i + 1) }) + '</td>' +
         '<td class="c-del">' + del('Delete reading ' + (i + 1), 'data-delread="' + i + '"') + '</td></tr>';
     }).join('');
@@ -252,6 +298,8 @@
     if (!el.classList || !el.classList.contains('cell')) return;
     var f = el.getAttribute('data-f'), r = +el.getAttribute('data-r'), c = el.getAttribute('data-c'), v = el.value;
     var host = el.closest('tbody');
+    // A day picked in a cell that held text no date could be read from: the cell's own hint comes back.
+    if (el.classList.contains('is-bad')) { el.classList.remove('is-bad'); SharedDate.hint(el, DATE_HINT[f] || ''); }
     if (!host) return;
     if (host.id === 'itemsBody') {
       var it = D.simple.items[r]; if (!it) return;
@@ -268,6 +316,7 @@
       dr[f] = v;
       if (f === 'wbs') { dr.lvl = lvlOf(dr); var nc = el.closest('tr').querySelector('.name-cell'); if (nc) nc.style.setProperty('--lvl', dr.lvl); }
       if (f === 'start' || f === 'finish') dr.ms = false;
+      if (f === 'start') SharedDate.hint(el.closest('tr').querySelector('.cell[data-f="aStart"]'), aStartHint(dr));
     }
     refresh();
   }
@@ -499,9 +548,16 @@
       { label: 'Actual, cumulative', data: rows.map(function (r) { return r.cumAct; }), borderColor: cAct, backgroundColor: cAct, borderWidth: 2.6, pointRadius: rows.length > 60 ? 0 : 3,
         pointHoverRadius: 5, tension: 0.25, yAxisID: 'y', order: 0, spanGaps: false }
     ];
+    /* Each period is one bar: Planned is its outline, hollow, and Actual
+       fills it from the bottom, so a bar half filled is half done. Both sit
+       on the same slot (grouped: false); the fill is drawn first, the
+       outline over it, so an actual above plan shows above the outline. */
     if (bars) {
-      ds.push({ type: 'bar', label: 'Planned, per period', data: rows.map(function (r) { return r.plan; }), backgroundColor: cPlan + '40', borderColor: cPlan + '99', borderWidth: 1, yAxisID: 'y2', order: 3, barPercentage: 0.9, categoryPercentage: 0.8 });
-      ds.push({ type: 'bar', label: 'Actual, per period', data: rows.map(function (r) { return r.act; }), backgroundColor: cAct + '55', borderColor: cAct + 'AA', borderWidth: 1, yAxisID: 'y2', order: 2, barPercentage: 0.9, categoryPercentage: 0.8 });
+      var w = rows.length > 40 ? 0.86 : 0.7;
+      ds.push({ type: 'bar', label: 'Planned, per period', data: rows.map(function (r) { return r.plan; }), backgroundColor: 'transparent', borderColor: cPlan, borderWidth: rows.length > 80 ? 1 : 1.5,
+        borderSkipped: false, yAxisID: 'y2', order: 2, grouped: false, barPercentage: w, categoryPercentage: 1, legendSpec: { type: 'bar', color: cPlan, outline: true, width: 1.5 } });
+      ds.push({ type: 'bar', label: 'Actual, per period', data: rows.map(function (r) { return r.act; }), backgroundColor: cAct + '8C', borderColor: cAct, borderWidth: 0,
+        yAxisID: 'y2', order: 3, grouped: false, barPercentage: w, categoryPercentage: 1 });
     }
     var yTitle = u.pct ? 'Cumulative progress (%)' : 'Cumulative value (' + u.sym + ')';
     var xTitle = { day: 'Day', week: 'Week', month: 'Month', number: 'Period' }[R.period] || 'Period';
@@ -688,6 +744,36 @@
     F.writeXlsx(F.template()).then(function (b) { downloadBlob(b, 'project-schedule-template.xlsx'); });
   }
 
+  /* ══ The control card's tabs, and the tables enlarged ══════════════════ */
+  function showTab(name) {
+    document.querySelectorAll('.ctrl-tab').forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
+    document.querySelectorAll('.ctrl-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + name); });
+    fitHead();
+  }
+  /* ⤢ lifts the tables (with their add buttons, readings and checks) into a
+     full-screen view and puts them back on close. It is the same element, so
+     an edit there is the same edit, and every way out (Done, the close
+     button, Esc, the backdrop) keeps it. */
+  var gridReturn = null;
+  function openGrid() {
+    countRows();
+    $('gridModalBody').appendChild($('dataShell'));
+    $('gridModal').hidden = false;
+    document.body.classList.add('grid-modal-open');
+    gridReturn = document.activeElement;
+    fitHead();
+    $('gridCloseBtn').focus();
+  }
+  function closeGrid() {
+    if ($('gridModal').hidden) return;
+    $('dataCard').appendChild($('dataShell'));
+    $('gridModal').hidden = true;
+    document.body.classList.remove('grid-modal-open');
+    fitHead();
+    if (gridReturn && gridReturn.focus) gridReturn.focus();
+    gridReturn = null;
+  }
+
   /* ══ Quick Starts and Clear ═══════════════════════════════════════════ */
   function clearActive() { document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); }); }
   function setField(id, v) { var el = $(id); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
@@ -722,12 +808,22 @@
     ['unitOther', 'firstPeriod', 'statusDate'].forEach(function (id) {
       $(id).addEventListener('input', function () { clearActive(); if (id === 'firstPeriod' || id === 'unitOther') renderData(); refresh(); });
     });
-    $('projName').addEventListener('input', function () { $('chartTitle').textContent = chartTitle(); });
+    $('projName').addEventListener('input', function () { $('chartTitle').textContent = chartTitle(); countRows(); });
     $('showBars').addEventListener('change', drawChart);
     ['sheetBody', 'itemsBody', 'readBody'].forEach(function (id) {
       $(id).addEventListener('input', function (e) { clearActive(); onCell(e); });
       $(id).addEventListener('click', onDelete);
+      $(id).addEventListener('focusout', function (e) { var t = e.target; if (t.classList && t.classList.contains('num')) { var g = groupNum(t.value); if (g !== t.value) t.value = g; } });
     });
+    // The two tabs of the control card.
+    document.querySelectorAll('.ctrl-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { showTab(tab.getAttribute('data-tab')); });
+    });
+    $('gridExpandBtn').addEventListener('click', openGrid);
+    $('gridCloseBtn').addEventListener('click', closeGrid);
+    $('gridDoneBtn').addEventListener('click', closeGrid);
+    $('gridModal').addEventListener('click', function (e) { if (e.target === $('gridModal')) closeGrid(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('gridModal').hidden) { e.preventDefault(); closeGrid(); } });
     $('addRowBtn').addEventListener('click', addRow);
     $('addItemBtn').addEventListener('click', addItem);
     $('addReadBtn').addEventListener('click', addReading);
@@ -776,6 +872,6 @@
   // For the audit and the tour.
   window.SCApp = {
     data: function () { return D; }, result: function () { return R; }, state: state, preset: loadPreset,
-    load: function (d) { D = clean(d); changed(); }, importFile: importFile, chartPng: chartPng
+    load: function (d) { D = clean(d); changed(); }, importFile: importFile, chartPng: chartPng, tab: showTab, enlarge: openGrid, shrink: closeGrid
   };
 })();

@@ -387,7 +387,8 @@ else {
     if (/cdnjs\.cloudflare\.com\/ajax\/libs\/(Chart\.js|hammer\.js|chartjs-plugin-zoom)\//.test(u)) return route.continue();
     return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
   });
-  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('scurve-tour-v1-seen', '1'); } catch (e) {} });
+  // The control card opens folded (SharedCtrl); this drives the Quick Starts inside it.
+  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('scurve-tour-v1-seen', '1'); localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); } catch (e) {} });
   await page.goto(pathToFileURL(join(TOOL, 'index.html')).href, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.SCApp);
   const money = (s) => +String(s).replace(/[^0-9.\-−]/g, '').replace('−', '-');
