@@ -516,6 +516,14 @@ const PAGES = [
     },
   },
   {
+    name: 'project-scheduler (node)', url: '/project-scheduler/', charts: ['nodeStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="software"]');
+      await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'node'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await page.waitForFunction(() => /\S/.test(document.getElementById('nodeStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
+    },
+  },
+  {
     // The ED/UC Simulator's diagram: an SVG with a GIF export, like the load
     // flow's. The solar and battery preset, so the diagram shows a storage
     // unit, a unit off and its flows.

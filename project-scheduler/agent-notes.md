@@ -24,7 +24,7 @@ When a project finishes and why: the earliest start and finish of every task fro
 
 ## Fields
 
-- viewSel: Which view the tool opens on: table (the task table with the scheduled dates, float and status), gantt (the bar chart against time) or arrow (the activity on arrow network). The task table is where the user checks what the link set up, so leave it out unless the user asks for a chart; gantt suits a request to see or share the timeline.
+- viewSel: Which view the tool opens on: table (the task table with the scheduled dates, float and status), gantt (the bar chart against time), arrow (the activity on arrow network) or node (the activity on node network: a box per task with its earliest and latest start and finish). The task table is where the user checks what the link set up, so leave it out unless the user asks for a chart; gantt suits a request to see or share the timeline.
 - scaleSel: How time is drawn and counted on screen: day, week or month. It changes the Gantt chart's grid and the units the summary shows, never a date or a duration, which are always days. Leave it out unless the project runs for many months (month) or the user asks.
 
 ## Hide
@@ -86,7 +86,7 @@ At most 400 rows, and about 16,000 characters in all. A field that cannot be rea
 `tasks=1:Design;1.1:Survey:3;1.2:Drawings:5:1.1:::Architect;2:Build;2.1:Strip-out:4:1.2:::Crew[3],Budget[6000];2.2:Partitions:6:2.1SS+2:::Crew[2];2.3:Handover:0:2.2::2027-05-07`
 `tasks=1:A:4::2027-01-04;2:B:3::2027-01-04;3:C:5:1;4:D:6:1,2;5:E:3:3;6:F:3:3,4;7:G:2:5,6`
 
-resources: the people, machines and money the tasks use, one per `;`, its fields separated by `:`: a name (no `:`, `;`, `,` or brackets), the type, the capacity, and optionally the dates it is available from and to (YYYY-MM-DD). Type is Man (people), Machine (equipment) or Money (a budget). Capacity is how many are available each day for Man and Machine, and the whole budget for Money, as a plain number; leave it empty for no limit. Use on any day over capacity, spending over the budget and use outside the available dates are flagged. At most 60 resources.
+resources: the people, machines and money the tasks use, one per `;`, its fields separated by `:`: a name (no `:`, `;`, `,` or brackets), the type, the capacity, and optionally the dates it is available from and to (YYYY-MM-DD). Type is Man (people), Machine (equipment) or Money (a budget). Capacity is how many can work at once on any day for Man and Machine (per day whatever the scale, so 2 crew means 2 a day, not 2 a week), and the whole budget for Money, as a plain number; leave it empty for no limit. Use on any day over capacity, spending over the budget and use outside the available dates are flagged. At most 60 resources.
 `resources=Crew:Man:4;Crane:Machine:1:2027-04-19:2027-05-28;Budget:Money:200000`
 
 dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.

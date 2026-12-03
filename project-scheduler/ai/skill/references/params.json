@@ -38,6 +38,10 @@
       {
        "value": "arrow",
        "label": "Arrow"
+      },
+      {
+       "value": "node",
+       "label": "Node"
       }
      ],
      "default": "table",

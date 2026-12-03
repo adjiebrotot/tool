@@ -870,6 +870,22 @@
     numbered.forEach(function (N, i) { N.num = i + 1; });
     return { nodes: numbered, arrows: arrows, byKey: byKey };
   }
+  /* ══ The node diagram (activity on node, AON) ═══════════════════════════
+     Each activity is a node and each link an arrow between two of them, as
+     the schedule expanded it (a link to a phase reaches every task in it).
+     A node's rank is the longest chain of links before it, so every arrow
+     runs from a lower rank to a higher one.                                */
+  function aon(sched) {
+    var R = sched.rows, rank = {};
+    sched.acts.forEach(function (k) { rank[k] = 0; });
+    sched.order.forEach(function (k) { R[k].succs.forEach(function (e) { rank[e.b] = Math.max(rank[e.b], rank[k] + 1); }); });
+    var nodes = sched.acts.map(function (k) { return { key: 'a' + k, row: k, rank: rank[k], critical: R[k].critical }; });
+    var arrows = sched.links.map(function (e) {
+      return { kind: 'link', from: 'a' + e.a, to: 'a' + e.b, type: e.type, lag: e.lag, src: e.src, critical: !!e.critical };
+    });
+    return { nodes: nodes, arrows: arrows };
+  }
+
   // Drop a plain dummy a->b when b can be reached from a another way.
   function pruneDummies(arrows) {
     var keep = arrows.slice();
@@ -901,7 +917,7 @@
     parseDays: parseDays, parseAmount: parseAmount,
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
-    findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa,
+    findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
     startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -242,15 +242,19 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .stage-wrap{position:relative;}
 .stage{position:relative;overflow:auto;max-height:min(74vh,820px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain;}
 .stage svg{display:block;}
-.arrow-stage svg{margin:0 auto;}
+.arrow-stage svg,.node-stage svg{margin:0 auto;}
 .stage text{user-select:none;-webkit-user-select:none;}
 .gantt-stage .g-hit:hover{fill:color-mix(in srgb,var(--accent) 7%,transparent);}
-/* A canvas: the background pans, a task draws a link. */
-.gantt-stage,.arrow-stage{cursor:grab;}
+/* A canvas: the background pans; over a task the cursor says what a press
+   does there: draw a link, move the bar, stretch its end, or open it. */
+.gantt-stage,.arrow-stage,.node-stage{cursor:grab;}
 .stage svg,.stage svg *{cursor:inherit;}
-.stage.is-over,.stage.is-linking{cursor:crosshair;}
+.stage.z-link,.stage.is-linking{cursor:crosshair;}
+.stage.z-move,.stage.is-moving{cursor:move;}
+.stage.z-resize,.stage.is-resizing{cursor:ew-resize;}
+.stage.z-pick{cursor:pointer;}
 .stage.is-panning{cursor:grabbing;}
-.stage.is-panning,.stage.is-linking{user-select:none;-webkit-user-select:none;}
+.stage.is-panning,.stage.is-linking,.stage.is-moving,.stage.is-resizing{user-select:none;-webkit-user-select:none;}
 /* The layer over a chart: what a drag draws and what is picked (never exported). */
 .stage svg.ps-ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;}
 .ps-ov .ov-band{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-linecap:round;}
@@ -267,6 +271,14 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .ps-ov path.ov-line{stroke-width:5;opacity:.5;}
 .ps-ov .ov-lab{font-family:'DM Sans',sans-serif;font-weight:600;fill:var(--text);stroke:var(--panel);paint-order:stroke;stroke-linejoin:round;}
 .ps-ov .ov-lab.bad{fill:var(--negative-em);}
+.ps-ov .ov-handle.is-on{fill:var(--accent);}
+.ps-ov .ov-grip{fill:var(--panel);stroke:var(--accent);stroke-width:1.2;}
+.ps-ov .ov-grip.is-on{fill:var(--accent);}
+.ps-ov .ov-ghost{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3;}
+.ps-ov .ov-guide{stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3;opacity:.7;}
+.ps-ov circle.ov-ev{fill:none;stroke-width:3.5;opacity:.55;}
+.ps-ov circle.ov-ev.ov-hov{stroke:var(--accent);opacity:.4;}
+.ps-ov rect.ov-hov{fill:none;stroke:var(--accent);stroke-width:2;opacity:.35;}
 .stage-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;z-index:5;}
 .stage-zoom .btn-icon{min-width:32px;padding:4px 0;background:var(--panel);font-size:.95rem;}
 .stage-empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:.88rem;}
@@ -286,7 +298,41 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .lk-chip .mono{font-size:.76rem;}
 .lk-x{border:0;background:none;color:var(--muted);font:inherit;font-size:.95rem;line-height:1;width:20px;height:20px;border-radius:50%;cursor:pointer;padding:0;}
 .lk-x:hover,.lk-x:focus-visible{color:var(--negative-em);background:var(--negative-bg);}
+.hover-box .hv-ev{font-size:.76rem;color:var(--muted);}
 .hv-btn{margin-left:6px;border:1px solid var(--negative-border);background:var(--negative-bg);color:var(--negative-em);font:inherit;font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;}
+
+/* A number with its unit written after it, inside the cell (Capacity: /day, total). */
+.unit-wrap{position:relative;}
+.unit-wrap .cell{padding-right:46px;}
+.cell-unit{position:absolute;right:9px;top:0;bottom:0;display:flex;align-items:center;font-size:.74rem;color:var(--muted);pointer-events:none;white-space:nowrap;}
+
+/* The editor over a chart: a task's fields, the same as its table row. */
+.ps-pop{position:fixed;z-index:1100;left:8px;top:8px;width:min(430px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:10px 14px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg,0 12px 32px rgba(0,0,0,.22));}
+.ps-pop[hidden]{display:none;}
+.pop-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-height:30px;}
+.pop-code{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--muted);}
+.pop-kind{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+.pop-head .pop-x{margin-left:auto;}
+.pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px;}
+.pop-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.pop-wide{margin-top:8px;}
+.pop-l{font-size:.74rem;font-weight:700;color:var(--muted);}
+.ps-pop .pop-ctl{border:1px solid var(--border);border-radius:var(--radius-sm,6px);background:var(--input-bg);overflow:hidden;}
+.ps-pop .pop-ctl:focus-within,.ps-pop input.pop-ctl:focus{border-color:var(--accent);box-shadow:none;}
+.ps-pop .pop-ctl .cell:focus,.ps-pop input.pop-ctl:focus{box-shadow:none;background:var(--panel);}
+.ps-pop .cell.mono{font-family:'DM Mono',monospace;font-size:.8rem;}
+.pop-ms{flex-direction:row;align-items:center;gap:7px;align-self:end;height:34px;font-size:.84rem;font-weight:600;color:var(--text);cursor:pointer;}
+.pop-ms input{accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;}
+.pop-sched{margin-top:10px;padding:8px 10px;border-radius:var(--radius-sm,6px);background:var(--bg-subtle);font-size:.8rem;line-height:1.5;color:var(--muted);}
+.pop-sched:empty{display:none;}
+.pop-sched .mono{font-family:'DM Mono',monospace;color:var(--text);font-size:.76rem;}
+.pop-sched .crit{color:var(--gold);font-weight:600;}
+.pop-sched .bad,.pop-warn{color:var(--negative-em);}
+.pop-warn{margin-top:4px;font-weight:600;}
+.pop-foot{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.pop-note{font-size:.74rem;color:var(--muted);}
+.pop-foot .pop-del{margin-left:auto;padding:0 8px;font-size:.8rem;}
+.ps-pop.is-sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;}
 
 /* ── Phones and narrow windows ── */
 @media (max-width:1180px){

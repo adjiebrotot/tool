@@ -25,6 +25,12 @@
       ]
     },
     {
+      "q": "What is the difference between the arrow and the node diagram, and between D4 and 4d?",
+      "a": [
+        "Both draw the same network and critical path. In the arrow diagram a task is an arrow between two events, the moments tasks finish or may start; in the node diagram a task is a box and the arrows are its links. A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event earliest at D4 and latest at D6 has 2d of slack."
+      ]
+    },
+    {
       "q": "How are resource conflicts found, and are tasks moved to fix them?",
       "a": [
         "They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget."

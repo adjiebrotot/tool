@@ -9,9 +9,10 @@
 
    Every edit goes: P changes, the engine schedules it (PSched.schedule), and
    the table, the summary and the open view are drawn from that schedule. A
-   link drawn by dragging on the Gantt chart or the arrow diagram, and the
-   whole schedule moved from the toolbar's Start, are edits like any other:
-   they change P, so the three views always show the same project.        */
+   link drawn by dragging on a chart, a bar moved or stretched on the Gantt
+   chart, a task edited in the box a click on a chart opens, and the whole
+   schedule moved from the toolbar's Start, are edits like any other: they
+   change P, so the four views always show the same project.              */
 (function () {
   'use strict';
   var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets;
@@ -21,14 +22,17 @@
   var P = null;        // the project
   var S = null;        // its schedule
   var AOA = null;      // its arrow network, built when the arrow view is drawn
+  var AON = null;      // its node network, built when the node view is drawn
   var sel = null;      // the id of the selected row
   var hist = [], fut = [];
   var persist = null;
-  var gZoom = { day: 1, week: 1, month: 1 }, aZoom = null;
+  var gZoom = { day: 1, week: 1, month: 1 }, nZoom = { arrow: null, node: null };
   var lastA = null;    // the arrow diagram as last drawn: { A: its network, R: its drawing }
-  var pin = null;      // the task or link clicked on a chart: { view, row: id } or { view, link: { from, to } }
-  var hov = null;      // the task under the pointer on a chart: { view, k }
-  var drag = null;     // a drag on a chart: panning, or drawing a link
+  var lastN = null;    // the node diagram as last drawn: { A: its network, R: its drawing }
+  var pin = null;      // a link or an event clicked on a chart: { view, link: { from, to } } or { view, ev: number }
+  var pop = null;      // the task open in the editor over a chart: { view, id }
+  var hov = null;      // the task or event under the pointer on a chart: { view, k, ev, zone }
+  var drag = null;     // a drag on a chart: panning, drawing a link, moving or stretching a bar
   var NSVG = 'http://www.w3.org/2000/svg';
 
   function blank() { return { v: 1, name: '', start: '', rows: [], links: [], res: [], nextId: 1 }; }
@@ -111,7 +115,7 @@
   function compute() {
     var ps = P.start ? PS.parseDate(P.start) : null;
     S = PS.schedule(P, { projectStart: ps });
-    AOA = null;
+    AOA = null; AON = null;
   }
   var refreshTimer = null;
   function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(function () { refresh(false); }, 140); }
@@ -125,6 +129,7 @@
     renderSummary();
     renderAssumes();
     drawView();
+    updatePop();
     if (persist) persist.schedule();
   }
 
@@ -264,7 +269,12 @@
 
   /* ── Editing a cell ── */
   var focusSnap = null, focusVal = null;
-  function rowOf(el) { var tr = el.closest('tr[data-k]'); return tr ? +tr.getAttribute('data-k') : -1; }
+  // The row a field edits: its table row, or the task open in the editor over a chart.
+  function rowOf(el) {
+    var tr = el.closest('tr[data-k]');
+    if (tr) return +tr.getAttribute('data-k');
+    return pop && el.closest('#taskPop') ? rowIndex(pop.id) : -1;
+  }
   function projYear() {
     var d = P.start ? PS.parseDate(P.start) : (S && S.start != null ? S.start : null);
     return d == null ? undefined : PS.ymd(d).y;
@@ -298,7 +308,7 @@
       r.ms = t.checked;
       if (t.checked) r.dur = 0;
       else if (r.dur === 0 || r.dur == null) r.dur = 1;
-      var di = t.closest('tr').querySelector('[data-f="dur"]');
+      var di = t.closest('tr, #taskPop').querySelector('[data-f="dur"]');
       if (di) di.value = r.dur == null ? '' : r.dur;
       refresh(false);
       return;
@@ -312,9 +322,9 @@
     }
   }
   var noteTimer = null;
-  // A note shows over the view that is open: the table's, the Gantt chart's or the arrow diagram's.
+  // A note shows over the view that is open: the table's or the chart's.
   function note(msg, kind) {
-    var el = $({ gantt: 'ganttNote', arrow: 'arrowNote' }[view()] || 'sheetNote');
+    var el = $({ gantt: 'ganttNote', arrow: 'arrowNote', node: 'nodeNote' }[view()] || 'sheetNote');
     if (!el) return;
     el.textContent = msg;
     el.className = 'sheet-note ' + (kind || 'bad');
@@ -551,6 +561,22 @@
       if (at >= 0 && at < cells.length) { e.preventDefault(); cells[at].focus(); if (cells[at].select && cells[at].type !== 'checkbox') cells[at].select(); }
     }
   }
+  // A cell let go of (in the table or the editor): its edit joins the history, and what it shows is tidied.
+  function cellLeft(e) {
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-f');
+    if (!f) return;
+    if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
+    focusSnap = null; focusVal = null;
+    if (f === 'dur' && S) {
+      var k = rowOf(t);
+      if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
+    }
+    // A year left half typed (0202) is not a date: the cell goes back to the one it holds.
+    if ((f === 'start' || f === 'finish') && t.value && !plausible(t.value)) {
+      var k2 = rowOf(t);
+      if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
+    }
+  }
   // Moving off a link or resource cell by keyboard commits it first.
   function commitFocused(t) {
     if (focusVal != null && t.value !== focusVal && /^(pred|succ|res|start|finish)$/.test(t.getAttribute('data-f'))) {
@@ -635,7 +661,7 @@
         return '<tr data-id="' + r.id + '">' +
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
-          '<td class="r-cap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(r.cap == null ? '' : r.cap) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"></td>' +
+          '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(r.cap == null ? '' : r.cap) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
           '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
           '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
@@ -643,11 +669,16 @@
       }).join('');
     }
     Array.prototype.forEach.call(body.children, function (tr, i) {
-      if (P.res[i]) { paintDate(tr.querySelector('[data-rf="from"]'), P.res[i].from, 'Any time'); paintDate(tr.querySelector('[data-rf="to"]'), P.res[i].to, 'Any time'); }
+      if (P.res[i]) {
+        paintDate(tr.querySelector('[data-rf="from"]'), P.res[i].from, 'Any time'); paintDate(tr.querySelector('[data-rf="to"]'), P.res[i].to, 'Any time');
+        // Capacity's unit: people or machines at work at once on any day (the Scale never changes it), or a whole budget.
+        var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? 'total' : '/day';
+        if (cu && cu.textContent !== cuT) cu.textContent = cuT;
+      }
       var info = S.res[i];
       if (!info) return;
       var peak = info.type === 'money' ? PS.roundNice(info.total) : PS.roundNice(info.peak);
-      tr.querySelector('[data-o="peak"]').textContent = info.uses.length ? peak + (info.type === 'money' ? '' : ' a day') : '–';
+      tr.querySelector('[data-o="peak"]').textContent = info.uses.length ? peak + (info.type === 'money' ? ' total' : '/day') : '–';
       var st = info.issues.length ? info.issues.map(function (is) { return '<span class="chip over">' + esc(is.kind === 'over' ? 'Over capacity ' + info.overDays + ' d' : is.kind === 'budget' ? 'Over budget' : 'Outside availability') + '</span>'; }).join('')
         : info.uses.length ? '<span class="chip ok">Within limits</span>' : '<span class="chip ok">Not assigned</span>';
       var cell = tr.querySelector('[data-o="st"]');
@@ -789,23 +820,28 @@
     L.push('Links are drawn ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with the lags and leads entered counted in calendar days.' : '.'));
     L.push('The critical path comes from the <strong>critical path method (CPM)</strong>: a forward pass for the earliest dates, a backward pass from the project finish for the latest. An activity is critical when its total float is 0 or less.');
     if (deadlineCount()) L.push('A Finish entered beside a Duration is a <strong>deadline</strong>: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as negative float.');
-    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count units a day while a task runs; Money spreads each cost evenly over its task.');
+    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
+    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>: a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
     L.push('Nothing leaves your browser: the project is kept in this browser’s storage and in the files you download.');
     $('assumptions').innerHTML = L.map(function (s) { return '<li>' + s + '</li>'; }).join('');
   }
 
   /* ══ The views ══════════════════════════════════════════════════════════ */
+  var VIEWS = ['table', 'gantt', 'arrow', 'node'];
   function setView(v) {
+    if (VIEWS.indexOf(v) < 0) v = 'table';
     if ($('viewSel').value !== v) $('viewSel').value = v;
+    closePop();
     pin = null; hov = null;
-    ['table', 'gantt', 'arrow'].forEach(function (k) { $(k + 'Card').hidden = k !== v; });
+    VIEWS.forEach(function (k) { $(k + 'Card').hidden = k !== v; });
     drawView();
   }
   function drawView() {
     var v = view();
     if (v === 'gantt') drawGantt();
     else if (v === 'arrow') drawArrow();
+    else if (v === 'node') drawNode();
   }
   function tags() {
     var out = {};
@@ -858,9 +894,16 @@
     if ($('gRes').checked && S.acts.some(function (a) { return S.rows[a].over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
     return k;
   }
+  // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
+  function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
   function arrowKey(C) {
-    var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
-             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }, { kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest' }];
+    return [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
+            { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }, { kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() }];
+  }
+  function nodeKey(C) {
+    var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
+             { kind: 'line', color: C['chart-text'], label: 'Link' }];
+    if (S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: 'Late or over a resource' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
@@ -872,12 +915,14 @@
       else if (it.kind === 'line') s = '<line x1="1" y1="7" x2="21" y2="7" stroke="' + it.color + '" stroke-width="' + (it.sw || 1.6) + '"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + '/>';
       else if (it.kind === 'flag') s = '<line x1="11" y1="2" x2="11" y2="13" stroke="' + it.color + '" stroke-width="1.4" stroke-dasharray="2 2"/><polygon points="6.5,1 15.5,1 11,7" fill="' + it.color + '"/>';
       else if (it.kind === 'ring') s = '<circle cx="11" cy="7" r="5.5" fill="none" stroke="' + it.color + '" stroke-width="1.6"/>';
+      else if (it.kind === 'box') s = '<rect x="2" y="2" width="18" height="10" rx="2" fill="none" stroke="' + it.color + '" stroke-width="' + (it.sw || 1.6) + '"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + '/>';
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
     }).join('');
   }
+
   /* What the box under a chart says: the task, link or event under the
-     pointer, or, once one is clicked, that one (pinned) with its links, each
-     of which can be removed there. */
+     pointer, or, once a link or an event is clicked, that one (pinned), with
+     a way to remove the link there. A task clicked opens the editor instead. */
   function keyAt(el) { var t = el && el.closest ? el.closest('[data-k]') : null; return t ? t.getAttribute('data-k') : null; }
   function hoverBox(v, key) {
     if (pin && pin.view === v) return;
@@ -895,73 +940,101 @@
     var x = S.rows[a], y = S.rows[b], src = P.links.indexOf(L);
     var es = S.links.filter(function (e) { return e.src === src; });
     var s = '<strong>Link</strong> · <span class="mono">' + esc(x.code) + '</span> ' + esc(x.name || '(no name)') + ' → <span class="mono">' + esc(y.code) + '</span> ' + esc(y.name || '(no name)') +
-      ' · ' + esc(TYPE_WORDS[L.type] || L.type) + (L.lag ? ', ' + (L.lag > 0 ? 'lag ' : 'lead ') + Math.abs(L.lag) + ' d' : '');
+      ' · ' + esc(TYPE_WORDS[L.type] || L.type) + (L.lag ? ', ' + (L.lag > 0 ? 'lag ' : 'lead ') + '<span class="mono">' + esc(D.durTag(Math.abs(L.lag), 'day')) + '</span>' : '');
     if (es.length) {
       var slack = Math.min.apply(null, es.map(function (e) { return e.slack; }));
-      s += es.some(function (e) { return e.critical; }) ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.inUnit(slack, g) + ' ' + D.unitShort(g)) + '</span>';
+      s += es.some(function (e) { return e.critical; }) ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.durTag(slack, g)) + '</span>';
     }
     if (withBtn) s += ' <button type="button" class="hv-btn" data-unlink="' + L.from + '>' + L.to + '">Remove link</button>';
     return s;
   }
-  // A pinned task's links, each with × to remove it.
-  function linkChips(id) {
-    var codes = codeMap();
-    function chip(L, other) {
-      return '<span class="lk-chip"><span class="mono">' + esc(PS.linkText(codes[other], L.type, L.lag)) + '</span><button type="button" class="lk-x" data-unlink="' + L.from + '>' + L.to +
-        '" title="Remove this link" aria-label="Remove the link from ' + esc(codes[L.from]) + ' to ' + esc(codes[L.to]) + '">×</button></span>';
-    }
-    var pr = P.links.filter(function (L) { return L.to === id; }), su = P.links.filter(function (L) { return L.from === id; });
-    return '<div class="hv-links"><span class="hv-k">Predecessors</span>' + (pr.length ? pr.map(function (L) { return chip(L, L.from); }).join('') : '<span class="hv-none">none</span>') +
-      '<span class="hv-k">Successors</span>' + (su.length ? su.map(function (L) { return chip(L, L.to); }).join('') : '<span class="hv-none">none</span>') + '</div>';
+
+  /* ── The arrow diagram's events, by name ──
+     An event is a moment: the tasks that end there are finished, those that
+     leave it may start. It is named for what it means, "Wiring and Plumbing
+     finished", rather than for its number. Where only dummies reach it, the
+     tasks before them count (they are what it waits for). */
+  function evNode(num) { return lastA ? lastA.A.nodes.filter(function (n) { return n.num === num; })[0] || null : null; }
+  function evActs(key, dir, seen) {
+    if (!lastA) return [];
+    seen = seen || {};
+    if (seen[key]) return [];
+    seen[key] = 1;
+    var A = lastA.A, out = [];
+    function addAll(list) { list.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); }); }
+    var arr = A.arrows.filter(function (a) { return dir === 'in' ? a.to === key : a.from === key; });
+    arr.forEach(function (a) { if (a.kind === 'act' && out.indexOf(a.row) < 0) out.push(a.row); });
+    if (!out.length) arr.forEach(function (a) { if (a.kind === 'dummy') addAll(evActs(dir === 'in' ? a.from : a.to, dir, seen)); });
+    return out;
+  }
+  function nameList(ks) {
+    var names = ks.map(function (k) { return S.rows[k].name || S.rows[k].code; });
+    if (names.length <= 2) return names.join(' and ');
+    if (names.length === 3) return names[0] + ', ' + names[1] + ' and ' + names[2];
+    return names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more';
+  }
+  function eventName(N) {
+    if (N.key === 'START') return 'Project start';
+    if (N.key === 'END') return 'Project finish';
+    var done = evActs(N.key, 'in');
+    if (done.length) return nameList(done) + ' finished';
+    var next = evActs(N.key, 'out');
+    return next.length ? 'Ready to start ' + nameList(next) : 'Event ' + N.num;
   }
   function eventBox(num) {
-    var N = AOA && AOA.nodes.filter(function (n) { return n.num === num; })[0], g = gran();
+    var N = evNode(num), g = gran();
     if (!N) return '';
-    return '<strong>Event ' + num + '</strong> · earliest <span class="mono">' + esc(D.inUnit(N.eet, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.eet)) + ')' +
-      ' · latest <span class="mono">' + esc(D.inUnit(N.let, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.let)) + ')' + (N.critical ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.inUnit(N.let - N.eet, g) + ' ' + D.unitShort(g)) + '</span>');
+    function when(t) { return '<span class="mono">' + esc(D.dayTag(t, g)) + '</span> (start of ' + esc(PS.fmt(S.start + t)) + ')'; }
+    return '<strong>' + esc(eventName(N)) + '</strong> <span class="hv-ev">event ' + num + '</span> · earliest ' + when(N.eet) + ' · latest ' + when(N.let) +
+      (N.critical ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.durTag(N.let - N.eet, g)) + '</span>');
   }
-  // The pinned task or link, or the hint, in the open chart's box, and its mark on the chart.
+  // The pinned link or event, or the hint, in the open chart's box, and its mark on the chart.
   function renderPin() {
     var v = view();
-    if (pin && (pin.view !== v || (pin.row != null && rowIndex(pin.row) < 0) || (pin.link && !linkOf(pin.link)))) pin = null;
-    if (v !== 'gantt' && v !== 'arrow') return;
+    if (pin && (pin.view !== v || (pin.link && !linkOf(pin.link)) || (pin.ev != null && !evNode(pin.ev)))) pin = null;
+    if (!chartSvg(v) && !$(v + 'Hover')) return;
     var box = $(v + 'Hover');
+    if (!box) return;
     box.classList.toggle('is-pinned', !!pin);
     if (pin) {
       var close = SharedIcon.button('close', 'Let go of this one', 'hv-close', 'data-act="unpin"');
-      box.innerHTML = close + (pin.row != null ? describe(rowIndex(pin.row)) + linkChips(pin.row) : linkBox(linkOf(pin.link), true));
+      box.innerHTML = close + (pin.ev != null ? eventBox(pin.ev) : linkBox(linkOf(pin.link), true));
     } else box.innerHTML = defaultHover(v);
     paintOv(v);
   }
   // A second click on what is pinned lets go of it.
   function setPin(p) {
-    if (p && pin && p.view === pin.view && ((p.row != null && p.row === pin.row) || (p.link && pin.link && p.link.from === pin.link.from && p.link.to === pin.link.to))) p = null;
+    if (p && pin && p.view === pin.view && ((p.ev != null && p.ev === pin.ev) || (p.link && pin.link && p.link.from === pin.link.from && p.link.to === pin.link.to))) p = null;
     pin = p;
     renderPin();
   }
-  function describe(k) {
+  function describeBody(k) {
     var x = S.rows[k], g = gran();
-    var st = x.isParent ? x.es : PS.startShown(x), fn = x.isParent ? x.ef - 1 : PS.finishShown(x);
-    var s = '<strong>' + esc(x.code + ' ' + (x.name || '(no name)')) + '</strong> · ';
-    if (x.D === 0 && !x.isParent) s += 'milestone on <span class="mono">' + esc(PS.fmt(st)) + '</span>';
-    else s += '<span class="mono">' + esc(PS.fmt(st)) + '</span> to <span class="mono">' + esc(PS.fmt(fn)) + '</span> · ' + esc(spanText(x.D, g));
-    s += ' · total float <span class="mono">' + esc(D.inUnit(x.tf, g) + ' ' + D.unitShort(g)) + '</span>';
-    if (!x.isParent && x.ff != null) s += ', free float <span class="mono">' + esc(D.inUnit(x.ff, g) + ' ' + D.unitShort(g)) + '</span>';
+    var st = x.isParent ? x.es : PS.startShown(x), fn = x.isParent ? x.ef - 1 : PS.finishShown(x), s;
+    if (x.D === 0 && !x.isParent) s = 'milestone on <span class="mono">' + esc(PS.fmt(st)) + '</span>';
+    else s = '<span class="mono">' + esc(PS.fmt(st)) + '</span> to <span class="mono">' + esc(PS.fmt(fn)) + '</span> · ' + esc(spanText(x.D, g));
+    s += ' · total float <span class="mono">' + esc(D.durTag(x.tf, g)) + '</span>';
+    if (!x.isParent && x.ff != null) s += ', free float <span class="mono">' + esc(D.durTag(x.ff, g)) + '</span>';
     if (x.critical) s += ' · <span class="crit">critical</span>';
     if (x.deadline != null) s += ' · deadline <span class="mono">' + esc(PS.fmt(x.deadline)) + '</span>' + (x.late ? ' <span class="bad">(' + x.late + ' d late)</span>' : ' (met)');
     if (x.over && x.over.length) s += ' · <span class="bad">' + esc(x.over.map(function (o) { return o.name + ' ' + o.why.join(', '); }).join('; ')) + '</span>';
     return s;
   }
+  function describe(k) {
+    var x = S.rows[k];
+    return '<strong>' + esc(x.code + ' ' + (x.name || '(no name)')) + '</strong> · ' + describeBody(k);
+  }
   function defaultHover(v) {
     if (!S.acts.length) return '';
-    return v === 'gantt' ? 'Point at a bar for its dates and float, and click it to keep them here. To link two tasks, drag from one bar onto another (finish to start). Grab a bar near its left end to link from its start; drop near the other’s right end to link to its finish. Drag the background to pan, scroll to zoom.'
-      : 'Point at an arrow or an event for its times: each event shows its number, then its earliest | latest time in ' + D.unitWord(gran(), 2) + ' from the start. To link two tasks, drag from one arrow onto another (finish to start). Grab an arrow near its tail to link from its start; drop near the other’s head to link to its finish. Drag the background to pan, scroll to zoom.';
+    if (v === 'gantt') return 'Click a bar to edit its task. Drag a bar to move it, or its right end to make it longer or shorter: it snaps to the ' + timeWord() + (gran() === 'day' ? '' : ' (hold Shift for single days)') + '. To link two tasks, drag from the dot at a bar’s end onto another bar. Drag the background to pan, scroll to zoom.';
+    if (v === 'arrow') return 'Each event (circle) is a moment, named for the tasks that finish there: its number, then its earliest | latest ' + timeWord() + ', where ' + esc(D.dayTag(0, gran())) + ' is ' + esc(PS.fmt(S.start)) + '. Click an arrow to edit its task. To link, drag from one event onto another (or onto a task’s arrow): what leaves the second then waits for what ends at the first. Drag the background to pan, scroll to zoom.';
+    return 'Each box is a task: earliest start, duration and earliest finish on top, latest start, total float and latest finish below. Click a box to edit it. To link two tasks, drag from one box onto another (finish to start; grab or drop near a box’s left side for its start). Drag the background to pan, scroll to zoom.';
   }
 
-  function arrowFitZoom(R) {
-    var w = $('arrowScroll').clientWidth || 900;
+  function netFitZoom(v, R) {
+    var w = $(v + 'Scroll').clientWidth || 900;
     var z = (w - 4) / R.scene.w;
-    return Math.max(0.75, Math.min(1, z));
+    return Math.max(v === 'node' ? 0.6 : 0.75, Math.min(1, z));
   }
   function drawArrow() {
     var host = $('arrowStage');
@@ -969,7 +1042,7 @@
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
     var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked }, C);
-    var z = aZoom == null ? arrowFitZoom(R) : aZoom;
+    var z = nZoom.arrow == null ? netFitZoom('arrow', R) : nZoom.arrow;
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length);
     legend('arrowLegend', arrowKey(C));
@@ -977,23 +1050,52 @@
     syncOv('arrow');
     renderPin();
   }
+  function drawNode() {
+    var host = $('nodeStage');
+    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the node diagram.</div>'; host.setAttribute('data-share-sig', ''); lastN = null; syncOv('node'); renderPin(); return; }
+    var C = D.palette();
+    if (!AON) AON = PS.aon(S);
+    var R = D.node(AON, S, P, { gran: gran(), page: true }, C);
+    var z = nZoom.node == null ? netFitZoom('node', R) : nZoom.node;
+    host.innerHTML = D.toSvg(R.scene, { page: true, id: 'nodeSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Node diagram of ' + (P.name || 'the project') });
+    host.setAttribute('data-share-sig', sig('n') + ':' + AON.nodes.length + ':' + AON.arrows.length);
+    legend('nodeLegend', nodeKey(C));
+    lastN = { A: AON, R: R };
+    syncOv('node');
+    renderPin();
+  }
 
   /* ══ The charts as a canvas ═════════════════════════════════════════════
      Drag the background to pan (the stage scrolls under the pointer), and the
      wheel zooms about the pointer: the Gantt chart's time scale, the arrow
-     diagram as a whole. Dragging from one task onto another links them, as
-     typing a Predecessor does: the link goes into the project, so the table,
-     the Gantt chart and the arrow diagram all draw it. Where the drag starts
-     and lands says which ends it ties: the first 30% of a bar (or of an arrow,
-     from its tail) is the task's start, the rest its finish, so a drag from a
-     finish onto a start is finish-to-start, and so on.
+     and node diagrams as a whole. A task clicked on any chart opens its
+     fields in the editor over the chart, the same fields as its table row.
 
-     What a drag shows (the line being drawn, the task it would land on), the
-     task or link clicked and the handles on the bar under the pointer are
-     drawn on a layer of their own over the chart (#ganttOv, #arrowOv), never
-     into it, so an export or an embed never carries them.                  */
-  function chartSvg(v) { return $(v === 'gantt' ? 'ganttSvg' : 'arrowSvg'); }
-  function ovOf(v) { return $(v === 'gantt' ? 'ganttOv' : 'arrowOv'); }
+     Each chart is worked the way it is drawn:
+     - Gantt: a bar dragged moves the task (it gets that Start), its right end
+       dragged makes it longer or shorter, both snapping to the scale's lines
+       (a day, a Monday, the 1st of a month; Shift for single days). A link is
+       drawn from the dot at either end of a bar onto another bar: from the
+       left dot it ties the task's start, from the right its finish, and a drop
+       near the other's right end ties its finish.
+     - Arrow: a task is an arrow and its ends are events, so links are drawn
+       between events: from an event onto another, every task that leaves the
+       second waits for every task that ends at the first (finish to start),
+       which is what a dummy arrow says. Dropped on a task's arrow, only that
+       task waits.
+     - Node: a task is a box; dragging from one box onto another links them,
+       finish to start, or from or to a start when grabbed or dropped near a
+       box's left side.
+     Every link goes into the project, as typing a Predecessor does, so the
+     table and all the charts draw it.
+
+     What a drag shows, what is clicked and the handles under the pointer are
+     drawn on a layer of their own over the chart (#ganttOv, #arrowOv,
+     #nodeOv), never into it, so an export or an embed never carries them. */
+  var SVG_ID = { gantt: 'ganttSvg', arrow: 'arrowSvg', node: 'nodeSvg' };
+  function chartSvg(v) { return SVG_ID[v] ? $(SVG_ID[v]) : null; }
+  function ovOf(v) { return SVG_ID[v] ? $(v + 'Ov') : null; }
+  function netOf(v) { return v === 'arrow' ? lastA : v === 'node' ? lastN : null; }
   function svgEl(tag, a) { var e = document.createElementNS(NSVG, tag); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; }
   // The layer over the chart: the same size, place and units as the chart.
   function syncOv(v) {
@@ -1007,7 +1109,7 @@
     ov.setAttribute('height', svg.getAttribute('height'));
     ov.setAttribute('viewBox', svg.getAttribute('viewBox'));
   }
-  // A point on the screen in the chart's own units.
+  // A point on the screen in the chart's own units (z: screen pixels to a unit).
   function toChart(v, cx, cy) {
     var svg = chartSvg(v);
     if (!svg) return null;
@@ -1016,16 +1118,27 @@
     return { x: (cx - r.left) * vb.width / r.width, y: (cy - r.top) * vb.height / r.height, z: r.width / vb.width };
   }
   function endAt(x, x0, x1) { var w = x1 - x0; if (w <= 0) return 'M'; var f = (x - x0) / w; return f < 0.3 ? 'S' : f > 0.7 ? 'F' : 'M'; }
-  // A row's bar on the Gantt chart, where it is drawn (none inside a closed phase).
+
+  /* ── Gantt: bars, their ends and the days under them ── */
+  var DOT = 8;     // how far a link dot stands off the end of a bar
   function gBar(k) {
     var G = lastG, x = S.rows[k];
     if (!G || !x || x.es == null) return null;
     var i = G.vis.indexOf(k);
     if (i < 0) return null;
-    var cy = G.headH + i * G.rowH + G.rowH / 2;
-    if (!x.isParent && x.D === 0) { var m = G.X(x.es); return { x0: m - 7, x1: m + 7, cy: cy }; }
+    var cy = G.headH + i * G.rowH + G.rowH / 2, ms = !x.isParent && x.D === 0;
+    if (ms) { var m = G.X(x.es); return { x0: m - 7, x1: m + 7, cy: cy, ms: true }; }
     var x0 = G.X(x.es);
-    return { x0: x0, x1: Math.max(G.X(x.ef), x0 + 2), cy: cy };
+    return { x0: x0, x1: Math.max(G.X(x.ef), x0 + 2), cy: cy, par: x.isParent };
+  }
+  function dayAt(x) { var G = lastG; return G.t0 + (x - G.labelW) / G.ppd; }
+  // What a press on a bar does there: link from a dot, stretch at the right end, move from the rest.
+  function gZone(b, p) {
+    if (p.x < b.x0 - 2) return 'linkS';
+    if (p.x > b.x1 + 2) return 'linkF';
+    if (b.par) return 'pick';
+    if (!b.ms) { var rz = Math.min(7, (b.x1 - b.x0) * 0.35); if (p.x >= b.x1 - rz) return 'resize'; }
+    return 'move';
   }
   // What is under the pointer on the Gantt chart: a bar (on), the row, or the names and timescale (frame).
   function gHit(cx, cy) {
@@ -1037,10 +1150,64 @@
     var k = G.vis[Math.floor((p.y - G.headH) / G.rowH)];
     var b = k == null ? null : gBar(k);
     if (!b) return { p: p };
-    var on = p.x >= b.x0 - 6 && p.x <= b.x1 + 6 && Math.abs(p.y - b.cy) <= 10;
-    return { p: p, k: k, on: on, end: endAt(p.x, b.x0, b.x1) };
+    var on = p.x >= b.x0 - DOT - 6 && p.x <= b.x1 + DOT + 6 && Math.abs(p.y - b.cy) <= 10;
+    return { p: p, k: k, on: on, zone: on ? gZone(b, p) : null, end: endAt(p.x, b.x0, b.x1) };
   }
-  // An activity's arrow on the arrow diagram: its two events and its path.
+  // The earliest day the links let a task start: a Start typed before it is overruled by them.
+  function minStart(k) {
+    var x = S.rows[k], m = -Infinity;
+    x.preds.forEach(function (e) {
+      var y = S.rows[e.a];
+      var t = e.type === 'FS' ? y.ef + e.lag : e.type === 'SS' ? y.es + e.lag : e.type === 'FF' ? y.ef + e.lag - x.D : y.es + e.lag - x.D;
+      if (t > m) m = t;
+    });
+    return m;
+  }
+  // A bar being moved or stretched follows the pointer, a line of the scale at a time.
+  function trackShift() {
+    var h = gHit(drag.lx, drag.ly), G = lastG;
+    if (!h || !G) return;
+    drag.p = h.p;
+    var g = drag.shift ? 'day' : gran(), dd = (h.p.x - drag.px) / G.ppd;
+    if (drag.kind === 'move') {
+      var t = D.snap(drag.es0 + dd, g);
+      if (g === 'day' && drag.ms) t = Math.round(drag.es0 + dd);
+      drag.held = t < drag.min;
+      drag.t = drag.held ? drag.min : t;
+    } else {
+      var ef = D.snap(drag.ef0 + dd, g), lo = g === 'day' ? drag.es0 + 1 : D.gridAfter(drag.es0, g);
+      if (lo - drag.es0 < 1) lo = drag.es0 + 1;
+      drag.t = Math.max(lo, ef);
+    }
+    paintOv('gantt');
+  }
+  // A task moved to start on day t (the start of that day).
+  function applyMove(k, t, held) {
+    var r = P.rows[k], x = S.rows[k], by = t - x.es;
+    if (!by) { if (held) note(x.code + ' cannot start earlier: ' + (held === 'start' ? 'the project starts on ' + PS.fmt(S.p0) + ' (change Project start to go earlier)' : 'its predecessors hold it to ' + PS.fmt(minStart(k))) + '.', 'info'); return; }
+    pushHist();
+    if (x.anchored) r.finish = PS.iso(PS.parseDate(r.finish) + by);         // planned back from its Finish: the Finish moves
+    else if (x.dur == null && !x.ms) { r.start = PS.iso(t); r.finish = PS.iso(t + x.D - 1); }   // from Start to Finish: both move
+    else r.start = PS.iso(t);
+    refresh(false);
+    var y = S.rows[k], when = y.D === 0 ? 'is now on ' + PS.fmt(PS.startShown(y)) : 'now starts on ' + PS.fmt(y.es);
+    note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
+      (y.deadline != null && y.late ? ', ' + y.late + ' d past its deadline' : '') + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+  }
+  // A task stretched to finish at the boundary ef (the start of the day after its last).
+  function applyResize(k, ef) {
+    var r = P.rows[k], x = S.rows[k], d = ef - x.es;
+    if (d === x.D || d < 1) return;
+    pushHist();
+    if (x.dur != null) { r.dur = d; if (x.anchored) r.finish = PS.iso(x.es + d - 1); }
+    else r.finish = PS.iso(x.es + d - 1);
+    if (r.ms) r.ms = false;
+    refresh(false);
+    var y = S.rows[k];
+    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + spanText(y.D, gran()) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+  }
+
+  /* ── Arrow: events and activity arrows ── */
   function aGeo(k) {
     if (!lastA) return null;
     var a = lastA.A.arrows.filter(function (x) { return x.kind === 'act' && x.row === k; })[0];
@@ -1049,17 +1216,113 @@
     var path = svg && svg.querySelector('path.a-act[data-k="' + k + '"]');
     return f && t ? { ax: f.x, ay: f.y, bx: t.x, by: t.y, d: path ? path.getAttribute('d') : null } : null;
   }
-  function aHit(cx, cy, target) {
-    var p = toChart('arrow', cx, cy), el = target || document.elementFromPoint(cx, cy);
-    var t = el && el.closest ? el.closest('[data-k]') : null;
-    if (!p || !t || !$('arrowStage').contains(t) || !/^\d+$/.test(t.getAttribute('data-k'))) return p ? { p: p } : null;
-    var k = +t.getAttribute('data-k'), g = aGeo(k);
-    return { p: p, k: k, on: !!g, end: g ? endAt(p.x, g.ax, g.bx) : 'M' };
+  function evCenter(num) { var N = evNode(num); return N && lastA ? lastA.R.layout.V[N.key] : null; }
+  // The event nearest a point, when the point is on or just around it.
+  function evAt(p) {
+    if (!lastA || !p) return null;
+    var best = null, bd = 22 + 6 / Math.max(p.z, 0.25);
+    lastA.A.nodes.forEach(function (N) {
+      var v = lastA.R.layout.V[N.key], d = v ? Math.hypot(v.x - p.x, v.y - p.y) : Infinity;
+      if (d < bd) { bd = d; best = N.num; }
+    });
+    return best;
   }
-  function hitAt(v, cx, cy, target) { return v === 'gantt' ? gHit(cx, cy) : aHit(cx, cy, target); }
+  function aHit(cx, cy, target) {
+    var p = toChart('arrow', cx, cy);
+    if (!p) return null;
+    var ev = evAt(p);
+    if (ev != null) return { p: p, ev: ev, on: true };
+    var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
+    var key = t && $('arrowStage').contains(t) ? t.getAttribute('data-k') : null;
+    if (key && /^\d+$/.test(key)) return { p: p, k: +key, on: true };
+    if (key && /^l\d+$/.test(key)) return { p: p, lk: key };
+    return { p: p };
+  }
+  /* The links an event dragged onto an event (or onto a task's arrow) makes:
+     each task that leaves the target (or that task) waits for each that ends
+     at the source, finish to start. */
+  function evPlan(fromNum, h) {
+    var A = evNode(fromNum);
+    if (!A || !h || (h.ev == null && h.k == null)) return null;
+    if (h.ev === fromNum) return null;
+    var before = evActs(A.key, 'in');
+    if (!before.length) return { bad: A.key === 'START' ? 'everything already waits for the project start' : 'no task ends at event ' + fromNum };
+    var after;
+    if (h.k != null) after = S.rows[h.k] && !S.rows[h.k].isParent ? [h.k] : [];
+    else { var B = evNode(h.ev); after = B ? evActs(B.key, 'out') : []; if (B && B.key === 'END') return { bad: 'everything already finishes before the project does' }; }
+    if (!after.length) return { bad: 'no task leaves that event' };
+    var cand = P.links.slice(), add = [];
+    for (var i = 0; i < before.length; i++) for (var j = 0; j < after.length; j++) {
+      var a = before[i], b = after[j];
+      if (a === b) return { bad: S.rows[a].code + ' would wait for itself' };
+      var from = P.rows[a].id, to = P.rows[b].id;
+      if (waitsFor(b, a) || cand.some(function (L) { return L.from === from && L.to === to; })) continue;
+      cand.push({ from: from, to: to, type: 'FS', lag: 0 });
+      add.push([a, b]);
+    }
+    if (!add.length) return { same: true, before: before, after: after };
+    var loop = PS.loopWith({ rows: P.rows, links: cand }, null);
+    if (loop) return { bad: 'that would make a loop (' + loop.join(' → ') + ')' };
+    return { cand: cand, add: add, before: before, after: after, to: h };
+  }
+  /* Task b already waits for task a to finish: the links from a's finish
+     reach b's start (a finish-to-start link does, and so does a start-to-start
+     link from a task whose start already waits; a start that waits holds the
+     finish after it too). Leads (a negative lag) are left out. */
+  function waitsFor(b, a) {
+    var seen = {}, stack = [[a, 'F']];
+    while (stack.length) {
+      var t = stack.pop(), u = t[0], st = t[1];
+      if (seen[u + st]) continue;
+      seen[u + st] = 1;
+      if (u === b && st === 'S') return true;
+      if (st === 'S') stack.push([u, 'F']);
+      S.rows[u].succs.forEach(function (e) {
+        if (e.lag < 0) return;
+        if (st === 'F' && e.type === 'FS') stack.push([e.b, 'S']);
+        else if (st === 'F' && e.type === 'FF') stack.push([e.b, 'F']);
+        else if (st === 'S' && e.type === 'SS') stack.push([e.b, 'S']);
+        else if (st === 'S' && e.type === 'SF') stack.push([e.b, 'F']);
+      });
+    }
+    return false;
+  }
+  function trackEv() {
+    var h = aHit(drag.lx, drag.ly);
+    drag.p = h ? h.p : drag.p;
+    drag.over = h && (h.ev != null || h.k != null) && h.ev !== drag.from ? h : null;
+    drag.plan = drag.over ? evPlan(drag.from, drag.over) : null;
+    paintOv('arrow');
+  }
+  function linkEvents(plan) {
+    pushHist();
+    P.links = plan.cand;
+    refresh(false);
+    note('Linked: ' + nameList(plan.after) + (plan.after.length > 1 ? ' now wait' : ' now waits') + ' for ' + nameList(plan.before) + ', finish to start (' +
+      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + '). Undo (↶ or Ctrl+Z) takes ' + (plan.add.length === 1 ? 'it' : 'them') + ' back.', 'info');
+  }
+
+  /* ── Node: boxes ── */
+  function nBox(k) { return lastN && lastN.R.boxes[k] || null; }
+  function nHit(cx, cy, target) {
+    var p = toChart('node', cx, cy);
+    if (!p || !lastN) return p ? { p: p } : null;
+    var m = 4 / Math.max(p.z, 0.25), found = null;
+    Object.keys(lastN.R.boxes).forEach(function (k) {
+      var b = lastN.R.boxes[k];
+      if (p.x >= b.x0 - m && p.x <= b.x1 + m && p.y >= b.y0 - m && p.y <= b.y1 + m) found = +k;
+    });
+    if (found != null) { var b = lastN.R.boxes[found]; return { p: p, k: found, on: true, end: endAt(p.x, b.x0, b.x1) }; }
+    var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
+    var key = t && $('nodeStage').contains(t) ? t.getAttribute('data-k') : null;
+    return key && /^l\d+$/.test(key) ? { p: p, lk: key } : { p: p };
+  }
+  function hitAt(v, cx, cy, target) { return v === 'gantt' ? gHit(cx, cy) : v === 'arrow' ? aHit(cx, cy, target) : nHit(cx, cy, target); }
+
   // Where a link leaves or reaches a task: its start or its finish.
   function anchor(v, k, end) {
-    if (v === 'gantt') { var b = gBar(k); return b ? { x: end === 'S' ? b.x0 : b.x1, y: b.cy } : null; }
+    if (v === 'gantt') { var b = gBar(k); return b ? { x: end === 'S' ? b.x0 - DOT : b.x1 + DOT, y: b.cy } : null; }
+    if (v === 'node') { var n = nBox(k); return n ? { x: end === 'S' ? n.x0 : n.x1, y: n.cy } : null; }
     var g = aGeo(k);
     return g ? (end === 'S' ? { x: g.ax, y: g.ay } : { x: g.bx, y: g.by }) : null;
   }
@@ -1101,22 +1364,31 @@
     note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (↶ or Ctrl+Z) puts it back.', 'info');
   }
 
-  // The layer's marks: the pinned task or link, the drag, the handles on the bar under the pointer.
+  // The layer's marks: what is open or pinned, the drag, the handles under the pointer.
   function markTask(v, k, cls, add) {
     if (k == null || k < 0) return;
     if (v === 'gantt') { var b = gBar(k); if (b) add('rect', { 'class': cls, x: b.x0 - 3, y: b.cy - 10, width: b.x1 - b.x0 + 6, height: 20, rx: 4 }); return; }
+    if (v === 'node') { var n = nBox(k); if (n) add('rect', { 'class': cls, x: n.x0 - 4, y: n.y0 - 4, width: n.x1 - n.x0 + 8, height: n.y1 - n.y0 + 8, rx: 8 }); return; }
     var g = aGeo(k);
     if (g && g.d) add('path', { 'class': cls, d: g.d });
+  }
+  function markEvent(num, cls, add) {
+    var c = evCenter(num);
+    if (c) add('circle', { 'class': cls, cx: c.x, cy: c.y, r: 27 });
+  }
+  function ovLabel(add, p, z, s, bad) {
+    add('text', { 'class': 'ov-lab' + (bad ? ' bad' : ''), x: p.x + 12 / z, y: p.y - 10 / z, style: 'font-size:' + (12 / z) + 'px;stroke-width:' + (4 / z) + 'px' }, D.fit(s, 300, 12, 600));
   }
   function paintOv(v) {
     var ov = ovOf(v), svg = chartSvg(v);
     if (!ov) return;
     ov.textContent = '';
     if (view() !== v || !svg) return;
-    var z = v === 'arrow' ? (+svg.getAttribute('width') / svg.viewBox.baseVal.width || 1) : 1;
+    var z = v === 'gantt' ? 1 : (+svg.getAttribute('width') / svg.viewBox.baseVal.width || 1);
     function add(tag, a, txt) { var e = svgEl(tag, a); if (txt != null) e.textContent = txt; ov.appendChild(e); return e; }
+    if (pop && pop.view === v) markTask(v, rowIndex(pop.id), 'ov-sel', add);
     if (pin && pin.view === v) {
-      if (pin.row != null) markTask(v, rowIndex(pin.row), 'ov-sel', add);
+      if (pin.ev != null) markEvent(pin.ev, 'ov-ev ov-sel', add);
       else {
         var src = P.links.indexOf(linkOf(pin.link));
         Array.prototype.forEach.call(svg.querySelectorAll('[data-k="l' + src + '"]'), function (el) {
@@ -1132,16 +1404,53 @@
         add('path', { 'class': 'ov-band', d: 'M' + A.x + ' ' + A.y + 'L' + p.x + ' ' + p.y, style: 'stroke-width:' + (2 / z) + 'px' });
         add('circle', { 'class': 'ov-dot', cx: A.x, cy: A.y, r: 4 / z });
         var bad = drag.plan && drag.plan.bad;
-        var lab = drag.to != null ? drag.plan.type + ' → ' + S.rows[drag.to].code + (S.rows[drag.to].name ? ' ' + S.rows[drag.to].name : '') : bad ? 'Cannot link these' : 'Drop on a task';
-        add('text', { 'class': 'ov-lab' + (bad ? ' bad' : ''), x: p.x + 12 / z, y: p.y - 10 / z, style: 'font-size:' + (12 / z) + 'px;stroke-width:' + (4 / z) + 'px' }, D.fit(lab, 260, 12, 600));
+        ovLabel(add, p, z, drag.to != null ? drag.plan.type + ' → ' + S.rows[drag.to].code + (S.rows[drag.to].name ? ' ' + S.rows[drag.to].name : '') : bad ? 'Cannot link these' : 'Drop on a task', bad);
       }
+      return;
+    }
+    if (drag && drag.view === v && drag.kind === 'ev') {
+      markEvent(drag.from, 'ov-ev ov-src', add);
+      var pl = drag.plan, o = drag.over;
+      if (o) { if (o.ev != null) markEvent(o.ev, 'ov-ev ' + (pl && pl.cand ? 'ov-tgt' : 'ov-bad'), add); else markTask(v, o.k, pl && pl.cand ? 'ov-tgt' : 'ov-bad', add); }
+      var c = evCenter(drag.from);
+      if (c && drag.p && drag.moved) {
+        add('path', { 'class': 'ov-band', d: 'M' + c.x + ' ' + c.y + 'L' + drag.p.x + ' ' + drag.p.y, style: 'stroke-width:' + (2 / z) + 'px' });
+        var s = !o ? 'Drop on an event or a task' : !pl ? '' : pl.bad ? 'Cannot link: ' + pl.bad : pl.same ? 'Already linked' :
+          nameList(pl.after) + ' wait' + (pl.after.length > 1 ? '' : 's') + ' for ' + nameList(pl.before);
+        if (s) ovLabel(add, drag.p, z, s, pl && pl.bad);
+      }
+      return;
+    }
+    if (drag && drag.view === v && (drag.kind === 'move' || drag.kind === 'resize') && drag.moved && drag.t != null) {
+      var G = lastG, k = drag.k, b = gBar(k);
+      if (!b || !G) return;
+      var es = drag.kind === 'move' ? drag.t : drag.es0, ef = drag.kind === 'move' ? drag.t + drag.d : drag.t;
+      var gx0 = G.X(es), gx1 = drag.ms ? gx0 : G.X(ef);
+      add('line', { 'class': 'ov-guide', x1: drag.kind === 'move' ? gx0 : gx1, y1: G.headH, x2: drag.kind === 'move' ? gx0 : gx1, y2: +svg.getAttribute('height') });
+      if (drag.ms) add('polygon', { 'class': 'ov-ghost', points: [gx0, b.cy - 8, gx0 + 8, b.cy, gx0, b.cy + 8, gx0 - 8, b.cy].join(' ') });
+      else add('rect', { 'class': 'ov-ghost', x: gx0, y: b.cy - 8, width: Math.max(2, gx1 - gx0), height: 16, rx: 3 });
+      var lab = drag.kind === 'move' ? (drag.ms ? 'On ' + PS.fmt(es) : 'Start ' + PS.fmt(es) + ' to ' + PS.fmt(ef - 1)) + (drag.held ? (drag.why === 'start' ? ' (the project starts here)' : ' (its links hold it here)') : '')
+        : 'Finish ' + PS.fmt(ef - 1) + ' · ' + spanText(ef - es, gran());
+      ovLabel(add, { x: drag.kind === 'move' ? gx0 : gx1, y: b.cy - 6 }, 1, lab, drag.held);
       return;
     }
     if (hov && hov.view === v && !drag) {
       if (v === 'gantt') {
-        var b = gBar(hov.k);
-        if (b) { add('circle', { 'class': 'ov-handle', cx: b.x0, cy: b.cy, r: 3.5 }); add('circle', { 'class': 'ov-handle', cx: b.x1, cy: b.cy, r: 3.5 }); }
-      } else markTask(v, hov.k, 'ov-hov', add);
+        var hb = gBar(hov.k);
+        if (hb) {
+          add('circle', { 'class': 'ov-handle' + (hov.zone === 'linkS' ? ' is-on' : ''), cx: hb.x0 - DOT, cy: hb.cy, r: 4 });
+          add('circle', { 'class': 'ov-handle' + (hov.zone === 'linkF' ? ' is-on' : ''), cx: hb.x1 + DOT, cy: hb.cy, r: 4 });
+          if (!hb.ms && !hb.par) add('rect', { 'class': 'ov-grip' + (hov.zone === 'resize' ? ' is-on' : ''), x: hb.x1 - 2.5, y: hb.cy - 6, width: 3, height: 12, rx: 1.5 });
+        }
+      } else if (v === 'node') {
+        var nb = nBox(hov.k);
+        if (nb) {
+          add('rect', { 'class': 'ov-hov', x: nb.x0 - 4, y: nb.y0 - 4, width: nb.x1 - nb.x0 + 8, height: nb.y1 - nb.y0 + 8, rx: 8 });
+          add('circle', { 'class': 'ov-handle', cx: nb.x0, cy: nb.cy, r: 4.5 / z });
+          add('circle', { 'class': 'ov-handle', cx: nb.x1, cy: nb.cy, r: 4.5 / z });
+        }
+      } else if (hov.ev != null) markEvent(hov.ev, 'ov-ev ov-hov', add);
+      else markTask(v, hov.k, 'ov-hov', add);
     }
   }
 
@@ -1150,25 +1459,30 @@
     var h = hitAt(v, drag.lx, drag.ly);
     drag.p = h ? h.p : drag.p;
     drag.to = null; drag.plan = null; drag.over = null;
-    if (h && h.on && h.k !== drag.from) {
+    if (h && h.on && h.k != null && h.k !== drag.from) {
       var plan = linkPlan(drag.from, h.k, drag.a, h.end === 'F' ? 'F' : 'S');
       drag.over = h.k; drag.plan = plan;
       if (plan && !plan.bad) { drag.to = h.k; drag.b = plan.b; }
     }
     paintOv(v);
   }
+  function track(v) {
+    if (drag.kind === 'link') trackLink(v);
+    else if (drag.kind === 'ev') trackEv();
+    else trackShift();
+  }
   var edgeRaf = null;
   function edgeScroll(v) {
     if (edgeRaf) return;
     (function step() {
       edgeRaf = null;
-      if (!drag || drag.kind !== 'link' || drag.view !== v) return;
+      if (!drag || drag.kind === 'pan' || drag.view !== v) return;
       var sc = $(v + 'Scroll'), s = sc.getBoundingClientRect(), m = 28, dx = 0, dy = 0;
       if (drag.lx < s.left + m) dx = -1; else if (drag.lx > s.right - m) dx = 1;
       if (drag.ly < s.top + m) dy = -1; else if (drag.ly > s.bottom - m) dy = 1;
       if (!dx && !dy) return;
       sc.scrollLeft += dx * 12; sc.scrollTop += dy * 12;
-      trackLink(v);
+      track(v);
       edgeRaf = requestAnimationFrame(step);
     })();
   }
@@ -1188,16 +1502,16 @@
     sc.scrollLeft = Math.max(0, lastG.labelW + (day - lastG.t0) * lastG.ppd - off);
     stick();
   }
-  function zoomArrowAt(f, cx, cy) {
-    var svg = $('arrowSvg'), sc = $('arrowScroll');
-    if (!svg || !lastA) return;
-    var W = lastA.R.scene.w, H = lastA.R.scene.h;
+  function zoomNetAt(v, f, cx, cy) {
+    var svg = chartSvg(v), sc = $(v + 'Scroll'), net = netOf(v);
+    if (!svg || !net) return;
+    var W = net.R.scene.w, H = net.R.scene.h;
     var z0 = +svg.getAttribute('width') / W, z = Math.max(0.25, Math.min(3, z0 * f));
     if (Math.abs(z - z0) < 1e-6) return;
     var s = sc.getBoundingClientRect();
     if (cx == null) { cx = s.left + sc.clientLeft + sc.clientWidth / 2; cy = s.top + sc.clientTop + sc.clientHeight / 2; }
     var r = svg.getBoundingClientRect(), px = (cx - r.left) / z0, py = (cy - r.top) / z0;
-    aZoom = z;
+    nZoom[v] = z;
     svg.setAttribute('width', Math.round(W * z * 100) / 100);
     svg.setAttribute('height', Math.round(H * z * 100) / 100);
     var r2 = svg.getBoundingClientRect();
@@ -1206,8 +1520,8 @@
     // A stage that grows or shrinks with the diagram cannot scroll that far: the page does the rest.
     var dy = svg.getBoundingClientRect().top + py * z - cy;
     if (Math.abs(dy) > 0.5 && !$('workspace').classList.contains('is-full')) window.scrollBy(0, dy);
-    syncOv('arrow');
-    paintOv('arrow');
+    syncOv(v);
+    paintOv(v);
   }
   // Wheel turns come faster than a chart redraws: they are added up and applied once a frame.
   var zq = null;
@@ -1216,15 +1530,26 @@
     zq = { v: v, f: f, cx: cx, cy: cy };
     requestAnimationFrame(function () {
       var q = zq; zq = null;
-      if (q.v === 'gantt') zoomGanttAt(q.f, q.cx); else zoomArrowAt(q.f, q.cx, q.cy);
+      if (q.v === 'gantt') zoomGanttAt(q.f, q.cx); else zoomNetAt(q.v, q.f, q.cx, q.cy);
     });
   }
 
-  // A click (or a tap) on a chart: a task or a link is pinned in the box under it; anywhere else lets go.
-  function clickKey(v, key) {
-    if (key && /^l\d+$/.test(key)) { var L = P.links[+key.slice(1)]; setPin(L ? { view: v, link: { from: L.from, to: L.to } } : null); }
-    else if (key && /^\d+$/.test(key) && P.rows[+key]) setPin({ view: v, row: P.rows[+key].id });
-    else setPin(null);
+  // A click (or a tap) on a chart: a task opens in the editor, a link or an event is pinned in the box under it; anywhere else lets go.
+  function clickKey(v, key, cx, cy) {
+    if (key && /^l\d+$/.test(key)) { closePop(); var L = P.links[+key.slice(1)]; setPin(L ? { view: v, link: { from: L.from, to: L.to } } : null); }
+    else if (key && /^n\d+$/.test(key)) { closePop(); setPin({ view: v, ev: +key.slice(1) }); }
+    else if (key && /^\d+$/.test(key) && P.rows[+key]) openPopAt(v, +key, cx, cy);
+    else { closePop(); setPin(null); }
+  }
+  // The pointer over a chart: what a press would do there, as a cursor and as handles.
+  function zoneOf(v, h) {
+    if (!h || !h.on) return null;
+    if (v === 'gantt') return h.zone === 'linkS' || h.zone === 'linkF' ? 'link' : h.zone;
+    if (v === 'arrow') return h.ev != null ? 'link' : 'pick';
+    return 'link';
+  }
+  function setZone(sc, z) {
+    ['link', 'move', 'resize', 'pick'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
   }
   var lastDown = 'mouse';
   function stageEvents(v) {
@@ -1237,24 +1562,38 @@
       var h = hitAt(v, e.clientX, e.clientY, e.target);
       if (!h) return;
       e.preventDefault();
-      // The press keeps the stage from taking focus, so a cell being typed in is let go here.
+      // The press keeps the stage from taking focus, so a field being typed in is let go here.
       var ae = document.activeElement;
       if (ae && ae !== document.body && !sc.contains(ae) && ae.blur) ae.blur();
       try { sc.setPointerCapture(e.pointerId); } catch (x) {}
-      if (h.on) drag = { view: v, kind: 'link', from: h.k, a: h.end === 'S' ? 'S' : 'F', x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, p: h.p, moved: false };
-      else drag = { view: v, kind: 'pan', x: e.clientX, y: e.clientY, sl: sc.scrollLeft, st: sc.scrollTop, moved: false, key: keyAt(e.target) };
+      var base = { view: v, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, p: h.p, moved: false };
+      if (v === 'gantt' && h.on && (h.zone === 'move' || h.zone === 'resize')) {
+        var x = S.rows[h.k];
+        var lm = minStart(h.k), pm = P.start ? S.p0 : -Infinity;
+        drag = Object.assign(base, { kind: h.zone, k: h.k, px: h.p.x, es0: x.es, ef0: x.ef, d: x.D, ms: x.D === 0, min: Math.max(lm, pm), why: pm > lm ? 'start' : 'links', shift: e.shiftKey });
+      } else if (v === 'gantt' && h.on && (h.zone === 'linkS' || h.zone === 'linkF')) {
+        drag = Object.assign(base, { kind: 'link', from: h.k, a: h.zone === 'linkS' ? 'S' : 'F' });
+      } else if (v === 'node' && h.on) {
+        drag = Object.assign(base, { kind: 'link', from: h.k, a: h.end === 'S' ? 'S' : 'F' });
+      } else if (v === 'arrow' && h.ev != null) {
+        drag = Object.assign(base, { kind: 'ev', from: h.ev });
+      } else {
+        var key = h.k != null ? String(h.k) : h.lk || keyAt(e.target);
+        drag = Object.assign(base, { kind: 'pan', sl: sc.scrollLeft, st: sc.scrollTop, key: key });
+      }
     });
     sc.addEventListener('pointermove', function (e) {
       if (!drag || drag.view !== v) {
         if (e.pointerType === 'touch' || !chartSvg(v)) return;
         var h = hitAt(v, e.clientX, e.clientY, e.target);
-        hov = h && h.on ? { view: v, k: h.k } : null;
-        sc.classList.toggle('is-over', !!hov);
-        hoverBox(v, keyAt(e.target));
+        hov = h && h.on ? { view: v, k: h.k, ev: h.ev, zone: h.zone } : null;
+        setZone(sc, zoneOf(v, h));
+        hoverBox(v, h && h.ev != null ? 'n' + h.ev : h && h.k != null ? String(h.k) : h && h.lk ? h.lk : keyAt(e.target));
         paintOv(v);
         return;
       }
       drag.lx = e.clientX; drag.ly = e.clientY;
+      if (drag.shift !== undefined) drag.shift = e.shiftKey;
       if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 4) return;
       drag.moved = true;
       if (drag.kind === 'pan') {
@@ -1263,22 +1602,31 @@
         sc.scrollTop = drag.st - (e.clientY - drag.y);
         return;
       }
-      sc.classList.add('is-linking');
-      trackLink(v);
+      sc.classList.add(drag.kind === 'move' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
+      track(v);
       edgeScroll(v);
     });
     function end(e, cancel) {
       if (!drag || drag.view !== v) return;
       var d = drag;
       drag = null;
-      sc.classList.remove('is-panning', 'is-linking');
+      sc.classList.remove('is-panning', 'is-linking', 'is-moving', 'is-resizing');
       try { sc.releasePointerCapture(e.pointerId); } catch (x) {}
       if (!cancel) {
         if (d.kind === 'link') {
-          if (!d.moved) setPin({ view: v, row: P.rows[d.from].id });
+          if (!d.moved) openPopAt(v, d.from, d.x, d.y);
           else if (d.to != null) linkByDrag(d.from, d.to, d.a, d.b);
           else if (d.plan && d.plan.bad) note('Not linked: ' + d.plan.bad + ', so they cannot be linked.');
-        } else if (!d.moved) clickKey(v, d.key);
+        } else if (d.kind === 'move' || d.kind === 'resize') {
+          if (!d.moved || d.t == null) openPopAt(v, d.k, d.x, d.y);
+          else if (d.kind === 'move') applyMove(d.k, d.t, d.held && d.why);
+          else applyResize(d.k, d.t);
+        } else if (d.kind === 'ev') {
+          if (!d.moved) { closePop(); setPin({ view: v, ev: d.from }); }
+          else if (d.plan && d.plan.cand) linkEvents(d.plan);
+          else if (d.plan && d.plan.bad) note('Not linked: ' + d.plan.bad + '.');
+          else if (d.plan && d.plan.same) note(nameList(d.plan.after) + ' already wait' + (d.plan.after.length > 1 ? '' : 's') + ' for ' + nameList(d.plan.before) + '.', 'info');
+        } else if (!d.moved) clickKey(v, d.key, d.x, d.y);
       }
       paintOv(v);
     }
@@ -1287,11 +1635,16 @@
     sc.addEventListener('pointerleave', function () {
       if (drag) return;
       hov = null;
-      sc.classList.remove('is-over');
+      setZone(sc, null);
       hoverBox(v, null);
       paintOv(v);
     });
-    sc.addEventListener('click', function (e) { if (lastDown === 'touch') clickKey(v, keyAt(e.target)); });
+    sc.addEventListener('click', function (e) {
+      if (lastDown !== 'touch') return;
+      var h = hitAt(v, e.clientX, e.clientY, e.target);
+      var key = h && h.ev != null ? 'n' + h.ev : h && h.k != null && h.on !== false ? String(h.k) : h && h.lk ? h.lk : keyAt(e.target);
+      clickKey(v, key, e.clientX, e.clientY);
+    });
     sc.addEventListener('wheel', function (e) {
       if (!chartSvg(v)) return;
       if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;     // a sideways swipe scrolls
@@ -1299,12 +1652,121 @@
       var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
       wheelZoom(v, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
+    sc.addEventListener('scroll', function () { if (drag && drag.kind !== 'pan' && drag.view === v) track(v); }, { passive: true });
     // The box under the chart: remove a link, or let go of what is pinned.
     $(v + 'Hover').addEventListener('click', function (e) {
       var u = e.target.closest('[data-unlink]');
       if (u) { var ft = u.getAttribute('data-unlink').split('>'); removeLink(+ft[0], +ft[1]); return; }
       if (e.target.closest('[data-act="unpin"]')) setPin(null);
     });
+  }
+
+  /* ══ The editor over a chart ════════════════════════════════════════════
+     A task clicked on the Gantt chart, the arrow or the node diagram opens
+     its fields here, the same as its row in the table and read the same way
+     (rowOf finds the task from the editor), so a change made here is a
+     change to that row: the schedule and every chart follow as it is typed,
+     and Undo takes it back. */
+  function openPopAt(v, k, cx, cy) {
+    if (!P.rows[k]) return;
+    if (pop) closePop();
+    pin = null;
+    pop = { view: v, id: P.rows[k].id, cx: cx, cy: cy };
+    select(pop.id);
+    renderPop();
+    placePop();
+    renderPin();
+    if (lastDown !== 'touch') { var f = $('taskPop').querySelector('[data-f="name"]'); if (f) f.focus({ preventScroll: true }); }
+  }
+  function popField(label, inner, wide) { return '<div class="pop-f' + (wide ? ' pop-wide' : '') + '"><span class="pop-l" aria-hidden="true">' + label + '</span>' + inner + '</div>'; }
+  function renderPop() {
+    var el = $('taskPop');
+    if (!pop) { el.hidden = true; el.innerHTML = ''; return; }
+    var k = rowIndex(pop.id);
+    if (k < 0) { closePop(); return; }
+    var r = P.rows[k], x = S.rows[k], codes = codeMap(), par = x.isParent;
+    pop.par = par;
+    var h = '<div class="pop-head"><span class="pop-code" data-o="code"></span><span class="pop-kind" data-o="kind"></span>' +
+      SharedIcon.button('close', 'Close the editor', 'pop-x', 'data-act="pop-close"') + '</div>';
+    h += popField('Name', '<input class="cell pop-ctl" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Name" autocomplete="off" spellcheck="false">', true);
+    if (!par) {
+      h += '<div class="pop-grid">' +
+        popField('Start', '<div class="pop-ctl">' + dateField('data-f="start"', r.start, 'Start') + '</div>') +
+        popField('Finish', '<div class="pop-ctl">' + dateField('data-f="finish"', r.finish, 'Finish', 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</div>') +
+        popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
+        '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
+        '</div>';
+    }
+    h += popField('Predecessors', '<input class="cell pop-ctl mono" data-f="pred" value="' + esc(linkTextFor(r.id, 'pred', codes)) + '" placeholder="e.g. 1.2, 1.3SS+2d" aria-label="Predecessors" autocomplete="off" spellcheck="false">', true);
+    h += popField('Successors', '<input class="cell pop-ctl mono" data-f="succ" value="' + esc(linkTextFor(r.id, 'succ', codes)) + '" aria-label="Successors" autocomplete="off" spellcheck="false">', true);
+    if (!par) h += popField('Resources', '<input class="cell pop-ctl" data-f="res" value="' + esc(resTextFor(r)) + '" placeholder="e.g. Crew[2], Budget[5000]" aria-label="Resources" autocomplete="off" spellcheck="false">', true);
+    h += '<div class="pop-sched" data-o="sched"></div>';
+    h += '<div class="pop-foot"><span class="pop-note">Changes apply as you type; Ctrl+Z undoes them.</span>' +
+      '<button type="button" class="btn-bare pop-del" data-icon="trash" data-act="pop-del" title="Delete this ' + (par ? 'phase and the rows under it' : 'task') + '" aria-label="Delete this ' + (par ? 'phase' : 'task') + '">Delete</button></div>';
+    el.innerHTML = h;
+    el.setAttribute('aria-label', 'Edit ' + (par ? 'phase ' : 'task ') + x.code);
+    if (SharedIcon.hydrate) SharedIcon.hydrate(el);
+    el.hidden = false;
+    updatePop();
+  }
+  // The editor follows the schedule: what it decides, and fields changed elsewhere (Undo, the table, a drag).
+  function updatePop() {
+    if (!pop) return;
+    var el = $('taskPop'), k = rowIndex(pop.id);
+    if (k < 0) { closePop(); return; }
+    var r = P.rows[k], x = S.rows[k];
+    if (x.isParent !== pop.par) { renderPop(); return; }
+    var active = document.activeElement, codes = codeMap();
+    el.querySelector('[data-o="code"]').textContent = x.code;
+    el.querySelector('[data-o="kind"]').textContent = x.isParent ? 'Phase' : x.D === 0 ? 'Milestone' : 'Task';
+    function put(f, v) { var inp = el.querySelector('[data-f="' + f + '"]'); if (inp && inp !== active && inp.value !== v) inp.value = v; }
+    put('name', r.name || '');
+    put('pred', linkTextFor(r.id, 'pred', codes));
+    put('succ', linkTextFor(r.id, 'succ', codes));
+    if (!x.isParent) {
+      var showStart = x.es == null ? null : PS.startShown(x), showFin = x.es == null ? null : PS.finishShown(x);
+      paintDate(el.querySelector('[data-f="start"]'), r.start, showStart == null ? 'Start' : PS.fmt(showStart));
+      paintDate(el.querySelector('[data-f="finish"]'), r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
+      var di = el.querySelector('[data-f="dur"]');
+      di.placeholder = x.D == null ? 'days' : String(x.D);
+      put('dur', r.dur == null ? '' : String(r.dur));
+      var ms = el.querySelector('[data-f="ms"]');
+      if (ms) ms.checked = !!x.ms;
+      var wrap = el.querySelector('.date-wrap'), flag = wrap && wrap.querySelector('.dl-flag');
+      if (wrap) { wrap.classList.toggle('has-dl', x.deadline != null); wrap.classList.toggle('is-late', x.late > 0); flag.textContent = x.deadline != null ? '⚑' : ''; }
+      put('res', resTextFor(r));
+    }
+    var probs = x.errors.concat(x.warns).map(function (p) { return p.msg; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
+    el.querySelector('[data-o="sched"]').innerHTML = (x.es == null ? '' : describeBody(k)) +
+      (probs.length ? '<div class="pop-warn">' + probs.map(esc).join(' ') + '</div>' : '');
+  }
+  // Beside the point clicked, inside the window; on a narrow screen, a sheet along the bottom.
+  function placePop() {
+    var el = $('taskPop');
+    if (!pop || el.hidden) return;
+    var vw = window.innerWidth, vh = window.innerHeight, m = 8;
+    var sheet = vw < 640;
+    el.classList.toggle('is-sheet', sheet);
+    if (sheet) { el.style.left = ''; el.style.top = ''; return; }
+    var w = el.offsetWidth, h = el.offsetHeight;
+    var x = pop.cx + 18, y = pop.cy + 14;
+    if (x + w > vw - m) x = pop.cx - 18 - w;
+    if (x < m) x = Math.max(m, vw - m - w);
+    if (y + h > vh - m) y = Math.max(m, vh - m - h);
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = Math.round(y) + 'px';
+  }
+  function closePop() {
+    if (!pop) return;
+    var el = $('taskPop'), ae = document.activeElement;
+    // A field being typed in is kept first: leaving it commits it, as in the table.
+    if (ae && el.contains(ae) && ae.blur) ae.blur();
+    if (!pop) return;
+    var v = pop.view;
+    pop = null;
+    el.hidden = true;
+    el.innerHTML = '';
+    paintOv(v);
   }
 
   /* ── Exports ── */
@@ -1318,11 +1780,17 @@
       body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: false, tags: withRes ? tags() : null }, C).scene;
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
+    } else if (kind === 'node') {
+      if (!AON) AON = PS.aon(S);
+      body = D.node(AON, S, P, { gran: g, page: false }, C).scene;
+      title = (P.name || 'Project') + ': node diagram';
+      sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
+      key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
       body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
-      sub = 'Events show their number, then earliest | latest time in ' + D.unitWord(g, 2) + ' from ' + PS.fmt(S.p0) + ' · critical path in gold';
+      sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + ' · critical path in gold';
       key = arrowKey(C).slice(0, 3);
     }
     return D.framed(body, title, sub, key, C);
@@ -1491,21 +1959,7 @@
       if (tr) select(+tr.getAttribute('data-id'));
       focusSnap = snap(); focusVal = t.value;
     });
-    body.addEventListener('focusout', function (e) {
-      var t = e.target, f = t.getAttribute('data-f');
-      if (!f) return;
-      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
-      focusSnap = null; focusVal = null;
-      if (f === 'dur' && S) {
-        var k = rowOf(t);
-        if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
-      }
-      // A year left half typed (0202) is not a date: the cell goes back to the one it holds.
-      if ((f === 'start' || f === 'finish') && t.value && !plausible(t.value)) {
-        var k2 = rowOf(t);
-        if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
-      }
-    });
+    body.addEventListener('focusout', cellLeft);
     body.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act="fold"]');
       if (b) { toggleFold(rowOf(b)); return; }
@@ -1601,7 +2055,8 @@
     $('fullBtn').addEventListener('click', function () { setFull(!$('workspace').classList.contains('is-full')); });
     document.addEventListener('keydown', function (e) {
       var t = e.target, typing = t && ((t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset)$/.test(t.type)) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-      if (e.key === 'Escape' && drag && drag.kind === 'link') { var dv = drag.view; drag = null; $(dv + 'Scroll').classList.remove('is-linking'); paintOv(dv); return; }
+      if (e.key === 'Escape' && drag && drag.kind !== 'pan') { var dv = drag.view; drag = null; $(dv + 'Scroll').classList.remove('is-linking', 'is-moving', 'is-resizing'); paintOv(dv); return; }
+      if (e.key === 'Escape' && pop && !typing) { closePop(); return; }
       if (e.key === 'Escape' && pin && !typing) { setPin(null); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && pin && pin.link && !typing) { e.preventDefault(); removeLink(pin.link.from, pin.link.to); return; }
       if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !(t && t.getAttribute && t.getAttribute('data-f'))) setFull(false);
@@ -1622,13 +2077,46 @@
 
     // Arrow.
     $('aCodes').addEventListener('change', drawArrow);
-    $('aZoomIn').addEventListener('click', function () { zoomArrowAt(1.25); });
-    $('aZoomOut').addEventListener('click', function () { zoomArrowAt(0.8); });
-    $('arrowResetBtn').addEventListener('click', function () { aZoom = null; drawArrow(); $('arrowScroll').scrollLeft = 0; $('arrowScroll').scrollTop = 0; syncOv('arrow'); paintOv('arrow'); });
+    $('aZoomIn').addEventListener('click', function () { zoomNetAt('arrow', 1.25); });
+    $('aZoomOut').addEventListener('click', function () { zoomNetAt('arrow', 0.8); });
+    $('arrowResetBtn').addEventListener('click', function () { nZoom.arrow = null; drawArrow(); $('arrowScroll').scrollLeft = 0; $('arrowScroll').scrollTop = 0; syncOv('arrow'); paintOv('arrow'); });
     stageEvents('arrow');
     $('arrowSvgBtn').addEventListener('click', function () { exportSvg('arrow'); });
     $('arrowPngBtn').addEventListener('click', function () { exportPng('arrow'); });
     $('arrowCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('arrow')); }, b); });
+
+    // Node.
+    $('nZoomIn').addEventListener('click', function () { zoomNetAt('node', 1.25); });
+    $('nZoomOut').addEventListener('click', function () { zoomNetAt('node', 0.8); });
+    $('nodeResetBtn').addEventListener('click', function () { nZoom.node = null; drawNode(); $('nodeScroll').scrollLeft = 0; $('nodeScroll').scrollTop = 0; syncOv('node'); paintOv('node'); });
+    stageEvents('node');
+    $('nodeSvgBtn').addEventListener('click', function () { exportSvg('node'); });
+    $('nodePngBtn').addEventListener('click', function () { exportPng('node'); });
+    $('nodeCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('node')); }, b); });
+
+    // The editor over a chart: its fields are read as a table row's are.
+    var tp = $('taskPop');
+    tp.addEventListener('input', onSheetInput);
+    tp.addEventListener('change', onSheetChange);
+    tp.addEventListener('focusin', function (e) { if (e.target.getAttribute('data-f')) { focusSnap = snap(); focusVal = e.target.value; } });
+    tp.addEventListener('focusout', cellLeft);
+    tp.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); return; }
+      if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox') { e.preventDefault(); commitFocused(t); }
+    });
+    tp.addEventListener('click', function (e) {
+      if (e.target.closest('[data-act="pop-close"]')) { closePop(); return; }
+      if (e.target.closest('[data-act="pop-del"]') && pop) { var id = pop.id; closePop(); sel = id; delRow(); }
+    });
+    // A press anywhere but the editor and the chart under it puts the editor away.
+    document.addEventListener('pointerdown', function (e) {
+      if (!pop || tp.contains(e.target)) return;
+      var sc = $(pop.view + 'Scroll');
+      if (sc && sc.contains(e.target)) return;
+      closePop();
+    }, true);
+    window.addEventListener('resize', function () { placePop(); });
 
     // A new theme redraws the charts in its colours.
     new MutationObserver(function () { drawView(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -1893,6 +2381,7 @@
       SharedShare.state({ save: function () { return persist.snapshot(); }, load: function (blob) { persist.load(blob); }, sync: true });
       SharedShare.view('ganttStage', { save: function () { return {}; }, load: function () { setView('gantt'); } });
       SharedShare.view('arrowStage', { save: function () { return {}; }, load: function () { setView('arrow'); } });
+      SharedShare.view('nodeStage', { save: function () { return {}; }, load: function () { setView('node'); } });
     }
     sel = P.rows.length ? P.rows[0].id : null;
     syncProj();
