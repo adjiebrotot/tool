@@ -377,7 +377,26 @@
         '<g class="fx"><path class="w n" d="M0 0H1V1H0Z"/><path class="tx fb" opacity=".01" d="M0 0H1V1H0Z"/></g>' +
         '<g class="fy"><path class="w n" d="M0 0H1V1H0Z"/><path class="ty fb" opacity=".31" d="M0 0H1V1H0Z"/></g>' +
         '<g transform="translate(60 38.5) scale(1 .5774)"><g class="tp"><path class="fw" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/>' +
-        '<path class="fm sb n" fill-opacity=".35" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/></g></g></g>'
+        '<path class="fm sb n" fill-opacity=".35" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/></g></g></g>',
+
+    // A Gantt chart fills in along its chain: each bar grows, its link arrow drops onto the next bar's start,
+    // the finish milestone pops in, then the critical chain turns gold from start to finish and the milestone
+    // nods. The short task off the chain (and its link) stays blue.
+    'project-scheduler':
+      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
+      '<path class="fb" fill-opacity=".07" d="M13.5 36.5H106.5V51.5H13.5ZM13.5 66.5H106.5V81.5H13.5Z"/><g class="al">' +
+        '<g class="sB t" stroke-dasharray="10 12"><path class="k1" pathLength="10" d="M42 29H47V38L44 35L47 38L50 35"/>' +
+          '<path class="kn" pathLength="10" d="M54 59H57V74H66.5L63.5 71L66.5 74L63.5 77"/>' +
+          '<path class="k2" pathLength="10" d="M68 44H73V68L70 65L73 68L76 65"/>' +
+          '<path class="k3" pathLength="10" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
+        '<g class="fb"><rect class="p1 ol" x="20" y="24.5" width="22" height="9" rx="2.5"/>' +
+          '<rect class="p2 ol" x="42" y="39.5" width="26" height="9" rx="2.5"/>' +
+          '<rect class="pn ol" x="42" y="54.5" width="12" height="9" rx="2.5"/>' +
+          '<rect class="p3 ol" x="68" y="69.5" width="20" height="9" rx="2.5"/></g>' +
+        '<g class="g1"><rect class="fg" x="20" y="24.5" width="22" height="9" rx="2.5"/><path class="sg t" d="M42 29H47V38L44 35L47 38L50 35"/></g>' +
+        '<g class="g2"><rect class="fg" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sg t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
+        '<g class="g3"><rect class="fg" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sg t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
+        '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>'
   };
 
   var CSS = {
@@ -525,7 +544,28 @@
       '@keyframes taO3e{0%,40%{transform:none;animation-timing-function:ease-in}50%{transform:rotate(-22.5deg)}60%{transform:rotate(-67.5deg);animation-timing-function:ease-out}70%{transform:rotate(-95deg);animation-timing-function:ease-in-out}75%,100%{transform:rotate(-90deg)}}' +
       '@keyframes taO3f{0%{transform:translateY(-26px);opacity:0;animation-timing-function:cubic-bezier(.5,0,1,1)}5%{opacity:1}12%{transform:scale(1.08,.9)}' +
         '16%{transform:scale(.97,1.04)}20%,27%{transform:none;opacity:1}32%,100%{transform:scale(1.1,0);opacity:0}}' +
-      '@keyframes taO3g{0%,28%{transform:scaleY(0);opacity:0}30%{opacity:1}34%{transform:scaleY(1.08)}37%,86%{transform:none;opacity:1}94%,100%{transform:scaleY(0);opacity:0}}'
+      '@keyframes taO3g{0%,28%{transform:scaleY(0);opacity:0}30%{opacity:1}34%{transform:scaleY(1.08)}37%,86%{transform:none;opacity:1}94%,100%{transform:scaleY(0);opacity:0}}',
+
+    // Bars grow and links draw in turn (dash 10 of 12 on a 10-long path: offset 11 hides it whole); the gold
+    // copies flick on quickly, start to finish, and the milestone nods. The whole chart fades as one group, so
+    // the loop resets while it is invisible and gold never mixes with the blue under it on the way out.
+    'project-scheduler': '&{--d:7.5s}&.al{animation-name:taPs0}&.p1{animation-name:taPs1}&.k1{animation-name:taPs2}' +
+      '&.p2{animation-name:taPs3}&.pn{animation-name:taPs4}&.kn{animation-name:taPs5}&.k2{animation-name:taPs6}' +
+      '&.p3{animation-name:taPs7}&.k3{animation-name:taPs8}&.ms{animation-name:taPs9}' +
+      '&.g1{animation-name:taPsA}&.g2{animation-name:taPsB}&.g3{animation-name:taPsC}' +
+      '@keyframes taPs0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taPs1{0%,2%{transform:scaleX(0)}10%,100%{transform:none}}' +
+      '@keyframes taPs2{0%,10%{stroke-dashoffset:11}15%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taPs3{0%,15%{transform:scaleX(0)}24%,100%{transform:none}}' +
+      '@keyframes taPs4{0%,15%{transform:scaleX(0)}20%,100%{transform:none}}' +
+      '@keyframes taPs5{0%,20%{stroke-dashoffset:11}26%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taPs6{0%,24%{stroke-dashoffset:11}29%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taPs7{0%,29%{transform:scaleX(0)}37%,100%{transform:none}}' +
+      '@keyframes taPs8{0%,37%{stroke-dashoffset:11}41%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taPs9{0%,41%{transform:scale(0)}45%{transform:scale(1.3)}49%,60%{transform:none}63%{transform:scale(1.18)}66%,100%{transform:none}}' +
+      '@keyframes taPsA{0%,51%{opacity:0}53.5%,100%{opacity:1}}' +
+      '@keyframes taPsB{0%,54%{opacity:0}56.5%,100%{opacity:1}}' +
+      '@keyframes taPsC{0%,57%{opacity:0}59.5%,100%{opacity:1}}'
   };
 
   var SVG_OPEN = '" viewBox="0 0 120 120" fill="none" stroke-width="3" stroke-linecap="round" ' +

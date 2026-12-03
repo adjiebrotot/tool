@@ -521,11 +521,11 @@
       gap: 1rem;
     }
 
-    /* The directory leads with the two fields the site is about, Engineering and
-       Finance, as full cards under a heading and one line on what they cover. The
-       utilities follow as one quieter group: a muted heading over a hairline, small
-       subsection labels, and small cards three to a row, so they read as extras
-       beside the two specialisms, never as a third one. */
+    /* The directory leads with the fields the site is about, Engineering, Finance
+       and Project Management, as full cards under a heading and one line on what
+       they cover. The utilities follow as one quieter group: a muted heading over a
+       hairline, small subsection labels, and small cards three to a row, so they
+       read as extras beside the specialisms, never as one of them. */
     .tool-groups {
       display: flex;
       flex-direction: column;
@@ -1084,7 +1084,7 @@
       line-height: 1.45;
     }
 
-    /* A utility's drawing stays still: the moving drawings belong to the two fields.
+    /* A utility's drawing stays still: the moving drawings belong to the fields.
        Each drawing's un-animated markup is its best still frame (home-anim.js). */
     .tool-grid-compact .tool-anim * {
       animation: none !important;
@@ -1203,7 +1203,7 @@
   "@type": "CollectionPage",
   "name": "Adjie Brotools",
   "url": "https://tool.adjiebrotots.com/id/",
-  "description": "Tool gratis berbasis browser untuk keuangan dan teknik sistem tenaga listrik: pajak penghasilan, properti, pinjaman, dan investasi, serta studi sistem tenaga listrik dan otomasi PowerFactory dan PSCAD, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.",
+  "description": "Tool gratis berbasis browser untuk keuangan, teknik sistem tenaga listrik, dan manajemen proyek: pajak penghasilan, properti, pinjaman, dan investasi; studi sistem tenaga listrik dan otomasi PowerFactory dan PSCAD; serta jadwal proyek dengan Gantt chart dan jalur kritis, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.",
   "inLanguage": "id",
   "isPartOf": {
     "@id": "https://tool.adjiebrotots.com/#website"
@@ -1390,6 +1390,26 @@
             "name": "Valuate Everything",
             "url": "https://tool.adjiebrotots.com/valuateeverything/",
             "description": "Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.",
+            "inLanguage": "en",
+            "isAccessibleForFree": true
+          }
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://tool.adjiebrotots.com/id/#project-management",
+      "name": "Manajemen Proyek",
+      "numberOfItems": 1,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "item": {
+            "@type": "WebApplication",
+            "name": "Project Scheduler",
+            "url": "https://tool.adjiebrotots.com/project-scheduler/",
+            "description": "Buat Gantt chart dan diagram activity on arrow secara gratis dari satu tabel, lengkap dengan jalur kritis, float, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.",
             "inLanguage": "en",
             "isAccessibleForFree": true
           }
@@ -1657,8 +1677,8 @@
       </section>
 
       <!--
-        The directory leads with the two fields the site is about, Engineering and Finance,
-        each a <section> of full cards. Everything else is a Quick Utility: a smaller card
+        The directory leads with the fields the site is about, Engineering, Finance and
+        Project Management, each a <section> of full cards. Everything else is a Quick Utility: a smaller card
         in one of the Quick Utilities subsections (Visualisation, Converters & Media,
         Fun & Everyday), so the utilities never read as a third specialism. Search engines
         and AI crawlers read this order and these headings as they stand, without the script.
@@ -1666,17 +1686,17 @@
         To add a new tool later, duplicate a card from the section it belongs in and
         update these fields only:
         - data-status
-        - data-domain: Engineering, Finance, or Quick Utilities
+        - data-domain: Engineering, Finance, Project Management, or Quick Utilities
         - data-subgroup (Quick Utilities only): the subsection's name
         - data-geography
         - data-tags (other tags only)
         - data-anim on .tool-anim: the tool's folder name; the tool-animator
           agent (.claude/agents/tool-animator.md) draws it in home-anim.js
-        - title (h4 in Engineering and Finance, h5 in a Quick Utilities subsection) and its link
+        - title (h4 in a field, h5 in a Quick Utilities subsection) and its link
         - status-badge class and title (status-active, status-coming-soon, status-deprecated)
         - description paragraph: one or two short sentences, what it does in the
           words people search for, no em-dashes
-        - Engineering and Finance: visible tags list and link/button.
+        - A field (Engineering, Finance, Project Management): visible tags list and link/button.
           A Quick Utility has neither: its title link (itemprop="url") opens it.
         Then place it in the CollectionPage structured data in <head> (the same list as
         its section) and in llms.txt under the same heading.
@@ -2188,6 +2208,47 @@
           </div>
         </section>
 
+        <section class="tool-group" id="project-management" aria-labelledby="project-management-heading">
+          <div class="group-head">
+            <h3 class="group-heading" id="project-management-heading">Manajemen Proyek</h3>
+            <p class="group-lede">Rencanakan proyekmu dan lihat kapan selesainya: <em>Gantt chart</em>, diagram panah, dan jalur kritis, dari tabel yang bisa kamu simpan di Excel.</p>
+          </div>
+          <div class="tool-grid">
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Scheduling, Planning"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="project-scheduler" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name" lang="en"><a href="https://tool.adjiebrotots.com/project-scheduler/" hreflang="en" target="_blank" rel="noopener noreferrer">Project Scheduler</a></h4>
+              <span class="status-badge status-active" title="Aktif"><span class="visually-hidden">Aktif</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.</p>
+
+            <ul class="tool-tags" aria-label="Kategori">
+              <li>Manajemen Proyek</li>
+              <li>Global</li>
+              <li>Penjadwalan</li>
+              <li>Perencanaan</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/project-scheduler/" hreflang="en" target="_blank" rel="noopener noreferrer" itemprop="url">Buka tool</a>
+              <span class="tool-lang" lang="en" title="Hanya tersedia dalam bahasa Inggris">EN</span>
+            </div>
+          </div>
+        </article>
+          </div>
+        </section>
+
         <section class="tool-group tool-group-utilities" id="utilities" aria-labelledby="utilities-heading">
           <div class="group-head">
             <h3 class="group-heading" id="utilities-heading">Tool Praktis</h3>
@@ -2482,7 +2543,7 @@
 </div>
   </footer>
 
-  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
+  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Project Management":"Manajemen Proyek","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle","Scheduling":"Penjadwalan","Planning":"Perencanaan"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
   <script>
     // The words this script writes. The Indonesian home (id/) sets window.HOME_I18N before
     // this script (_ref/bake-home-id.mjs); the English home leaves it unset. A card's data-*
@@ -2626,8 +2687,8 @@
         try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* blocked: the slot stays empty */ }
       });
 
-      // An Engineering or Finance grid's last row is filled with in-feed tiles the size of a
-      // card, so neither ends on a lone card (the small Quick Utilities cards take none). The count follows the grid's columns (none on one column)
+      // A field's grid (Engineering, Finance, Project Management) has its last row filled with in-feed tiles the size
+      // of a card, so none ends on a lone card (the small Quick Utilities cards take none). The count follows the grid's columns (none on one column)
       // and the cards a filter leaves, so it is worked out again on a filter and a resize.
       // A tile is pushed to AdSense the first time it shows; one left unfilled is replaced
       // by the next unit. "Image on the side" first: the same shape as a tool card.

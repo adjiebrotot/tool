@@ -1,0 +1,103 @@
+# Project Scheduler: notes for the AI section
+
+Hand-written. `node _ref/agent-doc.mjs` merges these notes with the fields it reads from the
+page and writes the skill reference (`ai/skill/references/`), the AI section in `index.html` and the line in
+`llms.txt`. Edit here, never the generated text, then run the generator. Text above the first
+heading (this) is not published. Same headings as `rentvsownhouse/agent-notes.md`.
+
+The project (its task table, links and resources) is not a form field: it is the tool's state.
+A link writes it with the list keys under Compact lists, which this tool's adapter reads
+(`agentPatch` in `project-scheduler/script.js`) the same way an opened Excel workbook is read
+(`PSFile.fromTables`), or whole in `json`. Only the view and the time scale are form fields.
+
+## Decides
+
+When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. It draws the plan as a table, a Gantt chart and an arrow diagram (activity on arrow), and the user can download it as an Excel workbook whose schedule columns are live formulas.
+
+## Most important
+
+- name
+- start
+- tasks
+- resources
+- viewSel
+
+## Fields
+
+- viewSel: Which view the tool opens on: table (the task table with the scheduled dates, float and status), gantt (the bar chart against time) or arrow (the activity on arrow network). The task table is where the user checks what the link set up, so leave it out unless the user asks for a chart; gantt suits a request to see or share the timeline.
+- scaleSel: How time is drawn and counted on screen: day, week or month. It changes the Gantt chart's grid and the units the summary shows, never a date or a duration, which are always days. Leave it out unless the project runs for many months (month) or the user asks.
+
+## Hide
+
+- gLinks
+- gFloat
+- aCodes
+
+## Quick Starts
+
+Four worked projects: a two-storey house build (phases, a crane available only part of the time, a budget and a missed deadline), a mobile app release (design and build overlapping with start-to-start links, a launch date), a conference (two organisers needed in three places at once, a budget that runs over), and the seven activities A to G of a textbook critical path exercise.
+
+A Quick Start is a whole project. Send qs alone only when the user asks to see that example. For the user's own project, send name, start, tasks and resources (no qs needed): tasks and resources replace the Quick Start's tables whole, never add to them. Start from a Quick Start and change it only when the user asks for a variation of that example: tasks alone keeps its name and start, resources alone keeps its tasks, and dur.<WBS> changes one task's duration.
+
+## Example
+
+Request: plan our kitchen renovation starting 1 March 2027. Strip-out takes 3 days with both builders. Then the plumber (4 days) and the electrician (3 days) do their rough-in at the same time. Plasterboard follows both, 5 days, then cabinets 4 days. The benchtops take 2 days and can start 2 days after the cabinets start. Tiling 3 days after the benchtops, then a final clean of 1 day. We need it done by 2 April. Budget $30,000.
+
+Link:
+- name=Kitchen renovation
+- start=2027-03-01
+- tasks=1:Preparation;1.1:Strip-out:3::::Builders[2];2:Rough-in;2.1:Plumbing rough-in:4:1.1:::Plumber;2.2:Electrical rough-in:3:1.1:::Electrician;3:Fit-out;3.1:Plasterboard:5:2.1,2.2:::Builders[2];3.2:Cabinets:4:3.1:::Builders[2];3.3:Benchtops:2:3.2SS+2;3.4:Tiling:3:3.3:::Builders;3.5:Final clean:1:3.4;3.6:Handover:0:3.5::2027-04-02
+- why.tasks=The steps, durations and order the user gave, with the two rough-ins side by side after the strip-out and the benchtops starting 2 days into the cabinets
+- resources=Builders:Man:2;Plumber:Man:1;Electrician:Man:1;Budget:Money:30000
+- why.resources=The two builders, the plumber and the electrician the user named, and their budget of $30,000 with no costs assigned yet
+- note=Kitchen renovation, March 2027
+
+Assumptions:
+1. Tasks: the eight steps you gave, with your durations, grouped into three phases (Preparation, Rough-in, Fit-out) and closed by a Handover milestone.
+2. Calendar days: every duration counts weekends, as the tool does, so the plan runs seven days a week.
+3. Order: the plumbing and electrical rough-ins both wait for the strip-out and run side by side; plasterboard waits for both; the benchtops start 2 days after the cabinets start (start-to-start, lag 2).
+4. Deadline: Handover is a milestone due on 2 April 2027, and the tool flags it if the plan runs past it.
+5. Budget: $30,000 is listed as the budget, but no task carries a cost yet, so the tool cannot say whether it is enough until costs are added (for example Budget[4500] on a task).
+
+## Compact lists
+
+- `name=<project name>`
+- `start=<YYYY-MM-DD>`
+- `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>;<WBS>:<Task name>:...`
+- `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>;<Name>:...`
+- `dur.<WBS>=<days>`
+
+name: the project's name, as it heads the table, the charts and the Excel file. At most 80 characters.
+`name=Office fit-out`
+
+start: the project start, the day a task with no Start and no predecessor begins. Write it as YYYY-MM-DD. Leave it out to use the earliest Start in the table, or today when no task has one.
+`start=2027-03-01`
+
+tasks: the task table, one row per `;`, its fields separated by `:` in this order. Trailing empty fields may be left off. Every row is needed in outline order: a phase, then the rows under it. A row's fields:
+  - WBS: its code in the outline (1, 1.1, 1.2, 2, 2.1, ...). A row with rows under it is a phase (a summary): leave its Duration, Predecessors, Start, Finish and Resources empty, as its dates roll up from the rows under it. Codes go one level at a time (1 then 1.1, never 1 then 1.1.1) and are unique.
+  - Task name: up to 120 characters, with no `:` or `;`.
+  - Duration: in calendar days (weekends count), a whole number. 0 makes a milestone or deliverable, a point in time drawn as a diamond. 2w is 14 days. Leave it empty only when the task's Start and Finish set it, or its Finish alone (see Finish).
+  - Predecessors: what the task waits for, by WBS code, separated by `,`. A code alone is finish-to-start (the task starts when that one finishes). Add SS (start-to-start), FF (finish-to-finish) or SF (start-to-finish), and a lag in days after `+` or a lead after `-`: `2.1SS+3`, `3.2FF-1`, `1.4+2`. Write `+` as `%2B` when you encode the link. A predecessor may be a phase (the task waits for the whole phase), but a phase and a row inside it cannot be linked.
+  - Start: YYYY-MM-DD, empty for most tasks. With predecessors, a Start is the earliest the task may begin; without, it fixes the start. On a milestone it fixes its date.
+  - Finish: YYYY-MM-DD, empty for most tasks. With a Duration (a milestone's 0 included) it is a deadline: the task is flagged late if the plan runs past it. With a Start and no Duration, it sets the duration. Alone, with no Duration and no Start, the task stretches from its predecessors to that date.
+  - Resources: what the task uses each day, separated by `,`: a name from resources and, in square brackets, the amount: `Crew[2]` is 2 people a day, `Crane` is 1, `Budget[4500]` is a cost of 4,500 for the task. A name that resources does not list is added as a person (Man) with no limit.
+At most 400 rows, and about 16,000 characters in all. A field that cannot be read is reported and marked in the table, and the rest is used.
+`tasks=1:Design;1.1:Survey:3;1.2:Drawings:5:1.1:::Architect;2:Build;2.1:Strip-out:4:1.2:::Crew[3],Budget[6000];2.2:Partitions:6:2.1SS+2:::Crew[2];2.3:Handover:0:2.2::2027-05-07`
+`tasks=1:A:4::2027-01-04;2:B:3::2027-01-04;3:C:5:1;4:D:6:1,2;5:E:3:3;6:F:3:3,4;7:G:2:5,6`
+
+resources: the people, machines and money the tasks use, one per `;`, its fields separated by `:`: a name (no `:`, `;`, `,` or brackets), the type, the capacity, and optionally the dates it is available from and to (YYYY-MM-DD). Type is Man (people), Machine (equipment) or Money (a budget). Capacity is how many are available each day for Man and Machine, and the whole budget for Money, as a plain number; leave it empty for no limit. Use on any day over capacity, spending over the budget and use outside the available dates are flagged. At most 60 resources.
+`resources=Crew:Man:4;Crane:Machine:1:2027-04-19:2027-05-28;Budget:Money:200000`
+
+dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.
+`dur.1.2=42`
+
+tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it.
+
+## Json
+
+json={"name":"...","start":"YYYY-MM-DD","rows":[...],"links":[...],"res":[...],"nextId":n} is the whole project in the shape the tool saves it. Prefer name, start, tasks and resources; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
+
+rows: a list in outline order of {"id","lvl","name","start","finish","dur","ms","asg"}. id is a whole number unique across rows and resources. lvl is the outline level, 0 for the top. start and finish are "YYYY-MM-DD" or "". dur is a number of days or null. ms is true for a milestone. asg is a list of {"r","q"}: a resource id and its amount (null for 1 a day, or no cost).
+links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
+res: a list of {"id","name","type","cap","from","to"}, where type is man, machine or money and cap is a number or null.
+nextId: a whole number above every id. Leave it out.

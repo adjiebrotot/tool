@@ -1,0 +1,34 @@
+{
+  "en": [
+    {
+      "q": "How are the critical path and total float worked out?",
+      "a": [
+        "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+      ]
+    },
+    {
+      "q": "What happens when a task has both a Finish and a Duration?",
+      "a": [
+        "The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+      ]
+    },
+    {
+      "q": "How are FS, SS, FF and SF links and lags counted?",
+      "a": [
+        "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+      ]
+    },
+    {
+      "q": "Why does the arrow diagram add dashed arrows that are not tasks?",
+      "a": [
+        "In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too."
+      ]
+    },
+    {
+      "q": "How are resource conflicts found, and are tasks moved to fix them?",
+      "a": [
+        "They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget."
+      ]
+    }
+  ]
+}

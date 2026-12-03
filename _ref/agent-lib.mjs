@@ -162,6 +162,15 @@ export const PAGES = [
   // The solve is heavy, so a link may hold it (run=0) and leave Run plan lit.
   { page: 'capacity-expansion-planner', url: '/capacity-expansion-planner/', lang: 'en', notes: 'capacity-expansion-planner/agent-notes.md',
     insertBefore: '<section class="layout">', quickStarts: cxQuickStarts, probe: cxProbe, solved: cxSolved, families: ['tech.'] },
+  // The project scheduler keeps its project in JS state: tasks= and resources= replace its two tables, read the way an
+  // opened workbook is (PSFile.fromTables), or json carries it whole; the view and chart options are ordinary fields.
+  { page: 'project-scheduler', url: '/project-scheduler/', lang: 'en', notes: 'project-scheduler/agent-notes.md',
+    insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: psQuickStarts, probe: psProbe,
+    // One task's duration by its WBS code (dur.<WBS>, a family), two of which stand in as number boxes for the
+    // checks' hand edits (virtual, see agent-check.mjs): on the default house build, 1.1 is 14 days and 1.2 is 21.
+    families: ['dur.'],
+    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '14' }, { key: 'dur.1.2', min: 0, max: 3650, value: '21' }],
+    virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
   // The workflow builder has no form fields: the workflow is one saved blob. A Quick Start (a worked example) is patched block by
   // block (blk.<id>.<setting>), restyled (graph.<key>) or replaced whole in json; it writes its Python as soon as the workflow is in.
   // Two compact keys stand in as number boxes for the checks' hand edits (virtual, see agent-check.mjs).
@@ -392,6 +401,53 @@ export function veProbe() {
     rowCount: rows.length, firstRow: rows[0] || null, lastRow: rows[rows.length - 1] || null,
     items: (Array.isArray(x.items) ? x.items : []).map(it => ({ name: it.name, asking: it.asking, vals: it.vals })),
     shown: { rows: document.querySelectorAll('#gridWrap tbody tr').length, items: document.querySelectorAll('#itemList .item-card').length }
+  };
+}
+
+// Project Scheduler: the four Quick Start projects (window.PS_QS, project-scheduler/script.js), each one's
+// tables in the tasks= and resources= syntax, so a link can start from one and change what it needs.
+export function psQuickStarts() {
+  const Q = window.PS_QS;
+  if (!Q) return null;
+  const names = {};
+  document.querySelectorAll('.quick-start-btn[data-preset]').forEach(b => {
+    names[b.getAttribute('data-preset')] = (b.textContent || '').replace(/\s+/g, ' ').trim();
+  });
+  const keys = Q.keys();
+  const items = keys.map(key => {
+    const p = Q.preset(key);
+    return {
+      key, title: names[key] || key, values: {},
+      extra: p.name + ', starting ' + p.start + ' and finishing ' + p.finish + ': ' + p.rows + ' rows, ' + p.links + ' links, ' + p.res + ' resources. ' +
+        'tasks=' + p.tasks + (p.resources ? ' resources=' + p.resources : ' (no resources)'),
+      extraLabel: 'Project'
+    };
+  });
+  return {
+    groups: [{ title: '', items }],
+    short: ['qs takes one of: ' + keys.join(', ') + '. Each loads a whole worked project; tasks and resources in the link replace its tables whole.']
+  };
+}
+// Project Scheduler: a dur.<WBS> key as the project holds it, and typed into its row's Duration cell.
+export function psVirtualRead(key) { return window.PS_AGENT ? window.PS_AGENT.get(key) : ''; }
+export function psVirtualWrite([key, value]) { window.PS_AGENT.set(key, value); }
+// Project Scheduler: the project as loaded (name, start, every row with its code, the links, the resources)
+// and what the schedule makes of it, from the page's own state (window.PSApp).
+export function psProbe() {
+  const A = window.PSApp, PS = window.PSched;
+  if (!A || !PS) return null;
+  const p = A.project(), S = A.schedule(), ol = PS.outline(p.rows), code = {}, res = {};
+  p.rows.forEach((r, i) => { code[r.id] = ol.code[i]; });
+  p.res.forEach(r => { res[r.id] = r.name; });
+  return {
+    name: p.name, start: p.start, rowCount: p.rows.length,
+    rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, start: r.start, finish: r.finish, ms: r.ms, phase: ol.isParent[i],
+      res: r.asg.map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', ') })),
+    links: p.links.map(L => code[L.from] + ' ' + L.type + (L.lag ? (L.lag > 0 ? '+' : '') + L.lag : '') + ' ' + code[L.to]),
+    res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to })),
+    finish: S && S.acts.length ? PS.iso(S.finish - 1) : '',
+    critical: S ? S.counts.critical : 0, late: S ? S.counts.late : 0, conflicts: S ? S.counts.conflicts : 0,
+    shown: { rows: document.querySelectorAll('#sheetBody tr[data-k]').length }
   };
 }
 

@@ -50,6 +50,7 @@ TOOLS = {
     "loadflow-simulator": ("Made using tool.adjiebrotots.com/loadflow-simulator", 500),
     "ed-uc-simulator": ("Made using tool.adjiebrotots.com/ed-uc-simulator", 500),
     "capacity-expansion-planner": ("Made using tool.adjiebrotots.com/capacity-expansion-planner", 500),
+    "project-scheduler": ("Made using tool.adjiebrotots.com/project-scheduler", 500),
 }
 
 

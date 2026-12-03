@@ -44,6 +44,7 @@ export const CARDS = [
   ['mdtopdf', 'mdtopdf/'],
   ['online-3d-viewer', 'online-3d-viewer/'],
   ['pisahvsgabung', 'pisahvsgabung/'],
+  ['project-scheduler', 'project-scheduler/'],
   ['pisahvsgabung-id', 'pisahvsgabung/id/'],
   ['powerfactory-scripter', 'powerfactory-scripter/'],
   ['powerfactory-scripter-builder', 'powerfactory-scripter/builder/'],
@@ -86,7 +87,7 @@ async function draw(only) {
   for (const [name, page] of CARDS) {
     if (only && !name.startsWith(only)) continue;
     await shot.goto(`${BASE}/${page}`, { waitUntil: 'load' });
-    await shot.addStyleTag({ content: '.pf-tour-backdrop,.pf-tour-spotlight,.pf-tour-tooltip,#abtConsent,.abt-consent,#globalTooltip{display:none!important} *{transition:none!important;animation:none!important}' });
+    await shot.addStyleTag({ content: '.pf-tour-backdrop,.pf-tour-spotlight,.pf-tour-tooltip,#abtConsent,.abt-consent,#globalTooltip,#bmc-note{display:none!important} *{transition:none!important;animation:none!important}' });
     await shot.waitForTimeout(2500);
     const info = await shot.evaluate(() => {
       const h1 = document.querySelector('h1');

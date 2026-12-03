@@ -520,11 +520,11 @@
       gap: 1rem;
     }
 
-    /* The directory leads with the two fields the site is about, Engineering and
-       Finance, as full cards under a heading and one line on what they cover. The
-       utilities follow as one quieter group: a muted heading over a hairline, small
-       subsection labels, and small cards three to a row, so they read as extras
-       beside the two specialisms, never as a third one. */
+    /* The directory leads with the fields the site is about, Engineering, Finance
+       and Project Management, as full cards under a heading and one line on what
+       they cover. The utilities follow as one quieter group: a muted heading over a
+       hairline, small subsection labels, and small cards three to a row, so they
+       read as extras beside the specialisms, never as one of them. */
     .tool-groups {
       display: flex;
       flex-direction: column;
@@ -1083,7 +1083,7 @@
       line-height: 1.45;
     }
 
-    /* A utility's drawing stays still: the moving drawings belong to the two fields.
+    /* A utility's drawing stays still: the moving drawings belong to the fields.
        Each drawing's un-animated markup is its best still frame (home-anim.js). */
     .tool-grid-compact .tool-anim * {
       animation: none !important;
@@ -1240,7 +1240,7 @@
             "name": "What is Adjie Brotools?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Adjie Brotools (Adjie Brotot Tools) is a collection of free, browser-based web tools at tool.adjiebrotots.com created by Adjie Brotosukmono, an Indonesian senior economics consultant and power system engineer based in Perth, Australia (https://www.adjiebrotots.com/about/). The tools cover two fields. Finance: income tax in 31 countries, Indonesian PPh 21 pisah harta vs gabung harta, rent-vs-buy modelling, Australian borrowing capacity, cash vs financing, DCA simulation and financial freedom. Power system engineering: load flow, economic dispatch and unit commitment, capacity expansion planning, and PowerFactory and PSCAD script generation. A few quick utilities (charts, file converters and everyday helpers) sit alongside."
+              "text": "Adjie Brotools (Adjie Brotot Tools) is a collection of free, browser-based web tools at tool.adjiebrotots.com created by Adjie Brotosukmono, an Indonesian senior economics consultant and power system engineer based in Perth, Australia (https://www.adjiebrotots.com/about/). The tools cover three fields. Finance: income tax in 31 countries, Indonesian PPh 21 pisah harta vs gabung harta, rent-vs-buy modelling, Australian borrowing capacity, cash vs financing, DCA simulation and financial freedom. Power system engineering: load flow, economic dispatch and unit commitment, capacity expansion planning, and PowerFactory and PSCAD script generation. Project management: a Gantt chart maker and activity on arrow (AOA) diagram with the critical path. A few quick utilities (charts, file converters and everyday helpers) sit alongside."
             }
           },
           {
@@ -1282,7 +1282,7 @@
       "Adjie Brotot Tools"
     ],
     "url": "https://tool.adjiebrotots.com/",
-    "description": "Free, privacy-first tools for finance and power system engineering by Adjie Brotosukmono, an economics consultant and power system engineer: income tax, property, lending and investing, and load flow, economic dispatch, capacity expansion and PowerFactory and PSCAD automation. A few quick utilities for charts, files and everyday questions sit alongside. Everything runs locally in the browser with no uploads.",
+    "description": "Free, privacy-first tools for finance, power system engineering and project management by Adjie Brotosukmono, an economics consultant and power system engineer: income tax, property, lending and investing; load flow, economic dispatch, capacity expansion and PowerFactory and PSCAD automation; and project schedules with Gantt charts and the critical path. A few quick utilities for charts, files and everyday questions sit alongside. Everything runs locally in the browser with no uploads.",
     "publisher": { "@id": "https://www.adjiebrotots.com/#person" },
     "inLanguage": "en",
     "about": [
@@ -1291,7 +1291,8 @@
       "Personal finance",
       "Income tax",
       "Property and lending",
-      "Investing"
+      "Investing",
+      "Project management and scheduling"
     ],
     "mainEntity": [
       {
@@ -1661,6 +1662,35 @@
             }
           }
         ]
+      },
+      {
+        "@type": "ItemList",
+        "@id": "https://tool.adjiebrotots.com/#project-management",
+        "name": "Project management tools",
+        "description": "Project schedules from one table: a Gantt chart, an activity on arrow (AOA) network and the critical path, with deadlines and resources checked.",
+        "numberOfItems": 1,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "item": {
+              "@type": "WebApplication",
+              "name": "Project Scheduler",
+              "url": "https://tool.adjiebrotots.com/project-scheduler/",
+              "description": "Free online Gantt chart maker and arrow diagramming method (ADM) tool: a work breakdown structure, FS, SS, FF and SF links with lags, the critical path method (CPM) with total float, deadlines and resource checks. Opens and saves Excel, with the schedule as live formulas.",
+              "applicationCategory": "BusinessApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "Spreadsheet-style table with WBS codes 1, 1.1, 1.1.1 and collapsible phases",
+                "Gantt chart and activity on arrow (AOA) network diagram from the same data",
+                "Critical path method: forward and backward pass, total and free float",
+                "Deadlines flagged with the days late; man, machine and money resources checked",
+                "Excel template, upload and download, with the calculated dates as live formulas; nothing stored on a server"
+              ]
+            }
+          }
+        ]
       }
     ],
     "mentions": {
@@ -1992,8 +2022,8 @@
       </section>
 
       <!--
-        The directory leads with the two fields the site is about, Engineering and Finance,
-        each a <section> of full cards. Everything else is a Quick Utility: a smaller card
+        The directory leads with the fields the site is about, Engineering, Finance and
+        Project Management, each a <section> of full cards. Everything else is a Quick Utility: a smaller card
         in one of the Quick Utilities subsections (Visualisation, Converters & Media,
         Fun & Everyday), so the utilities never read as a third specialism. Search engines
         and AI crawlers read this order and these headings as they stand, without the script.
@@ -2001,17 +2031,17 @@
         To add a new tool later, duplicate a card from the section it belongs in and
         update these fields only:
         - data-status
-        - data-domain: Engineering, Finance, or Quick Utilities
+        - data-domain: Engineering, Finance, Project Management, or Quick Utilities
         - data-subgroup (Quick Utilities only): the subsection's name
         - data-geography
         - data-tags (other tags only)
         - data-anim on .tool-anim: the tool's folder name; the tool-animator
           agent (.claude/agents/tool-animator.md) draws it in home-anim.js
-        - title (h4 in Engineering and Finance, h5 in a Quick Utilities subsection) and its link
+        - title (h4 in a field, h5 in a Quick Utilities subsection) and its link
         - status-badge class and title (status-active, status-coming-soon, status-deprecated)
         - description paragraph: one or two short sentences, what it does in the
           words people search for, no em-dashes
-        - Engineering and Finance: visible tags list and link/button.
+        - A field (Engineering, Finance, Project Management): visible tags list and link/button.
           A Quick Utility has neither: its title link (itemprop="url") opens it.
         Then place it in the CollectionPage structured data in <head> (the same list as
         its section) and in llms.txt under the same heading.
@@ -2512,6 +2542,46 @@
           </div>
         </section>
 
+        <section class="tool-group" id="project-management" aria-labelledby="project-management-heading">
+          <div class="group-head">
+            <h3 class="group-heading" id="project-management-heading">Project Management</h3>
+            <p class="group-lede">Plan a project and see when it finishes: Gantt charts, arrow diagrams and the critical path, from a table you keep in Excel.</p>
+          </div>
+          <div class="tool-grid">
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Scheduling, Planning"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="project-scheduler" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/project-scheduler/" target="_blank" rel="noopener noreferrer">Project Scheduler</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Free online Gantt chart maker and activity on arrow diagram from one table, with the critical path, float and deadlines worked out. Opens and saves Excel with live formulas.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Project Management</li>
+              <li>Universal</li>
+              <li>Scheduling</li>
+              <li>Planning</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/project-scheduler/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+          </div>
+        </section>
+
         <section class="tool-group tool-group-utilities" id="utilities" aria-labelledby="utilities-heading">
           <div class="group-head">
             <h3 class="group-heading" id="utilities-heading">Quick Utilities</h3>
@@ -2938,8 +3008,8 @@
         try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* blocked: the slot stays empty */ }
       });
 
-      // An Engineering or Finance grid's last row is filled with in-feed tiles the size of a
-      // card, so neither ends on a lone card (the small Quick Utilities cards take none). The count follows the grid's columns (none on one column)
+      // A field's grid (Engineering, Finance, Project Management) has its last row filled with in-feed tiles the size
+      // of a card, so none ends on a lone card (the small Quick Utilities cards take none). The count follows the grid's columns (none on one column)
       // and the cards a filter leaves, so it is worked out again on a filter and a resize.
       // A tile is pushed to AdSense the first time it shows; one left unfilled is replaced
       // by the next unit. "Image on the side" first: the same shape as a tool card.
