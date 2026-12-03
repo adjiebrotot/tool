@@ -5006,6 +5006,203 @@
   // fold it now, before the tool's own script draws anything beside it.
   global.SharedCtrl.init();
 
+  /* ── SharedDate: every date a reader enters is a date picker ─────────────
+     A date field is the browser's own picker, <input type="date">, so a date
+     is always a real day, never a format to guess. Write the plain element,
+     in the page or in a table a tool draws later, and shared.js dresses it
+     (a MutationObserver finds new ones; hydrate(root) does it at once):
+       - Without focus it shows the date as the site writes it (4 Jan 2027),
+         whatever the browser's own format, or its placeholder attribute in
+         italics while blank. With focus the picker's day, month and year
+         show for typing. A click anywhere in it opens the calendar.
+       - A year still being typed (0002, 0020, 0202) is not a date yet: its
+         input and change events never reach the tool, and leaving the field
+         puts back the last whole date.
+       - Its value is always YYYY-MM-DD, what the mini cache, a scenario file,
+         a Share link and an AI link carry. Anything else written into it (by
+         code, or a value saved before the field was a picker, such as
+         "4 Jan 2027" or "4/1/2027") is read as a date and stored that way,
+         so old state keeps its meaning.
+     A field marked data-date-native, or inside a tool's own .dpick, is left
+     as it is.
+       SharedDate.parse(s)       any typed date -> 'YYYY-MM-DD', '' when none
+       SharedDate.show(s)        -> '4 Jan 2027' ('' blank, the text itself if no date)
+       SharedDate.hint(el, text) the italic text shown while it is blank
+       SharedDate.paint(el)      redraw what it shows (setting .value does this)
+       SharedDate.hydrate(root)  dress every date field under root now       */
+  function makeDate(){
+    var MIN = '1900-01-01', MAX = '2199-12-31';
+    var ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+    var MON = { en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                id: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'] };
+    var MON_IN = { jan:1, feb:2, mar:3, apr:4, may:5, mei:5, jun:6, jul:7, aug:8, agu:8, agt:8, sep:9, oct:10, okt:10, nov:11, dec:12, des:12 };
+    var desc = Object.getOwnPropertyDescriptor(global.HTMLInputElement.prototype, 'value');
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function day(y, m, d){
+      if(!(y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return '';
+      var t = new Date(Date.UTC(y, m - 1, d));
+      if(t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return '';
+      return (y < 1000 ? ('000' + y).slice(-4) : y) + '-' + pad(m) + '-' + pad(d);
+    }
+    // 2027-03-04, 2027/3/4, 4/3/2027 (day first, as most of the world writes
+    // it; 3/14/2027 is month first, as 14 cannot be a month), 4 Mar 2027,
+    // Mar 4 2027, 4 March 2027, 4 Mei 2027, or a Date.
+    function parse(v){
+      if(v == null) return '';
+      if(v instanceof Date) return isNaN(v.getTime()) ? '' : day(v.getFullYear(), v.getMonth() + 1, v.getDate());
+      var s = String(v).trim().replace(/,/g, ' ').replace(/\s+/g, ' '), m;
+      if(!s) return '';
+      if((m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T ].*)?$/.exec(s))) return day(+m[1], +m[2], +m[3]);
+      if((m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/.exec(s))){
+        var a = +m[1], b = +m[2], y = +m[3];
+        if(y < 100) y += 2000;
+        return b > 12 && a <= 12 ? day(y, a, b) : day(y, b, a);
+      }
+      var parts = s.split(' '), yr = null, mo = null, dd = null;
+      for(var i = 0; i < parts.length; i++){
+        var p = parts[i], k = p.slice(0, 3).toLowerCase();
+        if(/^[a-z]+\.?$/i.test(p) && MON_IN[k]){ if(mo != null) return ''; mo = MON_IN[k]; }
+        else if(/^\d{4}$/.test(p)){ if(yr != null) return ''; yr = +p; }
+        else if(/^\d{1,2}(st|nd|rd|th)?$/i.test(p)){ if(dd != null) return ''; dd = parseInt(p, 10); }
+        else return '';
+      }
+      if(!mo || !dd || yr == null) return '';
+      return day(yr, mo, dd);
+    }
+    function show(v){
+      if(v == null || v === '') return '';
+      var d = ISO.test(v) ? v : parse(v);
+      if(!d) return String(v);
+      var m = ISO.exec(d);
+      return (+m[3]) + ' ' + MON[pageLang()][+m[2] - 1] + ' ' + (+m[1]);
+    }
+    function lo(el){ return el.getAttribute('min') || MIN; }
+    function hi(el){ return el.getAttribute('max') || MAX; }
+    // A whole day within the field's years: a year still being typed is not one.
+    function whole(el, v){ return ISO.test(v) && v >= lo(el) && v <= hi(el); }
+    function nativeSet(el, v){ desc.set.call(el, v); }
+    function nativeGet(el){ return desc.get.call(el); }
+
+    function paint(el){
+      if(!el || !el.__sdShow) return;
+      var sh = el.__sdShow, v = nativeGet(el), cs = getComputedStyle(el);
+      var txt = v ? show(v) : (el.getAttribute('placeholder') || '');
+      if(sh.textContent !== txt) sh.textContent = txt;
+      sh.classList.toggle('sdate-ph', !v);
+      // Written where the field writes its own text, in its own type.
+      sh.style.left = (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) || 0) + 'px';
+      sh.style.right = (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth) + 22 || 30) + 'px';
+      sh.style.fontSize = cs.fontSize;
+      sh.style.fontWeight = v ? cs.fontWeight : '';
+      sh.style.fontFamily = cs.fontFamily;
+    }
+    function dress(el){
+      if(el.__sdShow || el.hasAttribute('data-date-native') || el.closest('.dpick')) return;
+      if((el.type || '').toLowerCase() !== 'date') return;
+      var parent = el.parentNode;
+      if(!parent) return;
+      if(!el.hasAttribute('min')) el.setAttribute('min', MIN);
+      if(!el.hasAttribute('max')) el.setAttribute('max', MAX);
+      var cs = getComputedStyle(el), pd = parent.nodeType === 1 ? getComputedStyle(parent).display : 'block';
+      var wrap = document.createElement('span');
+      wrap.className = 'sdate';
+      // A field that filled its place keeps filling it; one in a line of text stays in the line.
+      if(/flex|grid|table-cell/.test(pd) || cs.display === 'block' || /%$/.test(el.style.width || '') || cs.width === getComputedStyle(parent).width) wrap.classList.add('sdate-block');
+      if(/flex/.test(pd)){ wrap.style.flex = cs.flexGrow + ' ' + cs.flexShrink + ' ' + cs.flexBasis; if(cs.minWidth !== 'auto') wrap.style.minWidth = cs.minWidth; }
+      parent.insertBefore(wrap, el);
+      wrap.appendChild(el);
+      var sh = document.createElement('span');
+      sh.className = 'sdate-show';
+      sh.setAttribute('aria-hidden', 'true');
+      sh.setAttribute('data-no-abbr', '');
+      wrap.appendChild(sh);
+      el.__sdShow = sh;
+      el.__sdGood = nativeGet(el);
+      // Code that sets .value (a Quick Start, a restored scenario, an old link)
+      // goes through here: the value is read as a date and the field redrawn.
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        get: function(){ return nativeGet(this); },
+        set: function(v){
+          var s = v == null ? '' : String(v);
+          nativeSet(this, s === '' || ISO.test(s) ? s : (parse(s) || s));
+          this.__sdGood = nativeGet(this);
+          paint(this);
+        }
+      });
+      paint(el);
+    }
+    function hydrate(root){
+      root = root || document;
+      if(root.nodeType !== 1 && root.nodeType !== 9) return;
+      if(root.matches && root.matches('input[type="date" i]')) dress(root);
+      var list = root.querySelectorAll ? root.querySelectorAll('input[type="date" i]') : [];
+      for(var i = 0; i < list.length; i++) dress(list[i]);
+    }
+    function isOurs(t){ return t && t.tagName === 'INPUT' && t.__sdShow; }
+
+    // Half a year typed never reaches the tool (window capture runs first).
+    function guard(e){
+      var t = e.target;
+      if(!isOurs(t)) return;
+      var v = nativeGet(t);
+      if(v && !whole(t, v)){ e.stopImmediatePropagation(); return; }
+      t.__sdGood = v;
+      paint(t);
+    }
+    global.addEventListener('input', guard, true);
+    global.addEventListener('change', guard, true);
+    document.addEventListener('focusin', function(e){ if(isOurs(e.target)){ var v = nativeGet(e.target); if(!v || whole(e.target, v)) e.target.__sdGood = v; } }, true);
+    document.addEventListener('focusout', function(e){
+      var t = e.target;
+      if(!isOurs(t)) return;
+      var v = nativeGet(t);
+      if((v && !whole(t, v)) || (!v && t.validity && t.validity.badInput)) nativeSet(t, t.__sdGood || '');
+      paint(t);
+    }, true);
+    // A click anywhere in the field opens the calendar, not only on its icon.
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if(!isOurs(t) || t.disabled || t.readOnly || !t.showPicker) return;
+      try { t.showPicker(); } catch(err){}
+    });
+    var queued = false;
+    global.addEventListener('resize', function(){
+      if(queued) return;
+      queued = true;
+      requestAnimationFrame(function(){
+        queued = false;
+        var list = document.querySelectorAll('.sdate > input');
+        for(var i = 0; i < list.length; i++) paint(list[i]);
+      });
+    });
+    function watch(){
+      hydrate(document);
+      if(!global.MutationObserver) return;
+      new MutationObserver(function(recs){
+        for(var i = 0; i < recs.length; i++){
+          var added = recs[i].addedNodes;
+          for(var j = 0; j < added.length; j++){
+            var n = added[j];
+            if(n.nodeType === 1 && (n.tagName === 'INPUT' || n.firstElementChild)) hydrate(n);
+          }
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+    // shared.js loads at the end of the body: dress what is parsed now, then
+    // whatever a tool or the parser adds from here on.
+    watch();
+    return {
+      parse: parse,
+      show: show,
+      paint: paint,
+      hydrate: hydrate,
+      hint: function(el, text){ if(!el) return; el.setAttribute('placeholder', text || ''); paint(el); },
+      min: MIN, max: MAX
+    };
+  }
+  global.SharedDate = makeDate();
+
   function initShared(){
     global.SharedCtrl.init();
     global.SharedIcon.hydrate();

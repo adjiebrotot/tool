@@ -823,6 +823,62 @@ The spec, for reference (all of it is in `dropdown.css`; a tool writes none of i
 .ctrl-select { font-size: .82rem; padding: 6px 10px; border-radius: var(--radius-sm); --sel-pad: 26px; --sel-chev: 8px; }
 ```
 
+### Dates: one picker (`SharedDate` in `shared.js`)
+
+**Every date a reader enters is a date picker.** A start, a finish, a status
+date, a deadline, a date in a table row: each is `<input type="date">`, never a
+text field with a `yyyy-mm-dd` placeholder. A picker always holds a real day, so
+there is no format to guess and no "4/3" that means March to one reader and
+April to another.
+
+Write the plain element and stop. `shared.js` dresses every one on the page,
+including the ones a tool draws later into a table (a MutationObserver finds
+them), so a tool needs no date code of its own:
+
+```html
+<div class="field-row">
+  <label class="field-label" for="statusDate">Status date</label>
+  <input class="txt-input" id="statusDate" type="date" placeholder="Latest actual finish">
+</div>
+<!-- in a table a tool draws: the cell's own input class, type="date" -->
+<td><input class="cell" type="date" data-f="start" value="2027-03-01" placeholder="Start" aria-label="Start of Strip-out"></td>
+```
+
+What the reader gets, the same in every tool:
+
+| Part | Behaviour |
+| --- | --- |
+| Shown date | Without focus the field writes the day as the site does, `4 Jan 2027` (Indonesian months on an `id` page), whatever the browser's own format; blank, its `placeholder` in italics (a type=date field has no placeholder of its own, so this is where the hint lives). |
+| Typing | With focus the picker's own day, month and year segments show for typing. |
+| Calendar | A click anywhere in the field opens it, not only on the small icon. In the dark theme the picker is dark too. |
+| A year half typed | `0002`, `0020`, `0202` are not dates yet: their `input` and `change` never reach the tool, and leaving the field puts back the last whole date. |
+| Range | `min` 1900-01-01 and `max` 2199-12-31 unless the field states its own. |
+
+**The value is always `YYYY-MM-DD`**, which is what the mini cache, a scenario
+file, a Share link and an AI link carry. Anything else written into a dressed
+field, by code or from state saved before the field was a picker (`4 Jan 2027`,
+`4/1/2027`, day first unless the first number cannot be a month), is read as a
+date and stored as `YYYY-MM-DD`, so turning an old text field into a picker
+keeps every old link meaning the same day. A tool that keeps dates in its own
+saved state (a table's rows) keeps the text it holds until the reader picks a
+day: show it in the cell's `placeholder` and mark the cell, the way the
+S-Curve Generator's `cellIn` does, rather than blanking it.
+
+Setting `.value` from code redraws the field. For the rest:
+
+```js
+SharedDate.parse('4 Jan 2027')   // '2027-01-04'  ('' when no date can be read)
+SharedDate.show('2027-01-04')    // '4 Jan 2027'
+SharedDate.hint(el, 'Running')   // the italic text shown while it is blank
+SharedDate.hydrate(root)         // dress the date fields under root now, not at the next tick
+```
+
+A field marked `data-date-native` is left as the browser draws it, and one
+inside a tool's own `.dpick` (the Project Scheduler, which has its own) is left
+to that tool. Run `node _ref/date-check.mjs` (ONLY=<path> for one page): it fails
+a text field that asks for a date and a date field that is not dressed, and
+replays an old value and a half-typed year on each page's first picker.
+
 ### Searchable Combobox (`.combo-input` + `.combo-list`)
 
 For a database-sized list only (see the table above). The field is a text input

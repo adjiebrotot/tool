@@ -101,14 +101,14 @@ currencySymbol: Currency Symbol
 
 [Data: Data Download]
 startDate: Start date  (most important)
-  Date as YYYY-MM-DD. Default a day the page sets from today (see below).
+  Date as YYYY-MM-DD. 1900-01-01 to 2199-12-31. Default a day the page sets from today (see below).
   The first day of the run, YYYY-MM-DD. Left out, the page opens on the day five years before today.
   "From 2012" is 2012-01-01. The run covers only the dates every ticker has prices for, so a ticker
   listed later trims the window for all of them.
   Tip on the page: The run covers the trading days every asset shares, the risk-free ticker
   included, so the portfolio is only valued where every asset has a price.
 endDate: End date  (most important)
-  Date as YYYY-MM-DD. Default a day the page sets from today (see below).
+  Date as YYYY-MM-DD. 1900-01-01 to 2199-12-31. Default a day the page sets from today (see below).
   The last day of the run, YYYY-MM-DD. Left out, the page opens on today, so leave it out for "until
   now". Send it only for a run that ended in the past.
 

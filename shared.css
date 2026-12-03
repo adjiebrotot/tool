@@ -313,6 +313,27 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
 .txt-input::placeholder{color:var(--muted);}
 
 /* ============================================================
+   DATE PICKER (SharedDate in shared.js)
+   ------------------------------------------------------------
+   Every <input type="date"> is the browser's own picker, dressed by
+   shared.js: without focus its own text is hidden and .sdate-show, laid
+   over it, writes the date as the site does (4 Jan 2027), or the
+   placeholder in italics while blank. With focus the picker's own day,
+   month and year show for typing; a click opens its calendar.
+   ============================================================ */
+.sdate{position:relative;display:inline-block;vertical-align:middle;max-width:100%;}
+.sdate.sdate-block{display:block;}
+.sdate>input[type=date]{width:100%;box-sizing:border-box;cursor:pointer;color:transparent;font-variant-numeric:tabular-nums;}
+.sdate>input[type=date]:focus{color:var(--text);cursor:text;}
+.sdate>input[type=date]::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer;margin-left:2px;}
+.sdate:hover>input[type=date]::-webkit-calendar-picker-indicator,.sdate>input[type=date]:focus::-webkit-calendar-picker-indicator{opacity:.9;}
+.sdate-show{position:absolute;top:0;bottom:0;left:10px;right:30px;display:flex;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;color:var(--text);font-variant-numeric:tabular-nums;}
+.sdate-show.sdate-ph{color:var(--muted);font-style:italic;font-weight:400;}
+.sdate>input[type=date]:focus~.sdate-show{visibility:hidden;}
+.sdate>input[type=date]:disabled~.sdate-show{opacity:.55;}
+html[data-abt-theme="dark"] input[type=date]{color-scheme:dark;}
+
+/* ============================================================
    CURRENCY INPUT (canonical number-input style — prefix/suffix wrap)
    ============================================================ */
 .affix-wrap{position:relative;}

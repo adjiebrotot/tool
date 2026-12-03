@@ -148,7 +148,7 @@
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261116">
+<link rel="stylesheet" href="../shared.css?v=20261203">
 <link rel="stylesheet" href="../tour-shared.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -173,8 +173,8 @@
   <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
 </div>
 
-<!-- THE SET-UP: a Quick Start, then how the curve is measured -->
-<section class="card setup-card" id="setupCard">
+<section class="layout">
+<aside class="controls card">
   <div class="quick-start-row">
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
     <div class="quick-start-btns">
@@ -184,171 +184,216 @@
       <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out as a WBS with dates and budgets, spread as a bell curve, with actual costs to a status date.">Office fit-out WBS</button>
       <button class="quick-start-btn" data-preset="house" data-tip="The Project Scheduler's house build, read through its template: costs from its Budget resource, progress as percent complete.">From Project Scheduler</button>
     </div>
-    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the table and start a blank one" aria-label="Clear the table and start a blank one">Clear</button>
   </div>
-  <div class="setup-grid">
-    <label class="pf-field pf-name"><span class="pf-label">Project name</span>
-      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Warehouse build" autocomplete="off"></label>
-    <div class="pf-field pf-mode"><span class="pf-label" id="modeLabel">Input mode</span>
-      <select id="mode" aria-labelledby="modeLabel">
-        <option value="simple">Simple</option>
-        <option value="detailed">Detailed</option>
-      </select></div>
-    <div class="pf-field pf-vtype"><span class="pf-label" id="vtypeLabel"><span class="tip-wrap">Value type <span class="tip-icon" id="vtypeTip" data-tip="" data-tip-options>?</span></span></span>
-      <select id="vtype" aria-labelledby="vtypeLabel">
-        <option value="nominal">Nominal value</option>
-        <option value="weighted">Task % × weight</option>
-        <option value="overall">Overall %</option>
-      </select></div>
-    <div class="pf-field pf-unit" id="unitField"><span class="pf-label" id="unitLabel">Unit</span>
-      <div class="unit-pair">
-        <select id="unit" aria-labelledby="unitLabel">
-          <option value="$">$</option>
-          <option value="€">€</option>
-          <option value="£">£</option>
-          <option value="¥">¥</option>
-          <option value="Rp">Rp</option>
-          <option value="₹">₹</option>
-          <option value="RM">RM</option>
-          <option value="hours">hours</option>
-          <option value="man-hours">man-hours</option>
-          <option value="days">days</option>
-          <option value="m³">m³</option>
-          <option value="tonnes">tonnes</option>
-          <option value="units">units</option>
-          <option value="other">Other…</option>
+  <div class="ctrl-scroll">
+  <div class="ctrl-tabs">
+    <button class="ctrl-tab active" data-tab="setup"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7.5" width="19" height="9" rx="1.6"/><path d="M6.5 7.5v3.2M10 7.5v4.8M13.5 7.5v3.2M17 7.5v4.8"/></svg><span>Set-up</span></button>
+    <button class="ctrl-tab" data-tab="data"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M3 9.4h18M3 14.7h18M9.4 9.4V20"/></svg><span>Data</span></button>
+  </div>
+
+  <!-- ══════════════ SET-UP: HOW THE CURVE IS MEASURED ══════════════ -->
+  <div class="ctrl-panel active" id="tab-setup">
+    <div class="field-row lone-row">
+      <label class="field-label" for="projName">Project name</label>
+      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Warehouse build" autocomplete="off">
+    </div>
+
+    <div class="field-group" id="setupCard">
+      <div class="group-title">How progress is measured</div>
+      <div class="field-row">
+        <div class="field-label" id="modeLabel">Input mode</div>
+        <select id="mode" aria-labelledby="modeLabel">
+          <option value="simple">Simple</option>
+          <option value="detailed">Detailed</option>
         </select>
-        <input class="txt-input" id="unitOther" type="text" maxlength="16" placeholder="e.g. km" autocomplete="off" aria-label="Your unit" hidden>
-      </div></div>
-    <div class="pf-field pf-period"><span class="pf-label" id="periodLabel">Period</span>
-      <select id="period" aria-labelledby="periodLabel">
-        <option value="day">Daily</option>
-        <option value="week">Weekly</option>
-        <option value="month">Monthly</option>
-        <option value="number">Numbered</option>
-      </select></div>
-    <label class="pf-field pf-first" id="firstField"><span class="pf-label"><span class="tip-wrap">First period starts <span class="tip-icon" data-tip="The date the first row covers, so the periods are dated. Months run by the calendar from that month.">?</span></span></span>
-      <input class="txt-input" id="firstPeriod" type="text" maxlength="24" placeholder="e.g. 2027-01-04" autocomplete="off"></label>
-    <div class="pf-field pf-entry" id="entryField"><span class="pf-label" id="entryLabel"><span class="tip-wrap">Values entered as <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Per period:&lt;/strong&gt; what each period adds.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cumulative:&lt;/strong&gt; the running total to the end of each period.&lt;/li&gt;&lt;/ul&gt;">?</span></span></span>
-      <select id="entry" aria-labelledby="entryLabel">
-        <option value="period">Per period</option>
-        <option value="cumulative">Cumulative</option>
-      </select></div>
-    <label class="pf-field pf-status" id="statusField"><span class="pf-label"><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The data date: progress is counted up to the end of this day. Leave it blank to use the latest actual finish, or today while work is running.">?</span></span></span>
-      <input class="txt-input" id="statusDate" type="text" maxlength="24" placeholder="e.g. 2027-04-30" autocomplete="off"></label>
-    <div class="pf-field pf-spread" id="spreadField"><span class="pf-label" id="spreadLabel"><span class="tip-wrap">Planned spread <span class="tip-icon" id="spreadTip" data-tip="" data-tip-options>?</span></span></span>
-      <select id="spread" aria-labelledby="spreadLabel">
-        <option value="even">Even</option>
-        <option value="front">Front-loaded</option>
-        <option value="back">Back-loaded</option>
-        <option value="bell">Bell (S)</option>
-      </select></div>
-  </div>
-</section>
+      </div>
+      <div class="field-row">
+        <div class="field-label" id="vtypeLabel"><span class="tip-wrap">Value type <span class="tip-icon" id="vtypeTip" data-tip="" data-tip-options>?</span></span></div>
+        <select id="vtype" aria-labelledby="vtypeLabel">
+          <option value="nominal">Nominal value</option>
+          <option value="weighted">Task % × weight</option>
+          <option value="overall">Overall %</option>
+        </select>
+      </div>
+      <div class="field-row" id="unitField">
+        <div class="field-label" id="unitLabel">Unit</div>
+        <div class="unit-pair">
+          <select id="unit" aria-labelledby="unitLabel">
+            <option value="$">$</option>
+            <option value="€">€</option>
+            <option value="£">£</option>
+            <option value="¥">¥</option>
+            <option value="Rp">Rp</option>
+            <option value="₹">₹</option>
+            <option value="RM">RM</option>
+            <option value="hours">hours</option>
+            <option value="man-hours">man-hours</option>
+            <option value="days">days</option>
+            <option value="m³">m³</option>
+            <option value="tonnes">tonnes</option>
+            <option value="units">units</option>
+            <option value="other">Other…</option>
+          </select>
+          <input class="txt-input" id="unitOther" type="text" maxlength="16" placeholder="e.g. km" autocomplete="off" aria-label="Your unit" hidden>
+        </div>
+      </div>
+    </div>
 
-<!-- THE DATA: periods (Simple) or the WBS (Detailed) -->
-<section class="card data-card" id="dataCard">
-  <div class="detail-head">
-    <h2 id="dataTitle">Planned and actual by period</h2>
-    <div class="row-tools" id="importTools" hidden>
-      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
-      <button type="button" class="btn-theme btn-tool" id="importBtn" data-icon="open" title="Open the Excel file the Project Scheduler downloads. It is read here and not uploaded anywhere">Import schedule</button>
-      <button type="button" class="btn-theme btn-tool" id="templateBtn" title="Download the Project Scheduler's Excel template, the layout this import reads">⬇ Template</button>
+    <div class="field-group">
+      <div class="group-title">Timeline</div>
+      <div class="field-row">
+        <div class="field-label" id="periodLabel">Period</div>
+        <select id="period" aria-labelledby="periodLabel">
+          <option value="day">Daily</option>
+          <option value="week">Weekly</option>
+          <option value="month">Monthly</option>
+          <option value="number">Numbered</option>
+        </select>
+      </div>
+      <div class="field-row" id="firstField">
+        <label class="field-label" for="firstPeriod"><span class="tip-wrap">First period starts <span class="tip-icon" data-tip="The date the first row covers, so the periods are dated. Months run by the calendar from that month.">?</span></span></label>
+        <input class="txt-input" id="firstPeriod" type="date" placeholder="Pick a date" autocomplete="off">
+      </div>
+      <div class="field-row" id="entryField">
+        <div class="field-label" id="entryLabel"><span class="tip-wrap">Values entered as <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Per period:&lt;/strong&gt; what each period adds.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cumulative:&lt;/strong&gt; the running total to the end of each period.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
+        <select id="entry" aria-labelledby="entryLabel">
+          <option value="period">Per period</option>
+          <option value="cumulative">Cumulative</option>
+        </select>
+      </div>
+      <div class="field-row" id="statusField">
+        <label class="field-label" for="statusDate"><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The data date: progress is counted up to the end of this day. Leave it blank to use the latest actual finish, or today while work is running.">?</span></span></label>
+        <input class="txt-input" id="statusDate" type="date" placeholder="Latest actual finish" autocomplete="off">
+      </div>
+      <div class="field-row" id="spreadField">
+        <div class="field-label" id="spreadLabel"><span class="tip-wrap">Planned spread <span class="tip-icon" id="spreadTip" data-tip="" data-tip-options>?</span></span></div>
+        <select id="spread" aria-labelledby="spreadLabel">
+          <option value="even">Even</option>
+          <option value="front">Front-loaded</option>
+          <option value="back">Back-loaded</option>
+          <option value="bell">Bell (S)</option>
+        </select>
+      </div>
     </div>
   </div>
-  <p class="data-note" id="dataNote"></p>
-  <div class="file-report" id="fileReport" role="status" hidden></div>
 
-  <div class="items-block" id="itemsBlock" hidden>
-    <h3><span class="tip-wrap">Work items <span class="tip-icon" data-tip="Each item's weight is its share of the whole project. Weights need not add to 100: they are scaled so they do.">?</span></span></h3>
-    <div class="sheet-wrap items-wrap">
-      <table class="dt sheet items-sheet" id="itemsSheet">
-        <thead><tr><th class="c-num" scope="col">#</th><th class="c-iname" scope="col">Work item</th><th class="c-val" scope="col">Weight</th><th class="c-val" scope="col">Share <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
-        <tbody id="itemsBody" data-no-abbr data-no-persist></tbody>
+  <!-- ══════════════ DATA: PERIODS (SIMPLE) OR THE WBS (DETAILED) ══════════════ -->
+  <div class="ctrl-panel" id="tab-data">
+    <div class="data-card" id="dataCard">
+      <div class="data-head">
+        <h3 id="dataTitle">Planned and actual by period</h3>
+        <button type="button" class="btn-bare grid-expand" id="gridExpandBtn" title="Enlarge the table" aria-label="Enlarge the table">⤢</button>
+      </div>
+      <p class="data-note" id="dataNote"></p>
+      <div class="row-tools import-row" id="importTools" hidden>
+        <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
+        <button type="button" class="btn-secondary btn-sm btn-tool" id="importBtn" data-icon="open" title="Open the Excel file the Project Scheduler downloads. It is read here and not uploaded anywhere">Import schedule</button>
+        <button type="button" class="btn-secondary btn-sm btn-tool" id="templateBtn" title="Download the Project Scheduler's Excel template, the layout this import reads">⬇ Template</button>
+      </div>
+      <div class="data-bar">
+        <span class="grid-count" id="gridCount"></span>
+        <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the table and start a blank one" aria-label="Clear the table and start a blank one">Clear</button>
+      </div>
+      <div class="file-report" id="fileReport" role="status" hidden></div>
+
+      <!-- The tables and their add buttons: ⤢ moves this whole shell into the enlarged view and back. -->
+      <div class="data-shell" id="dataShell">
+        <div class="items-block" id="itemsBlock" hidden>
+          <h4><span class="tip-wrap">Work items <span class="tip-icon" data-tip="Each item's weight is its share of the whole project. Weights need not add to 100: they are scaled so they do.">?</span></span></h4>
+          <div class="sheet-wrap items-wrap">
+            <table class="dt sheet items-sheet" id="itemsSheet">
+              <thead><tr><th class="c-num" scope="col">#</th><th class="c-iname" scope="col">Work item</th><th class="c-val" scope="col">Weight</th><th class="c-val" scope="col">Share <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+              <tbody id="itemsBody" data-no-abbr data-no-persist></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn-add" id="addItemBtn">+ Add work item</button>
+        </div>
+
+        <h4 class="sheet-title" id="sheetTitle" hidden>Periods</h4>
+        <div class="sheet-wrap main-wrap" id="sheetWrap">
+          <table class="dt sheet" id="sheet">
+            <thead id="sheetHead"></thead>
+            <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn-add" id="addRowBtn">+ Add period</button>
+
+        <div class="items-block" id="readingsBlock" hidden>
+          <h4><span class="tip-wrap">Actual progress readings <span class="tip-icon" data-tip="The whole project's percent complete as reported on each date. The Actual line joins them with straight lines, from 0% the day before work starts.">?</span></span></h4>
+          <div class="sheet-wrap items-wrap">
+            <table class="dt sheet items-sheet" id="readSheet">
+              <thead><tr><th class="c-num" scope="col">#</th><th class="c-date" scope="col">Date</th><th class="c-val" scope="col">Overall complete <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+              <tbody id="readBody" data-no-abbr data-no-persist></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn-add" id="addReadBtn">+ Add reading</button>
+        </div>
+
+        <div class="checks" id="checks" hidden>
+          <h4>Checks</h4>
+          <ul class="check-list" id="checkList" data-no-abbr></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /ctrl-scroll -->
+</aside>
+
+<main>
+  <!-- THE ANSWER -->
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+  <section class="metrics" id="metrics">
+    <div class="metric card"><div class="label">Planned to date</div><div class="value" id="mPlan">–</div><div class="sub" id="mPlanSub"></div></div>
+    <div class="metric card"><div class="label">Actual to date</div><div class="value" id="mAct">–</div><div class="sub" id="mActSub"></div></div>
+    <div class="metric card" id="mVarCard"><div class="label"><span class="tip-wrap">Variance <span class="tip-icon" data-tip="Cumulative actual minus cumulative planned. Below zero is behind plan.">?</span></span></div><div class="value" id="mVar">–</div><div class="sub" id="mVarSub"></div></div>
+    <div class="metric card" id="mTimeCard"><div class="label"><span class="tip-wrap">Schedule variance (time) <span class="tip-icon" data-tip="Earned schedule: when the plan expected the work done so far, minus the time gone. Below zero is behind.">?</span></span></div><div class="value" id="mTime">–</div><div class="sub" id="mTimeSub"></div></div>
+    <div class="metric card"><div class="label" id="mTotalLabel">Planned total</div><div class="value" id="mTotal">–</div><div class="sub" id="mTotalSub"></div></div>
+  </section>
+
+  <section class="chart-card card" id="chartCard">
+    <div class="chart-head">
+      <h2 id="chartTitle">S-curve: planned vs actual</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="pngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="copyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="resetZoomBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt chk-opt"><input type="checkbox" id="showBars" checked data-embed-mode><span>Per period bars</span></label>
+    </div>
+    <div class="legend" id="chartLegend"></div>
+    <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
+    <div class="hover-box" id="hoverBox">Hover the chart to read each period.</div>
+  </section>
+
+  <section class="card detail-section" id="tableCard">
+    <div class="detail-head">
+      <h2>Period by period</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="csvBtn" title="Download this table as CSV">⬇ CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="resultWrap">
+      <table class="dt result-table" id="resultTable">
+        <thead id="resultHead"></thead>
+        <tbody id="resultBody" data-no-abbr></tbody>
       </table>
     </div>
-    <button type="button" class="btn-add" id="addItemBtn">+ Add work item</button>
+  </section>
+
+  <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
-  <div class="sheet-wrap main-wrap" id="sheetWrap">
-    <table class="dt sheet" id="sheet">
-      <thead id="sheetHead"></thead>
-      <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
-    </table>
-  </div>
-  <button type="button" class="btn-add" id="addRowBtn">+ Add period</button>
-
-  <div class="items-block" id="readingsBlock" hidden>
-    <h3><span class="tip-wrap">Actual progress readings <span class="tip-icon" data-tip="The whole project's percent complete as reported on each date. The Actual line joins them with straight lines, from 0% the day before work starts.">?</span></span></h3>
-    <div class="sheet-wrap items-wrap">
-      <table class="dt sheet items-sheet" id="readSheet">
-        <thead><tr><th class="c-num" scope="col">#</th><th class="c-date" scope="col">Date</th><th class="c-val" scope="col">Overall complete <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
-        <tbody id="readBody" data-no-abbr data-no-persist></tbody>
-      </table>
-    </div>
-    <button type="button" class="btn-add" id="addReadBtn">+ Add reading</button>
-  </div>
-
-  <div class="checks" id="checks" hidden>
-    <h3>Checks</h3>
-    <ul class="check-list" id="checkList" data-no-abbr></ul>
-  </div>
-</section>
-
-<!-- THE ANSWER -->
-<div class="verdict" id="verdict" aria-live="polite"></div>
-<section class="metrics" id="metrics">
-  <div class="metric card"><div class="label">Planned to date</div><div class="value" id="mPlan">–</div><div class="sub" id="mPlanSub"></div></div>
-  <div class="metric card"><div class="label">Actual to date</div><div class="value" id="mAct">–</div><div class="sub" id="mActSub"></div></div>
-  <div class="metric card" id="mVarCard"><div class="label"><span class="tip-wrap">Variance <span class="tip-icon" data-tip="Cumulative actual minus cumulative planned. Below zero is behind plan.">?</span></span></div><div class="value" id="mVar">–</div><div class="sub" id="mVarSub"></div></div>
-  <div class="metric card" id="mTimeCard"><div class="label"><span class="tip-wrap">Schedule variance (time) <span class="tip-icon" data-tip="Earned schedule: when the plan expected the work done so far, minus the time gone. Below zero is behind.">?</span></span></div><div class="value" id="mTime">–</div><div class="sub" id="mTimeSub"></div></div>
-  <div class="metric card"><div class="label" id="mTotalLabel">Planned total</div><div class="value" id="mTotal">–</div><div class="sub" id="mTotalSub"></div></div>
-</section>
-
-<section class="chart-card card" id="chartCard">
-  <div class="chart-head">
-    <h2 id="chartTitle">S-curve: planned vs actual</h2>
-    <div class="btn-cluster">
-      <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
-      <button class="btn-secondary btn-sm" id="pngBtn" title="Download this chart as PNG">⬇ PNG</button>
-      <button class="btn-secondary btn-sm btn-icon" id="copyBtn" title="Copy PNG to clipboard">⧉</button>
-      <button class="btn-secondary btn-sm btn-icon" id="resetZoomBtn" title="Reset zoom">⟳</button>
-    </div>
-  </div>
-  <div class="chart-opts">
-    <label class="opt chk-opt"><input type="checkbox" id="showBars" checked data-embed-mode><span>Per period bars</span></label>
-  </div>
-  <div class="legend" id="chartLegend"></div>
-  <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
-  <div class="hover-box" id="hoverBox">Hover the chart to read each period.</div>
-</section>
-
-<section class="card detail-section" id="tableCard">
-  <div class="detail-head">
-    <h2>Period by period</h2>
-    <div class="btn-cluster">
-      <button class="btn-secondary btn-sm" id="csvBtn" title="Download this table as CSV">⬇ CSV</button>
-    </div>
-  </div>
-  <div class="table-wrap" id="resultWrap">
-    <table class="dt result-table" id="resultTable">
-      <thead id="resultHead"></thead>
-      <tbody id="resultBody" data-no-abbr></tbody>
-    </table>
-  </div>
-</section>
-
-<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
-<div class="ad-slot">
-  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
-  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-</div>
-
-<!-- WHAT THIS ASSUMES -->
-<section class="assumes-card card">
-  <h2>What this assumes</h2>
-  <ul class="assumptions" id="assumptions"></ul>
-</section>
+  <!-- WHAT THIS ASSUMES -->
+  <section class="assumes-card card">
+    <h2>What this assumes</h2>
+    <ul class="assumptions" id="assumptions"></ul>
+  </section>
   <!-- faq:start -->
   <section class="faq-card card" aria-labelledby="faqTitle">
     <h2 id="faqTitle">Questions</h2>
@@ -376,6 +421,25 @@
     </div>
   </section>
   <!-- faq:end -->
+</main>
+</section>
+</div>
+
+<!-- The data tables, enlarged. The shell itself moves in here while it is
+     open and back when it closes, so every edit is the same edit. -->
+<div class="grid-modal-overlay" id="gridModal" hidden data-no-persist>
+  <div class="grid-modal" role="dialog" aria-modal="true" aria-labelledby="gridModalTitle">
+    <div class="grid-modal-head">
+      <h2 id="gridModalTitle">Planned and actual by period</h2>
+      <span class="grid-count" id="gridModalCount"></span>
+      <button type="button" class="btn-bare grid-modal-close" data-icon="close" id="gridCloseBtn" title="Close. Your changes are already kept" aria-label="Close the enlarged table. Your changes are already kept"></button>
+    </div>
+    <div class="grid-modal-body" id="gridModalBody"></div>
+    <div class="grid-modal-foot">
+      <span class="grid-modal-note">Changes are kept as you type, and the S-curve follows them.</span>
+      <button type="button" class="btn-primary" id="gridDoneBtn">✓ Done</button>
+    </div>
+  </div>
 </div>
 
 <footer class="page-footer">
@@ -401,7 +465,7 @@
 
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
-<script src="../shared.js?v=20261127"></script>
+<script src="../shared.js?v=20261203"></script>
 <script src="abbr.js"></script>
 <script src="../project-scheduler/engine.js"></script>
 <script src="../project-scheduler/template.js"></script>

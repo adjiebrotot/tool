@@ -7,6 +7,10 @@ which is the Indonesian home and every page's Indonesian twin. Building a tool:
 A tax or social security rule in the Global Income Tax Calculator changed (a rate, a cap, a
 reform): `.claude/skills/tax-rule-update/SKILL.md`, which starts from
 `node global-income-tax-calculator/_jurisdictions/rules.mjs <country> <figure>`.
+Every date a reader enters, in any tool, new or changed, is a date picker: a plain
+`<input type="date">` (never a text field with a `yyyy-mm-dd` placeholder), which `SharedDate`
+in `shared.js` dresses on its own. See "Dates: one picker" in the design reference; check with
+`node _ref/date-check.mjs`.
 
 ## Indonesian pages
 
