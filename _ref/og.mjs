@@ -45,6 +45,7 @@ export const CARDS = [
   ['online-3d-viewer', 'online-3d-viewer/'],
   ['pisahvsgabung', 'pisahvsgabung/'],
   ['project-scheduler', 'project-scheduler/'],
+  ['s-curve-generator', 's-curve-generator/'],
   ['pisahvsgabung-id', 'pisahvsgabung/id/'],
   ['powerfactory-scripter', 'powerfactory-scripter/'],
   ['powerfactory-scripter-builder', 'powerfactory-scripter/builder/'],

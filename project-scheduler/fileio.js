@@ -10,6 +10,10 @@
      Project     Project name, Project start, then a calculated summary.
      How to use  What each column means and what Excel recalculates.
 
+   The sheets' names, their headings, the order of the columns and the row
+   the headings sit on all come from template.js, the one definition of the
+   workbook, which the S-Curve Generator reads Project Scheduler files by too.
+
    The workbook is written here (styles, dropdowns, grouped rows and
    formulas need no library) and read with SheetJS, fetched when a file is
    first opened. Reading is forgiving: headings in any order and case, dates
@@ -24,40 +28,10 @@
   var SHEETJS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
   var EXCEL_OFFSET = 25569;   // Excel's serial day of 1 January 1970
 
-  /* ── Headings, read loosely ── */
-  function norm(h) { return String(h == null ? '' : h).toLowerCase().replace(/\s+/g, ' ').replace(/[_*]/g, '').trim(); }
-  var ACT_COLS = [
-    ['wbs', /^(wbs|wbs code|wbs no\.?|code|outline( number)?|task id|id)$/],
-    ['name', /^(task|task name|name|activity|activity name|description|task description)$/],
-    ['start', /^(start|start date|begin|starts?)$/],
-    ['finish', /^(finish|finish date|end|end date|deadline|due|due date|finish \(deadline\))$/],
-    ['dur', /^(duration|duration \(days\)|duration days|days|length|duration \(d\))$/],
-    ['ms', /^(milestone|milestones?|milestone\/deliverable|deliverable|is milestone|milestone \(yes\/no\))$/],
-    ['pred', /^(predecessors?|depends on|after|preceded by)$/],
-    ['succ', /^(successors?|followed by|before)$/],
-    ['res', /^(resources?|resource names?|assigned|assigned to)$/],
-    ['level', /^(level|outline level|indent)$/]
-  ];
-  var RES_COLS = [
-    ['name', /^(resource|resource name|resources|name)$/],
-    ['type', /^(type|resource type|kind)$/],
-    ['cap', /^(capacity|max|maximum|limit|budget|available|max units)$/],
-    ['from', /^(available from|from|availability start|start|available start)$/],
-    ['to', /^(available to|to|until|availability end|end|available end|available until)$/]
-  ];
-  function mapHead(row, cols) {
-    var map = {}, unknown = [];
-    row.forEach(function (h, j) {
-      var n = norm(h);
-      if (!n) return;
-      if (/\(calculated\)/.test(n)) return;
-      for (var i = 0; i < cols.length; i++) {
-        if (map[cols[i][0]] == null && cols[i][1].test(n)) { map[cols[i][0]] = j; return; }
-      }
-      unknown.push(String(h).trim());
-    });
-    return { map: map, unknown: unknown };
-  }
+  /* ── The layout: sheets, headings and their order, from template.js ── */
+  var T = global.PSTemplate || (typeof require === 'function' ? require('./template.js') : null);
+  var norm = T.norm;
+  function mapHead(row, which) { return T.mapHead(row, which); }
 
   /* ══ Writing: an Excel workbook, built here ════════════════════════════
      The calculated columns are formulas that repeat engine.js step by step,
@@ -70,30 +44,12 @@
      recalculating it.                                                    */
   var NEG = -999999, POS = 999999;          // "no such limit", below or above any date
   var MAX_ROW = 1000;                       // how far the dropdowns and checks reach
-  // [key, heading, width, kind]: in = typed, calc = shown result, help = hidden working
-  var OUT = [
-    ['wbs', 'WBS', 8, 'in'], ['name', 'Task name', 34, 'in'], ['start', 'Start', 13, 'in'], ['finish', 'Finish', 13, 'in'],
-    ['dur', 'Duration (days)', 10, 'in'], ['ms', 'Milestone', 10, 'in'], ['pred', 'Predecessors', 18, 'in'],
-    ['succ', 'Successors', 18, 'in'], ['res', 'Resources', 22, 'in'],
-    ['sStart', 'Scheduled start (calculated)', 14, 'calc'], ['sFinish', 'Scheduled finish (calculated)', 14, 'calc'],
-    ['dUsed', 'Duration used, days (calculated)', 11, 'calc'], ['tf', 'Total float, days (calculated)', 11, 'calc'],
-    ['ff', 'Free float, days (calculated)', 11, 'calc'], ['crit', 'Critical (calculated)', 10, 'calc'],
-    ['late', 'Days late (calculated)', 10, 'calc'],
-    ['isMs', 'Is a milestone (calculated)', 12, 'help'], ['fill', 'Duration from Finish (calculated)', 12, 'help'],
-    ['dIn', 'Duration known before scheduling (calculated)', 12, 'help'], ['dl', 'Deadline (calculated)', 13, 'help'],
-    ['anch', 'Planned back from Finish (calculated)', 12, 'help'], ['own', 'Own start, for the project start (calculated)', 13, 'help'],
-    ['es0', 'Start from Start, links and project start (calculated)', 13, 'help'], ['es', 'Early start (calculated)', 13, 'help'],
-    ['ef', 'Early finish, next day (calculated)', 13, 'help'], ['ls', 'Late start (calculated)', 13, 'help'],
-    ['lf', 'Late finish, next day (calculated)', 13, 'help'], ['endT', 'Latest finish-side link (calculated)', 13, 'help'],
-    ['endSide', 'Milestone at the end of the day (calculated)', 12, 'help'], ['leaf', 'Is a task (calculated)', 9, 'help']
-  ];
-  var COL = {};
+  // [key, heading, width, kind]: in = typed, calc = shown result, help = hidden working (template.js)
+  var OUT = T.written('activities').map(function (c) { return [c.key, c.heading, c.width, c.kind]; });
+  var colName = T.colName, COL = {};
   OUT.forEach(function (c, j) { COL[c[0]] = colName(j); });
-  function colName(j) {
-    var s = '';
-    for (j = j + 1; j > 0; j = Math.floor((j - 1) / 26)) s = String.fromCharCode(65 + (j - 1) % 26) + s;
-    return s;
-  }
+  // The heading row, and the sheet row of the first task under it.
+  var HEAD = T.sheet('activities').headerRow || 1, FIRST = HEAD + 1;
   function serial(day) { return day == null ? '' : day + EXCEL_OFFSET; }
   function xmlEsc(v) {
     return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
@@ -216,11 +172,11 @@
 
   /* ── The Activities sheet ── */
   function activities(project, S, st) {
-    var R = S.rows, n = R.length, ol = S.outline, last = n + 1;
+    var R = S.rows, n = R.length, ol = S.outline, last = n + HEAD;
     var codeOf = {}, resById = {};
     project.rows.forEach(function (r, i) { codeOf[r.id] = R[i].code; });
     (project.res || []).forEach(function (r) { resById[r.id] = r; });
-    function at(key, i) { return COL[key] + (i + 2); }
+    function at(key, i) { return COL[key] + (i + FIRST); }
     function within(j, i) { for (var p = ol.parent[j]; p >= 0; p = ol.parent[p]) if (p === i) return true; return false; }
     function linkCell(list) { return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', '); }
     // Looks.
@@ -238,10 +194,13 @@
       if (!o.b) delete o.b;
       return st.get(o);
     }
-    var rows = [{ ht: 48, cells: OUT.map(function (c) { return { v: c[1], s: head[c[3]] }; }) }];
+    // Any rows above the headings carry the project's name, then nothing.
+    var rows = [];
+    for (var h0 = 1; h0 < HEAD; h0++) rows.push({ cells: h0 === 1 ? [{ v: project.name || '', s: st.get({ b: true }) }] : [] });
+    rows.push({ ht: 48, cells: OUT.map(function (c) { return { v: c[1], s: head[c[3]] }; }) });
     var leaves = 0;
     R.forEach(function (x, i) {
-      var r = project.rows[i], N = i + 2, bold = x.isParent, c = {};
+      var r = project.rows[i], bold = x.isParent, c = {};
       function put(key, v, f) { c[key] = { v: v, f: f, s: key === 'name' ? st.get({ b: bold || undefined, h: 'left', indent: Math.min(x.level, 15) || undefined }) : look(colKind(key), key, bold) }; }
       var preds = project.links.filter(function (L) { return L.to === r.id && codeOf[L.from]; }).map(function (L) { return { code: codeOf[L.from], type: L.type, lag: L.lag }; });
       var succs = project.links.filter(function (L) { return L.from === r.id && codeOf[L.to]; }).map(function (L) { return { code: codeOf[L.to], type: L.type, lag: L.lag }; });
@@ -253,7 +212,7 @@
         ['start', 'finish', 'dur', 'ms', 'res'].forEach(function (k) { put(k, ''); });
         var a = i + 1, b = i;
         while (b + 1 < n && within(b + 1, i)) b++;
-        var span = function (key) { return COL[key] + (a + 2) + ':' + COL[key] + (b + 2); };
+        var span = function (key) { return COL[key] + (a + FIRST) + ':' + COL[key] + (b + FIRST); };
         put('es', serial(x.es), 'MIN(' + span('es') + ')');
         put('ef', serial(x.ef), 'MAX(' + span('ef') + ')');
         put('ls', serial(x.ls), 'MIN(' + span('ls') + ')');
@@ -359,7 +318,7 @@
       }
       rows.push({ lvl: Math.min(7, x.level), cells: OUT.map(function (o) { return c[o[0]] || null; }) });
     });
-    var all = function (key) { return COL[key] + '2:' + COL[key] + Math.max(2, last); };
+    var all = function (key) { return COL[key] + FIRST + ':' + COL[key] + Math.max(FIRST, last); };
     var cols = OUT.map(function (o) {
       var key = o[0], s = 0;
       if (key === 'start' || key === 'finish') s = st.get({ fmt: 'date' });
@@ -367,16 +326,16 @@
       else if (key === 'ms' || key === 'dur') s = st.get({ h: 'center' });
       return { w: o[2], s: s, hidden: o[3] === 'help' };
     });
-    var reach = function (key) { return COL[key] + '2:' + COL[key] + MAX_ROW; };
+    var reach = function (key) { return COL[key] + FIRST + ':' + COL[key] + MAX_ROW; };
     return {
       xml: sheetXml({
-        rows: rows, cols: cols, freeze: { x: 2, y: 1 }, outline: true, fit: true, selected: true,
+        rows: rows, cols: cols, freeze: { x: 2, y: HEAD }, outline: true, fit: true, selected: true,
         cf: n ? [
           '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="1" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="A2:' + COL.late + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + '2="Yes"</formula></cfRule></conditionalFormatting>'
+          '<conditionalFormatting sqref="A' + FIRST + ':' + COL.late + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
         ] : [],
-        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + '2:' + COL.finish + MAX_ROW)]
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW)]
       }),
       last: last, leaves: leaves, all: all
     };
@@ -384,26 +343,42 @@
   function colKind(key) { for (var j = 0; j < OUT.length; j++) if (OUT[j][0] === key) return OUT[j][3]; return 'in'; }
 
   /* ── Resources, Project, How to use ── */
+  // A sheet's name as a formula writes it before a cell: Activities! or 'How to use'!
+  function sref(which) {
+    var nm = T.sheet(which).name;
+    return (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(nm) ? nm : "'" + nm.replace(/'/g, "''") + "'") + '!';
+  }
   function resourcesSheet(project, st) {
     var hs = st.get({ b: true, color: 'FFFFFF', fill: NAVY, h: 'center', v: 'center', wrap: true }), ds = st.get({ fmt: 'date' });
-    var rows = [{ ht: 30, cells: ['Resource', 'Type', 'Capacity', 'Available from', 'Available to'].map(function (h) { return { v: h, s: hs }; }) }];
+    var RC = T.written('resources'), RH = T.sheet('resources').headerRow || 1, R1 = RH + 1, at = {};
+    RC.forEach(function (c, j) { at[c.key] = colName(j); });
+    var rows = [];
+    for (var h0 = 1; h0 < RH; h0++) rows.push({ cells: [] });
+    rows.push({ ht: 30, cells: RC.map(function (c) { return { v: c.heading, s: hs }; }) });
     (project.res || []).forEach(function (r) {
       var f = PS.parseDate(r.from), t = PS.parseDate(r.to);
-      rows.push({ cells: [{ v: r.name || '' }, { v: PS.RES_TYPES[r.type] || 'Man' }, { v: r.cap == null || r.cap === '' ? '' : r.cap },
-        { v: r.from ? (f == null ? String(r.from) : serial(f)) : '', s: ds }, { v: r.to ? (t == null ? String(r.to) : serial(t)) : '', s: ds }] });
+      var v = { name: { v: r.name || '' }, type: { v: PS.RES_TYPES[r.type] || 'Man' }, cap: { v: r.cap == null || r.cap === '' ? '' : r.cap },
+        from: { v: r.from ? (f == null ? String(r.from) : serial(f)) : '', s: ds }, to: { v: r.to ? (t == null ? String(r.to) : serial(t)) : '', s: ds } };
+      rows.push({ cells: RC.map(function (c) { return v[c.key] || null; }) });
     });
-    return sheetXml({ rows: rows, freeze: { y: 1 },
-      cols: [{ w: 24 }, { w: 11 }, { w: 12 }, { w: 15, s: ds }, { w: 15, s: ds }],
-      dv: [listCheck('B2:B' + MAX_ROW, ['Man', 'Machine', 'Money']), numCheck('C2:C' + MAX_ROW, 'Capacity'), dateCheck('D2:E' + MAX_ROW)] });
+    var range = function (k) { return at[k] + R1 + ':' + at[k] + MAX_ROW; }, dv = [];
+    if (at.type) dv.push(listCheck(range('type'), ['Man', 'Machine', 'Money']));
+    if (at.cap) dv.push(numCheck(range('cap'), 'Capacity'));
+    var dates = ['from', 'to'].filter(function (k) { return at[k]; }).map(range);
+    // Side by side, as written, they share one range.
+    if (dates.length === 2 && T.colName(RC.map(function (c) { return c.key; }).indexOf('from') + 1) === at.to) dates = [at.from + R1 + ':' + at.to + MAX_ROW];
+    if (dates.length) dv.push(dateCheck(dates.join(' ')));
+    return sheetXml({ rows: rows, freeze: { y: RH },
+      cols: RC.map(function (c) { return /^(from|to)$/.test(c.key) ? { w: c.width, s: ds } : { w: c.width }; }), dv: dv });
   }
   function projectSheet(project, S, A, st) {
     var lab = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), ds = st.get({ fmt: 'date' });
     var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC });
-    var a = 'Activities!', ps = PS.parseDate(project.start);
+    var a = sref('activities'), ps = PS.parseDate(project.start), PF = T.sheet('project').fields;
     var crit = S.acts.filter(function (k) { return S.rows[k].critical; }).length, late = S.acts.filter(function (k) { return S.rows[k].late > 0; }).length;
     var rows = [
-      { cells: [{ v: 'Project name', s: lab }, { v: project.name || '' }] },
-      { cells: [{ v: 'Project start', s: lab }, { v: project.start ? (ps == null ? String(project.start) : serial(ps)) : '', s: ds }] },
+      { cells: [{ v: PF[0].label, s: lab }, { v: project.name || '' }] },
+      { cells: [{ v: PF[1].label, s: lab }, { v: project.start ? (ps == null ? String(project.start) : serial(ps)) : '', s: ds }] },
       { cells: [] },
       { cells: [{ v: 'Schedule (calculated)', s: sec }, { v: '', s: sec }] },
       { cells: [{ v: 'Starts on (calculated)', s: lab }, { v: serial(S.start), f: 'MIN(' + a + A.all('es') + ')', s: cd }] },
@@ -417,6 +392,12 @@
     ];
     return sheetXml({ rows: rows, cols: [{ w: 52 }, { w: 34 }], fit: true, dv: [dateCheck('B2')] });
   }
+  // The hidden working columns, as letters: Q to AD.
+  function helpSpan() {
+    var h = OUT.map(function (c, j) { return c[3] === 'help' ? colName(j) : null; }).filter(Boolean);
+    return h.length ? h[0] + ' to ' + h[h.length - 1] : '';
+  }
+  function AH(key) { return T.heading('activities', key); }
   var NOTES = [
     ['How to use this workbook', ''],
     ['', ''],
@@ -425,27 +406,27 @@
     ['Task name, Resources, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
     ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas.'],
     ['', ''],
-    ['Activities sheet', ''],
-    ['WBS', 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
-    ['Task name', 'Required.'],
-    ['Start', 'A date. Leave it blank to start right after the predecessors.'],
-    ['Finish', 'A date. With a Duration as well, it is a deadline: the task is flagged late if the schedule runs past it.'],
-    ['Duration (days)', 'Calendar days, weekends included. Enter a Finish or a Duration, or both. 0 makes a milestone.'],
-    ['Milestone', 'Yes for a milestone or deliverable: a point in time with no duration.'],
-    ['Predecessors', 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
-    ['Successors', 'The same, the other way round. Either column is enough: both are read.'],
-    ['Resources', 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
+    [T.sheet('activities').name + ' sheet', ''],
+    [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
+    [AH('name'), 'Required.'],
+    [AH('start'), 'A date. Leave it blank to start right after the predecessors.'],
+    [AH('finish'), 'A date. With a Duration as well, it is a deadline: the task is flagged late if the schedule runs past it.'],
+    [AH('dur'), 'Calendar days, weekends included. Enter a Finish or a Duration, or both. 0 makes a milestone.'],
+    [AH('ms'), 'Yes for a milestone or deliverable: a point in time with no duration.'],
+    [AH('pred'), 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
+    [AH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
+    [AH('res'), 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
     ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
     ['Red', 'A missed deadline, or negative float.'],
-    ['Hidden columns Q to AD', 'The working behind the grey columns, one step a column. Unhide them to follow a formula.'],
+    ['Hidden columns ' + helpSpan(), 'The working behind the grey columns, one step a column. Unhide them to follow a formula.'],
     ['', ''],
-    ['Resources sheet', ''],
-    ['Type', 'Man (people), Machine (equipment) or Money (a budget).'],
-    ['Capacity', 'Man and Machine: units available a day. Money: the total budget.'],
+    [T.sheet('resources').name + ' sheet', ''],
+    [T.heading('resources', 'type'), 'Man (people), Machine (equipment) or Money (a budget).'],
+    [T.heading('resources', 'cap'), 'Man and Machine: units available a day. Money: the total budget.'],
     ['Available from / to', 'Optional dates. Using the resource outside them is flagged in the tool.'],
     ['', ''],
-    ['Project sheet', 'The project name and start, then a summary of the schedule, calculated.'],
+    [T.sheet('project').name + ' sheet', 'The project name and start, then a summary of the schedule, calculated.'],
     ['', ''],
     ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ for the Gantt chart, the arrow diagram and the resource checks.', '']
   ];
@@ -461,7 +442,7 @@
   }
 
   /* ── The package ── */
-  var SHEET_NAMES = ['Activities', 'Resources', 'Project', 'How to use'];
+  var SHEET_NAMES = T.ORDER.map(function (k) { return T.sheet(k).name; });
   function xlsxFiles(project, S) {
     S = S || PS.schedule(project, { projectStart: PS.parseDate(project.start) });
     var st = Styles(), A = activities(project, S, st);
@@ -483,8 +464,8 @@
       { name: 'xl/workbook.xml', text: XML_HEAD + '<workbook xmlns="' + NS_MAIN + '" xmlns:r="' + NS_R + '"><workbookPr/>' +
         '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="16000" activeTab="0"/></bookViews><sheets>' +
         SHEET_NAMES.map(function (nm, i) { return '<sheet name="' + nm + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
-        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Activities!$1:$1</definedName>' +
-        '<definedName name="ProjectFinish">Project!$B$6</definedName><definedName name="UnlinkedStart">Project!$B$11</definedName></definedNames>' +
+        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">' + xmlEsc(sref('activities')) + '$' + HEAD + ':$' + HEAD + '</definedName>' +
+        '<definedName name="ProjectFinish">' + xmlEsc(sref('project')) + '$B$6</definedName><definedName name="UnlinkedStart">' + xmlEsc(sref('project')) + '$B$11</definedName></definedNames>' +
         '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
       { name: 'xl/_rels/workbook.xml.rels', text: XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS_R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
@@ -569,11 +550,22 @@
   }
   function kindOf(block) {
     var h = (block.rows[0] || []).map(norm);
-    if (h[0] === 'project name' || h[0] === 'project start' || h[0] === 'project') return 'proj';
-    if (RES_COLS[0][1].test(h[0] || '') && h.some(function (x) { return /^(type|capacity)/.test(x); })) return 'res';
-    var m = mapHead(block.rows[0], ACT_COLS).map;
+    if (projField(h[0])) return 'proj';
+    var rm = mapHead(block.rows[0], 'resources').map;
+    if (rm.name === 0 && (rm.type != null || rm.cap != null)) return 'res';
+    var m = mapHead(block.rows[0], 'activities').map;
     if (m.name != null) return 'act';
     return null;
+  }
+  // A Project sheet label (column A), as the key it is, else null.
+  function projField(label) {
+    var n = norm(label), f = T.sheet('project').fields;
+    for (var i = 0; i < f.length; i++) if (f[i].match.test(n)) return f[i].key;
+    return null;
+  }
+  // "headings such as WBS, Task name, Start, Finish, Duration (days)", from the template.
+  function suchAs() {
+    return T.written('activities').filter(function (c) { return c.kind === 'in'; }).slice(0, 5).map(function (c) { return c.heading; }).join(', ');
   }
   function readDate(v, report, where) {
     if (blank(v)) return '';
@@ -596,19 +588,21 @@
   }
   /* rows: arrays of cells per block. Returns { project, report }, or
      throws an Error whose message says why nothing could be read. */
-  function fromTables(actRows, resRows, projRows, fileName) {
+  function fromTables(actRows, resRows, projRows, fileName, opts) {
     var report = { errors: [], warns: [], notes: [] };
-    if (!actRows || !actRows.length) throw new Error('No activities were found. The first row should be headings such as WBS, Task name, Start, Finish, Duration (days).');
-    var H = mapHead(actRows[0], ACT_COLS), M = H.map;
-    if (M.name == null) throw new Error('There is no Task name column. The first row should be headings such as WBS, Task name, Start, Finish, Duration (days).');
+    // The sheet row of the headings, so a problem is reported on the row Excel shows.
+    var base = opts && opts.headRow ? opts.headRow - 1 : 0;
+    if (!actRows || !actRows.length) throw new Error('No activities were found. The first row should be headings such as ' + suchAs() + '.');
+    var H = mapHead(actRows[0], 'activities'), M = H.map;
+    if (M.name == null) throw new Error('There is no ' + T.heading('activities', 'name') + ' column. The first row should be headings such as ' + suchAs() + '.');
     if (H.unknown.length) report.notes.push('Column' + (H.unknown.length > 1 ? 's' : '') + ' ' + H.unknown.map(function (u) { return '"' + u + '"'; }).join(', ') + (H.unknown.length > 1 ? ' were' : ' was') + ' not read.');
     var nextId = 1;
     var project = { v: 1, name: '', start: '', rows: [], links: [], res: [], nextId: 1 };
     // Resources first, so assignments can find them.
     var resByName = {};
     if (resRows && resRows.length) {
-      var RH = mapHead(resRows[0], RES_COLS).map;
-      if (RH.name == null) report.errors.push('Resources: there is no Resource column, so the resources were not read.');
+      var RH = mapHead(resRows[0], 'resources').map;
+      if (RH.name == null) report.errors.push('Resources: there is no ' + T.heading('resources', 'name') + ' column, so the resources were not read.');
       else resRows.slice(1).forEach(function (r, i) {
         if (rowBlank(r)) return;
         var where = 'Resources row ' + (i + 2);
@@ -631,15 +625,15 @@
       });
     }
     if (projRows) projRows.forEach(function (r) {
-      var k = norm(r[0]);
-      if (k === 'project name' || k === 'project') project.name = String(r[1] == null ? '' : r[1]).trim();
-      else if (k === 'project start') project.start = readDate(r[1], report, 'Project start');
+      var k = projField(r[0]);
+      if (k === 'name') project.name = String(r[1] == null ? '' : r[1]).trim();
+      else if (k === 'start') project.start = readDate(r[1], report, T.sheet('project').fields[1].label);
     });
     // Activities.
     var codeToId = {}, pending = [], lastLevel = 0;
     actRows.slice(1).forEach(function (r, i) {
       if (rowBlank(r)) return;
-      var line = i + 2, where = 'Row ' + line;
+      var line = i + 2 + base, where = 'Row ' + line;
       function cell(f) { return M[f] != null ? r[M[f]] : ''; }
       var name = String(cell('name') == null ? '' : cell('name')).trim();
       var code = String(cell('wbs') == null ? '' : cell('wbs')).trim().replace(/\.$/, '');
@@ -741,21 +735,25 @@
   function readXlsx(buf, fileName) {
     return sheetLib().then(function (X) {
       var wb = X.read(buf, { type: 'array', cellDates: false });
-      var byName = {};
-      wb.SheetNames.forEach(function (n) { byName[norm(n)] = wb.Sheets[n]; });
-      var actWs = byName.activities || byName.tasks || byName.schedule || wb.Sheets[wb.SheetNames[0]];
-      var actAll = readSheetRows(X, actWs), act = null, res = null, proj = null;
-      blocks(actAll).forEach(function (b) {
-        var k = kindOf(b);
-        if (k === 'act' && !act) act = b.rows;
-        else if (k === 'res' && !res) res = b.rows;
-        else if (k === 'proj' && !proj) proj = b.rows;
-      });
-      if (byName.resources) res = readSheetRows(X, byName.resources).filter(function (r) { return !rowBlank(r); });
-      if (byName.project) proj = readSheetRows(X, byName.project).filter(function (r) { return !rowBlank(r); });
-      if (!act) throw new Error('No activities were found. The first row of the Activities sheet should be headings such as WBS, Task name, Start, Finish, Duration (days).');
-      return fromTables(act, res, proj, fileName);
+      return fromWorkbook(X, wb, fileName);
     });
+  }
+  // The sheets a workbook holds, found by the names and heading rows template.js gives them.
+  function fromWorkbook(X, wb, fileName) {
+    var names = wb.SheetNames, actName = T.findSheet(names, 'activities');
+    var actAll = readSheetRows(X, wb.Sheets[actName || names[0]]), act = null, res = null, proj = null, headRow = 1;
+    var hi = actName ? T.headerIndex(actAll, 'activities') : 0;
+    blocks(actAll.slice(hi)).forEach(function (b) {
+      var k = kindOf(b);
+      if (k === 'act' && !act) { act = b.rows; headRow = hi + b.first + 1; }
+      else if (k === 'res' && !res) res = b.rows;
+      else if (k === 'proj' && !proj) proj = b.rows;
+    });
+    var resName = T.findSheet(names, 'resources'), projName = T.findSheet(names, 'project');
+    if (resName) { var rr = readSheetRows(X, wb.Sheets[resName]); res = rr.slice(T.headerIndex(rr, 'resources')).filter(function (r) { return !rowBlank(r); }); }
+    if (projName) proj = readSheetRows(X, wb.Sheets[projName]).filter(function (r) { return !rowBlank(r); });
+    if (!act) throw new Error('No activities were found. The first row of the ' + T.sheet('activities').name + ' sheet should be headings such as ' + suchAs() + '.');
+    return fromTables(act, res, proj, fileName, { headRow: headRow });
   }
   // A File from the page: an Excel workbook, as bytes.
   function read(file) {
@@ -798,6 +796,6 @@
   }
 
   var api = { writeXlsx: writeXlsx, xlsxBytes: xlsxBytes, xlsxFiles: xlsxFiles, zip: zip, COL: COL,
-    readXlsx: readXlsx, read: read, fromTables: fromTables, template: template, slug: slug, sheetLib: sheetLib };
+    readXlsx: readXlsx, fromWorkbook: fromWorkbook, read: read, T: T, fromTables: fromTables, template: template, slug: slug, sheetLib: sheetLib };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PSFile = api;
 })(typeof window !== 'undefined' ? window : globalThis);

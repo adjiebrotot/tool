@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>S-Curve Generator: Free Planned vs Actual S-Curve Maker</title>
+<meta name="description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/s-curve-generator/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="S-Curve Generator: Free Planned vs Actual S-Curve Maker">
+<meta property="og:description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/s-curve-generator/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="S-Curve Generator: Free Planned vs Actual S-Curve Maker, a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="S-Curve Generator: Free Planned vs Actual S-Curve Maker">
+<meta name="twitter:description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "S-Curve Generator",
+  "url": "https://tool.adjiebrotots.com/s-curve-generator/",
+  "description": "A free online S-curve generator and S-curve maker that draws a planned vs actual S-curve of cumulative project progress. Enter planned and actual values by day, week or month, or build the curve from a work breakdown structure (WBS) with start and finish dates, including a schedule exported from the Project Scheduler in Excel. Measure progress as a nominal value such as cost or hours, as task percent complete times weight, or as overall percent complete, and read the variance and schedule slip period by period.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-03",
+  "screenshot": "https://tool.adjiebrotots.com/og/s-curve-generator.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": [
+    "S-Curve Maker",
+    "Planned vs Actual S-Curve",
+    "Project S-Curve Chart",
+    "Progress S-Curve",
+    "Construction S-Curve",
+    "Cumulative Progress Curve",
+    "WBS S-Curve"
+  ],
+  "keywords": "S-curve generator, S-curve maker, planned vs actual S-curve, project S-curve, S-curve chart, progress S-curve, cumulative progress curve, construction S-curve, S-curve from Excel schedule, WBS S-curve, weighted progress, percent complete, schedule variance, earned schedule",
+  "featureList": [
+    "Planned vs actual S-curve of cumulative progress",
+    "Simple mode: planned and actual values by day, week, month or numbered period, per period or cumulative",
+    "Detailed mode: a work breakdown structure (WBS) spread over each task's start and finish dates, evenly, front-loaded, back-loaded or bell-shaped",
+    "Imports the Excel schedule the Project Scheduler downloads, read through one shared template",
+    "Value types: nominal value in your unit, task percent complete times weight, or overall percent complete",
+    "Table of planned, actual, cumulative values and variance for every period",
+    "Schedule variance in time from the earned schedule",
+    "Download the chart as PNG or SVG and the table as CSV, share as a link or embed"
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/s-curve-generator/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How is the planned S-curve built from a WBS schedule?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Task % × weight turn into project progress?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each work item's percent complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I make an S-curve from the Project Scheduler's Excel file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does schedule variance in time mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is the earned schedule (ES): the moment the plan reached the progress made so far, minus the time actually gone. It turns a gap in value into weeks or months. In the building example, $1,380,000 is done after 7 months, and the plan reached that figure at about 6.5 months, so the work is about half a month behind, while the gap in value is $150,000."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the actual line stop before the end of the chart?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261116">
+<link rel="stylesheet" href="../tour-shared.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3 20.5c7 0 7-17 18-17"/> <path stroke="var(--accent2)" d="M3 20.5c6.5 0 7.5-9 11-10.5"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M2.5 2.5v19h19"/> </svg>S-Curve Generator</h1>
+    <p class="subtitle">A planned vs actual S-curve maker: cumulative progress by period or from a WBS schedule, with the variance worked out.</p>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- THE SET-UP: a Quick Start, then how the curve is measured -->
+<section class="card setup-card" id="setupCard">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" data-preset="building" data-tip="A 12-month building contract planned and reported as monthly cost in dollars, seven months in and running behind.">Building cost</button>
+      <button class="quick-start-btn" data-preset="software" data-tip="Four workstreams with weights, each planned and reported as percent complete week by week.">Weighted workstreams</button>
+      <button class="quick-start-btn" data-preset="report" data-tip="A progress report that gives one overall percent complete each week, planned and actual, as running totals.">Weekly % report</button>
+      <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out as a WBS with dates and budgets, spread as a bell curve, with actual costs to a status date.">Office fit-out WBS</button>
+      <button class="quick-start-btn" data-preset="house" data-tip="The Project Scheduler's house build, read through its template: costs from its Budget resource, progress as percent complete.">From Project Scheduler</button>
+    </div>
+    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the table and start a blank one" aria-label="Clear the table and start a blank one">Clear</button>
+  </div>
+  <div class="setup-grid">
+    <label class="pf-field pf-name"><span class="pf-label">Project name</span>
+      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Warehouse build" autocomplete="off"></label>
+    <div class="pf-field pf-mode"><span class="pf-label" id="modeLabel">Input mode</span>
+      <select id="mode" aria-labelledby="modeLabel">
+        <option value="simple">Simple</option>
+        <option value="detailed">Detailed</option>
+      </select></div>
+    <div class="pf-field pf-vtype"><span class="pf-label" id="vtypeLabel"><span class="tip-wrap">Value type <span class="tip-icon" id="vtypeTip" data-tip="" data-tip-options>?</span></span></span>
+      <select id="vtype" aria-labelledby="vtypeLabel">
+        <option value="nominal">Nominal value</option>
+        <option value="weighted">Task % × weight</option>
+        <option value="overall">Overall %</option>
+      </select></div>
+    <div class="pf-field pf-unit" id="unitField"><span class="pf-label" id="unitLabel">Unit</span>
+      <div class="unit-pair">
+        <select id="unit" aria-labelledby="unitLabel">
+          <option value="$">$</option>
+          <option value="€">€</option>
+          <option value="£">£</option>
+          <option value="¥">¥</option>
+          <option value="Rp">Rp</option>
+          <option value="₹">₹</option>
+          <option value="RM">RM</option>
+          <option value="hours">hours</option>
+          <option value="man-hours">man-hours</option>
+          <option value="days">days</option>
+          <option value="m³">m³</option>
+          <option value="tonnes">tonnes</option>
+          <option value="units">units</option>
+          <option value="other">Other…</option>
+        </select>
+        <input class="txt-input" id="unitOther" type="text" maxlength="16" placeholder="e.g. km" autocomplete="off" aria-label="Your unit" hidden>
+      </div></div>
+    <div class="pf-field pf-period"><span class="pf-label" id="periodLabel">Period</span>
+      <select id="period" aria-labelledby="periodLabel">
+        <option value="day">Daily</option>
+        <option value="week">Weekly</option>
+        <option value="month">Monthly</option>
+        <option value="number">Numbered</option>
+      </select></div>
+    <label class="pf-field pf-first" id="firstField"><span class="pf-label"><span class="tip-wrap">First period starts <span class="tip-icon" data-tip="The date the first row covers, so the periods are dated. Months run by the calendar from that month.">?</span></span></span>
+      <input class="txt-input" id="firstPeriod" type="text" maxlength="24" placeholder="e.g. 2027-01-04" autocomplete="off"></label>
+    <div class="pf-field pf-entry" id="entryField"><span class="pf-label" id="entryLabel"><span class="tip-wrap">Values entered as <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Per period:&lt;/strong&gt; what each period adds.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cumulative:&lt;/strong&gt; the running total to the end of each period.&lt;/li&gt;&lt;/ul&gt;">?</span></span></span>
+      <select id="entry" aria-labelledby="entryLabel">
+        <option value="period">Per period</option>
+        <option value="cumulative">Cumulative</option>
+      </select></div>
+    <label class="pf-field pf-status" id="statusField"><span class="pf-label"><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The data date: progress is counted up to the end of this day. Leave it blank to use the latest actual finish, or today while work is running.">?</span></span></span>
+      <input class="txt-input" id="statusDate" type="text" maxlength="24" placeholder="e.g. 2027-04-30" autocomplete="off"></label>
+    <div class="pf-field pf-spread" id="spreadField"><span class="pf-label" id="spreadLabel"><span class="tip-wrap">Planned spread <span class="tip-icon" id="spreadTip" data-tip="" data-tip-options>?</span></span></span>
+      <select id="spread" aria-labelledby="spreadLabel">
+        <option value="even">Even</option>
+        <option value="front">Front-loaded</option>
+        <option value="back">Back-loaded</option>
+        <option value="bell">Bell (S)</option>
+      </select></div>
+  </div>
+</section>
+
+<!-- THE DATA: periods (Simple) or the WBS (Detailed) -->
+<section class="card data-card" id="dataCard">
+  <div class="detail-head">
+    <h2 id="dataTitle">Planned and actual by period</h2>
+    <div class="row-tools" id="importTools" hidden>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
+      <button type="button" class="btn-theme btn-tool" id="importBtn" data-icon="open" title="Open the Excel file the Project Scheduler downloads. It is read here and not uploaded anywhere">Import schedule</button>
+      <button type="button" class="btn-theme btn-tool" id="templateBtn" title="Download the Project Scheduler's Excel template, the layout this import reads">⬇ Template</button>
+    </div>
+  </div>
+  <p class="data-note" id="dataNote"></p>
+  <div class="file-report" id="fileReport" role="status" hidden></div>
+
+  <div class="items-block" id="itemsBlock" hidden>
+    <h3><span class="tip-wrap">Work items <span class="tip-icon" data-tip="Each item's weight is its share of the whole project. Weights need not add to 100: they are scaled so they do.">?</span></span></h3>
+    <div class="sheet-wrap items-wrap">
+      <table class="dt sheet items-sheet" id="itemsSheet">
+        <thead><tr><th class="c-num" scope="col">#</th><th class="c-iname" scope="col">Work item</th><th class="c-val" scope="col">Weight</th><th class="c-val" scope="col">Share <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody id="itemsBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addItemBtn">+ Add work item</button>
+  </div>
+
+  <div class="sheet-wrap main-wrap" id="sheetWrap">
+    <table class="dt sheet" id="sheet">
+      <thead id="sheetHead"></thead>
+      <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+    </table>
+  </div>
+  <button type="button" class="btn-add" id="addRowBtn">+ Add period</button>
+
+  <div class="items-block" id="readingsBlock" hidden>
+    <h3><span class="tip-wrap">Actual progress readings <span class="tip-icon" data-tip="The whole project's percent complete as reported on each date. The Actual line joins them with straight lines, from 0% the day before work starts.">?</span></span></h3>
+    <div class="sheet-wrap items-wrap">
+      <table class="dt sheet items-sheet" id="readSheet">
+        <thead><tr><th class="c-num" scope="col">#</th><th class="c-date" scope="col">Date</th><th class="c-val" scope="col">Overall complete <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody id="readBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addReadBtn">+ Add reading</button>
+  </div>
+
+  <div class="checks" id="checks" hidden>
+    <h3>Checks</h3>
+    <ul class="check-list" id="checkList" data-no-abbr></ul>
+  </div>
+</section>
+
+<!-- THE ANSWER -->
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<section class="metrics" id="metrics">
+  <div class="metric card"><div class="label">Planned to date</div><div class="value" id="mPlan">–</div><div class="sub" id="mPlanSub"></div></div>
+  <div class="metric card"><div class="label">Actual to date</div><div class="value" id="mAct">–</div><div class="sub" id="mActSub"></div></div>
+  <div class="metric card" id="mVarCard"><div class="label"><span class="tip-wrap">Variance <span class="tip-icon" data-tip="Cumulative actual minus cumulative planned. Below zero is behind plan.">?</span></span></div><div class="value" id="mVar">–</div><div class="sub" id="mVarSub"></div></div>
+  <div class="metric card" id="mTimeCard"><div class="label"><span class="tip-wrap">Schedule variance (time) <span class="tip-icon" data-tip="Earned schedule: when the plan expected the work done so far, minus the time gone. Below zero is behind.">?</span></span></div><div class="value" id="mTime">–</div><div class="sub" id="mTimeSub"></div></div>
+  <div class="metric card"><div class="label" id="mTotalLabel">Planned total</div><div class="value" id="mTotal">–</div><div class="sub" id="mTotalSub"></div></div>
+</section>
+
+<section class="chart-card card" id="chartCard">
+  <div class="chart-head">
+    <h2 id="chartTitle">S-curve: planned vs actual</h2>
+    <div class="btn-cluster">
+      <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
+      <button class="btn-secondary btn-sm" id="pngBtn" title="Download this chart as PNG">⬇ PNG</button>
+      <button class="btn-secondary btn-sm btn-icon" id="copyBtn" title="Copy PNG to clipboard">⧉</button>
+      <button class="btn-secondary btn-sm btn-icon" id="resetZoomBtn" title="Reset zoom">⟳</button>
+    </div>
+  </div>
+  <div class="chart-opts">
+    <label class="opt chk-opt"><input type="checkbox" id="showBars" checked data-embed-mode><span>Per period bars</span></label>
+  </div>
+  <div class="legend" id="chartLegend"></div>
+  <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
+  <div class="hover-box" id="hoverBox">Hover the chart to read each period.</div>
+</section>
+
+<section class="card detail-section" id="tableCard">
+  <div class="detail-head">
+    <h2>Period by period</h2>
+    <div class="btn-cluster">
+      <button class="btn-secondary btn-sm" id="csvBtn" title="Download this table as CSV">⬇ CSV</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="resultWrap">
+    <table class="dt result-table" id="resultTable">
+      <thead id="resultHead"></thead>
+      <tbody id="resultBody" data-no-abbr></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+<div class="ad-slot">
+  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- WHAT THIS ASSUMES -->
+<section class="assumes-card card">
+  <h2>What this assumes</h2>
+  <ul class="assumptions" id="assumptions"></ul>
+</section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>How is the planned S-curve built from a WBS schedule?</h3>
+        <p>Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How does Task % × weight turn into project progress?</h3>
+        <p>Each work item's percent complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I make an S-curve from the Project Scheduler's Excel file?</h3>
+        <p>Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What does schedule variance in time mean?</h3>
+        <p>It is the earned schedule (ES): the moment the plan reached the progress made so far, minus the time actually gone. It turns a gap in value into weeks or months. In the building example, $1,380,000 is done after 7 months, and the plan reached that figure at about 6.5 months, so the work is about half a month behind, while the gap in value is $150,000.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why does the actual line stop before the end of the chart?</h3>
+        <p>The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</div>
+
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-03">3 December 2026</time></span></p>
+    <p>
+      An S-curve shows how progress is tracking, not why. Planned work is spread over each task's dates by the profile you pick, and actual work evenly between its actual dates, so check a large variance against the work on site.
+    </p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261127"></script>
+<script src="abbr.js"></script>
+<script src="../project-scheduler/engine.js"></script>
+<script src="../project-scheduler/template.js"></script>
+<script src="../project-scheduler/fileio.js"></script>
+<script src="../project-scheduler/presets.js"></script>
+<script src="sc-engine.js"></script>
+<script src="import.js"></script>
+<script src="presets.js"></script>
+<script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your project may be behind its S-curve. My coffee is right on schedule!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
