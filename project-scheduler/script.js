@@ -8,7 +8,10 @@
    points where it did. Dates are kept as YYYY-MM-DD, durations in days.
 
    Every edit goes: P changes, the engine schedules it (PSched.schedule), and
-   the table, the summary and the open view are drawn from that schedule.  */
+   the table, the summary and the open view are drawn from that schedule. A
+   link drawn by dragging on the Gantt chart or the arrow diagram, and the
+   whole schedule moved from the toolbar's Start, are edits like any other:
+   they change P, so the three views always show the same project.        */
 (function () {
   'use strict';
   var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets;
@@ -22,10 +25,41 @@
   var hist = [], fut = [];
   var persist = null;
   var gZoom = { day: 1, week: 1, month: 1 }, aZoom = null;
+  var lastA = null;    // the arrow diagram as last drawn: { A: its network, R: its drawing }
+  var pin = null;      // the task or link clicked on a chart: { view, row: id } or { view, link: { from, to } }
+  var hov = null;      // the task under the pointer on a chart: { view, k }
+  var drag = null;     // a drag on a chart: panning, or drawing a link
+  var NSVG = 'http://www.w3.org/2000/svg';
 
   function blank() { return { v: 1, name: '', start: '', rows: [], links: [], res: [], nextId: 1 }; }
   function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', start: '', finish: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  /* ── Dates the reader picks ──
+     Every date field is the browser's own date picker (input type=date), so a
+     date is always a real day and never a format to guess. Its value is
+     YYYY-MM-DD, as the project keeps dates. Until it has focus it shows the
+     date the way the rest of the page writes it (3 Mar 2027), or, when blank,
+     the date the schedule gives it, in italics. A value from an old file or
+     link that is no date at all is shown as it was typed, marked to fix. */
+  var DMIN = '1900-01-01', DMAX = '2199-12-31';
+  function dateVal(v) { if (!v) return ''; var d = PS.parseDate(v); return d == null ? '' : PS.iso(d); }
+  // A whole day within the picker's years: a year still being typed (0002, 0020, 0202) is not one yet.
+  function plausible(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= DMIN && v <= DMAX; }
+  function dateField(attr, v, label, wrapCls, after) {
+    return '<div class="dpick' + (wrapCls ? ' ' + wrapCls : '') + '"><input type="date" class="cell date" ' + attr + ' value="' + esc(dateVal(v)) + '" min="' + DMIN + '" max="' + DMAX + '" aria-label="' + esc(label) + '">' +
+      '<span class="dshow' + (v ? '' : ' ph') + '" aria-hidden="true">' + esc(dateShown(v)) + '</span>' + (after || '') + '</div>';
+  }
+  // A date field as it shows without focus: its date, or the hint when blank.
+  function paintDate(inp, stored, hint) {
+    if (!inp) return;
+    if (inp !== document.activeElement) { var dv = dateVal(stored); if (inp.value !== dv) inp.value = dv; }
+    var sh = inp.parentNode.querySelector('.dshow');
+    if (!sh) return;
+    var txt = stored ? dateShown(stored) : (hint || '');
+    if (sh.textContent !== txt) sh.textContent = txt;
+    sh.classList.toggle('ph', !stored);
+  }
+  function openPicker(inp) { if (inp && inp.showPicker && !inp.disabled && !inp.readOnly) { try { inp.showPicker(); } catch (e) {} } }
   function gran() { return $('scaleSel').value || 'day'; }
   function view() { return $('viewSel').value || 'table'; }
 
@@ -84,6 +118,7 @@
   function refresh(full) {
     clearTimeout(refreshTimer);
     compute();
+    syncStart();
     if (full) renderSheet(); else updateSheet();
     renderRes();
     renderChecks();
@@ -144,8 +179,8 @@
         html += '<td class="c-date"><span class="ro" data-o="ps"></span></td><td class="c-date"><span class="ro" data-o="pf"></span></td>' +
           '<td class="c-dur"><span class="ro num" data-o="pd"></span></td><td class="c-ms"><span class="ro">–</span></td>';
       } else {
-        html += '<td class="c-date"><input class="cell date" data-f="start" value="' + esc(dateShown(r.start)) + '" aria-label="Start, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
-          '<td class="c-date"><div class="date-wrap"><input class="cell date" data-f="finish" value="' + esc(dateShown(r.finish)) + '" aria-label="Finish, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"><span class="dl-flag" aria-hidden="true"></span></div></td>' +
+        html += '<td class="c-date">' + dateField('data-f="start"', r.start, 'Start, row ' + (i + 1)) + '</td>' +
+          '<td class="c-date">' + dateField('data-f="finish"', r.finish, 'Finish, row ' + (i + 1), 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</td>' +
           '<td class="c-dur"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days, row ' + (i + 1) + '" autocomplete="off"></td>' +
           '<td class="c-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone, row ' + (i + 1) + '"></td>';
       }
@@ -182,8 +217,8 @@
         setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', x.D == null ? '' : String(x.D));
       } else {
         var si = tr.querySelector('[data-f="start"]'), fi = tr.querySelector('[data-f="finish"]'), di = tr.querySelector('[data-f="dur"]');
-        si.placeholder = showStart == null ? 'Start' : PS.fmt(showStart);
-        fi.placeholder = showFin == null ? 'Finish' : PS.fmt(showFin);
+        paintDate(si, r.start, showStart == null ? 'Start' : PS.fmt(showStart));
+        paintDate(fi, r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
         di.placeholder = x.D == null ? 'days' : String(x.D);
         var wrap = fi.parentNode, flag = wrap.querySelector('.dl-flag');
         wrap.classList.toggle('has-dl', x.deadline != null);
@@ -245,7 +280,7 @@
     if (k < 0 || !f) return;
     var r = P.rows[k];
     if (f === 'name') { r.name = t.value; refreshSoon(); return; }
-    if (f === 'start' || f === 'finish') { r[f] = readDateInput(t.value); refreshSoon(); return; }
+    if (f === 'start' || f === 'finish') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); return; }
     if (f === 'dur') {
       var v = t.value.trim();
       if (!v) r.dur = null;
@@ -271,14 +306,15 @@
     if (f === 'pred' || f === 'succ') { commitLinks(k, f, t.value, t); return; }
     if (f === 'res') { commitRes(k, t.value, t); return; }
     if (f === 'start' || f === 'finish') {
-      r[f] = readDateInput(t.value);
-      t.value = dateShown(r[f]);
+      if (t.value && !plausible(t.value)) return;
+      r[f] = t.value;
       refresh(false);
     }
   }
   var noteTimer = null;
+  // A note shows over the view that is open: the table's, the Gantt chart's or the arrow diagram's.
   function note(msg, kind) {
-    var el = $('sheetNote');
+    var el = $({ gantt: 'ganttNote', arrow: 'arrowNote' }[view()] || 'sheetNote');
     if (!el) return;
     el.textContent = msg;
     el.className = 'sheet-note ' + (kind || 'bad');
@@ -528,7 +564,18 @@
     var t = e.target, f = t.getAttribute && t.getAttribute('data-f');
     if (!f) return;
     var text = (e.clipboardData || window.clipboardData).getData('text');
-    if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
+    if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) {
+      // One date pasted into a date cell is read the way a file's is (2027-03-04, 4/3/2027, 4 Mar 2027).
+      if (f === 'start' || f === 'finish') {
+        e.preventDefault();
+        var k1 = rowOf(t), v1 = readDateInput(text);
+        if (k1 < 0) return;
+        if (v1 && !plausible(v1)) { note('Row ' + S.rows[k1].code + ': "' + text.trim().slice(0, 40) + '" is not a date. Pick one, or paste it as 2027-03-04 or 4 Mar 2027.'); return; }
+        t.value = v1; P.rows[k1][f] = v1;
+        refresh(false);
+      }
+      return;
+    }
     e.preventDefault();
     var grid = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (l) { return l.split('\t'); });
     var k = rowOf(t), c0 = FIELDS.indexOf(f);
@@ -589,13 +636,14 @@
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
           '<td class="r-cap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(r.cap == null ? '' : r.cap) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"></td>' +
-          '<td class="r-date"><input class="cell date" data-rf="from" value="' + esc(dateShown(r.from)) + '" placeholder="Any time" aria-label="Available from, resource ' + (i + 1) + '" autocomplete="off"></td>' +
-          '<td class="r-date"><input class="cell date" data-rf="to" value="' + esc(dateShown(r.to)) + '" placeholder="Any time" aria-label="Available to, resource ' + (i + 1) + '" autocomplete="off"></td>' +
+          '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
+          '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
           '<td class="r-del">' + SharedIcon.button('trash', 'Delete resource ' + (r.name || i + 1), '', 'data-act="delres"') + '</td></tr>';
       }).join('');
     }
     Array.prototype.forEach.call(body.children, function (tr, i) {
+      if (P.res[i]) { paintDate(tr.querySelector('[data-rf="from"]'), P.res[i].from, 'Any time'); paintDate(tr.querySelector('[data-rf="to"]'), P.res[i].to, 'Any time'); }
       var info = S.res[i];
       if (!info) return;
       var peak = info.type === 'money' ? PS.roundNice(info.total) : PS.roundNice(info.peak);
@@ -616,14 +664,14 @@
     if (!r) return;
     if (f === 'name') { r.name = t.value; refreshResNames(); refreshSoon(); }
     else if (f === 'cap') { var v = t.value.trim(), n = PS.parseAmount(v); r.cap = !v ? null : n == null || isNaN(n) ? r.cap : n; refreshSoon(); }
-    else if (f === 'from' || f === 'to') { r[f] = readDateInput(t.value); refreshSoon(); }
+    else if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); }
     else if (f === 'type') { pushHist(); r.type = t.value; refresh(false); }
   }
   function onResChange(e) {
     var t = e.target, f = t.getAttribute('data-rf');
     if (!f) return;
     var r = resById(+t.closest('tr[data-id]').getAttribute('data-id'));
-    if (f === 'from' || f === 'to') { r[f] = readDateInput(t.value); t.value = dateShown(r[f]); refresh(false); }
+    if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refresh(false); }
     if (f === 'cap') { var n = PS.parseAmount(t.value.trim()); if (t.value.trim() && (n == null || isNaN(n))) { note('Capacity must be a number, such as 3 or 25000.'); t.value = r.cap == null ? '' : r.cap; } }
   }
   function refreshResNames() {
@@ -750,6 +798,7 @@
   /* ══ The views ══════════════════════════════════════════════════════════ */
   function setView(v) {
     if ($('viewSel').value !== v) $('viewSel').value = v;
+    pin = null; hov = null;
     ['table', 'gantt', 'arrow'].forEach(function (k) { $(k + 'Card').hidden = k !== v; });
     drawView();
   }
@@ -769,22 +818,25 @@
   }
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
-      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length;
+      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length;
   }
   var lastG = null;
   function drawGantt() {
     var host = $('ganttStage'), scroll = $('ganttScroll');
-    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the Gantt chart.</div>'; host.setAttribute('data-share-sig', ''); lastG = null; return; }
+    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the Gantt chart.</div>'; host.setAttribute('data-share-sig', ''); lastG = null; syncOv('gantt'); renderPin(); return; }
     var C = D.palette(), g = gran();
     var w = scroll.clientWidth || 900, labelW = w < 640 ? 170 : 290;
     var ppd = D.fitPpd(S, P, g, Math.max(200, w - labelW - 4)) * gZoom[g];
     var rgDays = Math.max(1, (S.finish - S.start) + 60);
     if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
-    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, links: $('gLinks').checked, float: $('gFloat').checked, page: true, tags: tags() }, C);
+    var withRes = $('gRes').checked;
+    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: true, tags: withRes ? tags() : null }, C);
     host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: 'Gantt chart of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('g'));
     stick();
     legend('ganttLegend', ganttKey(C, false));
+    syncOv('gantt');
+    renderPin();
   }
   // The timescale and the names stay in view as the chart scrolls.
   function stick() {
@@ -803,7 +855,7 @@
     if ($('gFloat').checked && S.acts.some(function (a) { return S.rows[a].tf > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: 'Total float' });
     if (deadlineCount()) k.push({ kind: 'flag', color: C.text, label: 'Deadline' });
     if (S.counts.late) k.push({ kind: 'bar', color: C.negative, label: 'Past deadline' });
-    if (S.acts.some(function (a) { return S.rows[a].over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    if ($('gRes').checked && S.acts.some(function (a) { return S.rows[a].over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
     return k;
   }
   function arrowKey(C) {
@@ -823,10 +875,69 @@
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
     }).join('');
   }
-  function ganttHover(k) {
-    var box = $('ganttHover');
-    if (k == null || !S.rows[k]) { box.innerHTML = defaultHover('gantt'); return; }
-    box.innerHTML = describe(k);
+  /* What the box under a chart says: the task, link or event under the
+     pointer, or, once one is clicked, that one (pinned) with its links, each
+     of which can be removed there. */
+  function keyAt(el) { var t = el && el.closest ? el.closest('[data-k]') : null; return t ? t.getAttribute('data-k') : null; }
+  function hoverBox(v, key) {
+    if (pin && pin.view === v) return;
+    var box = $(v + 'Hover');
+    if (key == null || !S.acts.length) { box.innerHTML = defaultHover(v); return; }
+    if (/^l\d+$/.test(key)) { var L = P.links[+key.slice(1)]; box.innerHTML = L ? linkBox(L, false) : defaultHover(v); return; }
+    if (/^n\d+$/.test(key)) { box.innerHTML = eventBox(+key.slice(1)) || defaultHover(v); return; }
+    box.innerHTML = S.rows[+key] ? describe(+key) : defaultHover(v);
+  }
+  var TYPE_WORDS = { FS: 'finish to start', SS: 'start to start', FF: 'finish to finish', SF: 'start to finish' };
+  function linkOf(o) { for (var i = 0; i < P.links.length; i++) if (P.links[i].from === o.from && P.links[i].to === o.to) return P.links[i]; return null; }
+  function linkBox(L, withBtn) {
+    var a = rowIndex(L.from), b = rowIndex(L.to), g = gran();
+    if (a < 0 || b < 0) return '';
+    var x = S.rows[a], y = S.rows[b], src = P.links.indexOf(L);
+    var es = S.links.filter(function (e) { return e.src === src; });
+    var s = '<strong>Link</strong> · <span class="mono">' + esc(x.code) + '</span> ' + esc(x.name || '(no name)') + ' → <span class="mono">' + esc(y.code) + '</span> ' + esc(y.name || '(no name)') +
+      ' · ' + esc(TYPE_WORDS[L.type] || L.type) + (L.lag ? ', ' + (L.lag > 0 ? 'lag ' : 'lead ') + Math.abs(L.lag) + ' d' : '');
+    if (es.length) {
+      var slack = Math.min.apply(null, es.map(function (e) { return e.slack; }));
+      s += es.some(function (e) { return e.critical; }) ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.inUnit(slack, g) + ' ' + D.unitShort(g)) + '</span>';
+    }
+    if (withBtn) s += ' <button type="button" class="hv-btn" data-unlink="' + L.from + '>' + L.to + '">Remove link</button>';
+    return s;
+  }
+  // A pinned task's links, each with × to remove it.
+  function linkChips(id) {
+    var codes = codeMap();
+    function chip(L, other) {
+      return '<span class="lk-chip"><span class="mono">' + esc(PS.linkText(codes[other], L.type, L.lag)) + '</span><button type="button" class="lk-x" data-unlink="' + L.from + '>' + L.to +
+        '" title="Remove this link" aria-label="Remove the link from ' + esc(codes[L.from]) + ' to ' + esc(codes[L.to]) + '">×</button></span>';
+    }
+    var pr = P.links.filter(function (L) { return L.to === id; }), su = P.links.filter(function (L) { return L.from === id; });
+    return '<div class="hv-links"><span class="hv-k">Predecessors</span>' + (pr.length ? pr.map(function (L) { return chip(L, L.from); }).join('') : '<span class="hv-none">none</span>') +
+      '<span class="hv-k">Successors</span>' + (su.length ? su.map(function (L) { return chip(L, L.to); }).join('') : '<span class="hv-none">none</span>') + '</div>';
+  }
+  function eventBox(num) {
+    var N = AOA && AOA.nodes.filter(function (n) { return n.num === num; })[0], g = gran();
+    if (!N) return '';
+    return '<strong>Event ' + num + '</strong> · earliest <span class="mono">' + esc(D.inUnit(N.eet, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.eet)) + ')' +
+      ' · latest <span class="mono">' + esc(D.inUnit(N.let, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.let)) + ')' + (N.critical ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.inUnit(N.let - N.eet, g) + ' ' + D.unitShort(g)) + '</span>');
+  }
+  // The pinned task or link, or the hint, in the open chart's box, and its mark on the chart.
+  function renderPin() {
+    var v = view();
+    if (pin && (pin.view !== v || (pin.row != null && rowIndex(pin.row) < 0) || (pin.link && !linkOf(pin.link)))) pin = null;
+    if (v !== 'gantt' && v !== 'arrow') return;
+    var box = $(v + 'Hover');
+    box.classList.toggle('is-pinned', !!pin);
+    if (pin) {
+      var close = SharedIcon.button('close', 'Let go of this one', 'hv-close', 'data-act="unpin"');
+      box.innerHTML = close + (pin.row != null ? describe(rowIndex(pin.row)) + linkChips(pin.row) : linkBox(linkOf(pin.link), true));
+    } else box.innerHTML = defaultHover(v);
+    paintOv(v);
+  }
+  // A second click on what is pinned lets go of it.
+  function setPin(p) {
+    if (p && pin && p.view === pin.view && ((p.row != null && p.row === pin.row) || (p.link && pin.link && p.link.from === pin.link.from && p.link.to === pin.link.to))) p = null;
+    pin = p;
+    renderPin();
   }
   function describe(k) {
     var x = S.rows[k], g = gran();
@@ -843,8 +954,8 @@
   }
   function defaultHover(v) {
     if (!S.acts.length) return '';
-    return v === 'gantt' ? 'Point at a bar for its dates and float. The critical path is in gold.'
-      : 'Point at an arrow or an event for its times. Each event shows its number, then its earliest and latest time in ' + D.unitWord(gran(), 2) + ' from the start.';
+    return v === 'gantt' ? 'Point at a bar for its dates and float, and click it to keep them here. To link two tasks, drag from one bar onto another (finish to start). Grab a bar near its left end to link from its start; drop near the other’s right end to link to its finish. Drag the background to pan, scroll to zoom.'
+      : 'Point at an arrow or an event for its times: each event shows its number, then its earliest | latest time in ' + D.unitWord(gran(), 2) + ' from the start. To link two tasks, drag from one arrow onto another (finish to start). Grab an arrow near its tail to link from its start; drop near the other’s head to link to its finish. Drag the background to pan, scroll to zoom.';
   }
 
   function arrowFitZoom(R) {
@@ -854,7 +965,7 @@
   }
   function drawArrow() {
     var host = $('arrowStage');
-    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); return; }
+    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
     var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked }, C);
@@ -862,20 +973,338 @@
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length);
     legend('arrowLegend', arrowKey(C));
+    lastA = { A: AOA, R: R };
+    syncOv('arrow');
+    renderPin();
   }
-  function arrowHover(t) {
-    var box = $('arrowHover');
-    var el = t && t.closest ? t.closest('[data-k]') : null;
-    if (!el) { box.innerHTML = defaultHover('arrow'); return; }
-    var k = el.getAttribute('data-k'), g = gran();
-    if (/^n\d+$/.test(k)) {
-      var num = +k.slice(1), N = AOA && AOA.nodes.filter(function (n) { return n.num === num; })[0];
-      if (!N) return;
-      box.innerHTML = '<strong>Event ' + num + '</strong> · earliest <span class="mono">' + esc(D.inUnit(N.eet, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.eet)) + ')' +
-        ' · latest <span class="mono">' + esc(D.inUnit(N.let, g) + ' ' + D.unitShort(g)) + '</span> (' + esc(PS.fmt(S.p0 + N.let)) + ')' + (N.critical ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.inUnit(N.let - N.eet, g) + ' ' + D.unitShort(g)) + '</span>');
+
+  /* ══ The charts as a canvas ═════════════════════════════════════════════
+     Drag the background to pan (the stage scrolls under the pointer), and the
+     wheel zooms about the pointer: the Gantt chart's time scale, the arrow
+     diagram as a whole. Dragging from one task onto another links them, as
+     typing a Predecessor does: the link goes into the project, so the table,
+     the Gantt chart and the arrow diagram all draw it. Where the drag starts
+     and lands says which ends it ties: the first 30% of a bar (or of an arrow,
+     from its tail) is the task's start, the rest its finish, so a drag from a
+     finish onto a start is finish-to-start, and so on.
+
+     What a drag shows (the line being drawn, the task it would land on), the
+     task or link clicked and the handles on the bar under the pointer are
+     drawn on a layer of their own over the chart (#ganttOv, #arrowOv), never
+     into it, so an export or an embed never carries them.                  */
+  function chartSvg(v) { return $(v === 'gantt' ? 'ganttSvg' : 'arrowSvg'); }
+  function ovOf(v) { return $(v === 'gantt' ? 'ganttOv' : 'arrowOv'); }
+  function svgEl(tag, a) { var e = document.createElementNS(NSVG, tag); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; }
+  // The layer over the chart: the same size, place and units as the chart.
+  function syncOv(v) {
+    var ov = ovOf(v), svg = chartSvg(v), sc = $(v + 'Scroll');
+    if (!ov) return;
+    if (!svg) { ov.setAttribute('width', 0); ov.setAttribute('height', 0); ov.textContent = ''; return; }
+    var r = svg.getBoundingClientRect(), s = sc.getBoundingClientRect();
+    ov.style.left = (r.left - s.left - sc.clientLeft + sc.scrollLeft) + 'px';
+    ov.style.top = (r.top - s.top - sc.clientTop + sc.scrollTop) + 'px';
+    ov.setAttribute('width', svg.getAttribute('width'));
+    ov.setAttribute('height', svg.getAttribute('height'));
+    ov.setAttribute('viewBox', svg.getAttribute('viewBox'));
+  }
+  // A point on the screen in the chart's own units.
+  function toChart(v, cx, cy) {
+    var svg = chartSvg(v);
+    if (!svg) return null;
+    var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    if (!r.width || !r.height) return null;
+    return { x: (cx - r.left) * vb.width / r.width, y: (cy - r.top) * vb.height / r.height, z: r.width / vb.width };
+  }
+  function endAt(x, x0, x1) { var w = x1 - x0; if (w <= 0) return 'M'; var f = (x - x0) / w; return f < 0.3 ? 'S' : f > 0.7 ? 'F' : 'M'; }
+  // A row's bar on the Gantt chart, where it is drawn (none inside a closed phase).
+  function gBar(k) {
+    var G = lastG, x = S.rows[k];
+    if (!G || !x || x.es == null) return null;
+    var i = G.vis.indexOf(k);
+    if (i < 0) return null;
+    var cy = G.headH + i * G.rowH + G.rowH / 2;
+    if (!x.isParent && x.D === 0) { var m = G.X(x.es); return { x0: m - 7, x1: m + 7, cy: cy }; }
+    var x0 = G.X(x.es);
+    return { x0: x0, x1: Math.max(G.X(x.ef), x0 + 2), cy: cy };
+  }
+  // What is under the pointer on the Gantt chart: a bar (on), the row, or the names and timescale (frame).
+  function gHit(cx, cy) {
+    var G = lastG, sc = $('ganttScroll'), p = toChart('gantt', cx, cy);
+    if (!G || !p) return null;
+    var s = sc.getBoundingClientRect();
+    var vx = cx - s.left - sc.clientLeft, vy = cy - s.top - sc.clientTop;
+    if (vx < G.labelW || vy < G.headH || vx > sc.clientWidth || vy > sc.clientHeight) return { p: p, frame: true };
+    var k = G.vis[Math.floor((p.y - G.headH) / G.rowH)];
+    var b = k == null ? null : gBar(k);
+    if (!b) return { p: p };
+    var on = p.x >= b.x0 - 6 && p.x <= b.x1 + 6 && Math.abs(p.y - b.cy) <= 10;
+    return { p: p, k: k, on: on, end: endAt(p.x, b.x0, b.x1) };
+  }
+  // An activity's arrow on the arrow diagram: its two events and its path.
+  function aGeo(k) {
+    if (!lastA) return null;
+    var a = lastA.A.arrows.filter(function (x) { return x.kind === 'act' && x.row === k; })[0];
+    if (!a) return null;
+    var V = lastA.R.layout.V, f = V[a.from], t = V[a.to], svg = chartSvg('arrow');
+    var path = svg && svg.querySelector('path.a-act[data-k="' + k + '"]');
+    return f && t ? { ax: f.x, ay: f.y, bx: t.x, by: t.y, d: path ? path.getAttribute('d') : null } : null;
+  }
+  function aHit(cx, cy, target) {
+    var p = toChart('arrow', cx, cy), el = target || document.elementFromPoint(cx, cy);
+    var t = el && el.closest ? el.closest('[data-k]') : null;
+    if (!p || !t || !$('arrowStage').contains(t) || !/^\d+$/.test(t.getAttribute('data-k'))) return p ? { p: p } : null;
+    var k = +t.getAttribute('data-k'), g = aGeo(k);
+    return { p: p, k: k, on: !!g, end: g ? endAt(p.x, g.ax, g.bx) : 'M' };
+  }
+  function hitAt(v, cx, cy, target) { return v === 'gantt' ? gHit(cx, cy) : aHit(cx, cy, target); }
+  // Where a link leaves or reaches a task: its start or its finish.
+  function anchor(v, k, end) {
+    if (v === 'gantt') { var b = gBar(k); return b ? { x: end === 'S' ? b.x0 : b.x1, y: b.cy } : null; }
+    var g = aGeo(k);
+    return g ? (end === 'S' ? { x: g.ax, y: g.ay } : { x: g.bx, y: g.by }) : null;
+  }
+  // The link a drag would make from row a to row b, or why it cannot be made.
+  function linkPlan(fromK, toK, a, b) {
+    if (toK == null || toK === fromK || !S.rows[fromK] || !S.rows[toK]) return null;
+    var x = S.rows[fromK], y = S.rows[toK];
+    if (within(fromK, toK) || within(toK, fromK)) return { bad: x.code + ' and ' + y.code + ' are a phase and a row inside it' };
+    if (x.isParent) a = 'F';           // a phase is waited on as a whole, at its finish
+    if (y.isParent) b = 'S';           // and holds back its tasks at their start
+    return { type: a + b, a: a, b: b };
+  }
+  function linkByDrag(fromK, toK, a, b) {
+    var plan = linkPlan(fromK, toK, a, b);
+    if (!plan) return;
+    var x = S.rows[fromK], y = S.rows[toK];
+    if (plan.bad) { note('Not linked: ' + plan.bad + ', so they cannot be linked.'); return; }
+    var from = P.rows[fromK].id, to = P.rows[toK].id, type = plan.type, at = -1;
+    P.links.forEach(function (L, i) { if (L.from === from && L.to === to) at = i; });
+    if (at >= 0 && P.links[at].type === type) { note(y.code + ' already waits for ' + x.code + ', ' + TYPE_WORDS[type] + '.', 'info'); return; }
+    var cand = P.links.slice();
+    if (at >= 0) cand[at] = { from: from, to: to, type: type, lag: P.links[at].lag };
+    else cand.push({ from: from, to: to, type: type, lag: 0 });
+    var loop = PS.loopWith({ rows: P.rows, links: cand }, null);
+    if (loop) { note('Not linked: ' + x.code + ' already comes after ' + y.code + ', so this link would make a loop (' + loop.join(' → ') + '). A task cannot end up waiting for itself.'); return; }
+    pushHist();
+    P.links = cand;
+    refresh(false);
+    note((at >= 0 ? 'Changed the link: ' : 'Linked: ') + y.code + (y.name ? ' ' + y.name : '') + ' now waits for ' + x.code + (x.name ? ' ' + x.name : '') + ', ' + TYPE_WORDS[type] +
+      '. Its Predecessors read ' + linkTextFor(to, 'pred') + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+  }
+  function removeLink(from, to) {
+    var L = linkOf({ from: from, to: to });
+    if (!L) return;
+    var codes = codeMap();
+    pushHist();
+    P.links = P.links.filter(function (x) { return x !== L; });
+    refresh(false);
+    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (↶ or Ctrl+Z) puts it back.', 'info');
+  }
+
+  // The layer's marks: the pinned task or link, the drag, the handles on the bar under the pointer.
+  function markTask(v, k, cls, add) {
+    if (k == null || k < 0) return;
+    if (v === 'gantt') { var b = gBar(k); if (b) add('rect', { 'class': cls, x: b.x0 - 3, y: b.cy - 10, width: b.x1 - b.x0 + 6, height: 20, rx: 4 }); return; }
+    var g = aGeo(k);
+    if (g && g.d) add('path', { 'class': cls, d: g.d });
+  }
+  function paintOv(v) {
+    var ov = ovOf(v), svg = chartSvg(v);
+    if (!ov) return;
+    ov.textContent = '';
+    if (view() !== v || !svg) return;
+    var z = v === 'arrow' ? (+svg.getAttribute('width') / svg.viewBox.baseVal.width || 1) : 1;
+    function add(tag, a, txt) { var e = svgEl(tag, a); if (txt != null) e.textContent = txt; ov.appendChild(e); return e; }
+    if (pin && pin.view === v) {
+      if (pin.row != null) markTask(v, rowIndex(pin.row), 'ov-sel', add);
+      else {
+        var src = P.links.indexOf(linkOf(pin.link));
+        Array.prototype.forEach.call(svg.querySelectorAll('[data-k="l' + src + '"]'), function (el) {
+          if (el.tagName.toLowerCase() === 'path') add('path', { 'class': 'ov-sel ov-line', d: el.getAttribute('d') });
+        });
+      }
+    }
+    if (drag && drag.view === v && drag.kind === 'link') {
+      markTask(v, drag.from, 'ov-src', add);
+      if (drag.over != null) markTask(v, drag.over, drag.to != null ? 'ov-tgt' : 'ov-bad', add);
+      var A = anchor(v, drag.from, drag.a), p = drag.p;
+      if (A && p && drag.moved) {
+        add('path', { 'class': 'ov-band', d: 'M' + A.x + ' ' + A.y + 'L' + p.x + ' ' + p.y, style: 'stroke-width:' + (2 / z) + 'px' });
+        add('circle', { 'class': 'ov-dot', cx: A.x, cy: A.y, r: 4 / z });
+        var bad = drag.plan && drag.plan.bad;
+        var lab = drag.to != null ? drag.plan.type + ' → ' + S.rows[drag.to].code + (S.rows[drag.to].name ? ' ' + S.rows[drag.to].name : '') : bad ? 'Cannot link these' : 'Drop on a task';
+        add('text', { 'class': 'ov-lab' + (bad ? ' bad' : ''), x: p.x + 12 / z, y: p.y - 10 / z, style: 'font-size:' + (12 / z) + 'px;stroke-width:' + (4 / z) + 'px' }, D.fit(lab, 260, 12, 600));
+      }
       return;
     }
-    box.innerHTML = describe(+k);
+    if (hov && hov.view === v && !drag) {
+      if (v === 'gantt') {
+        var b = gBar(hov.k);
+        if (b) { add('circle', { 'class': 'ov-handle', cx: b.x0, cy: b.cy, r: 3.5 }); add('circle', { 'class': 'ov-handle', cx: b.x1, cy: b.cy, r: 3.5 }); }
+      } else markTask(v, hov.k, 'ov-hov', add);
+    }
+  }
+
+  // A drawn link follows the pointer; near the stage's edge the stage scrolls on.
+  function trackLink(v) {
+    var h = hitAt(v, drag.lx, drag.ly);
+    drag.p = h ? h.p : drag.p;
+    drag.to = null; drag.plan = null; drag.over = null;
+    if (h && h.on && h.k !== drag.from) {
+      var plan = linkPlan(drag.from, h.k, drag.a, h.end === 'F' ? 'F' : 'S');
+      drag.over = h.k; drag.plan = plan;
+      if (plan && !plan.bad) { drag.to = h.k; drag.b = plan.b; }
+    }
+    paintOv(v);
+  }
+  var edgeRaf = null;
+  function edgeScroll(v) {
+    if (edgeRaf) return;
+    (function step() {
+      edgeRaf = null;
+      if (!drag || drag.kind !== 'link' || drag.view !== v) return;
+      var sc = $(v + 'Scroll'), s = sc.getBoundingClientRect(), m = 28, dx = 0, dy = 0;
+      if (drag.lx < s.left + m) dx = -1; else if (drag.lx > s.right - m) dx = 1;
+      if (drag.ly < s.top + m) dy = -1; else if (drag.ly > s.bottom - m) dy = 1;
+      if (!dx && !dy) return;
+      sc.scrollLeft += dx * 12; sc.scrollTop += dy * 12;
+      trackLink(v);
+      edgeRaf = requestAnimationFrame(step);
+    })();
+  }
+
+  // Zoom about a point on the screen (the middle of the stage when none).
+  function zoomGanttAt(f, cx) {
+    var sc = $('ganttScroll'), G = lastG, g = gran();
+    if (!G) return;
+    var s = sc.getBoundingClientRect(), off = cx == null ? sc.clientWidth / 2 : cx - s.left - sc.clientLeft;
+    off = Math.max(G.labelW, Math.min(sc.clientWidth, off));
+    var day = G.t0 + (sc.scrollLeft + off - G.labelW) / G.ppd;
+    var z = Math.max(0.2, Math.min(10, gZoom[g] * f));
+    if (z === gZoom[g]) return;
+    gZoom[g] = z;
+    drawGantt();
+    if (!lastG) return;
+    sc.scrollLeft = Math.max(0, lastG.labelW + (day - lastG.t0) * lastG.ppd - off);
+    stick();
+  }
+  function zoomArrowAt(f, cx, cy) {
+    var svg = $('arrowSvg'), sc = $('arrowScroll');
+    if (!svg || !lastA) return;
+    var W = lastA.R.scene.w, H = lastA.R.scene.h;
+    var z0 = +svg.getAttribute('width') / W, z = Math.max(0.25, Math.min(3, z0 * f));
+    if (Math.abs(z - z0) < 1e-6) return;
+    var s = sc.getBoundingClientRect();
+    if (cx == null) { cx = s.left + sc.clientLeft + sc.clientWidth / 2; cy = s.top + sc.clientTop + sc.clientHeight / 2; }
+    var r = svg.getBoundingClientRect(), px = (cx - r.left) / z0, py = (cy - r.top) / z0;
+    aZoom = z;
+    svg.setAttribute('width', Math.round(W * z * 100) / 100);
+    svg.setAttribute('height', Math.round(H * z * 100) / 100);
+    var r2 = svg.getBoundingClientRect();
+    sc.scrollLeft += r2.left + px * z - cx;
+    sc.scrollTop += r2.top + py * z - cy;
+    // A stage that grows or shrinks with the diagram cannot scroll that far: the page does the rest.
+    var dy = svg.getBoundingClientRect().top + py * z - cy;
+    if (Math.abs(dy) > 0.5 && !$('workspace').classList.contains('is-full')) window.scrollBy(0, dy);
+    syncOv('arrow');
+    paintOv('arrow');
+  }
+  // Wheel turns come faster than a chart redraws: they are added up and applied once a frame.
+  var zq = null;
+  function wheelZoom(v, f, cx, cy) {
+    if (zq) { if (zq.v === v) { zq.f *= f; zq.cx = cx; zq.cy = cy; } return; }
+    zq = { v: v, f: f, cx: cx, cy: cy };
+    requestAnimationFrame(function () {
+      var q = zq; zq = null;
+      if (q.v === 'gantt') zoomGanttAt(q.f, q.cx); else zoomArrowAt(q.f, q.cx, q.cy);
+    });
+  }
+
+  // A click (or a tap) on a chart: a task or a link is pinned in the box under it; anywhere else lets go.
+  function clickKey(v, key) {
+    if (key && /^l\d+$/.test(key)) { var L = P.links[+key.slice(1)]; setPin(L ? { view: v, link: { from: L.from, to: L.to } } : null); }
+    else if (key && /^\d+$/.test(key) && P.rows[+key]) setPin({ view: v, row: P.rows[+key].id });
+    else setPin(null);
+  }
+  var lastDown = 'mouse';
+  function stageEvents(v) {
+    var sc = $(v + 'Scroll');
+    sc.addEventListener('pointerdown', function (e) {
+      lastDown = e.pointerType;
+      // A finger scrolls the stage itself, and taps arrive as clicks.
+      if (e.pointerType === 'touch' || e.button !== 0 || !chartSvg(v)) return;
+      if (e.target === sc && (e.offsetX >= sc.clientWidth || e.offsetY >= sc.clientHeight)) return;   // its scrollbars
+      var h = hitAt(v, e.clientX, e.clientY, e.target);
+      if (!h) return;
+      e.preventDefault();
+      // The press keeps the stage from taking focus, so a cell being typed in is let go here.
+      var ae = document.activeElement;
+      if (ae && ae !== document.body && !sc.contains(ae) && ae.blur) ae.blur();
+      try { sc.setPointerCapture(e.pointerId); } catch (x) {}
+      if (h.on) drag = { view: v, kind: 'link', from: h.k, a: h.end === 'S' ? 'S' : 'F', x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, p: h.p, moved: false };
+      else drag = { view: v, kind: 'pan', x: e.clientX, y: e.clientY, sl: sc.scrollLeft, st: sc.scrollTop, moved: false, key: keyAt(e.target) };
+    });
+    sc.addEventListener('pointermove', function (e) {
+      if (!drag || drag.view !== v) {
+        if (e.pointerType === 'touch' || !chartSvg(v)) return;
+        var h = hitAt(v, e.clientX, e.clientY, e.target);
+        hov = h && h.on ? { view: v, k: h.k } : null;
+        sc.classList.toggle('is-over', !!hov);
+        hoverBox(v, keyAt(e.target));
+        paintOv(v);
+        return;
+      }
+      drag.lx = e.clientX; drag.ly = e.clientY;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 4) return;
+      drag.moved = true;
+      if (drag.kind === 'pan') {
+        sc.classList.add('is-panning');
+        sc.scrollLeft = drag.sl - (e.clientX - drag.x);
+        sc.scrollTop = drag.st - (e.clientY - drag.y);
+        return;
+      }
+      sc.classList.add('is-linking');
+      trackLink(v);
+      edgeScroll(v);
+    });
+    function end(e, cancel) {
+      if (!drag || drag.view !== v) return;
+      var d = drag;
+      drag = null;
+      sc.classList.remove('is-panning', 'is-linking');
+      try { sc.releasePointerCapture(e.pointerId); } catch (x) {}
+      if (!cancel) {
+        if (d.kind === 'link') {
+          if (!d.moved) setPin({ view: v, row: P.rows[d.from].id });
+          else if (d.to != null) linkByDrag(d.from, d.to, d.a, d.b);
+          else if (d.plan && d.plan.bad) note('Not linked: ' + d.plan.bad + ', so they cannot be linked.');
+        } else if (!d.moved) clickKey(v, d.key);
+      }
+      paintOv(v);
+    }
+    sc.addEventListener('pointerup', function (e) { end(e, false); });
+    sc.addEventListener('pointercancel', function (e) { end(e, true); });
+    sc.addEventListener('pointerleave', function () {
+      if (drag) return;
+      hov = null;
+      sc.classList.remove('is-over');
+      hoverBox(v, null);
+      paintOv(v);
+    });
+    sc.addEventListener('click', function (e) { if (lastDown === 'touch') clickKey(v, keyAt(e.target)); });
+    sc.addEventListener('wheel', function (e) {
+      if (!chartSvg(v)) return;
+      if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;     // a sideways swipe scrolls
+      e.preventDefault();
+      var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      wheelZoom(v, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+    }, { passive: false });
+    // The box under the chart: remove a link, or let go of what is pinned.
+    $(v + 'Hover').addEventListener('click', function (e) {
+      var u = e.target.closest('[data-unlink]');
+      if (u) { var ft = u.getAttribute('data-unlink').split('>'); removeLink(+ft[0], +ft[1]); return; }
+      if (e.target.closest('[data-act="unpin"]')) setPin(null);
+    });
   }
 
   /* ── Exports ── */
@@ -885,7 +1314,8 @@
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
     if (kind === 'gantt') {
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44);
-      body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, page: false, tags: tags() }, C).scene;
+      var withRes = $('gRes').checked;
+      body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: false, tags: withRes ? tags() : null }, C).scene;
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
     } else {
@@ -965,7 +1395,39 @@
   /* ── Project name and start ── */
   function syncProj() {
     if (document.activeElement !== $('projName')) $('projName').value = P.name || '';
-    if (document.activeElement !== $('projStart')) $('projStart').value = P.start ? dateShown(P.start) : '';
+    paintDate($('projStart'), P.start, 'Earliest Start');
+  }
+
+  /* ── The toolbar's Start: the day the schedule starts, and a way to move it ──
+     It always shows the schedule's own start (the earliest scheduled start in
+     the table, the Gantt chart's first bar, the arrow diagram's first event).
+     Picking another day moves the whole schedule there: every date the
+     project holds (each Start and Finish, so each deadline, the project start
+     and the resources' available dates) moves by the same number of days, so
+     the plan is the same plan, only later or earlier. */
+  function syncStart() {
+    var el = $('tbStart');
+    if (!el) return;
+    var has = !!(S && S.acts.length);
+    el.disabled = !has;
+    paintDate(el, has ? PS.iso(S.start) : '', 'No tasks yet');
+  }
+  function shiftIso(v, by) { if (!v) return v; var d = PS.parseDate(v); return d == null ? v : PS.iso(d + by); }
+  function pushStart(day) {
+    if (!S || !S.acts.length || day == null) return;
+    var by = day - S.start, p0 = S.p0;
+    if (!by) return;
+    P.rows.forEach(function (r) { r.start = shiftIso(r.start, by); r.finish = shiftIso(r.finish, by); });
+    P.res.forEach(function (r) { r.from = shiftIso(r.from, by); r.to = shiftIso(r.to, by); });
+    if (P.start) P.start = shiftIso(P.start, by);
+    compute();
+    // No date in the project said where it starts (it began today): the project start now does.
+    if (S.start !== day && !P.start) P.start = PS.iso(p0 + by);
+    syncProj();
+    refresh(true);
+    var n = Math.abs(by);
+    note('Moved the whole schedule ' + n + ' day' + (n === 1 ? '' : 's') + (by > 0 ? ' later' : ' earlier') + ': it now starts on ' + PS.fmt(S.start) +
+      '. Every Start, Finish, deadline and resource date moved with it. Undo (↶ or Ctrl+Z) puts it back.', 'info');
   }
 
   /* ── Quick Start ── */
@@ -1038,6 +1500,11 @@
         var k = rowOf(t);
         if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
       }
+      // A year left half typed (0202) is not a date: the cell goes back to the one it holds.
+      if ((f === 'start' || f === 'finish') && t.value && !plausible(t.value)) {
+        var k2 = rowOf(t);
+        if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
+      }
     });
     body.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act="fold"]');
@@ -1058,6 +1525,8 @@
     document.addEventListener('keydown', function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
       var t = e.target;
+      // The toolbar's Start keeps its move as it loses focus, so let go of it first and undo that.
+      if (t && t.id === 'tbStart') { t.blur(); t = document.body; }
       if (t && (t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       e.preventDefault();
       if (e.shiftKey) redo(); else undo();
@@ -1067,7 +1536,12 @@
     rb.addEventListener('input', onResInput);
     rb.addEventListener('change', function (e) { if (e.target.getAttribute('data-rf') === 'type') onResInput(e); else onResChange(e); });
     rb.addEventListener('focusin', function () { focusSnap = snap(); });
-    rb.addEventListener('focusout', function () { if (focusSnap && snap() !== focusSnap) pushHist(focusSnap); focusSnap = null; });
+    rb.addEventListener('focusout', function (e) {
+      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
+      focusSnap = null;
+      var t = e.target, f = t.getAttribute && t.getAttribute('data-rf');
+      if ((f === 'from' || f === 'to') && t.value && !plausible(t.value)) { var r = resById(+t.closest('tr[data-id]').getAttribute('data-id')); if (r) t.value = dateVal(r[f]); }
+    });
     rb.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act="delres"]');
       if (b) delRes(+b.closest('tr[data-id]').getAttribute('data-id'));
@@ -1078,16 +1552,31 @@
     $('projName').addEventListener('input', function () { P.name = $('projName').value; if (persist) persist.schedule(); });
     $('projName').addEventListener('focus', function () { focusSnap = snap(); });
     $('projName').addEventListener('blur', function () { if (focusSnap && snap() !== focusSnap) pushHist(focusSnap); focusSnap = null; drawView(); });
-    $('projStart').addEventListener('focus', function () { focusSnap = snap(); });
-    $('projStart').addEventListener('input', function () { P.start = readDateInput($('projStart').value); refreshSoon(); });
-    $('projStart').addEventListener('change', function () {
-      var v = $('projStart').value.trim();
-      P.start = readDateInput(v);
-      if (v && PS.parseDate(P.start) == null) note('Project start "' + v + '" is not a date. Write it as 2027-03-04 or 4 Mar 2027.');
-      else $('projStart').value = P.start ? dateShown(P.start) : '';
+    // A date field reports each finished edit (and each day picked) as it happens, so its history is kept when it loses focus.
+    var ps = $('projStart');
+    function psApply(now) { var v = ps.value; if (v && !plausible(v)) return; P.start = v; if (now) refresh(false); else refreshSoon(); }
+    ps.addEventListener('focus', function () { focusSnap = snap(); });
+    ps.addEventListener('input', function () { psApply(false); });
+    ps.addEventListener('change', function () { psApply(true); });
+    ps.addEventListener('blur', function () {
       if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
       focusSnap = null;
-      refresh(false);
+      syncProj();
+    });
+    var tb = $('tbStart');
+    function tbApply() { if (plausible(tb.value)) pushStart(PS.parseDate(tb.value)); }
+    tb.addEventListener('focus', function () { focusSnap = snap(); });
+    tb.addEventListener('input', tbApply);
+    tb.addEventListener('change', tbApply);
+    tb.addEventListener('blur', function () {
+      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
+      focusSnap = null;
+      syncStart();
+    });
+    // Every date field opens its calendar when clicked, not only on its small icon.
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'INPUT' && t.type === 'date' && t.closest('#workspace, #projectCard')) openPicker(t);
     });
 
     document.querySelectorAll('.quick-start-btn').forEach(function (b) {
@@ -1110,49 +1599,33 @@
     ws.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); ws.classList.remove('is-drop'); upload(e.dataTransfer.files[0]); });
 
     $('fullBtn').addEventListener('click', function () { setFull(!$('workspace').classList.contains('is-full')); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !(e.target && e.target.getAttribute && e.target.getAttribute('data-f'))) setFull(false); });
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, typing = t && ((t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset)$/.test(t.type)) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if (e.key === 'Escape' && drag && drag.kind === 'link') { var dv = drag.view; drag = null; $(dv + 'Scroll').classList.remove('is-linking'); paintOv(dv); return; }
+      if (e.key === 'Escape' && pin && !typing) { setPin(null); return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && pin && pin.link && !typing) { e.preventDefault(); removeLink(pin.link.from, pin.link.to); return; }
+      if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !(t && t.getAttribute && t.getAttribute('data-f'))) setFull(false);
+    });
 
     // Gantt.
     $('ganttScroll').addEventListener('scroll', stick, { passive: true });
     $('gLinks').addEventListener('change', drawGantt);
     $('gFloat').addEventListener('change', drawGantt);
-    function zoomG(f) {
-      var g = gran(), sc = $('ganttScroll'), mid = (sc.scrollLeft + sc.clientWidth / 2 - (lastG ? lastG.labelW : 0)) / (lastG ? lastG.ppd : 1);
-      gZoom[g] = Math.max(0.2, Math.min(10, gZoom[g] * f));
-      drawGantt();
-      if (lastG) sc.scrollLeft = Math.max(0, mid * lastG.ppd + lastG.labelW - sc.clientWidth / 2);
-      stick();
-    }
-    $('gZoomIn').addEventListener('click', function () { zoomG(1.4); });
-    $('gZoomOut').addEventListener('click', function () { zoomG(1 / 1.4); });
+    $('gRes').addEventListener('change', drawGantt);
+    $('gZoomIn').addEventListener('click', function () { zoomGanttAt(1.4, null); });
+    $('gZoomOut').addEventListener('click', function () { zoomGanttAt(1 / 1.4, null); });
     $('ganttResetBtn').addEventListener('click', function () { gZoom[gran()] = 1; drawGantt(); $('ganttScroll').scrollLeft = 0; $('ganttScroll').scrollTop = 0; stick(); });
-    $('ganttStage').addEventListener('mousemove', function (e) {
-      var el = e.target.closest && e.target.closest('[data-k]');
-      ganttHover(el ? +el.getAttribute('data-k') : null);
-    });
-    $('ganttStage').addEventListener('mouseleave', function () { ganttHover(null); });
-    $('ganttStage').addEventListener('click', function (e) {
-      var el = e.target.closest && e.target.closest('[data-k]');
-      if (el) ganttHover(+el.getAttribute('data-k'));
-    });
+    stageEvents('gantt');
     $('ganttSvgBtn').addEventListener('click', function () { exportSvg('gantt'); });
     $('ganttPngBtn').addEventListener('click', function () { exportPng('gantt'); });
     $('ganttCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('gantt')); }, b); });
 
     // Arrow.
     $('aCodes').addEventListener('change', drawArrow);
-    function zoomA(f) {
-      var svg = $('arrowSvg');
-      var base = aZoom == null ? (svg ? (+svg.getAttribute('width') / +svg.viewBox.baseVal.width) : 1) : aZoom;
-      aZoom = Math.max(0.25, Math.min(3, base * f));
-      drawArrow();
-    }
-    $('aZoomIn').addEventListener('click', function () { zoomA(1.25); });
-    $('aZoomOut').addEventListener('click', function () { zoomA(0.8); });
-    $('arrowResetBtn').addEventListener('click', function () { aZoom = null; drawArrow(); $('arrowScroll').scrollLeft = 0; $('arrowScroll').scrollTop = 0; });
-    $('arrowStage').addEventListener('mousemove', function (e) { arrowHover(e.target); });
-    $('arrowStage').addEventListener('mouseleave', function () { arrowHover(null); });
-    $('arrowStage').addEventListener('click', function (e) { arrowHover(e.target); });
+    $('aZoomIn').addEventListener('click', function () { zoomArrowAt(1.25); });
+    $('aZoomOut').addEventListener('click', function () { zoomArrowAt(0.8); });
+    $('arrowResetBtn').addEventListener('click', function () { aZoom = null; drawArrow(); $('arrowScroll').scrollLeft = 0; $('arrowScroll').scrollTop = 0; syncOv('arrow'); paintOv('arrow'); });
+    stageEvents('arrow');
     $('arrowSvgBtn').addEventListener('click', function () { exportSvg('arrow'); });
     $('arrowPngBtn').addEventListener('click', function () { exportPng('arrow'); });
     $('arrowCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('arrow')); }, b); });

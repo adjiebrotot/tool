@@ -31,6 +31,7 @@ When a project finishes and why: the earliest start and finish of every task fro
 
 - gLinks
 - gFloat
+- gRes
 - aCodes
 
 ## Quick Starts

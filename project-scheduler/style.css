@@ -51,6 +51,13 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .seg-group.ps-seg{display:inline-flex;width:auto;}
 .seg-group.ps-seg .seg-btn{flex:0 0 auto;font-family:inherit;}
 .tb-files{margin-left:auto;flex-wrap:nowrap;gap:8px;}
+/* The schedule's start: a date picker that moves the whole schedule. */
+.tb-start .tb-label{cursor:pointer;}
+.txt-input.tb-date{width:auto;min-width:142px;padding:6px 10px;font-size:.82rem;font-variant-numeric:tabular-nums;}
+.txt-input.tb-date:disabled{opacity:.55;cursor:not-allowed;}
+.tb-dpick{display:inline-block;}
+.tb-dpick .dshow{left:11px;font-size:.82rem;}
+.tb-dpick input:disabled ~ .dshow{opacity:.55;}
 .tb-files .btn-theme{padding:7px 12px;font-size:.8rem;display:inline-flex;align-items:center;gap:6px;}
 .tb-files .btn-theme .ico{width:15px;height:15px;}
 .tb-summary{display:none;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
@@ -107,7 +114,7 @@ table.sheet{width:max-content;min-width:100%;}
 .sheet .c-name{position:sticky;left:96px;z-index:2;min-width:250px;width:270px;box-shadow:inset -1px 0 0 var(--border);}
 .sheet thead .c-num,.sheet thead .c-wbs,.sheet thead .c-name{z-index:4;}
 .sheet td.c-num,.sheet td.c-wbs,.sheet td.c-name{background:var(--panel);}
-.sheet .c-date{min-width:118px;width:122px;}
+.sheet .c-date{min-width:132px;width:136px;}
 .sheet .c-dur{min-width:82px;width:86px;}
 .sheet .c-ms{min-width:78px;width:80px;text-align:center;}
 .sheet .c-link{min-width:128px;width:140px;}
@@ -123,6 +130,21 @@ table.sheet{width:max-content;min-width:100%;}
 .cell{display:block;width:100%;height:32px;margin:0;padding:0 9px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:.84rem;outline:none;}
 .cell.num{text-align:right;font-family:'DM Mono',monospace;font-size:.8rem;}
 .cell.date{font-variant-numeric:tabular-nums;}
+/* A date field is the browser's date picker. Without focus its own text is
+   hidden and .dshow, laid over it, writes the date as the page does (3 Mar
+   2027) or, blank, the schedule's date in italics; with focus the picker's
+   own day, month and year show for typing, and a click opens its calendar. */
+.dpick{position:relative;display:block;}
+.dpick input[type=date]{color:transparent;cursor:pointer;}
+.dpick input[type=date]:focus{color:var(--text);cursor:text;}
+.dpick input[type=date]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer;margin-left:2px;}
+.dpick:hover input[type=date]::-webkit-calendar-picker-indicator,.dpick input[type=date]:focus::-webkit-calendar-picker-indicator{opacity:.6;}
+.dshow{position:absolute;left:9px;right:26px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;font-size:.84rem;color:var(--text);font-variant-numeric:tabular-nums;}
+.dshow.ph{color:var(--muted);opacity:.85;font-style:italic;}
+.dpick input[type=date]:focus ~ .dshow,.dpick input[type=date]:focus ~ .dl-flag{visibility:hidden;}
+body:not(.light) input[type=date]{color-scheme:dark;}
+.pf-date .dshow{left:14.5px;font-size:.92rem;font-weight:500;}
+.pf-date .dshow.ph{font-weight:400;}
 .cell::placeholder{color:var(--muted);opacity:.85;font-style:italic;}
 .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
 td.is-err .cell,td.is-err .ro{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
@@ -134,10 +156,10 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .c-ms .ro{text-align:center;}
 /* A Finish that is a deadline wears a flag; a missed one goes red. */
 .date-wrap{position:relative;}
-.dl-flag{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted);pointer-events:none;}
-.date-wrap.has-dl .cell{padding-right:22px;}
+.dl-flag{position:absolute;right:26px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted);pointer-events:none;}
+.date-wrap.has-dl .dshow{right:40px;}
 .date-wrap.is-late .dl-flag{color:var(--negative-em);}
-.date-wrap.is-late .cell{color:var(--negative-em);font-weight:600;}
+.date-wrap.is-late .dshow{color:var(--negative-em);font-weight:600;}
 
 /* The name: indented by its level, a phase folds. */
 .name-cell{display:flex;align-items:center;padding-left:calc(var(--lvl,0) * 16px + 4px);}
@@ -173,7 +195,7 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .res-sheet .r-name{min-width:200px;width:220px;}
 .res-sheet .r-type{min-width:120px;width:124px;}
 .res-sheet .r-cap{min-width:104px;width:110px;}
-.res-sheet .r-date{min-width:124px;width:128px;}
+.res-sheet .r-date{min-width:132px;width:136px;}
 .res-sheet .r-out{min-width:110px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;text-align:right;white-space:nowrap;}
 .res-sheet td.r-out{background:var(--bg-subtle);}
 .res-sheet .r-status{min-width:220px;padding:0 8px;}
@@ -219,12 +241,33 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .legend svg{flex-shrink:0;}
 .stage-wrap{position:relative;}
-.stage{overflow:auto;max-height:min(74vh,820px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain;}
+.stage{position:relative;overflow:auto;max-height:min(74vh,820px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain;}
 .stage svg{display:block;}
+.arrow-stage svg{margin:0 auto;}
 .stage text{user-select:none;-webkit-user-select:none;}
-.gantt-stage [data-k]{cursor:default;}
 .gantt-stage .g-hit:hover{fill:color-mix(in srgb,var(--accent) 7%,transparent);}
-.arrow-stage .a-hit{cursor:pointer;}
+/* A canvas: the background pans, a task draws a link. */
+.gantt-stage,.arrow-stage{cursor:grab;}
+.stage svg,.stage svg *{cursor:inherit;}
+.stage.is-over,.stage.is-linking{cursor:crosshair;}
+.stage.is-panning{cursor:grabbing;}
+.stage.is-panning,.stage.is-linking{user-select:none;-webkit-user-select:none;}
+/* The layer over a chart: what a drag draws and what is picked (never exported). */
+.stage svg.ps-ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;}
+.ps-ov .ov-band{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-linecap:round;}
+.ps-ov .ov-dot{fill:var(--accent);}
+.ps-ov .ov-handle{fill:var(--panel);stroke:var(--accent);stroke-width:1.6;}
+.ps-ov rect.ov-src,.ps-ov rect.ov-tgt,.ps-ov rect.ov-sel,.ps-ov rect.ov-bad{fill:none;stroke-width:2;}
+.ps-ov path.ov-src,.ps-ov path.ov-tgt,.ps-ov path.ov-sel,.ps-ov path.ov-bad,.ps-ov path.ov-hov{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.38;}
+.ps-ov .ov-src{stroke:var(--accent);stroke-dasharray:3 2;}
+.ps-ov path.ov-src{stroke-dasharray:none;opacity:.25;}
+.ps-ov .ov-tgt{stroke:var(--accent);}
+.ps-ov .ov-bad{stroke:var(--negative);}
+.ps-ov .ov-sel{stroke:var(--accent-strong);}
+.ps-ov path.ov-hov{stroke:var(--accent);opacity:.18;}
+.ps-ov path.ov-line{stroke-width:5;opacity:.5;}
+.ps-ov .ov-lab{font-family:'DM Sans',sans-serif;font-weight:600;fill:var(--text);stroke:var(--panel);paint-order:stroke;stroke-linejoin:round;}
+.ps-ov .ov-lab.bad{fill:var(--negative-em);}
 .stage-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;z-index:5;}
 .stage-zoom .btn-icon{min-width:32px;padding:4px 0;background:var(--panel);font-size:.95rem;}
 .stage-empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:.88rem;}
@@ -233,6 +276,18 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .hover-box .mono{font-family:'DM Mono',monospace;color:var(--text);font-size:.8rem;}
 .hover-box .bad{color:var(--negative-em);font-weight:600;}
 .hover-box .crit{color:var(--gold);font-weight:600;}
+/* A task or link clicked on the chart stays in the box, its links each with × to remove. */
+.hover-box.is-pinned{position:relative;padding:8px 36px 8px 12px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:var(--radius-md);background:var(--bg-subtle);color:var(--text);}
+.hover-box .hv-close{position:absolute;right:6px;top:6px;}
+.hv-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:6px;}
+.hv-k{font-size:.74rem;font-weight:700;color:var(--muted);margin-left:4px;}
+.hv-k:first-child{margin-left:0;}
+.hv-none{font-size:.78rem;color:var(--muted);font-style:italic;}
+.lk-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 8px;border:1px solid var(--border);border-radius:999px;background:var(--panel);}
+.lk-chip .mono{font-size:.76rem;}
+.lk-x{border:0;background:none;color:var(--muted);font:inherit;font-size:.95rem;line-height:1;width:20px;height:20px;border-radius:50%;cursor:pointer;padding:0;}
+.lk-x:hover,.lk-x:focus-visible{color:var(--negative-em);background:var(--negative-bg);}
+.hv-btn{margin-left:6px;border:1px solid var(--negative-border);background:var(--negative-bg);color:var(--negative-em);font:inherit;font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;}
 
 /* ── Phones and narrow windows ── */
 @media (max-width:1180px){
@@ -250,11 +305,15 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
   .tb-view{grid-column:1;grid-row:1;}
   .tb-full{grid-column:2;grid-row:1;}
   .tb-scale{grid-column:1/-1;grid-row:2;}
-  .tb-files{grid-column:1/-1;grid-row:3;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .tb-start{grid-column:1/-1;grid-row:3;}
+  .tb-start .tb-label{display:inline;}
+  .tb-start .tb-dpick{flex:1 1 auto;}
+  .tb-start .tb-date{width:100%;}
+  .tb-files{grid-column:1/-1;grid-row:4;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
   .tb-files .btn-theme{justify-content:center;padding:7px 6px;}
   .tb-view .seg-group.ps-seg,.tb-scale .seg-group.ps-seg{display:flex;width:100%;}
   .tb-view .seg-group.ps-seg .seg-btn,.tb-scale .seg-group.ps-seg .seg-btn{flex:1 1 0;}
-  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:4;}
+  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:5;}
   .view-card{padding:12px;}
   .sheet .c-name{min-width:180px;width:190px;}
   .sheet .c-wbs{width:50px;min-width:50px;}
