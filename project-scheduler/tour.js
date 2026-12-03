@@ -27,8 +27,8 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the Project Scheduler',
-      body: 'Build a schedule as a table, then see it as a <strong>Gantt chart</strong> and an ' +
-            '<strong>arrow diagram</strong>, with the critical path worked out. About a minute.'
+      body: 'Build a schedule as a table, then see it as a <strong>Gantt chart</strong>, an ' +
+            '<strong>arrow diagram</strong> and a <strong>node diagram</strong>, with the critical path worked out. About a minute.'
     },
     {
       target: '#projectCard',
@@ -49,7 +49,7 @@ window.__TOUR = {
       target: '#toolbar',
       onEnter: function () { psTourHouse('table'); },
       title: '③ Switch the view and the scale',
-      body: '<ul><li><strong>Table | Gantt | Arrow</strong>: the same project three ways</li>' +
+      body: '<ul><li><strong>Table | Gantt | Arrow | Node</strong>: the same project four ways</li>' +
             '<li>Daily, Weekly or Monthly changes only how time is shown</li>' +
             '<li><strong>Start</strong> moves the whole schedule to another day</li>' +
             '<li>⤢ fills the screen</li></ul>'
@@ -58,23 +58,31 @@ window.__TOUR = {
       target: '#ganttCard',
       onEnter: function () { psTourHouse('gantt'); },
       title: '④ The Gantt chart',
-      body: '<ul><li>Gold bars are the critical path</li>' +
-            '<li>⚑ marks a deadline; red is time past it</li>' +
-            '<li>Drag from one bar onto another to link them</li>' +
-            '<li>Drag the background to pan, scroll to zoom</li></ul>'
+      body: '<ul><li>Gold bars are the critical path; ⚑ marks a deadline</li>' +
+            '<li>Click a bar to edit its task right there</li>' +
+            '<li>Drag a bar to move it, its right end to stretch it</li>' +
+            '<li>Drag from the dot at a bar’s end onto another bar to link them</li></ul>'
     },
     {
       target: '#arrowCard',
       onEnter: function () { psTourHouse('arrow'); },
       title: '⑤ The arrow diagram',
       body: '<ul><li>Each task is an arrow between two events</li>' +
-            '<li>Each event shows its earliest and latest time</li>' +
+            '<li>An event shows its earliest | latest day: <span class="mono">D4</span> is day 4, <span class="mono">4d</span> a length</li>' +
             '<li>Dashed arrows are dummies: order only, no work</li>' +
-            '<li>Drag one arrow onto another to link them</li></ul>'
+            '<li>Drag one event onto another to link what ends there to what leaves the other</li></ul>'
+    },
+    {
+      target: '#nodeCard',
+      onEnter: function () { psTourHouse('node'); },
+      title: '⑥ The node diagram',
+      body: '<ul><li>Each task is a box: earliest start, duration, earliest finish on top</li>' +
+            '<li>Latest start, total float, latest finish below</li>' +
+            '<li>Drag one box onto another to link them; click a box to edit it</li></ul>'
     },
     {
       target: '#metrics',
-      title: '⑥ Read the summary',
+      title: '⑦ Read the summary',
       body: '<ul><li>Finish date, length and the critical count</li>' +
             '<li>Missed deadlines and resource conflicts in red</li>' +
             '<li>The Checks list under the table jumps to each cell</li></ul>'

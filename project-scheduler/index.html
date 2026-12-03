@@ -23,25 +23,25 @@
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)</title>
-<meta name="description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and keep it in Excel.">
+<title>Project Scheduler: Free Gantt Chart, Arrow (AOA) and Node (AON) Diagrams</title>
+<meta name="description" content="Free online Gantt chart maker with activity on arrow (AOA) and activity on node (AON) diagrams. Build a work breakdown, link tasks, find the critical path with CPM, and keep it in Excel.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tool.adjiebrotots.com/project-scheduler/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)">
-<meta property="og:description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and keep it in Excel.">
+<meta property="og:title" content="Project Scheduler: Free Gantt Chart, Arrow (AOA) and Node (AON) Diagrams">
+<meta property="og:description" content="Free online Gantt chart maker with activity on arrow (AOA) and activity on node (AON) diagrams. Build a work breakdown, link tasks, find the critical path with CPM, and keep it in Excel.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/project-scheduler/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/project-scheduler.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA), a free tool on Adjie Brotools">
+<meta property="og:image:alt" content="Project Scheduler: Free Gantt Chart, Arrow (AOA) and Node (AON) Diagrams, a free tool on Adjie Brotools">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Project Scheduler: Free Gantt Chart Maker and Arrow Diagram (AOA)">
-<meta name="twitter:description" content="Free online Gantt chart maker and activity on arrow (AOA) diagram. Build a work breakdown, link tasks, find the critical path with CPM, check resources, and keep it in Excel.">
+<meta name="twitter:title" content="Project Scheduler: Free Gantt Chart, Arrow (AOA) and Node (AON) Diagrams">
+<meta name="twitter:description" content="Free online Gantt chart maker with activity on arrow (AOA) and activity on node (AON) diagrams. Build a work breakdown, link tasks, find the critical path with CPM, and keep it in Excel.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/project-scheduler.jpg">
 
 <script type="application/ld+json">
@@ -50,7 +50,7 @@
   "@type": "WebApplication",
   "name": "Project Scheduler",
   "url": "https://tool.adjiebrotots.com/project-scheduler/",
-  "description": "A free online Gantt chart maker and activity on arrow (AOA) diagram builder. Build a work breakdown structure, link tasks finish-to-start, start-to-start, finish-to-finish or start-to-finish with lags, find the critical path and float with the critical path method (CPM), flag missed deadlines and over-allocated resources, and keep the project in an Excel workbook whose schedule columns are live formulas.",
+  "description": "A free online Gantt chart maker with activity on arrow (AOA) and activity on node (AON) diagrams. Build a work breakdown structure, link tasks finish-to-start, start-to-start, finish-to-finish or start-to-finish with lags, find the critical path and float with the critical path method (CPM), flag missed deadlines and over-allocated resources, and keep the project in an Excel workbook whose schedule columns are live formulas.",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
@@ -64,10 +64,13 @@
     "Activity on Arrow Diagram",
     "Arrow Diagramming Method (ADM)",
     "AOA Network Diagram",
+    "Activity on Node Diagram",
+    "AON Network Diagram",
+    "Precedence Diagram",
     "Critical Path Method Calculator",
     "Project Schedule Builder"
   ],
-  "keywords": "Gantt chart maker, free online Gantt chart, Gantt chart Excel template, project schedule builder, activity on arrow diagram, arrow diagramming method, ADM, AOA network diagram, critical path method calculator, CPM, total float, work breakdown structure, WBS, project scheduling",
+  "keywords": "Gantt chart maker, free online Gantt chart, Gantt chart Excel template, project schedule builder, activity on arrow diagram, arrow diagramming method, ADM, AOA network diagram, activity on node diagram, AON network diagram, precedence diagram, critical path method calculator, CPM, total float, work breakdown structure, WBS, project scheduling",
   "author": {
     "@type": "Person",
     "@id": "https://www.adjiebrotots.com/#person",
@@ -113,6 +116,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between the arrow and the node diagram, and between D4 and 4d?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Both draw the same network and critical path. In the arrow diagram a task is an arrow between two events, the moments tasks finish or may start; in the node diagram a task is a box and the arrows are its links. A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event earliest at D4 and latest at D6 has 2d of slack."
       }
     },
     {
@@ -194,6 +205,7 @@
         <option value="table">Table</option>
         <option value="gantt">Gantt</option>
         <option value="arrow">Arrow</option>
+        <option value="node">Node</option>
       </select>
     </div>
     <div class="tb-group tb-scale">
@@ -205,7 +217,7 @@
       </select>
     </div>
     <div class="tb-group tb-start">
-      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table, the Gantt chart and the arrow diagram show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
+      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
       <span class="dpick tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist title="Pick another day to move the whole schedule there" aria-label="Schedule start: pick another day to move the whole schedule"><span class="dshow" aria-hidden="true"></span></span>
     </div>
     <div class="tb-group tb-files">
@@ -249,7 +261,7 @@
             <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="With a Start, it sets the duration. With a Duration, it is a deadline (⚑): the task is flagged late if the schedule runs past it.">?</span></span></th>
             <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
-            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or drag from one bar onto another in the Gantt chart.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
             <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
             <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
             <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
@@ -273,10 +285,10 @@
             <tr>
               <th class="r-name" scope="col">Resource</th>
               <th class="r-type" scope="col">Type</th>
-              <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many are available each day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the budget.&lt;/li&gt;&lt;/ul&gt;Leave blank for no limit.">?</span></span></th>
+              <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many can work at once, on any day, whatever the Scale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the whole budget.&lt;/li&gt;&lt;/ul&gt;Blank is no limit.">?</span></span></th>
               <th class="r-date" scope="col"><span class="tip-wrap">Available from <span class="tip-icon" data-tip="Optional. Using it before this date, or after Available to, is flagged.">?</span></span></th>
               <th class="r-date" scope="col">Available to</th>
-              <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
+              <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed at once on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
               <th class="r-status" scope="col">Status</th>
               <th class="r-del" scope="col"><span class="sr-only">Delete</span></th>
             </tr>
@@ -340,6 +352,31 @@
     </div>
     <div class="hover-box" id="arrowHover"></div>
   </section>
+
+  <!-- NODE (ACTIVITY ON NODE) -->
+  <section class="card chart-card view-card" id="nodeCard" data-view="node" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2>Node diagram <span class="h-sub">(activity on node)</span></h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="nodeSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="nodePngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="nodeCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="nodeResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <div class="legend" id="nodeLegend" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-note" id="nodeNote" role="status" hidden></div>
+    <div class="stage-wrap">
+      <div class="stage node-stage" id="nodeScroll" data-no-abbr><div id="nodeStage" data-share-chart data-share-sig=""></div><svg class="ps-ov" id="nodeOv" aria-hidden="true" focusable="false"></svg></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="nZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="nZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="hover-box" id="nodeHover"></div>
+  </section>
+
+  <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
+  <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
 </div>
 
 <!-- THE ANSWER: below the workspace, one sentence, then the summary -->
@@ -383,6 +420,10 @@
       <div class="faq-item">
         <h3>Why does the arrow diagram add dashed arrows that are not tasks?</h3>
         <p>In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What is the difference between the arrow and the node diagram, and between D4 and 4d?</h3>
+        <p>Both draw the same network and critical path. In the arrow diagram a task is an arrow between two events, the moments tasks finish or may start; in the node diagram a task is a box and the arrows are its links. A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event earliest at D4 and latest at D6 has 2d of slack.</p>
       </div>
       <div class="faq-item">
         <h3>How are resource conflicts found, and are tasks moved to fix them?</h3>

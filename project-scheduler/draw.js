@@ -185,6 +185,32 @@
     return n === 1 ? u : u + 's';
   }
   function unitShort(gran) { return gran === 'day' ? 'd' : gran === 'week' ? 'wk' : 'mo'; }
+  /* A length of time and a point in time are written apart: a duration is a
+     count with its unit after it (4d, 1.5wk), a time is the day, week or
+     month it falls on, counted from the start, with the letter first (D4 is
+     4 days after D0, the first day). */
+  function durTag(days, gran) { return inUnit(days, gran) + unitShort(gran); }
+  function dayTag(days, gran) { return (gran === 'week' ? 'W' : gran === 'month' ? 'M' : 'D') + inUnit(days, gran); }
+  // A link's type and lag as a diagram labels it: SS, FF+2d, +3d (finish to start with a lag).
+  function linkTag(type, lag, gran) {
+    var s = type === 'FS' ? '' : type;
+    if (lag) s += (lag > 0 ? '+' : '-') + durTag(Math.abs(lag), gran || 'day');
+    return s;
+  }
+  /* Where a bar dragged on the Gantt chart lands: the nearest line of the
+     scale it is drawn in (a day, a Monday, the 1st of a month). v is a day
+     boundary, possibly fractional. */
+  function snap(v, gran) {
+    if (gran === 'week') { var m = monday(Math.floor(v)); return v - m < 3.5 ? m : m + 7; }
+    if (gran === 'month') { var a = monthStart(Math.floor(v)), b = nextMonth(a); return v - a < (b - a) / 2 ? a : b; }
+    return Math.round(v);
+  }
+  // The first line of the scale after day d.
+  function gridAfter(d, gran) {
+    if (gran === 'week') return monday(d) + 7;
+    if (gran === 'month') return nextMonth(d);
+    return d + 1;
+  }
 
   /* The rows the chart shows: every row whose phases are all open. */
   function visibleRows(S, project) {
@@ -433,6 +459,8 @@
   function aoaLayout(A, S, view) {
     var nodes = A.nodes, arrows = A.arrows, R = S.rows;
     var colW = view.colW || 170, gapY = view.gapY || 92, M = 40;
+    // Room beside and above the outermost centres: an event's ring, or half a node's box.
+    var padX = view.padX != null ? view.padX : 24, padY = view.padY != null ? view.padY : 24;
     var V = {}, layers = [];
     nodes.forEach(function (N) { V[N.key] = { key: N.key, rank: N.rank, real: N, ins: [], outs: [] }; });
     var maxRank = 0;
@@ -536,8 +564,8 @@
     var minY = Infinity, maxY = -Infinity;
     Object.keys(V).forEach(function (k) { var v = V[k]; if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y; });
     if (!isFinite(minY)) { minY = 0; maxY = 0; }
-    Object.keys(V).forEach(function (k) { var v = V[k]; v.y = v.y - minY + M + 24; v.x = M + 24 + v.rank * colW; });
-    return { V: V, chains: chains, W: M * 2 + 48 + maxRank * colW, H: maxY - minY + M * 2 + 64, colW: colW };
+    Object.keys(V).forEach(function (k) { var v = V[k]; v.y = v.y - minY + M + padY; v.x = M + padX + v.rank * colW; });
+    return { V: V, chains: chains, W: M * 2 + padX * 2 + maxRank * colW, H: maxY - minY + M * 2 + padY * 2 + 16, colW: colW };
   }
   // Least squares under the order constraint (pool adjacent violators).
   function isotonic(z) {
@@ -640,11 +668,11 @@
       if (a.kind === 'act') {
         var x = R[a.row];
         top = (view.codes ? x.code + ' ' : '') + (x.name || '(no name)');
-        bot = inUnit(x.D, gran) + ' ' + unitShort(gran);
+        bot = durTag(x.D, gran);
       } else if (a.kind === 'link') {
-        top = PS.linkLabel(a.type, a.lag);
+        top = linkTag(a.type, a.lag, gran);
       } else if (a.delay) {
-        top = 'wait ' + inUnit(a.delay, gran) + ' ' + unitShort(gran);
+        top = 'wait ' + durTag(a.delay, gran);
       }
       return { a: a, x: at[0], y: at[1], top: top, bot: bot };
     }
@@ -692,10 +720,13 @@
       sc.add({ t: 'line', x1: v.x - NR + 2, y1: v.y + 1, x2: v.x + NR - 2, y2: v.y + 1, stroke: ring, sw: 1, op: 0.7 });
       sc.add({ t: 'line', x1: v.x, y1: v.y + 1, x2: v.x, y2: v.y + NR - 1, stroke: ring, sw: 1, op: 0.7 });
       sc.add({ t: 'text', x: v.x, y: v.y - 5, s: String(N.num), size: 12, weight: 700, anchor: 'middle', fill: C.text });
-      var eet = inUnit(N.eet, gran), let_ = inUnit(N.let, gran);
-      var fs = Math.max(7.5, Math.min(9.5, 34 / Math.max(eet.length, let_.length, 1)));
+      // Its earliest and latest time: a point in time, so D4 (day 4), never 4d.
+      var eet = dayTag(N.eet, gran), let_ = dayTag(N.let, gran);
+      var fs = Math.max(7, Math.min(9.5, 34 / Math.max(eet.length, let_.length, 1)));
       sc.add({ t: 'text', x: v.x - NR / 2 + 1, y: v.y + 14, s: eet, size: fs, anchor: 'middle', fill: C.text, mono: true, weight: 500 });
       sc.add({ t: 'text', x: v.x + NR / 2 - 1, y: v.y + 14, s: let_, size: fs, anchor: 'middle', fill: crit ? C.gold : C.muted, mono: true, weight: 500 });
+      // On the page the whole ring is one thing to point at, its numbers included.
+      if (view.page) sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR + 2, fill: 'transparent', hit: true, cls: 'a-nhit', k: 'n' + N.num });
     });
     return { scene: sc, layout: L };
   }
@@ -707,6 +738,126 @@
     var l = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / l, uy = dir[1] / l;
     var bx = tip[0] - ux * 9, by = tip[1] - uy * 9;
     sc.add({ t: 'poly', pts: [[tip[0], tip[1]], [bx - uy * 4.2, by + ux * 4.2], [bx + uy * 4.2, by - ux * 4.2]], fill: col });
+  }
+
+  /* ══ The node diagram (activity on node, AON) ═══════════════════════════
+     Each activity is a box and each link an arrow from the finish side of
+     one box to the start side of the next, laid out as the arrow diagram's
+     events are (a column for each step of the longest chain of links before
+     a box). A box reads as in a textbook, its key drawn above the diagram:
+        earliest start | duration    | earliest finish
+        WBS code and task name
+        latest start   | total float | latest finish
+     Times are points (D0 is the first day, D4 four days after it) and the
+     duration and float are lengths (4d), so the two never read alike.
+     view: { gran, page }. Returns the scene and, for the page, where each
+     box is (boxes[row]: x0, y0, x1, y1, cx, cy).                          */
+  var NB = { w: 178, h: 76, band: 19 };
+  // A name over at most two lines: as many words as fit the first (w1), the rest cut to fit the second (w2).
+  function wrap2(s, w1, w2, size, weight) {
+    var words = String(s).split(/\s+/).filter(Boolean), l1 = '', i = 0;
+    while (i < words.length) {
+      var t = l1 ? l1 + ' ' + words[i] : words[i];
+      if (measure(t, size, weight) <= w1) { l1 = t; i++; } else break;
+    }
+    if (!l1) return [fit(s, w1, size, weight), ''];
+    var rest = words.slice(i).join(' ');
+    return [l1, rest ? fit(rest, w2, size, weight) : ''];
+  }
+  // One box: its frame, the bands, the six figures and the name. cell = { es, dur, ef, code, name, ls, tf, lf, ms }.
+  function nodeBox(sc, x0, y0, cell, st, k) {
+    var w = NB.w, h = NB.h, b = NB.band, C = st.C;
+    sc.add({ t: 'rect', x: x0, y: y0, w: w, h: h, rx: 5, fill: C.panel, stroke: st.ring, sw: st.sw, k: k, cls: k != null ? 'n-box' : null });
+    sc.add({ t: 'rect', x: x0 + 1, y: y0 + 1, w: w - 2, h: b - 1, rx: 4, fill: C['bg-subtle'], op: 0.9 });
+    sc.add({ t: 'rect', x: x0 + 1, y: y0 + h - b, w: w - 2, h: b - 1, rx: 4, fill: C['bg-subtle'], op: 0.9 });
+    [y0 + b, y0 + h - b].forEach(function (y) { sc.add({ t: 'line', x1: x0, y1: y, x2: x0 + w, y2: y, stroke: st.ring, sw: 1, op: 0.45 }); });
+    [x0 + w / 3, x0 + 2 * w / 3].forEach(function (x) {
+      sc.add({ t: 'line', x1: x, y1: y0, x2: x, y2: y0 + b, stroke: st.ring, sw: 1, op: 0.45 });
+      sc.add({ t: 'line', x1: x, y1: y0 + h - b, x2: x, y2: y0 + h, stroke: st.ring, sw: 1, op: 0.45 });
+    });
+    var fs = st.key ? 9 : 10, ty = y0 + 13.2, by = y0 + h - 5.8;
+    function cellText(x, y, s, fill, weight) { sc.add({ t: 'text', x: x, y: y, s: fit(s, w / 3 - 6, fs, weight || 500, !st.key), size: fs, anchor: 'middle', fill: fill, mono: !st.key, weight: weight || 500 }); }
+    cellText(x0 + w / 6, ty, cell.es, C.text);
+    cellText(x0 + w / 2, ty, cell.dur, st.key ? C.muted : C['chart-text'], 600);
+    cellText(x0 + 5 * w / 6, ty, cell.ef, C.text);
+    cellText(x0 + w / 6, by, cell.ls, st.key ? C.text : C.muted);
+    cellText(x0 + w / 2, by, cell.tf, st.tfCol || C['chart-text'], 600);
+    cellText(x0 + 5 * w / 6, by, cell.lf, st.key ? C.text : C.muted);
+    // The middle: a milestone's diamond, the code, then the name on one or two lines.
+    var mx = x0 + 7, mid = y0 + h / 2;
+    if (cell.ms) { sc.add({ t: 'poly', pts: [[mx + 4, mid - 5], [mx + 9, mid], [mx + 4, mid + 5], [mx - 1, mid]], fill: st.ring }); mx += 13; }
+    var codeW = cell.code ? Math.min(46, measure(cell.code, 10, 500, true)) + 6 : 0;
+    var nm = wrap2(cell.name, w - 14 - (mx - x0 - 7) - codeW, w - 14, 11.5, 600);
+    var y1 = nm[1] ? mid - 2.5 : mid + 4;
+    if (cell.code) sc.add({ t: 'text', x: mx, y: y1, s: fit(cell.code, 46, 10, 500, true), size: 10, weight: 500, fill: C.muted, mono: true });
+    sc.add({ t: 'text', x: mx + codeW, y: y1, s: nm[0], size: 11.5, weight: 600, fill: st.nameCol || C.text });
+    if (nm[1]) sc.add({ t: 'text', x: x0 + 7, y: y1 + 13.5, s: nm[1], size: 11.5, weight: 600, fill: st.nameCol || C.text });
+  }
+  function nodeDiagram(A, S, project, view, C) {
+    var R = S.rows, gran = view.gran || 'day', o0 = S.start, M = 40;
+    var L = aoaLayout(A, S, { colW: NB.w + 86, gapY: NB.h + 34, padX: NB.w / 2 + 8, padY: NB.h / 2 + 8 });
+    var keyH = NB.h + 30;
+    var W = Math.max(L.W, 600), H = L.H + keyH;
+    var ox = (W - L.W) / 2, sc = new Scene(W, H);
+    sc.add({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: C.panel });
+    function at(v) { return [v.x + ox, v.y + keyH]; }
+
+    // The key: a box with what each place in it holds, and what D0 is.
+    nodeBox(sc, M, 18, { es: 'ES', dur: 'Duration', ef: 'EF', code: 'WBS', name: 'Task name', ls: 'LS', tf: 'Total float', lf: 'LF' },
+      { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted }, null);
+    var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1;
+    [['ES, EF', 'earliest start and finish'], ['LS, LF', 'latest start and finish, without delaying the project'],
+     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unitWord(gran, 1) + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitWord(gran, per) + ' later']]
+      .forEach(function (ln, i) {
+        var y = 18 + 20 + i * 19, kw = measure(ln[0], 10.5, 600, true) + 8;
+        sc.add({ t: 'text', x: kx, y: y, s: ln[0], size: 10.5, weight: 600, fill: C.text, mono: true });
+        sc.add({ t: 'text', x: kx + kw, y: y, s: fit(ln[1], W - kx - kw - 16, 11, 400), size: 11, fill: C['chart-text'] });
+      });
+    sc.add({ t: 'line', x1: M, y1: keyH - 4, x2: W - M, y2: keyH - 4, stroke: C.border, sw: 1 });
+
+    // The links, under the boxes: from a box's right side to the next box's left.
+    var pairCount = {}, pairSeen = {};
+    A.arrows.forEach(function (a) { var pk = a.from + '>' + a.to; pairCount[pk] = (pairCount[pk] || 0) + 1; });
+    var tags = [];
+    A.arrows.forEach(function (a, ai) {
+      var chain = L.chains[ai], pk = a.from + '>' + a.to;
+      var idx = pairSeen[pk] = (pairSeen[pk] || 0) + 1, cnt = pairCount[pk];
+      var off = cnt > 1 ? (idx - (cnt + 1) / 2) * 10 : 0;
+      var pts = chain.map(at);
+      var st = [pts[0][0] + NB.w / 2, pts[0][1] + off], en = [pts[pts.length - 1][0] - NB.w / 2 - 1, pts[pts.length - 1][1] + off];
+      var q = [st].concat(pts.slice(1, -1)).concat([en]);
+      var d = 'M' + r2(q[0][0]) + ' ' + r2(q[0][1]), best = 1, bl = -1;
+      for (var i = 1; i < q.length; i++) {
+        var A0 = q[i - 1], B0 = q[i], c1x = A0[0] + (B0[0] - A0[0]) * 0.5;
+        d += 'C' + r2(c1x) + ' ' + r2(A0[1]) + ' ' + r2(c1x) + ' ' + r2(B0[1]) + ' ' + r2(B0[0]) + ' ' + r2(B0[1]);
+        var l = Math.abs(B0[0] - A0[0]) - Math.abs(B0[1] - A0[1]) * 0.5;
+        if (l > bl) { bl = l; best = i; }
+      }
+      var col = a.critical ? C.gold : C['chart-text'];
+      sc.add({ t: 'path', d: d, stroke: col, sw: a.critical ? 2.2 : 1.3, op: a.critical ? 1 : 0.8, cap: 'round', k: 'l' + a.src, cls: 'n-link' });
+      head(sc, en, [1, 0], col);
+      if (view.page) sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 11, hit: true, cls: 'n-lhit', k: 'l' + a.src });
+      var tag = linkTag(a.type, a.lag, gran);
+      if (tag) tags.push({ s: tag, x: (q[best - 1][0] + q[best][0]) / 2, y: (q[best - 1][1] + q[best][1]) / 2, col: a.critical ? C.gold : C['chart-text'] });
+    });
+    tags.forEach(function (t) { sc.add({ t: 'text', x: t.x, y: t.y - 5, s: t.s, size: 10.5, weight: 600, anchor: 'middle', fill: t.col, mono: true, halo: C.panel }); });
+
+    // The boxes.
+    var boxes = {};
+    function T(days) { return dayTag(days - o0, gran); }
+    A.nodes.forEach(function (N) {
+      var k = N.row, x = R[k], c = at(L.V[N.key]);
+      var x0 = c[0] - NB.w / 2, y0 = c[1] - NB.h / 2;
+      boxes[k] = { x0: x0, y0: y0, x1: x0 + NB.w, y1: y0 + NB.h, cx: c[0], cy: c[1] };
+      var crit = x.critical, bad = x.late > 0 || (x.over && x.over.length);
+      if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.negative, sw: 1.4, dash: '3 2' });
+      nodeBox(sc, x0, y0, { es: T(x.es), dur: durTag(x.D, gran), ef: T(x.ef), code: x.code, name: x.name || '(no name)',
+        ls: T(x.ls), tf: durTag(x.tf, gran), lf: T(x.lf), ms: x.D === 0 },
+        { C: C, ring: crit ? C.gold : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: x.tf < 0 ? C['negative-em'] : crit ? C.gold : C['chart-text'],
+          nameCol: x.name ? C.text : C.muted }, k);
+      if (view.page) sc.add({ t: 'rect', x: x0, y: y0, w: NB.w, h: NB.h, fill: 'transparent', hit: true, cls: 'n-hit', k: k });
+    });
+    return { scene: sc, layout: L, boxes: boxes };
   }
 
   /* ══ An export: the drawing with a title, its key and the watermark ══ */
@@ -740,6 +891,7 @@
     else if (it.kind === 'line') sc.add({ t: 'line', x1: x, y1: y, x2: x + 20, y2: y, stroke: it.color, sw: it.sw || 1.6, dash: it.dash });
     else if (it.kind === 'flag') { sc.add({ t: 'line', x1: x + 10, y1: y - 6, x2: x + 10, y2: y + 6, stroke: it.color, sw: 1.4, dash: '2 2' }); sc.add({ t: 'poly', pts: [[x + 5.5, y - 7], [x + 14.5, y - 7], [x + 10, y - 1]], fill: it.color }); }
     else if (it.kind === 'ring') sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6, fill: 'none', stroke: it.color, sw: 2 });
+    else if (it.kind === 'box') sc.add({ t: 'rect', x: x + 1, y: y - 5, w: 18, h: 10, rx: 2, fill: 'none', stroke: it.color, sw: it.sw || 1.6 });
   }
   function shift(o, dx, dy) {
     var c = {};
@@ -781,7 +933,8 @@
 
   global.PSDraw = {
     palette: palette, measure: measure, fit: fit, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
-    gantt: gantt, fitPpd: fitPpd, arrow: arrow, framed: framed, visibleRows: visibleRows,
-    GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort
+    gantt: gantt, fitPpd: fitPpd, arrow: arrow, node: nodeDiagram, framed: framed, visibleRows: visibleRows,
+    GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
+    snap: snap, gridAfter: gridAfter
   };
 })(typeof window !== 'undefined' ? window : globalThis);
