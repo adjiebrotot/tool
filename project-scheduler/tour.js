@@ -51,6 +51,7 @@ window.__TOUR = {
       title: '③ Switch the view and the scale',
       body: '<ul><li><strong>Table | Gantt | Arrow</strong>: the same project three ways</li>' +
             '<li>Daily, Weekly or Monthly changes only how time is shown</li>' +
+            '<li><strong>Start</strong> moves the whole schedule to another day</li>' +
             '<li>⤢ fills the screen</li></ul>'
     },
     {
@@ -59,7 +60,8 @@ window.__TOUR = {
       title: '④ The Gantt chart',
       body: '<ul><li>Gold bars are the critical path</li>' +
             '<li>⚑ marks a deadline; red is time past it</li>' +
-            '<li>Point at a bar for its dates and float</li></ul>'
+            '<li>Drag from one bar onto another to link them</li>' +
+            '<li>Drag the background to pan, scroll to zoom</li></ul>'
     },
     {
       target: '#arrowCard',
@@ -67,7 +69,8 @@ window.__TOUR = {
       title: '⑤ The arrow diagram',
       body: '<ul><li>Each task is an arrow between two events</li>' +
             '<li>Each event shows its earliest and latest time</li>' +
-            '<li>Dashed arrows are dummies: order only, no work</li></ul>'
+            '<li>Dashed arrows are dummies: order only, no work</li>' +
+            '<li>Drag one arrow onto another to link them</li></ul>'
     },
     {
       target: '#metrics',

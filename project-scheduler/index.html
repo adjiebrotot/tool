@@ -181,7 +181,7 @@
     <label class="pf-field pf-name"><span class="pf-label">Project name</span>
       <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
     <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
-      <input class="txt-input" id="projStart" type="text" maxlength="24" placeholder="Earliest Start" autocomplete="off" data-no-persist></label>
+      <span class="dpick pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist><span class="dshow ph" id="projStartShow" aria-hidden="true">Earliest Start</span></span></label>
     <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
@@ -204,6 +204,10 @@
         <option value="week">Weekly</option>
         <option value="month">Monthly</option>
       </select>
+    </div>
+    <div class="tb-group tb-start">
+      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table, the Gantt chart and the arrow diagram show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
+      <span class="dpick tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist title="Pick another day to move the whole schedule there" aria-label="Schedule start: pick another day to move the whole schedule"><span class="dshow" aria-hidden="true"></span></span>
     </div>
     <div class="tb-group tb-files">
       <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
@@ -242,11 +246,11 @@
             <th class="c-num" scope="col">#</th>
             <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
             <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Type 2027-03-04, 4/3/2027 or 4 Mar.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Click the cell to pick a date.">?</span></span></th>
             <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="With a Start, it sets the duration. With a Duration, it is a deadline (⚑): the task is flagged late if the schedule runs past it.">?</span></span></th>
             <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
-            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or drag from one bar onto another in the Gantt chart.">?</span></span></th>
             <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
             <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
             <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
@@ -304,10 +308,12 @@
     <div class="chart-opts">
       <label class="opt chk-opt"><input type="checkbox" id="gLinks" checked data-embed-mode><span>Links</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="gFloat" checked data-embed-mode><span>Float</span></label>
+      <label class="opt chk-opt"><input type="checkbox" id="gRes" checked data-embed-mode><span>Resources</span></label>
       <div class="legend" id="ganttLegend" aria-hidden="true"></div>
     </div>
+    <div class="sheet-note" id="ganttNote" role="status" hidden></div>
     <div class="stage-wrap">
-      <div class="stage gantt-stage" id="ganttScroll" data-no-abbr><div id="ganttStage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage gantt-stage" id="ganttScroll" data-no-abbr><div id="ganttStage" data-share-chart data-share-sig=""></div><svg class="ps-ov" id="ganttOv" aria-hidden="true" focusable="false"></svg></div>
       <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="gZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="gZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
     </div>
     <div class="hover-box" id="ganttHover"></div>
@@ -328,8 +334,9 @@
       <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
+    <div class="sheet-note" id="arrowNote" role="status" hidden></div>
     <div class="stage-wrap">
-      <div class="stage arrow-stage" id="arrowScroll" data-no-abbr><div id="arrowStage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage arrow-stage" id="arrowScroll" data-no-abbr><div id="arrowStage" data-share-chart data-share-sig=""></div><svg class="ps-ov" id="arrowOv" aria-hidden="true" focusable="false"></svg></div>
       <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="aZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="aZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
     </div>
     <div class="hover-box" id="arrowHover"></div>

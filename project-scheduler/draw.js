@@ -215,7 +215,9 @@
   }
 
   /* ══ The Gantt chart ════════════════════════════════════════════════════
-     view: { gran, ppd, labelW, links, float, page, today } */
+     view: { gran, ppd, labelW, links, float, res, page, today, tags }
+     res: false leaves out what the resources add (their names beside the
+     bars come in tags; a conflict's dashed ring is drawn unless res is false). */
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran];
     var vis = visibleRows(S, project);
@@ -271,7 +273,9 @@
       sc.add({ t: 'line', x1: X(td), y1: headH, x2: X(td), y2: bodyBottom, stroke: C.accent, sw: 1.5, dash: '4 3', layer: 'body' });
     }
 
-    // Links, under the bars.
+    // Links, under the bars. On the page each also gets a wide, unseen line to
+    // point at, laid over the rows' own hit areas so a link can be picked.
+    var linkHits = [];
     if (view.links) {
       S.links.forEach(function (e) {
         var a = e.a, b = e.b;
@@ -300,7 +304,9 @@
           if (!fromEnd) { var mid2 = cb - dir * rowH / 2; pts = [[xa, ca], [out, ca], [out, mid2], [rx, mid2], [rx, cb], [xb + 1, cb]]; }
           else pts = [[xa, ca], [rx, ca], [rx, cb], [xb + 1, cb]];
         }
-        sc.add({ t: 'path', d: 'M' + pts.map(function (p) { return r2(p[0]) + ' ' + r2(p[1]); }).join('L'), stroke: col, sw: e.critical ? 1.6 : 1.1, op: op, join: 'round', layer: 'body' });
+        var dPath = 'M' + pts.map(function (p) { return r2(p[0]) + ' ' + r2(p[1]); }).join('L');
+        sc.add({ t: 'path', d: dPath, stroke: col, sw: e.critical ? 1.6 : 1.1, op: op, join: 'round', layer: 'body' });
+        if (view.page) linkHits.push({ t: 'path', d: dPath, stroke: 'transparent', sw: 8, hit: true, cls: 'g-lhit', k: 'l' + e.src, layer: 'body' });
         var hx = pts[pts.length - 1][0], left = toEnd;
         sc.add({ t: 'poly', pts: left ? [[hx, cb], [hx + 6, cb - 3.5], [hx + 6, cb + 3.5]] : [[hx, cb], [hx - 6, cb - 3.5], [hx - 6, cb + 3.5]], fill: col, op: op, layer: 'body' });
       });
@@ -328,7 +334,7 @@
           var lx = X(x.deadline + 1);
           sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.negative, layer: 'body', k: k });
         }
-        if (x.over.length) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.negative, sw: 1.4, dash: '3 2', layer: 'body' });
+        if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.negative, sw: 1.4, dash: '3 2', layer: 'body' });
       }
       // Total float: how far it can slip.
       if (view.float && x.tf > 0) {
@@ -354,6 +360,7 @@
 
     // Hit areas for hovering a row.
     if (view.page) vis.forEach(function (k) { sc.add({ t: 'rect', x: 0, y: yOf[k], w: W, h: rowH, fill: 'transparent', hit: true, cls: 'g-hit', k: k, layer: 'body' }); });
+    linkHits.forEach(function (o) { sc.add(o); });
 
     // The timescale (held at the top as the chart scrolls).
     sc.add({ t: 'rect', x: labelW, y: 0, w: plotW + 1, h: headH, fill: C.panel, layer: 'scale' });
@@ -604,8 +611,10 @@
         for (var j = 1; j < q.length; j++) { var l = Math.abs(q[j][0] - q[j - 1][0]) - Math.abs(q[j][1] - q[j - 1][1]) * 0.5; if (l > bl) { bl = l; bi = j; } }
         labels.push(labelOn(a, cs, [(q[bi - 1][0] + q[bi][0]) / 2, (q[bi - 1][1] + q[bi][1]) / 2]));
       }
-      sc.add({ t: 'path', d: d, stroke: col, sw: sw, dash: dash, cap: 'round', k: a.kind === 'act' ? a.row : null, cls: a.kind === 'act' ? 'a-act' : null });
-      if (view.page && a.kind === 'act') sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 12, hit: true, cls: 'a-hit', k: a.row });
+      // An activity is keyed by its row, a labelled link (SS, FF, SF, a lag) by 'l' and its link's place in the project.
+      var key = a.kind === 'act' ? a.row : a.kind === 'link' && a.link ? 'l' + a.link.src : null;
+      sc.add({ t: 'path', d: d, stroke: col, sw: sw, dash: dash, cap: 'round', k: key, cls: a.kind === 'act' ? 'a-act' : null });
+      if (view.page && key != null) sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 12, hit: true, cls: a.kind === 'act' ? 'a-hit' : 'a-lhit', k: key });
     });
     // A label's places to stand: where it reads best first (the middle, or
     // the longest straight run), then further along the arrow either way.
