@@ -687,7 +687,7 @@
     function set(id, v, sub) { $(id).textContent = v; if (sub != null) $(id + 'Sub').textContent = sub; }
     if (!has) {
       ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes'].forEach(function (id) { set(id, '–', ''); $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
-      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the schedule.', body: 'Pick a Quick Start, open an Excel or CSV file, or type tasks into the table below.' });
+      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the schedule.', body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
       $('tbSummary').innerHTML = '';
       return;
     }
@@ -919,17 +919,13 @@
   /* ══ Files ══════════════════════════════════════════════════════════════ */
   function busy(btn, on) { btn.disabled = on; btn.classList.toggle('is-busy', on); }
   function download(template) {
-    var fmt = $('fileFmt').value, btn = template ? $('templateBtn') : $('downloadBtn');
+    var btn = template ? $('templateBtn') : $('downloadBtn');
     var proj = template ? F.template() : P;
-    if (!template && !P.rows.length) { report({ kind: 'warn', title: 'There is nothing to download yet.', lines: ['Add a task, or pick a Quick Start, first. The Template button gives you an empty file to fill in.'] }); return; }
+    if (!template && !P.rows.length) { report({ kind: 'warn', title: 'There is nothing to download yet.', lines: ['Add a task, or pick a Quick Start, first. The Template button gives you a workbook to fill in.'] }); return; }
     var Sx = template ? PS.schedule(proj, { projectStart: PS.parseDate(proj.start) }) : S;
     var base = template ? 'project-schedule-template' : fileBase();
-    if (fmt === 'csv') {
-      saveBlob(new Blob([F.writeCsv(proj, Sx)], { type: 'text/csv;charset=utf-8' }), base + '.csv');
-      return;
-    }
     busy(btn, true);
-    F.writeXlsx(proj, Sx, { template: template }).then(function (blob) { saveBlob(blob, base + '.xlsx'); }, function (e) {
+    F.writeXlsx(proj, Sx).then(function (blob) { saveBlob(blob, base + '.xlsx'); }, function (e) {
       report({ kind: 'bad', title: 'The Excel file could not be made.', lines: [e.message] });
     }).then(function () { busy(btn, false); });
   }
@@ -1014,7 +1010,7 @@
   /* ══ Wiring ═════════════════════════════════════════════════════════════ */
   function wire() {
     // The toolbar's switches keep their compact size (SharedSegFit would stretch one alone in its group).
-    [['viewSel', 'View'], ['scaleSel', 'Show time in'], ['fileFmt', 'File format']].forEach(function (p) {
+    [['viewSel', 'View'], ['scaleSel', 'Time scale']].forEach(function (p) {
       var seg = SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.textContent; }, ariaLabel: p[1], className: 'ps-seg' });
       if (seg) seg.group.setAttribute('data-seg-fit', 'off');
     });
@@ -1166,6 +1162,250 @@
     var rz = null;
     window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(drawView, 180); });
   }
+
+  /* ══ AI links ═══════════════════════════════════════════════════════════
+     A link an AI assistant wrote (SharedAgent, shared.js) opens the tool on a
+     project. The view and the chart options are form fields like any tool's;
+     the project is JS state (P, saved in the mini cache's extra slot), so the
+     adapter reads five keys for it, written out for the assistant in
+     agent-notes.md:
+
+       name       the project name
+       start      the project start
+       tasks      the task table, a row each   WBS:Task name:Duration:Predecessors:Start:Finish:Resources;...
+       resources  the resources table          Name:Type:Capacity:Available from:Available to;...
+       json       the whole project, as the tool saves it (P)
+       dur.<WBS>  one task's duration in days, over the tasks in hand    dur.1.2=42
+
+     tasks and resources are read the way an opened workbook is (PSFile.fromTables),
+     so a link and an Excel file take the same rules and report the same problems.
+     tasks replaces the rows whole; resources replaces the resources list. A
+     value that cannot be read is reported and marked in the table, as an opened
+     file's is, and nothing here throws. The keys only record what they were
+     given and patch() applies them together, so their order does not matter. */
+  var AGENT_MAX = { tasks: 400, resources: 60, dur: 3650 };
+  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone'];
+  var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to'];
+  var agentJob = null;
+  function agentOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function agentLine(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120); }
+  // A part of a link as text. A + is a space, as in any link, except in Predecessors, where it is a lag (1.2SS+3).
+  function agentDecode(s, keepPlus) {
+    s = String(s == null ? '' : s);
+    if (!keepPlus) s = s.replace(/\+/g, ' ');
+    try { return decodeURIComponent(s).trim(); } catch (e) {
+      return s.replace(/(?:%[0-9A-Fa-f]{2})+/g, function (m) { try { return decodeURIComponent(m); } catch (e2) { return m; } }).trim();
+    }
+  }
+  // A list into its rows and their parts, the separators read as typed or encoded.
+  function agentList(raw, plusAt) {
+    return String(raw == null ? '' : raw).replace(/%3A/gi, ':').replace(/%3B/gi, ';').split(';')
+      .map(function (it) { return it.split(':').map(function (p, j) { return agentDecode(p, j === plusAt); }); })
+      .filter(function (parts) { return parts.join('') !== ''; });
+  }
+  // "1.2SS 3", a lag whose + became a space on the way, back to 1.2SS+3.
+  function agentLinks(text) {
+    return String(text).split(/[,;]/).map(function (t) {
+      return t.trim().replace(/^(\d+(?:\.\d+)*)\s*(FS|SS|FF|SF)?\s+(\d+(?:\.\d+)?\s*(?:d|days?|w|wks?|weeks?)?)$/i, function (m, c, ty, lag) { return c + (ty || '') + '+' + lag; });
+    }).filter(Boolean).join(', ');
+  }
+  function agentCapped(lines, max, api, key) {
+    if (lines.length > max) api.error(key + ': only the first ' + max + ' were used');
+    return lines.slice(0, max);
+  }
+  // A workbook message as the link's own words: its rows counted from 1, with no heading row.
+  function agentMsg(m) {
+    return String(m).replace(/^Resources row (\d+)/, function (x, n) { return 'resources row ' + (n - 1); })
+      .replace(/^Row (\d+)/, function (x, n) { return 'tasks row ' + (n - 1); })
+      .replace(/ in the file\b/g, '').replace(/ Check the Predecessors of those rows\./, '');
+  }
+  // The project as the two tables a workbook holds, so a link that sends only one keeps the other.
+  function agentTasksOf(p) {
+    var ol = PS.outline(p.rows), byId = {}, names = {};
+    p.rows.forEach(function (r, i) { byId[r.id] = ol.code[i]; });
+    p.res.forEach(function (r) { names[r.id] = r.name; });
+    return p.rows.map(function (r, i) {
+      var pred = p.links.filter(function (L) { return L.to === r.id && byId[L.from]; })
+        .map(function (L) { return PS.linkText(byId[L.from], L.type, L.lag); }).join(', ');
+      var asg = r.asg.filter(function (a) { return names[a.r] != null; })
+        .map(function (a) { return names[a.r] + (a.q != null ? '[' + a.q + ']' : ''); }).join(', ');
+      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : ''];
+    });
+  }
+  function agentResOf(list) {
+    return list.map(function (r) { return [r.name, PS.RES_TYPES[r.type] || 'Man', r.cap == null ? '' : r.cap, r.from, r.to]; });
+  }
+  // What each key records for patch(); the banner's value for it is filled in there.
+  function agentDefer(kind) {
+    return function (raw) {
+      var res = { value: '' };
+      (agentJob = agentJob || {})[kind] = { raw: String(raw == null ? '' : raw), res: res };
+      return res;
+    };
+  }
+  // dur.<WBS>: each key is recorded under its code, the last one for a code winning.
+  function agentDurKey(raw, extra, api, key) {
+    var res = { value: '', label: 'Duration of ' + agentLine(key.slice(4), 30) };
+    var job = agentJob = agentJob || {};
+    (job.dur = job.dur || []).push({ key: key, code: key.slice(4).trim(), raw: String(raw == null ? '' : raw), res: res });
+    return res;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function agentTasksText(p) {
+    var ol = PS.outline(p.rows), phases = 0, ms = 0;
+    p.rows.forEach(function (r, i) { if (ol.isParent[i]) phases++; else if (r.ms || r.dur === 0) ms++; });
+    return plural(p.rows.length, 'row') + ' (' + plural(phases, 'phase') + ', ' + plural(ms, 'milestone') + '), ' + plural(p.links.length, 'link');
+  }
+  function agentResText(p) {
+    if (!p.res.length) return 'none';
+    var all = p.res.map(function (r) { return r.name + ' (' + (PS.RES_TYPES[r.type] || 'Man') + (r.cap != null ? ', ' + r.cap : '') + ')'; });
+    return all.length > 8 ? all.slice(0, 8).join(', ') + ' and ' + (all.length - 8) + ' more' : all.join(', ');
+  }
+
+  // json: the project as the tool saves it, made safe by the same clean() the cache and files go through.
+  function agentJson(obj, extra, api) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.rows)) {
+      api.error('json: needs the project as the tool saves it, {"name","start","rows":[...],"links":[...],"res":[...]}');
+      return false;
+    }
+    var p = clean(obj);
+    var lost = { rows: obj.rows.length - p.rows.length, links: (Array.isArray(obj.links) ? obj.links.length : 0) - p.links.length };
+    if (lost.rows > 0) api.error('json: ' + plural(lost.rows, 'row') + ' without a number id of its own (or with one used twice) left out');
+    if (lost.links > 0) api.error('json: ' + plural(lost.links, 'link') + ' to a missing row, repeated or closing a circle left out');
+    if (p.rows.length > AGENT_MAX.tasks) { api.error('json: only the first ' + AGENT_MAX.tasks + ' rows were used'); p = clean(Object.assign({}, p, { rows: p.rows.slice(0, AGENT_MAX.tasks) })); }
+    Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
+    return { value: agentTasksText(p) + '; resources: ' + agentResText(p) };
+  }
+
+  // Last, once json is in: the tables, then the name and the start over them.
+  function agentPatch(extra, api) {
+    var job = agentJob;
+    agentJob = null;
+    if (!job) return;
+    var p = clean(extra);
+    // Without a Quick Start or json the project in hand is only the page's default (the house build): new tasks
+    // start a project of their own, with no name, start or resources from it.
+    if (job.tasks && !api.given('qs') && !api.given('json')) { p.name = ''; p.start = ''; p.res = []; p.rows.forEach(function (r) { r.asg = []; }); }
+    if (job.tasks || job.resources) {
+      var resIn = job.resources ? agentCapped(agentList(job.resources.raw), AGENT_MAX.resources, api, 'resources') : null;
+      var actIn = job.tasks ? agentCapped(agentList(job.tasks.raw, 3), AGENT_MAX.tasks, api, 'tasks') : null;
+      var act = null, res = null;
+      if (actIn) {
+        act = [];
+        actIn.forEach(function (parts, i) {
+          if (parts.length > 7) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 7 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources), so it was skipped. A name may not hold : or ;'); return; }
+          var c = parts.concat(['', '', '', '', '', '', '']);
+          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '']);
+        });
+      } else act = agentTasksOf(p);
+      if (resIn) {
+        res = [];
+        resIn.forEach(function (parts, i) {
+          if (parts.length > 5) { api.error('resources row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 5 (Name, Type, Capacity, Available from, Available to), so it was skipped'); return; }
+          var c = parts.concat(['', '', '', '', '']);
+          res.push([agentLine(c[0], 80), c[1], c[2], c[3], c[4]]);
+        });
+      } else {
+        // The resources the new tasks name keep their type and capacity; the others go with the old rows.
+        var used = {};
+        act.forEach(function (row) { PS.parseAssignText(String(row[6] || '')).items.forEach(function (it) { used[it.name.toLowerCase()] = 1; }); });
+        res = agentResOf(p.res.filter(function (r) { return !actIn || used[r.name.toLowerCase()]; }));
+      }
+      var listed = {};
+      res.forEach(function (r) { if (r[0]) listed[String(r[0]).toLowerCase()] = 1; });
+      var out = null;
+      if (!act.length) {
+        if (job.tasks) job.tasks.res.value = 'no row could be read, so the table keeps its rows';
+      } else {
+        try { out = F.fromTables([ACT_HEAD].concat(act), [RES_HEAD].concat(res), null, ''); }
+        catch (e) { api.error('tasks: ' + agentMsg(e.message)); if (job.tasks) job.tasks.res.value = 'nothing could be read, so the table keeps its rows'; }
+      }
+      if (out) {
+        var r0 = out.report;
+        r0.errors.concat(r0.warns).forEach(function (m) { api.error(agentMsg(m)); });
+        var q = clean(out.project);
+        if (!actIn) q.rows.forEach(function (r, i) { r.col = !!(p.rows[i] && p.rows[i].col); });
+        var added = q.res.filter(function (r) { return !listed[r.name.toLowerCase()]; }).map(function (r) { return r.name; });
+        q.name = p.name; q.start = p.start;
+        p = q;
+        if (job.tasks) job.tasks.res.value = agentTasksText(p) + (actIn.length > act.length ? ', ' + plural(actIn.length - act.length, 'row') + ' skipped' : '') +
+          (r0.errors.length ? '; ' + plural(r0.errors.length, 'entry', 'entries') + ' could not be read and ' + (r0.errors.length === 1 ? 'is' : 'are') + ' marked in the table' : '');
+        if (job.resources) job.resources.res.value = agentResText(p);
+        if (added.length) (job.tasks || job.resources).res.value += '; ' + added.join(', ') + (added.length === 1 ? ' is' : ' are') + ' not in the resources list, so ' +
+          (added.length === 1 ? 'it was' : 'they were') + ' added as people (Man) with no limit';
+      } else if (job.resources && !job.resources.res.value) job.resources.res.value = 'not applied, as the tasks could not be read';
+    }
+    // One task's duration, by its code in the tasks as they now stand (the Quick Start's, or the link's).
+    (job.dur || []).forEach(function (j) {
+      var ol = PS.outline(p.rows), i = ol.code.indexOf(j.code), text = agentDecode(j.raw);
+      if (i < 0) { api.error(j.key + ': there is no row ' + agentLine(j.code, 30)); j.res.value = 'not applied'; return; }
+      var r = p.rows[i];
+      j.res.label = 'Duration of ' + j.code + (r.name ? ' ' + agentLine(r.name, 60) : '');
+      if (ol.isParent[i]) { api.error(j.key + ': ' + j.code + ' is a phase, whose dates roll up from the rows under it'); j.res.value = 'not applied'; return; }
+      var n = PS.parseDays(text);
+      if (n == null || isNaN(n)) { api.error(j.key + ' "' + agentLine(text, 30) + '" is not a number of days'); j.res.value = 'not applied'; return; }
+      var used = Math.min(AGENT_MAX.dur, Math.max(0, n));
+      if (used !== n) api.clamp(j.key, n, used);
+      r.dur = used;
+      if (used === 0) r.ms = true; else if (r.ms) r.ms = false;
+      j.res.value = used === 0 ? '0 days (a milestone)' : plural(used, 'day');
+    });
+    if (job.name) {
+      p.name = agentLine(agentDecode(job.name.raw), 80);
+      job.name.res.value = p.name || '(none)';
+    }
+    if (job.start) {
+      var s = agentDecode(job.start.raw), d = s ? PS.parseDate(s) : null;
+      if (s && d == null) { api.error('start "' + agentLine(s, 30) + '" is not a date. Write it as 2027-03-04'); job.start.res.value = p.start ? PS.fmt(PS.parseDate(p.start)) + ' (kept)' : 'blank: the earliest Start in the table'; }
+      else { p.start = d == null ? '' : PS.iso(d); job.start.res.value = d == null ? 'blank: the earliest Start in the table' : PS.fmt(d); }
+    }
+    Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
+  }
+  function agentDescribe(key) {
+    var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], tasks: ['Tasks', 'sheetBody'],
+      resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'] };
+    return agentOwn(d, key) ? { label: d[key][0], el: $(d[key][1]) } : null;
+  }
+  if (window.SharedAgent) SharedAgent.register({
+    tool: 'project-scheduler',
+    compact: { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources') },
+    family: { 'dur.': agentDurKey },
+    json: agentJson,
+    patch: agentPatch,
+    describe: agentDescribe
+  });
+
+  /* For the AI link checks (_ref/agent-lib.mjs, psVirtualRead and psVirtualWrite): a dur.<WBS> key read
+     from the project, and typed into that row's Duration cell as a reader would. */
+  window.PS_AGENT = {
+    row: function (key) { var ol = PS.outline(P.rows); return ol.code.indexOf(String(key).slice(4)); },
+    get: function (key) { var i = this.row(key); return i < 0 || P.rows[i].dur == null ? '' : String(P.rows[i].dur); },
+    set: function (key, value) {
+      var el = document.querySelector('#sheetBody tr[data-k="' + this.row(key) + '"] [data-f="dur"]');
+      if (!el) return;
+      el.value = String(value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new FocusEvent('blur'));
+      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    }
+  };
+
+  /* The Quick Starts as the docs print them (_ref/agent-lib.mjs, psQuickStarts): each one's
+     tables in the tasks= and resources= syntax, written from the same project the button loads. */
+  window.PS_QS = {
+    keys: function () { return Array.prototype.map.call(document.querySelectorAll('.quick-start-btn[data-preset]'), function (b) { return b.getAttribute('data-preset'); }); },
+    preset: function (key) {
+      var p0 = Q.build(key);
+      if (!p0) return null;
+      var p = clean(p0), sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
+      var cell = function (v) { return String(v == null ? '' : v); };
+      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6]].join(':').replace(/:+$/, ''); }).join(';');
+      var resources = agentResOf(p.res).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
+      return { name: p.name, start: p.start, tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
+        finish: sx.acts.length ? PS.iso(sx.finish - 1) : '' };
+    }
+  };
 
   /* ══ Start ══════════════════════════════════════════════════════════════ */
   function init() {

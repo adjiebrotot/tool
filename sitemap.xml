@@ -21,7 +21,7 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/ai/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/ai/"/>
@@ -30,7 +30,7 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/ai/id/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/ai/"/>
@@ -3624,6 +3624,12 @@
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/project-scheduler/ai/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/randompicker/</loc>

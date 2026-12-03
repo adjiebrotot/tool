@@ -90,7 +90,7 @@ const CARDS = {
   'worldclock': { desc: 'Cek jam di kota mana pun di dunia langsung dari peta.' },
   'eggprice': { desc: 'Telur kemasan mana yang paling murah kalau dihitung per gram?' },
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
-  'project-scheduler': { desc: 'Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel atau CSV.' },
+  'project-scheduler': { desc: 'Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },
 };

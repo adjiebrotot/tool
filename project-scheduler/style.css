@@ -40,14 +40,17 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 
 /* ── The workspace ── */
 .workspace{margin-bottom:18px;}
-.toolbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:10px 14px;margin-bottom:12px;}
-.tb-group{display:flex;align-items:center;gap:8px;}
-.tb-label{font-size:.78rem;font-weight:700;color:var(--muted);white-space:nowrap;}
+/* Sticky over the table while it scrolls, so it is solid: rows never show through. */
+.toolbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:10px 14px;margin-bottom:12px;background:var(--panel);}
+/* Every group keeps its own width (the site's *{min-width:0} would let a
+   label shrink under the buttons beside it); the row wraps instead. */
+.tb-group{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.tb-label{flex:0 0 auto;font-size:.78rem;font-weight:700;color:var(--muted);white-space:nowrap;cursor:default;}
 .toolbar .seg-group{flex:0 0 auto;}
 .toolbar .seg-group .seg-btn{padding:6px 13px;font-size:.8rem;}
 .seg-group.ps-seg{display:inline-flex;width:auto;}
 .seg-group.ps-seg .seg-btn{flex:0 0 auto;font-family:inherit;}
-.tb-files{margin-left:auto;flex-wrap:nowrap;}
+.tb-files{margin-left:auto;flex-wrap:nowrap;gap:8px;}
 .tb-files .btn-theme{padding:7px 12px;font-size:.8rem;display:inline-flex;align-items:center;gap:6px;}
 .tb-files .btn-theme .ico{width:15px;height:15px;}
 .tb-summary{display:none;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
@@ -241,9 +244,17 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
   .privacy-note{grid-column:1/-1;}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .metric .value{font-size:1.08rem;}
-  .toolbar{gap:8px 12px;padding:8px 10px;}
-  .tb-files{margin-left:0;flex-wrap:wrap;}
+  /* A grid: the view with full screen beside it, the scale, then the files. */
+  .toolbar{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 10px;}
   .tb-label{display:none;}
+  .tb-view{grid-column:1;grid-row:1;}
+  .tb-full{grid-column:2;grid-row:1;}
+  .tb-scale{grid-column:1/-1;grid-row:2;}
+  .tb-files{grid-column:1/-1;grid-row:3;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .tb-files .btn-theme{justify-content:center;padding:7px 6px;}
+  .tb-view .seg-group.ps-seg,.tb-scale .seg-group.ps-seg{display:flex;width:100%;}
+  .tb-view .seg-group.ps-seg .seg-btn,.tb-scale .seg-group.ps-seg .seg-btn{flex:1 1 0;}
+  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:4;}
   .view-card{padding:12px;}
   .sheet .c-name{min-width:180px;width:190px;}
   .sheet .c-wbs{width:50px;min-width:50px;}

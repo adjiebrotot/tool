@@ -1,0 +1,117 @@
+{
+ "skill": "brotools-project-scheduler",
+ "tool": "Project Scheduler",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "project-scheduler",
+   "url": "/project-scheduler/",
+   "base": "https://tool.adjiebrotots.com/project-scheduler/",
+   "lang": "en",
+   "title": "Project Scheduler",
+   "reference": "references/project-scheduler.md",
+   "decides": "When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. It draws the plan as a table, a Gantt chart and an arrow diagram (activity on arrow), and the user can download it as an Excel workbook whose schedule columns are live formulas.",
+   "important": [
+    "name",
+    "start",
+    "tasks",
+    "resources",
+    "viewSel"
+   ],
+   "fields": [
+    {
+     "key": "viewSel",
+     "label": "View",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "table",
+       "label": "Table"
+      },
+      {
+       "value": "gantt",
+       "label": "Gantt"
+      },
+      {
+       "value": "arrow",
+       "label": "Arrow"
+      }
+     ],
+     "default": "table",
+     "important": true
+    },
+    {
+     "key": "scaleSel",
+     "label": "Time scale",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "day",
+       "label": "Daily"
+      },
+      {
+       "value": "week",
+       "label": "Weekly"
+      },
+      {
+       "value": "month",
+       "label": "Monthly"
+      }
+     ],
+     "default": "day"
+    },
+    {
+     "key": "dur.1.1",
+     "label": "dur.1.1",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": "14"
+    },
+    {
+     "key": "dur.1.2",
+     "label": "dur.1.2",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": "21"
+    }
+   ],
+   "lists": [
+    "name",
+    "start",
+    "tasks",
+    "resources"
+   ],
+   "families": [
+    "dur."
+   ],
+   "json": true,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "house",
+     "title": "House build"
+    },
+    {
+     "key": "software",
+     "title": "App release"
+    },
+    {
+     "key": "event",
+     "title": "Conference"
+    },
+    {
+     "key": "textbook",
+     "title": "Textbook A to G"
+    }
+   ]
+  }
+ ]
+}

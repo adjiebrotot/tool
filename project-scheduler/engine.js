@@ -456,7 +456,8 @@
         if (q.t > best.t || (q.t === best.t && (q.typed || (q.end && !best.typed)))) best = q;
       }
       if (x.fill) {
-        var es = Math.max.apply(null, (startOnly.length ? startOnly : [{ t: p0 }]).map(function (q) { return q.t; }));
+        // From its start (its links, never before the project start) to the Finish.
+        var es = Math.max.apply(null, startOnly.map(function (q) { return q.t; }).concat([p0]));
         var ef = x.finish + 1;
         x.preds.forEach(function (e) {
           var P = R[e.a];

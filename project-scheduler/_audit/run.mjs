@@ -15,11 +15,17 @@
 //   C. Fixed cases: the A to G exercise, a missed deadline, leads and
 //      finish-only links at the project start, the Finish and Duration rules,
 //      phases, loops.
-//   D. Files: a CSV written and read back schedules the same.
+//   D. The Excel workbook: LibreOffice recalculates every formula (the
+//      cached results blanked) and must reach the engine's schedule, the
+//      stored values must be what the formulas give, and inputs changed as in
+//      Excel must recalculate to the engine's schedule of the changed project.
 //   E. The page: each Quick Start shows the engine's figures, the float column
-//      matches, the charts draw every activity, no page errors.
+//      matches, the charts draw every activity, a downloaded workbook, the
+//      template and a file saved by LibreOffice open again unchanged, a CSV
+//      is refused, no page errors.
 //
-// Run: node project-scheduler/_audit/run.mjs   (E needs Playwright's Chromium)
+// Run: node project-scheduler/_audit/run.mjs
+// (D needs LibreOffice, E Playwright's Chromium and the SheetJS CDN.)
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -45,49 +51,60 @@ const P0 = PS.parseDate('2027-01-04');
 
 /* ══ A. The critical path method, replayed ═════════════════════════════ */
 // Durations in days; ES and EF are day boundaries (EF = ES + D), so a task of
-// D days starting on day s finishes on day s + D - 1. A task with a Start
-// typed keeps it as a floor. One with a Finish and a Duration and nothing
-// before it is planned back from that Finish, as if that start were typed.
-// Any other task never starts before the project start p0.
+// D days starting on day s finishes on day s + D - 1. A task is entered one of
+// four ways: a Duration (with or without a Start, and a Finish beside it is a
+// deadline), a Start and a Finish (the duration between them), a Finish alone
+// (from wherever its start falls to that Finish), or a milestone. A typed
+// Start is a floor. A Duration and a Finish with nothing before it is planned
+// back from that Finish, as if that start were typed. Any other task never
+// starts before the project start p0.
 const anchoredStart = (a, i, links) => (a.start == null && a.deadline != null && !links.some(L => L.b === i) ? a.deadline - a.D + 1 : null);
 function replay(acts, links, p0) {
   const n = acts.length;
   const ES = acts.map((a, i) => (a.start != null ? a.start : anchoredStart(a, i, links) ?? p0));
-  const EF = () => ES.map((s, i) => s + acts[i].D);
-  for (let it = 0; it < n + 2; it++) {
+  const EF = acts.map((a, i) => (a.fill ? Math.max(a.finish + 1, ES[i] + 1) : ES[i] + a.D));
+  for (let it = 0; it < 4 * n + 4; it++) {
     let moved = false;
-    const ef = EF();
     for (const L of links) {
-      const a = L.a, b = L.b, d = acts[b].D;
+      const a = L.a, b = L.b, B = acts[b];
+      if (B.fill) {
+        // Its start moves with FS and SS links, its finish with FF and SF.
+        if (L.type === 'FS' && EF[a] + L.lag > ES[b]) { ES[b] = EF[a] + L.lag; moved = true; }
+        if (L.type === 'SS' && ES[a] + L.lag > ES[b]) { ES[b] = ES[a] + L.lag; moved = true; }
+        if (L.type === 'FF' && EF[a] + L.lag > EF[b]) { EF[b] = EF[a] + L.lag; moved = true; }
+        if (L.type === 'SF' && ES[a] + L.lag > EF[b]) { EF[b] = ES[a] + L.lag; moved = true; }
+        if (EF[b] <= ES[b]) { EF[b] = ES[b] + 1; moved = true; }
+        continue;
+      }
       let need;
-      if (L.type === 'FS') need = ef[a] + L.lag;
+      if (L.type === 'FS') need = EF[a] + L.lag;
       else if (L.type === 'SS') need = ES[a] + L.lag;
-      else if (L.type === 'FF') need = ef[a] + L.lag - d;
-      else need = ES[a] + L.lag - d;
-      if (need > ES[b]) { ES[b] = need; moved = true; }
+      else if (L.type === 'FF') need = EF[a] + L.lag - B.D;
+      else need = ES[a] + L.lag - B.D;
+      if (need > ES[b]) { ES[b] = need; EF[b] = need + B.D; moved = true; }
     }
     if (!moved) break;
   }
-  const ef = EF();
-  const finish = Math.max(...ef);
+  const D = acts.map((a, i) => EF[i] - ES[i]);
+  const finish = Math.max(...EF);
   const LF = acts.map(a => (a.deadline != null ? Math.min(finish, a.deadline + 1) : finish));
-  for (let it = 0; it < n + 2; it++) {
+  for (let it = 0; it < 4 * n + 4; it++) {
     let moved = false;
     for (const L of links) {
-      const a = L.a, b = L.b, da = acts[a].D, lsb = LF[b] - acts[b].D;
+      const a = L.a, b = L.b, lsb = LF[b] - D[b];
       let cap;
       if (L.type === 'FS') cap = lsb - L.lag;
-      else if (L.type === 'SS') cap = lsb - L.lag + da;
+      else if (L.type === 'SS') cap = lsb - L.lag + D[a];
       else if (L.type === 'FF') cap = LF[b] - L.lag;
-      else cap = LF[b] - L.lag + da;
+      else cap = LF[b] - L.lag + D[a];
       if (cap < LF[a]) { LF[a] = cap; moved = true; }
     }
     if (!moved) break;
   }
   return acts.map((a, i) => {
-    const ls = LF[i] - a.D, tf = ls - ES[i];
-    const late = a.deadline != null ? Math.max(0, (ef[i] - 1) - a.deadline) : 0;
-    return { es: ES[i], ef: ef[i], ls, lf: LF[i], tf, critical: tf <= 0, late };
+    const ls = LF[i] - D[i], tf = ls - ES[i];
+    const late = a.deadline != null ? Math.max(0, (EF[i] - 1) - a.deadline) : 0;
+    return { es: ES[i], ef: EF[i], ls, lf: LF[i], tf, critical: tf <= 0, late };
   }).concat([{ finish }]);
 }
 // A random network: links only from an earlier row to a later one, so no loop.
@@ -95,6 +112,16 @@ function randomNet(r, opts) {
   const n = 4 + Math.floor(r() * 22);
   const acts = [], links = [];
   for (let i = 0; i < n; i++) {
+    const kind = r();
+    if (!opts.fsOnly && kind < 0.08) {                    // a Finish alone
+      acts.push({ fill: true, finish: P0 + 4 + Math.floor(r() * 50), D: null, ms: false, start: null, deadline: null });
+      continue;
+    }
+    if (!opts.fsOnly && kind < 0.14) {                    // a Start and a Finish
+      const s = P0 + Math.floor(r() * 20), f = s + Math.floor(r() * 12);
+      acts.push({ startFinish: true, start: s, finish: f, D: f - s + 1, ms: false, deadline: null });
+      continue;
+    }
     const ms = !opts.noMs && r() < 0.12;
     const D = ms ? 0 : 1 + Math.floor(r() * 14);
     const start = !opts.noStart && r() < 0.15 ? P0 + Math.floor(r() * 20) : null;
@@ -119,9 +146,10 @@ function toProject(net) {
   return {
     v: 1, name: 'audit', start: PS.iso(P0),
     rows: net.acts.map((a, i) => ({
-      id: i + 1, lvl: 0, name: 'T' + (i + 1), ms: a.ms, asg: [], col: false, dur: a.D,
+      id: i + 1, lvl: 0, name: 'T' + (i + 1), ms: !!a.ms, asg: [], col: false,
+      dur: a.fill || a.startFinish ? null : a.D,
       start: a.start != null ? PS.iso(a.start) : '',
-      finish: a.deadline != null ? PS.iso(a.deadline) : '',
+      finish: a.fill || a.startFinish ? PS.iso(a.finish) : a.deadline != null ? PS.iso(a.deadline) : '',
     })),
     links: net.links.map(L => ({ from: L.a + 1, to: L.b + 1, type: L.type, lag: L.lag })),
     res: [], nextId: net.acts.length + 1,
@@ -146,7 +174,7 @@ console.log('\n── A. Critical path method, against an independent replay ─
     });
   }
   check('A1 earliest and latest dates, float, critical and days late match on every activity', bad.length === 0,
-    bad.length ? bad.slice(0, 4).join(' | ') : `${nets} networks, ${acts} activities, all four link types with lags and leads`);
+    bad.length ? bad.slice(0, 4).join(' | ') : `${nets} networks, ${acts} activities: every link type with lags and leads, every way of entering a task`);
   let floor = 0;
   for (let seed = 1; seed <= 400; seed++) {
     const net = randomNet(rng(seed), {});
@@ -264,8 +292,7 @@ const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-0
   const p = proj([{ dur: 1 }, { dur: 1 }, { dur: 1 }], [[1, 2], [2, 3]]);
   const loop = PS.loopWith(p, [{ from: 3, to: 1, type: 'FS', lag: 0 }]);
   check('C13 a link that closes a loop is found, with the loop named', Array.isArray(loop) && loop.join(' ') === '1 2 3 1', loop && loop.join(' → '));
-  const text = 'WBS,Task name,Duration (days),Predecessors\n1,A,2,3\n2,B,2,1\n3,C,2,2\n';
-  const r = F.readCsvText(text, 'loop.csv');
+  const r = F.fromTables([['WBS', 'Task name', 'Duration (days)', 'Predecessors'], ['1', 'A', 2, '3'], ['2', 'B', 2, '1'], ['3', 'C', 2, '2']], null, null, 'loop.xlsx');
   check('C14 a loop in a file is cut where it closes, and said so', r.project.links.length === 2 && r.report.errors.some(m => /circle/i.test(m)),
     r.report.errors.filter(m => /circle/i.test(m))[0] || 'no message');
 }
@@ -276,28 +303,184 @@ const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-0
     `${org.overDays} days, peak ${org.peak}; budget spent ${bud.total} of 35000`);
 }
 
-/* ══ D. Files ══════════════════════════════════════════════════════════ */
-console.log('\n── D. Files ──');
-{
-  const bad = [];
-  let n = 0;
-  for (const key of Q.keys) {
-    const p = Q.build(key), S = sched(p);
-    const r = F.readCsvText(F.writeCsv(p, S), key + '.csv'), S2 = sched(r.project);
-    n++;
-    const same = S2.finish === S.finish && S2.counts.critical === S.counts.critical && S2.counts.late === S.counts.late && S2.counts.conflicts === S.counts.conflicts &&
-      S.rows.every((x, i) => S2.rows[i] && S2.rows[i].code === x.code && S2.rows[i].es === x.es && S2.rows[i].tf === x.tf);
-    if (!same || r.report.errors.length) bad.push(key + (r.report.errors.length ? ': ' + r.report.errors[0] : ''));
+/* ══ D. The Excel workbook, recalculated by a real spreadsheet ═════════ */
+// The workbook's calculated columns are formulas. LibreOffice opens each file
+// with every cached result blanked, recalculates it, and its answers must be
+// the engine's. Then inputs are changed as a reader would in Excel (the
+// formulas stay as written) and the recalculated file must match the engine
+// run on the changed project.
+console.log('\n── D. Excel workbook, recalculated in LibreOffice ──');
+// A random project with phases, every way of entering a task, every link type,
+// and links into and out of phases.
+function randomProject(r) {
+  const n = 5 + Math.floor(r() * 26), rows = [];
+  let lvl = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) { const u = r(); if (u < 0.22 && lvl < 3) lvl++; else if (u < 0.45 && lvl > 0) lvl--; }
+    rows.push({ id: i + 1, lvl, name: 'R' + (i + 1), start: '', finish: '', dur: null, ms: false, asg: [], col: false });
   }
-  for (let seed = 1; seed <= 60; seed++) {
-    const p = toProject(randomNet(rng(5000 + seed), {})), S = sched(p);
-    const r = F.readCsvText(F.writeCsv(p, S), 'r.csv'), S2 = sched(r.project);
-    n++;
-    if (!S.rows.every((x, i) => S2.rows[i].es === x.es && S2.rows[i].ef === x.ef && S2.rows[i].tf === x.tf)) bad.push('seed ' + (5000 + seed));
+  const day = (lo, span) => PS.iso(P0 + lo + Math.floor(r() * span));
+  rows.forEach((row, i) => {
+    if (i + 1 < n && rows[i + 1].lvl > row.lvl) return;          // a phase
+    const k = r();
+    if (k < 0.12) {                                                 // a milestone, three ways
+      row.dur = 0; row.ms = r() < 0.6; if (row.ms && r() < 0.25) row.dur = 3;
+      if (r() < 0.3) row.start = day(0, 30);
+      if (r() < 0.35) row.finish = day(5, 60);
+    } else if (k < 0.22) row.finish = day(5, 60);                    // a Finish alone
+    else if (k < 0.30) { const s0 = Math.floor(r() * 20); row.start = PS.iso(P0 + s0); row.finish = PS.iso(P0 + s0 + Math.floor(r() * 12)); }
+    else if (k < 0.33) { /* nothing entered: one day */ }
+    else { row.dur = 1 + Math.floor(r() * 14); if (r() < 0.2) row.start = day(0, 25); if (r() < 0.22) row.finish = day(5, 60); }
+  });
+  const ol = PS.outline(rows), under = (i, j) => { for (let q = ol.parent[j]; q >= 0; q = ol.parent[q]) if (q === i) return true; return false; };
+  const links = [], seen = {};
+  for (let b = 1; b < n; b++) {
+    const k = r() < 0.25 ? 0 : 1 + Math.floor(r() * 2);
+    for (let j = 0; j < k; j++) {
+      const a = Math.floor(r() * b);
+      if (seen[a + '>' + b] || under(a, b) || under(b, a)) continue;
+      seen[a + '>' + b] = 1;
+      links.push({ from: a + 1, to: b + 1, type: ['FS', 'FS', 'SS', 'FF', 'SF'][Math.floor(r() * 5)], lag: r() < 0.6 ? 0 : Math.floor(r() * 9) - 3 });
+    }
   }
-  check('D1 every Quick Start and 60 random projects read back from CSV with the same schedule', bad.length === 0, bad.length ? bad.slice(0, 3).join(' | ') : n + ' files');
-  const tpl = F.template(), St = sched(tpl), rt = F.readCsvText(F.writeCsv(tpl, St), 't.csv');
-  check('D2 the template reads back with no errors and no conflicts', !rt.report.errors.length && sched(rt.project).counts.conflicts === 0, rt.report.errors.join(' | '));
+  const p = { v: 1, name: 'Random', start: r() < 0.75 ? PS.iso(P0) : '', rows, links, res: [], nextId: n + 1 };
+  if (!p.start && !rows.some(x => x.start)) { const lf = rows.findIndex((x, i) => !(i + 1 < n && rows[i + 1].lvl > x.lvl)); rows[lf].start = PS.iso(P0 + 2); }
+  return p;
+}
+// What a reader might change in Excel: durations, starts, finishes, milestones, the project start.
+function editInExcel(p, r) {
+  const q = JSON.parse(JSON.stringify(p)), ol = PS.outline(q.rows);
+  q.rows.forEach((row, i) => {
+    if (ol.isParent[i] || r() > 0.35) return;
+    const k = r();
+    if (k < 0.3) row.dur = 1 + Math.floor(r() * 20);
+    else if (k < 0.45) row.start = row.start ? '' : PS.iso(P0 + Math.floor(r() * 30));
+    else if (k < 0.6) row.finish = row.finish ? '' : PS.iso(P0 + 5 + Math.floor(r() * 60));
+    else if (k < 0.75) row.ms = !row.ms;
+    else if (k < 0.85) row.dur = 0;
+    else row.dur = null;
+  });
+  q.start = q.start && r() < 0.6 ? PS.iso(PS.parseDate(q.start) + Math.floor(r() * 9) - 4) : PS.iso(P0 - 2);
+  return q;
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+// A value as LibreOffice prints it: a date (MM/DD/YYYY) as Excel's day number.
+function loValue(s) {
+  let m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if (m) return PS.parseDate(m[3] + '-' + m[1] + '-' + m[2]) + 25569;
+  if (s === 'TRUE' || s === 'FALSE') return s === 'TRUE';
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return s;
+}
+const ser = d => d + 25569;
+function expected(S) {
+  return S.rows.map(x => x.isParent
+    ? [ser(x.es), ser(x.ef - 1), x.ef - x.es, x.tf, '', x.critical ? 'Yes' : 'No', x.late || 0]
+    : [ser(PS.startShown(x)), ser(PS.finishShown(x)), x.D, x.tf, x.ff, x.critical ? 'Yes' : 'No', x.late || 0]);
+}
+function summary(S) {
+  return [ser(S.start), ser(S.finish - 1), S.span, S.acts.length, S.counts.critical, S.counts.late, ser(S.p0)];
+}
+function blanked(files) {
+  return files.map(f => /worksheets/.test(f.name)
+    ? { name: f.name, text: f.text.replace(/(<f>[^<]*<\/f>)<v>[^<]*<\/v>/g, '$1').replace(/ t="(str|b)"(><f>)/g, '$2') } : f);
+}
+function formulas(files) { return files.filter(f => /worksheets/.test(f.name)).map(f => (f.text.match(/<f>[^<]*<\/f>/g) || []).join('')).join('|'); }
+function cached(files, sheet) {
+  const out = {}, t = files.find(f => f.name === 'xl/worksheets/sheet' + sheet + '.xml').text;
+  for (const m of t.matchAll(/<c r="([A-Z]+\d+)"(?: s="\d+")?(?: t="(\w+)")?><f>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)) {
+    out[m[1]] = m[2] === 'b' ? m[3] === '1' : m[2] === 'str' ? (m[3] || '') : Number(m[3]);
+  }
+  return out;
+}
+const { execFileSync } = await import('node:child_process');
+const { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } = await import('node:fs');
+const { tmpdir } = await import('node:os');
+let soffice = null;
+for (const c of ['/usr/bin/soffice', '/usr/local/bin/soffice', '/Applications/LibreOffice.app/Contents/MacOS/soffice']) if (existsSync(c)) { soffice = c; break; }
+const WORK = mkdtempSync(join(tmpdir(), 'psched-audit-'));
+function recalc(named) {
+  // named: { base: files }. LibreOffice recalculates every formula on load and writes each sheet as CSV.
+  const prof = join(WORK, 'profile'), out = join(WORK, 'out-' + Math.random().toString(36).slice(2));
+  mkdirSync(join(prof, 'user'), { recursive: true });
+  writeFileSync(join(prof, 'user', 'registrymodifications.xcu'), '<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+    '<item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop></item></oor:items>');
+  const paths = Object.keys(named).map(b => { const f = join(WORK, b + '.xlsx'); writeFileSync(f, F.zip(named[b])); return f; });
+  execFileSync(soffice, ['-env:UserInstallation=file://' + prof, '--headless', '--convert-to', 'csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,-1', '--outdir', out].concat(paths), { stdio: 'ignore', timeout: 600000 });
+  const res = {};
+  for (const b of Object.keys(named)) {
+    const rd = s => { const f = join(out, b + '-' + s + '.csv'); return existsSync(f) ? parseCsv(readFileSync(f, 'utf8')).map(r => r.map(loValue)) : null; };
+    res[b] = { act: rd('Activities'), proj: rd('Project') };
+  }
+  return res;
+}
+function compare(S, got, label, bad) {
+  if (!got.act || !got.proj) { bad.push(label + ': LibreOffice wrote nothing'); return; }
+  const want = expected(S), J = 9;
+  for (let i = 0; i < want.length; i++) {
+    const row = got.act[i + 1] || [];
+    for (let c = 0; c < 7; c++) {
+      if (row[J + c] !== want[i][c]) { bad.push(`${label} row ${i + 2} ${F.COL[Object.keys(F.COL)[J + c]]}: ${row[J + c]} vs ${want[i][c]}`); return; }
+    }
+  }
+  const sw = summary(S);
+  for (let k = 0; k < sw.length; k++) if ((got.proj[k + 4] || [])[1] !== sw[k]) { bad.push(`${label} Project!B${k + 5}: ${(got.proj[k + 4] || [])[1]} vs ${sw[k]}`); return; }
+}
+if (!soffice) check('D0 LibreOffice is installed, to recalculate the workbook', false, 'not found: install LibreOffice to run D');
+else {
+  const sets = {};
+  Q.keys.forEach(k => { sets['qs-' + k] = Q.build(k); });
+  sets.template = F.template();
+  for (let seed = 1; seed <= 150; seed++) sets['r' + seed] = randomProject(rng(7000 + seed));
+  const named = {}, S0 = {};
+  for (const b of Object.keys(sets)) { S0[b] = sched(sets[b]); named[b] = blanked(F.xlsxFiles(sets[b], S0[b])); }
+  const got = recalc(named), bad = [];
+  let rowsChecked = 0;
+  for (const b of Object.keys(sets)) { compare(S0[b], got[b], b, bad); rowsChecked += S0[b].rows.length; }
+  check('D1 every calculated column, recalculated from its formulas, is the engine\'s schedule', bad.length === 0,
+    bad.length ? bad.slice(0, 3).join(' | ') : `${Object.keys(sets).length} workbooks, ${rowsChecked} rows: 4 Quick Starts, the template, 150 random projects with phases`);
+  // The values each formula carries, for an app that shows them without recalculating.
+  const bad3 = [];
+  for (const b of Object.keys(sets)) {
+    const files = F.xlsxFiles(sets[b], S0[b]), c1 = cached(files, 1), c3 = cached(files, 3);
+    const g = got[b];
+    for (const ref of Object.keys(c1)) {
+      const m = /^([A-Z]+)(\d+)$/.exec(ref), col = m[1].split('').reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1, row = +m[2] - 1;
+      const lo = (g.act[row] || [])[col], mine = c1[ref];
+      if (lo !== mine && !(lo === '' && mine === '')) { bad3.push(`${b} Activities!${ref}: carries ${mine}, recalculates to ${lo}`); break; }
+    }
+    for (const ref of Object.keys(c3)) {
+      const row = +ref.slice(1) - 1, lo = (g.proj[row] || [])[1];
+      if (lo !== c3[ref]) { bad3.push(`${b} Project!${ref}: carries ${c3[ref]}, recalculates to ${lo}`); break; }
+    }
+  }
+  check('D2 the value stored with every formula, the hidden working included, is what it recalculates to', bad3.length === 0, bad3.slice(0, 3).join(' | '));
+  // Changed in Excel: the same formulas, new inputs.
+  const named2 = {}, S2 = {}, same = [];
+  for (let seed = 1; seed <= 120; seed++) {
+    const b = 'r' + ((seed - 1) % 150 + 1), q = editInExcel(sets[b], rng(9000 + seed)), k = 'e' + seed;
+    S2[k] = sched(q);
+    const before = F.xlsxFiles(sets[b], S0[b]), after = F.xlsxFiles(q, S2[k]);
+    if (formulas(before) !== formulas(after)) same.push(k);
+    named2[k] = blanked(after);
+  }
+  check('D3 the formulas do not depend on what is typed, so editing the inputs in Excel keeps them', same.length === 0, same.length ? same.slice(0, 5).join(', ') : '120 edited projects, formulas identical to the originals');
+  const got2 = recalc(named2), bad2 = [];
+  for (const k of Object.keys(named2)) compare(S2[k], got2[k], k, bad2);
+  check('D4 durations, starts, finishes, milestones and the project start changed in Excel recalculate to the engine\'s new schedule', bad2.length === 0,
+    bad2.length ? bad2.slice(0, 3).join(' | ') : '120 projects edited and recalculated');
 }
 
 /* ══ E. The page ═══════════════════════════════════════════════════════ */
@@ -310,8 +493,9 @@ else {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  // Stub the CDN scripts (ads, analytics, the coffee widget); keep the page's own.
-  await page.route(/^https?:\/\//, route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  // Stub the CDN scripts (ads, analytics, the coffee widget), but let the Excel reader load.
+  await page.route(/^https?:\/\//, route => /cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx\//.test(route.request().url())
+    ? route.continue() : route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('psched-tour-v1-seen', '1'); } catch (e) {} });
   await page.goto(pathToFileURL(join(HERE, '..', 'index.html')).href, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.PSApp);
@@ -342,6 +526,65 @@ else {
   await page.evaluate(() => { const s = document.getElementById('scaleSel'); s.value = 'week'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   const wk = await page.evaluate(() => ({ unit: document.getElementById('floatUnit').textContent, b: document.querySelectorAll('#sheetBody [data-o="tf"]')[1].textContent, span: document.getElementById('mSpan').textContent }));
   check('E4 Weekly shows float and length in weeks, still counted from days', wk.unit === 'weeks' && wk.span === '2.1 weeks' && wk.b === '0.1', JSON.stringify(wk));
+  await page.evaluate(() => { const s = document.getElementById('scaleSel'); s.value = 'day'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+
+  // Files: what the page downloads opens again as the same project.
+  const shape = () => page.evaluate(() => { const S = PSApp.schedule(); return { finish: S.finish, crit: S.counts.critical, late: S.counts.late, res: S.counts.conflicts,
+    rows: S.rows.map(x => [x.code, x.name, x.es, x.ef, x.tf].join('|')).join(';'), links: PSApp.project().links.length, nres: PSApp.project().res.length }; });
+  const grab = async sel => {
+    const dl = page.waitForEvent('download');
+    await page.click(sel);
+    const d = await dl, name = d.suggestedFilename(), dir = mkdtempSync(join(WORK, 'dl-')), path = join(dir, name);
+    writeFileSync(path, readFileSync(await d.path()));
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    return { path, name };
+  };
+  const open = async path => {
+    await page.setInputFiles('#fileInput', path);
+    await page.waitForFunction(() => { const r = document.getElementById('fileReport'); return !r.hidden && /Opened|Nothing was loaded/.test(r.textContent); }, null, { timeout: 30000 });
+    const r = await page.evaluate(() => ({ title: document.querySelector('#fileReport h3').textContent, cls: document.getElementById('fileReport').className }));
+    await page.click('#fileReport .fr-close').catch(() => {});
+    return r;
+  };
+  const files = [];
+  for (const key of Q.keys) {
+    await page.click(`.quick-start-btn[data-preset="${key}"]`);
+    await page.waitForTimeout(120);
+    const before = await shape(), f = await grab('#downloadBtn');
+    await page.click('.quick-start-btn[data-preset="' + (key === 'textbook' ? 'house' : 'textbook') + '"]');
+    const r = await open(f.path), after = await shape();
+    files.push({ key, ok: JSON.stringify(before) === JSON.stringify(after) && !/bad|warn/.test(r.cls) && /\.xlsx$/.test(f.name), r: r.title, f });
+  }
+  check('E6 every Quick Start downloads as an .xlsx and opens again as the same project and schedule', files.every(x => x.ok),
+    files.filter(x => !x.ok).map(x => x.key + ': ' + x.r).join(' | ') || files.map(x => x.f.name).join(', '));
+  const tpl = await grab('#templateBtn'), tr = await open(tpl.path), tshape = await shape();
+  check('E7 the template downloads as an .xlsx and opens with no errors', /\.xlsx$/.test(tpl.name) && !/bad|warn/.test(tr.cls) && tshape.rows.split(';').length === 8, tpl.name + ': ' + tr.title);
+  if (soffice) {
+    // The same workbook after LibreOffice has opened and saved it (shared strings, compressed parts).
+    const house = files.find(x => x.key === 'house').f.path, out = join(WORK, 'resaved');
+    mkdirSync(out, { recursive: true });
+    const src = join(WORK, 'house-download.xlsx');
+    writeFileSync(src, readFileSync(house));
+    execFileSync(soffice, ['-env:UserInstallation=file://' + join(WORK, 'profile'), '--headless', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', out, src], { stdio: 'ignore', timeout: 120000 });
+    await page.click('.quick-start-btn[data-preset="house"]');
+    const before = await shape();
+    await page.click('.quick-start-btn[data-preset="textbook"]');
+    const r = await open(join(out, 'house-download.xlsx')), after = await shape();
+    check('E8 a workbook saved again by a spreadsheet app opens as the same project', JSON.stringify(before) === JSON.stringify(after), r.title);
+  }
+  {
+    const csv = join(WORK, 'old.csv');
+    writeFileSync(csv, 'WBS,Task name,Duration (days)\n1,A,2\n');
+    await page.click('.quick-start-btn[data-preset="software"]');
+    const before = await shape(), r = await open(csv), after = await shape();
+    check('E9 a CSV file is refused with a clear message, and the project is left as it was', /Nothing was loaded/.test(r.title) && JSON.stringify(before) === JSON.stringify(after), r.title);
+  }
+  const xmlBad = await page.evaluate(() => PSFile.xlsxFiles(PSPresets.build('house')).filter(f => {
+    const d = new DOMParser().parseFromString(f.text, 'application/xml');
+    return d.getElementsByTagName('parsererror').length > 0;
+  }).map(f => f.name));
+  check('E10 every part of the workbook is well-formed XML', xmlBad.length === 0, xmlBad.join(', ') || 'content types, relationships, workbook, 4 sheets, styles');
   check('E5 no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();
 }

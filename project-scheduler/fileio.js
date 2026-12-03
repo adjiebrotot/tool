@@ -1,34 +1,28 @@
 /* Project Scheduler: files.
 
-   A project goes out as an Excel workbook or a CSV file and comes back in
-   from either, so the reader keeps it on their own computer: nothing is sent
-   anywhere. Both carry the same columns, readable and editable by hand:
+   A project goes out as an Excel workbook and comes back in from one, so the
+   reader keeps it on their own computer: nothing is sent anywhere.
 
      Activities  WBS, Task name, Start, Finish, Duration (days), Milestone,
-                 Predecessors, Successors, Resources, then the schedule this
-                 tool worked out, marked "(calculated)" and skipped on reading.
+                 Predecessors, Successors, Resources, then the schedule as
+                 formulas, marked "(calculated)" and skipped on reading.
      Resources   Resource, Type, Capacity, Available from, Available to.
-     Project     Project name, Project start.
+     Project     Project name, Project start, then a calculated summary.
+     How to use  What each column means and what Excel recalculates.
 
-   A workbook keeps each on its own sheet. A CSV file stacks them, a blank
-   line between, each block known by its first heading.
-
-   Reading is forgiving: headings in any order and case, dates as 2027-03-04,
-   4/3/2027, 4 Mar 2027 or Excel's own, Yes/No/TRUE/1/x for a milestone.
-   Whatever cannot be read is reported by row and column, and the rest loads.
-   Predecessors name rows by the WBS codes in the file, which are then
-   renumbered from the outline. Loaded as window.PSFile, or in Node through
-   module.exports (the audit reads the files back with it).                 */
+   The workbook is written here (styles, dropdowns, grouped rows and
+   formulas need no library) and read with SheetJS, fetched when a file is
+   first opened. Reading is forgiving: headings in any order and case, dates
+   as 2027-03-04, 4/3/2027, 4 Mar 2027 or Excel's own, Yes/No/TRUE/1/x for a
+   milestone. Whatever cannot be read is reported by row and column, and the
+   rest loads. Predecessors name rows by the WBS codes in the file, which are
+   then renumbered from the outline. Loaded as window.PSFile, or in Node
+   through module.exports (the audit writes the files with it).            */
 (function (global) {
   'use strict';
   var PS = global.PSched || (typeof require === 'function' ? require('./engine.js') : null);
   var SHEETJS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
   var EXCEL_OFFSET = 25569;   // Excel's serial day of 1 January 1970
-
-  var ACT_HEAD = ['WBS', 'Task name', 'Start', 'Finish', 'Duration (days)', 'Milestone', 'Predecessors', 'Successors', 'Resources'];
-  var CALC_HEAD = ['Scheduled start (calculated)', 'Scheduled finish (calculated)', 'Total float, days (calculated)',
-                   'Free float, days (calculated)', 'Critical (calculated)', 'Days late (calculated)'];
-  var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to'];
 
   /* ── Headings, read loosely ── */
   function norm(h) { return String(h == null ? '' : h).toLowerCase().replace(/\s+/g, ' ').replace(/[_*]/g, '').trim(); }
@@ -65,105 +59,485 @@
     return { map: map, unknown: unknown };
   }
 
-  /* ── CSV ── */
-  function parseCsv(text) {
-    text = String(text).replace(/^﻿/, '');
-    var first = text.split(/\r?\n/, 1)[0] || '';
-    var delim = ',';
-    var counts = { ',': (first.match(/,/g) || []).length, ';': (first.match(/;/g) || []).length, '\t': (first.match(/\t/g) || []).length };
-    if (counts['\t'] > counts[','] && counts['\t'] >= counts[';']) delim = '\t';
-    else if (counts[';'] > counts[',']) delim = ';';
-    var rows = [], row = [], cell = '', q = false, i = 0, n = text.length;
-    while (i < n) {
-      var c = text.charAt(i);
-      if (q) {
-        if (c === '"') { if (text.charAt(i + 1) === '"') { cell += '"'; i += 2; continue; } q = false; i++; continue; }
-        cell += c; i++; continue;
-      }
-      if (c === '"' && cell === '') { q = true; i++; continue; }
-      if (c === delim) { row.push(cell); cell = ''; i++; continue; }
-      if (c === '\r') { i++; continue; }
-      if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; continue; }
-      cell += c; i++;
+  /* ══ Writing: an Excel workbook, built here ════════════════════════════
+     The calculated columns are formulas that repeat engine.js step by step,
+     so a Start, Finish, Duration or Milestone changed in Excel moves every
+     date, float and flag that depends on it, as the tool would. The working
+     sits in hidden columns Q to AD. The links are written into the formulas
+     as cell references, so a link changed in Excel takes effect once the
+     file is opened in the tool and downloaded again. Every formula carries
+     the value the tool worked out, for an app that shows a file without
+     recalculating it.                                                    */
+  var NEG = -999999, POS = 999999;          // "no such limit", below or above any date
+  var MAX_ROW = 1000;                       // how far the dropdowns and checks reach
+  // [key, heading, width, kind]: in = typed, calc = shown result, help = hidden working
+  var OUT = [
+    ['wbs', 'WBS', 8, 'in'], ['name', 'Task name', 34, 'in'], ['start', 'Start', 13, 'in'], ['finish', 'Finish', 13, 'in'],
+    ['dur', 'Duration (days)', 10, 'in'], ['ms', 'Milestone', 10, 'in'], ['pred', 'Predecessors', 18, 'in'],
+    ['succ', 'Successors', 18, 'in'], ['res', 'Resources', 22, 'in'],
+    ['sStart', 'Scheduled start (calculated)', 14, 'calc'], ['sFinish', 'Scheduled finish (calculated)', 14, 'calc'],
+    ['dUsed', 'Duration used, days (calculated)', 11, 'calc'], ['tf', 'Total float, days (calculated)', 11, 'calc'],
+    ['ff', 'Free float, days (calculated)', 11, 'calc'], ['crit', 'Critical (calculated)', 10, 'calc'],
+    ['late', 'Days late (calculated)', 10, 'calc'],
+    ['isMs', 'Is a milestone (calculated)', 12, 'help'], ['fill', 'Duration from Finish (calculated)', 12, 'help'],
+    ['dIn', 'Duration known before scheduling (calculated)', 12, 'help'], ['dl', 'Deadline (calculated)', 13, 'help'],
+    ['anch', 'Planned back from Finish (calculated)', 12, 'help'], ['own', 'Own start, for the project start (calculated)', 13, 'help'],
+    ['es0', 'Start from Start, links and project start (calculated)', 13, 'help'], ['es', 'Early start (calculated)', 13, 'help'],
+    ['ef', 'Early finish, next day (calculated)', 13, 'help'], ['ls', 'Late start (calculated)', 13, 'help'],
+    ['lf', 'Late finish, next day (calculated)', 13, 'help'], ['endT', 'Latest finish-side link (calculated)', 13, 'help'],
+    ['endSide', 'Milestone at the end of the day (calculated)', 12, 'help'], ['leaf', 'Is a task (calculated)', 9, 'help']
+  ];
+  var COL = {};
+  OUT.forEach(function (c, j) { COL[c[0]] = colName(j); });
+  function colName(j) {
+    var s = '';
+    for (j = j + 1; j > 0; j = Math.floor((j - 1) / 26)) s = String.fromCharCode(65 + (j - 1) % 26) + s;
+    return s;
+  }
+  function serial(day) { return day == null ? '' : day + EXCEL_OFFSET; }
+  function xmlEsc(v) {
+    return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  // A function over many terms, nested so no call passes Excel's 255 arguments.
+  function fn(name, t) {
+    if (t.length === 1) return t[0];
+    if (t.length <= 200) return name + '(' + t.join(',') + ')';
+    var out = [];
+    for (var i = 0; i < t.length; i += 200) out.push(fn(name, t.slice(i, i + 200)));
+    return fn(name, out);
+  }
+  function plus(n) { return n > 0 ? '+' + n : n < 0 ? String(n) : ''; }
+  function minus(n) { return plus(-n); }
+
+  /* ── Styles: each look registered once, by what it is made of ── */
+  function Styles() {
+    var fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'];
+    var fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+    var borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+    var xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], keys = { '{}': 0 };
+    function at(list, x) { var i = list.indexOf(x); if (i < 0) { list.push(x); i = list.length - 1; } return i; }
+    function get(o) {
+      var key = JSON.stringify(o);
+      if (keys[key] != null) return keys[key];
+      var font = at(fonts, '<font>' + (o.b ? '<b/>' : '') + (o.i ? '<i/>' : '') + '<sz val="11"/>' +
+        (o.color ? '<color rgb="FF' + o.color + '"/>' : '') + '<name val="Calibri"/><family val="2"/></font>');
+      var fill = o.fill ? at(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
+      var border = o.line ? at(borders, '<border><left/><right/><top/><bottom style="thin"><color rgb="FF' + o.line + '"/></bottom><diagonal/></border>') : 0;
+      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : 0;
+      var al = (o.h || o.v || o.wrap || o.indent) ? '<alignment' + (o.h ? ' horizontal="' + o.h + '"' : '') + (o.v ? ' vertical="' + o.v + '"' : '') +
+        (o.wrap ? ' wrapText="1"' : '') + (o.indent ? ' indent="' + o.indent + '"' : '') + '/>' : '';
+      xfs.push('<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + border + '" xfId="0"' +
+        (nf ? ' applyNumberFormat="1"' : '') + (font ? ' applyFont="1"' : '') + (fill ? ' applyFill="1"' : '') + (border ? ' applyBorder="1"' : '') +
+        (al ? ' applyAlignment="1">' + al + '</xf>' : '/>'));
+      return (keys[key] = xfs.length - 1);
     }
-    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-    return rows;
+    function xml(dxfs) {
+      return XML_HEAD + '<styleSheet xmlns="' + NS_MAIN + '">' +
+        '<numFmts count="1"><numFmt numFmtId="164" formatCode="d mmm yyyy"/></numFmts>' +
+        '<fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts>' +
+        '<fills count="' + fills.length + '">' + fills.join('') + '</fills>' +
+        '<borders count="' + borders.length + '">' + borders.join('') + '</borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+        '<dxfs count="' + dxfs.length + '">' + dxfs.join('') + '</dxfs>' +
+        '<tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>';
+    }
+    return { get: get, xml: xml };
   }
-  function csvCell(v) {
-    var s = v == null ? '' : String(v);
-    // A cell that starts like a formula is quoted with a leading apostrophe, so a
-    // spreadsheet opens it as text and never runs it.
-    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = "'" + s;
-    return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  var XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  var NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  var NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  var INK = '1F2937', NAVY = '1F3A5F', CALC_HEAD = 'D9DEE7', HELP_HEAD = 'EEF0F4', CALC = 'F3F5F8', RULE = '9AA5B4';
+  // Conditional formats: critical rows gold, missed deadlines and negative float red.
+  var DXF = [
+    '<dxf><fill><patternFill><bgColor rgb="FFFFF1CC"/></patternFill></fill></dxf>',
+    '<dxf><font><b/><color rgb="FFC00000"/></font><fill><patternFill><bgColor rgb="FFFDE2E1"/></patternFill></fill></dxf>',
+    '<dxf><font><b/><color rgb="FFC00000"/></font></dxf>'
+  ];
+
+  /* ── A cell: { v } a value, { f, v } a formula and the value it gives ── */
+  function cellXml(ref, c) {
+    if (!c) return '';
+    var s = c.s ? ' s="' + c.s + '"' : '', v = c.v;
+    if (c.f != null) {
+      var t = '', val = '';
+      if (typeof v === 'boolean') { t = ' t="b"'; val = '<v>' + (v ? 1 : 0) + '</v>'; }
+      else if (typeof v === 'number' && isFinite(v)) val = '<v>' + v + '</v>';
+      else if (v != null) { t = ' t="str"'; val = '<v>' + xmlEsc(v) + '</v>'; }
+      return '<c r="' + ref + '"' + s + t + '><f>' + xmlEsc(c.f) + '</f>' + val + '</c>';
+    }
+    if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>';
+    if (typeof v === 'boolean') return '<c r="' + ref + '"' + s + ' t="b"><v>' + (v ? 1 : 0) + '</v></c>';
+    if (v == null || v === '') return c.s ? '<c r="' + ref + '"' + s + '/>' : '';
+    return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
   }
-  function toCsv(blocks) {
-    return '﻿' + blocks.map(function (b) {
-      return b.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-    }).join('\r\n\r\n') + '\r\n';
+  /* o: { rows: [{ cells: [], lvl, ht }], cols: [{ w, s, hidden }], freeze: { x, y }, outline, cf: [], dv: [], selected } */
+  function sheetXml(o) {
+    var nCols = o.cols.length, maxLvl = 0, x = XML_HEAD + '<worksheet xmlns="' + NS_MAIN + '" xmlns:r="' + NS_R + '">';
+    o.rows.forEach(function (r) { if (r.lvl > maxLvl) maxLvl = r.lvl; });
+    if (o.outline || o.fit) x += '<sheetPr>' + (o.outline ? '<outlinePr summaryBelow="0"/>' : '') + (o.fit ? '<pageSetUpPr fitToPage="1"/>' : '') + '</sheetPr>';
+    x += '<dimension ref="A1:' + colName(nCols - 1) + Math.max(1, o.rows.length) + '"/>';
+    x += '<sheetViews><sheetView workbookViewId="0"' + (o.selected ? ' tabSelected="1"' : '') + '>';
+    if (o.freeze) {
+      var fx = o.freeze.x || 0, fy = o.freeze.y || 0, tl = colName(fx) + (fy + 1);
+      var pane = fx && fy ? 'bottomRight' : fy ? 'bottomLeft' : 'topRight';
+      x += '<pane' + (fx ? ' xSplit="' + fx + '"' : '') + (fy ? ' ySplit="' + fy + '"' : '') + ' topLeftCell="' + tl + '" activePane="' + pane + '" state="frozen"/>' +
+        '<selection pane="' + pane + '" activeCell="' + tl + '" sqref="' + tl + '"/>';
+    }
+    x += '</sheetView></sheetViews>';
+    x += '<sheetFormatPr defaultRowHeight="15"' + (maxLvl ? ' outlineLevelRow="' + maxLvl + '"' : '') + '/>';
+    x += '<cols>' + o.cols.map(function (c, j) {
+      return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + c.w + '" customWidth="1"' + (c.s ? ' style="' + c.s + '"' : '') + (c.hidden ? ' hidden="1"' : '') + '/>';
+    }).join('') + '</cols>';
+    x += '<sheetData>' + o.rows.map(function (r, i) {
+      return '<row r="' + (i + 1) + '"' + (r.lvl ? ' outlineLevel="' + r.lvl + '"' : '') + (r.ht ? ' ht="' + r.ht + '" customHeight="1"' : '') + '>' +
+        r.cells.map(function (c, j) { return cellXml(colName(j) + (i + 1), c); }).join('') + '</row>';
+    }).join('') + '</sheetData>';
+    (o.cf || []).forEach(function (c) { x += c; });
+    if (o.dv && o.dv.length) x += '<dataValidations count="' + o.dv.length + '">' + o.dv.join('') + '</dataValidations>';
+    x += '<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>';
+    if (o.fit) x += '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>';
+    x += '</worksheet>';
+    return x;
+  }
+  function listCheck(range, items) {
+    return '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' + range + '"><formula1>"' + items.join(',') + '"</formula1></dataValidation>';
+  }
+  function numCheck(range, what) {
+    return '<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="' + what +
+      '" error="A number, 0 or more." sqref="' + range + '"><formula1>0</formula1></dataValidation>';
+  }
+  function dateCheck(range) {
+    return '<dataValidation type="date" operator="greaterThan" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="Date" ' +
+      'error="Enter a date, such as 4 Mar 2027." sqref="' + range + '"><formula1>1</formula1></dataValidation>';
   }
 
-  /* ── The project as tables ── */
-  function yesNo(b) { return b ? 'Yes' : 'No'; }
-  function tables(project, S, withCalc) {
-    S = S || PS.schedule(project);
-    var R = S.rows, codeOf = {}, resById = {};
+  /* ── The Activities sheet ── */
+  function activities(project, S, st) {
+    var R = S.rows, n = R.length, ol = S.outline, last = n + 1;
+    var codeOf = {}, resById = {};
     project.rows.forEach(function (r, i) { codeOf[r.id] = R[i].code; });
     (project.res || []).forEach(function (r) { resById[r.id] = r; });
-    function linkCell(list) {
-      return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', ');
+    function at(key, i) { return COL[key] + (i + 2); }
+    function within(j, i) { for (var p = ol.parent[j]; p >= 0; p = ol.parent[p]) if (p === i) return true; return false; }
+    function linkCell(list) { return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', '); }
+    // Looks.
+    var head = { in: st.get({ b: true, color: 'FFFFFF', fill: NAVY, h: 'center', v: 'center', wrap: true }),
+      calc: st.get({ b: true, color: INK, fill: CALC_HEAD, line: RULE, h: 'center', v: 'center', wrap: true }),
+      help: st.get({ i: true, color: '6B7280', fill: HELP_HEAD, h: 'center', v: 'center', wrap: true }) };
+    function look(kind, key, bold) {
+      var o = { b: !!bold };
+      if (kind !== 'in') o.fill = kind === 'calc' ? CALC : null;
+      if (/^(start|finish|sStart|sFinish|dl|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
+      else if (/^(dUsed|tf|ff|late)$/.test(key)) o.fmt = 'int';
+      else if (key === 'wbs') o.fmt = 'text';
+      if (/^(ms|crit|dur|dUsed|tf|ff|late)$/.test(key)) o.h = 'center';
+      if (!o.fill) delete o.fill;
+      if (!o.b) delete o.b;
+      return st.get(o);
     }
-    var act = [ACT_HEAD.concat(withCalc ? CALC_HEAD : [])];
-    project.rows.forEach(function (r, i) {
-      var x = R[i];
-      var preds = project.links.filter(function (L) { return L.to === r.id && codeOf[L.from]; })
-        .map(function (L) { return { code: codeOf[L.from], type: L.type, lag: L.lag }; });
-      var succs = project.links.filter(function (L) { return L.from === r.id && codeOf[L.to]; })
-        .map(function (L) { return { code: codeOf[L.to], type: L.type, lag: L.lag }; });
-      var asg = (r.asg || []).filter(function (a) { return resById[a.r]; }).map(function (a) {
-        return resById[a.r].name + (a.q != null ? '[' + a.q + ']' : '');
-      }).join(', ');
-      var parent = x.isParent;
-      var row = [
-        { code: x.code }, r.name || '',
-        parent ? '' : dateCell(r.start), parent ? '' : dateCell(r.finish),
-        parent ? '' : (r.dur == null || r.dur === '' ? '' : r.dur),
-        parent ? '' : yesNo(!!r.ms), linkCell(preds), linkCell(succs), parent ? '' : asg
-      ];
-      if (withCalc) {
-        var fin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
-        var st = x.es == null ? null : (x.isParent ? x.es : PS.startShown(x));
-        row.push(st == null ? '' : { day: st }, fin == null ? '' : { day: fin },
-                 x.tf == null ? '' : x.tf, x.isParent || x.ff == null ? '' : x.ff,
-                 yesNo(!!x.critical), x.late ? x.late : 0);
+    var rows = [{ ht: 48, cells: OUT.map(function (c) { return { v: c[1], s: head[c[3]] }; }) }];
+    var leaves = 0;
+    R.forEach(function (x, i) {
+      var r = project.rows[i], N = i + 2, bold = x.isParent, c = {};
+      function put(key, v, f) { c[key] = { v: v, f: f, s: key === 'name' ? st.get({ b: bold || undefined, h: 'left', indent: Math.min(x.level, 15) || undefined }) : look(colKind(key), key, bold) }; }
+      var preds = project.links.filter(function (L) { return L.to === r.id && codeOf[L.from]; }).map(function (L) { return { code: codeOf[L.from], type: L.type, lag: L.lag }; });
+      var succs = project.links.filter(function (L) { return L.from === r.id && codeOf[L.to]; }).map(function (L) { return { code: codeOf[L.to], type: L.type, lag: L.lag }; });
+      put('wbs', x.code);
+      put('name', r.name || '');
+      put('pred', linkCell(preds));
+      put('succ', linkCell(succs));
+      if (x.isParent) {
+        ['start', 'finish', 'dur', 'ms', 'res'].forEach(function (k) { put(k, ''); });
+        var a = i + 1, b = i;
+        while (b + 1 < n && within(b + 1, i)) b++;
+        var span = function (key) { return COL[key] + (a + 2) + ':' + COL[key] + (b + 2); };
+        put('es', serial(x.es), 'MIN(' + span('es') + ')');
+        put('ef', serial(x.ef), 'MAX(' + span('ef') + ')');
+        put('ls', serial(x.ls), 'MIN(' + span('ls') + ')');
+        put('lf', serial(x.lf), 'MAX(' + span('lf') + ')');
+        put('sStart', serial(x.es), at('es', i));
+        put('sFinish', serial(x.ef - 1), at('ef', i) + '-1');
+        put('dUsed', x.ef - x.es, at('ef', i) + '-' + at('es', i));
+        put('tf', x.tf, 'MIN(' + span('tf') + ')');
+        put('ff', '');
+        put('crit', x.critical ? 'Yes' : 'No', 'IF(COUNTIF(' + span('crit') + ',"Yes")>0,"Yes","No")');
+        put('late', x.late || 0, 'MAX(' + span('late') + ')');
+        put('leaf', 0);
+      } else {
+        leaves++;
+        var asg = (r.asg || []).filter(function (q) { return resById[q.r]; }).map(function (q) {
+          return resById[q.r].name + (q.q != null ? '[' + q.q + ']' : '');
+        }).join(', ');
+        var sd = PS.parseDate(r.start), fd = PS.parseDate(r.finish);
+        put('start', r.start ? (sd == null ? String(r.start) : serial(sd)) : '');
+        put('finish', r.finish ? (fd == null ? String(r.finish) : serial(fd)) : '');
+        put('dur', r.dur == null || r.dur === '' ? '' : r.dur);
+        put('ms', r.ms ? 'Yes' : 'No');
+        put('res', asg);
+        var Cs = at('start', i), Cf = at('finish', i), Cd = at('dur', i), Cm = at('ms', i);
+        var Q = at('isMs', i), Rf = at('fill', i), Sd = at('dIn', i), T = at('dl', i), U = at('anch', i), W = at('es0', i);
+        var L = at('dUsed', i), X = at('es', i), Y = at('ef', i), Z = at('ls', i), AA = at('lf', i), AB = at('endT', i), AC = at('endSide', i), M = at('tf', i), K = at('sFinish', i);
+        var pe = x.preds.map(function (e) { return { e: e, es: at('es', e.a), ef: at('ef', e.a) }; });
+        var se = x.succs.map(function (e) { return { e: e, es: at('es', e.b), ef: at('ef', e.b), ls: at('ls', e.b), lf: at('lf', e.b) }; });
+        var hasFinishLinks = pe.some(function (p) { return p.e.type === 'FF' || p.e.type === 'SF'; });
+        put('isMs', x.ms, 'OR(' + Cm + '="Yes",' + Cm + '=TRUE,AND(ISNUMBER(' + Cd + '),' + Cd + '=0))');
+        put('fill', x.fill, 'AND(NOT(' + Q + '),' + Cs + '="",' + Cd + '="",' + Cf + '<>"")');
+        put('dIn', x.fill ? '' : x.D, 'IF(' + Q + ',0,IF(' + Cd + '<>"",ROUND(' + Cd + ',0),IF(AND(' + Cs + '<>"",' + Cf + '<>""),MAX(1,' + Cf + '-' + Cs + '+1),IF(' + Cf + '<>"","",1))))');
+        put('dl', serial(x.deadline), 'IF(AND(' + Cf + '<>"",NOT(' + Rf + '),OR(' + Cd + '<>"",' + Q + ')),' + Cf + ',"")');
+        put('anch', x.anchored, pe.length ? 'FALSE' : 'AND(' + Cs + '="",' + T + '<>"")');
+        var own = x.start != null ? x.start : x.anchored ? (x.ms ? x.finish : x.finish - x.D + 1) : null;
+        put('own', serial(own), 'IF(' + Cs + '<>"",' + Cs + ',IF(' + U + ',IF(' + Q + ',' + Cf + ',' + Cf + '-' + Sd + '+1),""))');
+        // Start candidates that do not depend on its own duration.
+        var t0 = ['IF(' + Cs + '<>"",' + Cs + ',' + NEG + ')'], v0 = [];
+        if (x.start != null) v0.push(x.start);
+        if (!pe.length) t0.push('IF(' + U + ',IF(' + Q + ',' + Cf + '+1,' + Cf + '-' + Sd + '+1),' + NEG + ')');
+        if (x.anchored) v0.push(x.ms ? x.finish + 1 : x.finish - x.D + 1);
+        pe.forEach(function (p) {
+          var P = R[p.e.a];
+          if (p.e.type === 'FS') { t0.push(p.ef + plus(p.e.lag)); v0.push(P.ef + p.e.lag); }
+          else if (p.e.type === 'SS') { t0.push(p.es + plus(p.e.lag)); v0.push(P.es + p.e.lag); }
+        });
+        t0.push('IF(AND(' + Cs + '="",NOT(' + U + ')),UnlinkedStart,' + NEG + ')');
+        if (x.start == null && !x.anchored) v0.push(S.p0);
+        var es0 = x.fill ? x.es : Math.max.apply(null, v0);
+        put('es0', serial(es0), fn('MAX', t0));
+        // Duration: known, or from its start to the Finish.
+        var fillEnd = [Cf + '+1'];
+        pe.forEach(function (p) {
+          if (p.e.type === 'FF') fillEnd.push(p.ef + plus(p.e.lag));
+          else if (p.e.type === 'SF') fillEnd.push(p.es + plus(p.e.lag));
+        });
+        put('dUsed', x.D, 'IF(' + Rf + ',MAX(1,' + fn('MAX', fillEnd) + '-' + W + '),' + Sd + ')');
+        if (hasFinishLinks) {
+          var t1 = [W];
+          pe.forEach(function (p) {
+            if (p.e.type === 'FF') t1.push(p.ef + plus(p.e.lag) + '-' + L);
+            else if (p.e.type === 'SF') t1.push(p.es + plus(p.e.lag) + '-' + L);
+          });
+          put('es', serial(x.es), 'IF(' + Rf + ',' + W + ',' + fn('MAX', t1) + ')');
+        } else put('es', serial(x.es), W);
+        put('ef', serial(x.ef), X + '+' + L);
+        // Which side of the day a milestone sits on: the end, when a finish-side link sets it.
+        var tE = [String(NEG)], vE = [];
+        pe.forEach(function (p) {
+          var P = R[p.e.a];
+          if (p.e.type === 'FS') { tE.push(p.ef + plus(p.e.lag)); vE.push(P.ef + p.e.lag); }
+          else if (p.e.type === 'FF') { tE.push(p.ef + plus(p.e.lag) + '-' + L); vE.push(P.ef + p.e.lag - x.D); }
+        });
+        if (!pe.length) tE.push('IF(AND(' + U + ',' + Q + '),' + Cf + '+1,' + NEG + ')');
+        if (x.anchored && x.ms) vE.push(x.finish + 1);
+        put('endT', vE.length ? serial(Math.max.apply(null, vE)) : NEG, fn('MAX', tE));
+        put('endSide', !!x.endSide, 'AND(' + L + '=0,' + AB + '=' + X + ',OR(' + Cs + '="",' + Cs + '<' + X + '))');
+        // Backward pass.
+        var tL = ['ProjectFinish+1', 'IF(' + T + '<>"",' + T + '+IF(AND(' + L + '=0,NOT(' + AC + ')),0,1),' + POS + ')'];
+        se.forEach(function (q) {
+          var g = q.e.lag;
+          if (q.e.type === 'FS') tL.push(q.ls + minus(g));
+          else if (q.e.type === 'SS') tL.push(q.ls + minus(g) + '+' + L);
+          else if (q.e.type === 'FF') tL.push(q.lf + minus(g));
+          else tL.push(q.lf + minus(g) + '+' + L);
+        });
+        put('lf', serial(x.lf), fn('MIN', tL));
+        put('ls', serial(x.ls), AA + '-' + L);
+        put('sStart', serial(PS.startShown(x)), 'IF(' + L + '=0,' + K + ',' + X + ')');
+        put('sFinish', serial(PS.finishShown(x)), 'IF(' + L + '=0,IF(' + AC + ',' + X + '-1,' + X + '),' + Y + '-1)');
+        put('tf', x.tf, Z + '-' + X);
+        var base = se.length ? fn('MIN', se.map(function (q) {
+          var g = minus(q.e.lag);
+          if (q.e.type === 'FS') return q.es + '-' + Y + g;
+          if (q.e.type === 'SS') return q.es + '-' + X + g;
+          if (q.e.type === 'FF') return q.ef + '-' + Y + g;
+          return q.ef + '-' + X + g;
+        })) : 'ProjectFinish+1-' + Y;
+        put('ff', x.ff, 'MAX(0,MIN(' + base + ',MAX(' + M + ',0)))');
+        put('crit', x.critical ? 'Yes' : 'No', 'IF(' + M + '<=0,"Yes","No")');
+        put('late', x.late || 0, 'IF(' + T + '<>"",MAX(0,' + K + '-' + T + '),0)');
+        put('leaf', 1);
       }
-      act.push(row);
+      rows.push({ lvl: Math.min(7, x.level), cells: OUT.map(function (o) { return c[o[0]] || null; }) });
     });
-    var res = [RES_HEAD.slice()];
+    var all = function (key) { return COL[key] + '2:' + COL[key] + Math.max(2, last); };
+    var cols = OUT.map(function (o) {
+      var key = o[0], s = 0;
+      if (key === 'start' || key === 'finish') s = st.get({ fmt: 'date' });
+      else if (key === 'wbs') s = st.get({ fmt: 'text' });
+      else if (key === 'ms' || key === 'dur') s = st.get({ h: 'center' });
+      return { w: o[2], s: s, hidden: o[3] === 'help' };
+    });
+    var reach = function (key) { return COL[key] + '2:' + COL[key] + MAX_ROW; };
+    return {
+      xml: sheetXml({
+        rows: rows, cols: cols, freeze: { x: 2, y: 1 }, outline: true, fit: true, selected: true,
+        cf: n ? [
+          '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="1" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="A2:' + COL.late + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + '2="Yes"</formula></cfRule></conditionalFormatting>'
+        ] : [],
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + '2:' + COL.finish + MAX_ROW)]
+      }),
+      last: last, leaves: leaves, all: all
+    };
+  }
+  function colKind(key) { for (var j = 0; j < OUT.length; j++) if (OUT[j][0] === key) return OUT[j][3]; return 'in'; }
+
+  /* ── Resources, Project, How to use ── */
+  function resourcesSheet(project, st) {
+    var hs = st.get({ b: true, color: 'FFFFFF', fill: NAVY, h: 'center', v: 'center', wrap: true }), ds = st.get({ fmt: 'date' });
+    var rows = [{ ht: 30, cells: ['Resource', 'Type', 'Capacity', 'Available from', 'Available to'].map(function (h) { return { v: h, s: hs }; }) }];
     (project.res || []).forEach(function (r) {
-      res.push([r.name || '', PS.RES_TYPES[r.type] || 'Man', r.cap == null || r.cap === '' ? '' : r.cap, dateCell(r.from), dateCell(r.to)]);
+      var f = PS.parseDate(r.from), t = PS.parseDate(r.to);
+      rows.push({ cells: [{ v: r.name || '' }, { v: PS.RES_TYPES[r.type] || 'Man' }, { v: r.cap == null || r.cap === '' ? '' : r.cap },
+        { v: r.from ? (f == null ? String(r.from) : serial(f)) : '', s: ds }, { v: r.to ? (t == null ? String(r.to) : serial(t)) : '', s: ds }] });
     });
-    var proj = [['Project name', project.name || ''], ['Project start', dateCell(project.start)]];
-    return { act: act, res: res, proj: proj };
+    return sheetXml({ rows: rows, freeze: { y: 1 },
+      cols: [{ w: 24 }, { w: 11 }, { w: 12 }, { w: 15, s: ds }, { w: 15, s: ds }],
+      dv: [listCheck('B2:B' + MAX_ROW, ['Man', 'Machine', 'Money']), numCheck('C2:C' + MAX_ROW, 'Capacity'), dateCheck('D2:E' + MAX_ROW)] });
   }
-  // A stored date (ISO) as a cell: a day number the writers format.
-  function dateCell(v) {
-    if (v == null || v === '') return '';
-    var d = PS.parseDate(v);
-    return d == null ? String(v) : { day: d };
+  function projectSheet(project, S, A, st) {
+    var lab = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), ds = st.get({ fmt: 'date' });
+    var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC });
+    var a = 'Activities!', ps = PS.parseDate(project.start);
+    var crit = S.acts.filter(function (k) { return S.rows[k].critical; }).length, late = S.acts.filter(function (k) { return S.rows[k].late > 0; }).length;
+    var rows = [
+      { cells: [{ v: 'Project name', s: lab }, { v: project.name || '' }] },
+      { cells: [{ v: 'Project start', s: lab }, { v: project.start ? (ps == null ? String(project.start) : serial(ps)) : '', s: ds }] },
+      { cells: [] },
+      { cells: [{ v: 'Schedule (calculated)', s: sec }, { v: '', s: sec }] },
+      { cells: [{ v: 'Starts on (calculated)', s: lab }, { v: serial(S.start), f: 'MIN(' + a + A.all('es') + ')', s: cd }] },
+      { cells: [{ v: 'Finishes on (calculated)', s: lab }, { v: serial(S.finish - 1), f: 'MAX(' + a + A.all('ef') + ')-1', s: cd }] },
+      { cells: [{ v: 'Length, days (calculated)', s: lab }, { v: S.span, f: 'B6+1-B5', s: ci }] },
+      { cells: [{ v: 'Tasks (calculated)', s: lab }, { v: A.leaves, f: 'SUM(' + a + A.all('leaf') + ')', s: ci }] },
+      { cells: [{ v: 'Critical tasks (calculated)', s: lab }, { v: crit, f: 'COUNTIFS(' + a + A.all('leaf') + ',1,' + a + A.all('crit') + ',"Yes")', s: ci }] },
+      { cells: [{ v: 'Missed deadlines (calculated)', s: lab }, { v: late, f: 'COUNTIFS(' + a + A.all('leaf') + ',1,' + a + A.all('late') + ',">0")', s: ci }] },
+      { cells: [{ v: 'Start of a task with no Start or predecessor (calculated)', s: lab },
+        { v: serial(S.p0), f: 'IF(B2<>"",B2,IF(COUNT(' + a + A.all('own') + ')>0,MIN(' + a + A.all('own') + '),TODAY()))', s: cd }] }
+    ];
+    return sheetXml({ rows: rows, cols: [{ w: 52 }, { w: 34 }], fit: true, dv: [dateCheck('B2')] });
   }
-  function flat(v) {
-    if (v && typeof v === 'object' && v.day != null) return PS.iso(v.day);
-    if (v && typeof v === 'object' && v.code != null) return v.code;
-    return v;
+  var NOTES = [
+    ['How to use this workbook', ''],
+    ['', ''],
+    ['Change in Excel', ''],
+    ['Start, Finish, Duration, Milestone', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
+    ['Task name, Resources, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
+    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas.'],
+    ['', ''],
+    ['Activities sheet', ''],
+    ['WBS', 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
+    ['Task name', 'Required.'],
+    ['Start', 'A date. Leave it blank to start right after the predecessors.'],
+    ['Finish', 'A date. With a Duration as well, it is a deadline: the task is flagged late if the schedule runs past it.'],
+    ['Duration (days)', 'Calendar days, weekends included. Enter a Finish or a Duration, or both. 0 makes a milestone.'],
+    ['Milestone', 'Yes for a milestone or deliverable: a point in time with no duration.'],
+    ['Predecessors', 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
+    ['Successors', 'The same, the other way round. Either column is enough: both are read.'],
+    ['Resources', 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
+    ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
+    ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
+    ['Red', 'A missed deadline, or negative float.'],
+    ['Hidden columns Q to AD', 'The working behind the grey columns, one step a column. Unhide them to follow a formula.'],
+    ['', ''],
+    ['Resources sheet', ''],
+    ['Type', 'Man (people), Machine (equipment) or Money (a budget).'],
+    ['Capacity', 'Man and Machine: units available a day. Money: the total budget.'],
+    ['Available from / to', 'Optional dates. Using the resource outside them is flagged in the tool.'],
+    ['', ''],
+    ['Project sheet', 'The project name and start, then a summary of the schedule, calculated.'],
+    ['', ''],
+    ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ for the Gantt chart, the arrow diagram and the resource checks.', '']
+  ];
+  function notesSheet(st) {
+    var title = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), lab = st.get({ b: true, v: 'top' }), body = st.get({ wrap: true, v: 'top' });
+    var rows = NOTES.map(function (r, i) {
+      if (i === 0) return { cells: [{ v: r[0], s: title }] };
+      if (r[0] && !r[1] && i < NOTES.length - 1) return { cells: [{ v: r[0], s: sec }, { v: '', s: sec }] };
+      if (!r[1]) return { cells: [{ v: r[0] }] };            // a closing line, running across
+      return { cells: [{ v: r[0], s: lab }, { v: r[1], s: body }] };
+    });
+    return sheetXml({ rows: rows, cols: [{ w: 36 }, { w: 100 }], fit: true });
   }
 
-  function writeCsv(project, S) {
-    var T = tables(project, S, true);
-    function rows(t) { return t.map(function (r) { return r.map(flat); }); }
-    return toCsv([rows(T.act), rows(T.res), rows(T.proj)]);
+  /* ── The package ── */
+  var SHEET_NAMES = ['Activities', 'Resources', 'Project', 'How to use'];
+  function xlsxFiles(project, S) {
+    S = S || PS.schedule(project, { projectStart: PS.parseDate(project.start) });
+    var st = Styles(), A = activities(project, S, st);
+    var sheets = [A.xml, resourcesSheet(project, st), projectSheet(project, S, A, st), notesSheet(st)];
+    var CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    return [
+      { name: '[Content_Types].xml', text: XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + CT + 'worksheet+xml"/>'; }).join('') +
+        '<Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/>' +
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>' },
+      { name: '_rels/.rels', text: XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="' + NS_R + '/officeDocument" Target="xl/workbook.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>' },
+      { name: 'docProps/core.xml', text: XML_HEAD + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
+        'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+        '<dc:title>' + xmlEsc(project.name || 'Project schedule') + '</dc:title></cp:coreProperties>' },
+      { name: 'xl/workbook.xml', text: XML_HEAD + '<workbook xmlns="' + NS_MAIN + '" xmlns:r="' + NS_R + '"><workbookPr/>' +
+        '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="16000" activeTab="0"/></bookViews><sheets>' +
+        SHEET_NAMES.map(function (nm, i) { return '<sheet name="' + nm + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+        '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Activities!$1:$1</definedName>' +
+        '<definedName name="ProjectFinish">Project!$B$6</definedName><definedName name="UnlinkedStart">Project!$B$11</definedName></definedNames>' +
+        '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', text: XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS_R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + NS_R + '/styles" Target="styles.xml"/></Relationships>' }
+    ].concat(sheets.map(function (s, i) { return { name: 'xl/worksheets/sheet' + (i + 1) + '.xml', text: s }; }))
+      .concat([{ name: 'xl/styles.xml', text: st.xml(DXF) }]);
   }
 
-  /* ── Excel, through SheetJS, fetched the first time it is needed ── */
+  /* A zip with every part stored as it is: valid for Excel, and small enough. */
+  var CRC_T = null;
+  function crc32(b) {
+    if (!CRC_T) {
+      CRC_T = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; }
+    }
+    var x = 0xFFFFFFFF;
+    for (var i = 0; i < b.length; i++) x = CRC_T[(x ^ b[i]) & 0xFF] ^ (x >>> 8);
+    return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), d = f.data || enc.encode(f.text), crc = crc32(d);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true);
+      h.setUint32(22, d.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, d);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+      c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + d.length;
+    });
+    var size = central.reduce(function (s, p) { return s + p.length; }, 0);
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, size, true); e.setUint32(16, off, true);
+    var all = parts.concat(central, [new Uint8Array(e.buffer)]), len = all.reduce(function (s, p) { return s + p.length; }, 0);
+    var out = new Uint8Array(len), at = 0;
+    all.forEach(function (p) { out.set(p, at); at += p.length; });
+    return out;
+  }
+  function xlsxBytes(project, S) { return zip(xlsxFiles(project, S)); }
+  var XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  function writeXlsx(project, S) {
+    try { return Promise.resolve(new Blob([xlsxBytes(project, S)], { type: XLSX_TYPE })); }
+    catch (e) { return Promise.reject(e); }
+  }
+
+  /* ── Excel reading, through SheetJS, fetched the first time it is needed ── */
   var sheetP = null;
   function sheetLib() {
     if (global.XLSX) return Promise.resolve(global.XLSX);
@@ -172,61 +546,12 @@
         var el = document.createElement('script');
         el.src = SHEETJS;
         el.onload = function () { global.XLSX ? resolve(global.XLSX) : reject(new Error('The Excel reader did not load.')); };
-        el.onerror = function () { reject(new Error('The Excel reader could not be loaded. Check your connection, or use CSV.')); };
+        el.onerror = function () { reject(new Error('The Excel reader could not be loaded. Check your connection and try again.')); };
         document.head.appendChild(el);
       });
       sheetP.catch(function () { sheetP = null; });
     }
     return sheetP;
-  }
-  function sheetOf(X, rows, widths) {
-    var ws = X.utils.aoa_to_sheet(rows.map(function (r) {
-      return r.map(function (v) { return v && typeof v === 'object' ? (v.day != null ? 0 : v.code) : v; });
-    }));
-    rows.forEach(function (r, i) {
-      r.forEach(function (v, j) {
-        var ref = X.utils.encode_cell({ r: i, c: j });
-        if (v && typeof v === 'object' && v.day != null) ws[ref] = { t: 'n', v: v.day + EXCEL_OFFSET, z: 'yyyy-mm-dd' };
-        else if (v && typeof v === 'object' && v.code != null) ws[ref] = { t: 's', v: String(v.code) };
-      });
-    });
-    if (widths) ws['!cols'] = widths.map(function (w) { return { wch: w }; });
-    return ws;
-  }
-  var NOTES = [
-    ['How to fill this workbook'],
-    [''],
-    ['Activities sheet', ''],
-    ['WBS', 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them.'],
-    ['Task name', 'Required.'],
-    ['Start', 'A date. Leave it blank to start right after the predecessors.'],
-    ['Finish', 'A date. With a Duration as well, it is a deadline: the task is flagged late if the schedule runs past it.'],
-    ['Duration (days)', 'Calendar days, weekends included. Enter a Finish or a Duration (or both). 0 makes a milestone.'],
-    ['Milestone', 'Yes for a milestone or deliverable: a point in time with no duration.'],
-    ['Predecessors', 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
-    ['Successors', 'The same, the other way round. Either column is enough: both are read.'],
-    ['Resources', 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
-    ['(calculated)', 'Columns marked (calculated) are the schedule worked out by the tool. They are ignored when the file is opened again.'],
-    [''],
-    ['Resources sheet', ''],
-    ['Type', 'Man (people), Machine (equipment) or Money (a budget).'],
-    ['Capacity', 'Man and Machine: units available a day. Money: the total budget.'],
-    ['Available from / to', 'Optional dates. Using the resource outside them is flagged.'],
-    [''],
-    ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ to see the Gantt chart and the arrow diagram.']
-  ];
-  function writeXlsx(project, S, opts) {
-    opts = opts || {};
-    return sheetLib().then(function (X) {
-      var T = tables(project, S, !opts.template);
-      var wb = X.utils.book_new();
-      X.utils.book_append_sheet(wb, sheetOf(X, T.act, [8, 34, 12, 12, 15, 10, 18, 18, 22, 16, 16, 15, 15, 12, 12]), 'Activities');
-      X.utils.book_append_sheet(wb, sheetOf(X, T.res, [22, 10, 10, 14, 14]), 'Resources');
-      X.utils.book_append_sheet(wb, sheetOf(X, T.proj, [16, 34]), 'Project');
-      if (opts.template) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(NOTES), 'How to fill');
-      var out = X.write(wb, { bookType: 'xlsx', type: 'array' });
-      return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    });
   }
 
   /* ── Reading ── */
@@ -407,23 +732,8 @@
       report.errors.push('Links go in a circle (' + loop.join(' → ') + '), so one of them was left out. Check the Predecessors of those rows.');
     }
     project.nextId = nextId;
-    if (!project.name && fileName) project.name = String(fileName).replace(/\.(csv|xlsx|xls|txt|tsv)$/i, '').replace(/[_-]+/g, ' ').trim();
+    if (!project.name && fileName) project.name = String(fileName).replace(/\.(xlsx|xlsm|xls)$/i, '').replace(/[_-]+/g, ' ').trim();
     return { project: project, report: report };
-  }
-  function readCsvText(text, fileName) {
-    var rows = parseCsv(text), act = null, res = null, proj = null;
-    blocks(rows).forEach(function (b) {
-      var k = kindOf(b);
-      if (k === 'act' && !act) act = b.rows;
-      else if (k === 'res' && !res) res = b.rows;
-      else if (k === 'proj' && !proj) proj = b.rows;
-    });
-    if (!act) {
-      // No heading row known: maybe a single table whose first row is the heading.
-      var first = rows.filter(function (r) { return !rowBlank(r); });
-      act = first.length ? first : null;
-    }
-    return fromTables(act, res, proj, fileName);
   }
   function readSheetRows(X, ws) {
     return X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true });
@@ -447,16 +757,13 @@
       return fromTables(act, res, proj, fileName);
     });
   }
-  // A File from the page: CSV (or TSV, TXT) as text, Excel as bytes.
+  // A File from the page: an Excel workbook, as bytes.
   function read(file) {
     var name = file && file.name || '';
-    if (/\.(xlsx|xlsm|xls|ods)$/i.test(name)) {
+    if (/\.(xlsx|xlsm|xls)$/i.test(name) || /spreadsheetml|ms-excel/.test(file && file.type || '')) {
       return file.arrayBuffer().then(function (buf) { return readXlsx(buf, name); });
     }
-    if (/\.(csv|tsv|txt)$/i.test(name) || /text|csv/.test(file.type || '')) {
-      return file.text().then(function (t) { return readCsvText(t, name); });
-    }
-    return Promise.reject(new Error('"' + name + '" is not an Excel (.xlsx) or CSV file.'));
+    return Promise.reject(new Error('"' + name + '" is not an Excel workbook. Open a .xlsx file, such as one from Download or Template.'));
   }
 
   /* ── The template: a small project that shows every column at work ── */
@@ -490,7 +797,7 @@
     return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project-schedule';
   }
 
-  var api = { parseCsv: parseCsv, toCsv: toCsv, tables: tables, writeCsv: writeCsv, writeXlsx: writeXlsx, readCsvText: readCsvText,
+  var api = { writeXlsx: writeXlsx, xlsxBytes: xlsxBytes, xlsxFiles: xlsxFiles, zip: zip, COL: COL,
     readXlsx: readXlsx, read: read, fromTables: fromTables, template: template, slug: slug, sheetLib: sheetLib };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PSFile = api;
 })(typeof window !== 'undefined' ? window : globalThis);
