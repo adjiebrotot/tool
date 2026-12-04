@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the S-Curve Generator | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the S-Curve Generator: draw planned against actual progress or cost over time, from a project schedule or from figures per period, and read the gap.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/s-curve-generator/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the S-Curve Generator">
+<meta property="og:description" content="The real tool, running live: a schedule with costs and progress, or figures typed in by period, drawn as planned and actual S-curves, with the gap in value and in time.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/s-curve-generator/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="S-Curve Generator, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the S-Curve Generator">
+<meta name="twitter:description" content="The real tool, running live: a schedule with costs and progress, or figures typed in by period, drawn as planned and actual S-curves, with the gap in value and in time.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the S-Curve Generator",
+  "url": "https://tool.adjiebrotots.com/s-curve-generator/guides/",
+  "description": "Draw a project S-curve, the planned and actual running totals of cost or progress over time, from a schedule with costs and percent complete or from figures per period, and read how far ahead or behind the work is, in your browser.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "S-Curve Generator",
+    "url": "https://tool.adjiebrotots.com/s-curve-generator/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Bring the project",
+      "text": "The same schedule as your Gantt chart, each task&rsquo;s cost its plan, or figures per period typed in."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Say how it is measured",
+      "text": "A value such as cost, task % complete weighted, or an overall %, and the status date it is reported to."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Read the curves",
+      "text": "How much, cumulatively, over time: planned against actual, and the gap in value and in days."
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "S-Curve Generator", "item": "https://tool.adjiebrotots.com/s-curve-generator/" },
+    { "@type": "ListItem", "position": 3, "name": "How to use the S-Curve Generator", "item": "https://tool.adjiebrotots.com/s-curve-generator/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261203">
+<link rel="stylesheet" href="../../guide-shared.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← S-Curve Generator</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the tool</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3 20.5c7 0 7-17 18-17"/> <path stroke="var(--accent2)" d="M3 20.5c6.5 0 7.5-9 11-10.5"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M2.5 2.5v19h19"/> </svg>How to use the S-Curve Generator</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../">Open the tool</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Bring the project</h3>
+          <p>The same <strong>schedule</strong> as your Gantt chart, each task&rsquo;s cost its plan, or <strong>figures per period</strong> typed in.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Say how it is measured</h3>
+          <p>A value such as cost, task <strong>% complete</strong> weighted, or an overall %, and the <strong>status date</strong> it is reported to.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Read the curves</h3>
+          <p><strong>How much, cumulatively, over time</strong>: planned against actual, and the gap in value and in days.</p>
+        </li>
+      </ol>
+      <p class="gd-note"><strong>Nothing is uploaded.</strong> The schedule is worked out in your browser. <strong>Download</strong> keeps the project as an Excel workbook with live formulas, and <strong>Upload</strong> opens it again, in any of the three project tools.</p>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#schedule">From a schedule</a>
+        <a href="#setup">How progress is measured</a>
+        <a href="#curve">Read the S-curve</a>
+        <a href="#periods">From periods, and see as</a>
+      </nav>
+    </section>
+
+    <!-- The screen -->
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The project at the top, the toolbar under it, then the S-curve with its settings, and the answer. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="2500" role="img" aria-label="The S-Curve Generator with the office fit-out example: the project card, the toolbar, the S-curve with its settings, and the answer under it.">
+            <span class="gd-box" data-b="1" style="--x:1.88%;--y:11%;--w:96%;--h:8%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:1.88%;--y:20%;--w:96%;--h:5%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:1.88%;--y:26%;--w:96%;--h:50%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:1.88%;--y:77%;--w:96%;--h:18%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key" style="--n:4">
+          <li data-b="1">
+            <h3>Project</h3>
+            <p><strong>Quick Start</strong> examples, save and open a scenario, and the project&rsquo;s name and start.</p>
+          </li>
+          <li data-b="2">
+            <h3>Toolbar</h3>
+            <p><strong>Table | S-curve</strong>, the periods of the curve (Scale), the Excel template, <strong>Upload</strong> and <strong>Download</strong>.</p>
+          </li>
+          <li data-b="3">
+            <h3>The S-curve</h3>
+            <p>How progress is measured, the curves and their bars, <strong>See as</strong> and <strong>Share</strong>, then the period table. In Table view the project&rsquo;s task table is here instead.</p>
+          </li>
+          <li data-b="4">
+            <h3>The answer</h3>
+            <p>Planned and actual to date, the gap between them in value and in time, and the total.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Top right, <strong>Tour</strong> replays a one minute walk through the tool, and <strong>Guide</strong> opens this page.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Quick Start -->
+    <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
+      <h2 id="quickstart-h">Quick Start</h2>
+      <p class="gd-sub">Five examples. <strong>Office fit-out</strong> and <strong>House build</strong> draw from a schedule; <strong>Building cost by month</strong>, <strong>Weighted workstreams</strong> and <strong>Weekly % report</strong> are typed in by period.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The house build, and the Excel buttons</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it, its settings and all.</p></li>
+          <li><h3>The same file as the Gantt chart</h3><p><strong>Upload</strong> opens a workbook from the Gantt Chart Maker or the Network Diagram Maker as it is; <strong>Download</strong> keeps this project.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>One project, three tools.</strong> A project you made in the Gantt Chart Maker is already here when you come by <strong>See as</strong>.</li>
+      </ul>
+    </section>
+
+    <!-- From a schedule -->
+    <section class="gd-sec card" id="schedule" aria-labelledby="schedule-h">
+      <h2 id="schedule-h">From a schedule</h2>
+      <p class="gd-sub">The project&rsquo;s own table, the same template as the Gantt chart. Each task adds its cost to the plan over its dates.</p>
+      <div class="gd-demo" data-demo="schedule" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The office fit-out: costs, progress, actual dates</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the table</h3><p><strong>Table</strong> in the toolbar.</p></li>
+          <li><h3>Cost is the plan</h3><p>A task&rsquo;s cost, from its <strong>Resources</strong> (a budget amount, or people and machines at a unit price), is its planned value. With no costs, each task weighs its days.</p></li>
+          <li><h3>% complete</h3><p>How much of a task is done. That share of its cost is the value of the work done, the actual line.</p></li>
+          <li><h3>Actual dates</h3><p><strong>Actual start</strong> is where its actual line begins; <strong>Actual finish</strong> makes it whole.</p></li>
+          <li><h3>Back to the curve</h3><p><strong>S-curve</strong> in the toolbar.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- How progress is measured -->
+    <section class="gd-sec card" id="setup" aria-labelledby="setup-h">
+      <h2 id="setup-h">How progress is measured</h2>
+      <p class="gd-sub">The settings above the chart say what the curve counts, and to when.</p>
+      <div class="gd-demo" data-demo="setup" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Measure, spread and status date</span></figure>
+        <ol class="gd-steps">
+          <li><h3>From</h3><p><strong>Schedule</strong> reads the project; <strong>Periods</strong> reads figures typed in.</p></li>
+          <li><h3>Measure</h3><p><strong>Value</strong> counts an amount such as cost or hours; <strong>Weighted task %</strong> weighs each task&rsquo;s % complete by its cost; <strong>Overall %</strong> takes progress readings on dates.</p></li>
+          <li><h3>Planned spread</h3><p>How a task&rsquo;s value falls over its days: even, front-loaded, back-loaded, or a bell, slow at both ends.</p></li>
+          <li><h3>Status date</h3><p>The date the progress is reported to. The actual line stops there, and the gap is measured there.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Scale.</strong> Daily, Weekly or Monthly in the toolbar sets the periods of a curve from a schedule.</li>
+      </ul>
+    </section>
+
+    <!-- Read the S-curve -->
+    <section class="gd-sec card" id="curve" aria-labelledby="curve-h">
+      <h2 id="curve-h">Read the S-curve</h2>
+      <p class="gd-sub">Two running totals: blue is planned, gold is actual. The gap between them is how far ahead or behind the work is.</p>
+      <div class="gd-demo" data-demo="curve" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The curves, the bars, the gap, the table</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Planned and actual</h3><p>Hover to read a period: what was planned and what was done, each to date.</p></li>
+          <li><h3>Each period</h3><p>The bars under the curves are what each period adds. Untick to hide them.</p></li>
+          <li><h3>Read the gap</h3><p>Planned and actual to date, the gap in value, and in time: how many days of the plan the work is behind or ahead.</p></li>
+          <li><h3>Period by period</h3><p>The table under the chart, with <strong>&#11015; CSV</strong> to keep it.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Zoom.</strong> Scroll on the chart, drag to pan, &#10227; resets.</li>
+      </ul>
+    </section>
+
+    <!-- From periods, and see as -->
+    <section class="gd-sec card" id="periods" aria-labelledby="periods-h">
+      <h2 id="periods-h">From periods, and see as</h2>
+      <p class="gd-sub">No schedule? Type what was planned and done in each period, as a progress report gives it.</p>
+      <div class="gd-demo" data-demo="periods" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Building cost by month, then the other views</span></figure>
+        <ol class="gd-steps">
+          <li><h3>From Periods</h3><p>One row a day, week or month, from the first period&rsquo;s date, or numbered periods.</p></li>
+          <li><h3>Type the figures</h3><p>Planned and actual for each period. Leave Actual blank for a period not reported yet.</p></li>
+          <li><h3>Per period or running totals</h3><p>Type each period&rsquo;s own figure, or the running total a report gives.</p></li>
+          <li><h3>See as</h3><p><strong>Gantt chart</strong>, <strong>Arrow</strong> or <strong>Nodes</strong> open the same project in the Gantt Chart Maker and the Network Diagram Maker.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Weighted work items.</strong> With <strong>Weighted task %</strong>, list work items with their weights and type each one&rsquo;s % per period.</li>
+        <li><strong>&#10530;</strong> opens the tables in a larger window.</li>
+      </ul>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words. Your AI lists your inputs and its assumptions and sends one link that opens the tool on your scenario.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to draw one?</p>
+      <a class="btn-primary gd-open" href="../">Open the tool</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (EV, PV, WBS...). -->
+<script src="../../shared.js?v=20261203" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your project may be behind its S-curve. My coffee is right on schedule!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
