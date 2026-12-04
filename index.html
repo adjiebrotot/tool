@@ -1667,25 +1667,26 @@
         "@type": "ItemList",
         "@id": "https://tool.adjiebrotots.com/#project-management",
         "name": "Project management tools",
-        "description": "Project schedules from one table: a Gantt chart, an activity on arrow (AOA) network and the critical path, with deadlines and resources checked. Then progress against the plan as a planned vs actual S-curve.",
-        "numberOfItems": 2,
+        "description": "One project, three views: a Gantt chart for when each task happens, activity on arrow (AOA) and activity on node (AON) network diagrams for what depends on what, and a planned vs actual S-curve for how much is done over time.",
+        "numberOfItems": 3,
         "itemListElement": [
           {
             "@type": "ListItem",
             "position": 1,
             "item": {
               "@type": "WebApplication",
-              "name": "Project Scheduler",
-              "url": "https://tool.adjiebrotots.com/project-scheduler/",
-              "description": "Free online Gantt chart maker and arrow diagramming method (ADM) tool: a work breakdown structure, FS, SS, FF and SF links with lags, the critical path method (CPM) with total float, deadlines and resource checks. Opens and saves Excel, with the schedule as live formulas.",
+              "name": "Gantt Chart Maker",
+              "alternateName": "Project Scheduler",
+              "url": "https://tool.adjiebrotots.com/gantt-chart-maker/",
+              "description": "Free online Gantt chart maker: a work breakdown structure, FS, SS, FF and SF links with lags, the critical path method (CPM) with total float, deadlines, resource checks and progress with actual dates. Opens and saves Excel, with the schedule as live formulas.",
               "applicationCategory": "BusinessApplication",
               "operatingSystem": "Any",
               "isAccessibleForFree": true,
               "featureList": [
                 "Spreadsheet-style table with WBS codes 1, 1.1, 1.1.1 and collapsible phases",
-                "Gantt chart and activity on arrow (AOA) network diagram from the same data",
+                "Gantt chart with the critical path, float, deadlines and progress against actual dates",
                 "Critical path method: forward and backward pass, total and free float",
-                "Deadlines flagged with the days late; man, machine and money resources checked",
+                "Man, machine and money resources checked by day, and costs that weight progress",
                 "Excel template, upload and download, with the calculated dates as live formulas; nothing stored on a server"
               ]
             }
@@ -1695,19 +1696,40 @@
             "position": 2,
             "item": {
               "@type": "WebApplication",
-              "name": "S-Curve Generator",
-              "alternateName": "S-Curve Maker",
-              "url": "https://tool.adjiebrotots.com/s-curve-generator/",
-              "description": "Free online S-curve generator: a planned vs actual S-curve of cumulative progress by day, week or month, or spread from a work breakdown structure (WBS) schedule, with the variance in value and in time (earned schedule). Imports the Project Scheduler's Excel file.",
+              "name": "Network Diagram Maker",
+              "alternateName": ["Activity on Arrow Diagram Maker", "Activity on Node Diagram Maker"],
+              "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
+              "description": "Free online project network diagram maker: activity on arrow (AOA, the arrow diagramming method ADM) with numbered events and dummy activities, and activity on node (AON, the precedence diagramming method PDM) with early and late start and finish in each box, the critical path and float.",
               "applicationCategory": "BusinessApplication",
               "operatingSystem": "Any",
               "isAccessibleForFree": true,
               "featureList": [
-                "Simple mode: planned and actual per period, per period or cumulative",
-                "Detailed mode: tasks spread over their dates, even, front-loaded, back-loaded or bell",
-                "Nominal values in any unit, task percent complete times weight, or overall percent",
-                "S-curve chart of cumulative planned and actual, with a table of every period and the variance",
-                "Imports the Project Scheduler's Excel export through its shared template"
+                "Activity on arrow (AOA, ADM): events with earliest and latest times, dummies added where the logic needs them",
+                "Activity on node (AON, PDM): ES, EF, LS, LF and total float in each box, with FS, SS, FF and SF links and lags",
+                "Critical path by the forward and backward pass",
+                "Compact layout to fit a slide, nodes you can drag, progress shown on both diagrams",
+                "The same Excel file as the Gantt Chart Maker and the S-Curve Generator"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "item": {
+              "@type": "WebApplication",
+              "name": "S-Curve Generator",
+              "alternateName": "S-Curve Maker",
+              "url": "https://tool.adjiebrotots.com/s-curve-generator/",
+              "description": "Free online S-curve generator: planned vs actual cumulative progress or cost over time, from a project schedule with costs and percent complete or from figures per period, with the variance in value and in time (earned schedule).",
+              "applicationCategory": "BusinessApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "From a schedule: each task's cost spread over its dates, even, front-loaded, back-loaded or bell",
+                "Progress from percent complete, actual start and actual finish, to a status date",
+                "Nominal values in any unit, task percent complete weighted by cost, or overall percent readings",
+                "From periods: planned and actual per period or cumulative, with weighted work items",
+                "The same project and Excel file as the Gantt Chart Maker and the Network Diagram Maker"
               ]
             }
           }
@@ -2566,7 +2588,7 @@
         <section class="tool-group" id="project-management" aria-labelledby="project-management-heading">
           <div class="group-head">
             <h3 class="group-heading" id="project-management-heading">Project Management</h3>
-            <p class="group-lede">Plan a project and see when it finishes, then track it: Gantt charts, arrow diagrams and the critical path, and planned vs actual S-curves, from tables you keep in Excel.</p>
+            <p class="group-lede">One project, three views from the same table you keep in Excel: a Gantt chart for when each task happens, arrow and node diagrams for what depends on what, and an S-curve for how much is done.</p>
           </div>
           <div class="tool-grid">
 
@@ -2579,14 +2601,14 @@
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
-          <div class="tool-anim" data-anim="project-scheduler" aria-hidden="true"></div>
+          <div class="tool-anim" data-anim="gantt-chart-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/project-scheduler/" target="_blank" rel="noopener noreferrer">Project Scheduler</a></h4>
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/gantt-chart-maker/" target="_blank" rel="noopener noreferrer">Gantt Chart Maker</a></h4>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
-            <p class="tool-description" itemprop="description">Free online Gantt chart maker and activity on arrow diagram from one table, with the critical path, float and deadlines worked out. Opens and saves Excel with live formulas.</p>
+            <p class="tool-description" itemprop="description">Free online Gantt chart maker: when each task happens, from one table, with the critical path, float, deadlines and progress worked out. Opens and saves Excel with live formulas.</p>
 
             <ul class="tool-tags" aria-label="Categories">
               <li>Project Management</li>
@@ -2596,7 +2618,38 @@
             </ul>
 
             <div class="tool-footer">
-              <a class="tool-link" href="https://tool.adjiebrotots.com/project-scheduler/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+              <a class="tool-link" href="https://tool.adjiebrotots.com/gantt-chart-maker/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Scheduling, Critical Path"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="network-diagram-maker" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/network-diagram-maker/" target="_blank" rel="noopener noreferrer">Network Diagram Maker</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Free activity on arrow (AOA) and activity on node (AON) diagrams from a list of activities: events, dummies, early and late times and the critical path.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Project Management</li>
+              <li>Universal</li>
+              <li>Scheduling</li>
+              <li>Critical Path</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/network-diagram-maker/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
             </div>
           </div>
         </article>
@@ -2617,7 +2670,7 @@
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
-            <p class="tool-description" itemprop="description">Free S-curve maker: plot planned vs actual cumulative progress by period or from a WBS schedule, with the variance in value and in time. Imports the Project Scheduler's Excel file.</p>
+            <p class="tool-description" itemprop="description">Free S-curve maker: planned vs actual progress or cost over time, from your project schedule or from figures per period, with the gap in value and in time.</p>
 
             <ul class="tool-tags" aria-label="Categories">
               <li>Project Management</li>

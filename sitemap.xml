@@ -3,7 +3,7 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://tool.adjiebrotots.com/</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/"/>
@@ -12,7 +12,7 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/id/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/"/>
@@ -21,7 +21,7 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/ai/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/ai/"/>
@@ -30,7 +30,7 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/ai/id/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/ai/"/>
@@ -216,6 +216,24 @@
     <lastmod>2026-09-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/gantt-chart-maker/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/gantt-chart-maker/guides/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/gantt-chart-maker/ai/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/global-income-tax-calculator/</loc>
@@ -864,6 +882,24 @@
     <lastmod>2026-06-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/network-diagram-maker/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/network-diagram-maker/guides/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/network-diagram-maker/ai/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/online-3d-viewer/</loc>
@@ -3620,22 +3656,22 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/privacy/"/>
   </url>
   <url>
-    <loc>https://tool.adjiebrotots.com/project-scheduler/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://tool.adjiebrotots.com/s-curve-generator/</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://tool.adjiebrotots.com/project-scheduler/ai/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://tool.adjiebrotots.com/s-curve-generator/guides/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/s-curve-generator/ai/</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://tool.adjiebrotots.com/s-curve-generator/</loc>
-    <lastmod>2026-12-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/randompicker/</loc>

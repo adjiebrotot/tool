@@ -49,7 +49,7 @@
   <meta property="og:image" content="https://tool.adjiebrotots.com/og/home-id.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Adjie Brotools, kumpulan tool gratis">
+  <meta property="og:image:alt" content="Adjie Brotools, tool gratis di Adjie Brotools">
   <meta property="og:locale" content="id_ID">
   <meta property="og:locale:alternate" content="en_AU">
 
@@ -1400,16 +1400,16 @@
       "@type": "ItemList",
       "@id": "https://tool.adjiebrotots.com/id/#project-management",
       "name": "Manajemen Proyek",
-      "numberOfItems": 2,
+      "numberOfItems": 3,
       "itemListElement": [
         {
           "@type": "ListItem",
           "position": 1,
           "item": {
             "@type": "WebApplication",
-            "name": "Project Scheduler",
-            "url": "https://tool.adjiebrotots.com/project-scheduler/",
-            "description": "Buat Gantt chart dan diagram activity on arrow secara gratis dari satu tabel, lengkap dengan jalur kritis, float, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.",
+            "name": "Gantt Chart Maker",
+            "url": "https://tool.adjiebrotots.com/gantt-chart-maker/",
+            "description": "Buat Gantt chart gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, float, tenggat waktu, dan progresnya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.",
             "inLanguage": "en",
             "isAccessibleForFree": true
           }
@@ -1419,9 +1419,21 @@
           "position": 2,
           "item": {
             "@type": "WebApplication",
+            "name": "Network Diagram Maker",
+            "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
+            "description": "Gambar diagram activity on arrow (AOA) dan activity on node (AON) dari daftar aktivitas, lengkap dengan event, dummy, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya.",
+            "inLanguage": "en",
+            "isAccessibleForFree": true
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@type": "WebApplication",
             "name": "S-Curve Generator",
             "url": "https://tool.adjiebrotots.com/s-curve-generator/",
-            "description": "Buat kurva S gratis: plot progres kumulatif rencana vs realisasi per periode atau dari jadwal WBS, lengkap dengan deviasinya dalam nilai dan waktu. Bisa membaca file Excel dari Project Scheduler.",
+            "description": "Buat kurva S gratis: progres atau biaya kumulatif rencana vs realisasi dari jadwal proyekmu atau dari angka per periode, lengkap dengan deviasinya dalam nilai dan waktu.",
             "inLanguage": "en",
             "isAccessibleForFree": true
           }
@@ -2223,7 +2235,7 @@
         <section class="tool-group" id="project-management" aria-labelledby="project-management-heading">
           <div class="group-head">
             <h3 class="group-heading" id="project-management-heading">Manajemen Proyek</h3>
-            <p class="group-lede">Rencanakan proyekmu dan lihat kapan selesainya, lalu pantau progresnya: <em>Gantt chart</em>, diagram panah, jalur kritis, dan kurva S rencana vs realisasi, dari tabel yang bisa kamu simpan di Excel.</p>
+            <p class="group-lede">Satu proyek, tiga cara melihatnya dari tabel yang sama yang bisa kamu simpan di Excel: <em>Gantt chart</em> untuk kapan setiap pekerjaan berlangsung, diagram panah dan <em>node</em> untuk apa bergantung pada apa, serta kurva S untuk seberapa banyak yang sudah selesai.</p>
           </div>
           <div class="tool-grid">
 
@@ -2236,14 +2248,14 @@
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
-          <div class="tool-anim" data-anim="project-scheduler" aria-hidden="true"></div>
+          <div class="tool-anim" data-anim="gantt-chart-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name" lang="en"><a href="https://tool.adjiebrotots.com/project-scheduler/" hreflang="en" target="_blank" rel="noopener noreferrer">Project Scheduler</a></h4>
+              <h4 itemprop="name" lang="en"><a href="https://tool.adjiebrotots.com/gantt-chart-maker/" hreflang="en" target="_blank" rel="noopener noreferrer">Gantt Chart Maker</a></h4>
               <span class="status-badge status-active" title="Aktif"><span class="visually-hidden">Aktif</span></span>
             </div>
 
-            <p class="tool-description" itemprop="description">Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.</p>
+            <p class="tool-description" itemprop="description">Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, tenggat waktu, dan progresnya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
               <li>Manajemen Proyek</li>
@@ -2253,7 +2265,39 @@
             </ul>
 
             <div class="tool-footer">
-              <a class="tool-link" href="https://tool.adjiebrotots.com/project-scheduler/" hreflang="en" target="_blank" rel="noopener noreferrer" itemprop="url">Buka tool</a>
+              <a class="tool-link" href="https://tool.adjiebrotots.com/gantt-chart-maker/" hreflang="en" target="_blank" rel="noopener noreferrer" itemprop="url">Buka tool</a>
+              <span class="tool-lang" lang="en" title="Hanya tersedia dalam bahasa Inggris">EN</span>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Scheduling, Critical Path"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="network-diagram-maker" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name" lang="en"><a href="https://tool.adjiebrotots.com/network-diagram-maker/" hreflang="en" target="_blank" rel="noopener noreferrer">Network Diagram Maker</a></h4>
+              <span class="status-badge status-active" title="Aktif"><span class="visually-hidden">Aktif</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya.</p>
+
+            <ul class="tool-tags" aria-label="Kategori">
+              <li>Manajemen Proyek</li>
+              <li>Global</li>
+              <li>Penjadwalan</li>
+              <li>Jalur Kritis</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/network-diagram-maker/" hreflang="en" target="_blank" rel="noopener noreferrer" itemprop="url">Buka tool</a>
               <span class="tool-lang" lang="en" title="Hanya tersedia dalam bahasa Inggris">EN</span>
             </div>
           </div>
@@ -2275,7 +2319,7 @@
               <span class="status-badge status-active" title="Aktif"><span class="visually-hidden">Aktif</span></span>
             </div>
 
-            <p class="tool-description" itemprop="description">Buat kurva S gratis: plot progres kumulatif rencana vs realisasi per periode atau dari jadwal WBS, lengkap dengan deviasinya dalam nilai dan waktu. Bisa membaca file Excel dari Project Scheduler.</p>
+            <p class="tool-description" itemprop="description">Buat kurva S gratis: progres atau biaya kumulatif rencana vs realisasi dari jadwal proyekmu atau dari angka per periode, lengkap dengan deviasinya dalam nilai dan waktu.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
               <li>Manajemen Proyek</li>
@@ -2587,7 +2631,7 @@
 </div>
   </footer>
 
-  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Project Management":"Manajemen Proyek","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle","Scheduling":"Penjadwalan","Planning":"Perencanaan","Progress Tracking":"Pemantauan Progres"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
+  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Project Management":"Manajemen Proyek","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle","Scheduling":"Penjadwalan","Planning":"Perencanaan","Progress Tracking":"Pemantauan Progres","Critical Path":"Jalur Kritis"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
   <script>
     // The words this script writes. The Indonesian home (id/) sets window.HOME_I18N before
     // this script (_ref/bake-home-id.mjs); the English home leaves it unset. A card's data-*

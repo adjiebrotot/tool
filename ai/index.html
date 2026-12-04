@@ -277,7 +277,7 @@
       <h2 id="use-h">How to use it</h2>
       <p class="gd-sub">Ask as you would ask a friend. With the skill on, the AI keeps your figures, researches the rest, and hands you the link. It does not give the answer itself: the tool does, once you open the link.</p>
       <div class="ai-ex-pick"><label for="aiExample">Example with</label>
-        <select id="aiExample"><optgroup label="Engineering"><option value="capacity-expansion-planner">Capacity Expansion Planner</option><option value="ed-uc-simulator">ED/UC Simulator</option><option value="loadflow-simulator">Load Flow Simulator</option><option value="powerfactory-scripter">PowerFactory Scripter</option><option value="pscad-scripter">PSCAD Scripter</option></optgroup><optgroup label="Finance"><option value="borrowingcapacity">Borrowing Capacity</option><option value="costofliving-comparator">Cost of Living Comparator</option><option value="dcasimulator">DCA Scenario Explorer</option><option value="financingvscash">Finance vs Cash</option><option value="financialfreedom">Financial Freedom</option><option value="global-income-tax-calculator">Global Income Tax Calculator</option><option value="pisahvsgabung">Pisah vs Gabung Harta</option><option value="rentvsownhouse" selected>Rent vs Own</option><option value="valuateeverything">Valuate Everything</option></optgroup><optgroup label="Project Management"><option value="s-curve-generator">S-Curve Generator</option></optgroup><optgroup label="Others"><option value="gantt-chart-maker">Gantt Chart Maker</option><option value="network-diagram-maker">Network Diagram Maker</option></optgroup></select></div>
+        <select id="aiExample"><optgroup label="Engineering"><option value="capacity-expansion-planner">Capacity Expansion Planner</option><option value="ed-uc-simulator">ED/UC Simulator</option><option value="loadflow-simulator">Load Flow Simulator</option><option value="powerfactory-scripter">PowerFactory Scripter</option><option value="pscad-scripter">PSCAD Scripter</option></optgroup><optgroup label="Finance"><option value="borrowingcapacity">Borrowing Capacity</option><option value="costofliving-comparator">Cost of Living Comparator</option><option value="dcasimulator">DCA Scenario Explorer</option><option value="financingvscash">Finance vs Cash</option><option value="financialfreedom">Financial Freedom</option><option value="global-income-tax-calculator">Global Income Tax Calculator</option><option value="pisahvsgabung">Pisah vs Gabung Harta</option><option value="rentvsownhouse" selected>Rent vs Own</option><option value="valuateeverything">Valuate Everything</option></optgroup><optgroup label="Project Management"><option value="gantt-chart-maker">Gantt Chart Maker</option><option value="network-diagram-maker">Network Diagram Maker</option><option value="s-curve-generator">S-Curve Generator</option></optgroup></select></div>
       <div class="ai-chat" aria-label="An example conversation" data-tool="rentvsownhouse">
         <div class="ai-msg ai-user"><p>Should I buy an $800,000 house or keep renting for $700 per week?</p></div>
         <div class="ai-work">
@@ -750,18 +750,6 @@
       <h3 class="ai-group" data-domain="Project Management">Project Management</h3>
       <ul class="ai-tools">
         <li class="ai-tool card" data-domain="Project Management">
-          <h3><svg width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3 20.5c7 0 7-17 18-17"/> <path stroke="var(--accent2)" d="M3 20.5c6.5 0 7.5-9 11-10.5"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M2.5 2.5v19h19"/> </svg>S-Curve Generator</h3>
-          <p>Free S-curve generator. Plot planned vs actual progress or cost over time from the same project schedule as your Gantt chart, or by period, and see the variance.</p>
-          <p class="ai-tool-skill"><code>brotools-s-curve-generator</code></p>
-          <div class="ai-tool-btns">
-            <a class="btn-sm btn-primary" href="../s-curve-generator/ai/">Get the skill</a>
-            <a class="btn-sm btn-theme" href="../s-curve-generator/">Open the tool</a>
-          </div>
-        </li>
-      </ul>
-      <h3 class="ai-group" data-domain="Others">Others</h3>
-      <ul class="ai-tools">
-        <li class="ai-tool card" data-domain="Others">
           <h3><svg width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3.5 5.5h7M7.5 11.5h9"/> <path stroke="var(--accent2)" d="M12.5 17.5h8"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M3.5 2.5v19"/> </svg>Gantt Chart Maker</h3>
           <p>Free online Gantt chart maker. List tasks in a work breakdown, link them, and see when each one happens, what overlaps and the critical path on a timeline. Track progress and keep it in Excel.</p>
           <p class="ai-tool-skill"><code>brotools-gantt-chart-maker</code></p>
@@ -770,13 +758,22 @@
             <a class="btn-sm btn-theme" href="../gantt-chart-maker/">Open the tool</a>
           </div>
         </li>
-        <li class="ai-tool card" data-domain="Others">
+        <li class="ai-tool card" data-domain="Project Management">
           <h3><svg width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" stroke-width="1.6" opacity=".7" d="M6.5 11 10 7M6.5 13l3.5 4M14 6.5h0M14 17.5l3.5-4M14 6.5l3.5 4"/> <circle cx="4.5" cy="12" r="2.2" stroke="var(--accent)"/> <circle cx="12" cy="5.5" r="2.2" stroke="var(--accent2)"/> <circle cx="12" cy="18.5" r="2.2" stroke="var(--accent)"/> <circle cx="19.5" cy="12" r="2.2" stroke="var(--accent2)"/> </svg>Network Diagram Maker</h3>
           <p>Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.</p>
           <p class="ai-tool-skill"><code>brotools-network-diagram-maker</code></p>
           <div class="ai-tool-btns">
             <a class="btn-sm btn-primary" href="../network-diagram-maker/ai/">Get the skill</a>
             <a class="btn-sm btn-theme" href="../network-diagram-maker/">Open the tool</a>
+          </div>
+        </li>
+        <li class="ai-tool card" data-domain="Project Management">
+          <h3><svg width="1em" height="1em" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3 20.5c7 0 7-17 18-17"/> <path stroke="var(--accent2)" d="M3 20.5c6.5 0 7.5-9 11-10.5"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M2.5 2.5v19h19"/> </svg>S-Curve Generator</h3>
+          <p>Free S-curve generator. Plot planned vs actual progress or cost over time from the same project schedule as your Gantt chart, or by period, and see the variance.</p>
+          <p class="ai-tool-skill"><code>brotools-s-curve-generator</code></p>
+          <div class="ai-tool-btns">
+            <a class="btn-sm btn-primary" href="../s-curve-generator/ai/">Get the skill</a>
+            <a class="btn-sm btn-theme" href="../s-curve-generator/">Open the tool</a>
           </div>
         </li>
       </ul>

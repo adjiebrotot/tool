@@ -38,7 +38,7 @@ const LABELS = {
   'Geoarbitrage': 'Geo-arbitrage', 'Randomiser': 'Acak', 'Decision': 'Keputusan',
   'Time Zones': 'Zona waktu', 'Meetings': 'Rapat', 'Groceries': 'Belanja bulanan', 'Pricing': 'Harga',
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
-  'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres',
+  'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres', 'Critical Path': 'Jalur Kritis',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -90,8 +90,9 @@ const CARDS = {
   'worldclock': { desc: 'Cek jam di kota mana pun di dunia langsung dari peta.' },
   'eggprice': { desc: 'Telur kemasan mana yang paling murah kalau dihitung per gram?' },
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
-  'project-scheduler': { desc: 'Buat <em>Gantt chart</em> dan diagram <em>activity on arrow</em> secara gratis dari satu tabel, lengkap dengan jalur kritis, <em>float</em>, dan tenggat waktunya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
-  's-curve-generator': { desc: 'Buat kurva S gratis: plot progres kumulatif rencana vs realisasi per periode atau dari jadwal WBS, lengkap dengan deviasinya dalam nilai dan waktu. Bisa membaca file Excel dari Project Scheduler.' },
+  'gantt-chart-maker': { desc: 'Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, tenggat waktu, dan progresnya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
+  'network-diagram-maker': { desc: 'Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya.' },
+  's-curve-generator': { desc: 'Buat kurva S gratis: progres atau biaya kumulatif rencana vs realisasi dari jadwal proyekmu atau dari angka per periode, lengkap dengan deviasinya dalam nilai dan waktu.' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },
 };
@@ -122,8 +123,8 @@ const GROUPS = [
     enLede: 'Tax, property, lending and investing, modelled year by year: take-home pay in 31 countries, renting or buying, cash or finance, and when you can stop working.',
     idLede: 'Pajak, properti, pinjaman, dan investasi yang dihitung per tahun: gaji bersih di 31 negara, sewa atau beli rumah, bayar tunai atau kredit, sampai kapan kamu bisa berhenti bekerja.' },
   { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
-    enLede: 'Plan a project and see when it finishes, then track it: Gantt charts, arrow diagrams and the critical path, and planned vs actual S-curves, from tables you keep in Excel.',
-    idLede: 'Rencanakan proyekmu dan lihat kapan selesainya, lalu pantau progresnya: <em>Gantt chart</em>, diagram panah, jalur kritis, dan kurva S rencana vs realisasi, dari tabel yang bisa kamu simpan di Excel.' },
+    enLede: 'One project, three views from the same table you keep in Excel: a Gantt chart for when each task happens, arrow and node diagrams for what depends on what, and an S-curve for how much is done.',
+    idLede: 'Satu proyek, tiga cara melihatnya dari tabel yang sama yang bisa kamu simpan di Excel: <em>Gantt chart</em> untuk kapan setiap pekerjaan berlangsung, diagram panah dan <em>node</em> untuk apa bergantung pada apa, serta kurva S untuk seberapa banyak yang sudah selesai.' },
   { id: 'utilities', domain: 'Quick Utilities', en: 'Quick Utilities', idName: 'Tool Praktis' },
 ];
 const SUBGROUPS = [
