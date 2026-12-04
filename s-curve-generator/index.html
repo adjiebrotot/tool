@@ -260,7 +260,7 @@
             <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
             <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
             <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Click the cell to pick a date.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes, so it always agrees with the Duration: type two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. Blank shows the scheduled finish.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. Type two of Start, Finish and Duration and the third follows; a Finish and a Duration with no Start plan back from the Finish. Blank shows the scheduled finish.">?</span></span></th>
             <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
             <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional: the date the task should be done by (⚑). It never moves the task: if the schedule runs past it, the task is flagged late and its float goes negative back along its chain.">?</span></span></th>
@@ -329,7 +329,7 @@
     <!-- How progress is measured: the curve's own fields, saved by id (Persist) -->
     <div class="sc-setup" id="setupCard">
       <div class="sc-field">
-        <div class="sc-label" id="modeLabel"><span class="tip-wrap">From <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Schedule:&lt;/strong&gt; the project in the Table, the same one the Gantt chart and the network diagrams draw. Each task is spread over its dates.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Periods:&lt;/strong&gt; planned and actual typed in period by period, for a report with no schedule behind it.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
+        <div class="sc-label" id="modeLabel"><span class="tip-wrap">From <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Schedule:&lt;/strong&gt; the project in the Table, the one the Gantt chart and network diagrams draw, each task spread over its days.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Periods:&lt;/strong&gt; planned and actual typed in period by period, with no schedule.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
         <select id="mode" aria-labelledby="modeLabel">
           <option value="detailed" selected>Schedule</option>
           <option value="simple">Periods</option>

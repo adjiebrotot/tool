@@ -560,7 +560,7 @@
   /* ══ The fields: what shows for each source and measure ════════════════ */
   var VTYPE_TIP = {
     nominal: '<strong>Value:</strong> an amount in one unit for Planned and Actual alike. From Schedule it is each task\'s cost, and the value of the work done is its % complete of that cost.',
-    weighted: '<strong>Task % × weight:</strong> each task or work item\'s percent complete times its weight, added up to the project\'s percent complete. From Schedule a task weighs its cost, or its days when nothing has a cost, as the Table\'s Weight column shows.',
+    weighted: '<strong>Task % × weight:</strong> each task or item\'s % complete times its weight, summed to the project\'s. From Schedule a task weighs its cost, or its days when nothing has a cost (the Table\'s Weight column).',
     overall: '<strong>Overall %:</strong> the whole project\'s percent complete, reported directly. From Schedule the plan weighs each task by its days, and you add the readings below.'
   };
   var SPREAD_TIP = {
