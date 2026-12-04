@@ -403,18 +403,18 @@
     // (1, 3, 4) turns gold and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
     'network-diagram-maker':
       '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
-        '<g class="sB t" stroke-dasharray="10 12"><path class="a1" pathLength="10" d="M29.1 54.5L50.9 37.5M45.9 38L50.9 37.5L49.2 42.2"/>' +
-          '<path class="a2" pathLength="10" d="M29.1 65.5L50.9 82.5M49.2 77.8L50.9 82.5L45.9 82"/>' +
-          '<path class="a3" pathLength="10" d="M65.4 37.2L90.6 54.8M88.7 50.2L90.6 54.8L85.6 54.6"/>' +
-          '<path class="a4" pathLength="10" d="M65.4 82.8L90.6 65.2M85.6 65.4L90.6 65.2L88.7 69.8"/></g>' +
+        '<g class="sB t" stroke-dasharray="10 12"><path class="a1" pathLength="10" d="M34.6 53.9L51.4 38.1M46.5 39.1L51.4 38.1L50.1 43"/>' +
+          '<path class="a2" pathLength="10" d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/>' +
+          '<path class="a3" pathLength="10" d="M64.9 37.7L85.1 54.3M83.5 49.5L85.1 54.3L80.1 53.6"/>' +
+          '<path class="a4" pathLength="10" d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
         '<path class="dm ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M58 41V79M60.6 74.8L58 79L55.4 74.8"/>' +
-        '<g class="cr sg t"><path d="M29.1 65.5L50.9 82.5M49.2 77.8L50.9 82.5L45.9 82"/><path d="M65.4 82.8L90.6 65.2M85.6 65.4L90.6 65.2L88.7 69.8"/></g>' +
-        '<g class="e1 oc"><circle class="w t" cx="22" cy="60" r="8"/><text class="mono fB" x="22" y="63.6" font-size="10">1</text></g>' +
+        '<g class="cr sg t"><path d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/><path d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
+        '<g class="e1 oc"><circle class="w t" cx="28" cy="60" r="8"/><text class="mono fB" x="28" y="63.6" font-size="10">1</text></g>' +
         '<g class="e2 oc"><circle class="w t" cx="58" cy="32" r="8"/><text class="mono fB" x="58" y="35.6" font-size="10">2</text></g>' +
         '<g class="e3 oc"><circle class="w t" cx="58" cy="88" r="8"/><text class="mono fB" x="58" y="91.6" font-size="10">3</text></g>' +
-        '<g class="e4 oc"><circle class="w t" cx="98" cy="60" r="8"/><text class="mono fB" x="98" y="63.6" font-size="10">4</text></g>' +
-        '<g class="cr"><circle class="sg t" cx="22" cy="60" r="8"/><circle class="sg t" cx="58" cy="88" r="8"/></g>' +
-        '<circle class="c4 oc sg t" cx="98" cy="60" r="8"/></g>',
+        '<g class="e4 oc"><circle class="w t" cx="92" cy="60" r="8"/><text class="mono fB" x="92" y="63.6" font-size="10">4</text></g>' +
+        '<g class="cr"><circle class="sg t" cx="28" cy="60" r="8"/><circle class="sg t" cx="58" cy="88" r="8"/></g>' +
+        '<circle class="c4 oc sg t" cx="92" cy="60" r="8"/></g>',
 
     // The planned S-curve draws in, then the actual curve follows it and falls short; the status date drops
     // in where Actual stops, its dot pops, and the gap to the plan opens as a bracket. The whole chart fades
@@ -580,10 +580,13 @@
     // copies flick on quickly, start to finish, and the milestone nods. The whole chart fades as one group, so
     // the loop resets while it is invisible and gold never mixes with the blue under it on the way out.
     // Both curves draw in by dash (100 of 110 on a 100-long path: offset 101 hides it whole), Planned first.
+    // The group's fade (taNd0, taSc0, taPs0) also starts at opacity 0 and rises by 2%: its opacity runs on the
+    // compositor while the dash draws run on the main thread, so at the wrap the two can land a frame apart.
+    // Hidden on both sides of the wrap, the finished drawing can no longer flash for that frame.
     'network-diagram-maker': '&{--d:7.5s}&.al{animation-name:taNd0}&.e1{animation-name:taNd1}&.a1,&.a2{animation-name:taNd2}' +
       '&.e2,&.e3{animation-name:taNd3}&.dm{animation-name:taNd4}&.a3,&.a4{animation-name:taNd5}&.e4{animation-name:taNd6}' +
       '&.cr{animation-name:taNd7}&.c4{animation-name:taNd8}' +
-      '@keyframes taNd0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taNd0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
       '@keyframes taNd1{0%,2%{transform:scale(0)}6%{transform:scale(1.2)}9%,100%{transform:none}}' +
       '@keyframes taNd2{0%,9%{stroke-dashoffset:11}18%,100%{stroke-dashoffset:0}}' +
       '@keyframes taNd3{0%,18%{transform:scale(0)}22%{transform:scale(1.2)}25%,100%{transform:none}}' +
@@ -595,7 +598,7 @@
 
     's-curve-generator': '&{--d:7s}&.al{animation-name:taSc0}&.sc1{animation-name:taSc1}&.sc2{animation-name:taSc2}' +
       '&.sc3{animation-name:taSc3}&.sc4{animation-name:taSc4}&.sc5{animation-name:taSc5}' +
-      '@keyframes taSc0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taSc0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
       '@keyframes taSc1{0%,3%{stroke-dashoffset:101}28%,100%{stroke-dashoffset:0}}' +
       '@keyframes taSc2{0%,30%{stroke-dashoffset:101}48%,100%{stroke-dashoffset:0}}' +
       '@keyframes taSc3{0%,48%{transform:scaleY(0);opacity:0}54%,100%{transform:none;opacity:1}}' +
@@ -606,7 +609,7 @@
       '&.p2{animation-name:taPs3}&.pn{animation-name:taPs4}&.kn{animation-name:taPs5}&.k2{animation-name:taPs6}' +
       '&.p3{animation-name:taPs7}&.k3{animation-name:taPs8}&.ms{animation-name:taPs9}' +
       '&.g1{animation-name:taPsA}&.g2{animation-name:taPsB}&.g3{animation-name:taPsC}' +
-      '@keyframes taPs0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taPs0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
       '@keyframes taPs1{0%,2%{transform:scaleX(0)}10%,100%{transform:none}}' +
       '@keyframes taPs2{0%,10%{stroke-dashoffset:11}15%,100%{stroke-dashoffset:0}}' +
       '@keyframes taPs3{0%,15%{transform:scaleX(0)}24%,100%{transform:none}}' +
