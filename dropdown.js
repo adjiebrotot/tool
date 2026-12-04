@@ -23,13 +23,67 @@
        scroll and resize. opts: {minWidth, maxWidth, maxHeight, gap, align}.
        align: 'end' lines the list's right edge up with the anchor's, for a
        button that sits hard right (a chart's Share menu).
+       A list never floats away from its anchor: when the anchor is out of
+       sight (scrolled out of a box that clips it, off the window, or under
+       something drawn over it, such as a table's sticky header) the list is
+       hidden and place() returns false, so its owner closes it. Otherwise it
+       returns true. place() also follows the list itself: on any scroll
+       (an inner box's too) or resize it puts it under its anchor again, and
+       once the anchor is out of sight it calls opts.onAway (the owner's
+       close), or, without one, keeps the list hidden until the anchor is back.
+     SharedDropdown.inView(anchor[, list])
+       true while the anchor can be seen (the test place() makes).
    ────────────────────────────────────────────────────────────────────────── */
 (function(global){
   'use strict';
   if (global.SharedDropdown) return;
 
+  // The anchor can be seen: some of it is inside every box that clips it and
+  // inside the window, and the middle of what shows is not under another element.
+  function inView(anchor, list){
+    if (!anchor || !anchor.isConnected) return false;
+    var r = anchor.getBoundingClientRect();
+    if (!r.width && !r.height) return false;
+    var t = r.top, b = r.bottom, l = r.left, rt = r.right;
+    for (var p = anchor.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + ' ' + cs.overflowY)) {
+        var q = p.getBoundingClientRect();
+        t = Math.max(t, q.top); b = Math.min(b, q.bottom); l = Math.max(l, q.left); rt = Math.min(rt, q.right);
+      }
+      if (cs.position === 'fixed') break;
+    }
+    t = Math.max(t, 0); b = Math.min(b, global.innerHeight); l = Math.max(l, 0); rt = Math.min(rt, document.documentElement.clientWidth);
+    if (b - t < 4 || rt - l < 4) return false;
+    var hit = document.elementFromPoint((l + rt) / 2, (t + b) / 2);
+    if (!hit || hit === anchor || anchor.contains(hit) || hit.contains(anchor)) return true;
+    return !!(list && list.contains(hit));
+  }
+  // The lists place() has put somewhere, followed as the page scrolls.
+  var placed = [];
+  function shown(list){ return list.isConnected && !list.hidden && getComputedStyle(list).display !== 'none'; }
+  function followAll(e){
+    for (var i = placed.length - 1; i >= 0; i--) {
+      var it = placed[i];
+      if (!shown(it.list)) { placed.splice(i, 1); continue; }
+      if (e && e.type === 'scroll' && e.target && e.target.nodeType === 1 && it.list.contains(e.target)) continue;
+      if (!place(it.anchor, it.list, it.opts) && it.opts.onAway) {
+        placed.splice(i, 1);
+        try { it.opts.onAway(); } catch (err) { if (global.console) console.error(err); }
+      }
+    }
+  }
+  global.addEventListener('scroll', followAll, { passive: true, capture: true });
+  global.addEventListener('resize', followAll, { passive: true });
+  function track(anchor, list, opts){
+    for (var i = 0; i < placed.length; i++) if (placed[i].list === list) { placed[i].anchor = anchor; placed[i].opts = opts; return; }
+    placed.push({ anchor: anchor, list: list, opts: opts });
+  }
   function place(anchor, list, opts){
     opts = opts || {};
+    track(anchor, list, opts);
+    if (!inView(anchor, list)) { list.style.visibility = 'hidden'; return false; }
+    list.style.visibility = '';
     var gap = opts.gap == null ? 4 : opts.gap;
     var r = anchor.getBoundingClientRect();
     var vw = document.documentElement.clientWidth, vh = global.innerHeight;
@@ -44,7 +98,10 @@
     list.style.left = Math.max(8, Math.min(x, vw - w - 8)) + 'px';
     var cap = opts.maxHeight || 280;
     var below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
-    if (below < Math.min(cap, 160) && above > below) {
+    // Its whole height, so a list that fits over the anchor but not under it goes over, unscrolled.
+    list.style.maxHeight = 'none';
+    var need = Math.min(cap, list.scrollHeight || cap);
+    if (below < Math.max(Math.min(cap, 160), need) && above > below) {
       list.style.top = '';
       list.style.bottom = (vh - r.top + gap) + 'px';
       list.style.maxHeight = Math.min(cap, above) + 'px';
@@ -53,6 +110,7 @@
       list.style.top = (r.bottom + gap) + 'px';
       list.style.maxHeight = Math.min(cap, Math.max(below, 120)) + 'px';
     }
+    return true;
   }
 
   var sel = null, list = null, rows = [], active = -1, pointer = '';
@@ -127,7 +185,7 @@
     var fs = parseFloat(getComputedStyle(s).fontSize) || 14;
     list.style.fontSize = Math.max(12.5, Math.min(fs, 15)) + 'px';
     document.body.appendChild(list);
-    place(s, list, { maxHeight: 300 });
+    place(s, list, { maxHeight: 300, onAway: close });
     var cur = -1;
     for (var i = 0; i < rows.length; i++) if (rows[i]._index === s.selectedIndex) cur = i;
     if (cur >= 0) { focusRow(cur, false); rows[cur].scrollIntoView({ block: 'center' }); }
@@ -326,7 +384,8 @@
       }
       focus = -1;
     }
-    function where(){ if (!box.hidden) place(input, box, { minWidth: opts.minWidth || 240, maxHeight: 300 }); }
+    function away(){ hide(); if (document.activeElement === input) input.blur(); }
+    function where(){ if (!box.hidden) place(input, box, { minWidth: opts.minWidth || 240, maxHeight: 300, onAway: away }); }
     function show(){
       if (box.hidden) {
         document.body.appendChild(box);
@@ -403,5 +462,5 @@
     return s._combo;
   }
 
-  global.SharedDropdown = { place: place, open: function(s){ if (usable(s)) { s.focus({ preventScroll: true }); open(s); } }, close: close, searchable: searchable };
+  global.SharedDropdown = { place: place, inView: inView, open: function(s){ if (usable(s)) { s.focus({ preventScroll: true }); open(s); } }, close: close, searchable: searchable };
 })(window);

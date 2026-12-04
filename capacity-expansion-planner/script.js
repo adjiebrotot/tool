@@ -657,7 +657,7 @@
     tplCounts();
     tplMenu.classList.add('is-open');
     btn.setAttribute('aria-expanded', 'true');
-    if(window.SharedDropdown) SharedDropdown.place(btn, tplMenu, { minWidth: 340, maxHeight: 460 });
+    if(window.SharedDropdown) SharedDropdown.place(btn, tplMenu, { minWidth: 340, maxHeight: 460, onAway: function(){ closeTpl(); } });
   }
   function closeTpl(refocus){
     if(!tplAt) return;

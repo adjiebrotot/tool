@@ -1129,7 +1129,8 @@
       refresh: '<path d="M19.6 10A7.8 7.8 0 0 0 5.5 7.3"/><path d="M5.2 3.6v4h4"/><path d="M4.4 14a7.8 7.8 0 0 0 14.1 2.7"/><path d="M18.8 20.4v-4h-4"/>',
       save: '<path d="M5 3.5h11.2L20.5 7.8V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 3.5v5h8v-5"/><rect x="7" y="13" width="10" height="7.5" rx=".6"/>',
       open: '<path d="M3.5 19V6a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.2H18a1.5 1.5 0 0 1 1.5 1.5V10"/><path d="M3.5 19l2.6-7.4A1.5 1.5 0 0 1 7.5 10.6h13.1a1 1 0 0 1 .95 1.3L19.3 18.5a1.5 1.5 0 0 1-1.4 1H3.5"/>',
-      view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'
+      view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+      calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/>'
     };
     function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
     function svg(name){
@@ -2294,7 +2295,7 @@
       m.toggle.setAttribute('aria-expanded', 'true');
       // Fetched now, so a link is ready the moment its row is picked.
       dictionary(DICT).catch(function(){});
-      if(global.SharedDropdown) global.SharedDropdown.place(m.toggle, m.list, { minWidth: 292, align: 'end', maxHeight: 320 });
+      if(global.SharedDropdown) global.SharedDropdown.place(m.toggle, m.list, { minWidth: 292, align: 'end', maxHeight: 320, onAway: function(){ close(m); } });
       current = m;
     }
     function close(m, refocus){
@@ -5023,9 +5024,19 @@
          code, or a value saved before the field was a picker, such as
          "4 Jan 2027" or "4/1/2027") is read as a date and stored that way,
          so old state keeps its meaning.
+     A field marked data-date-typed is typed as well as picked: a text box
+     shows its day and takes one typed as numbers, day first (17032027,
+     17/3/2027, 17 3, 17 Mar), read when the reader presses Enter or leaves
+     it, and a calendar button beside it opens the picker. The date field
+     itself stays the field every tool reads and saves, YYYY-MM-DD, hidden
+     under the button: a typed day reaches it as a pick does, with its input
+     and change events.
      A field marked data-date-native, or inside a tool's own .dpick, is left
      as it is.
        SharedDate.parse(s)       any typed date -> 'YYYY-MM-DD', '' when none
+       SharedDate.typed(s[, y])  parse, plus dates typed as numbers, day first:
+                                 17032027, 170327, 17/3, 17 3 2027, 17 Mar (y, or
+                                 this year, when it names none) -> 'YYYY-MM-DD'
        SharedDate.show(s)        -> '4 Jan 2027' ('' blank, the text itself if no date)
        SharedDate.hint(el, text) the italic text shown while it is blank
        SharedDate.paint(el)      redraw what it shows (setting .value does this)
@@ -5069,6 +5080,26 @@
       if(!mo || !dd || yr == null) return '';
       return day(yr, mo, dd);
     }
+    // What a reader types into a date box: parse(), and the numbers a person
+    // types when they know the day, day first as the page writes dates.
+    function typed(v, year){
+      var s = String(v == null ? '' : v).trim(), m, y0 = year || new Date().getFullYear();
+      if(!s) return '';
+      if((m = /^(\d{2})(\d{2})(\d{4})$/.exec(s))){
+        var dm = day(+m[3], +m[2], +m[1]), y4 = +s.slice(0, 4);
+        return dm || (y4 >= 1900 ? day(y4, +s.slice(4, 6), +s.slice(6, 8)) : '');
+      }
+      if((m = /^(\d{2})(\d{2})(\d{2})$/.exec(s))) return day(2000 + +m[3], +m[2], +m[1]);
+      if((m = /^(\d{2})(\d{2})$/.exec(s))) return day(y0, +m[2], +m[1]);
+      if((m = /^(\d{1,2})[\s.\/-]+(\d{1,2})(?:[\s.\/-]+(\d{2}|\d{4}))?$/.exec(s))){
+        var a = +m[1], b = +m[2], y = m[3] ? +m[3] : y0;
+        if(y < 100) y += 2000;
+        return b > 12 && a <= 12 ? day(y, a, b) : day(y, b, a);
+      }
+      var d = parse(s);
+      if(!d && /^[a-z\d .]+$/i.test(s) && !/\d{4}/.test(s)) d = parse(s + ' ' + y0);
+      return d;
+    }
     function show(v){
       if(v == null || v === '') return '';
       var d = ISO.test(v) ? v : parse(v);
@@ -5085,6 +5116,15 @@
 
     function paint(el){
       if(!el || !el.__sdShow) return;
+      if(el.__sdFace){
+        var fc = el.__sdFace, fv = nativeGet(el);
+        if(fc !== document.activeElement){ var ft = show(fv); if(fc.value !== ft) fc.value = ft; }
+        var ph = el.getAttribute('placeholder') || '';
+        if(fc.placeholder !== ph) fc.placeholder = ph;
+        fc.disabled = el.disabled;
+        if(el.__sdCal) el.__sdCal.disabled = el.disabled;
+        return;
+      }
       var sh = el.__sdShow, v = nativeGet(el), cs = getComputedStyle(el);
       var txt = v ? show(v) : (el.getAttribute('placeholder') || '');
       if(sh.textContent !== txt) sh.textContent = txt;
@@ -5111,6 +5151,7 @@
       if(/flex/.test(pd)){ wrap.style.flex = cs.flexGrow + ' ' + cs.flexShrink + ' ' + cs.flexBasis; if(cs.minWidth !== 'auto') wrap.style.minWidth = cs.minWidth; }
       parent.insertBefore(wrap, el);
       wrap.appendChild(el);
+      if(el.hasAttribute('data-date-typed')) typedFace(el, wrap);
       var sh = document.createElement('span');
       sh.className = 'sdate-show';
       sh.setAttribute('aria-hidden', 'true');
@@ -5131,6 +5172,55 @@
         }
       });
       paint(el);
+    }
+    /* A typed date: the text box the reader types in, and the calendar
+       button. The date field under the button holds the value. */
+    function typedFace(el, wrap){
+      wrap.classList.add('sdate-typed');
+      wrap.setAttribute('data-date-text', '');
+      var face = document.createElement('input');
+      face.type = 'text';
+      face.className = (el.className ? el.className + ' ' : '') + 'sdate-face';
+      face.autocomplete = 'off';
+      face.spellcheck = false;
+      face.setAttribute('data-no-persist', '');
+      face.setAttribute('aria-label', el.getAttribute('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent.trim() : 'Date'));
+      if(el.title) face.title = el.title;
+      wrap.insertBefore(face, el);
+      var cal = document.createElement('button');
+      cal.type = 'button';
+      cal.className = 'sdate-cal';
+      cal.tabIndex = -1;
+      cal.setAttribute('aria-label', 'Pick ' + face.getAttribute('aria-label') + ' on a calendar');
+      cal.innerHTML = global.SharedIcon ? global.SharedIcon.svg('calendar') : '';
+      wrap.appendChild(cal);
+      el.tabIndex = -1;
+      el.setAttribute('aria-hidden', 'true');
+      el.__sdFace = face; el.__sdCal = cal;
+      // The label's click, and a focus sent to the date field, land in the text box.
+      el.addEventListener('focus', function(){ face.focus(); });
+      var was = '';
+      face.addEventListener('focus', function(){ was = face.value; face.select(); });
+      function commit(){
+        var txt = face.value.trim(), v = txt ? typed(txt, (nativeGet(el) || '').slice(0, 4) ? +nativeGet(el).slice(0, 4) : null) : '';
+        if(txt && !whole(el, v)){ face.classList.add('sdate-bad'); face.value = show(nativeGet(el)); setTimeout(function(){ face.classList.remove('sdate-bad'); }, 1200); return; }
+        face.value = show(v);
+        if(v === nativeGet(el)) return;
+        nativeSet(el, v); el.__sdGood = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        paint(el);
+      }
+      face.addEventListener('blur', commit);
+      face.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); commit(); face.select(); }
+        else if(e.key === 'Escape' && face.value !== was){ e.preventDefault(); e.stopPropagation(); face.value = was; face.select(); }
+      });
+      cal.addEventListener('mousedown', function(e){ e.preventDefault(); });
+      cal.addEventListener('click', function(){
+        if(el.disabled || !el.showPicker) return;
+        try { el.showPicker(); } catch(err){ face.focus(); }
+      });
     }
     function hydrate(root){
       root = root || document;
@@ -5194,6 +5284,7 @@
     watch();
     return {
       parse: parse,
+      typed: typed,
       show: show,
       paint: paint,
       hydrate: hydrate,

@@ -753,7 +753,7 @@ function buildCityPicker(containerId, currentKey, onSelect){
   // Placed by the site's shared helper (dropdown.js): fixed to the viewport so
   // it can be wider than its field and is not clipped by the table scroller.
   function placeDrop(){
-    if(drop.classList.contains('open'))SharedDropdown.place(input,drop,{minWidth:300,maxHeight:260});
+    if(drop.classList.contains('open'))SharedDropdown.place(input,drop,{minWidth:300,maxHeight:260,onAway:()=>{drop.classList.remove('open');input.blur();}});
   }
   drop._place=placeDrop;
   function openDrop(){drop.classList.add('open');placeDrop();}

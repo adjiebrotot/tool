@@ -871,11 +871,24 @@ SharedDate.parse('4 Jan 2027')   // '2027-01-04'  ('' when no date can be read)
 SharedDate.show('2027-01-04')    // '4 Jan 2027'
 SharedDate.hint(el, 'Running')   // the italic text shown while it is blank
 SharedDate.hydrate(root)         // dress the date fields under root now, not at the next tick
+SharedDate.typed('17032027')     // '2027-03-17': a day typed as numbers, day first
+SharedDate.typed('17 3', 2027)   // '2027-03-17': the year given when the reader leaves it out
 ```
 
+**A date a reader already knows can be typed.** Add `data-date-typed` to the
+field and it gets a text face beside a calendar button: the reader types
+`17032027`, `17/3/2027`, `17 3` or `17 Mar` and leaves the field (or presses
+Enter), or clicks the calendar. Day first, unless the second number cannot be a
+month; a year left out is the field's own year (or this year). Text that is not
+a date is marked and put back; Escape puts back the last date too. The
+`<input type="date">` underneath still holds the value, so the cache, files and
+links are unchanged, and the tool hears `input` and `change` from it as before.
+The project tools' Start, Finish and schedule start take dates this way.
+
 A field marked `data-date-native` is left as the browser draws it, and one
-inside a tool's own `.dpick` (the Project Scheduler, which has its own) is left
-to that tool. Run `node _ref/date-check.mjs` (ONLY=<path> for one page): it fails
+inside a tool's own `.dpick` (the project tools' table cells, a text cell over
+a hidden picker opened by its calendar button, read by `SharedDate.typed`) is
+left to that tool. Run `node _ref/date-check.mjs` (ONLY=<path> for one page): it fails
 a text field that asks for a date and a date field that is not dressed, and
 replays an old value and a half-typed year on each page's first picker.
 
@@ -905,9 +918,13 @@ value with `.selected`, and say "nothing found" with a `.combo-empty`.
 
 The tool keeps only the picker's own states (`.has-value`, the clear button) and
 where the list sits. Put it under its field with
-`SharedDropdown.place(input, list, {minWidth: 300})` on open, scroll and resize:
+`SharedDropdown.place(input, list, {minWidth: 300, onAway: close})` on open:
 it is fixed to the viewport, so a narrow column or a scrolling table cannot clip
-it or squeeze it. Working examples: the Cost of Living Comparator's city picker,
+it or squeeze it, and it follows its field on every scroll and resize after that.
+**A list never floats away from its field.** When the field scrolls out of view
+(off the page, out of its scrolling table, under a sticky header) `place` hides
+the list and calls `onAway`, which closes it; always pass one. It returns false
+when the field is out of view, and `SharedDropdown.inView(field)` asks the same. Working examples: the Cost of Living Comparator's city picker,
 the World Clock's place picker, PowerFactory's `PFComboBox`, and Rent vs Own's
 Quick Start city (its Sensitivity page puts the search field at the top of the
 list, under a bolt in the first column's header).

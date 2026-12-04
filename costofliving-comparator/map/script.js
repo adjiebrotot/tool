@@ -648,7 +648,7 @@ function buildCityPicker(containerId, currentKey, onSelect){
       });
     });
   }
-  function placeDrop(){ if(drop.classList.contains('open')) SharedDropdown.place(input, drop, {minWidth: 300, maxHeight: 260}); }
+  function placeDrop(){ if(drop.classList.contains('open')) SharedDropdown.place(input, drop, {minWidth: 300, maxHeight: 260, onAway: () => { drop.classList.remove('open'); input.blur(); }}); }
   drop._place = placeDrop;
   function openDrop(){ drop.classList.add('open'); placeDrop(); }
   input.addEventListener('focus', () => { input.select(); renderDrop(''); openDrop(); });

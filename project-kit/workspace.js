@@ -66,32 +66,60 @@
   function blank() { return { v: 2, name: '', start: '', rows: [], links: [], res: [], nextId: 1 }; }
   function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', start: '', finish: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  /* ── Dates the reader picks ──
-     Every date field is the browser's own date picker (input type=date), so a
-     date is always a real day and never a format to guess. Its value is
-     YYYY-MM-DD, as the project keeps dates. Until it has focus it shows the
-     date the way the rest of the page writes it (3 Mar 2027), or, when blank,
-     the date the schedule gives it, in italics. A value from an old file or
-     link that is no date at all is shown as it was typed, marked to fix. */
+  /* ── Dates the reader types or picks ──
+     A date cell is a text box that shows the date the way the page writes it
+     (3 Mar 2027), or, blank, the date the schedule gives it in italics. The
+     reader types a day as they know it, day first (17032027, 17/3/2027,
+     17 3, 17 Mar), read when they press Enter or leave the cell (readDateInput),
+     or picks it on the calendar its button opens (the browser's own picker, a
+     hidden input type=date). Either way the project keeps YYYY-MM-DD. A value
+     from an old file or link that is no date at all is shown as it was
+     typed, marked to fix. The project's fields above the table (Project
+     start, the toolbar's Start) are SharedDate's typed dates (shared.js),
+     whose value is YYYY-MM-DD as well. */
   var DMIN = '1900-01-01', DMAX = '2199-12-31';
   function dateVal(v) { if (!v) return ''; var d = PS.parseDate(v); return d == null ? '' : PS.iso(d); }
   // A whole day within the picker's years: a year still being typed (0002, 0020, 0202) is not one yet.
   function plausible(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= DMIN && v <= DMAX; }
   function dateField(attr, v, label, wrapCls, after) {
-    return '<div class="dpick' + (wrapCls ? ' ' + wrapCls : '') + '"><input type="date" class="cell date" ' + attr + ' value="' + esc(dateVal(v)) + '" min="' + DMIN + '" max="' + DMAX + '" aria-label="' + esc(label) + '">' +
-      '<span class="dshow' + (v ? '' : ' ph') + '" aria-hidden="true">' + esc(dateShown(v)) + '</span>' + (after || '') + '</div>';
+    return '<div class="dpick' + (wrapCls ? ' ' + wrapCls : '') + '" data-date-text><input class="cell date" ' + attr + ' value="' + esc(dateShown(v)) + '" aria-label="' + esc(label) + '" autocomplete="off" spellcheck="false">' +
+      '<input type="date" class="dnat" data-date-native tabindex="-1" aria-hidden="true" value="' + esc(dateVal(v)) + '" min="' + DMIN + '" max="' + DMAX + '">' +
+      '<button type="button" class="dcal" tabindex="-1" title="Pick on a calendar" aria-label="' + esc(label) + ': pick on a calendar">' + SharedIcon.svg('calendar') + '</button>' + (after || '') + '</div>';
   }
-  // A date field as it shows without focus: its date, or the hint when blank.
+  // A date field as it shows: its date (left alone while it is being typed in), or the hint when blank.
   function paintDate(inp, stored, hint) {
     if (!inp) return;
-    if (inp !== document.activeElement) { var dv = dateVal(stored); if (inp.value !== dv) inp.value = dv; }
-    var sh = inp.parentNode.querySelector('.dshow');
-    if (!sh) return;
-    var txt = stored ? dateShown(stored) : (hint || '');
-    if (sh.textContent !== txt) sh.textContent = txt;
-    sh.classList.toggle('ph', !stored);
+    if (inp.type === 'date') {
+      // A field of the page's (Project start, the toolbar's Start): SharedDate shows it.
+      var pv = dateVal(stored);
+      if (inp.value !== pv) inp.value = pv;
+      if (window.SharedDate) SharedDate.hint(inp, hint || '');
+      return;
+    }
+    if (inp !== document.activeElement) { var txt = dateShown(stored); if (inp.value !== txt) inp.value = txt; }
+    if (inp.placeholder !== (hint || '')) inp.placeholder = hint || '';
+    var nat = inp.parentNode.querySelector('.dnat'), dv = dateVal(stored);
+    if (nat && nat.value !== dv) nat.value = dv;
   }
-  function openPicker(inp) { if (inp && inp.showPicker && !inp.disabled && !inp.readOnly) { try { inp.showPicker(); } catch (e) {} } }
+  /* The calendar button: the picker opens on the day the cell holds, and a
+     day picked is written into the cell and read as one typed there. */
+  function openCal(btn) {
+    var wrap = btn.closest('.dpick'), inp = wrap && wrap.querySelector('.cell.date'), nat = wrap && wrap.querySelector('.dnat');
+    if (!inp || !nat || inp.disabled || !nat.showPicker) { if (inp) inp.focus(); return; }
+    var dv = readDateInput(inp.value) || dateVal(inp.placeholder);
+    nat.value = plausible(dv) ? dv : '';
+    try { nat.showPicker(); } catch (e) { inp.focus(); }
+  }
+  function calPicked(nat) {
+    var wrap = nat.closest('.dpick'), inp = wrap && wrap.querySelector('.cell.date');
+    if (!inp || !plausible(nat.value)) return;
+    var mine = document.activeElement === inp;
+    // A cell with the focus keeps its history when it is let go of; one without takes it now.
+    if (!mine) pushHist();
+    inp.value = dateShown(nat.value);
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    if (mine) focusVal = inp.value;
+  }
   function gran() { return $('scaleSel').value || 'day'; }
   function view() { return $('viewSel').value || 'table'; }
 
@@ -147,6 +175,7 @@
     if (lay) p.lay = lay;
     // Saved before Deadline: a Finish beside a Duration was the deadline, and reads as one.
     if (!(+o.v >= 2)) p = PS.migrateDeadline(p);
+    freshLoad = true;
     return p;
   }
   /* Where the reader put the diagrams' nodes: whatever cannot be read is left
@@ -176,10 +205,168 @@
   }
 
   /* ── Schedule and draw everything ── */
-  function compute() {
-    var ps = P.start ? PS.parseDate(P.start) : null;
-    S = PS.schedule(P, { projectStart: ps });
+  function schedNow() {
+    S = PS.schedule(P, { projectStart: P.start ? PS.parseDate(P.start) : null });
     AOA = null; AON = null;
+  }
+  function compute() {
+    schedNow();
+    if (freshLoad) markSaved();
+    if (settleLinked()) schedNow();
+  }
+
+  /* ══ Links set a linked task's dates ════════════════════════════════════
+     A task with predecessors starts where its links put it, never on a date
+     of its own: its links, their lags and its Duration are the whole of it.
+     So a Start typed on it (or picked, or set by dragging its bar) becomes
+     the lag of the link that sets it: 1.2 typed to start 2 days after 1.1
+     finishes is the link 1.1 → 1.2 with a lag of +2 d, and both cells say
+     so (1.1 +2d, 1.2 +2d). A Start typed earlier than the links allow is a
+     lead (a minus lag). A Finish typed on it sets its Duration, from the
+     start the links give; one before that start moves the task, keeping its
+     days. A link added to a task that had a Start of its own keeps that day
+     as a lag when it is later than the link's, and moves the task to the
+     link's otherwise. A project opened from anywhere (the cache, a file, a
+     link, Undo) keeps a Start or Finish saved beside predecessors as it was
+     (markSaved) until the reader changes that row. The engine still reads a Start
+     beside predecessors as "no earlier than", so nothing saved means
+     anything else. Only lags change, and only on links into the task;
+     where a phase's link sets it, a link of the task's own is added, from
+     the same task, so its siblings stay put. */
+  function hasPreds(k) { return !!(S && S.rows[k] && !S.rows[k].isParent && S.rows[k].preds.length); }
+  // Where each link into row k would start it (a day boundary, as es), by the link's index in P.links.
+  function impliedStarts(k) {
+    var x = S.rows[k], by = {};
+    S.links.forEach(function (e) {
+      if (e.b !== k) return;
+      var a = S.rows[e.a], t = e.type === 'FS' ? a.ef + e.lag : e.type === 'SS' ? a.es + e.lag : e.type === 'FF' ? a.ef + e.lag - x.D : a.es + e.lag - x.D;
+      if (by[e.src] == null || t > by[e.src]) by[e.src] = t;
+    });
+    return by;
+  }
+  /* Row k (with predecessors, and no Start of its own) to start on day want,
+     as shown: the lags of its links move it. Returns the day it starts on,
+     which falls short of want only where the project start or a phase's
+     link holds it. Records each link it changed in changed (from, to, was). */
+  function relinkTo(k, want, changed) {
+    var id = P.rows[k].id;
+    function mark(L) { if (changed && !changed.some(function (c) { return c.L === L; })) changed.push({ L: L, was: L.lag }); }
+    for (var g = 0; g < 6; g++) {
+      schedNow();
+      var x = S.rows[k], diff = want - PS.startShown(x);
+      if (!diff) break;
+      var by = impliedStarts(k), target = x.es + diff;
+      var direct = Object.keys(by).map(Number).filter(function (i) { return P.links[i] && P.links[i].to === id; });
+      if (diff > 0) {
+        var best = null;
+        direct.forEach(function (i) { if (best == null || by[i] > by[best]) best = i; });
+        if (best == null) {
+          // Only a phase's link sets it: a link of its own, from the same task, takes the lag.
+          var inh = null;
+          Object.keys(by).map(Number).forEach(function (i) { if (inh == null || by[i] > by[inh]) inh = i; });
+          if (inh == null) break;
+          var L0 = P.links[inh], nl = { from: L0.from, to: id, type: L0.type, lag: L0.lag };
+          P.links.push(nl);
+          if (changed) changed.push({ L: nl, was: null });
+          continue;
+        }
+        mark(P.links[best]);
+        P.links[best].lag += target - by[best];
+      } else {
+        var any = false;
+        direct.forEach(function (i) { if (by[i] > target) { mark(P.links[i]); P.links[i].lag -= by[i] - target; any = true; } });
+        if (!any) break;
+      }
+    }
+    schedNow();
+    // A lead that something else (the project start, a phase's link) keeps from taking effect is given back.
+    var short = PS.startShown(S.rows[k]) - want;
+    if (short > 0 && changed) {
+      var back = false;
+      changed.forEach(function (c) { if (c.was != null && c.L.lag < c.was) { c.L.lag = Math.min(c.was, c.L.lag + short); back = true; } });
+      if (back) schedNow();
+    }
+    return PS.startShown(S.rows[k]);
+  }
+  /* A Start or Finish typed or picked (day, a day number) on row k, a task
+     with predecessors: the lag of a link, or its Duration, instead. */
+  function linkDate(k, f, day) {
+    var r = P.rows[k];
+    schedNow();
+    var x = S.rows[k], s0 = PS.startShown(x), len = x.ms ? 0 : Math.max(1, x.D || 1), want = null;
+    if (!x.ms && typeof r.dur !== 'number') r.dur = len;
+    r.start = ''; r.finish = '';
+    var longer = false;
+    if (f === 'start' || x.ms) want = day;
+    else if (day >= s0) { r.dur = day - s0 + 1; want = s0; longer = true; }   // a Finish on or after its start: its days, the start kept
+    else want = day - len + 1;                                                   // one before its start: it moves, keeping its days
+    var changed = [], got = relinkTo(k, want, changed);
+    var said = changed.filter(function (c) { return c.L.lag !== c.was; }).map(function (c) { return capital(linkSay(c.L)) + '.'; });
+    var y = S.rows[k];
+    if (longer && got === want) said.push(y.code + ' now takes ' + y.D + ' day' + (y.D === 1 ? '' : 's') + ', to ' + PS.fmt(day) + '.');
+    else if (got !== want) said.push(y.code + ' cannot start before ' + PS.fmt(got) + (S.p0 != null && y.es <= S.p0 ? ', the project start.' : '.'));
+    else if (!said.length) said.push(y.code + ' already starts on ' + PS.fmt(got) + '.');
+    editNote = said.join(' ') + ' Undo (Ctrl+Z) takes it back.';
+    note(editNote, 'info');
+  }
+  /* Rows with a Start or Finish beside predecessors that the reader made so
+     (a paste, a dragged bar, a link just added): each becomes
+     its Duration and the lag of the link that sets it, so every date in the
+     schedule stays where it was. A date that is no date at all is left for
+     the reader to fix (its cell says so). Returns true when it changed P. */
+  /* A project opened from anywhere (the cache, a file, a Share or AI link, Undo) keeps what it says: a
+     Start or Finish saved beside predecessors still reads as before ("no earlier than", a Finish that
+     sets the Duration) until the reader changes that row. Only what is done here becomes a lag. */
+  var settling = false, freshLoad = false, asSaved = new WeakMap();
+  function rowSig(r) { return r.start + '|' + r.finish + '|' + r.dur + '|' + r.ms; }
+  function markSaved() {
+    freshLoad = false;
+    asSaved = new WeakMap();
+    P.rows.forEach(function (r, k) { if ((r.start || r.finish) && hasPreds(k)) asSaved.set(r, rowSig(r)); });
+  }
+  function settleLinked() {
+    if (settling || !S) return false;
+    var list = [];
+    S.order.forEach(function (k) {
+      var r = P.rows[k], x = S.rows[k];
+      if (!r || x.isParent || !x.preds.length || !(r.start || r.finish) || x.es == null) return;
+      if (asSaved.get(r) === rowSig(r)) return;
+      if ((r.start && PS.parseDate(r.start) == null) || (r.finish && PS.parseDate(r.finish) == null)) return;
+      if (!x.ms && r.dur != null && typeof r.dur !== 'number') return;
+      list.push({ r: r, want: PS.startShown(x), D: x.D, ms: x.ms });
+    });
+    if (!list.length) return false;
+    settling = true;
+    var any = false;
+    try {
+      // One row at a time, in schedule order. A milestone typed on the morning of a day that only a link
+      // ending the day before could reach (its successors would move a day) keeps its date: nothing else can.
+      list.forEach(function (o) {
+        var k = P.rows.indexOf(o.r);
+        if (k < 0) return;
+        var keep = { start: o.r.start, finish: o.r.finish, dur: o.r.dur }, nLinks = P.links.length, lags = P.links.map(function (L) { return L.lag; });
+        var es0 = S.rows[k].es, ef0 = S.rows[k].ef;
+        if (!o.ms) o.r.dur = Math.max(1, o.D);
+        o.r.start = ''; o.r.finish = '';
+        relinkTo(k, o.want, null);
+        if (S.rows[k].es === es0 && S.rows[k].ef === ef0) { any = true; return; }
+        o.r.start = keep.start; o.r.finish = keep.finish; o.r.dur = keep.dur;
+        P.links.length = nLinks;
+        P.links.forEach(function (L, i) { L.lag = lags[i]; });
+        schedNow();
+      });
+    } finally { settling = false; }
+    return any;
+  }
+  /* A link in words, from the tasks' codes: "1.2 starts 2 days after 1.1
+     finishes", "3.1 finishes when 2.3 finishes". */
+  function linkSay(L) {
+    var a = rowIndex(L.from), b = rowIndex(L.to);
+    if (a < 0 || b < 0 || !S || !S.rows[a] || !S.rows[b]) return '';
+    var x = S.rows[a].code, y = S.rows[b].code, n = Math.abs(L.lag || 0);
+    var verb = L.type.charAt(1) === 'S' ? 'starts' : 'finishes', ref = L.type.charAt(0) === 'F' ? 'finishes' : 'starts';
+    if (!n) return y + ' ' + verb + (L.type === 'FS' ? ' after ' : ' when ') + x + ' ' + ref;
+    return y + ' ' + verb + ' ' + n + ' day' + (n === 1 ? '' : 's') + (L.lag > 0 ? ' after ' : ' before ') + x + ' ' + ref;
   }
   var refreshTimer = null;
   function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(function () { refresh(false); }, 140); }
@@ -288,7 +475,7 @@
       } else {
         html += sheetCell('c-date c-act c-g', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
           sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
-          sheetCell('c-pct c-act', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>');
+          sheetCell('c-pct c-act', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>');
       }
       // Plan.
       if (par) {
@@ -297,7 +484,7 @@
       } else {
         html += sheetCell('c-date c-g', 'start', dateField('data-f="start"', r.start, 'Start' + n)) +
           sheetCell('c-date', 'finish', dateField('data-f="finish"', r.finish, 'Finish' + n)) +
-          sheetCell('c-dur', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days' + n + '" autocomplete="off">') +
+          sheetCell('c-dur', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in days' + n + '" autocomplete="off">') +
           sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
           sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
       }
@@ -345,7 +532,7 @@
       var showStart = x.es == null ? null : (x.isParent ? x.es : PS.startShown(x));
       var showFin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
       if (x.isParent) {
-        setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', x.D == null ? '' : String(x.D));
+        setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', num(x.D));
         setText(tr, 'pp', pctText(x.pct) + '%');
         var pa = phaseActual(i);
         setText(tr, 'pas', pa.a == null ? '' : PS.fmt(pa.a)); setText(tr, 'paf', pa.f == null ? '' : PS.fmt(pa.f));
@@ -354,14 +541,14 @@
         paintDate(si, r.start, showStart == null ? 'Start' : PS.fmt(showStart));
         paintDate(fi, r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
         paintDate(dli, r.deadline, 'None');
-        di.placeholder = x.D == null ? 'days' : String(x.D);
+        di.placeholder = x.D == null ? 'days' : num(x.D);
         // A Duration cleared or set by a date typed beside it (agree()) shows so at once.
-        if (di !== active) { var dv = r.dur == null ? '' : String(r.dur); if (di.value !== dv) di.value = dv; }
+        if (di !== active) { var dv = num(r.dur); if (di.value !== dv) di.value = dv; }
         paintFlag(dli.parentNode, x);
         var ms = tr.querySelector('[data-f="ms"]');
         if (ms) ms.checked = !!x.ms;
         var pi = tr.querySelector('[data-f="pct"]');
-        if (pi && pi !== active) { var pv = r.pct == null ? '' : String(r.pct); if (pi.value !== pv) pi.value = pv; }
+        if (pi && pi !== active) { var pv = num(r.pct); if (pi.value !== pv) pi.value = pv; }
         paintDate(tr.querySelector('[data-f="aStart"]'), r.aStart, (r.pct > 0 || r.aFinish) && showStart != null ? PS.fmt(showStart) : 'Not started');
         paintDate(tr.querySelector('[data-f="aFinish"]'), r.aFinish, r.pct >= 100 && showFin != null ? PS.fmt(showFin) : r.aStart || r.pct > 0 ? 'Running' : '–');
       }
@@ -428,37 +615,43 @@
     var said = PS.agreeProgress(P.rows[k], S.rows[k], f);
     if (!said.length) return;
     refresh(false);
-    note(progressWords(said) + ' Undo (↶ or Ctrl+Z) takes it back.', 'info');
+    note(progressWords(said) + ' Undo (Ctrl+Z) takes it back.', 'info');
   }
   function progressWords(said) {
     return said.map(function (o) { return PROGRESS_NOTE[o.key](o.day == null ? '' : PS.fmt(o.day), o.sched); }).join(' ');
   }
   var PROGRESS_NOTE = {
-    pct100: function () { return 'An Actual finish means the task is done, so % complete is now 100.'; },
-    aStartFilled: function (d, sched) { return 'It has started, so its Actual start is ' + d + (sched ? ', as scheduled.' : '.'); },
-    aStartMoved: function (d) { return 'An Actual start cannot come after the Actual finish, so it moved to ' + d + '.'; },
-    aFinishMoved: function (d) { return 'An Actual finish cannot come before the Actual start, so it moved to ' + d + ', the task keeping its days.'; },
-    aFinishFilled: function (d, sched) { return '100% is done, so its Actual finish is ' + d + (sched ? ', as scheduled.' : '.'); },
-    aFinishCleared: function () { return 'Under 100% is not done yet, so the Actual finish was cleared.'; },
-    pctCleared: function () { return 'With no Actual finish it is not done, so % complete (100) was cleared.'; },
-    reset: function () { return 'With no Actual start it has not started, so % complete and Actual finish were cleared.'; }
+    pct100: function () { return 'Done: % complete is now 100.'; },
+    aStartFilled: function (d, sched) { return 'Actual start set to ' + d + (sched ? ' (as scheduled).' : '.'); },
+    aStartMoved: function (d) { return 'Actual start moved to ' + d + ', before its Actual finish.'; },
+    aFinishMoved: function (d) { return 'Actual finish moved to ' + d + ', after its Actual start.'; },
+    aFinishFilled: function (d, sched) { return 'Done: Actual finish set to ' + d + (sched ? ' (as scheduled).' : '.'); },
+    aFinishCleared: function () { return 'Not done yet: Actual finish cleared.'; },
+    pctCleared: function () { return 'No Actual finish: % complete cleared.'; },
+    reset: function () { return 'Not started: % complete and Actual finish cleared.'; }
   };
   var AGREE_NOTE = {
-    dur: function () { return 'Duration now runs from Start to Finish.'; },
+    dur: function (r) { return 'Duration is now ' + daysText(r) + ', ' + PS.fmt(PS.parseDate(r.start)) + ' to ' + PS.fmt(PS.parseDate(r.finish)) + '.'; },
     finish: function () { return 'Finish now follows the Start and Duration.'; },
     start: function () { return 'Start now follows the Finish.'; },
-    startMoved: function (r) { return 'A Finish cannot come before the Start, so the Start moved to ' + PS.fmt(PS.parseDate(r.start)) + ' and the task keeps its ' + daysText(r) + '.'; },
-    finishMoved: function (r) { return 'A Start cannot come after the Finish, so the Finish moved to ' + PS.fmt(PS.parseDate(r.finish)) + ' and the task keeps its ' + daysText(r) + '.'; }
+    startMoved: function (r) { return 'Start moved to ' + PS.fmt(PS.parseDate(r.start)) + ', keeping its ' + daysText(r) + '.'; },
+    finishMoved: function (r) { return 'Finish moved to ' + PS.fmt(PS.parseDate(r.finish)) + ', keeping its ' + daysText(r) + '.'; }
   };
   function daysText(r) { var d = PS.parseDate(r.finish) - PS.parseDate(r.start) + 1; return d + ' day' + (d === 1 ? '' : 's'); }
   // A percent as the table shows it: 45, 44.4, 0.5 (one decimal, none when whole).
   function pctText(v) { v = +v || 0; var r = Math.round(v * 10) / 10; return String(Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r.toFixed(1)); }
   // What a task's weight is made of: its cost of the whole, or its days of the whole when nothing costs anything.
   function weightTip(x) {
-    if (S.weightBy === 'cost') return (x.isParent ? 'Its tasks cost ' : 'Costs ') + PS.roundNice(x.cost) + ' of ' + PS.roundNice(S.cost) + ', the cost of every task. A task\'s cost is its Money amounts, plus each Man or Machine amount a day times its days times the Unit price.';
+    var who = x.isParent ? 'phase' : 'task';
+    if (S.weightBy === 'cost') return num(x.cost) + ' (' + who + ' cost) out of ' + num(S.cost) + ' (project cost)';
     var days = S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D || 0); }, 0);
     var mine = x.isParent ? Math.round(x.weight * days) : Math.max(0, x.D || 0);
-    return (x.isParent ? 'Its tasks take ' : 'Takes ') + mine + ' of ' + days + ' task days. Nothing has a cost yet, so tasks weigh by their days: give Man and Machine a Unit price, or a task a Money amount, to weigh them by cost.';
+    return num(mine) + ' (' + who + ' days) out of ' + num(days) + ' (project task days); no costs yet';
+  }
+  // A figure as the table writes it: thousands grouped, at most 2 decimals (12,000, 2.5).
+  function num(v) {
+    if (v == null || v === '' || !isFinite(+v)) return v == null ? '' : String(v);
+    return (+v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
   function setText(tr, o, s) { var el = tr.querySelector('[data-o="' + o + '"]'); if (el && el.textContent !== s) el.textContent = s; }
   function chipsFor(x) {
@@ -487,9 +680,12 @@
     var d = P.start ? PS.parseDate(P.start) : (S && S.start != null ? S.start : null);
     return d == null ? undefined : PS.ymd(d).y;
   }
+  // A date as a reader types it, day first: 17032027, 17/3/2027, 17 3, 17 Mar, 2027-03-17.
   function readDateInput(v) {
     v = String(v || '').trim();
     if (!v) return '';
+    var t = window.SharedDate && SharedDate.typed ? SharedDate.typed(v, projYear()) : '';
+    if (t) return t;
     var d = PS.parseDate(v, { year: projYear() });
     return d == null ? v : PS.iso(d);
   }
@@ -511,14 +707,7 @@
       refreshSoon();
       return;
     }
-    if (isDateF(f)) {
-      if (t.value && !plausible(t.value)) return;
-      r[f] = t.value;
-      if (!t.value && (f === 'aStart' || f === 'aFinish')) delete r[f];
-      agreed(r, f, t.value);
-      refreshSoon();
-      return;
-    }
+    if (isDateF(f)) return;                   // read once typed (Enter, or leaving the cell): onSheetChange
     if (f === 'dur') {
       var v = t.value.trim();
       if (!v) r.dur = null;
@@ -534,7 +723,7 @@
     if (!v || noPlanDate(f)) return;
     var i = P.rows.indexOf(r), x = S && i >= 0 ? S.rows[i] : null;
     var gone = agree(r, f, x && x.id === r.id ? x.D : null);
-    if (gone) { editNote = AGREE_NOTE[gone](r) + ' Undo (↶ or Ctrl+Z) takes it back.'; note(editNote, 'info'); }
+    if (gone) { editNote = AGREE_NOTE[gone](r) + ' Undo (Ctrl+Z) takes it back.'; note(editNote, 'info'); }
   }
   function onSheetChange(e) {
     var t = e.target, f = t.getAttribute('data-f'), k = rowOf(t);
@@ -546,7 +735,7 @@
       else if (r.start && r.finish) { r.dur = null; agreed(r, 'finish', r.finish); }   // both dates: it runs from one to the other
       else if (r.dur === 0 || r.dur == null) r.dur = 1;
       var di = t.closest('tr, #taskPop').querySelector('[data-f="dur"]');
-      if (di) di.value = r.dur == null ? '' : r.dur;
+      if (di) di.value = num(r.dur);
       refresh(false);
       return;
     }
@@ -556,17 +745,34 @@
       var pv = t.value.trim(), pn = PS.parsePct(pv);
       if (pv && (pn == null || isNaN(pn))) note('% complete is a number from 0 to 100, such as 45.');
       else if (pn != null && (pn < 0 || pn > 100)) { r.pct = Math.max(0, Math.min(100, pn)); note('% complete runs from 0 to 100, so ' + pv + ' was taken as ' + r.pct + '.', 'info'); }
-      t.value = r.pct == null ? '' : String(r.pct);
+      t.value = num(r.pct);
       refresh(false);
       return;
     }
     if (isDateF(f)) {
-      if (t.value && !plausible(t.value)) return;
-      r[f] = t.value;
-      if (!t.value && (f === 'aStart' || f === 'aFinish')) delete r[f];
-      agreed(r, f, t.value);
+      var raw = t.value.trim(), v = raw ? readDateInput(raw) : '';
+      if (raw && !plausible(v)) {
+        note('Row ' + S.rows[k].code + ': "' + raw.slice(0, 40) + '" is not a date. Type it day first, as 17 3 2027, 17/03/2027 or 17 Mar, or pick it on the calendar.');
+        t.value = dateShown(r[f]);
+        return;
+      }
+      t.value = dateShown(v);
+      if (v === dateVal(r[f]) && (v || !r[f])) return;
+      // On a linked task the cell shows the date its links give: that day again is no change.
+      if (!r[f] && v && hasPreds(k) && v === dateVal(t.placeholder)) { t.value = ''; return; }
+      setDate(k, f, v);
       refresh(false);
     }
+  }
+  /* A date typed or picked into row k's field f (YYYY-MM-DD, or '' cleared).
+     On a task with predecessors a planned Start or Finish never stands as a
+     date of its own: it becomes the lag on the link that sets it (linkDate). */
+  function setDate(k, f, v) {
+    var r = P.rows[k];
+    if ((f === 'start' || f === 'finish') && v && hasPreds(k)) { linkDate(k, f, PS.parseDate(v)); return; }
+    r[f] = v;
+    if (!v && (f === 'aStart' || f === 'aFinish')) delete r[f];
+    agreed(r, f, v);
   }
   var noteTimer = null;
   // A note shows over the view that is open: the table's or the chart's.
@@ -597,20 +803,13 @@
      and Remove. A resource chip carries its amount in a small field of its
      own (units a day, or a cost), so nobody writes Crew[2] again, though the
      old way typed or pasted into the search (1.2SS+3, Crew[2]) still works. */
-  var LINK_WORDS = {
-    FS: function (x, y) { return y + ' starts after ' + x + ' finishes'; },
-    SS: function (x, y) { return y + ' starts once ' + x + ' has started'; },
-    FF: function (x, y) { return y + ' finishes after ' + x + ' finishes'; },
-    SF: function (x, y) { return y + ' finishes once ' + x + ' has started'; }
-  };
   var TYPE_NAMES = { FS: 'Finish to start', SS: 'Start to start', FF: 'Finish to finish', SF: 'Start to finish' };
   function pkTag(L) { return D.linkTag(L.type, L.lag, 'day'); }
   function linkChips(id, dir, codes) {
     return P.links.filter(function (L) { return dir === 'pred' ? L.to === id : L.from === id; }).map(function (L) {
       var other = dir === 'pred' ? L.from : L.to, k = rowIndex(other), code = codes[other] || '?', tag = pkTag(L);
       var nm = k >= 0 ? (P.rows[k].name || '(no name)') : '';
-      var a = rowIndex(L.from), b = rowIndex(L.to);
-      var say = a >= 0 && b >= 0 ? LINK_WORDS[L.type](S.rows[a].code, S.rows[b].code) + (L.lag ? (L.lag > 0 ? ', ' + L.lag + ' d later' : ', ' + (-L.lag) + ' d sooner') : '') : '';
+      var say = linkSay(L);
       return '<span class="pk-chip" data-lk="' + L.from + '>' + L.to + '"><button type="button" class="pk-lab" data-act="lk-menu" title="' + esc(code + ' ' + nm + ': ' + say + '. Click to change.') + '">' +
         '<span class="pk-code">' + esc(code) + '</span>' + (tag ? '<span class="pk-tag">' + esc(tag) + '</span>' : '') + '</button>' +
         SharedIcon.button('trash', 'Remove the link with ' + code, 'pk-x sm', 'data-act="lk-del" tabindex="-1"') + '</span>';
@@ -620,7 +819,7 @@
     return (r.asg || []).map(function (a) {
       var res = resById(a.r);
       if (!res) return '';
-      var money = res.type === 'money', v = a.q == null ? '' : String(a.q);
+      var money = res.type === 'money', v = num(a.q);
       return '<span class="pk-chip pk-res" data-rid="' + res.id + '"><span class="pk-code" title="' + esc(res.name + ' (' + PS.RES_TYPES[res.type] + ')') + '">' + esc(res.name || '(no name)') + '</span>' +
         '<input class="pk-q" data-f="q" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + (money ? 'cost' : '1') + '" style="width:' + Math.max(2.4, (v || (money ? 'cost' : '1')).length + 1.8) + 'ch" aria-label="' + esc(res.name + (money ? ': cost of this task' : ': how many a day')) + '" title="' + (money ? 'The cost of this task' : 'How many at once, each day it runs (blank is 1)') + '">' +
         (money ? '' : '<span class="pk-u">/day</span>') +
@@ -703,7 +902,7 @@
     });
     refresh(false);
     pkRebase();
-    if (made.length) note(made.join(', ') + (made.length > 1 ? ' were' : ' was') + ' added to Resources as a person (Man). Set its type and capacity there.', 'info');
+    if (made.length) note('Added to Resources as Man: ' + made.join(', ') + '.', 'info');
     else note('');
     return last;
   }
@@ -765,7 +964,8 @@
     if (!pk || !el || el.hidden) return;
     var anchor = pk.menu ? pk.chip : pk.input.closest('.pk');
     if (!document.contains(anchor)) { pkClose(); return; }
-    SharedDropdown.place(anchor, el, { minWidth: pk.menu ? 280 : 320, maxWidth: 440, maxHeight: 320 });
+    // As tall as what it lists, up to the room on screen: no scroll bar for a list that fits.
+    SharedDropdown.place(anchor, el, { minWidth: pk.menu ? 280 : 320, maxWidth: 440, maxHeight: Math.max(320, window.innerHeight - 16), onAway: function () { pkClose(); } });
   }
   function words(s) { return String(s || '').toLowerCase().split(/\s+/).filter(Boolean); }
   // The rows that match the search, the closest first: a code typed in full, then one it starts, then the rest in order.
@@ -809,13 +1009,13 @@
     var h = opts.map(function (o, i) {
       var cls = 'combo-opt' + (o.off ? ' disabled' : '') + (i === pk.at ? ' focused' : '');
       if (o.raw != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main mono">' + esc(o.label) + '</span></div>';
-      if (o.create != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">Add “' + esc(o.create) + '”</span><span class="combo-sub">a new resource, a person (Man) until you change its type</span></span></div>';
+      if (o.create != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">Add “' + esc(o.create) + '”</span><span class="combo-sub">new resource (Man)</span></span></div>';
       if (f === 'res') return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main">' + esc(o.name || '(no name)') + '</span><span class="combo-chip">' + (o.off || PS.RES_TYPES[o.type]) + '</span></div>';
       return '<div class="' + cls + '" role="option" data-i="' + i + '" style="--lvl:' + Math.min(o.lvl, 4) + '"><span class="combo-main"><span class="pk-oc">' + esc(o.code) + '</span><span class="' + (o.par ? 'pk-par' : '') + '">' + esc(o.name) + '</span></span>' +
-        (o.off ? '<span class="combo-chip">' + o.off + '</span>' : '<button type="button" class="pk-ss" data-ss="' + i + '" tabindex="-1" title="Start to start: ' + esc(f === 'pred' ? 'this task starts once ' + o.code + ' has started' : o.code + ' starts once this task has started') + '">SS</button>') + '</div>';
+        (o.off ? '<span class="combo-chip">' + o.off + '</span>' : '<button type="button" class="pk-ss" data-ss="' + i + '" tabindex="-1" title="' + esc(f === 'pred' ? S.rows[pk.k].code + ' starts when ' + o.code + ' starts' : o.code + ' starts when ' + S.rows[pk.k].code + ' starts') + '">SS</button>') + '</div>';
     }).join('');
     if (!opts.length) h = '<div class="combo-empty">' + (f === 'res' ? 'No resource matches. Add one in the Resources table below.' : 'No task matches') + '</div>';
-    else if (f !== 'res') h += '<div class="pk-hint">Enter or click: finish to start · <strong>SS</strong> or Shift+Enter: start to start · click a chip afterwards for FF, SF or a lag</div>';
+    else if (f !== 'res') h += '<div class="pk-hint">Enter: finish to start · <strong>SS</strong> or Shift+Enter: start to start · Click a chip to set a lag</div>';
     el.innerHTML = h;
     el.setAttribute('aria-label', f === 'res' ? 'Resources' : f === 'pred' ? 'Tasks this one can wait for' : 'Tasks that can wait for this one');
     el.hidden = false;
@@ -933,9 +1133,9 @@
     var el = pkEl(), a = rowIndex(L.from), b = rowIndex(L.to), x = S.rows[a].code, y = S.rows[b].code;
     var h = '<div class="combo-group">Link ' + esc(x) + ' → ' + esc(y) + '</div>';
     PS.TYPES.forEach(function (ty) {
-      h += '<div class="combo-opt' + (ty === L.type ? ' selected' : '') + '" role="option" aria-selected="' + (ty === L.type) + '" data-ty="' + ty + '"><span class="combo-text"><span class="combo-main">' + TYPE_NAMES[ty] + '</span><span class="combo-sub">' + esc(LINK_WORDS[ty](x, y)) + '</span></span><span class="combo-chip">' + ty + '</span></div>';
+      h += '<div class="combo-opt' + (ty === L.type ? ' selected' : '') + '" role="option" aria-selected="' + (ty === L.type) + '" data-ty="' + ty + '"><span class="combo-text"><span class="combo-main">' + TYPE_NAMES[ty] + '</span><span class="combo-sub">' + esc(linkSay({ from: L.from, to: L.to, type: ty, lag: L.lag })) + '</span></span><span class="combo-chip">' + ty + '</span></div>';
     });
-    h += '<label class="pk-lag"><span>Lag</span><input type="text" inputmode="numeric" class="pk-lag-in" value="' + (L.lag || '') + '" placeholder="0" autocomplete="off" aria-label="Lag in days"><span>days</span><span class="pk-lag-note">a minus is a lead: −2 starts 2 days sooner</span></label>';
+    h += '<label class="pk-lag"><span>Lag</span><input type="text" inputmode="numeric" class="pk-lag-in" value="' + (L.lag ? num(L.lag) : '') + '" placeholder="0" autocomplete="off" aria-label="Lag in days"><span>days</span></label>';
     h += '<div class="combo-opt pk-del" role="option" data-act="menu-del"><span class="combo-main">' + SharedIcon.svg('trash') + ' Remove this link</span></div>';
     el.innerHTML = h;
     el.setAttribute('aria-label', 'Link ' + x + ' to ' + y);
@@ -948,7 +1148,7 @@
     var ty = e.target.closest('[data-ty]');
     if (ty) {
       var t = ty.getAttribute('data-ty');
-      if (t !== L.type) { pkEdit(); L.type = t; refresh(false); note(''); }
+      if (t !== L.type) { pkEdit(); L.type = t; refresh(false); note(capital(linkSay(L)) + '.', 'info'); }
       pkClose(true);
       return;
     }
@@ -960,7 +1160,12 @@
     if (!L) return;
     var d = v ? PS.parseDays(v.replace(/^\+/, '')) : 0;
     if (d == null || isNaN(d) || Math.round(d) !== d) { note('A lag is a whole number of days, such as 2, or -1 for a lead.'); e.target.value = L.lag || ''; return; }
-    if (d !== L.lag) { pkEdit(); L.lag = d; refresh(false); note(''); }
+    if (d !== L.lag) { pkEdit(); L.lag = d; refresh(false); note(capital(linkSay(L)) + '.', 'info'); }
+    // The menu's sentences follow the lag.
+    Array.prototype.forEach.call(pickEl().querySelectorAll('[data-ty]'), function (o) {
+      var sub = o.querySelector('.combo-sub');
+      if (sub) sub.textContent = linkSay({ from: L.from, to: L.to, type: o.getAttribute('data-ty'), lag: L.lag });
+    });
   }
 
   /* ── Selection, history ── */
@@ -1152,12 +1357,12 @@
     if (f === 'q') { var kq = rowOf(t); if (kq >= 0) fillPickers(t.closest('tr[data-k]') || $('taskPop'), kq, codeMap()); }
     if (f === 'dur' && S) {
       var k = rowOf(t);
-      if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
+      if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = num(r.dur); }
     }
-    // A year left half typed (0202) is not a date: the cell goes back to the one it holds.
-    if (isDateF(f) && t.value && !plausible(t.value)) {
+    // A date cell shows the day it holds, as the page writes it, whatever was left typed in it.
+    if (isDateF(f)) {
       var k2 = rowOf(t);
-      if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
+      if (k2 >= 0) t.value = dateShown(P.rows[k2][f]);
     }
     // % complete and the Actual dates are made to agree once the one changed is let go of, not
     // as it is typed: a date half typed, or a 100 on its way to being typed, would set the others.
@@ -1184,9 +1389,11 @@
         var k1 = rowOf(t), v1 = readDateInput(text);
         if (k1 < 0) return;
         if (v1 && !plausible(v1)) { note('Row ' + S.rows[k1].code + ': "' + text.trim().slice(0, 40) + '" is not a date. Pick one, or paste it as 2027-03-04 or 4 Mar 2027.'); return; }
-        t.value = v1; P.rows[k1][f] = v1;
-        agreed(P.rows[k1], f, v1);
+        pushHist();
+        t.value = dateShown(v1);
+        setDate(k1, f, v1);
         refresh(false);
+        if (focusSnap != null) focusSnap = snap();
       }
       return;
     }
@@ -1271,8 +1478,8 @@
         return '<tr data-id="' + r.id + '">' +
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
-          '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(r.cap == null ? '' : r.cap) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
-          '<td class="r-price"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(r.price == null ? '' : r.price) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="ro" data-o="pna">–</span></td>' +
+          '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(num(r.cap)) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
+          '<td class="r-price"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(num(r.price)) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="ro" data-o="pna">–</span></td>' +
           '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
           '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
@@ -1287,11 +1494,11 @@
         if (cu && cu.textContent !== cuT) cu.textContent = cuT;
         // A unit price is for people and machines; Money's amounts are costs already.
         var pr = tr.querySelector('[data-rf="price"]'), money = P.res[i].type === 'money';
-        if (pr) { pr.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = P.res[i].price == null ? '' : String(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
+        if (pr) { pr.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = num(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
       }
       var info = S.res[i];
       if (!info) return;
-      var peak = info.type === 'money' ? PS.roundNice(info.total) : PS.roundNice(info.peak);
+      var peak = num(info.type === 'money' ? info.total : info.peak);
       tr.querySelector('[data-o="peak"]').textContent = info.uses.length ? peak + (info.type === 'money' ? ' total' : '/day') : '–';
       var st = info.issues.length ? info.issues.map(function (is) { return '<span class="chip over">' + esc(is.kind === 'over' ? 'Over capacity ' + info.overDays + ' d' : is.kind === 'budget' ? 'Over budget' : 'Outside availability') + '</span>'; }).join('')
         : info.uses.length ? '<span class="chip ok">Within limits</span>' : '<span class="chip ok">Not assigned</span>';
@@ -1310,16 +1517,22 @@
     if (f === 'name') { r.name = t.value; refreshResNames(); refreshSoon(); }
     else if (f === 'cap') { var v = t.value.trim(), n = PS.parseAmount(v); r.cap = !v ? null : n == null || isNaN(n) ? r.cap : n; refreshSoon(); }
     else if (f === 'price') { var pv = t.value.trim(), pn = PS.parseAmount(pv); if (!pv) delete r.price; else if (pn != null && !isNaN(pn) && pn >= 0) r.price = pn; refreshSoon(); }
-    else if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); }
+    else if (f === 'from' || f === 'to') return;   // read once typed: onResChange
     else if (f === 'type') { pushHist(); r.type = t.value; refresh(false); }
   }
   function onResChange(e) {
     var t = e.target, f = t.getAttribute('data-rf');
     if (!f) return;
     var r = resById(+t.closest('tr[data-id]').getAttribute('data-id'));
-    if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refresh(false); }
-    if (f === 'cap') { var n = PS.parseAmount(t.value.trim()); if (t.value.trim() && (n == null || isNaN(n))) { note('Capacity must be a number, such as 3 or 25000.'); t.value = r.cap == null ? '' : r.cap; } }
-    if (f === 'price') { var pn = PS.parseAmount(t.value.trim()); if (t.value.trim() && (pn == null || isNaN(pn) || pn < 0)) { note('Unit price must be a number of 0 or more, such as 400 or 55.5.'); t.value = r.price == null ? '' : r.price; } refresh(false); }
+    if (f === 'from' || f === 'to') {
+      var raw = t.value.trim(), v = raw ? readDateInput(raw) : '';
+      if (raw && !plausible(v)) { note((r.name || 'Resource') + ': "' + raw.slice(0, 40) + '" is not a date. Type it day first, as 17 3 2027 or 17 Mar, or pick it on the calendar.'); t.value = dateShown(r[f]); return; }
+      t.value = dateShown(v);
+      if (v === dateVal(r[f])) return;
+      r[f] = v; refresh(false);
+    }
+    if (f === 'cap') { var n = PS.parseAmount(t.value.trim()); if (t.value.trim() && (n == null || isNaN(n))) { note('Capacity must be a number, such as 3 or 25,000.'); t.value = num(r.cap); } }
+    if (f === 'price') { var pn = PS.parseAmount(t.value.trim()); if (t.value.trim() && (pn == null || isNaN(pn) || pn < 0)) { note('Unit price must be a number of 0 or more, such as 400 or 55.5.'); t.value = num(r.price); } refresh(false); }
   }
   function addRes() {
     pushHist();
@@ -1336,7 +1549,7 @@
     P.rows.forEach(function (row) { row.asg = (row.asg || []).filter(function (a) { return a.r !== id; }); });
     refresh(false);
     refreshResNames();
-    note((r && r.name ? r.name : 'The resource') + ' was deleted and taken off every task. Undo (↶) puts it back.', 'info');
+    note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task. Undo (Ctrl+Z) puts it back.', 'info');
   }
 
   /* ══ Checks, summary, verdict, assumptions ═════════════════════════════ */
@@ -1618,7 +1831,7 @@
     var x = S.rows[a], y = S.rows[b], src = P.links.indexOf(L);
     var es = S.links.filter(function (e) { return e.src === src; });
     var s = '<strong>Link</strong> · <span class="mono">' + esc(x.code) + '</span> ' + esc(x.name || '(no name)') + ' → <span class="mono">' + esc(y.code) + '</span> ' + esc(y.name || '(no name)') +
-      ' · ' + esc(TYPE_WORDS[L.type] || L.type) + (L.lag ? ', ' + (L.lag > 0 ? 'lag ' : 'lead ') + '<span class="mono">' + esc(D.durTag(Math.abs(L.lag), 'day')) + '</span>' : '');
+      ' · ' + esc(linkSay(L));
     if (es.length) {
       var slack = Math.min.apply(null, es.map(function (e) { return e.slack; }));
       s += es.some(function (e) { return e.critical; }) ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.durTag(slack, g)) + '</span>';
@@ -1857,7 +2070,7 @@
     paintOv(v);
     followPop();
     if (persist) persist.schedule();
-    if (d.first) note('Moved. Compact ▾ puts the whole diagram in order, or back to the automatic layout. Undo (↶ or Ctrl+Z) takes a move back.', 'info');
+    if (d.first) note('Moved. Compact ▾ puts the whole diagram in order, or back to the automatic layout. Undo (Ctrl+Z) takes a move back.', 'info');
   }
   function compactNet(v, fit) {
     if (!S.acts.length || !FITS[fit]) return;
@@ -1873,7 +2086,7 @@
     sc.scrollLeft = 0; sc.scrollTop = 0;
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '. Drag a node to move it; Undo (↶ or Ctrl+Z) takes this back.', 'info');
+    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '. Drag a node to move it; Undo (Ctrl+Z) takes this back.', 'info');
   }
   function autoNet(v) {
     if (!layOf(v)) return;
@@ -1884,7 +2097,7 @@
     if (v === 'arrow') drawArrow(); else drawNode();
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Back to the automatic layout. Undo (↶ or Ctrl+Z) puts your layout back.', 'info');
+    note('Back to the automatic layout. Undo (Ctrl+Z) puts your layout back.', 'info');
   }
   function syncCompact() {
     ['arrow', 'node'].forEach(function (v) {
@@ -1919,7 +2132,7 @@
     el.classList.add('is-open');
     chev.setAttribute('aria-expanded', 'true');
     cmenu = { v: v, el: el, chev: chev };
-    SharedDropdown.place(chev, el, { minWidth: 250, align: 'end', maxHeight: 360 });
+    SharedDropdown.place(chev, el, { minWidth: 250, align: 'end', maxHeight: 360, onAway: function () { closeCompactMenu(); } });
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-fit]');
       if (!b || b.disabled) return;
@@ -2066,6 +2279,7 @@
     var r = P.rows[k], x = S.rows[k], by = t - x.es;
     if (!by) { if (held) note(x.code + ' cannot start earlier: ' + (held === 'start' ? 'the project starts on ' + PS.fmt(S.p0) + ' (change Project start to go earlier)' : 'its predecessors hold it to ' + PS.fmt(minStart(k))) + '.', 'info'); return; }
     pushHist();
+    var was = P.links.filter(function (L) { return L.to === r.id; }).map(function (L) { return { L: L, lag: L.lag }; });
     // Planned back from its Finish: the Finish moves to where the task now ends (from the bar, not the
     // Finish typed, which a predecessor may already have held later).
     if (x.finAt) r.finish = PS.iso(x.ms ? t - 1 : t + x.D - 1);
@@ -2074,8 +2288,10 @@
     // The Deadline stays where it is: it is the target the move is measured against.
     refresh(false);
     var y = S.rows[k], when = y.D === 0 ? 'is now on ' + PS.fmt(PS.startShown(y)) : 'now starts on ' + PS.fmt(y.es);
-    note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
-      (y.deadline != null && y.late ? ', ' + y.late + ' d past its deadline' : '') + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+    // A linked task moved: its links' lags moved it (settleLinked), and say so.
+    var how = P.links.filter(function (L) { return L.to === r.id && !was.some(function (w) { return w.L === L && w.lag === L.lag; }); }).map(function (L) { return ' (' + linkSay(L) + ')'; }).join('');
+    note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + how + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
+      (y.deadline != null && y.late ? ', ' + y.late + ' d past its deadline' : '') + '. Undo (Ctrl+Z) takes it back.', 'info');
   }
   // A task stretched to finish at the boundary ef (the start of the day after its last).
   function applyResize(k, ef) {
@@ -2090,7 +2306,7 @@
     if (r.ms) r.ms = false;
     refresh(false);
     var y = S.rows[k];
-    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + spanText(y.D, gran()) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + spanText(y.D, gran()) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (Ctrl+Z) takes it back.', 'info');
   }
 
   /* ── Arrow: events and activity arrows ── */
@@ -2200,7 +2416,7 @@
     P.links = plan.cand;
     refresh(false);
     note('Linked: ' + nameList(plan.after) + (plan.after.length > 1 ? ' now wait' : ' now waits') + ' for ' + nameList(plan.before) + ', finish to start (' +
-      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + '). Undo (↶ or Ctrl+Z) takes ' + (plan.add.length === 1 ? 'it' : 'them') + ' back.', 'info');
+      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + '). Undo (Ctrl+Z) takes ' + (plan.add.length === 1 ? 'it' : 'them') + ' back.', 'info');
   }
 
   /* ── Node: boxes ── */
@@ -2259,8 +2475,8 @@
     pushHist();
     P.links = cand;
     refresh(false);
-    note((at >= 0 ? 'Changed the link: ' : 'Linked: ') + y.code + (y.name ? ' ' + y.name : '') + ' now waits for ' + x.code + (x.name ? ' ' + x.name : '') + ', ' + TYPE_WORDS[type] +
-      '. Its Predecessors read ' + linkTextFor(to, 'pred') + '. Undo (↶ or Ctrl+Z) takes it back.', 'info');
+    var nl = linkOf({ from: from, to: to });
+    note((at >= 0 ? 'Changed: ' : 'Linked: ') + (nl ? linkSay(nl) : y.code + ' waits for ' + x.code) + '. Undo (Ctrl+Z) takes it back.', 'info');
   }
   function removeLink(from, to) {
     var L = linkOf({ from: from, to: to });
@@ -2269,7 +2485,7 @@
     pushHist();
     P.links = P.links.filter(function (x) { return x !== L; });
     refresh(false);
-    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (↶ or Ctrl+Z) puts it back.', 'info');
+    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (Ctrl+Z) puts it back.', 'info');
   }
 
   // The layer's marks: what is open or pinned, the drag, the handles under the pointer.
@@ -2634,11 +2850,11 @@
       h += '<div class="pop-sec">Actual</div><div class="pop-grid pop-3">' +
         popField('Start', '<div class="pop-ctl">' + dateField('data-f="aStart"', r.aStart, 'Actual start') + '</div>') +
         popField('Finish', '<div class="pop-ctl">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish') + '</div>') +
-        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
+        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
         '</div><div class="pop-sec">Plan</div><div class="pop-grid pop-3">' +
         popField('Start', '<div class="pop-ctl">' + dateField('data-f="start"', r.start, 'Start') + '</div>') +
         popField('Finish', '<div class="pop-ctl">' + dateField('data-f="finish"', r.finish, 'Finish') + '</div>') +
-        popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
+        popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
         '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
         popField('Deadline', '<div class="pop-ctl">' + dateField('data-f="deadline"', r.deadline, 'Deadline', 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</div>') +
         '</div>';
@@ -2674,9 +2890,9 @@
       paintDate(el.querySelector('[data-f="finish"]'), r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
       paintDate(el.querySelector('[data-f="deadline"]'), r.deadline, 'None');
       var di = el.querySelector('[data-f="dur"]');
-      di.placeholder = x.D == null ? 'days' : String(x.D);
-      put('dur', r.dur == null ? '' : String(r.dur));
-      put('pct', r.pct == null ? '' : String(r.pct));
+      di.placeholder = x.D == null ? 'days' : num(x.D);
+      put('dur', num(r.dur));
+      put('pct', num(r.pct));
       paintDate(el.querySelector('[data-f="aStart"]'), r.aStart, 'Not started');
       paintDate(el.querySelector('[data-f="aFinish"]'), r.aFinish, r.aStart || r.pct > 0 ? 'Running' : '–');
       var ms = el.querySelector('[data-f="ms"]');
@@ -2887,8 +3103,8 @@
     syncProj();
     refresh(true);
     var n = Math.abs(by);
-    note('Moved the whole schedule ' + n + ' day' + (n === 1 ? '' : 's') + (by > 0 ? ' later' : ' earlier') + ': it now starts on ' + PS.fmt(S.start) +
-      '. Every Start, Finish, deadline, actual date and resource date moved with it. Undo (↶ or Ctrl+Z) puts it back.', 'info');
+    note('Moved the schedule ' + n + ' day' + (n === 1 ? '' : 's') + (by > 0 ? ' later' : ' earlier') + ': it now starts on ' + PS.fmt(S.start) +
+      ', every date with it. Undo (Ctrl+Z) puts it back.', 'info');
   }
 
   /* ── Quick Start ── */
@@ -2931,7 +3147,29 @@
   }
 
   /* ══ Wiring ═════════════════════════════════════════════════════════════ */
+  /* Every figure field groups its thousands as it is typed (1,000, 1,000,000),
+     the caret staying after the same digit. A figure with a word in it
+     (2w, 5k) is left as typed; the readers (PS.parseAmount, parseDays,
+     parsePct) take the commas. */
+  function groupTyped(e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'INPUT' || !/^(decimal|numeric)$/.test(t.getAttribute('inputmode') || '')) return;
+    if (!t.closest('#workspace, #taskPop, #psPick, #resBody, #projectCard')) return;
+    var v = t.value, m = /^(\s*[-−]?)([\d,]*)(\.\d*)?$/.exec(v);
+    if (!m || !m[2]) return;
+    var digits = m[2].replace(/,/g, ''), grouped = digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var out = m[1] + grouped + (m[3] || '');
+    if (out === v) return;
+    var at = t.selectionStart == null ? v.length : t.selectionStart;
+    var before = v.slice(0, at).replace(/[^\d.]/g, '').length;
+    t.value = out;
+    var pos = 0, seen = 0;
+    while (pos < out.length && seen < before) { if (/[\d.]/.test(out.charAt(pos))) seen++; pos++; }
+    if (pos === 0) pos = m[1].length;
+    if (document.activeElement === t) try { t.setSelectionRange(pos, pos); } catch (err) {}
+  }
   function wire() {
+    document.addEventListener('input', groupTyped, true);
     // The toolbar's switches keep their compact size (SharedSegFit would stretch one alone in its group).
     [['viewSel', 'View'], ['scaleSel', 'Time scale']].forEach(function (p) {
       var seg = SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.textContent; }, ariaLabel: p[1], className: 'ps-seg' });
@@ -2989,7 +3227,7 @@
       if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
       focusSnap = null;
       var t = e.target, f = t.getAttribute && t.getAttribute('data-rf');
-      if ((f === 'from' || f === 'to') && t.value && !plausible(t.value)) { var r = resById(+t.closest('tr[data-id]').getAttribute('data-id')); if (r) t.value = dateVal(r[f]); }
+      if (f === 'from' || f === 'to') { var r = resById(+t.closest('tr[data-id]').getAttribute('data-id')); if (r) t.value = dateShown(r[f]); }
     });
     rb.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act="delres"]');
@@ -3001,32 +3239,22 @@
     $('projName').addEventListener('input', function () { P.name = $('projName').value; if (persist) persist.schedule(); });
     $('projName').addEventListener('focus', function () { focusSnap = snap(); });
     $('projName').addEventListener('blur', function () { if (focusSnap && snap() !== focusSnap) pushHist(focusSnap); focusSnap = null; drawView(); });
-    // A date field reports each finished edit (and each day picked) as it happens, so its history is kept when it loses focus.
+    // Project start and the toolbar's Start (SharedDate's typed dates) report a day once typed or picked: one step of history each.
     var ps = $('projStart');
-    function psApply(now) { var v = ps.value; if (v && !plausible(v)) return; P.start = v; if (now) refresh(false); else refreshSoon(); }
-    ps.addEventListener('focus', function () { focusSnap = snap(); });
-    ps.addEventListener('input', function () { psApply(false); });
-    ps.addEventListener('change', function () { psApply(true); });
-    ps.addEventListener('blur', function () {
-      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
-      focusSnap = null;
-      syncProj();
+    ps.addEventListener('change', function () {
+      var v = ps.value;
+      if ((v && !plausible(v)) || v === (P.start || '')) return;
+      pushHist(); P.start = v; refresh(false); syncProj();
     });
     var tb = $('tbStart');
-    function tbApply() { if (plausible(tb.value)) pushStart(PS.parseDate(tb.value)); }
-    tb.addEventListener('focus', function () { focusSnap = snap(); });
-    tb.addEventListener('input', tbApply);
-    tb.addEventListener('change', tbApply);
-    tb.addEventListener('blur', function () {
-      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
-      focusSnap = null;
-      syncStart();
+    tb.addEventListener('change', function () {
+      if (!plausible(tb.value) || !S || PS.parseDate(tb.value) === S.start) { syncStart(); return; }
+      pushHist(); pushStart(PS.parseDate(tb.value));
     });
-    // Every date field opens its calendar when clicked, not only on its small icon.
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      if (t && t.tagName === 'INPUT' && t.type === 'date' && t.closest('#workspace, #projectCard')) openPicker(t);
-    });
+    // A date cell's calendar button, in the table and in the editor over a chart.
+    document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.dpick .dcal')) e.preventDefault(); });
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.dpick .dcal'); if (b) openCal(b); });
+    document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('dnat')) calPicked(e.target); }, true);
 
     document.querySelectorAll('.quick-start-btn').forEach(function (b) {
       b.addEventListener('click', function () { loadPreset(b.getAttribute('data-preset'), b); });
@@ -3118,7 +3346,6 @@
     });
     document.addEventListener('pointerdown', function (e) { if (cmenu && !cmenu.el.contains(e.target) && !cmenu.chev.contains(e.target)) closeCompactMenu(); }, true);
     window.addEventListener('resize', function () { closeCompactMenu(); });
-    window.addEventListener('scroll', function () { if (cmenu) SharedDropdown.place(cmenu.chev, cmenu.el, { minWidth: 250, align: 'end', maxHeight: 360 }); }, { passive: true });
     $('nodeResetBtn').addEventListener('click', function () { nZoom.node = null; drawNode(); $('nodeScroll').scrollLeft = 0; $('nodeScroll').scrollTop = 0; syncOv('node'); paintOv('node'); });
     stageEvents('node');
     $('nodeSvgBtn').addEventListener('click', function () { exportSvg('node'); });
@@ -3535,7 +3762,7 @@
       if (list.parentNode !== document.body) document.body.appendChild(list);
       list.classList.add('is-open');
       btn.setAttribute('aria-expanded', 'true');
-      if (window.SharedDropdown) SharedDropdown.place(btn, list, { minWidth: 180, align: 'end', maxHeight: 340 });
+      if (window.SharedDropdown) SharedDropdown.place(btn, list, { minWidth: 180, align: 'end', maxHeight: 340, onAway: function () { seeClose(); } });
       seeOpen = m;
       var first = list.querySelector('.see-opt');
       if (first) first.focus({ preventScroll: true });
@@ -3559,7 +3786,6 @@
     document.querySelectorAll('[data-see-as]').forEach(seeMount);
     document.addEventListener('pointerdown', function (e) { if (seeOpen && !seeOpen.list.contains(e.target) && !seeOpen.btn.contains(e.target)) seeClose(); }, true);
     window.addEventListener('resize', function () { seeClose(); });
-    window.addEventListener('scroll', function () { if (seeOpen && window.SharedDropdown) SharedDropdown.place(seeOpen.btn, seeOpen.list, { minWidth: 180, align: 'end', maxHeight: 340 }); }, { passive: true });
   }
 
   /* ══ Start ══════════════════════════════════════════════════════════════ */

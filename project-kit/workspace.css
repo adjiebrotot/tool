@@ -55,8 +55,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .txt-input.tb-date{width:auto;min-width:142px;padding:6px 10px;font-size:.82rem;font-variant-numeric:tabular-nums;}
 .txt-input.tb-date:disabled{opacity:.55;cursor:not-allowed;}
 .tb-dpick{display:inline-block;}
-.tb-dpick .dshow{left:11px;font-size:.82rem;}
-.tb-dpick input:disabled ~ .dshow{opacity:.55;}
+.tb-dpick .sdate-face{width:150px;}
 .tb-files .btn-theme{padding:7px 12px;font-size:.8rem;display:inline-flex;align-items:center;gap:6px;}
 .tb-files .btn-theme .ico{width:15px;height:15px;}
 .tb-summary{display:none;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
@@ -150,21 +149,21 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .cell{display:block;width:100%;height:32px;margin:0;padding:0 9px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:.84rem;outline:none;}
 .cell.num{text-align:right;font-family:'DM Mono',monospace;font-size:.8rem;}
 .cell.date{font-variant-numeric:tabular-nums;}
-/* A date field is the browser's date picker. Without focus its own text is
-   hidden and .dshow, laid over it, writes the date as the page does (3 Mar
-   2027) or, blank, the schedule's date in italics; with focus the picker's
-   own day, month and year show for typing, and a click opens its calendar. */
+/* A date cell is a text box the reader types the day in (day first, read on
+   Enter or leaving it), showing it as the page writes dates (3 Mar 2027) or,
+   blank, the schedule's date in italics. Its calendar button opens the
+   browser's picker, a hidden date field under the button. */
 .dpick{position:relative;display:block;}
-.dpick input[type=date]{color:transparent;cursor:pointer;}
-.dpick input[type=date]:focus{color:var(--text);cursor:text;}
-.dpick input[type=date]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer;margin-left:2px;}
-.dpick:hover input[type=date]::-webkit-calendar-picker-indicator,.dpick input[type=date]:focus::-webkit-calendar-picker-indicator{opacity:.6;}
-.dshow{position:absolute;left:9px;right:26px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;font-size:.84rem;color:var(--text);font-variant-numeric:tabular-nums;}
-.dshow.ph{color:var(--muted);opacity:.85;font-style:italic;}
-.dpick input[type=date]:focus ~ .dshow,.dpick input[type=date]:focus ~ .dl-flag{visibility:hidden;}
+.dpick .cell.date{padding-right:28px;}
+.dpick .dnat{position:absolute;right:0;top:0;width:26px;height:100%;min-width:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none;}
+.dcal{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:5px;background:none;color:var(--muted);opacity:.45;cursor:pointer;}
+.dpick:hover .dcal,.dpick:focus-within .dcal{opacity:.85;}
+.dcal:hover{opacity:1;color:var(--text);background:var(--input-bg);}
+.dcal .ico{width:14px;height:14px;}
 body:not(.light) input[type=date]{color-scheme:dark;}
-.pf-date .dshow{left:14.5px;font-size:.92rem;font-weight:500;}
-.pf-date .dshow.ph{font-weight:400;}
+.pf-date{display:block;}
+.pf-date .sdate-face{font-weight:500;}
+.pf-date .sdate-face::placeholder{font-weight:400;}
 .cell::placeholder{color:var(--muted);opacity:.85;font-style:italic;}
 /* DM Mono has no italic: the slant the browser makes up leans a figure out of
    its cell, and the cell's edge cuts it (a 0 read as ℓ). A figure's hint is in
@@ -181,9 +180,10 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 /* A Finish that is a deadline wears a flag; a missed one goes red. */
 .date-wrap{position:relative;}
 .dl-flag{position:absolute;right:26px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted);pointer-events:none;}
-.date-wrap.has-dl .dshow{right:40px;}
+.date-wrap.has-dl .cell.date{padding-right:40px;}
+.date-wrap .cell.date:focus ~ .dl-flag{visibility:hidden;}
 .date-wrap.is-late .dl-flag{color:var(--negative-em);}
-.date-wrap.is-late .dshow{color:var(--negative-em);font-weight:600;}
+.date-wrap.is-late .cell.date{color:var(--negative-em);font-weight:600;}
 
 /* The name: indented by its level, a phase folds. */
 .name-cell{display:flex;align-items:center;padding-left:calc(var(--lvl,0) * 16px + 4px);}
@@ -241,7 +241,8 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 /* The list under a picker (placed by SharedDropdown.place). */
 .ps-pick{position:fixed;z-index:9500;overflow:auto;}
 .ps-pick[hidden]{display:none;}
-.ps-pick .combo-opt{padding-left:calc(10px + var(--lvl,0) * 10px);}
+.ps-pick .combo-opt{padding-top:3px;padding-bottom:3px;padding-left:calc(10px + var(--lvl,0) * 10px);}
+.ps-pick .combo-chip,.ps-pick .pk-ss{line-height:1.3;}
 .ps-pick .pk-oc{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted);margin-right:8px;}
 .ps-pick .combo-opt:hover .pk-oc,.ps-pick .combo-opt.focused .pk-oc{color:inherit;}
 .ps-pick .pk-par{font-weight:700;}
@@ -255,7 +256,6 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .pk-lag{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:8px 10px;margin-top:4px;border-top:1px solid var(--border);font-size:.82rem;font-weight:600;color:var(--text);}
 .pk-lag input{width:64px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-family:'DM Mono',monospace;font-size:.8rem;text-align:right;outline:none;}
 .pk-lag input:focus{border-color:var(--accent);}
-.pk-lag-note{flex-basis:100%;font-size:.72rem;font-weight:400;color:var(--muted);}
 .ps-pick .pk-del{color:var(--negative-em);border-top:1px solid var(--border);border-radius:0 0 5px 5px;margin-top:2px;}
 .ps-pick .pk-del .combo-main{display:inline-flex;align-items:center;gap:6px;}
 .ps-pick .pk-del:hover{background:var(--negative-bg);color:var(--negative-em);}

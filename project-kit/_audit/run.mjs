@@ -1022,7 +1022,7 @@ else {
     await put(0, 'finish', '2027-01-10', 'change'); await page.waitForTimeout(200);
     let g = await state();
     check('G9 a Finish typed beside a Start and a Duration clears the Duration, which then runs from Start to Finish, and says so',
-      g.rows[0].dur == null && g.rows[0].finish === '2027-01-10' && g.D[0] === 7 && /Duration now runs from Start to Finish/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 60));
+      g.rows[0].dur == null && g.rows[0].finish === '2027-01-10' && g.D[0] === 7 && /Duration is now 7 days/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 60));
     await put(0, 'dur', 'x', 'input'); await page.waitForTimeout(300);
     const half = (await state()).rows[0];
     await put(0, 'dur', '4', 'input'); await page.waitForTimeout(300);
@@ -1032,12 +1032,19 @@ else {
     await put(0, 'finish', '2027-01-01', 'change'); await page.waitForTimeout(200);
     g = await state();
     check('G11 a Finish typed before the Start moves the Start back, keeping the task\'s days, never a Finish before its Start',
-      g.rows[0].start === '2026-12-29' && g.rows[0].finish === '2027-01-01' && g.D[0] === 4 && /cannot come before the Start/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 80));
-    // A now runs 29 Dec to 1 Jan, so B, after it, cannot start on 30 Dec.
+      g.rows[0].start === '2026-12-29' && g.rows[0].finish === '2027-01-01' && g.D[0] === 4 && /Start moved to 29 Dec 2026, keeping its 4 days/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 80));
+    // A now runs 29 Dec to 1 Jan; B, after it, starts on the project start, 4 Jan. A Start typed on B is the lag of
+    // its link, never a date of its own; one before the project start cannot be, and the link is left as it was.
+    await put(1, 'start', '2027-01-06', 'change'); await page.waitForTimeout(200);
+    g = await state();
+    const lagB = await page.evaluate(() => PSApp.project().links[0].lag);
+    check('G12 a Start typed on a task with a predecessor becomes the lag of the link that sets it, said in words, the Start left blank',
+      g.rows[1].start === '' && lagB === 4 && g.es[1] === PS.parseDate('2027-01-06') && /^2 starts 4 days after 1 finishes\./.test(g.note) && !g.warnB, 'lag ' + lagB + ' ' + JSON.stringify(g.rows[1]) + ' ' + g.note.slice(0, 120));
     await put(1, 'start', '2026-12-30', 'change'); await page.waitForTimeout(200);
     g = await state();
-    check('G12 a Start typed on a task its predecessor holds later is said at once, naming the predecessor, and its cell is marked',
-      /^Row 2 \(B\): 1 A holds its start to 2 Jan 2027, past the Start entered, 30 Dec 2026/.test(g.note) && g.warnB && g.es[1] === PS.parseDate('2027-01-02'), g.note.slice(0, 120));
+    const lagB2 = await page.evaluate(() => PSApp.project().links[0].lag);
+    check('G12b one typed before the project start goes as early as it can, the lead it cannot take given back, and says why',
+      g.rows[1].start === '' && lagB2 === 2 && g.es[1] === PS.parseDate('2027-01-04') && /cannot start before 4 Jan 2027, the project start/.test(g.note), 'lag ' + lagB2 + ' ' + g.note.slice(0, 120));
     // A block pasted from a spreadsheet: Start, Finish and Duration that disagree.
     await page.evaluate(() => {
       const el = document.querySelector('#sheetBody tr[data-k="0"] [data-f="start"]'), dt = new DataTransfer();
@@ -1048,6 +1055,57 @@ else {
     g = await state();
     check('G13 a pasted row whose Start, Finish and Duration disagree keeps Start and Duration, the Finish cleared and said',
       g.rows[0].start === '2027-01-04' && g.rows[0].finish === '' && g.rows[0].dur === 5 && /did not agree with the Start and Duration/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 100));
+  }
+  // G16: a project opened with a Start or Finish beside predecessors (a file, a Share or AI link, an old cache)
+  // keeps what it says, as it was saved and scheduled. That date typed a day later and back by the reader, on
+  // each such row, becomes the row's Duration and the lag of its link: the row keeps no date of its own, and no scheduled
+  // date moves (a milestone may move a successor a day: one typed on a morning, a link ends the day before).
+  {
+    const nets = [];
+    for (let seed = 1; seed <= 200; seed++) nets.push(typedNet(seed));
+    const r = await page.evaluate(nets => {
+      const PS = window.PSched, out = { changed: [], moved: [], kept: [], held: [], retyped: 0 };
+      const shown = S => S.rows.map(x => x.isParent || x.es == null ? '' : PS.startShown(x) + ':' + PS.finishShown(x));
+      const fields = P => JSON.stringify(P.rows.map(r => [r.start, r.finish, r.dur]).concat(P.links.map(L => [L.type, L.lag])));
+      nets.forEach((p, i) => {
+        p.start = '2027-01-04';
+        const ref = PS.schedule(JSON.parse(JSON.stringify(p)), { projectStart: PS.parseDate(p.start) }), before = shown(ref);
+        PSApp.load(p);
+        let S = PSApp.schedule(), P = PSApp.project();
+        const was = fields(P);
+        let after = shown(S);
+        before.forEach((b, k) => { if (b !== after[k]) out.moved.push('load ' + (i + 1) + ':' + S.rows[k].code + ' ' + b + '→' + after[k]); });
+        if (was !== fields(JSON.parse(JSON.stringify(p)))) out.changed.push(i + 1);
+        if (i >= 80) return;
+        // Retype each linked row's Start (its Finish where it has only that), in schedule order.
+        S.order.slice().forEach(k => {
+          S = PSApp.schedule(); P = PSApp.project();
+          const x = S.rows[k], row = P.rows[k];
+          if (x.isParent || !x.preds.length || !row.start === !row.finish || x.ms) return;   // one date of the two
+          if ((row.start && PS.parseDate(row.start) == null) || (row.finish && PS.parseDate(row.finish) == null)) return;
+          const f = row.start ? 'start' : 'finish', day = f === 'start' ? PS.startShown(x) : PS.finishShown(x), b = shown(S);
+          if (!document.querySelector('#sheetBody tr[data-k="' + k + '"] [data-f="' + f + '"]')) return;
+          // A day later, then back: the same date typed over itself changes nothing.
+          const type = v => { const e = document.querySelector('#sheetBody tr[data-k="' + k + '"] [data-f="' + f + '"]'); e.focus(); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); e.blur(); };
+          type(PS.iso(day + 1)); type(PS.iso(day));
+          out.retyped++;
+          S = PSApp.schedule(); P = PSApp.project(); after = shown(S);
+          b.forEach((v, j) => {
+            if (v === after[j]) return;
+            const succOfMs = S.rows[j].preds.some(q => S.rows[q] && S.rows[q].ms);
+            if (!succOfMs) out.moved.push((i + 1) + ':' + S.rows[j].code + ' after ' + x.code + ' ' + v + '→' + after[j]);
+          });
+          if (P.rows[k].start || P.rows[k].finish) out.kept.push((i + 1) + ':' + x.code);
+          out.held.push(...S.problems.filter(q => q.kind === 'held' && q.row === k).map(q => (i + 1) + ':' + x.code));
+        });
+      });
+      return out;
+    }, nets);
+    check('G16 a project opened with dates beside predecessors keeps them as saved, every date where it was',
+      !r.changed.length && !r.moved.filter(m => m.startsWith('load')).length, (r.changed.slice(0, 4).join(', ') + ' ' + r.moved.filter(m => m.startsWith('load')).slice(0, 3).join(', ')).trim() || '200 random projects');
+    check('G16b the date typed a day later and back on each linked row becomes its Duration and the lag of its link, no scheduled date moving',
+      r.retyped > 20 && !r.moved.filter(m => !m.startsWith('load')).length && !r.kept.length && !r.held.length,
+      (r.moved.filter(m => !m.startsWith('load')).concat(r.kept, r.held).slice(0, 4).join(', ')) || r.retyped + ' rows retyped in 80 projects');
   }
   // G14-G15: dragging a bar on the Gantt chart keeps its typed dates true, where a link already holds it.
   {

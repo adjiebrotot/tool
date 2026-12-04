@@ -12,7 +12,9 @@
 //      <input type="date"> instead.
 //   2. EVERY DATE FIELD IS DRESSED. Each <input type="date"> sits in the
 //      shared .sdate wrapper (or a tool's own .dpick, the Project Scheduler's),
-//      and one holding a day shows it as the site writes dates (4 Jan 2027).
+//      and one holding a day shows it as the site writes dates (4 Jan 2027),
+//      in its face span or, for a field that also takes a typed date
+//      (data-date-typed), in its text face.
 //   3. OLD VALUES STILL MEAN THE SAME DAY. On each page, the first dressed
 //      field given "4 Jan 2027" (a value saved before it was a picker) holds
 //      2027-01-04 and shows 4 Jan 2027, and given "23/4/2027" holds 2027-04-23.
@@ -93,6 +95,8 @@ await ctx.addInitScript(() => {
 // What the page holds once its tool has drawn its default state.
 const READ = () => {
   const SHOWN = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
+  // A field that takes a typed date shows it in its text face; the others in their face span.
+  const shownOf = el => { const f = el.parentElement.querySelector('.sdate-face'), sh = el.parentElement.querySelector('.sdate-show'); return ((f ? f.value : sh ? sh.textContent : '') || '').trim(); };
   const DATE_PH = /\b(yyyy|dd[-/.]mm|mm[-/.]dd)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{4}\b|\b\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{4}\b/i;
   const DATE_HANDLE = /(^|[_-])date|Date/;
   const labelOf = el => (el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].textContent) || '').trim();
@@ -106,9 +110,8 @@ const READ = () => {
   const dates = [...document.querySelectorAll('input[type="date" i]')].filter(el => !el.hasAttribute('data-date-native'));
   const undressed = dates.filter(el => !el.parentElement.classList.contains('sdate') && !el.closest('.dpick')).map(el => el.id || el.outerHTML.slice(0, 80));
   const badShow = dates.filter(el => el.parentElement.classList.contains('sdate') && el.value).filter(el => {
-    const sh = el.parentElement.querySelector('.sdate-show');
-    return !sh || !SHOWN.test(sh.textContent.trim());
-  }).map(el => (el.id || '?') + ' shows "' + (el.parentElement.querySelector('.sdate-show') || {}).textContent + '"');
+    return !SHOWN.test(shownOf(el));
+  }).map(el => (el.id || '?') + ' shows "' + shownOf(el) + '"');
   return { typed, count: dates.length, undressed, badShow, ours: dates.filter(el => el.parentElement.classList.contains('sdate')).length };
 };
 
@@ -119,7 +122,8 @@ const PROBE = () => {
   const was = el.value, out = {};
   const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   el.value = '4 Jan 2027';
-  out.old1 = el.value; out.show1 = el.parentElement.querySelector('.sdate-show').textContent;
+  const face = el.parentElement.querySelector('.sdate-face');
+  out.old1 = el.value; out.show1 = face ? face.value : el.parentElement.querySelector('.sdate-show').textContent;
   el.value = '23/4/2027';
   out.old2 = el.value;
   let heard = [];
