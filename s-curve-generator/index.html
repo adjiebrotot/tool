@@ -24,14 +24,14 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>S-Curve Generator: Free Planned vs Actual S-Curve Maker</title>
-<meta name="description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta name="description" content="Free S-curve generator. Plot planned vs actual progress or cost over time from the same project schedule as your Gantt chart, or by period, and see the variance.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tool.adjiebrotots.com/s-curve-generator/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="S-Curve Generator: Free Planned vs Actual S-Curve Maker">
-<meta property="og:description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta property="og:description" content="Free S-curve generator. Plot planned vs actual progress or cost over time from the same project schedule as your Gantt chart, or by period, and see the variance.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/s-curve-generator/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
@@ -41,7 +41,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="S-Curve Generator: Free Planned vs Actual S-Curve Maker">
-<meta name="twitter:description" content="Free S-curve generator and maker. Plot a planned vs actual S-curve by period or from a WBS schedule, import a Project Scheduler Excel file, see the variance.">
+<meta name="twitter:description" content="Free S-curve generator. Plot planned vs actual progress or cost over time from the same project schedule as your Gantt chart, or by period, and see the variance.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
 
 <script type="application/ld+json">
@@ -50,11 +50,11 @@
   "@type": "WebApplication",
   "name": "S-Curve Generator",
   "url": "https://tool.adjiebrotots.com/s-curve-generator/",
-  "description": "A free online S-curve generator and S-curve maker that draws a planned vs actual S-curve of cumulative project progress. Enter planned and actual values by day, week or month, or build the curve from a work breakdown structure (WBS) with start and finish dates, including a schedule exported from the Project Scheduler in Excel. Measure progress as a nominal value such as cost or hours, as task percent complete times weight, or as overall percent complete, and read the variance and schedule slip period by period.",
+  "description": "A free online S-curve generator and S-curve maker that draws a planned vs actual S-curve of cumulative project progress. Enter planned and actual values by day, week or month, or build the curve from the same project schedule the Gantt Chart Maker and the Network Diagram Maker draw: a work breakdown structure (WBS) with dates, costs, % complete and actual start and finish, kept in Excel. Measure progress as a nominal value such as cost or hours, as task percent complete times weight, or as overall percent complete, and read the variance and schedule slip period by period.",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-03",
+  "dateModified": "2026-12-04",
   "screenshot": "https://tool.adjiebrotots.com/og/s-curve-generator.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -70,10 +70,10 @@
   "keywords": "S-curve generator, S-curve maker, planned vs actual S-curve, project S-curve, S-curve chart, progress S-curve, cumulative progress curve, construction S-curve, S-curve from Excel schedule, WBS S-curve, weighted progress, percent complete, schedule variance, earned schedule",
   "featureList": [
     "Planned vs actual S-curve of cumulative progress",
-    "Simple mode: planned and actual values by day, week, month or numbered period, per period or cumulative",
-    "Detailed mode: a work breakdown structure (WBS) spread over each task's start and finish dates, evenly, front-loaded, back-loaded or bell-shaped",
-    "Imports the Excel schedule the Project Scheduler downloads, read through one shared template",
-    "Value types: nominal value in your unit, task percent complete times weight, or overall percent complete",
+    "From Schedule: the project's tasks spread over their start and finish dates, evenly, front-loaded, back-loaded or bell-shaped",
+    "From Periods: planned and actual values by day, week, month or numbered period, per period or cumulative",
+    "The same project schedule template as the Gantt Chart Maker and the Network Diagram Maker, with See as to move between them",
+    "Measures: a value in your unit such as cost, task percent complete times weight, or overall percent complete",
     "Table of planned, actual, cumulative values and variance for every period",
     "Schedule variance in time from the earned schedule",
     "Download the chart as PNG or SVG and the table as CSV, share as a link or embed"
@@ -95,10 +95,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How is the planned S-curve built from a WBS schedule?",
+      "name": "How is the planned S-curve built from a schedule?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done."
+        "text": "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $116,500 of work done."
       }
     },
     {
@@ -111,10 +111,10 @@
     },
     {
       "@type": "Question",
-      "name": "Can I make an S-curve from the Project Scheduler's Excel file?",
+      "name": "Is this the same project as my Gantt chart?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column."
+        "text": "Yes. The Table here is the project schedule template the Gantt Chart Maker and the Network Diagram Maker use, and See as moves between them on the same project. From Schedule, each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days."
       }
     },
     {
@@ -130,7 +130,7 @@
       "name": "Why does the actual line stop before the end of the chart?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+        "text": "The actual curve only runs to the last period with an actual value entered, or to the status date From Schedule. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
       }
     }
   ]
@@ -150,6 +150,7 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261203">
 <link rel="stylesheet" href="../tour-shared.css">
+<link rel="stylesheet" href="../project-kit/workspace.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -172,50 +173,178 @@
   <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
 </div>
 
-<section class="layout">
-<aside class="controls card">
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from s-curve-generator/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/s-curve-generator/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/s-curve-generator/ai/">https://tool.adjiebrotots.com/s-curve-generator/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/s-curve-generator/ai/skill/SKILL.md">https://tool.adjiebrotots.com/s-curve-generator/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<!-- THE PROJECT: a sample to start from, its name and start -->
+<section class="card project-card" id="projectCard">
   <div class="quick-start-row">
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
     <div class="quick-start-btns">
-      <button class="quick-start-btn" data-preset="building" data-tip="A 12-month building contract planned and reported as monthly cost in dollars, seven months in and running behind.">Building cost</button>
-      <button class="quick-start-btn" data-preset="software" data-tip="Four workstreams with weights, each planned and reported as percent complete week by week.">Weighted workstreams</button>
-      <button class="quick-start-btn" data-preset="report" data-tip="A progress report that gives one overall percent complete each week, planned and actual, as running totals.">Weekly % report</button>
-      <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out as a WBS with dates and budgets, spread as a bell curve, with actual costs to a status date.">Office fit-out WBS</button>
-      <button class="quick-start-btn" data-preset="house" data-tip="The Project Scheduler's house build, read through its template: costs from its Budget resource, progress as percent complete.">From Project Scheduler</button>
+      <button class="quick-start-btn" data-sc="fitout" data-tip="An office fit-out schedule with a budget on each task, spread as a bell curve, and its progress to a status date: planned cost against the value of the work done.">Office fit-out</button>
+      <button class="quick-start-btn" data-sc="house" data-tip="The house build the Gantt Chart Maker opens with, its progress to 10 May 2027, measured as weighted percent complete.">House build</button>
+      <button class="quick-start-btn" data-sc="building" data-tip="No schedule, by period: a 12-month building contract planned and reported as monthly cost, seven months in and running behind.">Building cost by month</button>
+      <button class="quick-start-btn" data-sc="software" data-tip="No schedule, by period: four workstreams with weights, each planned and reported as percent complete week by week.">Weighted workstreams</button>
+      <button class="quick-start-btn" data-sc="report" data-tip="No schedule, by period: a progress report that gives one overall percent complete each week, as running totals.">Weekly % report</button>
     </div>
+    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the project and start a blank one" aria-label="Clear the project and start a blank one">Clear</button>
   </div>
-  <div class="ctrl-scroll">
-  <div class="ctrl-tabs">
-    <button class="ctrl-tab active" data-tab="setup"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7.5" width="19" height="9" rx="1.6"/><path d="M6.5 7.5v3.2M10 7.5v4.8M13.5 7.5v3.2M17 7.5v4.8"/></svg><span>Set-up</span></button>
-    <button class="ctrl-tab" data-tab="data"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M3 9.4h18M3 14.7h18M9.4 9.4V20"/></svg><span>Data</span></button>
+  <div class="project-fields">
+    <label class="pf-field pf-name"><span class="pf-label">Project name</span>
+      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
+    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
+      <span class="dpick pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist><span class="dshow ph" id="projStartShow" aria-hidden="true">Earliest Start</span></span></label>
+    <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
+</section>
 
-  <!-- ══════════════ SET-UP: HOW THE CURVE IS MEASURED ══════════════ -->
-  <div class="ctrl-panel active" id="tab-setup">
-    <div class="field-row lone-row">
-      <label class="field-label" for="projName">Project name</label>
-      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Warehouse build" autocomplete="off">
+<!-- THE WORKSPACE: the toolbar, then the table or the S-curve -->
+<div class="workspace" id="workspace">
+  <div class="toolbar card" id="toolbar">
+    <div class="tb-group tb-view">
+      <span class="tb-label" id="viewLabel">View</span>
+      <select id="viewSel" aria-labelledby="viewLabel" aria-label="View">
+        <option value="table">Table</option>
+        <option value="scurve" selected>S-curve</option>
+      </select>
+    </div>
+    <div class="tb-group tb-scale">
+      <span class="tb-label" id="scaleLabel" title="How time is counted on screen, and the S-curve's periods. Dates and durations are always stored in days.">Scale</span>
+      <select id="scaleSel" aria-labelledby="scaleLabel" aria-label="Time scale">
+        <option value="day">Daily</option>
+        <option value="week">Weekly</option>
+        <option value="month">Monthly</option>
+      </select>
+    </div>
+    <div class="tb-group tb-start">
+      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
+      <span class="dpick tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist title="Pick another day to move the whole schedule there" aria-label="Schedule start: pick another day to move the whole schedule"><span class="dshow" aria-hidden="true"></span></span>
+    </div>
+    <div class="tb-group tb-files">
+      <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
+      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel project file from this device. It is read here and not uploaded anywhere">Upload</button>
+      <button type="button" class="btn-theme" id="downloadBtn" title="Download this project as an Excel workbook whose schedule columns are live formulas, to edit in Excel or open here again">⬇ Download</button>
+    </div>
+    <div class="tb-summary" id="tbSummary" aria-hidden="true"></div>
+    <button type="button" class="tb-full" id="fullBtn" title="Fill the screen with the workspace" aria-label="Fill the screen with the workspace" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
+  </div>
+  <div class="file-report" id="fileReport" hidden></div>
+
+  <!-- TABLE -->
+  <section class="card view-card table-card" id="tableCard" data-view="table">
+    <div class="detail-head">
+      <h2>Activities</h2>
+      <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
+        <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="outdentBtn" title="Outdent: move the row up a level (Alt+Shift+←)" aria-label="Outdent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="indentBtn" title="Indent: put the row under the one above it (Alt+Shift+→)" aria-label="Indent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="upBtn" title="Move the row (and the rows under it) up" aria-label="Move the selected row up"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button type="button" class="btn-bare" id="downBtn" title="Move the row (and the rows under it) down" aria-label="Move the selected row down"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button type="button" class="btn-bare" id="dupBtn" data-icon="duplicate" title="Duplicate the selected row" aria-label="Duplicate the selected row"></button>
+        <button type="button" class="btn-bare" id="delBtn" data-icon="trash" title="Delete the selected row" aria-label="Delete the selected row"></button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="undoBtn" title="Undo (Ctrl+Z outside a cell)" aria-label="Undo">↶</button>
+        <button type="button" class="btn-bare" id="redoBtn" title="Redo (Ctrl+Shift+Z outside a cell)" aria-label="Redo">↷</button>
+      </div>
+    </div>
+    <div class="sheet-note" id="sheetNote" role="status" hidden></div>
+    <div class="sheet-wrap" id="sheetWrap">
+      <table class="dt sheet" id="sheet">
+        <thead>
+          <tr>
+            <th class="c-num" scope="col">#</th>
+            <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
+            <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Click the cell to pick a date.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. Type two of Start, Finish and Duration and the third follows; a Finish and a Duration with no Start plan back from the Finish. Blank shows the scheduled finish.">?</span></span></th>
+            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
+            <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional: the date the task should be done by (⚑). It never moves the task: if the schedule runs past it, the task is flagged late and its float goes negative back along its chain.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
+            <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
+            <th class="c-pct" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="How much of the task is done, 0 to 100. Fill it in on the tasks: a phase's is worked out from the tasks under it, each counted by its Weight. Tick Actuals on a chart to see it there.">?</span></span></th>
+            <th class="c-date c-act" scope="col"><span class="tip-wrap">Actual start <span class="tip-icon" data-tip="Optional: the day the task really started. Blank is not started yet, unless % complete says otherwise. The S-curve counts progress from here.">?</span></span></th>
+            <th class="c-date c-act" scope="col"><span class="tip-wrap">Actual finish <span class="tip-icon" data-tip="Optional: the day the task really finished. It never moves the plan: the schedule keeps its planned dates, so the plan stays the baseline.">?</span></span></th>
+            <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
+            <th class="c-out" scope="col">Scheduled finish</th>
+            <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
+            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of all task costs: Money amounts, plus Man and Machine at amount a day × days × Unit price. With no costs anywhere, its share of the days. It weighs the task in its phase's % complete.">?</span></span> <span class="th-unit">%</span></th>
+            <th class="c-status" scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
+
+    <div class="res-section">
+      <div class="detail-head">
+        <h3><span class="tip-wrap">Resources <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man:&lt;/strong&gt; people, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Machine:&lt;/strong&gt; equipment, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; a budget, the total to spend.&lt;/li&gt;&lt;/ul&gt;">?</span></span></h3>
+      </div>
+      <div class="sheet-wrap res-wrap">
+        <table class="dt sheet res-sheet" id="resSheet">
+          <thead>
+            <tr>
+              <th class="r-name" scope="col">Resource</th>
+              <th class="r-type" scope="col">Type</th>
+              <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many can work at once, on any day, whatever the Scale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the whole budget.&lt;/li&gt;&lt;/ul&gt;Blank is no limit.">?</span></span></th>
+              <th class="r-price" scope="col"><span class="tip-wrap">Unit price <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the price of one unit as tasks count it: a person-day for Crew[2], or an hour if they count hours.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; none.&lt;/li&gt;&lt;/ul&gt;Blank is no cost.">?</span></span></th>
+              <th class="r-date" scope="col"><span class="tip-wrap">Available from <span class="tip-icon" data-tip="Optional. Using it before this date, or after Available to, is flagged.">?</span></span></th>
+              <th class="r-date" scope="col">Available to</th>
+              <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed at once on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
+              <th class="r-status" scope="col">Status</th>
+              <th class="r-del" scope="col"><span class="sr-only">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody id="resBody" data-no-abbr data-no-persist></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-add" id="addResBtn">+ Add resource</button>
     </div>
 
-    <div class="field-group" id="setupCard">
-      <div class="group-title">How progress is measured</div>
-      <div class="field-row">
-        <div class="field-label" id="modeLabel">Input mode</div>
+    <div class="checks" id="checks" hidden>
+      <h3>Checks</h3>
+      <ul class="check-list" id="checkList" data-no-abbr></ul>
+    </div>
+  </section>
+
+    <!-- S-CURVE: how much, cumulatively, over time (script.js draws it, from the project or from periods) -->
+  <section class="card chart-card view-card sc-card" id="scurveCard" data-view="scurve" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2 id="chartTitle">S-curve: planned vs actual</h2>
+      <div class="btn-cluster">
+        <span data-see-as></span>
+        <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="pngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="copyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="resetZoomBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+
+    <!-- How progress is measured: the curve's own fields, saved by id (Persist) -->
+    <div class="sc-setup" id="setupCard">
+      <div class="sc-field">
+        <div class="sc-label" id="modeLabel"><span class="tip-wrap">From <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Schedule:&lt;/strong&gt; the project in the Table, the one the Gantt chart and network diagrams draw, each task spread over its days.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Periods:&lt;/strong&gt; planned and actual typed in period by period, with no schedule.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
         <select id="mode" aria-labelledby="modeLabel">
-          <option value="simple">Simple</option>
-          <option value="detailed">Detailed</option>
+          <option value="detailed" selected>Schedule</option>
+          <option value="simple">Periods</option>
         </select>
       </div>
-      <div class="field-row">
-        <div class="field-label" id="vtypeLabel"><span class="tip-wrap">Value type <span class="tip-icon" id="vtypeTip" data-tip="" data-tip-options>?</span></span></div>
+      <div class="sc-field">
+        <div class="sc-label" id="vtypeLabel"><span class="tip-wrap">Measure <span class="tip-icon" id="vtypeTip" data-tip="" data-tip-options>?</span></span></div>
         <select id="vtype" aria-labelledby="vtypeLabel">
-          <option value="nominal">Nominal value</option>
+          <option value="nominal">Value</option>
           <option value="weighted">Task % × weight</option>
           <option value="overall">Overall %</option>
         </select>
       </div>
-      <div class="field-row" id="unitField">
-        <div class="field-label" id="unitLabel">Unit</div>
+      <div class="sc-field" id="unitField">
+        <div class="sc-label" id="unitLabel">Unit</div>
         <div class="unit-pair">
           <select id="unit" aria-labelledby="unitLabel">
             <option value="$">$</option>
@@ -236,36 +365,8 @@
           <input class="txt-input" id="unitOther" type="text" maxlength="16" placeholder="e.g. km" autocomplete="off" aria-label="Your unit" hidden>
         </div>
       </div>
-    </div>
-
-    <div class="field-group">
-      <div class="group-title">Timeline</div>
-      <div class="field-row">
-        <div class="field-label" id="periodLabel">Period</div>
-        <select id="period" aria-labelledby="periodLabel">
-          <option value="day">Daily</option>
-          <option value="week">Weekly</option>
-          <option value="month">Monthly</option>
-          <option value="number">Numbered</option>
-        </select>
-      </div>
-      <div class="field-row" id="firstField">
-        <label class="field-label" for="firstPeriod"><span class="tip-wrap">First period starts <span class="tip-icon" data-tip="The date the first row covers, so the periods are dated. Months run by the calendar from that month.">?</span></span></label>
-        <input class="txt-input" id="firstPeriod" type="date" placeholder="Pick a date" autocomplete="off">
-      </div>
-      <div class="field-row" id="entryField">
-        <div class="field-label" id="entryLabel"><span class="tip-wrap">Values entered as <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Per period:&lt;/strong&gt; what each period adds.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cumulative:&lt;/strong&gt; the running total to the end of each period.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
-        <select id="entry" aria-labelledby="entryLabel">
-          <option value="period">Per period</option>
-          <option value="cumulative">Cumulative</option>
-        </select>
-      </div>
-      <div class="field-row" id="statusField">
-        <label class="field-label" for="statusDate"><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The data date: progress is counted up to the end of this day. Leave it blank to use the latest actual finish, or today while work is running.">?</span></span></label>
-        <input class="txt-input" id="statusDate" type="date" placeholder="Latest actual finish" autocomplete="off">
-      </div>
-      <div class="field-row" id="spreadField">
-        <div class="field-label" id="spreadLabel"><span class="tip-wrap">Planned spread <span class="tip-icon" id="spreadTip" data-tip="" data-tip-options>?</span></span></div>
+      <div class="sc-field" id="spreadField">
+        <div class="sc-label" id="spreadLabel"><span class="tip-wrap">Planned spread <span class="tip-icon" id="spreadTip" data-tip="" data-tip-options>?</span></span></div>
         <select id="spread" aria-labelledby="spreadLabel">
           <option value="even">Even</option>
           <option value="front">Front-loaded</option>
@@ -273,34 +374,55 @@
           <option value="bell">Bell (S)</option>
         </select>
       </div>
+      <div class="sc-field" id="statusField">
+        <label class="sc-label" for="statusDate"><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The data date: progress is counted up to the end of this day. Leave it blank to use the latest Actual finish, or today while work is running.">?</span></span></label>
+        <input class="txt-input" id="statusDate" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off">
+      </div>
+      <div class="sc-field" id="periodField">
+        <div class="sc-label" id="periodLabel">Period</div>
+        <select id="period" aria-labelledby="periodLabel">
+          <option value="day">Daily</option>
+          <option value="week" selected>Weekly</option>
+          <option value="month">Monthly</option>
+          <option value="number">Numbered</option>
+        </select>
+      </div>
+      <div class="sc-field" id="firstField">
+        <label class="sc-label" for="firstPeriod"><span class="tip-wrap">First period starts <span class="tip-icon" data-tip="The date the first row covers, so the periods are dated. Months run by the calendar from that month.">?</span></span></label>
+        <input class="txt-input" id="firstPeriod" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off">
+      </div>
+      <div class="sc-field" id="entryField">
+        <div class="sc-label" id="entryLabel"><span class="tip-wrap">Values entered as <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Per period:&lt;/strong&gt; what each period adds.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cumulative:&lt;/strong&gt; the running total to the end of each period.&lt;/li&gt;&lt;/ul&gt;">?</span></span></div>
+        <select id="entry" aria-labelledby="entryLabel">
+          <option value="period">Per period</option>
+          <option value="cumulative">Cumulative</option>
+        </select>
+      </div>
     </div>
-  </div>
 
-  <!-- ══════════════ DATA: PERIODS (SIMPLE) OR THE WBS (DETAILED) ══════════════ -->
-  <div class="ctrl-panel" id="tab-data">
-    <div class="data-card" id="dataCard">
+    <div class="chart-opts">
+      <label class="opt chk-opt"><input type="checkbox" id="showBars" checked data-embed-mode><span>Per period bars</span></label>
+      <div class="legend" id="chartLegend"></div>
+    </div>
+    <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
+    <div class="hover-box" id="hoverBox">Hover the chart to read each period.</div>
+
+    <!-- What the curve reads besides the Table: periods typed in, or readings of the overall % -->
+    <div class="sc-data" id="dataCard" hidden>
       <div class="data-head">
         <h3 id="dataTitle">Planned and actual by period</h3>
+        <input class="txt-input sc-name" id="perName" type="text" maxlength="80" placeholder="Report name, e.g. Warehouse build" autocomplete="off" aria-label="Report name" data-no-persist>
+        <span class="grid-count" id="gridCount"></span>
+        <button type="button" class="btn-bare btn-clear" id="scClearBtn" data-icon="trash" title="Clear these rows and start blank ones" aria-label="Clear these rows and start blank ones">Clear</button>
         <button type="button" class="btn-bare grid-expand" id="gridExpandBtn" title="Enlarge the table" aria-label="Enlarge the table">⤢</button>
       </div>
       <p class="data-note" id="dataNote"></p>
-      <div class="row-tools import-row" id="importTools" hidden>
-        <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
-        <button type="button" class="btn-secondary btn-sm btn-tool" id="importBtn" data-icon="open" title="Open the Excel file the Project Scheduler downloads. It is read here and not uploaded anywhere">Import schedule</button>
-        <button type="button" class="btn-secondary btn-sm btn-tool" id="templateBtn" title="Download the Project Scheduler's Excel template, the layout this import reads">⬇ Template</button>
-      </div>
-      <div class="data-bar">
-        <span class="grid-count" id="gridCount"></span>
-        <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the table and start a blank one" aria-label="Clear the table and start a blank one">Clear</button>
-      </div>
-      <div class="file-report" id="fileReport" role="status" hidden></div>
-
       <!-- The tables and their add buttons: ⤢ moves this whole shell into the enlarged view and back. -->
       <div class="data-shell" id="dataShell">
         <div class="items-block" id="itemsBlock" hidden>
           <h4><span class="tip-wrap">Work items <span class="tip-icon" data-tip="Each item's weight is its share of the whole project. Weights need not add to 100: they are scaled so they do.">?</span></span></h4>
           <div class="sheet-wrap items-wrap">
-            <table class="dt sheet items-sheet" id="itemsSheet">
+            <table class="dt sheet sc-sheet items-sheet" id="itemsSheet">
               <thead><tr><th class="c-num" scope="col">#</th><th class="c-iname" scope="col">Work item</th><th class="c-val" scope="col">Weight</th><th class="c-val" scope="col">Share <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
               <tbody id="itemsBody" data-no-abbr data-no-persist></tbody>
             </table>
@@ -308,106 +430,93 @@
           <button type="button" class="btn-add" id="addItemBtn">+ Add work item</button>
         </div>
 
-        <h4 class="sheet-title" id="sheetTitle" hidden>Periods</h4>
-        <div class="sheet-wrap main-wrap" id="sheetWrap">
-          <table class="dt sheet" id="sheet">
-            <thead id="sheetHead"></thead>
-            <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
-          </table>
+        <div id="perBlock">
+          <h4 class="sheet-title" id="sheetTitle" hidden>Periods</h4>
+          <div class="sheet-wrap main-wrap" id="perWrap">
+            <table class="dt sheet sc-sheet" id="perSheet">
+              <thead id="perHead"></thead>
+              <tbody id="perBody" data-no-abbr data-no-persist></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn-add" id="addPerBtn">+ Add period</button>
         </div>
-        <button type="button" class="btn-add" id="addRowBtn">+ Add period</button>
 
         <div class="items-block" id="readingsBlock" hidden>
           <h4><span class="tip-wrap">Actual progress readings <span class="tip-icon" data-tip="The whole project's percent complete as reported on each date. The Actual line joins them with straight lines, from 0% the day before work starts.">?</span></span></h4>
           <div class="sheet-wrap items-wrap">
-            <table class="dt sheet items-sheet" id="readSheet">
+            <table class="dt sheet sc-sheet items-sheet" id="readSheet">
               <thead><tr><th class="c-num" scope="col">#</th><th class="c-date" scope="col">Date</th><th class="c-val" scope="col">Overall complete <span class="th-unit">%</span></th><th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead>
               <tbody id="readBody" data-no-abbr data-no-persist></tbody>
             </table>
           </div>
           <button type="button" class="btn-add" id="addReadBtn">+ Add reading</button>
         </div>
+      </div>
+    </div>
 
-        <div class="checks" id="checks" hidden>
-          <h4>Checks</h4>
-          <ul class="check-list" id="checkList" data-no-abbr></ul>
+    <div class="checks" id="scChecks" hidden>
+      <h3>Checks</h3>
+      <ul class="check-list" id="scCheckList" data-no-abbr></ul>
+    </div>
+
+    <!-- The curve as numbers -->
+    <div class="sc-result" id="resultCard">
+      <div class="detail-head">
+        <h3>Period by period</h3>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="csvBtn" title="Download this table as CSV">⬇ CSV</button>
         </div>
       </div>
-    </div>
-  </div>
-  </div><!-- /ctrl-scroll -->
-</aside>
-
-<main>
-  <!-- THE ANSWER -->
-  <div class="verdict" id="verdict" aria-live="polite"></div>
-  <section class="metrics" id="metrics">
-    <div class="metric card"><div class="label">Planned to date</div><div class="value" id="mPlan">–</div><div class="sub" id="mPlanSub"></div></div>
-    <div class="metric card"><div class="label">Actual to date</div><div class="value" id="mAct">–</div><div class="sub" id="mActSub"></div></div>
-    <div class="metric card" id="mVarCard"><div class="label"><span class="tip-wrap">Variance <span class="tip-icon" data-tip="Cumulative actual minus cumulative planned. Below zero is behind plan.">?</span></span></div><div class="value" id="mVar">–</div><div class="sub" id="mVarSub"></div></div>
-    <div class="metric card" id="mTimeCard"><div class="label"><span class="tip-wrap">Schedule variance (time) <span class="tip-icon" data-tip="Earned schedule: when the plan expected the work done so far, minus the time gone. Below zero is behind.">?</span></span></div><div class="value" id="mTime">–</div><div class="sub" id="mTimeSub"></div></div>
-    <div class="metric card"><div class="label" id="mTotalLabel">Planned total</div><div class="value" id="mTotal">–</div><div class="sub" id="mTotalSub"></div></div>
-  </section>
-
-  <section class="chart-card card" id="chartCard">
-    <div class="chart-head">
-      <h2 id="chartTitle">S-curve: planned vs actual</h2>
-      <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="pngBtn" title="Download this chart as PNG">⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="copyBtn" title="Copy PNG to clipboard">⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="resetZoomBtn" title="Reset zoom">⟳</button>
+      <div class="table-wrap" id="resultWrap">
+        <table class="dt result-table" id="resultTable">
+          <thead id="resultHead"></thead>
+          <tbody id="resultBody" data-no-abbr></tbody>
+        </table>
       </div>
     </div>
-    <div class="chart-opts">
-      <label class="opt chk-opt"><input type="checkbox" id="showBars" checked data-embed-mode><span>Per period bars</span></label>
-    </div>
-    <div class="legend" id="chartLegend"></div>
-    <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
-    <div class="hover-box" id="hoverBox">Hover the chart to read each period.</div>
   </section>
 
-  <section class="card detail-section" id="tableCard">
-    <div class="detail-head">
-      <h2>Period by period</h2>
-      <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="csvBtn" title="Download this table as CSV">⬇ CSV</button>
-      </div>
-    </div>
-    <div class="table-wrap" id="resultWrap">
-      <table class="dt result-table" id="resultTable">
-        <thead id="resultHead"></thead>
-        <tbody id="resultBody" data-no-abbr></tbody>
-      </table>
-    </div>
-  </section>
 
-  <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
-  <div class="ad-slot">
-    <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+  <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
+  <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
+</div>
 
-  <!-- WHAT THIS ASSUMES -->
-  <section class="assumes-card card">
-    <h2>What this assumes</h2>
-    <ul class="assumptions" id="assumptions"></ul>
-  </section>
+<!-- THE ANSWER: below the workspace, one sentence, then the summary -->
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<div class="metrics sc-metrics" id="metrics">
+  <div class="metric card"><div class="label">Planned to date</div><div class="value" id="mPlan">–</div><div class="sub" id="mPlanSub"></div></div>
+  <div class="metric card"><div class="label">Actual to date</div><div class="value" id="mAct">–</div><div class="sub" id="mActSub"></div></div>
+  <div class="metric card" id="mVarCard"><div class="label"><span class="tip-wrap">Variance <span class="tip-icon" data-tip="Cumulative actual minus cumulative planned. Below zero is behind plan.">?</span></span></div><div class="value" id="mVar">–</div><div class="sub" id="mVarSub"></div></div>
+  <div class="metric card" id="mTimeCard"><div class="label"><span class="tip-wrap">Schedule variance (time) <span class="tip-icon" data-tip="Earned schedule: when the plan expected the work done so far, minus the time gone. Below zero is behind.">?</span></span></div><div class="value" id="mTime">–</div><div class="sub" id="mTimeSub"></div></div>
+  <div class="metric card"><div class="label" id="mTotalLabel">Planned total</div><div class="value" id="mTotal">–</div><div class="sub" id="mTotalSub"></div></div>
+</div>
+
+<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+<div class="ad-slot">
+  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- WHAT THIS ASSUMES -->
+<section class="assumes-card card">
+  <h2>What this assumes</h2>
+  <ul class="assumptions" id="assumptions"></ul>
+</section>
   <!-- faq:start -->
   <section class="faq-card card" aria-labelledby="faqTitle">
     <h2 id="faqTitle">Questions</h2>
     <div class="faq-list">
       <div class="faq-item">
-        <h3>How is the planned S-curve built from a WBS schedule?</h3>
-        <p>Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done.</p>
+        <h3>How is the planned S-curve built from a schedule?</h3>
+        <p>Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $116,500 of work done.</p>
       </div>
       <div class="faq-item">
         <h3>How does Task % × weight turn into project progress?</h3>
         <p>Each work item's percent complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned.</p>
       </div>
       <div class="faq-item">
-        <h3>Can I make an S-curve from the Project Scheduler's Excel file?</h3>
-        <p>Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column.</p>
+        <h3>Is this the same project as my Gantt chart?</h3>
+        <p>Yes. The Table here is the project schedule template the Gantt Chart Maker and the Network Diagram Maker use, and See as moves between them on the same project. From Schedule, each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days.</p>
       </div>
       <div class="faq-item">
         <h3>What does schedule variance in time mean?</h3>
@@ -415,13 +524,11 @@
       </div>
       <div class="faq-item">
         <h3>Why does the actual line stop before the end of the chart?</h3>
-        <p>The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point.</p>
+        <p>The actual curve only runs to the last period with an actual value entered, or to the status date From Schedule. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point.</p>
       </div>
     </div>
   </section>
   <!-- faq:end -->
-</main>
-</section>
 </div>
 
 <!-- The data tables, enlarged. The shell itself moves in here while it is
@@ -444,7 +551,7 @@
 <footer class="page-footer">
   <section class="page-footer-info">
     <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-03">3 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-04">4 December 2026</time></span></p>
     <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -463,14 +570,17 @@
 <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261203"></script>
 <script src="abbr.js"></script>
-<script src="../project-scheduler/engine.js"></script>
-<script src="../project-scheduler/template.js"></script>
-<script src="../project-scheduler/fileio.js"></script>
-<script src="../project-scheduler/presets.js"></script>
+<script src="../project-kit/engine.js"></script>
+<script src="../project-kit/draw.js"></script>
+<script src="../project-kit/arrange.js"></script>
+<script src="../project-kit/template.js"></script>
+<script src="../project-kit/fileio.js"></script>
+<script src="../project-kit/presets.js"></script>
 <script src="sc-engine.js"></script>
 <script src="import.js"></script>
 <script src="presets.js"></script>
 <script src="script.js"></script>
+<script src="../project-kit/workspace.js"></script>
 <script src="tour.js"></script>
 <script src="../tour-shared.js"></script>
 <!--/email_off-->

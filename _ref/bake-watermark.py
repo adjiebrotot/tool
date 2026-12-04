@@ -51,6 +51,8 @@ TOOLS = {
     "ed-uc-simulator": ("Made using tool.adjiebrotots.com/ed-uc-simulator", 500),
     "capacity-expansion-planner": ("Made using tool.adjiebrotots.com/capacity-expansion-planner", 500),
     "project-scheduler": ("Made using tool.adjiebrotots.com/project-scheduler", 500),
+    "gantt-chart-maker": ("Made using tool.adjiebrotots.com/gantt-chart-maker", 500),
+    "network-diagram-maker": ("Made using tool.adjiebrotots.com/network-diagram-maker", 500),
 }
 
 

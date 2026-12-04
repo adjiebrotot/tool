@@ -1,0 +1,323 @@
+{
+ "skill": "brotools-s-curve-generator",
+ "tool": "S-Curve Generator",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "s-curve-generator",
+   "url": "/s-curve-generator/",
+   "base": "https://tool.adjiebrotots.com/s-curve-generator/",
+   "lang": "en",
+   "title": "S-Curve Generator",
+   "reference": "references/s-curve-generator.md",
+   "decides": "How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure weighted task percent complete, or the overall percent complete from readings. From periods, it reads figures typed in per period (monthly cost, weekly percent, or several weighted work items) as given, per period or as running totals. It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.",
+   "important": [
+    "tasks",
+    "resources",
+    "mode",
+    "vtype",
+    "statusDate",
+    "periods",
+    "viewSel"
+   ],
+   "fields": [
+    {
+     "key": "viewSel",
+     "label": "View",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "table",
+       "label": "Table"
+      },
+      {
+       "value": "scurve",
+       "label": "S-curve"
+      }
+     ],
+     "default": "scurve",
+     "important": true
+    },
+    {
+     "key": "scaleSel",
+     "label": "Time scale",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "day",
+       "label": "Daily"
+      },
+      {
+       "value": "week",
+       "label": "Weekly"
+      },
+      {
+       "value": "month",
+       "label": "Monthly"
+      }
+     ],
+     "default": "week"
+    },
+    {
+     "key": "mode",
+     "label": "mode",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "detailed",
+       "label": "Schedule"
+      },
+      {
+       "value": "simple",
+       "label": "Periods"
+      }
+     ],
+     "default": "detailed",
+     "important": true
+    },
+    {
+     "key": "vtype",
+     "label": "vtype",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "nominal",
+       "label": "Value"
+      },
+      {
+       "value": "weighted",
+       "label": "Task % × weight"
+      },
+      {
+       "value": "overall",
+       "label": "Overall %"
+      }
+     ],
+     "default": "nominal",
+     "important": true
+    },
+    {
+     "key": "unit",
+     "label": "unit",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "$",
+       "label": "$"
+      },
+      {
+       "value": "€",
+       "label": "€"
+      },
+      {
+       "value": "£",
+       "label": "£"
+      },
+      {
+       "value": "¥",
+       "label": "¥"
+      },
+      {
+       "value": "Rp",
+       "label": "Rp"
+      },
+      {
+       "value": "₹",
+       "label": "₹"
+      },
+      {
+       "value": "RM",
+       "label": "RM"
+      },
+      {
+       "value": "hours",
+       "label": "hours"
+      },
+      {
+       "value": "man-hours",
+       "label": "man-hours"
+      },
+      {
+       "value": "days",
+       "label": "days"
+      },
+      {
+       "value": "m³",
+       "label": "m³"
+      },
+      {
+       "value": "tonnes",
+       "label": "tonnes"
+      },
+      {
+       "value": "units",
+       "label": "units"
+      },
+      {
+       "value": "other",
+       "label": "Other…"
+      }
+     ],
+     "default": "$"
+    },
+    {
+     "key": "unitOther",
+     "label": "Your unit",
+     "group": "",
+     "kind": "text",
+     "default": ""
+    },
+    {
+     "key": "spread",
+     "label": "spread",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "even",
+       "label": "Even"
+      },
+      {
+       "value": "front",
+       "label": "Front-loaded"
+      },
+      {
+       "value": "back",
+       "label": "Back-loaded"
+      },
+      {
+       "value": "bell",
+       "label": "Bell (S)"
+      }
+     ],
+     "default": "bell"
+    },
+    {
+     "key": "statusDate",
+     "label": "Status date",
+     "group": "",
+     "kind": "date",
+     "default": "set from today",
+     "important": true
+    },
+    {
+     "key": "period",
+     "label": "period",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "day",
+       "label": "Daily"
+      },
+      {
+       "value": "week",
+       "label": "Weekly"
+      },
+      {
+       "value": "month",
+       "label": "Monthly"
+      },
+      {
+       "value": "number",
+       "label": "Numbered"
+      }
+     ],
+     "default": "week"
+    },
+    {
+     "key": "firstPeriod",
+     "label": "First period starts",
+     "group": "",
+     "kind": "date",
+     "default": "set from today"
+    },
+    {
+     "key": "entry",
+     "label": "entry",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "period",
+       "label": "Per period"
+      },
+      {
+       "value": "cumulative",
+       "label": "Cumulative"
+      }
+     ],
+     "default": "period"
+    },
+    {
+     "key": "showBars",
+     "label": "Per period bars",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "dur.1.1",
+     "label": "dur.1.1",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": ""
+    },
+    {
+     "key": "dur.1.2",
+     "label": "dur.1.2",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": ""
+    }
+   ],
+   "lists": [
+    "name",
+    "start",
+    "tasks",
+    "resources",
+    "periods",
+    "items",
+    "readings"
+   ],
+   "families": [
+    "dur."
+   ],
+   "json": true,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "fitout",
+     "title": "Office fit-out"
+    },
+    {
+     "key": "house",
+     "title": "House build"
+    },
+    {
+     "key": "building",
+     "title": "Building cost by month"
+    },
+    {
+     "key": "software",
+     "title": "Weighted workstreams"
+    },
+    {
+     "key": "report",
+     "title": "Weekly % report"
+    }
+   ]
+  }
+ ]
+}

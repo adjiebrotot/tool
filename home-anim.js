@@ -382,7 +382,7 @@
     // A Gantt chart fills in along its chain: each bar grows, its link arrow drops onto the next bar's start,
     // the finish milestone pops in, then the critical chain turns gold from start to finish and the milestone
     // nods. The short task off the chain (and its link) stays blue.
-    'project-scheduler':
+    'gantt-chart-maker':
       '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
       '<path class="fb" fill-opacity=".07" d="M13.5 36.5H106.5V51.5H13.5ZM13.5 66.5H106.5V81.5H13.5Z"/><g class="al">' +
         '<g class="sB t" stroke-dasharray="10 12"><path class="k1" pathLength="10" d="M42 29H47V38L44 35L47 38L50 35"/>' +
@@ -397,6 +397,24 @@
         '<g class="g2"><rect class="fg" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sg t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
         '<g class="g3"><rect class="fg" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sg t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
         '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
+
+    // An activity on arrow network builds left to right: event 1 pops, its two arrows draw out to events 2
+    // and 3, the dashed dummy drops between them, the last two arrows reach event 4, then the critical path
+    // (1, 3, 4) turns gold and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
+    'network-diagram-maker':
+      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
+        '<g class="sB t" stroke-dasharray="10 12"><path class="a1" pathLength="10" d="M29.1 54.5L50.9 37.5M45.9 38L50.9 37.5L49.2 42.2"/>' +
+          '<path class="a2" pathLength="10" d="M29.1 65.5L50.9 82.5M49.2 77.8L50.9 82.5L45.9 82"/>' +
+          '<path class="a3" pathLength="10" d="M65.4 37.2L90.6 54.8M88.7 50.2L90.6 54.8L85.6 54.6"/>' +
+          '<path class="a4" pathLength="10" d="M65.4 82.8L90.6 65.2M85.6 65.4L90.6 65.2L88.7 69.8"/></g>' +
+        '<path class="dm ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M58 41V79M60.6 74.8L58 79L55.4 74.8"/>' +
+        '<g class="cr sg t"><path d="M29.1 65.5L50.9 82.5M49.2 77.8L50.9 82.5L45.9 82"/><path d="M65.4 82.8L90.6 65.2M85.6 65.4L90.6 65.2L88.7 69.8"/></g>' +
+        '<g class="e1 oc"><circle class="w t" cx="22" cy="60" r="8"/><text class="mono fB" x="22" y="63.6" font-size="10">1</text></g>' +
+        '<g class="e2 oc"><circle class="w t" cx="58" cy="32" r="8"/><text class="mono fB" x="58" y="35.6" font-size="10">2</text></g>' +
+        '<g class="e3 oc"><circle class="w t" cx="58" cy="88" r="8"/><text class="mono fB" x="58" y="91.6" font-size="10">3</text></g>' +
+        '<g class="e4 oc"><circle class="w t" cx="98" cy="60" r="8"/><text class="mono fB" x="98" y="63.6" font-size="10">4</text></g>' +
+        '<g class="cr"><circle class="sg t" cx="22" cy="60" r="8"/><circle class="sg t" cx="58" cy="88" r="8"/></g>' +
+        '<circle class="c4 oc sg t" cx="98" cy="60" r="8"/></g>',
 
     // The planned S-curve draws in, then the actual curve follows it and falls short; the status date drops
     // in where Actual stops, its dot pops, and the gap to the plan opens as a bracket. The whole chart fades
@@ -562,6 +580,19 @@
     // copies flick on quickly, start to finish, and the milestone nods. The whole chart fades as one group, so
     // the loop resets while it is invisible and gold never mixes with the blue under it on the way out.
     // Both curves draw in by dash (100 of 110 on a 100-long path: offset 101 hides it whole), Planned first.
+    'network-diagram-maker': '&{--d:7.5s}&.al{animation-name:taNd0}&.e1{animation-name:taNd1}&.a1,&.a2{animation-name:taNd2}' +
+      '&.e2,&.e3{animation-name:taNd3}&.dm{animation-name:taNd4}&.a3,&.a4{animation-name:taNd5}&.e4{animation-name:taNd6}' +
+      '&.cr{animation-name:taNd7}&.c4{animation-name:taNd8}' +
+      '@keyframes taNd0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taNd1{0%,2%{transform:scale(0)}6%{transform:scale(1.2)}9%,100%{transform:none}}' +
+      '@keyframes taNd2{0%,9%{stroke-dashoffset:11}18%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taNd3{0%,18%{transform:scale(0)}22%{transform:scale(1.2)}25%,100%{transform:none}}' +
+      '@keyframes taNd4{0%,25%{transform:scaleY(0);opacity:0}31%,100%{transform:none;opacity:1}}' +
+      '@keyframes taNd5{0%,31%{stroke-dashoffset:11}40%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taNd6{0%,40%{transform:scale(0)}44%{transform:scale(1.2)}47%,100%{transform:none}}' +
+      '@keyframes taNd7{0%,52%{opacity:0}57%,100%{opacity:1}}' +
+      '@keyframes taNd8{0%,57%{transform:scale(0);opacity:0}61%{transform:scale(1.25);opacity:1}64%,70%{transform:none;opacity:1}73%{transform:scale(1.15)}76%,100%{transform:none;opacity:1}}',
+
     's-curve-generator': '&{--d:7s}&.al{animation-name:taSc0}&.sc1{animation-name:taSc1}&.sc2{animation-name:taSc2}' +
       '&.sc3{animation-name:taSc3}&.sc4{animation-name:taSc4}&.sc5{animation-name:taSc5}' +
       '@keyframes taSc0{0%,87%{opacity:1}95%,100%{opacity:0}}' +
@@ -571,7 +602,7 @@
       '@keyframes taSc4{0%,50%{transform:scale(0)}55%{transform:scale(1.3)}59%,100%{transform:none}}' +
       '@keyframes taSc5{0%,58%{transform:scaleY(0);opacity:0}64%,100%{transform:none;opacity:1}}',
 
-    'project-scheduler': '&{--d:7.5s}&.al{animation-name:taPs0}&.p1{animation-name:taPs1}&.k1{animation-name:taPs2}' +
+    'gantt-chart-maker': '&{--d:7.5s}&.al{animation-name:taPs0}&.p1{animation-name:taPs1}&.k1{animation-name:taPs2}' +
       '&.p2{animation-name:taPs3}&.pn{animation-name:taPs4}&.kn{animation-name:taPs5}&.k2{animation-name:taPs6}' +
       '&.p3{animation-name:taPs7}&.k3{animation-name:taPs8}&.ms{animation-name:taPs9}' +
       '&.g1{animation-name:taPsA}&.g2{animation-name:taPsB}&.g3{animation-name:taPsC}' +

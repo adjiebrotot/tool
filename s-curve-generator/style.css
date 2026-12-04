@@ -1,137 +1,122 @@
-/* S-Curve Generator: page-specific layer.
-   Tokens and shared components come from ../dark.css, ../light.css, ../shared.css.
-   The control card (left) holds the set-up and the data tables; the results
-   take the rest. The input tables follow the Project Scheduler's sheet:
-   bordered cells, headings centred, units in .th-unit, and every editable cell
-   a borderless input that fills it, as in a spreadsheet. In the card they are
-   compact; ⤢ lifts them into a full-screen view with room for every column. */
+/* S-Curve Generator: the S-curve view's layer, over the shared workspace
+   (../project-kit/workspace.css): its fields, its chart, the period tables
+   and the readings, and the period by period result. The project's own Table
+   keeps the workspace's styles, so every rule for this view's tables is
+   scoped to its card (.sc-data, .sc-result). */
 
-.container{max-width:1440px;}
-.layout{grid-template-columns:440px minmax(0,1fr);}
-main{min-width:0;}
-.btn-back{text-decoration:none;display:inline-flex;align-items:center;}
-h1{font-size:1.85rem;margin:0 0 4px;}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
-.tip-wrap{display:inline-flex;align-items:center;gap:4px;}
-.page-footer{max-width:1440px;margin:0 auto;padding:0 24px 24px;}
+/* ── The answer: five cards ── */
+.metrics.sc-metrics{grid-template-columns:repeat(5,minmax(0,1fr));}
+.metric .label{display:flex;align-items:center;gap:5px;}
 
-/* ── Quick Start ── */
-.quick-start-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
-.quick-start-label{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0;}
-.quick-start-label .tico{width:1.05em;height:1.05em;}
-.quick-start-btns{display:flex;gap:6px;flex-wrap:wrap;}
-.quick-start-btn{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--muted);padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast);}
-.quick-start-btn:hover{border-color:var(--accent);color:var(--text);}
-.quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:color-mix(in srgb,var(--accent2) 15%,transparent);}
-
-/* ── Tabs ── */
-.ctrl-tab{display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 8px;font-size:.84rem;line-height:1.25;}
-.ctrl-tab .tico{width:1.25em;height:1.25em;}
-.ctrl-panel>:first-child{margin-top:0;}
-
-/* ── Set-up ── */
-.lone-row{padding:0 2px 14px;}
-.field-row[hidden]{display:none;}
-.field-label{display:inline-flex;align-items:center;gap:4px;}
-.field-row select{width:100%;}
-.seg-group.sc-seg{display:flex;width:100%;}
-.seg-group.sc-seg .seg-btn{flex:1 1 0;font-family:inherit;padding:7px 8px;font-size:.8rem;white-space:nowrap;}
+/* ── How progress is measured ── */
+.sc-setup{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
+.sc-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:0 0 auto;}
+.sc-field[hidden]{display:none;}
+.sc-label{font-size:.76rem;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:4px;}
+.sc-field select{min-width:130px;}
+.sc-field .txt-input{min-width:150px;padding:7px 10px;font-size:.84rem;}
+.seg-group.sc-seg{display:inline-flex;width:auto;}
+.seg-group.sc-seg .seg-btn{flex:0 0 auto;font-family:inherit;padding:6px 12px;font-size:.8rem;white-space:nowrap;}
 .unit-pair{display:flex;gap:8px;}
-.unit-pair select{flex:1 1 0;min-width:0;}
-.unit-pair .txt-input{flex:1 1 0;min-width:0;}
+.unit-pair select{min-width:96px;}
+.unit-pair .txt-input{min-width:90px;width:110px;}
 .unit-pair .txt-input[hidden]{display:none;}
 
-/* ── Data ── */
-.data-card{transition:box-shadow var(--motion-fast);border-radius:var(--radius-md);}
-.data-card.is-drop{box-shadow:0 0 0 2px var(--accent);}
-.data-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px;}
-.data-head h3{margin:0;font-size:1rem;line-height:1.35;}
-.grid-expand{flex-shrink:0;width:34px;height:32px;font-size:1.2rem;line-height:1;}
-.data-note{margin:0 0 12px;color:var(--muted);font-size:.8rem;line-height:1.45;}
-.data-note a{color:var(--accent-strong);}
-.data-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;}
-.grid-count{font-size:.76rem;font-weight:600;color:var(--muted);}
-.data-bar .grid-count{margin-right:auto;}
-.row-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-.row-tools[hidden]{display:none;}
-.btn-tool{display:inline-flex;align-items:center;gap:6px;}
-.btn-tool .ico{width:14px;height:14px;}
-.btn-clear{width:auto;height:30px;padding:0 8px;font-size:.78rem;font-weight:600;gap:5px;}
-.items-block{margin:0 0 16px;}
-.items-block[hidden],.sheet-title[hidden]{display:none;}
-#readingsBlock{margin:16px 0 0;}
-.data-shell h4{margin:0 0 8px;font-size:.86rem;font-weight:700;}
+/* ── The chart ── */
+.sc-card .legend-item{display:flex;align-items:center;gap:7px;cursor:pointer;transition:opacity .15s;}
+.sc-card .legend-item.hidden{opacity:.4;}
+.sc-card .canvas-wrap{height:440px;}
+.workspace.is-full .sc-card .canvas-wrap{height:min(60vh,640px);}
 
-.sheet-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);}
-.main-wrap{max-height:min(60vh,520px);}
-.items-wrap{max-height:none;}
+/* ── Periods typed in, or readings ── */
+.sc-data{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);}
+.sc-data[hidden]{display:none;}
+.sc-data .data-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 4px;}
+.sc-data .data-head h3{margin:0;font-size:1rem;line-height:1.35;}
+.sc-data .sc-name{width:260px;max-width:100%;padding:6px 10px;font-size:.84rem;}
+.sc-data .sc-name[hidden]{display:none;}
+.sc-data .grid-count{font-size:.76rem;font-weight:600;color:var(--muted);margin-left:auto;}
+.sc-data .btn-clear{margin-left:0;width:auto;height:30px;padding:0 8px;font-size:.78rem;font-weight:600;gap:5px;}
+.grid-expand{flex-shrink:0;width:34px;height:32px;font-size:1.2rem;line-height:1;}
+.sc-data .data-note{margin:0 0 12px;color:var(--muted);font-size:.8rem;line-height:1.45;}
+.sc-data .items-block{margin:0 0 16px;max-width:640px;}
+.sc-data .items-block[hidden],.sc-data .sheet-title[hidden],#perBlock[hidden]{display:none;}
+.sc-data #readingsBlock{margin:0;}
+.data-shell h4{margin:0 0 8px;font-size:.86rem;font-weight:700;}
+.sc-data .btn-add,.grid-modal .btn-add{display:block;width:100%;margin-top:8px;}
+.sc-card .checks{margin-top:16px;}
+.sc-card .checks h3{margin:0 0 6px;font-size:.9rem;}
+.sc-card .check-list .ck-error{color:var(--negative-em);}
+.sc-card .check-list .ck-info{color:var(--muted);}
+
+.data-shell .sheet-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);}
+.data-shell .main-wrap{max-height:min(60vh,520px);}
+.data-shell .items-wrap{max-height:none;}
 @supports not selector(::-webkit-scrollbar){.sheet-wrap{scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) transparent;}}
-table.dt{border-collapse:separate;border-spacing:0;font-size:.82rem;font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;}
-table.sheet{width:max-content;min-width:100%;}
-.dt th{padding:8px 8px;background:var(--input-bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:normal;text-align:center;vertical-align:middle;font-size:.76rem;font-weight:700;color:var(--text);line-height:1.25;}
-.dt td{padding:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;height:34px;background:var(--panel);}
-.dt th:last-child,.dt td:last-child{border-right:none;}
-.dt tbody tr:last-child td{border-bottom:none;}
-.sheet thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
-.sheet thead tr + tr th{top:var(--head1,33px);}
-.th-unit{display:block;font-weight:500;color:var(--muted);font-size:.7rem;margin-top:2px;}
+.data-shell table.dt{border-collapse:separate;border-spacing:0;font-size:.82rem;font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;}
+.data-shell table.sheet{width:max-content;min-width:100%;}
+.data-shell .dt th{padding:8px 8px;background:var(--input-bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:normal;text-align:center;vertical-align:middle;font-size:.76rem;font-weight:700;color:var(--text);line-height:1.25;}
+.data-shell .dt td{padding:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;height:34px;background:var(--panel);}
+.data-shell .dt th:last-child,.data-shell .dt td:last-child{border-right:none;}
+.data-shell .dt tbody tr:last-child td{border-bottom:none;}
+.data-shell .sheet thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
+.data-shell .sheet thead tr + tr th{top:var(--head1,33px);}
+.data-shell .th-unit{display:block;font-weight:500;color:var(--muted);font-size:.7rem;margin-top:2px;}
 
 /* Columns in the card: compact, so a period table fits without scrolling
    sideways and a WBS shows its name and dates first. */
-.sheet .c-num{position:sticky;left:0;z-index:2;width:32px;min-width:32px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;}
-.sheet thead .c-num{z-index:4;}
-.sheet td.c-num{background:var(--panel);}
-.sheet .c-per{min-width:118px;text-align:left;}
-.sheet thead .c-per{text-align:center;}
-.sheet .c-val{min-width:92px;width:96px;}
-.sheet .c-sub{min-width:80px;width:84px;}
-.sheet .c-item{min-width:160px;}
-.sheet .c-iname{min-width:150px;width:170px;}
-.sheet .c-wbs{width:50px;min-width:50px;}
-.sheet .c-name{min-width:168px;width:180px;}
-.sheet .c-date{min-width:120px;width:122px;}
-.sheet .c-phase{text-align:left;}
-.sheet .c-del{width:34px;min-width:34px;text-align:center;}
-.sheet .c-wbs .cell{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--muted);padding:0 7px;}
+.data-shell .sheet .c-num{position:sticky;left:0;z-index:2;width:32px;min-width:32px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;}
+.data-shell .sheet thead .c-num{z-index:4;}
+.data-shell .sheet td.c-num{background:var(--panel);}
+.data-shell .sheet .c-per{min-width:118px;text-align:left;}
+.data-shell .sheet thead .c-per{text-align:center;}
+.data-shell .sheet .c-val{min-width:92px;width:96px;}
+.data-shell .sheet .c-sub{min-width:80px;width:84px;}
+.data-shell .sheet .c-item{min-width:160px;}
+.data-shell .sheet .c-iname{min-width:150px;width:170px;}
+.data-shell .sheet .c-wbs{width:50px;min-width:50px;}
+.data-shell .sheet .c-name{min-width:168px;width:180px;}
+.data-shell .sheet .c-date{min-width:120px;width:122px;}
+.data-shell .sheet .c-phase{text-align:left;}
+.data-shell .sheet .c-del{width:34px;min-width:34px;text-align:center;}
+.data-shell .sheet .c-wbs .cell{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--muted);padding:0 7px;}
 
-.cell{display:block;width:100%;height:34px;margin:0;padding:0 8px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:.82rem;outline:none;}
-.cell.num{text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;}
-.cell::placeholder{color:var(--muted);opacity:.85;font-style:italic;}
-.cell:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
-.ro{display:block;padding:0 8px;line-height:34px;color:var(--muted);font-size:.8rem;white-space:nowrap;}
-.ro.num{text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;}
+.data-shell .cell{display:block;width:100%;height:34px;margin:0;padding:0 8px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:.82rem;outline:none;}
+.data-shell .cell.num{text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;}
+.data-shell .cell::placeholder{color:var(--muted);opacity:.85;font-style:italic;}
+.data-shell .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
+.data-shell .ro{display:block;padding:0 8px;line-height:34px;color:var(--muted);font-size:.8rem;white-space:nowrap;}
+.data-shell .ro.num{text-align:right;font-family:'DM Mono',monospace;font-size:.78rem;}
 /* A period's name, then its dates under it, so a week fits the card. */
-.per{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 8px;min-height:34px;line-height:1.25;}
-.per b{font-weight:600;font-size:.8rem;color:var(--text);white-space:nowrap;}
-.per span{font-size:.72rem;color:var(--muted);white-space:nowrap;}
-.name-cell{display:flex;align-items:center;padding-left:calc(var(--lvl,0) * 14px);}
-.sheet tr.is-phase .cell[data-f="name"]{font-weight:700;}
-.sheet tr.is-phase td{background:color-mix(in srgb,var(--text) 3%,var(--panel));}
-.sheet tr.is-phase .ro{font-style:italic;font-size:.76rem;}
-.row-del{width:28px;height:28px;margin:0 auto;}
-.row-del .ico{width:15px;height:15px;}
+.data-shell .per{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 8px;min-height:34px;line-height:1.25;}
+.data-shell .per b{font-weight:600;font-size:.8rem;color:var(--text);white-space:nowrap;}
+.data-shell .per span{font-size:.72rem;color:var(--muted);white-space:nowrap;}
+.data-shell .name-cell{display:flex;align-items:center;padding-left:calc(var(--lvl,0) * 14px);}
+.data-shell .sheet tr.is-phase .cell[data-f="name"]{font-weight:700;}
+.data-shell .sheet tr.is-phase td{background:color-mix(in srgb,var(--text) 3%,var(--panel));}
+.data-shell .sheet tr.is-phase .ro{font-style:italic;font-size:.76rem;}
+.data-shell .row-del{width:28px;height:28px;margin:0 auto;}
+.data-shell .row-del .ico{width:15px;height:15px;}
 
-.btn-add{display:block;width:100%;margin-top:8px;background:transparent;border:1.5px dashed var(--border);border-radius:var(--radius-md);padding:7px 10px;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap;transition:color var(--motion-fast),border-color var(--motion-fast);}
-.btn-add:hover{border-color:var(--accent);color:var(--text);}
+.data-shell .btn-add{display:block;width:100%;margin-top:8px;background:transparent;border:1.5px dashed var(--border);border-radius:var(--radius-md);padding:7px 10px;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap;transition:color var(--motion-fast),border-color var(--motion-fast);}
+.data-shell .btn-add:hover{border-color:var(--accent);color:var(--text);}
 
-/* What an import said, or why it refused the file. */
-.file-report{margin:0 0 12px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--bg-subtle);font-size:.8rem;line-height:1.5;}
-.file-report[hidden]{display:none;}
-.file-report.ok{border-color:var(--positive-border);background:var(--positive-bg);}
-.file-report.bad{border-color:var(--negative-border);background:var(--negative-bg);}
-.file-report.warn{border-color:color-mix(in srgb,var(--warning-text) 40%,transparent);background:var(--warning-bg);}
-.fr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
-.fr-close{flex-shrink:0;margin:-4px -4px 0 0;}
-.file-report ul{margin:6px 0 0;padding-left:18px;max-height:200px;overflow:auto;}
-.file-report li{margin:2px 0;}
 
-.checks{margin-top:16px;padding:10px 12px 8px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
-.checks[hidden]{display:none;}
-.checks h4{margin:0 0 4px;}
-.check-list{margin:0;padding-left:18px;font-size:.8rem;line-height:1.5;color:var(--muted);}
-.check-list li{margin:3px 0;}
-.check-list .ck-error{color:var(--negative-em);}
-.check-list .ck-warn{color:var(--warning-text);}
+/* ── Period by period ── */
+.sc-result{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);}
+.sc-result .detail-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px;}
+.sc-result .detail-head h3{margin:0;font-size:1rem;}
+.sc-result .table-wrap{overflow:auto;max-height:min(70vh,680px);border:1px solid var(--border);border-radius:var(--radius-md);}
+.sc-result .result-table{width:100%;}
+.sc-result .result-table thead th{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
+.sc-result .result-table td{padding:8px 12px;height:auto;}
+.sc-result .result-table th{padding:9px 12px;}
+.sc-result .result-table .r-per{text-align:left;white-space:nowrap;}
+.sc-result .result-table td.r-num{text-align:right;font-family:'DM Mono',monospace;font-size:.8rem;white-space:nowrap;}
+.sc-result .result-table td.neg{color:var(--negative-em);}
+.sc-result .result-table tr.is-status td{background:color-mix(in srgb,var(--accent) 8%,var(--panel));font-weight:600;}
+.sc-result .result-table .r-empty{text-align:center;color:var(--muted);padding:18px;}
+
 
 /* ── The tables, enlarged: full screen, every column at full width ── */
 .grid-modal-overlay{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(7,12,24,.62);backdrop-filter:blur(2px);}
@@ -170,62 +155,21 @@ body.grid-modal-open{overflow:hidden;}
 .grid-modal .sheet .c-del{width:42px;min-width:42px;}
 .grid-modal .name-cell{padding-left:calc(var(--lvl,0) * 18px);}
 
-/* ── The answer ── */
-.verdict{margin-bottom:18px;}
-.metrics{grid-template-columns:repeat(5,minmax(0,1fr));}
-.metric{padding:14px 16px;min-height:96px;}
-.metric .label{display:flex;align-items:center;gap:5px;}
-.metric .value{font-size:1.25rem;}
-.metric .sub{margin-top:5px;color:var(--muted);font-size:.76rem;line-height:1.35;}
-.metric.is-bad .value{color:var(--negative-em);}
 
-.chart-card{padding:20px;margin-bottom:18px;}
-.chart-opts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 6px;}
-.chart-opts .opt{display:inline-flex;align-items:center;gap:7px;}
-.chk-opt{cursor:pointer;font-size:.82rem;font-weight:600;color:var(--text);}
-.chk-opt input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;margin:0;}
-.legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 0 12px;font-size:.84rem;}
-.legend-item{display:flex;align-items:center;gap:7px;cursor:pointer;transition:opacity .15s;}
-.legend-item.hidden{opacity:.4;}
-.canvas-wrap{height:440px;}
-.hover-box{margin-top:12px;color:var(--muted);font-size:.82rem;min-height:22px;line-height:1.5;}
-
-.detail-section{padding:20px;margin-bottom:18px;}
-.detail-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px;}
-.detail-head h2{margin:0;}
-.table-wrap{overflow:auto;max-height:min(70vh,680px);border:1px solid var(--border);border-radius:var(--radius-md);}
-.result-table{width:100%;}
-.result-table thead th{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
-.result-table td{padding:8px 12px;height:auto;}
-.result-table th{padding:9px 12px;}
-.result-table .r-per{text-align:left;white-space:nowrap;}
-.result-table td.r-num{text-align:right;font-family:'DM Mono',monospace;font-size:.8rem;white-space:nowrap;}
-.result-table td.neg{color:var(--negative-em);}
-.result-table tr.is-status td{background:color-mix(in srgb,var(--accent) 8%,var(--panel));font-weight:600;}
-.result-table .r-empty{text-align:center;color:var(--muted);padding:18px;}
+/* A date kept from before the cells were pickers that no day could be read
+   from: its text shows in the cell, marked to fix. */
+.data-shell .cell.is-bad{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
+.data-shell .cell.is-bad~.sdate-show{color:var(--negative-em);font-style:normal;}
+.data-shell .cell.is-bad:focus{box-shadow:inset 0 0 0 2px var(--accent);}
 
 /* ── Narrower windows ── */
-@media (max-width:1300px){
-  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .layout{grid-template-columns:420px minmax(0,1fr);}
-}
-@media (max-width:1100px){
-  .layout{grid-template-columns:1fr;}
-  .controls{position:static;max-height:none;}
-  .main-wrap{max-height:min(70vh,560px);}
-  .canvas-wrap{height:400px;}
-}
+@media (max-width:1300px){ .metrics.sc-metrics{grid-template-columns:repeat(3,minmax(0,1fr));} }
 @media (max-width:760px){
-  h1{font-size:1.45rem;}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-  .metric .value{font-size:1.08rem;}
-  .canvas-wrap{height:340px;}
-  .chart-card,.detail-section{padding:16px 14px;}
+  .metrics.sc-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .sc-card .canvas-wrap{height:340px;}
+  .sc-setup{padding:10px;}
 }
 @media (max-width:600px){
-  .container{padding:10px;}
-  .page-footer{padding:0 10px 16px;}
-  .ctrl-panel{padding:14px 12px 16px;}
   .grid-modal-overlay{padding:0;}
   .grid-modal{border-radius:0;border:0;}
   .grid-modal-head,.grid-modal-body,.grid-modal-foot{padding-left:12px;padding-right:12px;}
@@ -235,16 +179,9 @@ body.grid-modal-open{overflow:hidden;}
   .grid-modal .sheet .c-per{min-width:150px;}
   .grid-modal .per{flex-direction:column;align-items:flex-start;gap:1px;}
   .grid-modal .per b::after{content:none;}
-  .grid-modal .sheet .c-name{min-width:200px;width:220px;}
 }
-@media (max-width:480px){
-  .seg-group.sc-seg .seg-btn{font-size:.76rem;padding:7px 4px;}
-}
+@media (max-width:480px){ .seg-group.sc-seg .seg-btn{font-size:.76rem;padding:7px 6px;} }
 
-/* A date kept from before the cells were pickers that no day could be read
-   from: its text shows in the cell, marked to fix. */
-.cell.is-bad{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
-.cell.is-bad~.sdate-show{color:var(--negative-em);font-style:normal;}
-.cell.is-bad:focus{box-shadow:inset 0 0 0 2px var(--accent);}
-.import-row{margin:0 0 10px;}
-.grid-modal .per{justify-content:flex-start;}
+/* ── Quick Start: five examples, then Clear and the scenario file buttons ── */
+.project-card .quick-start-btns{flex:1 1 0;min-width:0;}
+.project-card .quick-start-row .btn-clear{margin-left:0;}

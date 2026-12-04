@@ -1,0 +1,40 @@
+{
+  "en": [
+    {
+      "q": "What is the difference between activity on arrow (AOA) and activity on node (AON)?",
+      "a": [
+        "Both draw the same network and the same critical path. In activity on arrow, the arrow diagramming method (ADM), a task is an arrow between two numbered events, the moments tasks finish or may start, and some links need a dummy arrow. In activity on node, the precedence diagramming method (PDM), a task is a box and the arrows are its links, which may be FS, SS, FF or SF with a lag. The View switch turns one into the other: the project is the same."
+      ]
+    },
+    {
+      "q": "Why does the arrow diagram add dashed arrows that are not tasks?",
+      "a": [
+        "In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too."
+      ]
+    },
+    {
+      "q": "How are the critical path and total float worked out?",
+      "a": [
+        "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+      ]
+    },
+    {
+      "q": "How are FS, SS, FF and SF links and lags counted?",
+      "a": [
+        "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+      ]
+    },
+    {
+      "q": "What do D4 and 4d mean, and what is an event's slack?",
+      "a": [
+        "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
+      ]
+    },
+    {
+      "q": "Can I see the same project as a Gantt chart or an S-curve?",
+      "a": [
+        "Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+      ]
+    }
+  ]
+}

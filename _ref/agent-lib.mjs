@@ -162,14 +162,30 @@ export const PAGES = [
   // The solve is heavy, so a link may hold it (run=0) and leave Run plan lit.
   { page: 'capacity-expansion-planner', url: '/capacity-expansion-planner/', lang: 'en', notes: 'capacity-expansion-planner/agent-notes.md',
     insertBefore: '<section class="layout">', quickStarts: cxQuickStarts, probe: cxProbe, solved: cxSolved, families: ['tech.'] },
-  // The project scheduler keeps its project in JS state: tasks= and resources= replace its two tables, read the way an
-  // opened workbook is (PSFile.fromTables), or json carries it whole; the view and chart options are ordinary fields.
-  { page: 'project-scheduler', url: '/project-scheduler/', lang: 'en', notes: 'project-scheduler/agent-notes.md',
+  // The Gantt Chart Maker and the Network Diagram Maker are one project workspace (project-kit/workspace.js), split from the
+  // Project Scheduler: the project in JS state, which tasks= and resources= replace (read the way an opened workbook is,
+  // PSFile.fromTables) or json carries whole; the view and chart options are ordinary fields.
+  { page: 'gantt-chart-maker', url: '/gantt-chart-maker/', lang: 'en', notes: 'gantt-chart-maker/agent-notes.md',
     insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: psQuickStarts, probe: psProbe,
     // One task's duration by its WBS code (dur.<WBS>, a family), two of which stand in as number boxes for the
     // checks' hand edits (virtual, see agent-check.mjs): on the default house build, 1.1 is 14 days and 1.2 is 21.
     families: ['dur.'],
     virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '14' }, { key: 'dur.1.2', min: 0, max: 3650, value: '21' }],
+    virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
+  // Its default is the textbook exercise A to G, whose A is 4 days and B is 3.
+  { page: 'network-diagram-maker', url: '/network-diagram-maker/', lang: 'en', notes: 'network-diagram-maker/agent-notes.md',
+    insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: psQuickStarts, probe: psProbe,
+    families: ['dur.'],
+    virtual: [{ key: 'dur.1', min: 0, max: 3650, value: '4' }, { key: 'dur.2', min: 0, max: 3650, value: '3' }],
+    virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
+  // The S-Curve Generator is the same workspace with an S-curve view: the project in the same keys, the curve's own
+  // fields as ordinary fields, and the periods typed in (periods=, items=, readings=) as list keys of its own.
+  { page: 's-curve-generator', url: '/s-curve-generator/', lang: 'en', notes: 's-curve-generator/agent-notes.md',
+    insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: scQuickStarts, get probe() { return scProbe; },
+    families: ['dur.'],
+    // On the default office fit-out, 1.1 (Survey and brief) and 1.2 (Layout and approvals) are set by their Start and
+    // Finish, so their Duration is blank until a link or the reader types one.
+    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '' }, { key: 'dur.1.2', min: 0, max: 3650, value: '' }],
     virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
   // The workflow builder has no form fields: the workflow is one saved blob. A Quick Start (a worked example) is patched block by
   // block (blk.<id>.<setting>), restyled (graph.<key>) or replaced whole in json; it writes its Python as soon as the workflow is in.
@@ -458,6 +474,51 @@ export function psProbe() {
     shown: { rows: document.querySelectorAll('#sheetBody tr[data-k]').length }
   };
 }
+// S-Curve Generator: its five Quick Starts (data-sc buttons, s-curve-generator/presets.js), each with the curve's fields it
+// sets and, from a schedule, the project in the tasks= and resources= syntax; from periods, its tables in periods= and items=.
+export function scQuickStarts() {
+  const Q = window.SCPresets, W = window.PS_QS;
+  if (!Q || !W) return null;
+  const items = [];
+  document.querySelectorAll('.quick-start-btn[data-sc]').forEach(btn => {
+    const key = btn.getAttribute('data-sc'), b = Q.build(key);
+    if (!b) return;
+    const values = {};
+    Object.keys(b.fields).forEach(k => { if (b.fields[k] !== '' && b.fields[k] !== Q.DEFAULTS[k]) values[k] = String(b.fields[k]); });
+    let extra;
+    if (b.project) {
+      const p = W.of(b.project);
+      extra = p.name + ', starting ' + p.start + ' and finishing ' + p.finish + ': ' + p.rows + ' rows, ' + p.links + ' links, ' + p.res + ' resources. ' +
+        'tasks=' + p.tasks + (p.resources ? ' resources=' + p.resources : ' (no resources)');
+    } else {
+      const s = b.simple, cell = v => v == null ? '' : String(v);
+      const per = s.items.length
+        ? s.grid.map(g => g.p.map(cell).join(',') + ':' + g.a.map(cell).join(',')).join(';')
+        : s.rows.map(r => cell(r.p) + (cell(r.a) ? ':' + cell(r.a) : '')).join(';');
+      extra = b.name + ': ' + (s.items.length ? s.items.length + ' work items, ' + s.grid.length : s.rows.length) + ' periods. ' +
+        (s.items.length ? 'items=' + s.items.map(it => it.name + ':' + it.w).join(';') + ' ' : '') + 'periods=' + per;
+    }
+    items.push({ key, title: (btn.textContent || '').replace(/\s+/g, ' ').trim(), values, extra, extraLabel: b.project ? 'Project' : 'Periods' });
+  });
+  return {
+    groups: [{ title: '', items }],
+    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. fitout and house draw from a schedule (mode=detailed); building, software and report from periods typed in (mode=simple).']
+  };
+}
+// S-Curve Generator: the project as psProbe reads it, with the curve's own tables and what the curve makes of them.
+// A probe runs in the page on its own, so psProbe comes with it, written into the function.
+export const scProbe = new Function(`const psProbe = ${psProbe.toString()};
+  const base = psProbe() || {}, A = window.SCApp;
+  if (!A) return base;
+  const d = A.data(), R = A.result() || {};
+  const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
+  return Object.assign(base, {
+    curve: {
+      name: d.name, periods: d.simple.rows.length, items: d.simple.items.map(it => it.name + ':' + it.w), grid: d.simple.grid.length,
+      readings: d.readings.map(r => r.date + ':' + r.pct),
+      rows: (R.rows || []).length, total: r2(R.total), planToDate: r2(R.planToDate), actToDate: r2(R.actToDate)
+    }
+  });`);
 
 // Pisah vs Gabung: each Quick Start button is pressed and the form read, so the docs print what
 // the household really sets: every field that differs from the page's own start, and inputMode

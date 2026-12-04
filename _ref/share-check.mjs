@@ -323,9 +323,9 @@ const PAGES = [
     async prep(page) { await page.click('.quick-start-btn[data-preset="couple"]'); },
   },
   {
-    // The office fit-out: a WBS spread as bells, actual stopping at the status date, per-period bars on.
+    // The office fit-out: a schedule spread as bells, actual stopping at the status date, per-period bars on.
     name: 's-curve-generator', url: '/s-curve-generator/', charts: ['chartCanvas'],
-    async prep(page) { await page.click('.quick-start-btn[data-preset="fitout"]'); },
+    async prep(page) { await page.click('.quick-start-btn[data-sc="fitout"]'); },
   },
   {
     name: 'global-income-tax-calculator', url: '/global-income-tax-calculator/', charts: ['chartCanvas'],
@@ -497,10 +497,12 @@ const PAGES = [
     },
   },
   {
-    // The Project Scheduler's two SVG views, drawn from one table. The house
-    // build: phases, links, float, a missed deadline and resources on the Gantt
-    // chart; events, dummies and SS/FF links on the arrow diagram.
-    name: 'project-scheduler (gantt)', url: '/project-scheduler/', charts: ['ganttStage'],
+    // The project workspace's SVG views, drawn from one table: the Gantt chart
+    // in the Gantt Chart Maker, the arrow and node diagrams in the Network
+    // Diagram Maker. The house build: phases, links, float, a missed deadline
+    // and resources on the Gantt chart; events, dummies and SS/FF links on the
+    // arrow diagram.
+    name: 'gantt-chart-maker', url: '/gantt-chart-maker/', charts: ['ganttStage'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="house"]');
       await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'gantt'; s.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -508,7 +510,7 @@ const PAGES = [
     },
   },
   {
-    name: 'project-scheduler (arrow)', url: '/project-scheduler/', charts: ['arrowStage'],
+    name: 'network-diagram-maker (arrow)', url: '/network-diagram-maker/', charts: ['arrowStage'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="software"]');
       await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'arrow'; s.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -516,7 +518,7 @@ const PAGES = [
     },
   },
   {
-    name: 'project-scheduler (node)', url: '/project-scheduler/', charts: ['nodeStage'],
+    name: 'network-diagram-maker (node)', url: '/network-diagram-maker/', charts: ['nodeStage'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="software"]');
       await page.evaluate(() => { const s = document.getElementById('viewSel'); s.value = 'node'; s.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -855,8 +857,9 @@ for (const spec of PAGES) {
       const f = (${FIND})(${JSON.stringify(key)});
       if (!f.cluster) return null;
       // A card that folds (SharedFold) ends the row with its chevron; it is not part of the toolbar.
-      // A split button that leads the row (the Project Scheduler's Compact ▾, as _ref/chart-check.mjs orders it) comes before Share.
-      const vis = [...f.cluster.querySelectorAll('button:not(.fold-btn)')].filter(b => b.offsetParent !== null && !b.closest('.ps-split'));
+      // A split button that leads the row (the Network Diagram Maker's Compact ▾, as _ref/chart-check.mjs orders it) comes before Share,
+      // and so does the project tools' See as menu (project-kit/workspace.js), which opens the same project in another tool.
+      const vis = [...f.cluster.querySelectorAll('button:not(.fold-btn)')].filter(b => b.offsetParent !== null && !b.closest('.ps-split') && !b.closest('.see-as'));
       return vis.map(b => (b.textContent || '').replace(/\\s+/g, ' ').trim());
     })()`);
     check(`${tag} M1 the toolbar reads ${W.share} then ⟳`, !!row && row[0] === W.share && row.slice(1).every(l => l === '⟳'),

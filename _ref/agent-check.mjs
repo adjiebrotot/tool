@@ -78,8 +78,13 @@ const KEPT_FILE = join(ROOT, '_ref', 'agent-links.json');
 const KEPT = JSON.parse(readFileSync(KEPT_FILE, 'utf8'));
 // A kept link made at a tool's old address is checked where the tool lives now
 // (the old address forwards there, hash and all).
-const MOVED = { '/global-salary-calculator/': '/global-income-tax-calculator/' };
-const pageOf = k => MOVED[k.page] || k.page;
+// The Project Scheduler split in two: a link for a network diagram (viewSel=arrow or node, or a layout) goes to
+// the Network Diagram Maker, any other to the Gantt Chart Maker, as project-scheduler/index.html forwards it.
+const MOVED = {
+  '/global-salary-calculator/': '/global-income-tax-calculator/',
+  '/project-scheduler/': k => /(?:^#|&)(?:viewSel=(?:arrow|node)\b|layout=)/.test(k.link) ? '/network-diagram-maker/' : '/gantt-chart-maker/'
+};
+const pageOf = k => { const m = MOVED[k.page]; return typeof m === 'function' ? m(k) : m || k.page; };
 const keptFor = P => KEPT.links.filter(k => pageOf(k) === P.url);
 
 const IDS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'H', 'N'];

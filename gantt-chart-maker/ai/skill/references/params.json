@@ -1,0 +1,121 @@
+{
+ "skill": "brotools-gantt-chart-maker",
+ "tool": "Gantt Chart Maker",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "gantt-chart-maker",
+   "url": "/gantt-chart-maker/",
+   "base": "https://tool.adjiebrotots.com/gantt-chart-maker/",
+   "lang": "en",
+   "title": "Gantt Chart Maker",
+   "reference": "references/gantt-chart-maker.md",
+   "decides": "When each task happens and when the project finishes: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), drawn as bars on a calendar so what runs at the same time and what overlaps is plain, the critical path, how much each task can slip (total float), which deadlines (a target date on a task, kept apart from its Finish) are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete, Actual start and Actual finish typed on the tasks, each phase's and the whole project's progress. It shows the plan as a table and a Gantt chart (the bars filled as far as each task is done with Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas. The same project opens as an arrow or node diagram in the Network Diagram Maker and as an S-curve in the S-Curve Generator (See as).",
+   "important": [
+    "name",
+    "start",
+    "tasks",
+    "resources",
+    "viewSel"
+   ],
+   "fields": [
+    {
+     "key": "viewSel",
+     "label": "View",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "table",
+       "label": "Table"
+      },
+      {
+       "value": "gantt",
+       "label": "Gantt"
+      }
+     ],
+     "default": "gantt",
+     "important": true
+    },
+    {
+     "key": "scaleSel",
+     "label": "Time scale",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "day",
+       "label": "Daily"
+      },
+      {
+       "value": "week",
+       "label": "Weekly"
+      },
+      {
+       "value": "month",
+       "label": "Monthly"
+      }
+     ],
+     "default": "day"
+    },
+    {
+     "key": "gActual",
+     "label": "Actuals",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "dur.1.1",
+     "label": "dur.1.1",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": "14"
+    },
+    {
+     "key": "dur.1.2",
+     "label": "dur.1.2",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 3650,
+     "default": "21"
+    }
+   ],
+   "lists": [
+    "name",
+    "start",
+    "tasks",
+    "resources",
+    "layout"
+   ],
+   "families": [
+    "dur."
+   ],
+   "json": true,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "house",
+     "title": "House build"
+    },
+    {
+     "key": "software",
+     "title": "App release"
+    },
+    {
+     "key": "event",
+     "title": "Conference"
+    },
+    {
+     "key": "textbook",
+     "title": "Textbook A to G"
+    }
+   ]
+  }
+ ]
+}

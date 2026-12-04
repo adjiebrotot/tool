@@ -1,9 +1,9 @@
 {
   "en": [
     {
-      "q": "How is the planned S-curve built from a WBS schedule?",
+      "q": "How is the planned S-curve built from a schedule?",
       "a": [
-        "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $122,000 actually done."
+        "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $116,500 of work done."
       ]
     },
     {
@@ -13,9 +13,9 @@
       ]
     },
     {
-      "q": "Can I make an S-curve from the Project Scheduler's Excel file?",
+      "q": "Is this the same project as my Gantt chart?",
       "a": [
-        "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column."
+        "Yes. The Table here is the project schedule template the Gantt Chart Maker and the Network Diagram Maker use, and See as moves between them on the same project. From Schedule, each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days."
       ]
     },
     {
@@ -27,7 +27,7 @@
     {
       "q": "Why does the actual line stop before the end of the chart?",
       "a": [
-        "The actual curve only runs to the last period with an actual value entered, or to the status date in Detailed mode. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+        "The actual curve only runs to the last period with an actual value entered, or to the status date From Schedule. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
       ]
     }
   ]

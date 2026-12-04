@@ -1,0 +1,40 @@
+{
+  "en": [
+    {
+      "q": "How are the critical path and total float worked out?",
+      "a": [
+        "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+      ]
+    },
+    {
+      "q": "What is the difference between Finish and Deadline?",
+      "a": [
+        "Finish is the day a task ends, so it always agrees with its Duration: give two of Start, Finish and Duration and the third follows. A Deadline is only the target. The task is still scheduled from its predecessors, so it may run past it; the days late are its scheduled finish minus the Deadline, and float goes negative back along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+      ]
+    },
+    {
+      "q": "How are FS, SS, FF and SF links and lags counted?",
+      "a": [
+        "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+      ]
+    },
+    {
+      "q": "How do I track progress against the plan?",
+      "a": [
+        "Give each task its % complete and, once it has begun, its Actual start; once it is done, its Actual finish. The planned dates never move for them, so the plan stays the baseline. Tick Actuals on the chart to draw each bar hollow, filled as far as its % complete. A phase's % complete is its tasks' averaged by weight, and the S-Curve Generator draws the same numbers as a planned and an actual curve."
+      ]
+    },
+    {
+      "q": "How are resource conflicts, costs and each task's weight worked out?",
+      "a": [
+        "Day by day, and no task is moved. Man and Machine add up the units running tasks need each calendar day and flag a day over capacity or outside the available dates; Money adds every cost against the budget. A task costs its Money amounts plus each Man or Machine amount a day times its days times the Unit price. Its weight is its share of all task costs, and a phase's % complete is its tasks' averaged by weight: a done task costing 2,100 and an untouched one costing 700 make 75%."
+      ]
+    },
+    {
+      "q": "Can I see the same project as a network diagram or an S-curve?",
+      "a": [
+        "Yes. See as, beside Share on the chart, opens the same project in the Network Diagram Maker as an arrow diagram (activity on arrow) or a node diagram (activity on node), or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+      ]
+    }
+  ]
+}

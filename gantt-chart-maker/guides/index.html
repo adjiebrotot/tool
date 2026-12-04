@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Gantt Chart Maker | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the Gantt Chart Maker: list your tasks in a table, link them, and read when each one happens, the critical path and the float on a Gantt chart.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/gantt-chart-maker/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Gantt Chart Maker">
+<meta property="og:description" content="The real tool, running live: type tasks into a table, link them by WBS code, track progress with actual dates, and read the Gantt chart with its critical path.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/gantt-chart-maker/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/gantt-chart-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gantt Chart Maker: Free Online Gantt Chart with Critical Path, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Gantt Chart Maker">
+<meta name="twitter:description" content="The real tool, running live: type tasks into a table, link them by WBS code, track progress with actual dates, and read the Gantt chart with its critical path.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/gantt-chart-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Gantt Chart Maker",
+  "url": "https://tool.adjiebrotots.com/gantt-chart-maker/guides/",
+  "description": "List the tasks of a project in a table with durations and dependencies, then read when each one happens on a Gantt chart, with the critical path, float, deadlines and progress, in your browser.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Gantt Chart Maker",
+    "url": "https://tool.adjiebrotots.com/gantt-chart-maker/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "List the tasks",
+      "text": "Type them into the table like a spreadsheet, with a duration each, phases by indenting, and what each waits for."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Read the Gantt chart",
+      "text": "Bars on a calendar show when each task happens: what overlaps, the critical path in gold, and the float on the rest."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Track and keep",
+      "text": "Add % complete and actual dates as work goes, then share a chart or download the project to Excel."
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Gantt Chart Maker", "item": "https://tool.adjiebrotots.com/gantt-chart-maker/" },
+    { "@type": "ListItem", "position": 3, "name": "How to use the Gantt Chart Maker", "item": "https://tool.adjiebrotots.com/gantt-chart-maker/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261203">
+<link rel="stylesheet" href="../../guide-shared.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Gantt Chart Maker</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the tool</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3.5 5.5h7M7.5 11.5h9"/> <path stroke="var(--accent2)" d="M12.5 17.5h8"/> <path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M3.5 2.5v19"/> </svg>How to use the Gantt Chart Maker</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../">Open the tool</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>List the tasks</h3>
+          <p>Type them into the <strong>table</strong> like a spreadsheet, with a duration each, phases by indenting, and what each waits for.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Read the Gantt chart</h3>
+          <p>Bars on a calendar show <strong>when each task happens</strong>: what overlaps, the critical path in gold, and the float on the rest.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Track and keep</h3>
+          <p>Add <strong>% complete</strong> and actual dates as work goes, then share a chart or download the project to Excel.</p>
+        </li>
+      </ol>
+      <p class="gd-note"><strong>Nothing is uploaded.</strong> The schedule is worked out in your browser. <strong>Download</strong> keeps the project as an Excel workbook with live formulas, and <strong>Upload</strong> opens it again, in any of the three project tools.</p>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#table">The table</a>
+        <a href="#gantt">The Gantt chart</a>
+        <a href="#share">See as, share and keep</a>
+      </nav>
+    </section>
+
+    <!-- The screen -->
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The project at the top, the toolbar under it, then the chart and the summary. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1500" role="img" aria-label="The Gantt Chart Maker with the house build example: the project card, the toolbar, the Gantt chart and the summary under it.">
+            <span class="gd-box" data-b="1" style="--x:1.88%;--y:12%;--w:96%;--h:9%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:1.88%;--y:22%;--w:96%;--h:5%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:1.88%;--y:28%;--w:96%;--h:45%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:1.88%;--y:74%;--w:96%;--h:20%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key" style="--n:4">
+          <li data-b="1">
+            <h3>Project</h3>
+            <p><strong>Quick Start</strong> examples, <strong>Clear</strong> for a blank project, and the project&rsquo;s name and start.</p>
+          </li>
+          <li data-b="2">
+            <h3>Toolbar</h3>
+            <p><strong>Table | Gantt</strong>, the time scale, the start of the schedule, the Excel template, <strong>Upload</strong> and <strong>Download</strong>.</p>
+          </li>
+          <li data-b="3">
+            <h3>The chart</h3>
+            <p>The Gantt chart, its options, <strong>See as</strong> and <strong>Share</strong>. In Table view the task table is here instead.</p>
+          </li>
+          <li data-b="4">
+            <h3>The summary</h3>
+            <p>When the project starts and finishes, its length, the critical tasks, missed deadlines and resource conflicts.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Top right, <strong>Tour</strong> replays a one minute walk through the tool, and <strong>Guide</strong> opens this page.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Quick Start -->
+    <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
+      <h2 id="quickstart-h">Quick Start</h2>
+      <p class="gd-sub">Four worked projects: a <strong>House build</strong>, an <strong>App release</strong>, a <strong>Conference</strong> and the textbook exercise <strong>A to G</strong>. One click replaces the whole project.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The app release, its name and start, the Excel buttons</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it.</p></li>
+          <li><h3>Name and start</h3><p>The project&rsquo;s name heads the charts and the file. The start is the day a task with nothing before it begins.</p></li>
+          <li><h3>Or your own file</h3><p><strong>Template</strong> gives an Excel file to fill in; <strong>Upload</strong> opens it, or one you downloaded; <strong>Download</strong> keeps this one.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Clear</strong> starts a blank project with one row.</li>
+      </ul>
+    </section>
+
+    <!-- The table -->
+    <section class="gd-sec card" id="table" aria-labelledby="table-h">
+      <h2 id="table-h">The table</h2>
+      <p class="gd-sub">Every task is a row, typed in like a spreadsheet. The scheduled dates, float and status fill in as you type.</p>
+      <div class="gd-demo" data-demo="table" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A duration typed, a predecessor, progress on a task</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Durations</h3><p>Days, weekends included. <strong>0</strong> makes a milestone. Give a Finish instead and the duration is worked out.</p></li>
+          <li><h3>Predecessors</h3><p>What a task waits for, by WBS code: <span class="mono">2.1</span>, or <span class="mono">2.1SS+3</span> to start 3 days after 2.1 starts. Search a task to add it.</p></li>
+          <li><h3>Progress</h3><p><strong>% complete</strong>, <strong>Actual start</strong> and <strong>Actual finish</strong>. A phase&rsquo;s progress rolls up from its tasks, weighted by cost.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Phases.</strong> Indent a row with the arrows above the table to put it under the one above.</li>
+        <li><strong>Resources.</strong> People, machines and money under the table; a task uses them as <span class="mono">Crew[2]</span>, and over-use is flagged by day.</li>
+        <li><strong>Deadline.</strong> A target date that never moves a task; a task past it is flagged late.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- The Gantt chart -->
+    <section class="gd-sec card" id="gantt" aria-labelledby="gantt-h">
+      <h2 id="gantt-h">The Gantt chart</h2>
+      <p class="gd-sub">When each task happens, on a calendar. Gold bars are the critical path: any delay to them moves the finish.</p>
+      <div class="gd-demo" data-demo="gantt" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The house build: a bar opened, Actuals, by week</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Read the bars</h3><p>Each task is a bar from its start to its finish, a phase a bracket over its tasks, a milestone a diamond. The thin tail is its float.</p></li>
+          <li><h3>Edit on the chart</h3><p>Click a bar to change its task right there. Drag a bar to move it, its end to stretch it, or from its dot onto another bar to link them.</p></li>
+          <li><h3>Actuals</h3><p>Fills each bar as far as it is done, from its actual start.</p></li>
+          <li><h3>Time scale</h3><p>Daily, Weekly or Monthly changes the grid and the units in the summary, never a date.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Zoom.</strong> Scroll on the chart, or press its + and &minus;; &#10227; resets.</li>
+        <li><strong>Full screen.</strong> &#10530; in the toolbar.</li>
+      </ul>
+    </section>
+
+    <!-- See as, share and keep -->
+    <section class="gd-sec card" id="share" aria-labelledby="share-h">
+      <h2 id="share-h">See as, share and keep</h2>
+      <p class="gd-sub">The same project is also an arrow diagram, a node diagram and an S-curve, each in its own tool. Your project goes with you.</p>
+      <div class="gd-demo" data-demo="share" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">See as, Share, Download</span></figure>
+        <ol class="gd-steps">
+          <li><h3>See as</h3><p><strong>Arrow</strong> and <strong>Nodes</strong> open the Network Diagram Maker, for what depends on what; <strong>S-curve</strong> opens the S-Curve Generator, for how much is done over time.</p></li>
+          <li><h3>Share a chart</h3><p>SVG or PNG, a copy to the clipboard, a link that opens your project, or an embed for a web page.</p></li>
+          <li><h3>Keep it in Excel</h3><p><strong>Download</strong> writes the project as a workbook whose schedule columns are live formulas; <strong>Upload</strong> opens it again.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Shortcuts</h2>
+      <ul class="gd-kbd">
+        <li><kbd>Enter</kbd> the next row, or a new one at the end</li>
+        <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> a new row below</li>
+        <li><kbd>Ctrl</kbd> <kbd>Z</kbd> undo, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redo</li>
+      </ul>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words. Your AI lists your inputs and its assumptions and sends one link that opens the tool on your scenario.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to plan one?</p>
+      <a class="btn-primary gd-open" href="../">Open the tool</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (CPM, WBS...). -->
+<script src="../../shared.js?v=20261203" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your project is on the critical path. My coffee has plenty of float!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

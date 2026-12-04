@@ -1,83 +1,100 @@
 /* Guided-tour config for the S-Curve Generator.
    The shared engine (../tour-shared.js) reads this object.
 
-   Most steps show the building example, the WBS step the office fit-out, so
-   every one lands on a drawn curve. Whatever was open before is put back when
-   the tour ends, however it ends. */
-function scTour(key, tab) {
-  if (!window.SCApp) return;
+   The steps show the office fit-out, from its schedule, and one Periods
+   example, so every one lands on a drawn curve. Whatever was open before
+   (the project, the curve's fields and its own tables) is put back when the
+   tour ends, however it ends: it is the mini cache's own snapshot. */
+function scTour(key, v) {
+  if (!window.SCApp || !window.PSApp) return;
   var on = document.querySelector('.quick-start-btn.active');
-  if (!on || on.getAttribute('data-preset') !== key) window.SCApp.preset(key);
-  if (tab) window.SCApp.tab(tab);
+  if (!on || on.getAttribute('data-sc') !== key) window.SCApp.preset(key);
+  window.PSApp.setView(v || 'scurve');
 }
 window.__TOUR = {
-  seenKey: 'scurve-tour-v1-seen',
+  seenKey: 'scurve-tour-v2-seen',
   launchLabel: '🧭 Tour',
+  guide: 'guides/',
   saveState: function () {
-    if (!window.SCApp) return null;
-    var f = {};
-    ['projName', 'mode', 'vtype', 'unit', 'unitOther', 'period', 'firstPeriod', 'entry', 'statusDate', 'spread'].forEach(function (id) {
-      var el = document.getElementById(id); if (el) f[id] = el.value;
-    });
+    var p = window.PSApp && window.PSApp.persist();
+    if (!p) return null;
     var on = document.querySelector('.quick-start-btn.active');
-    return { f: f, d: JSON.stringify(window.SCApp.data()), q: on ? on.getAttribute('data-preset') : '' };
+    return { s: p.snapshot(), q: on ? on.getAttribute('data-sc') : '' };
   },
   restoreState: function (s) {
-    if (!s || !window.SCApp) return;
-    Object.keys(s.f).forEach(function (id) { var el = document.getElementById(id); if (el) el.value = s.f[id]; });
-    window.SCApp.load(JSON.parse(s.d));
-    document.querySelectorAll('.quick-start-btn').forEach(function (b) { b.classList.toggle('active', !!s.q && b.getAttribute('data-preset') === s.q); });
+    var p = window.PSApp && window.PSApp.persist();
+    if (!s || !p) return;
+    p.load(s.s);
+    document.querySelectorAll('.quick-start-btn').forEach(function (b) { b.classList.toggle('active', !!s.q && b.getAttribute('data-sc') === s.q); });
   },
   steps: [
     {
       target: null,
       title: '👋 Welcome to the S-Curve Generator',
-      body: 'Plot <strong>planned vs actual</strong> cumulative progress as an S-curve, with the variance worked out. About a minute.'
+      body: 'See <strong>how much is done, cumulatively, over time</strong>: planned against actual, as cost or as percent complete, ' +
+            'from the same project as your Gantt chart. About a minute.'
+    },
+    {
+      target: '#projectCard',
+      onEnter: function () { scTour('fitout', 'scurve'); },
+      title: '① Start from an example or a file',
+      body: '<ul><li>Office fit-out and House build draw from a schedule</li>' +
+            '<li>The other three are typed in period by period</li>' +
+            '<li>Upload opens the same Excel file as the Gantt Chart Maker</li></ul>'
+    },
+    {
+      target: '#tableCard',
+      onEnter: function () { scTour('fitout', 'table'); },
+      title: '② The project, in the Table',
+      body: '<ul><li>The same template as the Gantt chart and the network diagrams</li>' +
+            '<li>A task’s cost (Resources) is its planned value</li>' +
+            '<li><strong>% complete</strong>, <strong>Actual start</strong> and <strong>Actual finish</strong> make the actual line</li></ul>'
     },
     {
       target: '#setupCard',
-      onEnter: function () { scTour('building', 'setup'); },
-      title: '① Pick how progress is measured',
-      body: '<ul><li><strong>Simple</strong>: one row a period</li>' +
-            '<li><strong>Detailed</strong>: a WBS with dates</li>' +
-            '<li>Value type: an amount, task % × weight, or overall %</li></ul>'
+      onEnter: function () { scTour('fitout', 'scurve'); },
+      title: '③ How progress is measured',
+      body: '<ul><li><strong>From</strong> the schedule, or from periods typed in</li>' +
+            '<li><strong>Measure</strong> a value such as cost, task % × weight, or overall %</li>' +
+            '<li>The <strong>status date</strong> is where actual stops</li>' +
+            '<li>The toolbar’s Scale sets the periods: days, weeks or months</li></ul>'
+    },
+    {
+      target: '#scurveCard .canvas-wrap',
+      onEnter: function () { scTour('fitout', 'scurve'); },
+      title: '④ The S-curve',
+      body: '<ul><li>Blue is planned, gold is actual, both running totals</li>' +
+            '<li>The bars are what each period adds</li>' +
+            '<li>Scroll to zoom, drag to pan, ⟳ to reset</li></ul>'
     },
     {
       target: '#dataCard',
-      onEnter: function () { scTour('building', 'data'); },
-      title: '② Type the plan and the actuals',
-      body: '<ul><li>Leave Actual blank for periods not reported yet</li>' +
-            '<li>Per period or cumulative, as your report gives them</li>' +
-            '<li>⤢ opens the table full screen</li></ul>'
-    },
-    {
-      target: '#dataCard',
-      onEnter: function () { scTour('fitout', 'data'); },
-      title: '③ Or start from a schedule',
-      body: '<ul><li>Each task\'s value is spread over its dates</li>' +
-            '<li>Import the Excel file the Project Scheduler downloads</li>' +
-            '<li>The status date is where actual progress stops</li></ul>'
+      onEnter: function () { scTour('building', 'scurve'); },
+      title: '⑤ No schedule? Type the periods in',
+      body: '<ul><li>From <strong>Periods</strong>: one row a month, week or day</li>' +
+            '<li>Values per period or as running totals</li>' +
+            '<li>Leave Actual blank for periods not reported yet</li></ul>'
     },
     {
       target: '#metrics',
-      onEnter: function () { scTour('building'); },
-      title: '④ Read the answer',
-      body: '<ul><li>Planned and actual to date, and the gap</li>' +
-            '<li>Schedule variance in time: how far behind, in weeks or months</li></ul>'
+      onEnter: function () { scTour('fitout', 'scurve'); },
+      title: '⑥ Read the answer',
+      body: '<ul><li>Planned and actual to date, and the gap between them</li>' +
+            '<li>The gap in time: how far behind or ahead the work is</li>' +
+            '<li>Period by period, in the table under the chart</li></ul>'
     },
     {
-      target: '#chartCard',
-      onEnter: function () { scTour('building'); },
-      title: '⑤ The S-curve',
-      body: '<ul><li>Blue is planned, gold is actual, both cumulative</li>' +
-            '<li>Each bar\'s outline is a period\'s plan, its fill the actual</li>' +
-            '<li>Download it, copy it or share it</li></ul>'
+      target: '#scurveCard .see-as',
+      onEnter: function () { scTour('fitout', 'scurve'); },
+      title: '⑦ See it another way',
+      body: '<ul><li><strong>See as</strong> opens the same project as a Gantt chart, for when each task happens</li>' +
+            '<li>Or as an arrow or node diagram, for what depends on what</li></ul>'
     },
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>The table under the chart lists every period</li>' +
-            '<li>Save keeps a scenario; Clear starts a blank table</li>' +
+      body: '<ul><li>Save and open a scenario with the buttons in the Quick Start row</li>' +
+            '<li>Download keeps the project in Excel</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Network Diagram Maker | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the Network Diagram Maker: list activities and what each waits for, then read the activity on arrow (AOA) and activity on node (AON) diagrams and the critical path.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/network-diagram-maker/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Network Diagram Maker">
+<meta property="og:description" content="The real tool, running live: list activities with durations and predecessors, then read the activity on arrow diagram with its events and dummies, and the activity on node diagram with early and late times.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/network-diagram-maker/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON), a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Network Diagram Maker">
+<meta name="twitter:description" content="The real tool, running live: list activities with durations and predecessors, then read the activity on arrow diagram with its events and dummies, and the activity on node diagram with early and late times.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Network Diagram Maker",
+  "url": "https://tool.adjiebrotots.com/network-diagram-maker/guides/",
+  "description": "List the activities of a project with durations and predecessors, then read what depends on what as an activity on arrow (AOA) and an activity on node (AON) diagram, with the critical path and float, in your browser.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Network Diagram Maker",
+    "url": "https://tool.adjiebrotots.com/network-diagram-maker/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "List the activities",
+      "text": "Each with a duration and what it waits for, its predecessors, in a table."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Read the arrows",
+      "text": "Activity on arrow: each activity an arrow between numbered events, with dummies where the logic needs them."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Read the nodes",
+      "text": "Activity on node: a box per activity with its earliest and latest start and finish, and its float. Gold is critical."
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Network Diagram Maker", "item": "https://tool.adjiebrotots.com/network-diagram-maker/" },
+    { "@type": "ListItem", "position": 3, "name": "How to use the Network Diagram Maker", "item": "https://tool.adjiebrotots.com/network-diagram-maker/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261203">
+<link rel="stylesheet" href="../../guide-shared.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Network Diagram Maker</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the tool</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" stroke-width="1.6" opacity=".7" d="M6.5 11 10 7M6.5 13l3.5 4M14 6.5h0M14 17.5l3.5-4M14 6.5l3.5 4"/> <circle cx="4.5" cy="12" r="2.2" stroke="var(--accent)"/> <circle cx="12" cy="5.5" r="2.2" stroke="var(--accent2)"/> <circle cx="12" cy="18.5" r="2.2" stroke="var(--accent)"/> <circle cx="19.5" cy="12" r="2.2" stroke="var(--accent2)"/> </svg>How to use the Network Diagram Maker</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../">Open the tool</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>List the activities</h3>
+          <p>Each with a <strong>duration</strong> and what it waits for, its <strong>predecessors</strong>, in a table.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Read the arrows</h3>
+          <p><strong>Activity on arrow</strong>: each activity an arrow between numbered events, with dummies where the logic needs them.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Read the nodes</h3>
+          <p><strong>Activity on node</strong>: a box per activity with its earliest and latest start and finish, and its float. Gold is critical.</p>
+        </li>
+      </ol>
+      <p class="gd-note"><strong>Nothing is uploaded.</strong> The schedule is worked out in your browser. <strong>Download</strong> keeps the project as an Excel workbook with live formulas, and <strong>Upload</strong> opens it again, in any of the three project tools.</p>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#table">The activities</a>
+        <a href="#arrow">Activity on arrow (AOA)</a>
+        <a href="#node">Activity on node (AON)</a>
+        <a href="#compact">Compact, see as, share</a>
+      </nav>
+    </section>
+
+    <!-- The screen -->
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The project at the top, the toolbar under it, then the diagram and the summary. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1150" role="img" aria-label="The Network Diagram Maker with the textbook exercise A to G: the project card, the toolbar, the activity on arrow diagram and the summary under it.">
+            <span class="gd-box" data-b="1" style="--x:1.88%;--y:12%;--w:96%;--h:9%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:1.88%;--y:22%;--w:96%;--h:5%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:1.88%;--y:28%;--w:96%;--h:45%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:1.88%;--y:74%;--w:96%;--h:20%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key" style="--n:4">
+          <li data-b="1">
+            <h3>Project</h3>
+            <p><strong>Quick Start</strong> examples, <strong>Clear</strong> for a blank project, and the project&rsquo;s name and start.</p>
+          </li>
+          <li data-b="2">
+            <h3>Toolbar</h3>
+            <p><strong>Table | Arrow (AOA) | Node (AON)</strong>, the time scale, the start, the Excel template, <strong>Upload</strong> and <strong>Download</strong>.</p>
+          </li>
+          <li data-b="3">
+            <h3>The diagram</h3>
+            <p>The arrow or node diagram, <strong>Compact</strong>, its options, <strong>See as</strong> and <strong>Share</strong>. In Table view the activity table is here instead.</p>
+          </li>
+          <li data-b="4">
+            <h3>The summary</h3>
+            <p>The project&rsquo;s length, the critical activities, the events and dummies, the float, missed deadlines and the finish.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Top right, <strong>Tour</strong> replays a one minute walk through the tool, and <strong>Guide</strong> opens this page.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Quick Start -->
+    <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
+      <h2 id="quickstart-h">Quick Start</h2>
+      <p class="gd-sub">Four worked projects: the textbook exercise <strong>A to G</strong>, a <strong>House build</strong>, an <strong>App release</strong> and a <strong>Conference</strong>. One click replaces the whole project.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The textbook exercise, and the Excel buttons</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it. The tool opens on A to G, a classic critical path exercise.</p></li>
+          <li><h3>Or your own file</h3><p><strong>Template</strong> gives an Excel file to fill in; <strong>Upload</strong> opens it, or one you downloaded; <strong>Download</strong> keeps this one.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- The activities -->
+    <section class="gd-sec card" id="table" aria-labelledby="table-h">
+      <h2 id="table-h">The activities</h2>
+      <p class="gd-sub">Every activity is a row. The diagrams are drawn from it, so a change here moves them at once.</p>
+      <div class="gd-demo" data-demo="table" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">C made longer, E&rsquo;s predecessors, back to the arrows</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the table</h3><p><strong>Table</strong> in the toolbar. The forward and backward passes fill in its early, late and float columns.</p></li>
+          <li><h3>Durations</h3><p>In days. <strong>0</strong> makes a milestone, an event on its own.</p></li>
+          <li><h3>Predecessors</h3><p>What an activity waits for, by code: <span class="mono">1, 2</span>. Add <span class="mono">SS</span>, <span class="mono">FF</span> or <span class="mono">SF</span> and a lag, <span class="mono">3SS+2</span>, for the precedence diagramming method&rsquo;s other links.</p></li>
+          <li><h3>Back to the diagram</h3><p><strong>Arrow (AOA)</strong> or <strong>Node (AON)</strong>: the same activities, drawn two ways.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>Phases.</strong> Indent rows under a phase; a predecessor may name a whole phase.</li>
+      </ul>
+    </section>
+
+    <!-- Activity on arrow (AOA) -->
+    <section class="gd-sec card" id="arrow" aria-labelledby="arrow-h">
+      <h2 id="arrow-h">Activity on arrow (AOA)</h2>
+      <p class="gd-sub">The arrow diagramming method (ADM): activities are arrows, events are the circles where they meet.</p>
+      <div class="gd-demo" data-demo="arrow" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Events, activities, a dummy, the critical path</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Events</h3><p>Each circle is numbered, with its earliest and latest event time. Hover one to read them.</p></li>
+          <li><h3>Activities</h3><p>An arrow from the event that starts an activity to the event that ends it, its name and duration on it.</p></li>
+          <li><h3>Dummies</h3><p>Dashed arrows with no duration, added where a dependency cannot be drawn with the activities alone, or two would share both events.</p></li>
+          <li><h3>The critical path</h3><p>In gold, the chain with no float: any delay to it moves the finish.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li><strong>WBS codes</strong> on the arrows, from the option under the diagram.</li>
+        <li><strong>Drag</strong> an event to move it; its arrows follow.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Activity on node (AON) -->
+    <section class="gd-sec card" id="node" aria-labelledby="node-h">
+      <h2 id="node-h">Activity on node (AON)</h2>
+      <p class="gd-sub">The precedence diagramming method (PDM): a box per activity, joined by its links.</p>
+      <div class="gd-demo" data-demo="node" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A box read, an activity edited, progress rings</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Switch to nodes</h3><p><strong>Node (AON)</strong> in the toolbar.</p></li>
+          <li><h3>A box per activity</h3><p>Early start, duration and early finish on top, its code and name in the middle, late start, total float and late finish under.</p></li>
+          <li><h3>Edit on the diagram</h3><p>Click a box to change its activity right there; drag from its right end onto another box to link them.</p></li>
+          <li><h3>Progress</h3><p><strong>Actuals</strong> rings each box as far as it is done, with a tick when it is.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Compact, see as, share -->
+    <section class="gd-sec card" id="compact" aria-labelledby="compact-h">
+      <h2 id="compact-h">Compact, see as, share</h2>
+      <p class="gd-sub">A long network drawn one column per step gets wide. Compact folds it to a shape you can put on a slide.</p>
+      <div class="gd-demo" data-demo="compact" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The house build fitted to 16:9, then 4:3</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Compact</h3><p>Rearranges the diagram to 16:9, nothing on top of anything. Drag any node after; the layout is kept with the project.</p></li>
+          <li><h3>Choose a shape</h3><p>1:1, 4:3, 16:9 or 21:9, or back to the automatic layout.</p></li>
+          <li><h3>See as</h3><p><strong>Gantt chart</strong> opens the Gantt Chart Maker, for when each task happens; <strong>S-curve</strong> the S-Curve Generator, for how much is done over time.</p></li>
+          <li><h3>Share a diagram</h3><p>SVG or PNG, a copy, a link that opens your project, or an embed for a web page.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Shortcuts</h2>
+      <ul class="gd-kbd">
+        <li><kbd>Enter</kbd> the next row, or a new one at the end</li>
+        <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> a new row below</li>
+        <li><kbd>Ctrl</kbd> <kbd>Z</kbd> undo, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redo</li>
+      </ul>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words. Your AI lists your inputs and its assumptions and sends one link that opens the tool on your scenario.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to draw one?</p>
+      <a class="btn-primary gd-open" href="../">Open the tool</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (AOA, AON, ADM, PDM, CPM...). -->
+<script src="../../shared.js?v=20261203" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Every arrow leads to coffee. Mine has no float!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
