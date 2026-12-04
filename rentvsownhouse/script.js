@@ -1861,7 +1861,7 @@ function qsRender(q){
   qsFocus = -1;
 }
 function qsPlace(){
-  if(qsList.classList.contains('open')) SharedDropdown.place(qsInput, qsList, {minWidth:260, maxHeight:300});
+  if(qsList.classList.contains('open')) SharedDropdown.place(qsInput, qsList, {minWidth:260, maxHeight:300, onAway: () => { qsClose(); qsInput.blur(); }});
 }
 function qsOpen(){
   qsList.classList.add('open');

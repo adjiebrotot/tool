@@ -26,7 +26,7 @@ export function attachCombo(input, getItems, onPick, opts = {}) {
   }
   function place() {
     if (!list) return;
-    if (window.SharedDropdown && typeof SharedDropdown.place === 'function') SharedDropdown.place(input, list, { minWidth: opts.minWidth || 280, maxHeight: 300 });
+    if (window.SharedDropdown && typeof SharedDropdown.place === 'function') SharedDropdown.place(input, list, { minWidth: opts.minWidth || 280, maxHeight: 300, onAway: close });
     else {
       const r = input.getBoundingClientRect();
       Object.assign(list.style, { position: 'fixed', left: r.left + 'px', top: (r.bottom + 4) + 'px', minWidth: r.width + 'px' });

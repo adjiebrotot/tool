@@ -147,7 +147,7 @@
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261203">
+<link rel="stylesheet" href="../shared.css?v=20261204">
 <link rel="stylesheet" href="../tour-shared.css">
 <link rel="stylesheet" href="../project-kit/workspace.css">
 </head>
@@ -192,7 +192,7 @@
     <label class="pf-field pf-name"><span class="pf-label">Project name</span>
       <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
     <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
-      <span class="dpick pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist><span class="dshow ph" id="projStartShow" aria-hidden="true">Earliest Start</span></span></label>
+      <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Earliest Start"></span></label>
     <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
@@ -218,7 +218,7 @@
     </div>
     <div class="tb-group tb-start">
       <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
-      <span class="dpick tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist title="Pick another day to move the whole schedule there" aria-label="Schedule start: pick another day to move the whole schedule"><span class="dshow" aria-hidden="true"></span></span>
+      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed title="Type or pick another day to move the whole schedule there" aria-label="Schedule start: type or pick another day to move the whole schedule"></span>
     </div>
     <div class="tb-group tb-files">
       <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
@@ -258,27 +258,27 @@
             <th class="c-num" scope="col" rowspan="2">#</th>
             <th class="c-wbs" scope="col" rowspan="2"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
             <th class="c-name" scope="col" rowspan="2"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
-            <th class="g-head c-act c-g" scope="colgroup" colspan="3"><span class="tip-wrap">Actual <span class="tip-icon" data-tip="What really happened, filled in as the work runs. The three agree: an Actual finish is 100% complete. They never move the plan, which stays the baseline.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Plan <span class="tip-icon" data-tip="When the work should happen. Give two of Start, Finish and Duration and the third follows.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="2"><span class="tip-wrap">Links <span class="tip-icon" data-tip="The order of the work: what each task waits for, and what waits for it. One set of links, seen from either end.">?</span></span></th>
-            <th class="c-res c-g" scope="col" rowspan="2"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
-            <th class="g-head g-out c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Calculated <span class="tip-icon" data-tip="Worked out from the plan and the links by the critical path method (CPM): nothing to type here.">?</span></span></th>
+            <th class="g-head c-act c-g" scope="colgroup" colspan="3"><span class="tip-wrap">Actual <span class="tip-icon" data-tip="What really happened. It never moves the plan.">?</span></span></th>
+            <th class="g-head c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Plan <span class="tip-icon" data-tip="When the work should happen. Give two of Start, Finish and Duration; the third follows.">?</span></span></th>
+            <th class="g-head c-g" scope="colgroup" colspan="2"><span class="tip-wrap">Links <span class="tip-icon" data-tip="What each task waits for, and what waits for it.">?</span></span></th>
+            <th class="c-res c-g" scope="col" rowspan="2"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money.">?</span></span></th>
+            <th class="g-head g-out c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Calculated <span class="tip-icon" data-tip="Worked out from the plan and the links (critical path method).">?</span></span></th>
           </tr>
           <tr class="th-cols">
-            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. % complete above 0 fills it with the scheduled start when blank. Clear it and the task is back to not started.">?</span></span></th>
-            <th class="c-date c-act" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Finish <span class="tip-icon" data-tip="The day the task really finished, which makes it 100% complete. Blank while it is still running.">?</span></span></th>
-            <th class="c-pct c-act" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="How much of the task is done, 0 to 100: 100 fills the Actual finish, under 100 clears it. A phase's is worked out from its tasks, each by its Weight.">?</span></span></th>
-            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin: if they hold it later, the cell says which. Click to pick a date.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. Give two of Start, Finish and Duration and the third follows, so the three always agree. A Finish and a Duration with no Start plan back from the Finish.">?</span></span></th>
-            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
+            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. Type it day first (17 3 2027) or pick it.">?</span></span></th>
+            <th class="c-date c-act" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Finish <span class="tip-icon" data-tip="The day the task really finished: it is then 100% complete.">?</span></span></th>
+            <th class="c-pct c-act" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="0 to 100. A phase's comes from its tasks, by their Weight.">?</span></span></th>
+            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Type it day first (17 3 2027) or pick it. On a task with predecessors it sets the link's lag: 1.1 +2d.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. On a task with predecessors it sets the Duration.">?</span></span></th>
+            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. 0 is a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional: the date the task should be done by (⚑). It never moves the task: if the schedule runs past it, the task is flagged late and its float goes negative back along its chain.">?</span></span></th>
-            <th class="c-link c-g" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
-            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
-            <th class="c-out c-g" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional target (⚑). It never moves the task; past it, the task is flagged late.">?</span></span></th>
+            <th class="c-link c-g" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this: the same links as Predecessors, from the other end.">?</span></span></th>
+            <th class="c-out c-g" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links allow.">?</span></span></th>
             <th class="c-out" scope="col">Scheduled finish</th>
             <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
-            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of all task costs: Money amounts, plus Man and Machine at amount a day × days × Unit price. With no costs anywhere, its share of the days. It weighs the task in its phase's % complete.">?</span></span> <span class="th-unit">%</span></th>
+            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of the project cost (of the task days while nothing costs anything). Hover a figure for its numbers.">?</span></span> <span class="th-unit">%</span></th>
             <th class="c-status" scope="col">Status</th>
           </tr>
         </thead>
@@ -449,7 +449,7 @@
 
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
-<script src="../shared.js?v=20261203"></script>
+<script src="../shared.js?v=20261204"></script>
 <script src="abbr.js"></script>
 <script>window.PS_PAGE = { tool: 'network-diagram-maker', ns: 'network-diagram-maker', summary: 'network', preset: 'textbook' };</script>
 <script src="../project-kit/engine.js"></script>

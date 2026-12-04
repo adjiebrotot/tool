@@ -437,7 +437,7 @@ class PFComboBox {
   _position() {
     // The site's shared placement (dropdown.js): under the field, or over it
     // when short of room, at least 270px wide and kept on screen.
-    SharedDropdown.place(this.input, this.drop, { minWidth: 270, maxHeight: 260 });
+    SharedDropdown.place(this.input, this.drop, { minWidth: 270, maxHeight: 260, onAway: () => this._close() });
   }
 
   _refresh() {

@@ -630,7 +630,7 @@ function dlOpen() {
   if (dom.dlList.parentNode !== document.body) document.body.appendChild(dom.dlList);
   dom.dlList.classList.add('is-open');
   dom.dlBtn.setAttribute('aria-expanded', 'true');
-  if (window.SharedDropdown) SharedDropdown.place(dom.dlBtn, dom.dlList, { minWidth: 300, align: 'end', maxHeight: 360 });
+  if (window.SharedDropdown) SharedDropdown.place(dom.dlBtn, dom.dlList, { minWidth: 300, align: 'end', maxHeight: 360, onAway: () => dlClose() });
 }
 function dlClose(refocus) {
   if (!dom.dlList.classList.contains('is-open')) return;

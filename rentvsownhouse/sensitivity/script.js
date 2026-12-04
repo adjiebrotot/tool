@@ -994,7 +994,7 @@ function presetRender(){
 }
 function presetPlace(){
   if(presetPop.el && presetPop.el.classList.contains('open') && presetPop.btn && presetPop.btn.isConnected)
-    SharedDropdown.place(presetPop.btn, presetPop.el, {minWidth:300, maxWidth:380, maxHeight:340});
+    SharedDropdown.place(presetPop.btn, presetPop.el, {minWidth:300, maxWidth:380, maxHeight:340, onAway: () => presetClose()});
 }
 function presetClose(refocus){
   if(!presetPop.el || !presetPop.el.classList.contains('open')) return;

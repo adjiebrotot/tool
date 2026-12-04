@@ -3263,7 +3263,7 @@
         const menu = menuOf(btn);
         const anchor = btn.closest('.tool-actions') || btn;
         if (window.SharedDropdown) {
-          window.SharedDropdown.place(anchor, menu, { minWidth: 248 });
+          window.SharedDropdown.place(anchor, menu, { minWidth: 248, onAway: () => close(btn) });
         } else {
           const r = anchor.getBoundingClientRect();
           Object.assign(menu.style, { position: 'fixed', left: r.left + 'px', top: (r.bottom + 4) + 'px', minWidth: '248px' });
