@@ -112,11 +112,15 @@
   var NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   var NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   var INK = '1F2937', NAVY = '1F3A5F', CALC_HEAD = 'D9DEE7', HELP_HEAD = 'EEF0F4', CALC = 'F3F5F8', RULE = '9AA5B4';
-  // Conditional formats: critical rows gold, missed deadlines and negative float red.
+  // Conditional formats: critical rows gold, missed deadlines and negative float red, and a typed Start
+  // or Finish amber where it is not the Scheduled start or finish (the links hold it later, or all three
+  // of Start, Finish and Duration were typed and do not agree).
   var DXF = [
     '<dxf><fill><patternFill><bgColor rgb="FFFFF1CC"/></patternFill></fill></dxf>',
     '<dxf><font><b/><color rgb="FFC00000"/></font><fill><patternFill><bgColor rgb="FFFDE2E1"/></patternFill></fill></dxf>',
-    '<dxf><font><b/><color rgb="FFC00000"/></font></dxf>'
+    '<dxf><font><b/><color rgb="FFC00000"/></font></dxf>',
+    // A typed Start or Finish the schedule does not keep: amber, apart from the gold of a critical row.
+    '<dxf><font><b/><color rgb="FF9C4A00"/></font><fill><patternFill><bgColor rgb="FFFFD9A8"/></patternFill></fill></dxf>'
   ];
 
   /* ── A cell: { v } a value, { f, v } a formula and the value it gives,
@@ -177,6 +181,30 @@
     return '<dataValidation type="decimal" operator="between" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="% complete" ' +
       'error="A number from 0 to 100: 45 is 45% complete." sqref="' + range + '"><formula1>0</formula1><formula2>100</formula2></dataValidation>';
   }
+  /* Start, Finish and Duration agree, as the tool reads them, on row r (the
+     first row of a range; Excel moves it down the range): with all three,
+     Finish = Start + Duration - 1 (a milestone's Finish is its Start), and a
+     Finish is never before the Start. Blank counts as not given. Columns are
+     fixed ($C), the row is not. Excel caps a validation's formula and its
+     message at 255 characters each, so both are kept short (checked below). */
+  function agreeOk(r) {
+    var s = '$' + COL.start + r, f = '$' + COL.finish + r, d = '$' + COL.dur + r, m = '$' + COL.ms + r;
+    return 'IFERROR(IF(OR(' + s + '="",' + f + '=""),TRUE,IF(' + f + '<' + s + ',FALSE,IF(AND(' + d + '="",' + m + '<>"Yes"),TRUE,' +
+      f + '=' + s + '+IF(' + m + '="Yes",0,MAX(ROUND(' + d + ',0),1)-1)))),FALSE)';
+  }
+  function xmlText(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var AGREE_RULE = ' With Start, Finish and Duration all filled they must agree (Finish = Start + Duration - 1; a milestone\'s Finish is its Start), and a Finish is never before the Start. Clear one and the tool works it out.';
+  // The guard on typing, in the tool's template and in every file it writes: a Start, Finish or Duration
+  // that disagrees with the other two is refused.
+  function agreeCheck(range, first, kind, msg) {
+    var ok = kind === 'date' ? 'OR(' + first + '="",ISNUMBER(' + first + '))' : 'OR(' + first + '="",AND(ISNUMBER(' + first + '),' + first + '>=0))';
+    var formula = 'AND(' + ok + ',' + agreeOk(FIRST) + ')', text = msg + AGREE_RULE;
+    if (formula.length > 255 || text.length > 255) throw new Error('A Start, Finish and Duration check is over Excel\'s 255 characters.');
+    return '<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorStyle="stop" errorTitle="Start, Finish and Duration" error="' +
+      xmlText(text) + '" sqref="' + range + '"><formula1>' + xmlText(formula) + '</formula1></dataValidation>';
+  }
+  function dateAgreeCheck(range) { return agreeCheck(range, COL.start + FIRST, 'date', 'A date, such as 4 Mar 2027.'); }
+  function durAgreeCheck(range) { return agreeCheck(range, COL.dur + FIRST, 'num', 'Days, 0 or more (0 is a milestone).'); }
   function dateCheck(range) {
     return '<dataValidation type="date" operator="greaterThan" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="Date" ' +
       'error="Enter a date, such as 4 Mar 2027." sqref="' + range + '"><formula1>1</formula1></dataValidation>';
@@ -364,11 +392,17 @@
       xml: sheetXml({
         rows: rows, cols: cols, freeze: { x: 2, y: HEAD }, outline: true, fit: true, selected: true,
         cf: n ? [
-          '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="1" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
+          // Pasted past the guard (Excel checks only what is typed), or a Milestone set to Yes: the three cells amber.
+          '<conditionalFormatting sqref="' + reach('start') + ' ' + reach('finish') + ' ' + reach('dur') + '"><cfRule type="expression" dxfId="3" priority="1"><formula>' + xmlText('NOT(' + agreeOk(FIRST) + ')') + '</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('start') + '"><cfRule type="expression" dxfId="3" priority="2"><formula>AND(' + COL.start + FIRST + '&lt;&gt;"",' + COL.start + FIRST + '&lt;&gt;' + COL.sStart + FIRST + ')</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('finish') + '"><cfRule type="expression" dxfId="3" priority="3"><formula>AND(' + COL.finish + FIRST + '&lt;&gt;"",' + COL.finish + FIRST + '&lt;&gt;' + COL.sFinish + FIRST + ')</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="4" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="5" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="6"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
         ] : [],
-        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW + (COL.deadline ? ' ' + reach('deadline') : '') + (COL.aStart ? ' ' + reach('aStart') + ' ' + reach('aFinish') : ''))].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), durAgreeCheck(reach('dur')), dateAgreeCheck(reach('start') + ' ' + reach('finish'))]
+          .concat(COL.deadline || COL.aStart ? [dateCheck(((COL.deadline ? reach('deadline') : '') + (COL.aStart ? ' ' + reach('aStart') + ' ' + reach('aFinish') : '')).trim())] : [])
+          .concat(COL.pct ? [pctCheck(reach('pct'))] : [])
       }),
       last: last, leaves: leaves, all: all
     };
@@ -480,7 +514,7 @@
     [T.sheet('activities').name + ' sheet', ''],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
     [AH('name'), 'Required.'],
-    [AH('start'), 'A date. Leave it blank to start right after the predecessors.'],
+    [AH('start'), 'A date. Leave it blank to start right after the predecessors. Beside predecessors it is the earliest the task may begin: if they hold it later, the cell turns amber.'],
     [AH('finish'), 'The day the task finishes, so it always agrees with the Duration: give two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. A Finish alone runs the task from its predecessors to that day. With all three, Start and Duration are used.'],
     [AH('dur'), 'Calendar days, weekends included. 0 makes a milestone.'],
     [AH('ms'), 'Yes for a milestone or deliverable: a point in time with no duration.'],
@@ -496,6 +530,8 @@
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
     ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
     ['Red', 'A missed deadline, or negative float.'],
+    ['Start, Finish and Duration', 'Give any two and the third follows. Excel refuses a third that does not agree with the other two (Finish = Start + Duration - 1, a milestone\'s Finish is its Start) and a Finish before the Start: clear one of them first. A row pasted past that check turns amber.'],
+    ['Amber Start or Finish', 'A date you typed that the schedule does not keep: a predecessor holds the task later (a Start beside predecessors is only the earliest it may begin), or Start, Finish and Duration were all typed and do not agree, when Start and Duration are used. Clear the amber date, or change it to the Scheduled one.'],
     ['Hidden columns ' + helpSpan(), 'The working behind the grey columns, one step a column. Unhide them to follow a formula.'],
     ['', ''],
     [T.sheet('resources').name + ' sheet', ''],
@@ -841,6 +877,15 @@
       if (M.deadline == null && project.rows.map(function (r) { return r.deadline; }).join('|') !== before)
         report.notes.push('There is no ' + T.heading('activities', 'deadline') + ' column, so a Finish beside a Duration was read as the task\'s deadline, as files made before that column meant.');
     } else project.v = 2;
+    // A task given Start, Finish and Duration that do not agree keeps Start and Duration, as the
+    // schedule reads it: the Finish goes, and follows them, and the reader is told.
+    var olz = PS.outline(project.rows);
+    project.rows.forEach(function (r, i) {
+      if (olz.isParent[i]) return;
+      var a = PS.agreeRow(r);
+      if (a) report.warns.push('Row ' + pending[i].line + ': the Finish, ' + PS.fmt(PS.parseDate(a.was)) + ', did not agree with the Start and Duration, which finish on ' +
+        PS.fmt(PS.parseDate(a.now)) + ', so it was cleared and now follows them.');
+    });
     if (!project.name && fileName) project.name = String(fileName).replace(/\.(xlsx|xlsm|xls)$/i, '').replace(/[_-]+/g, ' ').trim();
     return { project: project, report: report };
   }

@@ -23,6 +23,13 @@
 //      matches, the charts draw every activity, a downloaded workbook, the
 //      template and a file saved by LibreOffice open again unchanged, a CSV
 //      is refused, no page errors.
+//   G. Start, Finish, Duration and the links agree: on random projects every
+//      typed Start and Finish is the Scheduled one, or its cell says why not
+//      (and only then); a row given all three at once (paste, file, AI link)
+//      is settled as the schedule reads it, the schedule unchanged; the
+//      workbook's guard (its data validation and highlight, in the template
+//      too) refuses exactly what the engine flags, recalculated by LibreOffice;
+//      and in the page, filling every field of a row never leaves it broken.
 //   F. The diagrams' layouts (arrange.js), run before D: Compact on every
 //      Quick Start and on random projects, both diagrams, every shape, never
 //      puts a node on another or a lane through a node, lands near the shape
@@ -361,6 +368,94 @@ const proj = (rows, links, start) => ({ v: 2, name: 't', start: start || '2027-0
     `old: ${a.project.rows[1].finish || '-'}/${a.project.rows[1].deadline}; new: ${b.project.rows[1].finish}/${b.project.rows[1].deadline}`);
 }
 
+
+/* ══ G. Start, Finish, Duration and the links agree ═══════════════════════ */
+console.log('\n── G. Start, Finish, Duration and the links agree ──');
+// A random task table entered every way a reader can: two of Start, Finish and Duration, all three (agreeing
+// or not), a Finish alone, a milestone with or without its dates; links of every type with lags and leads.
+function typedNet(seed) {
+  const r = rng(seed), n = 2 + Math.floor(r() * 7), T4 = ['FS', 'SS', 'FF', 'SF'], rows = [], links = [];
+  for (let i = 0; i < n; i++) {
+    const row = { id: i + 1, lvl: 0, name: 'T' + (i + 1), start: '', finish: '', deadline: '', dur: null, ms: false, asg: [] };
+    const s = P0 + Math.floor(r() * 25), d = Math.floor(r() * 9), mode = Math.floor(r() * 8);
+    if (mode === 0) { row.start = PS.iso(s); row.dur = d; }
+    else if (mode === 1) row.dur = d;
+    else if (mode === 2) { row.start = PS.iso(s); row.finish = PS.iso(s + Math.floor(r() * 9) - 1); }
+    else if (mode === 3) row.finish = PS.iso(s + 6);
+    else if (mode === 4) { row.finish = PS.iso(s + 6); row.dur = d; }
+    else if (mode === 5) { row.start = PS.iso(s); row.dur = d; row.finish = PS.iso(s + Math.max(d, 1) - 1 + (r() < 0.5 ? 0 : Math.floor(r() * 5) - 2)); }
+    else if (mode === 6) { row.ms = true; row.dur = 0; if (r() < 0.6) row.start = PS.iso(s); if (r() < 0.3) row.finish = PS.iso(s + Math.floor(r() * 2)); }
+    else { row.start = PS.iso(s); row.finish = PS.iso(s + 3); row.dur = 4; }
+    if (row.dur === 0) row.ms = true;
+    if (r() < 0.15) row.deadline = PS.iso(s + 10);
+    rows.push(row);
+    const k = r() < 0.75 ? 1 + Math.floor(r() * 2) : 0;
+    for (let j = 0; j < k && i > 0; j++) {
+      const a = Math.floor(r() * i) + 1;
+      if (!links.some(L => L.from === a && L.to === i + 1)) links.push({ from: a, to: i + 1, type: T4[Math.floor(r() * 4)], lag: Math.floor(r() * 7) - 3 });
+    }
+  }
+  return { v: 2, rows, links, res: [] };
+}
+{
+  let nets = 0, tasks = 0, silent = [], false_ = [], span = [], broken = [], who = [];
+  for (let seed = 1; seed <= 3000; seed++) {
+    const p = typedNet(seed), S = PS.schedule(p, { projectStart: P0, today: P0 });
+    nets++;
+    S.acts.forEach(k => {
+      tasks++;
+      const x = S.rows[k], row = p.rows[k];
+      const on = col => S.problems.filter(q => q.row === k && q.col === col);
+      if (x.ef - x.es !== x.D || (x.D > 0 && PS.finishShown(x) - PS.startShown(x) + 1 !== x.D)) span.push(seed + ':' + x.code);
+      const ts = row.start ? PS.parseDate(row.start) : null, tf = row.finish ? PS.parseDate(row.finish) : null;
+      // A typed Start the schedule does not keep says so on its cell, and one it keeps says nothing of being held.
+      if (ts != null && PS.startShown(x) !== ts && !on('start').length) silent.push(seed + ':' + x.code + ' start');
+      if (ts != null && PS.startShown(x) === ts && on('start').some(q => q.kind === 'held')) false_.push(seed + ':' + x.code + ' start');
+      if (tf != null && PS.finishShown(x) !== tf && !on('finish').length) silent.push(seed + ':' + x.code + ' finish');
+      if (tf != null && PS.finishShown(x) === tf && on('finish').some(q => q.kind === 'held')) false_.push(seed + ':' + x.code + ' finish');
+      // "Does not agree" is about the three fields themselves: said exactly when they disagree.
+      if (!!PS.agreeRow(JSON.parse(JSON.stringify(row))) !== on('finish').some(q => q.kind === 'agree')) false_.push(seed + ':' + x.code + ' agree');
+      if (typeof row.dur === 'number' && !x.ms && x.D !== row.dur) silent.push(seed + ':' + x.code + ' dur');
+      on('start').filter(q => q.kind === 'held').forEach(q => {
+        const drv = x.preds.filter(e => e.slack === 0 || (e.type === 'FS' && S.rows[e.a].ef + e.lag === x.es)).map(e => S.rows[e.a].code);
+        if (!drv.some(c => q.msg.startsWith(c + ' ') || q.msg.startsWith(c + '(') || q.msg.startsWith(c))) who.push(seed + ':' + x.code + ' ' + q.msg.slice(0, 40));
+      });
+    });
+    S.links.forEach(e => { if (e.slack < 0) broken.push(seed + ':' + S.rows[e.a].code + e.type + S.rows[e.b].code); });
+  }
+  check('G1 every link holds, and every task\'s Finish less its Start is its Duration', !broken.length && !span.length, `${nets} projects, ${tasks} tasks` + (broken.length || span.length ? ': ' + broken.concat(span).slice(0, 4).join(', ') : ''));
+  check('G2 a typed Start or Finish that is not the Scheduled one is flagged on its cell, never in silence', !silent.length, silent.slice(0, 5).join(', ') || 'held by a link, or all three typed and disagreeing');
+  check('G3 a typed date the schedule keeps is never flagged as held, and "does not agree" is said exactly when the three fields disagree', !false_.length, false_.slice(0, 5).join(', '));
+  check('G4 a held Start names the predecessor that holds it', !who.length, who.slice(0, 3).join(' | '));
+}
+{
+  // agreeRow: a row given all three that disagree keeps Start and Duration; the schedule is the one it was.
+  let settled = 0, changed = [], kept = [], twice = [];
+  for (let seed = 1; seed <= 1500; seed++) {
+    const p = typedNet(seed), before = PS.schedule(p, { projectStart: P0, today: P0 });
+    const q = JSON.parse(JSON.stringify(p)), was = JSON.stringify(q.rows);
+    q.rows.forEach((r, i) => {
+      const a = PS.agreeRow(r);
+      if (a) { settled++; if (p.rows[i].finish === '' || r.finish !== '') changed.push(seed); }
+      else if (JSON.stringify(r) !== JSON.stringify(p.rows[i])) kept.push(seed);
+    });
+    if (q.rows.some(r => PS.agreeRow(JSON.parse(JSON.stringify(r))))) twice.push(seed);
+    const after = PS.schedule(q, { projectStart: P0, today: P0 });
+    const sig = S => S.acts.map(k => [S.rows[k].es, S.rows[k].ef, S.rows[k].tf, S.rows[k].late].join(',')).join('|');
+    if (sig(before) !== sig(after)) changed.push(seed);
+    if (after.problems.some(x => x.kind === 'agree')) twice.push(seed);
+    void was;
+  }
+  check('G5 a row given Start, Finish and Duration that disagree keeps Start and Duration, and every date, float and lateness stays as it was',
+    !changed.length && !kept.length && !twice.length && settled > 100, `${settled} rows settled` + (changed.length + kept.length + twice.length ? ': ' + changed.concat(kept, twice).slice(0, 5).join(', ') : ', none left disagreeing'));
+  const H = ['WBS', 'Task name', 'Start', 'Finish', 'Duration (days)', 'Predecessors', 'Deadline'];
+  const f = F.fromTables([H, ['1', 'A', '2027-01-04', '2027-01-12', 5, '', ''], ['2', 'B', '2027-01-04', '2027-01-08', 5, '', ''], ['3', 'C', '', '2027-01-20', 3, '1', '']], null, null, 'all-three.xlsx');
+  const rw = f.project.rows;
+  check('G6 a workbook row with all three disagreeing opens with the Finish cleared and said; one that agrees, or lacks one, is read as typed',
+    rw[0].finish === '' && rw[0].dur === 5 && rw[1].finish === '2027-01-08' && rw[2].finish === '2027-01-20' && f.report.warns.some(m => /Row 2: the Finish, 12 Jan 2027, did not agree/.test(m)),
+    f.report.warns.join(' | ').slice(0, 160));
+}
+
 /* ══ F. The diagrams' layouts ═══════════════════════════════════════════ */
 console.log('\n── F. Diagram layouts: Compact, dragged nodes, saved layouts ──');
 {
@@ -651,6 +746,61 @@ else {
     c5 === 7500, 'Cost ' + c5 + ', expected 7500');
 }
 
+/* ══ G (with LibreOffice). The workbook's own guard ═══════════════════════
+   The data validation on Start, Finish and Duration (and the amber highlight
+   of the same rule), as written into the template and every workbook, is
+   taken from a written workbook and recalculated by LibreOffice on random
+   rows: it must refuse exactly the rows the engine flags as disagreeing. */
+console.log('\n── G7. The workbook guard on Start, Finish and Duration ──');
+if (!soffice) check('G7 LibreOffice is available', false, 'not installed');
+else {
+  const tp = F.template(), ts = PS.schedule(tp, { projectStart: PS.parseDate(tp.start) });
+  const sheet = F.xlsxFiles(tp, ts).find(f => /worksheets\/sheet1\.xml$/.test(f.name)).text;
+  const un = t => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  const dvs = [...sheet.matchAll(/<dataValidation type="custom"[^>]*error="([^"]*)"[^>]*sqref="([^"]*)"><formula1>([^<]*)<\/formula1>/g)].map(m => ({ msg: un(m[1]), sqref: m[2], f: un(m[3]) }));
+  const cf = un((sheet.match(/<cfRule type="expression" dxfId="3" priority="1"><formula>([^<]*)<\/formula>/) || [])[1] || '');
+  const C = F.COL, row0 = PS.parseDate('2027-03-01');
+  const covers = k => dvs.some(d => d.sqref.split(' ').some(r => r.startsWith(C[k] + '2:')));
+  const r = rng(4242), cases = [];
+  for (let i = 0; i < 400; i++) {
+    const s = r() < 0.85 ? row0 + Math.floor(r() * 10) : null, f = r() < 0.85 ? row0 + Math.floor(r() * 14) : null;
+    const dv = [null, 0, 1, 2, 3, 4, 5, 7, 2.4][Math.floor(r() * 9)], ms = r() < 0.2;
+    cases.push({ s, f, dv, ms });
+  }
+  // The engine's verdict on the row alone: its fields disagree (or a Finish before its Start).
+  const truth = cases.map(c => {
+    const row = { id: 1, lvl: 0, name: 'A', start: c.s == null ? '' : PS.iso(c.s), finish: c.f == null ? '' : PS.iso(c.f), deadline: '', dur: c.dv, ms: c.ms || c.dv === 0, asg: [] };
+    const S = PS.schedule({ v: 2, rows: [row], links: [], res: [] }, { projectStart: row0, today: row0 });
+    return S.problems.some(q => q.col === 'finish' && (q.kind === 'agree' || /before Start/.test(q.msg)));
+  });
+  // Rows laid out in the workbook's own columns, from row 2, the guard's formula in column A.
+  const width = Math.max(...['start', 'finish', 'dur', 'ms'].map(k => C[k].charCodeAt(0) - 64));
+  const lines = [new Array(width).fill('h').join(',')];
+  const formula = cf.replace(/^NOT\(([\s\S]*)\)$/, '$1');
+  cases.forEach((c, i) => {
+    const cells = new Array(width).fill(''), at = k => C[k].charCodeAt(0) - 65, dt = d => { const y = PS.ymd(d); return '"=DATE(' + y.y + ',' + y.m + ',' + y.d + ')"'; };
+    if (c.s != null) cells[at('start')] = dt(c.s);
+    if (c.f != null) cells[at('finish')] = dt(c.f);
+    if (c.dv != null) cells[at('dur')] = String(c.dv);
+    if (c.ms) cells[at('ms')] = 'Yes';
+    cells[0] = '"=' + formula.replace(/\$([A-Z]+)2\b/g, '$$$1' + (i + 2)).replace(/"/g, '""') + '"';
+    lines.push(cells.join(','));
+  });
+  const csv = join(WORK, 'guard.csv'), out = join(WORK, 'guard-out');
+  writeFileSync(csv, lines.join('\n') + '\n');
+  execFileSync(soffice, ['-env:UserInstallation=file://' + join(WORK, 'profile'), '--headless', '--infilter=CSV:44,34,76,1,,0,false,false,true,false,false,-1',
+    '--convert-to', 'csv:Text - txt - csv (StarCalc):44,34,76', '--outdir', out, csv], { stdio: 'ignore', timeout: 120000 });
+  const res = existsSync(join(out, 'guard.csv')) ? parseCsv(readFileSync(join(out, 'guard.csv'), 'utf8')).slice(1).map(x => String(x[0]).trim()) : [];
+  const off = [];
+  cases.forEach((c, i) => { const ok = /^(1|TRUE)$/i.test(res[i]); if (ok === truth[i]) off.push(JSON.stringify(c) + ' → ' + res[i]); });
+  check('G7 the workbook\'s guard on Start, Finish and Duration (in the template too) refuses exactly the rows the engine flags, recalculated by LibreOffice',
+    res.length === cases.length && !off.length && covers('start') && covers('finish') && covers('dur') && dvs.every(d => !/errorStyle/.test(d.msg)),
+    res.length !== cases.length ? 'LibreOffice gave ' + res.length + ' of ' + cases.length + ' rows' : off.length ? off.slice(0, 3).join(' | ') : `${cases.length} rows, ${truth.filter(Boolean).length} refused, on Start, Finish and Duration`);
+  check('G8 the guard\'s formulas and messages fit Excel\'s 255 characters, and it refuses rather than warns',
+    dvs.length === 2 && dvs.every(d => d.f.length <= 255 && d.msg.length <= 255) && /errorStyle="stop"[^>]*errorTitle="Start, Finish and Duration"/.test(sheet),
+    dvs.map(d => d.f.length + '/' + d.msg.length).join(', '));
+}
+
 /* ══ E. The page ═══════════════════════════════════════════════════════ */
 console.log('\n── E. The page ──');
 let pw = null;
@@ -767,6 +917,78 @@ else {
   }).map(f => f.name));
   check('E10 every part of the workbook is well-formed XML', xmlBad.length === 0, xmlBad.join(', ') || 'content types, relationships, workbook, 4 sheets, styles');
   check('E5 no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+  // G9-G13: filling a row's fields in the table never leaves Start, Finish and Duration at odds.
+  {
+    await page.evaluate(() => { PSApp.setView('table'); PSApp.load({ v: 2, name: 'Guards', start: '2027-01-04', nextId: 10, res: [],
+      rows: [{ id: 1, lvl: 0, name: 'A', start: '2027-01-04', finish: '', deadline: '', dur: 5, ms: false, asg: [] },
+             { id: 2, lvl: 0, name: 'B', start: '', finish: '', deadline: '', dur: 3, ms: false, asg: [] }],
+      links: [{ from: 1, to: 2, type: 'FS', lag: 0 }] }); });
+    const put = (k, f, v, ev) => page.evaluate(([k, f, v, ev]) => {
+      const el = document.querySelector('#sheetBody tr[data-k="' + k + '"] [data-f="' + f + '"]');
+      el.focus(); el.value = v; el.dispatchEvent(new Event(ev, { bubbles: true })); el.blur();
+    }, [k, f, v, ev]);
+    const state = () => page.evaluate(() => {
+      const P = PSApp.project(), S = PSApp.schedule(), n = document.getElementById('sheetNote');
+      return { rows: P.rows.map(r => ({ start: r.start, finish: r.finish, dur: r.dur })), D: S.rows.map(x => x.D), es: S.rows.map(x => x.es),
+        note: n.hidden ? '' : n.textContent, warnB: document.querySelector('#sheetBody tr[data-k="1"]').children[4].classList.contains('is-warn') };
+    });
+    await put(0, 'finish', '2027-01-10', 'change'); await page.waitForTimeout(200);
+    let g = await state();
+    check('G9 a Finish typed beside a Start and a Duration clears the Duration, which then runs from Start to Finish, and says so',
+      g.rows[0].dur == null && g.rows[0].finish === '2027-01-10' && g.D[0] === 7 && /Duration now runs from Start to Finish/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 60));
+    await put(0, 'dur', 'x', 'input'); await page.waitForTimeout(300);
+    const half = (await state()).rows[0];
+    await put(0, 'dur', '4', 'input'); await page.waitForTimeout(300);
+    g = await state();
+    check('G10 a Duration typed beside both dates clears the Finish, which then follows it; one half typed (not yet a number) clears nothing',
+      half.finish === '2027-01-10' && g.rows[0].dur === 4 && g.rows[0].finish === '' && g.D[0] === 4, 'half typed: ' + JSON.stringify(half) + '; then ' + JSON.stringify(g.rows[0]));
+    await put(0, 'finish', '2027-01-01', 'change'); await page.waitForTimeout(200);
+    g = await state();
+    check('G11 a Finish typed before the Start moves the Start back, keeping the task\'s days, never a Finish before its Start',
+      g.rows[0].start === '2026-12-29' && g.rows[0].finish === '2027-01-01' && g.D[0] === 4 && /cannot come before the Start/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 80));
+    // A now runs 29 Dec to 1 Jan, so B, after it, cannot start on 30 Dec.
+    await put(1, 'start', '2026-12-30', 'change'); await page.waitForTimeout(200);
+    g = await state();
+    check('G12 a Start typed on a task its predecessor holds later is said at once, naming the predecessor, and its cell is marked',
+      /^Row 2 \(B\): 1 A holds its start to 2 Jan 2027, past the Start entered, 30 Dec 2026/.test(g.note) && g.warnB && g.es[1] === PS.parseDate('2027-01-02'), g.note.slice(0, 120));
+    // A block pasted from a spreadsheet: Start, Finish and Duration that disagree.
+    await page.evaluate(() => {
+      const el = document.querySelector('#sheetBody tr[data-k="0"] [data-f="start"]'), dt = new DataTransfer();
+      dt.setData('text/plain', '2027-01-04\t2027-01-20\t5');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await page.waitForTimeout(200);
+    g = await state();
+    check('G13 a pasted row whose Start, Finish and Duration disagree keeps Start and Duration, the Finish cleared and said',
+      g.rows[0].start === '2027-01-04' && g.rows[0].finish === '' && g.rows[0].dur === 5 && /did not agree with the Start and Duration/.test(g.note), JSON.stringify(g.rows[0]) + ' ' + g.note.slice(0, 100));
+  }
+  // G14-G15: dragging a bar on the Gantt chart keeps its typed dates true, where a link already holds it.
+  {
+    await page.evaluate(() => { PSApp.load({ v: 2, name: 'Drag', start: '2027-01-04', nextId: 10, res: [],
+      rows: [{ id: 1, lvl: 0, name: 'A', start: '2027-01-04', finish: '', deadline: '', dur: 5, ms: false, asg: [] },
+             { id: 2, lvl: 0, name: 'B', start: '2027-01-02', finish: '2027-01-03', deadline: '', dur: null, ms: false, asg: [] },
+             { id: 3, lvl: 0, name: 'C', start: '', finish: '2027-01-05', deadline: '', dur: 2, ms: false, asg: [] }],
+      links: [{ from: 1, to: 2, type: 'FS', lag: 0 }, { from: 1, to: 3, type: 'FS', lag: 0 }] }); PSApp.setView('gantt'); });
+    await page.selectOption('#scaleSel', 'day').catch(() => {});
+    await page.waitForTimeout(250);
+    const bar = k => page.evaluate(k => {
+      const el = [...document.querySelectorAll('#ganttSvg [data-k="' + k + '"]')].find(e => !e.classList.contains('g-hit') && e.tagName === 'rect');
+      const r = el.getBoundingClientRect(); return { x0: r.left, x1: r.right, y: r.top + r.height / 2 };
+    }, k);
+    const drag = async (x, y, dx) => { await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(x + dx * i / 6, y); await page.mouse.up(); await page.waitForTimeout(250); };
+    const sch = () => page.evaluate(() => PSApp.schedule().rows.map(x => [x.es, x.D]));
+    const b0 = await bar(1), ppd = (b0.x1 - b0.x0) / 2;
+    await drag(b0.x1 - 2, b0.y, 2 * ppd);
+    let g = await sch();
+    check('G14 a bar held later by a link and stretched 2 days takes exactly those days, from where it is (Start + Finish rows no longer count from the Start typed)',
+      g[1][0] === PS.parseDate('2027-01-09') && g[1][1] === 4, PS.iso(g[1][0]) + ', ' + g[1][1] + ' days');
+    const c0 = await bar(2);
+    await drag((c0.x0 + c0.x1) / 2, c0.y, ppd);
+    g = await sch();
+    check('G15 a bar planned back from its Finish, held later by a link, moves the day it is dragged (not from the Finish typed)',
+      g[2][0] === PS.parseDate('2027-01-10') && g[2][1] === 2, PS.iso(g[2][0]) + ', ' + g[2][1] + ' days');
+    await page.evaluate(() => PSApp.setView('table'));
+  }
   await browser.close();
 }
 
