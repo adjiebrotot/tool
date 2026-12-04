@@ -7,15 +7,15 @@
       ]
     },
     {
-      "q": "How does Task % × weight turn into project progress?",
+      "q": "How does Overall % turn task progress into project progress?",
       "a": [
-        "Each work item's percent complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned."
+        "Each task's percent complete is multiplied by its weight, its planned cost, and the sum is divided by the total, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned."
       ]
     },
     {
       "q": "Is this the same project as my Gantt chart?",
       "a": [
-        "Yes. The Table here is the project schedule template the Gantt Chart Maker and the PM Network Diagram Maker use, and See as moves between them on the same project. From Schedule, each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days."
+        "Yes. The Table here is the project schedule template the Gantt Chart Maker and the PM Network Diagram Maker use, and See as moves between them on the same project. Each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days."
       ]
     },
     {
@@ -27,7 +27,7 @@
     {
       "q": "Why does the actual line stop before the end of the chart?",
       "a": [
-        "The actual curve only runs to the last period with an actual value entered, or to the status date From Schedule. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+        "The actual curve only runs to the status date, the date progress is reported to. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
       ]
     }
   ]

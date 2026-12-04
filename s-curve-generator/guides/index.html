@@ -22,14 +22,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>How to use the S-Curve Generator | Adjie Brotools</title>
-<meta name="description" content="A visual guide to the S-Curve Generator: draw planned against actual progress or cost over time, from a project schedule or from figures per period, and read the gap.">
+<meta name="description" content="A visual guide to the S-Curve Generator: draw planned against actual progress or cost over time, from a project schedule, and read the gap.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://tool.adjiebrotots.com/s-curve-generator/guides/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to use the S-Curve Generator">
-<meta property="og:description" content="The real tool, running live: a schedule with costs and progress, or figures typed in by period, drawn as planned and actual S-curves, with the gap in value and in time.">
+<meta property="og:description" content="The real tool, running live: a schedule with costs and progress, drawn as planned and actual S-curves, with the gap in value and in time.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/s-curve-generator/guides/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
@@ -40,7 +40,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How to use the S-Curve Generator">
-<meta name="twitter:description" content="The real tool, running live: a schedule with costs and progress, or figures typed in by period, drawn as planned and actual S-curves, with the gap in value and in time.">
+<meta name="twitter:description" content="The real tool, running live: a schedule with costs and progress, drawn as planned and actual S-curves, with the gap in value and in time.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/s-curve-generator.jpg">
 
 <script type="application/ld+json">
@@ -49,7 +49,7 @@
   "@type": "HowTo",
   "name": "How to use the S-Curve Generator",
   "url": "https://tool.adjiebrotots.com/s-curve-generator/guides/",
-  "description": "Draw a project S-curve, the planned and actual running totals of cost or progress over time, from a schedule with costs and percent complete or from figures per period, and read how far ahead or behind the work is, in your browser.",
+  "description": "Draw a project S-curve, the planned and actual running totals of cost or progress over time, from a schedule with costs and percent complete, and read how far ahead or behind the work is, in your browser.",
   "inLanguage": "en",
   "isPartOf": {
     "@type": "WebApplication",
@@ -60,12 +60,12 @@
     {
       "@type": "HowToStep",
       "name": "Bring the project",
-      "text": "The same schedule as your Gantt chart, each task&rsquo;s cost its plan, or figures per period typed in."
+      "text": "The same schedule as your Gantt chart, each task&rsquo;s cost its plan."
     },
     {
       "@type": "HowToStep",
       "name": "Say how it is measured",
-      "text": "A value such as cost, task % complete weighted, or an overall %, and the status date it is reported to."
+      "text": "A value such as cost, or the overall % complete, and the status date it is reported to."
     },
     {
       "@type": "HowToStep",
@@ -131,11 +131,11 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Bring the project</h3>
-          <p>The same <strong>schedule</strong> as your Gantt chart, each task&rsquo;s cost its plan, or <strong>figures per period</strong> typed in.</p>
+          <p>The same <strong>schedule</strong> as your Gantt chart, each task&rsquo;s cost its plan.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Say how it is measured</h3>
-          <p>A value such as cost, task <strong>% complete</strong> weighted, or an overall %, and the <strong>status date</strong> it is reported to.</p>
+          <p>A value such as cost, or the overall <strong>% complete</strong>, and the <strong>status date</strong> it is reported to.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Read the curves</h3>
@@ -149,7 +149,7 @@
         <a href="#schedule">From a schedule</a>
         <a href="#setup">How progress is measured</a>
         <a href="#curve">Read the S-curve</a>
-        <a href="#periods">From periods, and see as</a>
+        <a href="#periods">Figures by period, and see as</a>
       </nav>
     </section>
 
@@ -197,7 +197,7 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Five examples. <strong>Office fit-out</strong> and <strong>House build</strong> draw from a schedule; <strong>Building cost by month</strong>, <strong>Weighted workstreams</strong> and <strong>Weekly % report</strong> are typed in by period.</p>
+      <p class="gd-sub">Five examples. Each is a project in the Table, the curve&rsquo;s only input.</p>
       <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The house build, and the Excel buttons</span></figure>
@@ -240,14 +240,13 @@
       <div class="gd-demo" data-demo="setup" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Measure, spread and status date</span></figure>
         <ol class="gd-steps">
-          <li><h3>From</h3><p><strong>Schedule</strong> reads the project; <strong>Periods</strong> reads figures typed in.</p></li>
-          <li><h3>Measure</h3><p><strong>Value</strong> counts an amount such as cost or hours; <strong>Weighted task %</strong> weighs each task&rsquo;s % complete by its cost; <strong>Overall %</strong> takes progress readings on dates.</p></li>
+          <li><h3>Measure</h3><p><strong>Value</strong> counts an amount such as cost or hours; <strong>Overall %</strong> is the project&rsquo;s % complete, each task weighed by its cost.</p></li>
           <li><h3>Planned spread</h3><p>How a task&rsquo;s value falls over its days: even, front-loaded, back-loaded, or a bell, slow at both ends.</p></li>
           <li><h3>Status date</h3><p>The date the progress is reported to. The actual line stops there, and the gap is measured there.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Scale.</strong> Daily, Weekly or Monthly in the toolbar sets the periods of a curve from a schedule.</li>
+        <li><strong>Scale.</strong> Daily, Weekly or Monthly in the toolbar sets the periods of the curve.</li>
       </ul>
     </section>
 
@@ -269,22 +268,20 @@
       </ul>
     </section>
 
-    <!-- From periods, and see as -->
+    <!-- Figures by period, and see as -->
     <section class="gd-sec card" id="periods" aria-labelledby="periods-h">
-      <h2 id="periods-h">From periods, and see as</h2>
-      <p class="gd-sub">No schedule? Type what was planned and done in each period, as a progress report gives it.</p>
+      <h2 id="periods-h">Figures by period, and see as</h2>
+      <p class="gd-sub">Only have a progress report, planned and done per period? Make each period a task in the Table.</p>
       <div class="gd-demo" data-demo="periods" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Building cost by month, then the other views</span></figure>
         <ol class="gd-steps">
-          <li><h3>From Periods</h3><p>One row a day, week or month, from the first period&rsquo;s date, or numbered periods.</p></li>
-          <li><h3>Type the figures</h3><p>Planned and actual for each period. Leave Actual blank for a period not reported yet.</p></li>
-          <li><h3>Per period or running totals</h3><p>Type each period&rsquo;s own figure, or the running total a report gives.</p></li>
-          <li><h3>See as</h3><p><strong>Gantt chart</strong>, <strong>Arrow</strong> or <strong>Nodes</strong> open the same project in the Gantt Chart Maker and the PM Network Diagram Maker.</p></li>
+          <li><h3>One task a period</h3><p>A task over the period&rsquo;s dates, its planned amount as its cost.</p></li>
+          <li><h3>Work done</h3><p><strong>% complete</strong>, beside the name, says how much of it is done. Work done in a later period is its own task, finished there.</p></li>
+          <li><h3>See as</h3><p><strong>Gantt Chart</strong>, <strong>Activity on Node</strong> or <strong>Activity on Arrow</strong> open the same project in a new tab.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Weighted work items.</strong> With <strong>Weighted task %</strong>, list work items with their weights and type each one&rsquo;s % per period.</li>
-        <li><strong>&#10530;</strong> opens the tables in a larger window.</li>
+        <li><strong>Old links.</strong> A link or file saved with figures by period opens as these tasks, on the same curve.</li>
       </ul>
     </section>
 

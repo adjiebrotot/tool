@@ -178,8 +178,8 @@ export const PAGES = [
     families: ['dur.'],
     virtual: [{ key: 'dur.1', min: 0, max: 3650, value: '4' }, { key: 'dur.2', min: 0, max: 3650, value: '3' }],
     virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
-  // The S-Curve Generator is the same workspace with an S-curve view: the project in the same keys, the curve's own
-  // fields as ordinary fields, and the periods typed in (periods=, items=, readings=) as list keys of its own.
+  // The S-Curve Generator is the same workspace with an S-curve view: the project in the same keys (its only input),
+  // and the curve's own fields as ordinary fields.
   { page: 's-curve-generator', url: '/s-curve-generator/', lang: 'en', notes: 's-curve-generator/agent-notes.md',
     insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: scQuickStarts, get probe() { return scProbe; },
     families: ['dur.'],
@@ -475,7 +475,7 @@ export function psProbe() {
   };
 }
 // S-Curve Generator: its five Quick Starts (data-sc buttons, s-curve-generator/presets.js), each with the curve's fields it
-// sets and, from a schedule, the project in the tasks= and resources= syntax; from periods, its tables in periods= and items=.
+// sets and the project in the tasks= and resources= syntax (the three once typed in by period are projects now too).
 export function scQuickStarts() {
   const Q = window.SCPresets, W = window.PS_QS;
   if (!Q || !W) return null;
@@ -502,10 +502,10 @@ export function scQuickStarts() {
   });
   return {
     groups: [{ title: '', items }],
-    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. fitout and house draw from a schedule (mode=detailed); building, software and report from periods typed in (mode=simple).']
+    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. Each is a project in the Table, the curve\'s only input.']
   };
 }
-// S-Curve Generator: the project as psProbe reads it, with the curve's own tables and what the curve makes of them.
+// S-Curve Generator: the project as psProbe reads it, with what the curve makes of it.
 // A probe runs in the page on its own, so psProbe comes with it, written into the function.
 export const scProbe = new Function(`const psProbe = ${psProbe.toString()};
   const base = psProbe() || {}, A = window.SCApp;
@@ -514,8 +514,7 @@ export const scProbe = new Function(`const psProbe = ${psProbe.toString()};
   const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
   return Object.assign(base, {
     curve: {
-      name: d.name, periods: d.simple.rows.length, items: d.simple.items.map(it => it.name + ':' + it.w), grid: d.simple.grid.length,
-      readings: d.readings.map(r => r.date + ':' + r.pct),
+      name: d.name,
       rows: (R.rows || []).length, total: r2(R.total), planToDate: r2(R.planToDate), actToDate: r2(R.actToDate)
     }
   });`);

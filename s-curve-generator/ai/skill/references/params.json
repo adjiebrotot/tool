@@ -12,14 +12,12 @@
    "lang": "en",
    "title": "S-Curve Generator",
    "reference": "references/s-curve-generator.md",
-   "decides": "How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure weighted task percent complete, or the overall percent complete from readings. From periods, it reads figures typed in per period (monthly cost, weekly percent, or several weighted work items) as given, per period or as running totals. It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.",
+   "decides": "How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure the overall percent complete: each task's % complete weighted by its cost (or its days). It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.",
    "important": [
     "tasks",
     "resources",
-    "mode",
     "vtype",
     "statusDate",
-    "periods",
     "viewSel"
    ],
    "fields": [
@@ -63,24 +61,6 @@
      "default": "week"
     },
     {
-     "key": "mode",
-     "label": "mode",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "detailed",
-       "label": "Schedule"
-      },
-      {
-       "value": "simple",
-       "label": "Periods"
-      }
-     ],
-     "default": "detailed",
-     "important": true
-    },
-    {
      "key": "vtype",
      "label": "vtype",
      "group": "",
@@ -92,11 +72,7 @@
       },
       {
        "value": "weighted",
-       "label": "Task % × weight"
-      },
-      {
-       "value": "overall",
-       "label": "Overall %"
+       "label": "Overall"
       }
      ],
      "default": "nominal",
@@ -208,55 +184,6 @@
      "important": true
     },
     {
-     "key": "period",
-     "label": "period",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "day",
-       "label": "Daily"
-      },
-      {
-       "value": "week",
-       "label": "Weekly"
-      },
-      {
-       "value": "month",
-       "label": "Monthly"
-      },
-      {
-       "value": "number",
-       "label": "Numbered"
-      }
-     ],
-     "default": "week"
-    },
-    {
-     "key": "firstPeriod",
-     "label": "First period starts",
-     "group": "",
-     "kind": "date",
-     "default": "set from today"
-    },
-    {
-     "key": "entry",
-     "label": "entry",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "period",
-       "label": "Per period"
-      },
-      {
-       "value": "cumulative",
-       "label": "Cumulative"
-      }
-     ],
-     "default": "period"
-    },
-    {
      "key": "showBars",
      "label": "Per period bars",
      "group": "",
@@ -286,10 +213,7 @@
     "name",
     "start",
     "tasks",
-    "resources",
-    "periods",
-    "items",
-    "readings"
+    "resources"
    ],
    "families": [
     "dur."

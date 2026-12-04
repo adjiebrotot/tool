@@ -7,31 +7,31 @@
    the workspace reads when it starts) and the answer under it: how much,
    cumulatively, over time.
 
-   The curve's own fields (From, Measure, Unit, Planned spread, Status date,
-   and for Periods: Period, First period starts, Values entered as) are form
-   fields, saved by id in the workspace's mini cache (Persist, namespace
-   s-curve-generator, as before the redesign). The tables this view keeps
-   besides the project live in SD, saved beside it in the cache's extra slot:
-     { v: 2, project, name, simple: { rows: [{ p, a }], items: [{ name, w }], grid: [{ p: [], a: [] }] },
-       readings: [{ date, pct }] }
-   State saved before the redesign ({ v: 1, simple, detailed: { rows, readings } },
-   the name in the field projName) still opens: its WBS rows become the project
-   (SCPresets.rowsToProject), its name the project's or the periods' name,
-   and a Detailed mode's period becomes the toolbar's Scale.
+   The curve's own fields (Measure, Unit, Planned spread, Status date) are
+   form fields, saved by id in the workspace's mini cache (Persist, namespace
+   s-curve-generator, as before the redesign); the project is saved beside
+   them in the cache's extra slot: { v: 2, project }.
 
-   From Schedule (the field mode, value detailed), the curve reads the project
-   as SCImport.fromProject turns it into rows: each task's scheduled dates, its
-   cost as its planned value (its days when nothing has a cost), its % complete
-   of that as the value of the work done, and its Actual start and Actual
-   finish. From Periods (simple), it reads the period tables, as before.
-   Each change goes: the engine (SCurve.compute) works the curve out, and the
-   answer, the chart and the table are drawn from that.                    */
+   The Table is the curve's only input: it reads the project as
+   SCImport.fromProject turns it into rows, each task's scheduled dates, its
+   cost as its planned value (its days when nothing has a cost), its %
+   complete of that as the value of the work done, and its Actual start and
+   Actual finish. Each change goes: the engine (SCurve.compute) works the
+   curve out, and the answer, the chart and the table are drawn from that.
+
+   Older state still opens (migrate, in onRestore): figures once typed in by
+   period (From Periods, { simple: { rows, items, grid } }) become tasks in
+   the Table that draw the same curve (SCPresets.periodsToProject); Overall %
+   from progress readings becomes Overall % from the Table; and state from
+   before the redesign ({ v: 1, simple, detailed: { rows, readings } }) has
+   its WBS rows as the project (SCPresets.rowsToProject).                  */
 (function () {
   'use strict';
   var SC = window.SCurve, PS = window.PSched, IM = window.SCImport, QS = window.SCPresets;
   var $ = function (id) { return document.getElementById(id); };
   var MAX_ROWS = 1000, MAX_ITEMS = 30;
-  var SD = blankSD(), R = null, chart = null, app = null, v1 = null;
+  // old: what saved state held beyond the project (periods typed in, v1's WBS rows), until onRestore has turned it into the project.
+  var R = null, chart = null, app = null, v1 = null, old = null;
   var plan = { rows: [], planFrom: 'money' };
 
   function blankSD() { return { name: '', simple: { rows: [], items: [], grid: [] }, readings: [] }; }
@@ -39,7 +39,7 @@
   function cssVar(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
   function str(v, max) { return v == null ? '' : String(v).slice(0, max || 60); }
 
-  /* ── Reading this view's tables from anywhere (cache, file, link): never throws ── */
+  /* ── Reading the periods kept from before (cache, file, link): never throws ── */
   function cleanSD(o) {
     var d = blankSD();
     if (!o || typeof o !== 'object') return d;
@@ -60,27 +60,32 @@
 
   /* ── The curve's fields ── */
   function val(id) { var el = $(id); return el ? el.value : ''; }
-  function mode() { return val('mode') === 'simple' ? 'simple' : 'detailed'; }
-  function vtype() { var v = val('vtype'); return SC.TYPES.indexOf(v) >= 0 ? v : 'nominal'; }
-  // From Schedule, the periods are the toolbar's Scale; from Periods, the Period field's.
+  // Value, or Overall % (the engine's weighted: each task's % complete by its Weight).
+  function vtype() { return val('vtype') === 'weighted' ? 'weighted' : 'nominal'; }
+  // The periods are the toolbar's Scale.
   function scale() { var s = val('scaleSel'); return s === 'day' || s === 'month' ? s : 'week'; }
-  function period() { if (mode() === 'detailed') return scale(); var p = val('period'); return SC.PERIODS.indexOf(p) >= 0 ? p : 'week'; }
-  function name() { return (mode() === 'simple' ? SD.name : '') || (app ? app.project().name || '' : ''); }
+  function period() { return scale(); }
+  function name() { return app ? app.project().name || '' : ''; }
   function state() {
-    return { mode: mode(), vtype: vtype(), period: period(), firstPeriod: val('firstPeriod').trim(), entry: val('entry'),
-      statusDate: val('statusDate').trim(), spread: val('spread'), data: { v: 1, simple: SD.simple, detailed: { rows: plan.rows, readings: SD.readings } } };
+    return { mode: 'detailed', vtype: vtype(), period: period(), statusDate: val('statusDate').trim(), spread: val('spread'),
+      data: { v: 1, simple: blankSD().simple, detailed: { rows: plan.rows, readings: [] } } };
   }
   // The unit Planned and Actual are both measured in.
   var PREFIX = { '$': 1, '€': 1, '£': 1, '¥': 1, 'Rp': 1, '₹': 1, 'RM': 1 };
   function unit() {
     if (vtype() !== 'nominal') return { sym: '%', pre: false, pct: true };
-    if (mode() === 'detailed' && plan.planFrom === 'days') return { sym: 'task-days', pre: false, pct: false };
+    if (plan.planFrom === 'days') return { sym: 'task-days', pre: false, pct: false };
     var u = val('unit');
     if (u === 'other') { var o = val('unitOther').trim(); return { sym: o || 'units', pre: false, pct: false }; }
     return { sym: u || '$', pre: !!PREFIX[u], pct: false };
   }
 
   /* ── Numbers on the page ── */
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function th(text, unitText, cls, tip) {
+    return '<th class="' + (cls || '') + '" scope="col">' + (tip ? '<span class="tip-wrap">' + text + ' <span class="tip-icon" data-tip="' + esc(tip) + '">?</span></span>' : text) +
+      (unitText ? ' <span class="th-unit">' + esc(unitText) + '</span>' : '') + '</th>';
+  }
   function nf(v, dp) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
   function dpOf(v) { var a = Math.abs(v); return a >= 100 || Math.abs(a - Math.round(a)) < 1e-9 ? 0 : 2; }
   function fmtV(v, u) {
@@ -112,114 +117,10 @@
   }
 
 
-  /* ══ The input tables ═════════════════════════════════════════════════ */
-  function del(label, attrs) { return SharedIcon.button('trash', label, 'row-del', attrs); }
-  /* A date cell is a date picker (SharedDate dresses it): its value is
-     YYYY-MM-DD and it shows 4 Jan 2027. A value kept from before that no
-     date can be read from is shown as it was typed, in the cell's hint, and
-     marked to fix; the table keeps it until the reader picks a day. */
-  function cellIn(f, r, v, opts) {
-    opts = opts || {};
-    var shown = v, ph = opts.ph, bad = false;
-    if (opts.date) {
-      shown = SharedDate.parse(v);
-      if (v && !shown) { ph = v; bad = true; }
-    } else if (opts.num) shown = groupNum(v);
-    return '<input class="cell' + (opts.num ? ' num' : '') + (opts.date ? ' date' : '') + (bad ? ' is-bad' : '') + '" type="' + (opts.date ? 'date' : 'text') + '" data-f="' + f + '" data-r="' + r + '"' +
-      (opts.c != null ? ' data-c="' + opts.c + '"' : '') + (opts.num ? ' inputmode="decimal"' : '') + ' value="' + esc(shown) + '"' +
-      (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' aria-label="' + esc(opts.label || f) + '" autocomplete="off" spellcheck="false">';
-  }
-  // A plain figure as typed (60000, 1234.5) shown with its thousands (60,000).
-  // The table keeps what was typed; both read as the same number.
-  function groupNum(v) {
-    var t = String(v == null ? '' : v).trim(), m = /^(-?)(\d+)(\.\d+)?$/.exec(t);
-    if (!m || m[2].length < 4) return v == null ? '' : v;
-    return m[1] + m[2].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (m[3] || '');
-  }
-  // A period's name over its dates ("Week 1" over "4 to 10 Jan 2027").
-  function perCell(p) {
-    var i = p.label.indexOf(', ');
-    return i < 0 ? '<span class="per"><b>' + esc(p.label) + '</b></span>' : '<span class="per"><b>' + esc(p.label.slice(0, i)) + '</b><span>' + esc(p.label.slice(i + 2)) + '</span></span>';
-  }
-  function th(text, unitText, cls, tip) {
-    return '<th class="' + (cls || '') + '" scope="col">' + (tip ? '<span class="tip-wrap">' + text + ' <span class="tip-icon" data-tip="' + esc(tip) + '">?</span></span>' : text) +
-      (unitText ? ' <span class="th-unit">' + esc(unitText) + '</span>' : '') + '</th>';
-  }
-  function periodsForInput(n) {
-    var k = period(), first = k === 'number' ? null : PS.parseDate(val('firstPeriod').trim());
-    if (k === 'month' && first != null) { var p = PS.ymd(first); first = PS.dayOf(p.y, p.m, 1); }
-    return SC.makePeriods(k, first, n);
-  }
-
-  // How much the table holds, beside it and in the enlarged view.
-  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
-  // The weighted grid's second heading row sticks just under the first.
-  function fitHead() {
-    var r = $('perHead').rows[0], h = r ? r.offsetHeight : 0;
-    if (h > 0) $('perSheet').style.setProperty('--head1', h + 'px');
-  }
-  function renderSimple(u, cum) {
-    var unitText = (u.pct ? '%' : u.sym) + (cum ? ', cumulative' : '');
-    $('perHead').innerHTML = '<tr><th class="c-num" scope="col">#</th>' + th('Period', '', 'c-per') + th('Planned', unitText, 'c-val') + th('Actual', unitText, 'c-val') +
-      '<th class="c-del" scope="col"><span class="sr-only">Delete</span></th></tr>';
-    var rows = SD.simple.rows, per = periodsForInput(rows.length);
-    $('perBody').innerHTML = rows.map(function (r, i) {
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per">' + perCell(per[i]) + '</td>' +
-        '<td class="c-val">' + cellIn('p', i, r.p, { num: 1, label: 'Planned, ' + per[i].label }) + '</td>' +
-        '<td class="c-val">' + cellIn('a', i, r.a, { num: 1, label: 'Actual, ' + per[i].label }) + '</td>' +
-        '<td class="c-del">' + del('Delete ' + per[i].label, 'data-del="' + i + '"') + '</td></tr>';
-    }).join('');
-  }
-  function renderGrid(cum) {
-    var items = SD.simple.items, W = items.reduce(function (s, it) { var w = SC.num(it.w); return s + (w > 0 ? w : 0); }, 0);
-    $('itemsBody').innerHTML = items.map(function (it, j) {
-      var w = SC.num(it.w);
-      return '<tr data-k="' + j + '"><td class="c-num">' + (j + 1) + '</td><td class="c-iname">' + cellIn('name', j, it.name, { label: 'Work item ' + (j + 1), ph: 'Item ' + (j + 1) }) + '</td>' +
-        '<td class="c-val">' + cellIn('w', j, it.w, { num: 1, label: 'Weight of ' + (it.name || 'item ' + (j + 1)) }) + '</td>' +
-        '<td class="c-val"><span class="ro num" data-share="' + j + '">' + (W > 0 && w > 0 ? nf(w / W * 100, 1) : '—') + '</span></td>' +
-        '<td class="c-del">' + del('Delete ' + (it.name || 'item ' + (j + 1)), 'data-delitem="' + j + '"') + '</td></tr>';
-    }).join('');
-    var h1 = '<tr><th class="c-num" scope="col" rowspan="2">#</th>' + th('Period', '', 'c-per" rowspan="2');
-    var h2 = '<tr>';
-    items.forEach(function (it, j) {
-      h1 += '<th class="c-item" scope="colgroup" colspan="2" data-item-head="' + j + '">' + esc(it.name || 'Item ' + (j + 1)) + '</th>';
-      h2 += th('Planned', '%' + (cum ? ', cumulative' : ''), 'c-val c-sub') + th('Actual', '%' + (cum ? ', cumulative' : ''), 'c-val c-sub');
-    });
-    h1 += '<th class="c-del" scope="col" rowspan="2"><span class="sr-only">Delete</span></th></tr>';
-    $('perHead').innerHTML = h1 + h2 + '</tr>';
-    var per = periodsForInput(SD.simple.grid.length);
-    $('perBody').innerHTML = SD.simple.grid.map(function (g, i) {
-      var cells = items.map(function (it, j) {
-        var nm = it.name || 'item ' + (j + 1);
-        return '<td class="c-val">' + cellIn('gp', i, g.p[j], { num: 1, c: j, label: nm + ' planned, ' + per[i].label }) + '</td>' +
-          '<td class="c-val">' + cellIn('ga', i, g.a[j], { num: 1, c: j, label: nm + ' actual, ' + per[i].label }) + '</td>';
-      }).join('');
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-per">' + perCell(per[i]) + '</td>' + cells +
-        '<td class="c-del">' + del('Delete ' + per[i].label, 'data-del="' + i + '"') + '</td></tr>';
-    }).join('');
-  }
-
-  function renderReadings() {
-    $('readBody').innerHTML = SD.readings.map(function (r, i) {
-      return '<tr data-k="' + i + '"><td class="c-num">' + (i + 1) + '</td><td class="c-date">' + cellIn('date', i, r.date, { date: 1, label: 'Date of reading ' + (i + 1), ph: 'Date' }) + '</td>' +
-        '<td class="c-val">' + cellIn('pct', i, r.pct, { num: 1, label: 'Overall complete, reading ' + (i + 1) }) + '</td>' +
-        '<td class="c-del">' + del('Delete reading ' + (i + 1), 'data-delread="' + i + '"') + '</td></tr>';
-    }).join('');
-  }
-
-
-  function shares() {
-    var items = SD.simple.items, W = items.reduce(function (s, it) { var w = SC.num(it.w); return s + (w > 0 ? w : 0); }, 0);
-    items.forEach(function (it, j) {
-      var el = document.querySelector('[data-share="' + j + '"]'), w = SC.num(it.w);
-      if (el) el.textContent = W > 0 && w > 0 ? nf(w / W * 100, 1) : '—';
-    });
-  }
-
   function asOfText(cap) {
     if (!R || R.lastAct < 0) return '';
     var t;
-    if (R.mode === 'detailed' && R.asOf != null) t = 'at the status date, ' + PS.fmt(R.asOf);
+    if (R.asOf != null) t = 'at the status date, ' + PS.fmt(R.asOf);
     else {
       var row = R.rows[R.lastAct];
       t = 'at the end of ' + (R.period === 'day' ? row.label : R.period === 'week' ? row.label.replace(/,.*$/, '') + ' (' + PS.fmt(row.end) + ')' : row.label);
@@ -248,18 +149,18 @@
   function renderVerdict() {
     var u = unit();
     if (!R.rows.length) {
-      SharedVerdict.set('verdict', { tone: '', title: mode() === 'simple' ? 'Add a period with a planned value to draw the S-curve.' : 'Add a task with a Start and a Finish to draw the S-curve.',
-        body: 'Pick a Quick Start, ' + (mode() === 'detailed' ? 'type the tasks into the Table, ' : '') + 'or type into the table above.' });
+      SharedVerdict.set('verdict', { tone: '', title: 'Add a task with a Start and a Finish to draw the S-curve.',
+        body: 'Pick a Quick Start, or type the tasks into the Table.' });
       return;
     }
     if (R.total <= 0) {
-      SharedVerdict.set('verdict', { tone: '', title: 'The plan has nothing in it yet.', body: 'Enter planned values to draw the planned S-curve.' });
+      SharedVerdict.set('verdict', { tone: '', title: 'The plan has nothing in it yet.', body: 'Give the tasks in the Table their dates to draw the planned S-curve.' });
       return;
     }
     if (R.lastAct < 0) {
       var fin = R.planFinishIdx != null ? R.rows[R.planFinishIdx] : R.rows[R.rows.length - 1];
       SharedVerdict.set('verdict', { tone: '', title: 'The plan reaches <span class="v-num">' + fmtV(R.total, u) + '</span> by ' + esc(fin.label) + '.',
-        body: 'Enter actual values' + (mode() === 'detailed' && vtype() !== 'overall' ? ' (an actual start and progress) and a status date' : '') + ' to compare progress with the plan.' });
+        body: 'Enter % complete and an Actual start on the tasks in the Table, and a status date, to compare progress with the plan.' });
       return;
     }
     var v = R.varToDate, tol = u.pct ? 0.05 : Math.max(1e-9, Math.abs(R.planToDate) * 0.0005);
@@ -319,34 +220,21 @@
     }).join('') : '<tr><td class="r-empty" colspan="6">The table fills in once the plan has a period.</td></tr>';
   }
   function renderAssumptions() {
-    var el = $('assumptions'), u = unit(), m = mode(), vt = vtype(), items = [];
+    var el = $('assumptions'), u = unit(), vt = vtype(), items = [];
     if (!R.rows.length) { el.innerHTML = '<li>Enter a plan to see what the curve rests on.</li>'; return; }
-    if (vt !== 'overall' && m === 'detailed') items.push(plan.planFrom === 'days'
+    items.push(plan.planFrom === 'days'
       ? '<strong>Nothing in the project has a cost, so each task is weighted by its days</strong> (task-days). A Money amount on a task, or a Unit price on Man and Machine, plans it by cost instead.'
       : '<strong>A task\'s planned value is its cost</strong>, as the Table weighs it: its Money amounts, plus each Man or Machine amount a day times its days times the Unit price.');
-    if (vt !== 'overall' && m === 'detailed') items.push('<strong>A task\'s actual is its % complete of its planned value</strong>: the value of the work done, spread from its Actual start (else its planned start) to its Actual finish, or to the status date while it runs. A task with an Actual finish and no % complete counts as done.');
+    items.push('<strong>A task\'s actual is its % complete of its planned value</strong>: the value of the work done, spread from its Actual start (else its planned start) to its Actual finish, or to the status date while it runs. A task with an Actual finish and no % complete counts as done.');
     if (vt === 'nominal') items.push('<strong>Planned and actual are both amounts in ' + esc(u.sym) + '</strong>, so the two lines measure the same thing. Plot work done against work planned, or spend against budget, not one against the other.');
-    else if (vt === 'weighted') {
-      if (m === 'simple') {
-        var its = (R.items || []).filter(function (it) { return it.w > 0; });
-        items.push('<strong>Progress is each work item\'s percent complete times its weight</strong>, the weights scaled to 100%: ' +
-          its.map(function (it) { return esc(it.name) + ' ' + nf(it.w / R.weightTotal * 100, 1) + '%'; }).join(', ') + '.');
-      } else items.push('<strong>Progress is each task\'s percent complete times its weight</strong>, the ' + nf(R.rawTotal || 0, dpOf(R.rawTotal || 0)) + ' of weights scaled to 100%.');
-    } else if (m === 'simple') items.push('<strong>Overall percent complete is entered directly</strong> for Planned and Actual alike.');
-    else items.push('<strong>The planned line weights every task by its length</strong>, ' + nf(R.rawTotal || 0, 0) + ' task-days in all, so a milestone adds nothing. Actual is the ' + R.readings + ' reading' + (R.readings === 1 ? '' : 's') + ' you entered, joined by straight lines from 0%.');
-    if (m === 'simple') {
-      items.push(val('entry') === 'cumulative' ? '<strong>Values are running totals.</strong> Each period\'s own value is the step from the period before.'
-        : '<strong>Values are what each period adds</strong>, summed into the running totals.');
-      if (R.lastAct >= 0 && R.lastAct < R.rows.length - 1) items.push('<strong>The actual line stops at ' + esc(R.rows[R.lastAct].label) + '</strong>, the last period with an actual entered. Later periods are not reported yet, not zero.');
-    } else {
-      var spreadWord = { even: 'evenly', front: 'front-loaded', back: 'back-loaded', bell: 'as a bell (S) curve' }[R.profile] || 'evenly';
-      items.push('<strong>Planned work is spread ' + spreadWord + ' over each task\'s calendar days</strong>, Start to Finish inclusive, weekends included.');
-      if (vt !== 'overall') items.push('<strong>Actual work is spread evenly</strong> from each task\'s actual start, or its planned start when none is given, to its actual finish, or the status date while it runs.');
-      if (R.asOf != null && R.lastAct >= 0) {
-        items.push('<strong>Progress is counted to the end of ' + PS.fmt(R.asOf) + '.</strong>');
-        var row = R.rows[R.lastAct];
-        if (row && row.end != null && row.end !== R.asOf) items.push('<strong>The table counts to the end of each period</strong>, so its ' + esc(row.label.replace(/,.*$/, '')) + ' row runs past the status date. The cards and the answer count to the status date itself.');
-      }
+    else items.push('<strong>Overall % is each task\'s % complete times its Weight</strong>, the ' + nf(R.rawTotal || 0, dpOf(R.rawTotal || 0)) + ' of weights scaled to 100%.');
+    var spreadWord = { even: 'evenly', front: 'front-loaded', back: 'back-loaded', bell: 'as a bell (S) curve' }[R.profile] || 'evenly';
+    items.push('<strong>Planned work is spread ' + spreadWord + ' over each task\'s calendar days</strong>, Start to Finish inclusive, weekends included.');
+    items.push('<strong>Actual work is spread evenly</strong> from each task\'s actual start, or its planned start when none is given, to its actual finish, or the status date while it runs.');
+    if (R.asOf != null && R.lastAct >= 0) {
+      items.push('<strong>Progress is counted to the end of ' + PS.fmt(R.asOf) + '.</strong>');
+      var row = R.rows[R.lastAct];
+      if (row && row.end != null && row.end !== R.asOf) items.push('<strong>The table counts to the end of each period</strong>, so its ' + esc(row.label.replace(/,.*$/, '')) + ' row runs past the status date. The cards and the answer count to the status date itself.');
     }
     if (R.lastAct >= 0) items.push('<strong>Schedule variance in time is the earned schedule</strong>: the point at which the plan reached the actual to date, less the time gone, in ' + periodWord(2) + '.');
     el.innerHTML = items.map(function (t) { return '<li>' + t + '</li>'; }).join('');
@@ -532,36 +420,10 @@
   }
 
 
-  /* ⤢ lifts the tables (with their add buttons, readings and checks) into a
-     full-screen view and puts them back on close. It is the same element, so
-     an edit there is the same edit, and every way out (Done, the close
-     button, Esc, the backdrop) keeps it. */
-  var gridReturn = null;
-  function openGrid() {
-    countRows();
-    $('gridModalBody').appendChild($('dataShell'));
-    $('gridModal').hidden = false;
-    document.body.classList.add('grid-modal-open');
-    gridReturn = document.activeElement;
-    fitHead();
-    $('gridCloseBtn').focus();
-  }
-  function closeGrid() {
-    if ($('gridModal').hidden) return;
-    $('dataCard').appendChild($('dataShell'));
-    $('gridModal').hidden = true;
-    document.body.classList.remove('grid-modal-open');
-    fitHead();
-    if (gridReturn && gridReturn.focus) gridReturn.focus();
-    gridReturn = null;
-  }
-
-
   /* ══ The fields: what shows for each source and measure ════════════════ */
   var VTYPE_TIP = {
-    nominal: '<strong>Value:</strong> an amount in one unit for Planned and Actual alike. From Schedule it is each task\'s cost, and the value of the work done is its % complete of that cost.',
-    weighted: '<strong>Task % × weight:</strong> each task or item\'s % complete times its weight, summed to the project\'s. From Schedule a task weighs its cost, or its days when nothing has a cost (the Table\'s Weight column).',
-    overall: '<strong>Overall %:</strong> the whole project\'s percent complete, reported directly. From Schedule the plan weighs each task by its days, and you add the readings below.'
+    nominal: '<strong>Value:</strong> an amount in one unit for Planned and Actual alike: each task\'s cost, and the value of the work done its % complete of that cost.',
+    weighted: '<strong>Overall %:</strong> the project\'s percent complete: each task\'s % complete times its Weight in the Table (its cost, or its days when nothing has a cost).'
   };
   var SPREAD_TIP = {
     even: '<strong>Even:</strong> every day of a task gets the same share of its planned value.',
@@ -570,125 +432,14 @@
     bell: '<strong>Bell (S):</strong> slow, then fast, then slow, so each task is an S of its own (3x² − 2x³ of the time gone).'
   };
   function syncUI() {
-    var m = mode(), vt = vtype(), num = val('period') === 'number', sched = m === 'detailed';
-    $('unitField').hidden = vt !== 'nominal' || (sched && plan.planFrom === 'days');
+    $('unitField').hidden = vtype() !== 'nominal' || plan.planFrom === 'days';
     $('unitOther').hidden = val('unit') !== 'other';
-    $('periodField').hidden = sched;
-    $('firstField').hidden = sched || num;
-    $('entryField').hidden = sched;
-    $('statusField').hidden = !sched;
-    $('spreadField').hidden = !sched;
-    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[vt]);
+    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[vtype()]);
     $('spreadTip').setAttribute('data-tip', SPREAD_TIP[val('spread')] || SPREAD_TIP.even);
-    document.body.classList.toggle('sc-detailed', sched);
   }
-
-  /* ══ This view's own tables: periods typed in, or readings of the overall % ══ */
-  function renderData() {
-    syncUI();
-    var m = mode(), vt = vtype(), u = unit(), cum = val('entry') === 'cumulative';
-    var show = m === 'simple' || vt === 'overall';
-    $('dataCard').hidden = !show;
-    if (!show) return;
-    $('itemsBlock').hidden = !(m === 'simple' && vt === 'weighted');
-    $('perBlock').hidden = m !== 'simple';
-    $('readingsBlock').hidden = !(m === 'detailed' && vt === 'overall');
-    $('sheetTitle').hidden = !(m === 'simple' && vt === 'weighted');
-    $('perName').hidden = m !== 'simple';
-    if (document.activeElement !== $('perName')) $('perName').value = SD.name || '';
-    if (m === 'simple') {
-      $('dataTitle').textContent = 'Planned and actual by period';
-      $('dataNote').textContent = (vt === 'weighted'
-        ? 'Give each work item a weight, then its planned and actual percent complete ' + (cum ? 'to the end of each period.' : 'in each period.')
-        : 'One row a period. Leave Actual blank for periods not reported yet.') + ' The Table is not read: choose From Schedule to draw the curve from the project.';
-      if (vt === 'weighted') renderGrid(cum); else renderSimple(u, cum);
-    } else {
-      $('dataTitle').textContent = 'Overall progress readings';
-      $('dataNote').textContent = 'The planned line comes from the schedule in the Table. The actual line joins the overall percent complete reported on each date below.';
-      renderReadings();
-    }
-    SharedIcon.hydrate($('dataShell'));
-    SharedDate.hydrate($('dataShell'));
-    countRows();
-    fitHead();
-  }
-  function countRows() {
-    var m = mode(), vt = vtype(), t;
-    if (m === 'simple') t = vt === 'weighted' ? plural(SD.simple.items.length, 'work item') + ', ' + plural(SD.simple.grid.length, 'period') : plural(SD.simple.rows.length, 'period');
-    else t = plural(SD.readings.length, 'reading');
-    $('gridCount').textContent = $('gridModalCount').textContent = t;
-    var n = name();
-    $('gridModalTitle').textContent = $('dataTitle').textContent + (n ? ': ' + n : '');
-  }
-  var DATE_HINT = { date: 'Date' };
-  /* An edit in a cell: into SD, then the curve again. */
-  function onCell(e) {
-    var el = e.target;
-    if (!el.classList || !el.classList.contains('cell')) return;
-    var f = el.getAttribute('data-f'), r = +el.getAttribute('data-r'), c = el.getAttribute('data-c'), v = el.value;
-    var host = el.closest('tbody');
-    // A day picked in a cell that held text no date could be read from: the cell's own hint comes back.
-    if (el.classList.contains('is-bad')) { el.classList.remove('is-bad'); SharedDate.hint(el, DATE_HINT[f] || ''); }
-    if (!host) return;
-    if (host.id === 'itemsBody') {
-      var it = SD.simple.items[r]; if (!it) return;
-      it[f] = v;
-      if (f === 'name') { var h = document.querySelector('[data-item-head="' + r + '"]'); if (h) h.textContent = v || 'Item ' + (r + 1); }
-      if (f === 'w') shares();
-    } else if (host.id === 'readBody') {
-      var rd = SD.readings[r]; if (rd) rd[f] = v;
-    } else if (vtype() === 'weighted') { var g = SD.simple.grid[r]; if (g) g[f === 'gp' ? 'p' : 'a'][+c] = v; }
-    else { var sr = SD.simple.rows[r]; if (sr) sr[f] = v; }
-    recompute();
-  }
-  function onDelete(e) {
-    var b = e.target.closest('button.row-del');
-    if (!b) return;
-    if (b.hasAttribute('data-delitem')) {
-      var j = +b.getAttribute('data-delitem');
-      SD.simple.items.splice(j, 1);
-      SD.simple.grid.forEach(function (g) { g.p.splice(j, 1); g.a.splice(j, 1); });
-    } else if (b.hasAttribute('data-delread')) SD.readings.splice(+b.getAttribute('data-delread'), 1);
-    else (vtype() === 'weighted' ? SD.simple.grid : SD.simple.rows).splice(+b.getAttribute('data-del'), 1);
-    changed();
-  }
-  function addRow() {
-    if (vtype() === 'weighted') {
-      if (SD.simple.grid.length >= MAX_ROWS) return;
-      var n = SD.simple.items.length, g = { p: [], a: [] };
-      for (var j = 0; j < n; j++) { g.p.push(''); g.a.push(''); }
-      SD.simple.grid.push(g);
-    } else if (SD.simple.rows.length < MAX_ROWS) SD.simple.rows.push({ p: '', a: '' });
-    changed();
-    var rows = $('perBody').querySelectorAll('tr'), last = rows[rows.length - 1], inp = last && last.querySelector('.cell.num');
-    if (inp) inp.focus();
-  }
-  function addItem() {
-    if (SD.simple.items.length >= MAX_ITEMS) return;
-    SD.simple.items.push({ name: '', w: '' });
-    SD.simple.grid.forEach(function (g) { g.p.push(''); g.a.push(''); });
-    changed();
-    var c = $('itemsBody').querySelectorAll('.cell[data-f="name"]');
-    if (c.length) c[c.length - 1].focus();
-  }
-  function addReading() {
-    if (SD.readings.length >= MAX_ROWS) return;
-    SD.readings.push({ date: val('statusDate').trim(), pct: '' });
-    changed();
-    var c = $('readBody').querySelectorAll('.cell[data-f="date"]');
-    if (c.length) c[c.length - 1].focus();
-  }
-  function clearTable() {
-    var what = mode() === 'simple' ? (vtype() === 'weighted' ? 'the work items and periods' : 'the periods') : 'the readings';
-    if (!window.confirm('Clear ' + what + '? The project in the Table stays as it is.')) return;
-    if (mode() === 'simple') { if (vtype() === 'weighted') { SD.simple.items = [{ name: '', w: '' }]; SD.simple.grid = [{ p: [''], a: [''] }]; } else SD.simple.rows = [{ p: '', a: '' }]; }
-    else SD.readings = [];
-    clearActive();
-    changed();
-  }
-  // The shape changed: redraw the input tables, save, and the curve again.
+  // A field changed: the curve again, and save.
   function changed() {
-    renderData();
+    syncUI();
     save();
     recompute();
   }
@@ -728,12 +479,11 @@
     app = null;                    // one recompute at the end, not one a field
     applyFields(b.fields);
     app = busy;
-    SD = cleanSD({ name: b.name, simple: b.simple, readings: b.readings });
     if (b.project) app.load(b.project);
     clearActive();
     var btn = document.querySelector('.quick-start-btn[data-sc="' + key + '"]');
     if (btn) btn.classList.add('active');
-    renderData();
+    syncUI();
     app.setView('scurve');
     recompute();
     save();
@@ -741,30 +491,13 @@
 
   /* ══ Wiring ═══════════════════════════════════════════════════════════ */
   function wire() {
-    [['mode', 'From'], ['vtype', 'Measure'], ['entry', 'Values entered as']].forEach(function (p) {
-      // The measure's button says it in words; the cross in Task % × weight is kept for its tip and the list.
-      SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.value === 'weighted' ? 'Weighted task %' : o.textContent; }, ariaLabel: p[1], className: 'sc-seg' });
+    // Overall reads "Overall %" on its button; the option's own text stays Overall, so a link's vtype=overall still finds it.
+    SharedSeg.fromSelect($('vtype'), { labelOf: function (o) { return o.value === 'weighted' ? 'Overall %' : o.textContent; }, ariaLabel: 'Measure', className: 'sc-seg' });
+    ['vtype', 'unit', 'spread'].forEach(function (id) { $(id).addEventListener('change', function () { if (!app) return; clearActive(); changed(); }); });
+    ['unitOther', 'statusDate'].forEach(function (id) {
+      $(id).addEventListener('input', function () { if (!app) return; clearActive(); recompute(); });
     });
-    ['mode', 'vtype', 'unit', 'period', 'entry', 'spread'].forEach(function (id) { $(id).addEventListener('change', function () { if (!app) return; clearActive(); changed(); }); });
-    ['unitOther', 'firstPeriod', 'statusDate'].forEach(function (id) {
-      $(id).addEventListener('input', function () { if (!app) return; clearActive(); if (id === 'firstPeriod' || id === 'unitOther') renderData(); recompute(); });
-    });
-    $('perName').addEventListener('input', function () { SD.name = this.value.slice(0, 80); $('chartTitle').textContent = chartTitle(); countRows(); save(); });
     $('showBars').addEventListener('change', function () { if (app) drawChart(); });
-    ['perBody', 'itemsBody', 'readBody'].forEach(function (id) {
-      $(id).addEventListener('input', function (e) { clearActive(); onCell(e); });
-      $(id).addEventListener('click', onDelete);
-      $(id).addEventListener('focusout', function (e) { var t = e.target; if (t.classList && t.classList.contains('num')) { var g = groupNum(t.value); if (g !== t.value) t.value = g; } });
-    });
-    $('gridExpandBtn').addEventListener('click', openGrid);
-    $('gridCloseBtn').addEventListener('click', closeGrid);
-    $('gridDoneBtn').addEventListener('click', closeGrid);
-    $('gridModal').addEventListener('click', function (e) { if (e.target === $('gridModal')) closeGrid(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('gridModal').hidden) { e.preventDefault(); closeGrid(); } });
-    $('addPerBtn').addEventListener('click', addRow);
-    $('addItemBtn').addEventListener('click', addItem);
-    $('addReadBtn').addEventListener('click', addReading);
-    $('scClearBtn').addEventListener('click', clearTable);
     document.querySelectorAll('.quick-start-btn[data-sc]').forEach(function (b) { b.addEventListener('click', function () { loadPreset(b.getAttribute('data-sc')); }); });
     $('svgBtn').addEventListener('click', chartSvg);
     $('pngBtn').addEventListener('click', exportPng);
@@ -775,13 +508,41 @@
     new MutationObserver(function () { if (R && app && app.view() === 'scurve') drawChart(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ══ Older state: the periods typed in, and Overall % from readings ════
+     Set a field as a reader would, so its buttons and the toolbar follow. */
+  function setField(id, v, later) {
+    var el = $(id);
+    if (!el || v == null) return;
+    el.value = v;
+    var fire = function () { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (later) setTimeout(fire, 0); else fire();
+  }
+  /* The fields saved state named (f: its __fields) and the legacy keys an AI
+     link named (old.legacy): Overall % from readings is Overall % from the
+     Table now, and figures typed in by period become tasks in the Table. */
+  function migrate(f, api) {
+    var lg = (old && old.legacy) || {};
+    var raw = function (k) { return lg[k] != null ? String(lg[k]) : f['v:' + k] != null ? String(f['v:' + k]) : ''; };
+    var vt = raw('vtype');
+    if (vt === 'overall') setField('vtype', 'weighted');
+    var sd = old && old.simple;
+    if (!sd || raw('mode') !== 'simple' || !(sd.rows.length || (sd.items.length && sd.grid.length))) return;
+    var cv = QS.periodsToProject(old.name || api.project().name || '', sd,
+      { period: raw('period') || 'week', firstPeriod: raw('firstPeriod'), entry: raw('entry'), measure: !vt || vt === 'nominal' ? 'nominal' : '%' });
+    api.load(cv.project, { quiet: true });
+    setField('vtype', cv.vtype);
+    setField('statusDate', cv.statusDate);
+    // Announced once the workspace has taken the project in, so its Scale switch follows.
+    if ($('scaleSel').value !== cv.scale) { $('scaleSel').value = cv.scale; setField('scaleSel', cv.scale, true); }
+  }
+
   /* ══ An AI assistant's link (#load, shared.js SharedAgent) ═════════════
      The project comes in the workspace's own keys (tasks, resources, json),
      written into this page's saved extra, whose project sits inside it
-     (agentBox). The curve's fields are form fields. The periods typed in
-     (From Periods) and the readings of the overall % (From Schedule,
-     Measure Overall %) come in three list keys of this page's own, each
-     replacing its table whole; name names the periods as well. */
+     (agentBox). The curve's fields are form fields. A link written while
+     figures could be typed in by period still opens: its periods, items and
+     readings, and its mode, period, firstPeriod and entry, are read into the
+     extra, and onRestore turns the periods into tasks (migrate). */
   function agentText(raw) {
     var t = String(raw == null ? '' : raw).replace(/\+/g, ' ');
     try { t = decodeURIComponent(t); } catch (e) { t = t.replace(/(?:%[0-9A-Fa-f]{2})+/g, function (m) { try { return decodeURIComponent(m); } catch (e2) { return m; } }); }
@@ -798,46 +559,52 @@
   function agentSD(extra) {
     if (!extra.simple || typeof extra.simple !== 'object') extra.simple = { rows: [], items: [], grid: [] };
     ['rows', 'items', 'grid'].forEach(function (k) { if (!Array.isArray(extra.simple[k])) extra.simple[k] = []; });
-    if (!Array.isArray(extra.readings)) extra.readings = [];
+    if (!extra.legacy || typeof extra.legacy !== 'object') extra.legacy = {};
     extra.v = 2;
     return extra.simple;
   }
-  function agentMeasure(api) { var v = api.field('vtype'); return SC.TYPES.indexOf(v) >= 0 ? v : vtype(); }
-  // periods=<planned>:<actual>;... (Weighted task %: each side one figure per work item, separated by ,).
+  var AS_TASKS = ', as tasks in the Table';
+  // periods=<planned>:<actual>;... (work items: each side one figure per item, separated by ,).
   function agentPeriods(raw, extra, api) {
-    var list = agentParts(raw), sd = agentSD(extra), w = agentMeasure(api) === 'weighted';
+    var list = agentParts(raw), sd = agentSD(extra);
     if (list.length > MAX_ROWS) { api.error('periods: only the first ' + MAX_ROWS + ' were used'); list = list.slice(0, MAX_ROWS); }
-    if (w) {
+    extra.legacy.mode = 'simple';
+    if (list.some(function (row) { return row.indexOf(',') >= 0; })) {
       // Each period's figures are kept as given; the work items (items=, before or after) say how many count.
       sd.grid = list.map(function (row) {
         var two = row.split(':'), p = (two[0] || '').split(','), a = (two[1] || '').split(',');
         return { p: p.slice(0, MAX_ITEMS).map(function (v) { return agentCell(v, 'periods', api); }), a: a.slice(0, MAX_ITEMS).map(function (v) { return agentCell(v, 'periods', api); }) };
       });
-      return { value: plural(sd.grid.length, 'period') + ', each a figure per work item' };
+      return { value: plural(sd.grid.length, 'period') + ', each a figure per work item' + AS_TASKS };
     }
     sd.rows = list.map(function (row) { var two = row.split(':'); return { p: agentCell(two[0], 'periods', api), a: agentCell(two[1], 'periods', api) }; });
+    // A single work item's figures, given without commas, are its own grid.
+    sd.grid = sd.rows.map(function (r) { return { p: [r.p], a: [r.a] }; });
     var rep = sd.rows.filter(function (r) { return r.a !== ''; }).length;
-    return { value: plural(sd.rows.length, 'period') + ', ' + rep + ' with an actual' };
+    return { value: plural(sd.rows.length, 'period') + ', ' + rep + ' with an actual' + AS_TASKS };
   }
-  // items=<name>:<weight>;... the work items of Weighted task %, each period's figures then follow them in order.
+  // items=<name>:<weight>;... the work items, each period's figures then follow them in order.
   function agentItems(raw, extra, api) {
     var list = agentParts(raw), sd = agentSD(extra);
     if (list.length > MAX_ITEMS) { api.error('items: only the first ' + MAX_ITEMS + ' were used'); list = list.slice(0, MAX_ITEMS); }
+    extra.legacy.mode = 'simple';
     sd.items = list.map(function (row) { var i = row.lastIndexOf(':'); return i < 0 ? { name: row.slice(0, 60), w: '' } : { name: row.slice(0, i).trim().slice(0, 60), w: agentCell(row.slice(i + 1), 'items', api) }; });
-    return { value: sd.items.map(function (it) { return it.name + (it.w ? ' ' + it.w : ''); }).join(', ') || '(none)' };
+    return { value: (sd.items.map(function (it) { return it.name + (it.w ? ' ' + it.w : ''); }).join(', ') || '(none)') + ', each a phase in the Table' };
   }
-  // readings=<YYYY-MM-DD>:<overall %>;... for Measure Overall % from a schedule.
-  function agentReadings(raw, extra, api) {
-    var list = agentParts(raw);
+  // readings=<YYYY-MM-DD>:<overall %>;... Overall % comes from the Table now: read, and left aside.
+  function agentReadings(raw, extra) {
+    var n = agentParts(raw).length;
     agentSD(extra);
-    if (list.length > MAX_ROWS) list = list.slice(0, MAX_ROWS);
-    extra.readings = [];
-    list.forEach(function (row) {
-      var i = row.indexOf(':'), d = PS.parseDate(i < 0 ? row : row.slice(0, i));
-      if (d == null) { api.error('readings: "' + row.slice(0, 30) + '" has no date. Write it as 2027-04-02:25'); return; }
-      extra.readings.push({ date: PS.iso(d), pct: agentCell(i < 0 ? '' : row.slice(i + 1), 'readings', api) });
-    });
-    return { value: plural(extra.readings.length, 'reading') };
+    return { value: plural(n, 'reading') + ' set aside: Overall % comes from % complete in the Table' };
+  }
+  // mode, period, firstPeriod and entry: once fields, now how the periods above are read.
+  function agentLegacy(key) {
+    return function (raw, extra) {
+      agentSD(extra);
+      var v = agentText(raw).slice(0, 24);
+      extra.legacy[key] = v;
+      return { value: v + ' (how the periods become tasks)' };
+    };
   }
   function agentPreset(key) {
     var k = String(key || ''), low = k.toLowerCase(), hit = null;
@@ -862,66 +629,68 @@
       syncUI();
       compute();
     },
-    extraSave: function (P) { return { v: 2, project: P, name: SD.name, simple: SD.simple, readings: SD.readings }; },
+    extraSave: function (P) { return { v: 2, project: P }; },
     extraRestore: function (o) {
-      v1 = null;
+      v1 = null; old = null;
       if (!o || typeof o !== 'object') return null;
-      if (o.v === 2 || o.project) { SD = cleanSD(o); return o.project && Array.isArray(o.project.rows) ? o.project : null; }
+      if (o.v === 2 || o.project) {
+        old = cleanSD(o);
+        old.legacy = o.legacy && typeof o.legacy === 'object' ? o.legacy : {};
+        return o.project && Array.isArray(o.project.rows) ? o.project : null;
+      }
       if (o.simple || o.detailed) {
         // Saved before the redesign: its WBS rows are the project now.
         var d = o.detailed && typeof o.detailed === 'object' ? o.detailed : {};
-        SD = cleanSD({ simple: o.simple, readings: d.readings });
+        old = cleanSD({ simple: o.simple });
+        old.legacy = {};
         v1 = { rows: Array.isArray(d.rows) ? d.rows : [] };
         return v1.rows.length ? QS.rowsToProject('', v1.rows, vtype()) : null;
       }
       return Array.isArray(o.rows) ? o : null;
     },
     onRestore: function (saved, api) {
-      app = api;
       var f = saved.__fields || saved || {};
+      app = null;                  // the fields set here, then one answer
       if (v1) {
         var nm = String(f['v:projName'] || '').slice(0, 80);
-        SD.name = nm;
+        if (old) old.name = old.name || nm;
         if (v1.rows.length) api.project().name = nm;
         var per = f['v:period'];
-        if (f['v:mode'] === 'detailed' && /^(day|week|month)$/.test(per) && $('scaleSel').value !== per) {
-          // Announced once the workspace has taken the restored project in, so its Scale switch follows.
-          $('scaleSel').value = per;
-          setTimeout(function () { $('scaleSel').dispatchEvent(new Event('change', { bubbles: true })); }, 0);
-        }
+        if (f['v:mode'] === 'detailed' && /^(day|week|month)$/.test(per) && $('scaleSel').value !== per) { $('scaleSel').value = per; setField('scaleSel', per, true); }
         v1 = null;
       }
+      try { migrate(f, api); } catch (e) { if (window.console) console.error(e); }
+      old = null;
+      app = api;
       clearActive();
-      renderData();
+      syncUI();
     },
     agentBox: function (extra) {
       if (!extra.project || typeof extra.project !== 'object' || Array.isArray(extra.project)) { extra.v = 2; extra.project = {}; }
       return extra.project;
     },
     agentName: function (extra, nm) { extra.name = nm; },
-    agentCompact: { periods: agentPeriods, items: agentItems, readings: agentReadings },
+    agentCompact: { periods: agentPeriods, items: agentItems, readings: agentReadings,
+      mode: agentLegacy('mode'), period: agentLegacy('period'), firstPeriod: agentLegacy('firstPeriod'), entry: agentLegacy('entry') },
     agentPreset: agentPreset,
     agentDescribe: function (key) {
-      var d = { periods: ['Periods', 'perBody'], items: ['Work items', 'itemsBody'], readings: ['Overall progress readings', 'readBody'] }[key];
-      return d ? { label: d[0], el: $(d[1]) } : null;
+      var d = { periods: 'Periods', items: 'Work items', readings: 'Overall progress readings', mode: 'From', period: 'Period', firstPeriod: 'First period starts', entry: 'Values entered as' }[key];
+      return d ? { label: d, el: $('sheetBody') } : null;
     },
     onReady: function (api) {
       app = api;
       if (window.SharedScenario) SharedScenario.mount('.quick-start-row', { tool: 's-curve-generator', persist: api.persist() });
-      renderData();
+      syncUI();
       recompute();
     }
   };
   wire();
   applyFields(FIRST.fields);
-  SD = cleanSD({ name: FIRST.name, simple: FIRST.simple, readings: FIRST.readings });
   var b0 = document.querySelector('.quick-start-btn[data-sc="fitout"]');
   if (b0) b0.classList.add('active');
-  renderData();
 
   // For the audit and the tour.
   window.SCApp = {
-    data: function () { return SD; }, result: function () { return R; }, state: state, preset: loadPreset,
-    load: function (d) { SD = cleanSD(d); changed(); }, chartPng: chartPng, enlarge: openGrid, shrink: closeGrid
+    data: function () { var d = blankSD(); d.name = name(); return d; }, result: function () { return R; }, state: state, preset: loadPreset, chartPng: chartPng
   };
 })();

@@ -66,9 +66,11 @@ export const SCENES = [
       await S.wait(1600);
       S.mark('% complete');
       await S.reveal(cell(6, 'pct'), 0.5, 500);
-      await S.focus([cell(6, 'pct'), cell(6, 'aFinish')], { pad: 100 });
+      await S.focus([cell(6, 'name'), cell(6, 'pct')], { pad: 100 });
       await S.fill(cell(6, 'pct'), '45', { delay: 180 });
       S.mark('Actual dates');
+      await S.reveal(cell(6, 'aFinish'), 0.5, 500);
+      await S.focus([cell(6, 'aStart'), cell(6, 'aFinish')], { pad: 100 });
       await S.moveTo(cell(6, 'aStart'), { ms: 600 });
       await S.wait(1000);
       await S.moveTo(cell(6, 'aFinish'), { ms: 600 });
@@ -86,11 +88,8 @@ export const SCENES = [
     name: 'setup',
     async run(S) {
       S.begin();
-      S.mark('From');
-      await S.focus('#setupCard', { pad: 40 });
-      await S.moveTo(seg('detailed'), { ms: 700 });
-      await S.wait(1200);
       S.mark('Measure');
+      await S.focus('#setupCard', { pad: 40 });
       await S.click(seg('weighted'), { after: 1600 });
       await S.click(seg('nominal'), { after: 1200 });
       S.mark('Planned spread');
@@ -137,29 +136,28 @@ export const SCENES = [
     },
   },
   {
-    // No schedule: figures typed in period by period.
+    // Figures by period: one task a period in the Table, then the other views.
     name: 'periods',
     async run(S) {
       await preset(S, 'building');
       S.begin();
-      S.mark('From Periods');
-      await S.focus('#setupCard', { pad: 40 });
-      await S.moveTo(seg('simple'), { ms: 700 });
+      S.mark('One task a period');
+      await view(S, 'table', 1000);
+      await S.focus('#tableCard', { pad: 20 });
+      await S.moveTo(cell(0, 'name'), { ms: 700 });
       await S.wait(1400);
-      S.mark('Type the figures');
-      await S.reveal('#perBody [data-f="a"][data-r="7"]', 0.5, 500);
-      await S.focus('#perBody [data-f="a"][data-r="7"]', { pad: 160 });
-      await S.fill('#perBody [data-f="a"][data-r="7"]', '255000', { delay: 140 });
-      await S.wait(800);
-      S.mark('Per period or running totals');
-      await S.focus('#entryField', { pad: 120 });
-      await S.moveTo('#entryField', { ms: 700 });
+      S.mark('Work done');
+      await S.reveal(cell(9, 'pct'), 0.5, 500);
+      await S.focus([cell(9, 'name'), cell(9, 'pct')], { pad: 120 });
+      await S.moveTo(cell(9, 'pct'), { ms: 700 });
       await S.wait(1600);
+      await S.focus('#toolbar', { pad: 60 });
+      await view(S, 'scurve', 1200);
       S.mark('See as');
       await S.focus('#scurveCard .see-toggle', { pad: 80 });
       await S.click('#scurveCard .see-toggle', { after: 400 });
       await S.focus(['#scurveCard .see-toggle', openMenu], { pad: 40 });
-      for (const v of ['gantt', 'arrow', 'node']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
+      for (const v of ['gantt', 'node', 'arrow']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
       await S.key('Escape', { after: 400 });
       await S.focus();
       await park(S);

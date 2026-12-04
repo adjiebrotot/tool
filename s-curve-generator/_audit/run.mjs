@@ -154,14 +154,14 @@ function esPeriods(P, v) {
   check('B2 Task % × weight: Σ weight × item percent ÷ Σ weight, per period and cumulative, matches a replay (200 tables)', bad.length === 0, bad.slice(0, 4).join(', '));
 }
 {
-  const b = SC.compute(QS.state('building'));
+  const b = SC.compute(QS.periodState('building'));
   check('B3 Building cost: $1,530,000 planned and $1,380,000 actual to July 2027, $2,350,000 in all', b.planToDate === 1530000 && b.actToDate === 1380000 && b.total === 2350000 && b.lastAct === 6);
   // The plan reached $1,380,000 160/310 of the way through July: 6 + 160/310 months, against 7 gone.
   check('B4 Building cost: earned schedule 6 + 160/310 months, so −0.484 months', near(b.timeVarPeriods, 6 + 160 / 310 - 7, 1e-12), b.timeVarPeriods.toFixed(4));
-  const s = SC.compute(QS.state('software'));
+  const s = SC.compute(QS.periodState('software'));
   check('B5 Weighted workstreams: (15×100 + 35×65 + 30×30 + 20×0) ÷ 100 = 46.75% actual against 51.5% planned after week 6',
     near(s.actToDate, 46.75, 1e-12) && near(s.planToDate, (15 * 100 + 35 * 70 + 30 * 40) / 100, 1e-12) && s.lastAct === 5);
-  const w = SC.compute(QS.state('report'));
+  const w = SC.compute(QS.periodState('report'));
   check('B6 Weekly % report (cumulative): 45% against 53% at week 9, plan 100% at week 16', w.actToDate === 45 && w.planToDate === 53 && w.planFinishIdx === 15);
   const lab = SC.compute({ mode: 'simple', vtype: 'nominal', period: 'month', firstPeriod: '2027-11-20', data: { simple: { rows: [{ p: '1', a: '' }, { p: '1', a: '' }, { p: '1', a: '' }] } } });
   check('B7 monthly periods run by the calendar from the first month (Nov 2027, Dec 2027, Jan 2028)', lab.rows.map(r => r.label).join(',') === 'Nov 2027,Dec 2027,Jan 2028');
@@ -170,6 +170,15 @@ function esPeriods(P, v) {
     wk.rows.map(r => r.label).join(' | '));
   const junk = SC.compute({ mode: 'simple', vtype: 'nominal', period: 'week', firstPeriod: 'soon', data: { simple: { rows: [{ p: 'abc', a: '' }, { p: '5', a: '-' }] } } });
   check('B9 a bad date or figure is reported, never thrown', junk.problems.some(p => /not a date/.test(p.msg)) && junk.problems.some(p => p.level === 'error') && junk.rows.length === 2);
+  // The examples typed in by period open as tasks in the Table: the same curves, period by period.
+  const same = [];
+  for (const k of ['building', 'software', 'report']) {
+    const a = SC.compute(QS.periodState(k)), t = SC.compute(QS.state(k));
+    const ok = t.rows.length === a.rows.length && near(t.total, a.total, 1e-6) && near(t.planToDate, a.planToDate, 1e-6) && near(t.actToDate, a.actToDate, 1e-6) &&
+      a.rows.every((r, i) => near(r.cumPlan, t.rows[i].cumPlan, 1e-6) && (r.cumAct == null ? t.rows[i].cumAct == null : near(r.cumAct, t.rows[i].cumAct, 1e-6)));
+    if (!ok) same.push(k + ': ' + JSON.stringify({ n: [a.rows.length, t.rows.length], plan: [a.planToDate, t.planToDate], act: [a.actToDate, t.actToDate] }));
+  }
+  check('B10 each example typed in by period draws the same curves from its tasks in the Table', same.length === 0, same.join(' | '));
 }
 
 /* ══ C. Detailed mode ══════════════════════════════════════════════════ */
@@ -434,9 +443,9 @@ else {
     await page.setInputFiles('#fileInput', join(WORK, 'house.xlsx'));
     await page.waitForFunction(() => { const r = document.getElementById('fileReport'); return !r.hidden && /Opened|Nothing was loaded/.test(r.textContent); }, null, { timeout: 15000 });
     const imp = await page.evaluate(() => ({ rep: document.getElementById('fileReport').textContent, name: PSApp.project().name, n: PSApp.project().rows.length,
-      total: window.SCApp.result().total, mode: document.getElementById('mode').value }));
+      total: window.SCApp.result().total }));
     check('E5 a project workbook opens on the page and draws the curve from its schedule: 23 rows, named, with its Budget total', /Opened/.test(imp.rep) && imp.n === 23 &&
-      imp.name === 'Two-storey house build' && imp.total > 0 && imp.mode === 'detailed', imp.rep.slice(0, 80) + ' | ' + imp.name);
+      imp.name === 'Two-storey house build' && imp.total > 0, imp.rep.slice(0, 80) + ' | ' + imp.name);
     await page.click('#fileReport .fr-close').catch(() => {});
     writeFileSync(join(WORK, 'old.csv'), 'WBS,Task name,Duration (days)\n1,A,2\n');
     await page.setInputFiles('#fileInput', join(WORK, 'old.csv'));
@@ -460,11 +469,22 @@ else {
     v1.name === 'Old fit-out' && v1.pct === 40 && v1.scale === 'month' && near(v1.total, 4000, 1e-9) && Math.round(v1.act) === 400 && v1.unit === '€', JSON.stringify(v1));
   // A saved state from before any change opens the same (the mini cache's extra slot).
   await page.click('.quick-start-btn[data-sc="software"]');
-  const snap = await page.evaluate(() => JSON.stringify(window.SCApp.data()));
-  await page.evaluate(() => window.SCApp.load({ simple: { rows: 'nonsense', items: [{ name: 'X' }], grid: [{ p: ['5'] }] }, detailed: null }));
-  const after = await page.evaluate(() => ({ items: window.SCApp.data().simple.items.length, grid: window.SCApp.data().simple.grid[0].a.length }));
-  await page.evaluate((s) => window.SCApp.load(JSON.parse(s)), snap);
-  check('E7 a malformed saved table loads without throwing, padded to its work items', after.items === 1 && after.grid === 1);
+  // Saved by period (the Periods input, now gone): malformed, it loads without throwing;
+  // whole, its periods become tasks in the Table, on the same curve.
+  const junk = await page.evaluate(() => {
+    try { PSApp.persist().load({ __fields: { 'v:mode': 'simple', 'v:period': 'week' }, __extra: { v: 2, project: PSApp.project(), simple: { rows: 'nonsense', items: [{ name: 'X' }], grid: [{ p: ['5'] }] } } }); return 'ok'; }
+    catch (e) { return String(e); }
+  });
+  const per = await page.evaluate(() => {
+    PSApp.persist().load({ __fields: { 'v:mode': 'simple', 'v:period': 'month', 'v:firstPeriod': '2027-01-01', 'v:vtype': 'nominal' },
+      __extra: { v: 2, project: PSApp.project(), simple: { rows: [{ p: '100', a: '60' }, { p: '200', a: '' }] } } });
+    return null;
+  }).then(() => page.waitForTimeout(150)).then(() => page.evaluate(() => {
+    const R = SCApp.result();
+    return { n: PSApp.project().rows.length, total: R.total, scale: document.getElementById('scaleSel').value, mode: !!document.getElementById('mode') };
+  }));
+  check('E7 a table saved by period loads without throwing, and its periods open as tasks on the same curve', junk === 'ok' && per.n >= 2 && near(per.total, 300, 1e-9) && per.scale === 'month' && !per.mode,
+    junk + ' ' + JSON.stringify(per));
   check('E8 no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await browser.close();
 }

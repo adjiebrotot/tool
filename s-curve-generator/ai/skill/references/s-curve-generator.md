@@ -14,11 +14,9 @@ many days or periods ahead or behind the work is), and each period's planned and
 From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its
 planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete
 of that cost is the work done (earned value), from its Actual start to its Actual finish or the
-status date. Without costs it weighs each task by its days. It can also measure weighted task
-percent complete, or the overall percent complete from readings. From periods, it reads figures
-typed in per period (monthly cost, weekly percent, or several weighted work items) as given, per
-period or as running totals. It draws the curves with each period's bars, lists the periods in a
-table, and downloads the chart and a CSV.
+status date. Without costs it weighs each task by its days. It can also measure the overall percent
+complete: each task's % complete weighted by its cost (or its days). It draws the curves with each
+period's bars, lists the periods in a table, and downloads the chart and a CSV.
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -80,24 +78,24 @@ https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&name=Office%20refurbis
 Open the link to see the result.
 
 QUICK STARTS (qs)
-Five examples. Office fit-out (fitout) and House build (house) draw from a schedule: the office
-fit-out with a cost on every task, a bell spread and progress to 23 April 2027; the house build the
-Gantt Chart Maker opens with, its progress to 10 May 2027, as weighted task percent. Building cost
-by month (building), Weighted workstreams (software) and Weekly % report (report) are figures typed
-in by period: monthly cost of a building contract seven months in, four weighted workstreams week by
-week, and a weekly overall percent as running totals.
-A Quick Start sets the curve's fields and its project or its periods. Send qs alone only when the
-user asks to see that example. For the user's own figures: from a schedule, send name, start, tasks
-(with each task's cost in its Resources, its % complete and its Actual start and finish), resources
-and statusDate (no qs needed); from figures per period, send mode=simple, vtype, period,
-firstPeriod, entry and periods (and items for weighted work items). Start from a Quick Start and
-change it only when the user asks for a variation of that example.
-qs takes one of: fitout, house, building, software, report. fitout and house draw from a schedule
-(mode=detailed); building, software and report from periods typed in (mode=simple).
+Five examples, each a project in the Table: the office fit-out with a cost on every task, a bell
+spread and progress to 23 April 2027; the house build the Gantt Chart Maker opens with, its progress
+to 10 May 2027, as overall percent; a building contract's monthly cost, one task a month, seven
+months in; four weighted workstreams, each a phase of weekly tasks; and a weekly progress report,
+one task a week.
+A Quick Start sets the curve's fields and its project. Send qs alone only when the user asks to see
+that example. For the user's own figures send name, start, tasks (with each task's cost in its
+Resources, its % complete and its Actual start and finish), resources and statusDate (no qs needed).
+When the user gives only figures per period, make each period a task over that period's dates with
+its planned figure as its cost, and the work done as its % complete with its Actual start and
+finish. Start from a Quick Start and change it only when the user asks for a variation of that
+example.
+qs takes one of: fitout, house, building, software, report. Each is a project in the Table, the
+curve's only input.
 What each Quick Start sets is listed under QUICK START FIGURES at the end.
 
 FIELDS (key: label on the page)
-Most important: tasks, resources, mode, vtype, statusDate, periods, viewSel.
+Most important: tasks, resources, vtype, statusDate, viewSel.
 
 [Other]
 viewSel: View  (most important)
@@ -106,20 +104,14 @@ viewSel: View  (most important)
   where the schedule and progress are typed). Leave it out: the tool opens on the S-curve.
 scaleSel: Time scale
   One of: day (Daily), week (Weekly), month (Monthly). Default week.
-  The periods of the curve From Schedule: day, week or month. Use week unless the project is under a
-  month long (day) or runs for more than a year (month).
-mode: mode (Schedule or Periods)  (most important)
-  One of: detailed (Schedule), simple (Periods). Default detailed.
-  Where the curve comes from: detailed (From Schedule, the project's tasks with their costs, %
-  complete and actual dates; the default) or simple (From Periods: figures typed in period by period
-  in periods=). Send simple only for a request that gives figures per period and no tasks.
-vtype: vtype (Value, Task % × weight or Overall %)  (most important)
-  One of: nominal (Value), weighted (Task % × weight), overall (Overall %). Default nominal.
-  What is measured: nominal (Value: an amount such as cost, hours or tonnes; From Schedule, each
-  task's cost from its resources, and its % complete of that as the work done), weighted (Task % ×
-  weight: each work item's percent complete weighted by its share; From Schedule, each task's %
-  complete weighted by its cost, or its days when nothing has a cost) or overall (Overall %: the
-  whole project's percent complete as reported, in periods or readings).
+  The periods of the curve: day, week or month. Use week unless the project is under a month long
+  (day) or runs for more than a year (month).
+vtype: vtype (Value or Overall)  (most important)
+  One of: nominal (Value), weighted (Overall). Default nominal.
+  What is measured: nominal (Value: an amount such as cost, hours or tonnes: each task's cost from
+  its resources, and its % complete of that as the work done) or weighted (Overall %: the project's
+  percent complete, each task's % complete weighted by its cost, or its days when nothing has a
+  cost).
 unit: unit
   One of: $, €, £, ¥, Rp, ₹, RM, hours, man-hours, days, m³, tonnes, units, other (Other…). Default
   $.
@@ -130,31 +122,17 @@ unitOther: Your unit
   The unit's name when unit=other, up to 16 characters (km, panels). Leave it out otherwise.
 spread: spread (Even, Front-loaded, Back-loaded or Bell (S))
   One of: even (Even), front (Front-loaded), back (Back-loaded), bell (Bell (S)). Default bell.
-  How a task's planned value is spread over its days, From Schedule: bell (slow, fast, slow: the
-  classic S, which the tool opens with), even (the same each day), front (more at the start) or back
-  (more at the end). Leave it out (bell) unless the user says how the work or spending ramps; send
-  even for work at a steady rate.
+  How a task's planned value is spread over its days: bell (slow, fast, slow: the classic S, which
+  the tool opens with), even (the same each day), front (more at the start) or back (more at the
+  end). Leave it out (bell) unless the user says how the work or spending ramps; send even for work
+  at a steady rate.
 statusDate: Status date  (most important)
   Date as YYYY-MM-DD. 1900-01-01 to 2199-12-31. Default a day the page sets from today (see below).
-  YYYY-MM-DD, From Schedule: the date progress is reported to. The actual line stops there, and the
-  gap is measured there. Always send it From Schedule: the date the user's % complete and actual
-  dates are as of, today's date when they say now. Without it the example's status date (23 April
-  2027) stays.
+  YYYY-MM-DD: the date progress is reported to. The actual line stops there, and the gap is measured
+  there. Always send it: the date the user's % complete and actual dates are as of, today's date
+  when they say now. Without it the example's status date (23 April 2027) stays.
   Tip on the page: The data date: progress is counted up to the end of this day. Leave it blank to
   use the latest Actual finish, or today while work is running.
-period: period (Daily, Weekly, Monthly or Numbered)
-  One of: day (Daily), week (Weekly), month (Monthly), number (Numbered). Default week.
-  From Periods, what each period is: day, week, month or number (Period 1, 2, ... with no dates).
-firstPeriod: First period starts
-  Date as YYYY-MM-DD. 1900-01-01 to 2199-12-31. Default a day the page sets from today (see below).
-  YYYY-MM-DD, From Periods: the day the first period starts (a month's first day for months). Leave
-  it out with period=number.
-  Tip on the page: The date the first row covers, so the periods are dated. Months run by the
-  calendar from that month.
-entry: entry (Per period or Cumulative)
-  One of: period (Per period), cumulative (Cumulative). Default period.
-  From Periods, how the figures are typed: period (each period's own amount, the default) or
-  cumulative (running totals, as a progress report gives them).
 showBars: Per period bars
   Checkbox: true or false. Default true.
   false hides each period's bars under the curves. Leave it out (true).
@@ -165,11 +143,8 @@ COMPACT LISTS
 - `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>:<Deadline>:<Actual start>:<Actual finish>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>:<Unit price>;<Name>:...`
 - `dur.<WBS>=<days>`
-- `periods=<planned>:<actual>;<planned>:<actual>;...`
-- `items=<Work item>:<weight>;<Work item>:<weight>;...`
-- `readings=<YYYY-MM-DD>:<overall %>;<YYYY-MM-DD>:<overall %>;...`
 
-name: the project's name, as it heads the table, the S-curve and the Excel file (and, From Periods, the periods' name). At most 80 characters.
+name: the project's name, as it heads the table, the S-curve and the Excel file. At most 80 characters.
 `name=Office fit-out`
 
 start: the project start, the day a task with no Start and no predecessor begins. Write it as YYYY-MM-DD. Leave it out to use the earliest Start in the table, or today when no task has one.
@@ -200,18 +175,7 @@ resources: the people, machines and money the tasks use, one per `;`, its fields
 dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.
 `dur.1.2=42`
 
-periods: From Periods (mode=simple), the figures typed in, one period per `;`, in order from the first period (firstPeriod). Each is the planned figure, `:`, and the actual figure: `120000:95000`. Leave the actual off for a period not reported yet (`160000`), never 0, which means nothing was done. With Measure Value (vtype=nominal) the figures are amounts in the unit; with Overall % (overall) they are the project's percent complete. entry=cumulative reads them as running totals, period (the default) as each period's own. With Task % × weight (weighted), each side holds one figure per work item, in the order of items, separated by `,`: `40,10,0:30,5,0` (a blank between commas for an item with nothing that period). Write numbers without thousands separators. Replaces the periods whole. At most 1000 periods.
-`periods=60000:45000;110000:95000;180000:150000;250000`
-`periods=2:1;5:4;9:8;14`
-`periods=40,0:30,0;40,10:40,5;20,15`
-
-items: With Task % × weight, the work items, one per `;`: a name, `:`, and its weight (its share of the whole, in any units: 15, 35, 30, 20). Each period's figures in periods are its percent of that item planned and done in that period (or to date, with entry=cumulative). Replaces the items whole. At most 30.
-`items=Design:15;Backend:35;Frontend:30;Testing:20`
-
-readings: From Schedule with Measure Overall % (mode=detailed, vtype=overall), the project's overall percent complete as reported on dates: a date (YYYY-MM-DD), `:`, and the percent. The planned line comes from the schedule, each task weighted by its days; the actual line joins these readings. Replaces the readings whole.
-`readings=2027-03-19:8;2027-04-02:21;2027-04-16:35`
-
-tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it. periods, items and readings are the curve's own tables and leave the project alone; the project's tables leave them alone.
+tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it.
 
 JSON
 json={"v":2,"name":"...","start":"YYYY-MM-DD","rows":[...],"links":[...],"res":[...],"nextId":n} is the whole project in the shape the tool saves it. Prefer name, start, tasks and resources; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
@@ -224,16 +188,14 @@ res: a list of {"id","name","type","cap","from","to","price"}, where type is man
 nextId: a whole number above every id. Leave it out.
 lay: leave it out.
 
-The curve's own tables (periods, items, readings) are not part of json: send them in their list keys.
-
 QUICK START FIGURES (what each qs sets, as a link would carry them)
 A heading line holds what all the Quick Starts under it share; each Quick Start's own line holds the
 rest.
 
 fitout: Office fit-out. statusDate=2027-04-23 spread=bell Project: Office fit-out, level 3, starting  and finishing 2027-06-20: 12 rows, 0 links, 1 resources. tasks=1:Design;1.1:Survey and brief:::2027-03-01:2027-03-12:Budget[18000]:100::2027-03-01:2027-03-12;1.2:Layout and approvals:::2027-03-15:2027-03-26:Budget[24000]:100::2027-03-15:2027-03-31;2:Build;2.1:Strip-out:::2027-03-29:2027-04-09:Budget[30000]:100::2027-04-01:2027-04-14;2.2:Partitions and ceilings:::2027-04-12:2027-05-07:Budget[120000]:30::2027-04-15;2.3:Electrical and data:::2027-04-19:2027-05-14:Budget[85000]:10::2027-04-22;2.4:Mechanical (HVAC):::2027-04-26:2027-05-21:Budget[95000];3:Finish;3.1:Flooring and painting:::2027-05-17:2027-06-04:Budget[60000];3.2:Furniture and fit:::2027-06-07:2027-06-18:Budget[75000];3.3:Handover:0::2027-06-21:2027-06-21 resources=Budget:Money.
 house: House build. vtype=weighted statusDate=2027-05-10 Project: Two-storey house build, starting 2027-03-01 and finishing 2027-06-11: 23 rows, 20 links, 4 resources. tasks=1:Design and approvals;1.1:Architect drawings:14::2027-03-01::Budget[12000]:100::2027-03-01:2027-03-16;1.2:Building permit:21:1.1::::100::2027-03-17:2027-04-09;1.3:Permit approved:0:1.2::::100::2027-04-09:2027-04-09;2:Groundworks;2.1:Site clearing:3:1.3:::Crew[3], Budget[4000]:100::2027-04-12:2027-04-14;2.2:Foundations:8:2.1:::Crew[4], Budget[22000]:100::2027-04-15:2027-04-26;2.3:Slab pour:2:2.2:::Crew[4], Budget[15000]:100::2027-04-27:2027-04-28;3:Structure;3.1:Wall framing:12:2.3FS+7:::Crew[4], Crane, Budget[30000]:40::2027-05-05;3.2:Roof trusses and cover:8:3.1:::Crew[3], Crane, Budget[26000];3.3:Windows and doors:5:3.2:::Crew[2], Budget[11000]::2027-05-17;3.4:Lock-up:0:3.3;4:Services;4.1:Plumbing rough-in:6:3.2:::Crew[1], Budget[9000];4.2:Electrical rough-in:6:4.1SS+2:::Electrician, Budget[8000];5:Finishes;5.1:Insulation and plasterboard:10:3.4, 4.1, 4.2:::Crew[3], Budget[14000];5.2:Kitchen and bathrooms:9:5.1:::Crew[2], Budget[28000];5.3:Painting:6:5.1:::Crew[2], Budget[6000];5.4:Flooring:4:5.3FF+2:::Crew[2], Budget[9000];5.5:Final inspection:1:5.2, 5.4;5.6:Handover:0:5.5:::::2027-06-25 resources=Crew:Man:6;Electrician:Man:1;Crane:Machine:1:2027-04-19:2027-05-28;Budget:Money:200000.
-building: Building cost by month. mode=simple period=month firstPeriod=2027-01-01 Periods: Warehouse build: 12 periods. periods=60000:45000;110000:95000;180000:150000;250000:230000;300000:270000;320000:300000;310000:290000;280000;220000;160000;100000;60000.
-software: Weighted workstreams. mode=simple vtype=weighted firstPeriod=2027-02-01 Periods: Mobile app release: 4 work items, 10 periods. items=Design:15;Backend:35;Frontend:30;Testing:20 periods=40,,,:30,0,0,0;40,10,,:40,5,0,0;20,15,,:30,10,0,0;,15,10,:0,15,5,0;,15,15,:0,15,10,0;,15,15,:0,20,15,0;,15,20,10:,,,;,15,20,20:,,,;,,20,30:,,,;,,,40:,,,.
-report: Weekly % report. mode=simple vtype=overall firstPeriod=2027-03-01 entry=cumulative Periods: Substation upgrade: 16 periods. periods=2:1;5:4;9:8;14:12;20:17;27:23;35:30;44:37;53:45;62;70;78;85;91;96;100.
+building: Building cost by month. statusDate=2027-07-31 scaleSel=month Project: Warehouse build, starting 2027-01-01 and finishing 2027-12-31: 19 rows, 0 links, 1 resources. tasks=1:Jan 2027 (done in Jan 2027):::2027-01-01:2027-01-31:Budget[45000]:100::2027-01-01:2027-01-31;2:Jan 2027 (done in Feb 2027):::2027-01-01:2027-01-31:Budget[15000]:100::2027-02-01:2027-02-28;3:Feb 2027 (done in Feb 2027):::2027-02-01:2027-02-28:Budget[80000]:100::2027-02-01:2027-02-28;4:Feb 2027 (done in Mar 2027):::2027-02-01:2027-02-28:Budget[30000]:100::2027-03-01:2027-03-31;5:Mar 2027 (done in Mar 2027):::2027-03-01:2027-03-31:Budget[120000]:100::2027-03-01:2027-03-31;6:Mar 2027 (done in Apr 2027):::2027-03-01:2027-03-31:Budget[60000]:100::2027-04-01:2027-04-30;7:Apr 2027 (done in Apr 2027):::2027-04-01:2027-04-30:Budget[170000]:100::2027-04-01:2027-04-30;8:Apr 2027 (done in May 2027):::2027-04-01:2027-04-30:Budget[80000]:100::2027-05-01:2027-05-31;9:May 2027 (done in May 2027):::2027-05-01:2027-05-31:Budget[190000]:100::2027-05-01:2027-05-31;10:May 2027 (done in Jun 2027):::2027-05-01:2027-05-31:Budget[110000]:100::2027-06-01:2027-06-30;11:Jun 2027 (done in Jun 2027):::2027-06-01:2027-06-30:Budget[190000]:100::2027-06-01:2027-06-30;12:Jun 2027 (done in Jul 2027):::2027-06-01:2027-06-30:Budget[130000]:100::2027-07-01:2027-07-31;13:Jul 2027 (done in Jul 2027):::2027-07-01:2027-07-31:Budget[160000]:100::2027-07-01:2027-07-31;14:Jul 2027 (to do):::2027-07-01:2027-07-31:Budget[150000];15:Aug 2027:::2027-08-01:2027-08-31:Budget[280000];16:Sep 2027:::2027-09-01:2027-09-30:Budget[220000];17:Oct 2027:::2027-10-01:2027-10-31:Budget[160000];18:Nov 2027:::2027-11-01:2027-11-30:Budget[100000];19:Dec 2027:::2027-12-01:2027-12-31:Budget[60000] resources=Budget:Money.
+software: Weighted workstreams. vtype=weighted statusDate=2027-03-14 Project: Mobile app release, starting 2027-02-01 and finishing 2027-04-11: 34 rows, 0 links, 1 resources. tasks=1:Design;1.1:Week 1 (done in Week 1):::2027-02-01:2027-02-07:Weight[4.5]:100::2027-02-01:2027-02-07;1.2:Week 1 (done in Week 2):::2027-02-01:2027-02-07:Weight[1.5]:100::2027-02-08:2027-02-14;1.3:Week 2 (done in Week 2):::2027-02-08:2027-02-14:Weight[4.5]:100::2027-02-08:2027-02-14;1.4:Week 2 (done in Week 3):::2027-02-08:2027-02-14:Weight[1.5]:100::2027-02-15:2027-02-21;1.5:Week 3:::2027-02-15:2027-02-21:Weight[3]:100::2027-02-15:2027-02-21;2:Backend;2.1:Week 2 (done in Week 2):::2027-02-08:2027-02-14:Weight[1.75]:100::2027-02-08:2027-02-14;2.2:Week 2 (done in Week 3):::2027-02-08:2027-02-14:Weight[1.75]:100::2027-02-15:2027-02-21;2.3:Week 3 (done in Week 3):::2027-02-15:2027-02-21:Weight[1.75]:100::2027-02-15:2027-02-21;2.4:Week 3 (done in Week 4):::2027-02-15:2027-02-21:Weight[3.5]:100::2027-02-22:2027-02-28;2.5:Week 4 (done in Week 4):::2027-02-22:2027-02-28:Weight[1.75]:100::2027-02-22:2027-02-28;2.6:Week 4 (done in Week 5):::2027-02-22:2027-02-28:Weight[3.5]:100::2027-03-01:2027-03-07;2.7:Week 5 (done in Week 5):::2027-03-01:2027-03-07:Weight[1.75]:100::2027-03-01:2027-03-07;2.8:Week 5 (done in Week 6):::2027-03-01:2027-03-07:Weight[3.5]:100::2027-03-08:2027-03-14;2.9:Week 6 (done in Week 6):::2027-03-08:2027-03-14:Weight[3.5]:100::2027-03-08:2027-03-14;2.10:Week 6 (to do):::2027-03-08:2027-03-14:Weight[1.75];2.11:Week 7:::2027-03-15:2027-03-21:Weight[5.25];2.12:Week 8:::2027-03-22:2027-03-28:Weight[5.25];3:Frontend;3.1:Week 4 (done in Week 4):::2027-02-22:2027-02-28:Weight[1.5]:100::2027-02-22:2027-02-28;3.2:Week 4 (done in Week 5):::2027-02-22:2027-02-28:Weight[1.5]:100::2027-03-01:2027-03-07;3.3:Week 5 (done in Week 5):::2027-03-01:2027-03-07:Weight[1.5]:100::2027-03-01:2027-03-07;3.4:Week 5 (done in Week 6):::2027-03-01:2027-03-07:Weight[3]:100::2027-03-08:2027-03-14;3.5:Week 6 (done in Week 6):::2027-03-08:2027-03-14:Weight[1.5]:100::2027-03-08:2027-03-14;3.6:Week 6 (to do):::2027-03-08:2027-03-14:Weight[3];3.7:Week 7:::2027-03-15:2027-03-21:Weight[6];3.8:Week 8:::2027-03-22:2027-03-28:Weight[6];3.9:Week 9:::2027-03-29:2027-04-04:Weight[6];4:Testing;4.1:Week 7:::2027-03-15:2027-03-21:Weight[2];4.2:Week 8:::2027-03-22:2027-03-28:Weight[4];4.3:Week 9:::2027-03-29:2027-04-04:Weight[6];4.4:Week 10:::2027-04-05:2027-04-11:Weight[8] resources=Weight:Money.
+report: Weekly % report. vtype=weighted statusDate=2027-05-02 Project: Substation upgrade, starting 2027-03-01 and finishing 2027-06-20: 25 rows, 0 links, 1 resources. tasks=1:Week 1 (done in Week 1):::2027-03-01:2027-03-07:Weight[1]:100::2027-03-01:2027-03-07;2:Week 1 (done in Week 2):::2027-03-01:2027-03-07:Weight[1]:100::2027-03-08:2027-03-14;3:Week 2 (done in Week 2):::2027-03-08:2027-03-14:Weight[2]:100::2027-03-08:2027-03-14;4:Week 2 (done in Week 3):::2027-03-08:2027-03-14:Weight[1]:100::2027-03-15:2027-03-21;5:Week 3 (done in Week 3):::2027-03-15:2027-03-21:Weight[3]:100::2027-03-15:2027-03-21;6:Week 3 (done in Week 4):::2027-03-15:2027-03-21:Weight[1]:100::2027-03-22:2027-03-28;7:Week 4 (done in Week 4):::2027-03-22:2027-03-28:Weight[3]:100::2027-03-22:2027-03-28;8:Week 4 (done in Week 5):::2027-03-22:2027-03-28:Weight[2]:100::2027-03-29:2027-04-04;9:Week 5 (done in Week 5):::2027-03-29:2027-04-04:Weight[3]:100::2027-03-29:2027-04-04;10:Week 5 (done in Week 6):::2027-03-29:2027-04-04:Weight[3]:100::2027-04-05:2027-04-11;11:Week 6 (done in Week 6):::2027-04-05:2027-04-11:Weight[3]:100::2027-04-05:2027-04-11;12:Week 6 (done in Week 7):::2027-04-05:2027-04-11:Weight[4]:100::2027-04-12:2027-04-18;13:Week 7 (done in Week 7):::2027-04-12:2027-04-18:Weight[3]:100::2027-04-12:2027-04-18;14:Week 7 (done in Week 8):::2027-04-12:2027-04-18:Weight[5]:100::2027-04-19:2027-04-25;15:Week 8 (done in Week 8):::2027-04-19:2027-04-25:Weight[2]:100::2027-04-19:2027-04-25;16:Week 8 (done in Week 9):::2027-04-19:2027-04-25:Weight[7]:100::2027-04-26:2027-05-02;17:Week 9 (done in Week 9):::2027-04-26:2027-05-02:Weight[1]:100::2027-04-26:2027-05-02;18:Week 9 (to do):::2027-04-26:2027-05-02:Weight[8];19:Week 10:::2027-05-03:2027-05-09:Weight[9];20:Week 11:::2027-05-10:2027-05-16:Weight[8];21:Week 12:::2027-05-17:2027-05-23:Weight[8];22:Week 13:::2027-05-24:2027-05-30:Weight[7];23:Week 14:::2027-05-31:2027-06-06:Weight[6];24:Week 15:::2027-06-07:2027-06-13:Weight[5];25:Week 16:::2027-06-14:2027-06-20:Weight[4] resources=Weight:Money.
 
 Generated by _ref/agent-doc.mjs from the page and its agent-notes.md.
