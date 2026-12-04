@@ -338,8 +338,9 @@ html[data-abt-theme="dark"] input[type=date]{color-scheme:dark;}
 .sdate.sdate-typed>input[type=date]{position:absolute;right:0;top:0;width:30px;height:100%;min-width:0;padding:0;border:0;opacity:0;pointer-events:none;}
 .sdate.sdate-typed>.sdate-show{display:none;}
 .sdate-face{width:100%;box-sizing:border-box;padding-right:34px!important;font-variant-numeric:tabular-nums;}
+input[data-date-mask]{font-variant-numeric:tabular-nums;}
 .sdate-face::placeholder{font-style:italic;}
-.sdate-face.sdate-bad{box-shadow:inset 0 0 0 2px var(--negative);}
+.sdate-face.sdate-bad,input[data-date-mask].sdate-bad{box-shadow:inset 0 0 0 2px var(--negative);}
 .sdate-cal{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;}
 .sdate-cal:hover{color:var(--text);background:var(--input-bg);}
 .sdate-cal:disabled{opacity:.4;cursor:default;background:none;}

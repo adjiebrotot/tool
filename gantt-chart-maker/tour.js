@@ -79,7 +79,7 @@ window.__TOUR = {
       title: '⑥ Read the summary',
       body: '<ul><li>Start, finish, length and the critical count</li>' +
             '<li>Missed deadlines and resource conflicts in red</li>' +
-            '<li>The Checks list under the table jumps to each cell</li></ul>'
+            '<li>The Checks list above the table jumps to each cell</li></ul>'
     },
     {
       target: null,

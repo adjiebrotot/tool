@@ -85,7 +85,7 @@ window.__TOUR = {
       title: '⑦ Read the summary',
       body: '<ul><li>The critical path’s length and how many activities are on it</li>' +
             '<li>Events and dummies, and the activity with the most float</li>' +
-            '<li>The Checks list under the table jumps to each cell</li></ul>'
+            '<li>The Checks list above the table jumps to each cell</li></ul>'
     },
     {
       target: null,

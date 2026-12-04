@@ -63,7 +63,9 @@ placeholder. Write the plain element, in the page or in a table the tool draws: 
 (`SharedDate`) dresses it to show `4 Jan 2027`, opens the calendar on a click, keeps a
 half-typed year from reaching the tool, and reads an old typed value (`4 Jan 2027`,
 `4/1/2027`) as the same day, so its value is always `YYYY-MM-DD`. Put the blank hint in
-`placeholder`. See "Dates: one picker" in the design reference and run
+`placeholder`. A date a reader may know and want to type (`data-date-typed`, or a text cell
+the tool draws, marked `data-date-mask inputmode="numeric"`) is typed in the `DD/MM/YYYY`
+mask, one digit per place (`2D/MM/YYYY` … `25/05/2027`), never as free text the tool parses. See "Dates: one picker" in the design reference and run
 `node _ref/date-check.mjs`.
 
 ### A finance tool: the seven-rule checklist

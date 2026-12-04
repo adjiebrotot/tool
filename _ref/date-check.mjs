@@ -21,6 +21,11 @@
 //   4. HALF A YEAR NEVER REACHES THE TOOL. While a year is still being typed
 //      (0020-01-04) the field's input event stops before the tool's own
 //      listener, and leaving the field puts back the last whole date.
+//   5. A TYPED DATE IS TYPED IN THE MASK, NEVER AS FREE TEXT. Every text box
+//      that takes a typed date (a data-date-typed face, a tool's .dpick cell)
+//      is marked data-date-mask, and the first one on view, typed in with the
+//      real keyboard, goes DD/MM/YYYY, 2D/MM/YYYY, 25/MM/YYYY ... 25/05/2027,
+//      a letter typed is refused, and leaving it shows 25 May 2027.
 //
 // Run: node _ref/date-check.mjs           (ONLY=<path fragment> for one page)
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
@@ -164,6 +169,29 @@ for (const file of list) {
       check(name + ': an old "23/4/2027" holds 2027-04-23', p.old2 === '2027-04-23', p.old2);
       check(name + ': a half-typed year never reaches the tool', p.heard.length === 1 && p.heard[0] === '2028-01-04', JSON.stringify(p.heard));
       check(name + ': leaving a half-typed year puts back the last whole date', p.after === '2028-01-04', p.after);
+    }
+    // 5. The mask, typed with the keyboard, as a reader types it.
+    const unmasked = await page.evaluate(() => [...document.querySelectorAll('.sdate-face, .dpick input[type="text" i], .dpick input:not([type])')]
+      .filter(el => !el.hasAttribute('data-date-mask')).map(el => el.id || el.getAttribute('aria-label') || el.outerHTML.slice(0, 80)));
+    check(name + ': every typed date is masked (data-date-mask)', !unmasked.length, unmasked.join(', '));
+    const at = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('input[data-date-mask]')].find(e => e.offsetParent && !e.disabled && !e.readOnly);
+      if (!el) return null;
+      el.setAttribute('data-mask-probe', '');
+      el.focus();
+      el.setSelectionRange(0, el.value.length);
+      return el.value;
+    });
+    if (at != null) {
+      const box = page.locator('[data-mask-probe]');
+      check(name + ': a typed date takes the focus as DD/MM/YYYY', /^(DD\/MM\/YYYY|\d\d\/\d\d\/\d{4})$/.test(at), at);
+      const seen = [];
+      for (const ch of '2x5052027') { await page.keyboard.type(ch); seen.push(await box.inputValue()); }
+      const want = ['2D/MM/YYYY', '2D/MM/YYYY', '25/MM/YYYY', '25/0M/YYYY', '25/05/YYYY', '25/05/2YYY', '25/05/20YY', '25/05/202Y', '25/05/2027'];
+      check(name + ': typed digit by digit into DD/MM/YYYY', seen.join() === want.join(), seen.join(' | '));
+      await box.evaluate(el => el.blur());
+      const left = await box.inputValue();
+      check(name + ': leaving it shows 25 May 2027', left === '25 May 2027', left);
     }
   } catch (e) {
     check(name + ': loads', false, e.message.split('\n')[0]);
