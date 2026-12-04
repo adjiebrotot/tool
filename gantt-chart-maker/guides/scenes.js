@@ -66,9 +66,11 @@ export const SCENES = [
       await S.moveTo(`#sheetBody tr[data-k="5"] td.c-link`, { ms: 700 });
       await S.wait(1600);
       S.mark('Progress');
-      await S.reveal(cell(6, 'aFinish'), 0.5, 500);
-      await S.focus([cell(6, 'pct'), cell(6, 'aFinish')], { pad: 90 });
+      await S.reveal(cell(6, 'pct'), 0.5, 500);
+      await S.focus([cell(6, 'name'), cell(6, 'pct')], { pad: 90 });
       await S.fill(cell(6, 'pct'), '60', { delay: 180 });
+      await S.reveal(cell(6, 'aFinish'), 0.5, 500);
+      await S.focus([cell(6, 'aStart'), cell(6, 'aFinish')], { pad: 90 });
       await S.moveTo(cell(6, 'aStart'), { ms: 600 });
       await S.wait(1400);
       await S.focus();
@@ -112,7 +114,7 @@ export const SCENES = [
       await S.focus('#ganttCard .see-toggle', { pad: 80 });
       await S.click('#ganttCard .see-toggle', { after: 400 });
       await S.focus(['#ganttCard .see-toggle', openMenu], { pad: 40 });
-      for (const v of ['arrow', 'node', 'scurve']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
+      for (const v of ['scurve', 'node', 'arrow']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
       await S.key('Escape', { after: 400 });
       S.mark('Share a chart');
       await S.focus('#ganttCard .share-toggle', { pad: 60 });

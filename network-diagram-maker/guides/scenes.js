@@ -152,7 +152,7 @@ export const SCENES = [
       await S.focus('#arrowCard .see-toggle', { pad: 80 });
       await S.click('#arrowCard .see-toggle', { after: 400 });
       await S.focus(['#arrowCard .see-toggle', openMenu], { pad: 40 });
-      for (const v of ['node', 'gantt', 'scurve']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
+      for (const v of ['gantt', 'scurve', 'node']) { await S.moveTo(`.see-opt[data-see="${v}"]`, { ms: 500 }); await S.wait(900); }
       await S.key('Escape', { after: 400 });
       S.mark('Share a diagram');
       await S.focus('#arrowCard .share-toggle', { pad: 60 });

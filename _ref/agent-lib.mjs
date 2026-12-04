@@ -475,7 +475,7 @@ export function psProbe() {
   };
 }
 // S-Curve Generator: its five Quick Starts (data-sc buttons, s-curve-generator/presets.js), each with the curve's fields it
-// sets and, from a schedule, the project in the tasks= and resources= syntax; from periods, its tables in periods= and items=.
+// sets and the project in the tasks= and resources= syntax (the three once typed in by period are projects now too).
 export function scQuickStarts() {
   const Q = window.SCPresets, W = window.PS_QS;
   if (!Q || !W) return null;
@@ -502,7 +502,7 @@ export function scQuickStarts() {
   });
   return {
     groups: [{ title: '', items }],
-    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. fitout and house draw from a schedule (mode=detailed); building, software and report from periods typed in (mode=simple).']
+    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. Each is a project in the Table, the curve\'s only input.']
   };
 }
 // S-Curve Generator: the project as psProbe reads it, with the curve's own tables and what the curve makes of them.

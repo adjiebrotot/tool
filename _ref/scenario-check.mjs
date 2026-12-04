@@ -50,10 +50,11 @@ const PAGES = [
   { path: 'pisahvsgabung/id/',         preset: 'single',       probe: '.metrics' },
   // The listings, columns and items live in JS state, not in form controls.
   { path: 'valuateeverything/',        preset: 'house',        probe: '.metrics' },
-  // The tables live in JS state (Persist extra): a weighted grid, with a work item added and a value typed.
+  // The project lives in JS state (Persist extra): the Table, with a task's % complete typed.
   { path: 's-curve-generator/',        preset: 'software',     probe: '.metrics',
-    also: `document.getElementById('addItemBtn').click();
-           var c = document.querySelector('#perBody .cell[data-f="gp"][data-c="4"]'); c.value = '25'; c.dispatchEvent(new Event('input', {bubbles: true}));` },
+    also: `PSApp.setView('table');
+           var c = document.querySelector('#sheetBody tr[data-k="9"] [data-f="pct"]'); c.value = '35';
+           c.dispatchEvent(new Event('input', {bubbles: true})); c.dispatchEvent(new Event('change', {bubbles: true})); c.blur();` },
   // The breakdown picker lists the results of the last run, which fails here
   // for want of market data; it is a view of the output, not an input.
   { path: 'dcasimulator/',             preset: 'equity-mmf',   probe: '#secList',  ignore: ['detailSelect'] },

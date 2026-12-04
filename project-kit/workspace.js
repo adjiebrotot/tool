@@ -199,7 +199,8 @@
   }
 
   /* ══ The sheet ══════════════════════════════════════════════════════════ */
-  var FIELDS = ['name', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res', 'pct', 'aStart', 'aFinish'];
+  // In the order the sheet shows them (a paste fills them left to right): % complete sits beside the name.
+  var FIELDS = ['name', 'pct', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res', 'aStart', 'aFinish'];
   // The date fields a reader types that never move the plan.
   function noPlanDate(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
   function isDateF(f) { return f === 'start' || f === 'finish' || noPlanDate(f); }
@@ -247,7 +248,10 @@
         '<td class="c-wbs">' + esc(x.code) + '</td>' +
         '<td class="c-name"><div class="name-cell" style="--lvl:' + x.level + '">' +
           (par ? '<button type="button" class="fold' + (r.col ? ' is-closed' : '') + '" data-act="fold" aria-expanded="' + (!r.col) + '" title="' + (r.col ? 'Show' : 'Hide') + ' the rows under it" aria-label="' + (r.col ? 'Show' : 'Hide') + ' the rows under ' + esc(x.code) + '">▾</button>' : '<span class="fold-gap"></span>') +
-          '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></div></td>';
+          '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></div></td>' +
+        // % complete, beside the name (the column filled in as the work runs): typed on a task, worked out on a phase from the tasks under it.
+        (par ? '<td class="c-pct"><span class="ro num" data-o="pp"></span></td>' :
+          '<td class="c-pct"><div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete, row ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div></td>');
       if (par) {
         html += '<td class="c-date"><span class="ro" data-o="ps"></span></td><td class="c-date"><span class="ro" data-o="pf"></span></td>' +
           '<td class="c-dur"><span class="ro num" data-o="pd"></span></td><td class="c-ms"><span class="ro">–</span></td><td class="c-date"><span class="ro">–</span></td>';
@@ -262,9 +266,6 @@
         '<td class="c-link">' + pickerField('succ', i, 'Successors, row ' + (i + 1) + ': search a task to add') + '</td>' +
         (par ? '<td class="c-res"><span class="ro">–</span></td>' :
           '<td class="c-res">' + pickerField('res', i, 'Resources, row ' + (i + 1) + ': search a resource to add') + '</td>') +
-        // % complete: typed on a task, worked out on a phase from the tasks under it.
-        (par ? '<td class="c-pct"><span class="ro num" data-o="pp"></span></td>' :
-          '<td class="c-pct"><div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete, row ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div></td>') +
         // Actual start and finish: typed on a task, none on a phase.
         (par ? '<td class="c-date c-act"><span class="ro" data-o="pas"></span></td><td class="c-date c-act"><span class="ro" data-o="paf"></span></td>' :
           '<td class="c-date c-act">' + dateField('data-f="aStart"', r.aStart, 'Actual start, row ' + (i + 1)) + '</td>' +
@@ -321,7 +322,7 @@
       if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
       tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       // Problems on their cells.
-      var cells = { name: tr.children[2], start: tr.children[3], finish: tr.children[4], dur: tr.children[5], deadline: tr.children[7], pred: tr.children[8], res: tr.children[10], pct: tr.children[11], aStart: tr.children[12], aFinish: tr.children[13] };
+      var cells = { name: tr.children[2], pct: tr.children[3], start: tr.children[4], finish: tr.children[5], dur: tr.children[6], deadline: tr.children[8], pred: tr.children[9], res: tr.children[11], aStart: tr.children[12], aFinish: tr.children[13] };
       Object.keys(cells).forEach(function (c) {
         var td = cells[c], p = probs[i + ':' + c];
         td.classList.toggle('is-err', !!p && p.level === 'error');
@@ -1575,11 +1576,31 @@
     var x = S.rows[k];
     return '<strong>' + esc(x.code + ' ' + (x.name || '(no name)')) + '</strong> · ' + describeBody(k);
   }
+  /* The hint under a chart when nothing is under the pointer: one sentence,
+     and the gestures as a list in its tip. What the key and What this
+     assumes already say (an event's numbers, the D0 date) is not repeated. */
+  function hintTip(items) {
+    return ' <span class="tip-icon" data-tip="' + esc('<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>') + '">?</span>';
+  }
   function defaultHover(v) {
     if (!S.acts.length) return '';
-    if (v === 'gantt') return 'Click a bar to edit its task. Drag a bar to move it, or its right end to make it longer or shorter: it snaps to the ' + timeWord() + (gran() === 'day' ? '' : ' (hold Shift for single days)') + '. To link two tasks, drag from the dot at a bar’s end onto another bar. Drag the background to pan, scroll to zoom.';
-    if (v === 'arrow') return 'Each event (circle) is a moment, named for the tasks that finish there: its number, then its earliest | latest ' + timeWord() + ', where ' + esc(D.dayTag(0, gran())) + ' is ' + esc(PS.fmt(S.start)) + '. Click an arrow to edit its task. Drag an event to move it; its arrows follow. To link, drag from the dot by an event onto another event (or onto a task’s arrow): what leaves the second then waits for what ends at the first. Compact arranges the whole diagram to a shape. Drag the background to pan, scroll to zoom.';
-    return 'Each box is a task: earliest start, duration and earliest finish on top, latest start, total float and latest finish below. Click a box to edit it, drag it to move it; its links follow. To link two tasks, drag from the dot on a box’s right side onto another box (finish to start; from the left dot, or dropped near a box’s left side, for a start). Compact arranges the whole diagram to a shape. Drag the background to pan, scroll to zoom.';
+    var pan = 'Drag the background to pan, scroll to zoom.';
+    if (v === 'gantt') return 'Click a bar to edit its task, or drag it.' + hintTip([
+      'Drag a bar to move it.',
+      'Drag its right end to make it longer or shorter. It snaps to the ' + timeWord() + (gran() === 'day' ? '.' : ' (hold Shift for single days).'),
+      'Drag from the dot at a bar’s end onto another bar to link them.',
+      pan]);
+    if (v === 'arrow') return 'Click an arrow to edit its task, or drag an event.' + hintTip([
+      'Drag an event (circle) to move it. Its arrows follow.',
+      'Drag from the dot by an event onto another event, or onto a task’s arrow, to link them.',
+      'Compact arranges the whole diagram to a shape.',
+      pan]);
+    return 'Click a box to edit its task, or drag it.' + hintTip([
+      'A box shows earliest start, duration and earliest finish on top, and latest start, total float and latest finish below.',
+      'Drag a box to move it. Its links follow.',
+      'Drag from the dot on a box’s right side onto another box to link them (finish to start). The left dot links from its start.',
+      'Compact arranges the whole diagram to a shape.',
+      pan]);
   }
 
   function netFitZoom(v, R) {
@@ -3333,11 +3354,12 @@
      [data-see-as] holder in its button cluster). It lists the other views of
      the project: one on this page switches to it; one in another tool is a
      link there (?view=), the project saved first so it opens on arrival. */
+  // Named by the chart alone: each name says what it draws.
   var SEE = [
-    { v: 'gantt', label: 'Gantt chart', sub: 'When does each task happen?', tool: 'gantt-chart-maker' },
-    { v: 'arrow', label: 'Arrow diagram', sub: 'Activity on arrow (AOA): events and dummies', tool: 'network-diagram-maker' },
-    { v: 'node', label: 'Node diagram', sub: 'Activity on node (AON): boxes and links', tool: 'network-diagram-maker' },
-    { v: 'scurve', label: 'S-curve', sub: 'How much, cumulatively, over time?', tool: 's-curve-generator' }
+    { v: 'gantt', label: 'Gantt Chart', tool: 'gantt-chart-maker' },
+    { v: 'scurve', label: 'S-curve', tool: 's-curve-generator' },
+    { v: 'node', label: 'Activity on Node', tool: 'network-diagram-maker' },
+    { v: 'arrow', label: 'Activity on Arrow', tool: 'network-diagram-maker' }
   ];
   var SEE_CHEV = '<svg class="share-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var seeOpen = null;
@@ -3360,9 +3382,10 @@
     list.setAttribute('role', 'menu');
     list.setAttribute('data-no-abbr', '');
     list.innerHTML = SEE.filter(function (it) { return it.v !== here; }).map(function (it) {
-      return '<li role="none"><a role="menuitem" class="combo-opt share-opt see-opt" data-see="' + it.v + '" href="' + seeHref(it) + '">' +
-        '<span class="combo-text"><span class="combo-main">' + it.label + (it.tool === TOOL ? '' : ' <span class="see-tool">' + esc(TOOL_NAME[it.tool].replace(/^the /, '')) + '</span>') + '</span>' +
-        '<span class="combo-sub">' + it.sub + '</span></span></a></li>';
+      // Another tool's view opens in a new tab, so the work on this one stays where it was.
+      var away = it.tool !== TOOL;
+      return '<li role="none"><a role="menuitem" class="combo-opt share-opt see-opt" data-see="' + it.v + '" href="' + seeHref(it) + '"' + (away ? ' target="_blank" rel="noopener"' : '') + '>' +
+        '<span class="combo-text"><span class="combo-main">' + it.label + '</span></span></a></li>';
     }).join('');
     var m = { btn: btn, list: list };
     btn.addEventListener('click', function (e) {
@@ -3372,7 +3395,7 @@
       if (list.parentNode !== document.body) document.body.appendChild(list);
       list.classList.add('is-open');
       btn.setAttribute('aria-expanded', 'true');
-      if (window.SharedDropdown) SharedDropdown.place(btn, list, { minWidth: 280, align: 'end', maxHeight: 340 });
+      if (window.SharedDropdown) SharedDropdown.place(btn, list, { minWidth: 180, align: 'end', maxHeight: 340 });
       seeOpen = m;
       var first = list.querySelector('.see-opt');
       if (first) first.focus({ preventScroll: true });
@@ -3383,6 +3406,7 @@
       var v = a.getAttribute('data-see');
       if (hasView(v)) { e.preventDefault(); seeClose(); setView(v); return; }
       seeFlush();
+      seeClose();
     });
     list.addEventListener('keydown', function (e) {
       var opts = Array.prototype.slice.call(list.querySelectorAll('.see-opt')), i = opts.indexOf(document.activeElement);
@@ -3395,7 +3419,7 @@
     document.querySelectorAll('[data-see-as]').forEach(seeMount);
     document.addEventListener('pointerdown', function (e) { if (seeOpen && !seeOpen.list.contains(e.target) && !seeOpen.btn.contains(e.target)) seeClose(); }, true);
     window.addEventListener('resize', function () { seeClose(); });
-    window.addEventListener('scroll', function () { if (seeOpen && window.SharedDropdown) SharedDropdown.place(seeOpen.btn, seeOpen.list, { minWidth: 280, align: 'end', maxHeight: 340 }); }, { passive: true });
+    window.addEventListener('scroll', function () { if (seeOpen && window.SharedDropdown) SharedDropdown.place(seeOpen.btn, seeOpen.list, { minWidth: 180, align: 'end', maxHeight: 340 }); }, { passive: true });
   }
 
   /* ══ Start ══════════════════════════════════════════════════════════════ */
@@ -3464,7 +3488,8 @@
   // For the audit, the tour and a page's own view (PS_PAGE.views, onRefresh).
   var API = window.PSApp = {
     tool: TOOL, project: function () { return P; }, schedule: function () { return S; },
-    load: function (p) { pushHist(); P = clean(p); syncProj(); refresh(true); },
+    // quiet: a project made from state being opened (the S-curve's old periods), not an edit to undo.
+    load: function (p, o) { if (!(o && o.quiet)) pushHist(); P = clean(p); syncProj(); refresh(true); },
     preset: function (k) { loadPreset(k, document.querySelector('.quick-start-btn[data-preset="' + k + '"]')); },
     setView: setView, view: view, views: function () { return VIEWS.slice(); }, gran: gran, refresh: function () { refresh(false); },
     save: function () { if (persist) persist.schedule(); }, persist: function () { return persist; }, note: note, esc: esc,

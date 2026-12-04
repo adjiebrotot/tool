@@ -8,44 +8,39 @@ heading (this) is not published. Same headings as `rentvsownhouse/agent-notes.md
 The page is the shared project workspace (`project-kit/workspace.js`) with an S-curve view: the
 project comes in the same list keys as the Gantt Chart Maker's (tasks, resources, json, dur.), read
 by the same adapter, into the project inside this page's saved state (`agentBox` in
-`s-curve-generator/script.js`). The curve's settings are form fields. The tables it keeps besides
-the project, for figures typed in by period, come in three list keys of its own (periods, items,
-readings), each replacing its table whole.
+`s-curve-generator/script.js`). The curve's settings are form fields. The Table is the curve's
+only input. Links written while figures could be typed in by period (mode, period, firstPeriod,
+entry, periods, items, readings) still open: the adapter reads them and the page turns the periods
+into tasks in the Table. They are not documented, so no new link uses them.
 
 ## Decides
 
-How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure weighted task percent complete, or the overall percent complete from readings. From periods, it reads figures typed in per period (monthly cost, weekly percent, or several weighted work items) as given, per period or as running totals. It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.
+How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure the overall percent complete: each task's % complete weighted by its cost (or its days). It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.
 
 ## Most important
 
 - tasks
 - resources
-- mode
 - vtype
 - statusDate
-- periods
 - viewSel
 
 ## Fields
 
 - viewSel: Which view the tool opens on: scurve (the S-curve, the answer) or table (the project's task table, where the schedule and progress are typed). Leave it out: the tool opens on the S-curve.
-- scaleSel: The periods of the curve From Schedule: day, week or month. Use week unless the project is under a month long (day) or runs for more than a year (month).
-- mode: Where the curve comes from: detailed (From Schedule, the project's tasks with their costs, % complete and actual dates; the default) or simple (From Periods: figures typed in period by period in periods=). Send simple only for a request that gives figures per period and no tasks.
-- vtype: What is measured: nominal (Value: an amount such as cost, hours or tonnes; From Schedule, each task's cost from its resources, and its % complete of that as the work done), weighted (Task % × weight: each work item's percent complete weighted by its share; From Schedule, each task's % complete weighted by its cost, or its days when nothing has a cost) or overall (Overall %: the whole project's percent complete as reported, in periods or readings).
+- scaleSel: The periods of the curve: day, week or month. Use week unless the project is under a month long (day) or runs for more than a year (month).
+- vtype: What is measured: nominal (Value: an amount such as cost, hours or tonnes: each task's cost from its resources, and its % complete of that as the work done) or weighted (Overall %: the project's percent complete, each task's % complete weighted by its cost, or its days when nothing has a cost).
 - unit: The unit of a Value: $, €, £, ¥, Rp, ₹, RM, hours, man-hours, days, m³, tonnes, units, or other with unitOther. Only for vtype=nominal.
 - unitOther: The unit's name when unit=other, up to 16 characters (km, panels). Leave it out otherwise.
-- spread: How a task's planned value is spread over its days, From Schedule: bell (slow, fast, slow: the classic S, which the tool opens with), even (the same each day), front (more at the start) or back (more at the end). Leave it out (bell) unless the user says how the work or spending ramps; send even for work at a steady rate.
-- statusDate: YYYY-MM-DD, From Schedule: the date progress is reported to. The actual line stops there, and the gap is measured there. Always send it From Schedule: the date the user's % complete and actual dates are as of, today's date when they say now. Without it the example's status date (23 April 2027) stays.
-- period: From Periods, what each period is: day, week, month or number (Period 1, 2, ... with no dates).
-- firstPeriod: YYYY-MM-DD, From Periods: the day the first period starts (a month's first day for months). Leave it out with period=number.
-- entry: From Periods, how the figures are typed: period (each period's own amount, the default) or cumulative (running totals, as a progress report gives them).
+- spread: How a task's planned value is spread over its days: bell (slow, fast, slow: the classic S, which the tool opens with), even (the same each day), front (more at the start) or back (more at the end). Leave it out (bell) unless the user says how the work or spending ramps; send even for work at a steady rate.
+- statusDate: YYYY-MM-DD: the date progress is reported to. The actual line stops there, and the gap is measured there. Always send it: the date the user's % complete and actual dates are as of, today's date when they say now. Without it the example's status date (23 April 2027) stays.
 - showBars: false hides each period's bars under the curves. Leave it out (true).
 
 ## Quick Starts
 
-Five examples. Office fit-out (fitout) and House build (house) draw from a schedule: the office fit-out with a cost on every task, a bell spread and progress to 23 April 2027; the house build the Gantt Chart Maker opens with, its progress to 10 May 2027, as weighted task percent. Building cost by month (building), Weighted workstreams (software) and Weekly % report (report) are figures typed in by period: monthly cost of a building contract seven months in, four weighted workstreams week by week, and a weekly overall percent as running totals.
+Five examples, each a project in the Table: the office fit-out with a cost on every task, a bell spread and progress to 23 April 2027; the house build the Gantt Chart Maker opens with, its progress to 10 May 2027, as overall percent; a building contract's monthly cost, one task a month, seven months in; four weighted workstreams, each a phase of weekly tasks; and a weekly progress report, one task a week.
 
-A Quick Start sets the curve's fields and its project or its periods. Send qs alone only when the user asks to see that example. For the user's own figures: from a schedule, send name, start, tasks (with each task's cost in its Resources, its % complete and its Actual start and finish), resources and statusDate (no qs needed); from figures per period, send mode=simple, vtype, period, firstPeriod, entry and periods (and items for weighted work items). Start from a Quick Start and change it only when the user asks for a variation of that example.
+A Quick Start sets the curve's fields and its project. Send qs alone only when the user asks to see that example. For the user's own figures send name, start, tasks (with each task's cost in its Resources, its % complete and its Actual start and finish), resources and statusDate (no qs needed). When the user gives only figures per period, make each period a task over that period's dates with its planned figure as its cost, and the work done as its % complete with its Actual start and finish. Start from a Quick Start and change it only when the user asks for a variation of that example.
 
 ## Example
 
@@ -75,11 +70,8 @@ Assumptions:
 - `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>:<Deadline>:<Actual start>:<Actual finish>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>:<Unit price>;<Name>:...`
 - `dur.<WBS>=<days>`
-- `periods=<planned>:<actual>;<planned>:<actual>;...`
-- `items=<Work item>:<weight>;<Work item>:<weight>;...`
-- `readings=<YYYY-MM-DD>:<overall %>;<YYYY-MM-DD>:<overall %>;...`
 
-name: the project's name, as it heads the table, the S-curve and the Excel file (and, From Periods, the periods' name). At most 80 characters.
+name: the project's name, as it heads the table, the S-curve and the Excel file. At most 80 characters.
 `name=Office fit-out`
 
 start: the project start, the day a task with no Start and no predecessor begins. Write it as YYYY-MM-DD. Leave it out to use the earliest Start in the table, or today when no task has one.
@@ -110,18 +102,7 @@ resources: the people, machines and money the tasks use, one per `;`, its fields
 dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.
 `dur.1.2=42`
 
-periods: From Periods (mode=simple), the figures typed in, one period per `;`, in order from the first period (firstPeriod). Each is the planned figure, `:`, and the actual figure: `120000:95000`. Leave the actual off for a period not reported yet (`160000`), never 0, which means nothing was done. With Measure Value (vtype=nominal) the figures are amounts in the unit; with Overall % (overall) they are the project's percent complete. entry=cumulative reads them as running totals, period (the default) as each period's own. With Task % × weight (weighted), each side holds one figure per work item, in the order of items, separated by `,`: `40,10,0:30,5,0` (a blank between commas for an item with nothing that period). Write numbers without thousands separators. Replaces the periods whole. At most 1000 periods.
-`periods=60000:45000;110000:95000;180000:150000;250000`
-`periods=2:1;5:4;9:8;14`
-`periods=40,0:30,0;40,10:40,5;20,15`
-
-items: With Task % × weight, the work items, one per `;`: a name, `:`, and its weight (its share of the whole, in any units: 15, 35, 30, 20). Each period's figures in periods are its percent of that item planned and done in that period (or to date, with entry=cumulative). Replaces the items whole. At most 30.
-`items=Design:15;Backend:35;Frontend:30;Testing:20`
-
-readings: From Schedule with Measure Overall % (mode=detailed, vtype=overall), the project's overall percent complete as reported on dates: a date (YYYY-MM-DD), `:`, and the percent. The planned line comes from the schedule, each task weighted by its days; the actual line joins these readings. Replaces the readings whole.
-`readings=2027-03-19:8;2027-04-02:21;2027-04-16:35`
-
-tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it. periods, items and readings are the curve's own tables and leave the project alone; the project's tables leave them alone.
+tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it.
 
 ## Json
 
@@ -134,5 +115,3 @@ links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or
 res: a list of {"id","name","type","cap","from","to","price"}, where type is man, machine or money, cap is a number or null, and price is the unit price of a man or machine resource (leave it out for none).
 nextId: a whole number above every id. Leave it out.
 lay: leave it out.
-
-The curve's own tables (periods, items, readings) are not part of json: send them in their list keys.
