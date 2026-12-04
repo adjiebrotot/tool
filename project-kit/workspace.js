@@ -3103,6 +3103,9 @@
   }
 
   // The project into the saved state, its diagram layout with it (or none, so an old one does not linger).
+  /* Where the project sits in the saved extra: the extra itself, unless the page
+     keeps it inside something of its own (the S-Curve Generator: { v: 2, project, ... }). */
+  function agentBox(extra) { return typeof PAGE.agentBox === 'function' ? PAGE.agentBox(extra) : extra; }
   function agentKeep(p, extra) {
     Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
     if (p.lay) extra.lay = p.lay; else delete extra.lay;
@@ -3136,7 +3139,7 @@
     if (lost.rows > 0) api.error('json: ' + plural(lost.rows, 'row') + ' without a number id of its own (or with one used twice) left out');
     if (lost.links > 0) api.error('json: ' + plural(lost.links, 'link') + ' to a missing row, repeated or closing a circle left out');
     if (p.rows.length > AGENT_MAX.tasks) { api.error('json: only the first ' + AGENT_MAX.tasks + ' rows were used'); p = clean(Object.assign({}, p, { rows: p.rows.slice(0, AGENT_MAX.tasks) })); }
-    agentKeep(p, extra);
+    agentKeep(p, agentBox(extra));
     return { value: agentTasksText(p) + '; resources: ' + agentResText(p) };
   }
 
@@ -3145,7 +3148,7 @@
     var job = agentJob;
     agentJob = null;
     if (!job) return;
-    var p = clean(extra);
+    var box = agentBox(extra), p = clean(box);
     // Without a Quick Start or json the project in hand is only the page's default (the house build): new tasks
     // start a project of their own, with no name, start or resources from it.
     if (job.tasks && !api.given('qs') && !api.given('json')) { p.name = ''; p.start = ''; p.res = []; p.rows.forEach(function (r) { r.asg = []; }); }
@@ -3216,6 +3219,7 @@
     if (job.name) {
       p.name = agentLine(agentDecode(job.name.raw), 80);
       job.name.res.value = p.name || '(none)';
+      if (typeof PAGE.agentName === 'function') PAGE.agentName(extra, p.name);
     }
     if (job.start) {
       var s = agentDecode(job.start.raw), d = s ? PS.parseDate(s) : null;
@@ -3224,7 +3228,7 @@
     }
     // Last, so the shape is fitted to the project as everything above left it.
     if (job.layout) agentLayout(p, job.layout, api);
-    agentKeep(p, extra);
+    agentKeep(p, box);
   }
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], tasks: ['Tasks', 'sheetBody'],
@@ -3233,13 +3237,18 @@
     var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : 'sheetBody';
     return { label: d[key][0], el: $(id) };
   }
+  var agentCompact = { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources'), layout: agentDefer('layout') };
+  // A page's own list keys (the S-curve's periods), each given the saved extra as it stands.
+  if (PAGE.agentCompact) Object.keys(PAGE.agentCompact).forEach(function (k) { if (!agentOwn(agentCompact, k)) agentCompact[k] = PAGE.agentCompact[k]; });
   if (window.SharedAgent) SharedAgent.register({
     tool: TOOL,
-    compact: { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources'), layout: agentDefer('layout') },
+    compact: agentCompact,
     family: { 'dur.': agentDurKey },
     json: agentJson,
     patch: agentPatch,
-    describe: agentDescribe
+    // A page whose Quick Starts are its own (data-sc, not the workspace's projects) opens them itself.
+    preset: typeof PAGE.agentPreset === 'function' ? function (key) { return PAGE.agentPreset(key); } : undefined,
+    describe: function (key) { return (typeof PAGE.agentDescribe === 'function' && PAGE.agentDescribe(key)) || agentDescribe(key); }
   });
 
   /* For the AI link checks (_ref/agent-lib.mjs, psVirtualRead and psVirtualWrite): a dur.<WBS> key read
@@ -3262,8 +3271,9 @@
      tables in the tasks= and resources= syntax, written from the same project the button loads. */
   window.PS_QS = {
     keys: function () { return Array.prototype.map.call(document.querySelectorAll('.quick-start-btn[data-preset]'), function (b) { return b.getAttribute('data-preset'); }); },
-    preset: function (key) {
-      var p0 = Q.build(key);
+    preset: function (key) { return this.of(Q.build(key)); },
+    // Any project, as the docs print it: its tables in the link's syntax.
+    of: function (p0) {
       if (!p0) return null;
       var p = clean(p0), sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
       var cell = function (v) { return String(v == null ? '' : v); };
@@ -3424,6 +3434,9 @@
         if (has(v + 'Stage')) SharedShare.view(v + 'Stage', { save: function () { return {}; }, load: function () { setView(v); } });
       });
     }
+    // An AI assistant's link that names no view opens where the page's links always have (the Gantt Chart
+    // Maker: the table, as the Project Scheduler's did), whatever view the reader left the page on.
+    if (PAGE.agentView && hasView(PAGE.agentView) && /^#load(?:[&=?\/]|$)/.test(location.hash || '') && !/[#&]viewSel=/.test(location.hash)) $('viewSel').value = PAGE.agentView;
     sel = P.rows.length ? P.rows[0].id : null;
     syncProj();
     refresh(true);

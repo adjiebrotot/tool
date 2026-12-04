@@ -775,6 +775,78 @@
     new MutationObserver(function () { if (R && app && app.view() === 'scurve') drawChart(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ══ An AI assistant's link (#load, shared.js SharedAgent) ═════════════
+     The project comes in the workspace's own keys (tasks, resources, json),
+     written into this page's saved extra, whose project sits inside it
+     (agentBox). The curve's fields are form fields. The periods typed in
+     (From Periods) and the readings of the overall % (From Schedule,
+     Measure Overall %) come in three list keys of this page's own, each
+     replacing its table whole; name names the periods as well. */
+  function agentText(raw) {
+    var t = String(raw == null ? '' : raw).replace(/\+/g, ' ');
+    try { t = decodeURIComponent(t); } catch (e) { t = t.replace(/(?:%[0-9A-Fa-f]{2})+/g, function (m) { try { return decodeURIComponent(m); } catch (e2) { return m; } }); }
+    return t.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  }
+  function agentParts(raw) { var t = agentText(raw); return t ? t.split(';').map(function (x) { return x.trim(); }) : []; }
+  function agentCell(v, what, api) {
+    v = String(v == null ? '' : v).trim().replace(/%$/, '');
+    if (v === '') return '';
+    var n = SC.num(v);
+    if (n == null || isNaN(n)) { api.error(what + ' "' + v.slice(0, 30) + '" is not a number, so it is left blank'); return ''; }
+    return String(n);
+  }
+  function agentSD(extra) {
+    if (!extra.simple || typeof extra.simple !== 'object') extra.simple = { rows: [], items: [], grid: [] };
+    ['rows', 'items', 'grid'].forEach(function (k) { if (!Array.isArray(extra.simple[k])) extra.simple[k] = []; });
+    if (!Array.isArray(extra.readings)) extra.readings = [];
+    extra.v = 2;
+    return extra.simple;
+  }
+  function agentMeasure(api) { var v = api.field('vtype'); return SC.TYPES.indexOf(v) >= 0 ? v : vtype(); }
+  // periods=<planned>:<actual>;... (Weighted task %: each side one figure per work item, separated by ,).
+  function agentPeriods(raw, extra, api) {
+    var list = agentParts(raw), sd = agentSD(extra), w = agentMeasure(api) === 'weighted';
+    if (list.length > MAX_ROWS) { api.error('periods: only the first ' + MAX_ROWS + ' were used'); list = list.slice(0, MAX_ROWS); }
+    if (w) {
+      // Each period's figures are kept as given; the work items (items=, before or after) say how many count.
+      sd.grid = list.map(function (row) {
+        var two = row.split(':'), p = (two[0] || '').split(','), a = (two[1] || '').split(',');
+        return { p: p.slice(0, MAX_ITEMS).map(function (v) { return agentCell(v, 'periods', api); }), a: a.slice(0, MAX_ITEMS).map(function (v) { return agentCell(v, 'periods', api); }) };
+      });
+      return { value: plural(sd.grid.length, 'period') + ', each a figure per work item' };
+    }
+    sd.rows = list.map(function (row) { var two = row.split(':'); return { p: agentCell(two[0], 'periods', api), a: agentCell(two[1], 'periods', api) }; });
+    var rep = sd.rows.filter(function (r) { return r.a !== ''; }).length;
+    return { value: plural(sd.rows.length, 'period') + ', ' + rep + ' with an actual' };
+  }
+  // items=<name>:<weight>;... the work items of Weighted task %, each period's figures then follow them in order.
+  function agentItems(raw, extra, api) {
+    var list = agentParts(raw), sd = agentSD(extra);
+    if (list.length > MAX_ITEMS) { api.error('items: only the first ' + MAX_ITEMS + ' were used'); list = list.slice(0, MAX_ITEMS); }
+    sd.items = list.map(function (row) { var i = row.lastIndexOf(':'); return i < 0 ? { name: row.slice(0, 60), w: '' } : { name: row.slice(0, i).trim().slice(0, 60), w: agentCell(row.slice(i + 1), 'items', api) }; });
+    return { value: sd.items.map(function (it) { return it.name + (it.w ? ' ' + it.w : ''); }).join(', ') || '(none)' };
+  }
+  // readings=<YYYY-MM-DD>:<overall %>;... for Measure Overall % from a schedule.
+  function agentReadings(raw, extra, api) {
+    var list = agentParts(raw);
+    agentSD(extra);
+    if (list.length > MAX_ROWS) list = list.slice(0, MAX_ROWS);
+    extra.readings = [];
+    list.forEach(function (row) {
+      var i = row.indexOf(':'), d = PS.parseDate(i < 0 ? row : row.slice(0, i));
+      if (d == null) { api.error('readings: "' + row.slice(0, 30) + '" has no date. Write it as 2027-04-02:25'); return; }
+      extra.readings.push({ date: PS.iso(d), pct: agentCell(i < 0 ? '' : row.slice(i + 1), 'readings', api) });
+    });
+    return { value: plural(extra.readings.length, 'reading') };
+  }
+  function agentPreset(key) {
+    var k = String(key || ''), low = k.toLowerCase(), hit = null;
+    document.querySelectorAll('.quick-start-btn[data-sc]').forEach(function (b) { if (!hit && b.getAttribute('data-sc').toLowerCase() === low) hit = b; });
+    if (!hit) return false;
+    loadPreset(hit.getAttribute('data-sc'));
+    return (hit.textContent || '').replace(/\s+/g, ' ').trim() || k;
+  }
+
   /* ══ The page, for the shared workspace ═══════════════════════════════ */
   var FIRST = QS.build('fitout');
   window.PS_PAGE = {
@@ -821,6 +893,17 @@
       }
       clearActive();
       renderData();
+    },
+    agentBox: function (extra) {
+      if (!extra.project || typeof extra.project !== 'object' || Array.isArray(extra.project)) { extra.v = 2; extra.project = {}; }
+      return extra.project;
+    },
+    agentName: function (extra, nm) { extra.name = nm; },
+    agentCompact: { periods: agentPeriods, items: agentItems, readings: agentReadings },
+    agentPreset: agentPreset,
+    agentDescribe: function (key) {
+      var d = { periods: ['Periods', 'perBody'], items: ['Work items', 'itemsBody'], readings: ['Overall progress readings', 'readBody'] }[key];
+      return d ? { label: d[0], el: $(d[1]) } : null;
     },
     onReady: function (api) {
       app = api;

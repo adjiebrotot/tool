@@ -1,4 +1,4 @@
-# Project Scheduler: notes for the AI section
+# Gantt Chart Maker: notes for the AI section
 
 Hand-written. `node _ref/agent-doc.mjs` merges these notes with the fields it reads from the
 page and writes the skill reference (`ai/skill/references/`), the AI section in `index.html` and the line in
@@ -7,12 +7,13 @@ heading (this) is not published. Same headings as `rentvsownhouse/agent-notes.md
 
 The project (its task table, links and resources) is not a form field: it is the tool's state.
 A link writes it with the list keys under Compact lists, which this tool's adapter reads
-(`agentPatch` in `project-scheduler/script.js`) the same way an opened Excel workbook is read
-(`PSFile.fromTables`), or whole in `json`. Only the view and the time scale are form fields.
+(`agentPatch` in `project-kit/workspace.js`, shared with the Network Diagram Maker and the S-Curve Generator) the same way an opened Excel workbook is read
+(`PSFile.fromTables`), or whole in `json`. Only the view, the time scale and the chart options are form fields. Links written for the
+Project Scheduler, before the split, open here (or, for a network diagram, in the Network Diagram Maker).
 
 ## Decides
 
-When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines (a target date on a task, kept apart from its Finish) are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete typed on the tasks, each phase's and the whole project's % complete, weighted by cost. It draws the plan as a table, a Gantt chart, an arrow diagram (activity on arrow) and a node diagram (activity on node), each able to show progress (Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas (a task's cost read from its Resources cell as it stands), which the S-Curve Generator opens as it is.
+When each task happens and when the project finishes: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), drawn as bars on a calendar so what runs at the same time and what overlaps is plain, the critical path, how much each task can slip (total float), which deadlines (a target date on a task, kept apart from its Finish) are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete, Actual start and Actual finish typed on the tasks, each phase's and the whole project's progress. It shows the plan as a table and a Gantt chart (the bars filled as far as each task is done with Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas. The same project opens as an arrow or node diagram in the Network Diagram Maker and as an S-curve in the S-Curve Generator (See as).
 
 ## Most important
 
@@ -24,10 +25,8 @@ When a project finishes and why: the earliest start and finish of every task fro
 
 ## Fields
 
-- viewSel: Which view the tool opens on: table (the task table with the scheduled dates, float and status), gantt (the bar chart against time), arrow (the activity on arrow network) or node (the activity on node network: a box per task with its earliest and latest start and finish). The task table is where the user checks what the link set up, so leave it out unless the user asks for a chart; gantt suits a request to see or share the timeline.
+- viewSel: Which view the tool opens on: table (the task table with the scheduled dates, float and status) or gantt (the bar chart against time). Send gantt when the user asks for a Gantt chart, a timeline or a chart to share; leave it out (the table, where the user checks what the link set up) when they ask only for a plan, a schedule or a finish date. The arrow and node diagrams are drawn by the Network Diagram Maker, its own link.
 - gActual: true draws the Gantt chart's bars hollow, as planned, each filled solid from its start as far as its % complete (a phase's from its tasks). Send it, with viewSel=gantt, only when tasks carry % complete and the user wants to see progress; otherwise leave it out (false).
-- aActual: true writes each task's % complete on its arrow in the arrow diagram, a tick when it is done. Send it with viewSel=arrow only when tasks carry % complete; otherwise leave it out.
-- nActual: true puts each task's % complete in its box on the node diagram as a ring that fills clockwise, whole with a tick when done. Send it with viewSel=node only when tasks carry % complete; otherwise leave it out.
 - scaleSel: How time is drawn and counted on screen: day, week or month. It changes the Gantt chart's grid and the units the summary shows, never a date or a duration, which are always days. Leave it out unless the project runs for many months (month) or the user asks.
 
 ## Hide
@@ -35,7 +34,6 @@ When a project finishes and why: the earliest start and finish of every task fro
 - gLinks
 - gFloat
 - gRes
-- aCodes
 
 ## Quick Starts
 
@@ -67,7 +65,7 @@ Assumptions:
 
 - `name=<project name>`
 - `start=<YYYY-MM-DD>`
-- `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>:<Deadline>;<WBS>:<Task name>:...`
+- `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>:<Deadline>:<Actual start>:<Actual finish>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>:<Unit price>;<Name>:...`
 - `dur.<WBS>=<days>`
 - `layout=<1:1, 4:3, 16:9, 21:9 or auto>`
@@ -88,10 +86,13 @@ tasks: the task table, one row per `;`, its fields separated by `:` in this orde
   - Resources: what the task uses each day, separated by `,`: a name from resources and, in square brackets, the amount: `Crew[2]` is 2 people a day, `Crane` is 1, `Budget[4500]` is a cost of 4,500 for the task. A name that resources does not list is added as a person (Man) with no limit.
   - % complete: how much of the task is done, a number from 0 to 100 (`45` or `45%`, written `45%25` when encoded). Empty is not started, 0. Only on tasks and milestones, never on a phase: a phase's % complete, and the project's, is worked out from the tasks under it, each weighted by its cost (or by its days when nothing has a cost). Leave it out unless the user says how far the work has got.
   - Deadline: YYYY-MM-DD, empty for most tasks: the date the task should be done by, a target that never moves the task. The task is still scheduled from its Duration and predecessors; if it finishes after the Deadline it is flagged late by the days it runs over, and its float goes negative back along its chain. Use it for "must be done by", "due", "target" or "handover on". Leave the fields between empty to reach it: `3.6:Handover:0:3.5:::::2027-04-02`.
+  - Actual start: YYYY-MM-DD, empty for a task not started: the day the work really began, whatever the plan says. It never moves the schedule; it shows on the table and, with Actuals, on the bars, and the S-Curve Generator starts the task's actual line there. Leave it out unless the user says when work began.
+  - Actual finish: YYYY-MM-DD, empty until the task is done: the day it really finished. A task with an Actual finish counts as 100% complete in the S-curve whatever its % complete says, so give both. Leave it out unless the user says it is done.
 At most 400 rows, and about 16,000 characters in all. A field that cannot be read is reported and marked in the table, and the rest is used.
 `tasks=1:Design;1.1:Survey:3;1.2:Drawings:5:1.1:::Architect;2:Build;2.1:Strip-out:4:1.2:::Crew[3],Budget[6000];2.2:Partitions:6:2.1SS+2:::Crew[2];2.3:Handover:0:2.2:::::2027-05-07`
 `tasks=1:A:4::2027-01-04;2:B:3::2027-01-04;3:C:5:1;4:D:6:1,2;5:E:3:3;6:F:3:3,4;7:G:2:5,6`
 `tasks=1:Footing:3::::Crew[2]:100;2:Blockwork:5:1:::Crew[2],Blocks[1200]:40;3:Capping:2:2:::Crew;4:Wall done:0:3`
+`tasks=1:Strip-out:4::::Crew:100::2027-03-01:2027-03-05;2:Partitions:6:1:::Crew:30::2027-03-06`
 
 resources: the people, machines and money the tasks use, one per `;`, its fields separated by `:`: a name (no `:`, `;`, `,` or brackets), the type, the capacity, optionally the dates it is available from and to (YYYY-MM-DD), and the unit price. Type is Man (people), Machine (equipment) or Money (a budget). Capacity is how many can work at once on any day for Man and Machine (per day whatever the scale, so 2 crew means 2 a day, not 2 a week), and the whole budget for Money, as a plain number; leave it empty for no limit. Use on any day over capacity, spending over the budget and use outside the available dates are flagged. Unit price, for Man and Machine only, is the price of one unit in the unit the tasks count: with `Crew[2]` meaning 2 people a day it is the price of a person for a day, so a task's cost is its amount a day times its days times this. If the user gives an hourly rate, multiply it by their working hours a day (8 unless they say), or have the task amounts count hours and keep the hourly rate. Leave it empty for no cost; a Money resource takes none, as its amounts are costs already. The costs weigh each task in its phase's % complete and become the planned values when the file is opened in the S-Curve Generator. At most 60 resources.
 `resources=Crew:Man:4;Crane:Machine:1:2027-04-19:2027-05-28;Budget:Money:200000`
@@ -100,7 +101,7 @@ resources: the people, machines and money the tasks use, one per `;`, its fields
 dur.<WBS>: one task's duration in calendar days, found by its WBS code in the tasks as they stand after the Quick Start and any tasks in the same link: `dur.1.2=42` makes the Quick Start's row 1.2 take 42 days and leaves everything else as it was. Use it for a what-if on a Quick Start ("what if the permit takes six weeks?"); for the user's own project, write the durations in tasks. 0 makes the row a milestone. A code with no row, or a phase's code, is reported and skipped. A figure above 3650 days is pulled down to it and reported. Send one key per task, with a why.<key> beside each.
 `dur.1.2=42`
 
-layout: the shape the arrow diagram and the node diagram are arranged to, as the Compact button does: 1:1 (square), 4:3 (a screen or a slide), 16:9 (widescreen) or 21:9 (ultrawide). The tool wraps a long network into bands so the drawing comes close to that shape, with no node on top of another, which suits a diagram the user will put on a slide or a page. auto draws each diagram by itself again, one column per step, which is what happens without the key. It is fitted to the tasks as the rest of the link leaves them. Leave it out unless the user asks for a shape, or for a diagram to fit a slide or a page (4:3 or 16:9). The user can then drag any node to move it, and its arrows follow.
+layout: the shape the arrow diagram and the node diagram (drawn in the Network Diagram Maker) are arranged to, as their Compact button does: 1:1 (square), 4:3 (a screen or a slide), 16:9 (widescreen) or 21:9 (ultrawide). The tool wraps a long network into bands so the drawing comes close to that shape, with no node on top of another, which suits a diagram the user will put on a slide or a page. auto draws each diagram by itself again, one column per step, which is what happens without the key. It is fitted to the tasks as the rest of the link leaves them. Leave it out here: a request for a diagram's shape belongs in a Network Diagram Maker link. The user can then drag any node to move it, and its arrows follow.
 `layout=16:9`
 
 tasks replaces the Quick Start's rows and their links whole; resources replaces its resources list. Send tasks alone and the resources it names keep their type and capacity from the Quick Start; send resources alone and the Quick Start's tasks stay, now using the new list. Without qs, tasks starts a project of its own, with nothing from the page's default example. When the same link sends json as well, json sets the project first and these keys then replace parts of it.
@@ -111,7 +112,7 @@ json={"v":2,"name":"...","start":"YYYY-MM-DD","rows":[...],"links":[...],"res":[
 
 v: send 2. Without it the project is read as one saved before Deadline: a finish beside a dur (or on a milestone) is taken as the deadline.
 
-rows: a list in outline order of {"id","lvl","name","start","finish","deadline","dur","ms","asg","pct"}. id is a whole number unique across rows and resources. lvl is the outline level, 0 for the top. start, finish and deadline are "YYYY-MM-DD" or "": finish is the day the task ends (leave it "" beside a dur unless the task is planned back from it), deadline the target it is flagged late against. dur is a number of days or null. ms is true for a milestone. asg is a list of {"r","q"}: a resource id and its amount (null for 1 a day, or no cost). pct is the % complete, 0 to 100; leave it out when the task has not started, and on a phase.
+rows: a list in outline order of {"id","lvl","name","start","finish","deadline","dur","ms","asg","pct","aStart","aFinish"}. id is a whole number unique across rows and resources. lvl is the outline level, 0 for the top. start, finish and deadline are "YYYY-MM-DD" or "": finish is the day the task ends (leave it "" beside a dur unless the task is planned back from it), deadline the target it is flagged late against. dur is a number of days or null. ms is true for a milestone. asg is a list of {"r","q"}: a resource id and its amount (null for 1 a day, or no cost). pct is the % complete, 0 to 100; leave it out when the task has not started, and on a phase. aStart and aFinish are the Actual start and Actual finish, "YYYY-MM-DD"; leave them out when not known.
 links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
 res: a list of {"id","name","type","cap","from","to","price"}, where type is man, machine or money, cap is a number or null, and price is the unit price of a man or machine resource (leave it out for none).
 nextId: a whole number above every id. Leave it out.
