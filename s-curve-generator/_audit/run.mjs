@@ -16,7 +16,7 @@
 //      days gone. Dates are counted with JavaScript's Date, not the Project
 //      Scheduler's day numbers. Periods, the status date figures, earned
 //      schedule, Overall % readings. Then the fit-out and house figures.
-//   D. The Project Scheduler import: a workbook its own writer makes opens with
+//   D. The project file (the template the three project tools share): a workbook its own writer makes opens with
 //      no changes and keeps every task's dates; a template changed (sheet
 //      renamed, headings moved down, a heading renamed, columns reordered)
 //      reaches the writer and this import alike with no change to this tool;
@@ -36,7 +36,7 @@ import { execFileSync } from 'node:child_process';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TOOL = join(HERE, '..');
-const PSDIR = join(TOOL, '..', 'project-scheduler');
+const PSDIR = join(TOOL, '..', 'project-kit');
 const require = createRequire(import.meta.url);
 const SC = require('../sc-engine.js');
 const QS = require('../presets.js');
@@ -260,12 +260,12 @@ function replayDetailed(st) {
 }
 {
   const r = SC.compute(QS.state('fitout'));
-  check('C2 Office fit-out: $507,000 planned in all, $133,312 planned and $122,000 actual by 23 Apr 2027',
-    near(r.total, 507000, 1e-12) && Math.round(r.planToDate) === 133312 && Math.round(r.actToDate) === 122000, [r.total, r.planToDate.toFixed(2), r.actToDate.toFixed(2)].join(' / '));
+  check('C2 Office fit-out: $507,000 planned in all, $133,312 planned and $116,500 of work done by 23 Apr 2027',
+    near(r.total, 507000, 1e-12) && Math.round(r.planToDate) === 133312 && Math.round(r.actToDate) === 116500, [r.total, r.planToDate.toFixed(2), r.actToDate.toFixed(2)].join(' / '));
   const x = replayDetailed(QS.state('fitout'));
   check('C3 Office fit-out: the replay gives the same figures', near(r.planToDate, x.planS, 1e-9) && near(r.actToDate, x.actS, 1e-9) && near(r.timeVarDays, x.tv, 1e-9));
   const h = SC.compute(QS.state('house'));
-  check('C4 From Project Scheduler: weighted by Budget cost, 49.48% planned and 33.51% done by 10 May 2027, no errors',
+  check('C4 House build: weighted by Budget cost, 49.48% planned and 33.51% done by 10 May 2027, no errors',
     near(h.planToDate, 49.48, 2e-4) && near(h.actToDate, 33.51, 2e-4) && !h.problems.some(p => p.level === 'error'), h.planToDate.toFixed(3) + ' / ' + h.actToDate.toFixed(3));
   const one = SC.compute({ mode: 'detailed', vtype: 'nominal', period: 'week', statusDate: '2027-01-07', spread: 'even',
     data: { detailed: { rows: [{ wbs: '1', name: 'A', start: '2027-01-04', finish: '2027-01-13', plan: '1000', aStart: '2027-01-04', aFinish: '', actv: '300', prog: '' }] } } });
@@ -279,7 +279,7 @@ function replayDetailed(st) {
 }
 
 /* ══ D. The Project Scheduler import ═══════════════════════════════════ */
-console.log('\n── D. The Project Scheduler import ──');
+console.log('\n── D. The project file ──');
 const SHEETJS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const XLIB = join(tmpdir(), 'sheetjs-0.18.5.full.min.js');
 let X = null;
@@ -346,14 +346,14 @@ else {
   const p4 = PQ.build('abc') || PQ.build(PQ.keys[0]);
   const rows4 = X.utils.sheet_to_json(X.read(PF.xlsxBytes(p4), { type: 'array' }).Sheets.Activities, { header: 1, defval: '' });
   // Actual start is this tool's own column, set beside the template's; % complete is the template's own, typed into.
-  rows4[0].push('Actual start');
-  const pc = rows4[0].indexOf('% complete');
+  // Actual start is the template's own column now, as % complete is.
+  const pc = rows4[0].indexOf('% complete'), ac = rows4[0].indexOf('Actual start');
   const firstTask = rows4.findIndex((r, i) => i > 0 && r[2] !== '');
-  for (let i = 1; i < rows4.length && rows4[i].some(c => c !== ''); i++) { rows4[i].push(i === firstTask ? '2027-01-04' : ''); if (i === firstTask) rows4[i][pc] = 50; }
+  rows4[firstTask][ac] = '2027-01-04'; rows4[firstTask][pc] = 50;
   X.utils.book_append_sheet(own, X.utils.aoa_to_sheet(rows4), 'Activities');
   const o4 = IM3.fromWorkbook(X, X.read(X.write(own, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' }), 'own.xlsx');
   const t1 = o4.rows.find(r => !r.phase);
-  check('D6 this tool\'s own progress columns beside the template\'s are read (Actual start, % complete)', t1 && t1.aStart === '2027-01-04' && t1.prog === '50' && o4.ownColumns.length === 2,
+  check('D6 the template\'s progress columns are read (Actual start, % complete)', t1 && t1.aStart === '2027-01-04' && t1.prog === '50',
     t1 ? t1.aStart + ' ' + t1.prog : '');
   // Unit prices weigh the tasks: Crew[2] for 5 days at 400 is 4,000, Rig for 3 days at 1,000 is 3,000, beside a Money
   // amount of 2,000. % complete typed as Excel's own percent (0.45 shown as 45%) reads as 45, as typed plainly does.
@@ -405,13 +405,13 @@ else {
     return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
   });
   // The control card opens folded (SharedCtrl); this drives the Quick Starts inside it.
-  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('scurve-tour-v1-seen', '1'); localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); } catch (e) {} });
+  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('scurve-tour-v2-seen', '1'); localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); } catch (e) {} });
   await page.goto(pathToFileURL(join(TOOL, 'index.html')).href, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.SCApp);
   const money = (s) => +String(s).replace(/[^0-9.\-−]/g, '').replace('−', '-');
   const bad = [];
   for (const key of QS.keys) {
-    await page.click(`.quick-start-btn[data-preset="${key}"]`);
+    await page.click(`.quick-start-btn[data-sc="${key}"]`);
     await page.waitForTimeout(150);
     const r = SC.compute(QS.state(key));
     const got = await page.evaluate(() => ({
@@ -430,20 +430,36 @@ else {
   }
   check('E4 every Quick Start shows the engine\'s figures in the cards, a six-column table of every period and both curves in the chart', bad.length === 0, bad.slice(0, 2).join(' | '));
   if (X) {
-    await page.selectOption('#mode', 'detailed');
+    // The toolbar's Upload opens the project file the three project tools share.
     await page.setInputFiles('#fileInput', join(WORK, 'house.xlsx'));
-    await page.waitForFunction(() => /Imported|Nothing/.test(document.getElementById('fileReport').textContent), null, { timeout: 15000 });
-    const imp = await page.evaluate(() => ({ rep: document.getElementById('fileReport').textContent, n: window.SCApp.data().detailed.rows.length, name: document.getElementById('projName').value,
-      total: window.SCApp.result().total }));
-    check('E5 a workbook the Project Scheduler downloads imports on the page: 18 tasks in 5 phases, named, with its Budget total', /Imported house\.xlsx: 18 tasks in 5 phases/.test(imp.rep) && imp.n === 23 &&
-      imp.name === 'Two-storey house build' && imp.total > 0, imp.rep.slice(0, 80) + ' | ' + imp.name);
-    await page.setInputFiles('#fileInput', join(WORK, 'bad.xlsx'));
-    await page.waitForFunction(() => /Nothing was imported from bad/.test(document.getElementById('fileReport').textContent), null, { timeout: 15000 });
-    const rf = await page.evaluate(() => ({ rep: document.getElementById('fileReport').innerText, cls: document.getElementById('fileReport').className, n: window.SCApp.data().detailed.rows.length }));
-    check('E6 a mismatched workbook is refused on the page, naming the missing columns, and the table is kept', /bad/.test(rf.cls) && /Missing: Duration \(days\), Predecessors/.test(rf.rep) && rf.n === 23, rf.rep.split('\n')[0]);
+    await page.waitForFunction(() => { const r = document.getElementById('fileReport'); return !r.hidden && /Opened|Nothing was loaded/.test(r.textContent); }, null, { timeout: 15000 });
+    const imp = await page.evaluate(() => ({ rep: document.getElementById('fileReport').textContent, name: PSApp.project().name, n: PSApp.project().rows.length,
+      total: window.SCApp.result().total, mode: document.getElementById('mode').value }));
+    check('E5 a project workbook opens on the page and draws the curve from its schedule: 23 rows, named, with its Budget total', /Opened/.test(imp.rep) && imp.n === 23 &&
+      imp.name === 'Two-storey house build' && imp.total > 0 && imp.mode === 'detailed', imp.rep.slice(0, 80) + ' | ' + imp.name);
+    await page.click('#fileReport .fr-close').catch(() => {});
+    writeFileSync(join(WORK, 'old.csv'), 'WBS,Task name,Duration (days)\n1,A,2\n');
+    await page.setInputFiles('#fileInput', join(WORK, 'old.csv'));
+    await page.waitForFunction(() => { const r = document.getElementById('fileReport'); return !r.hidden && /Nothing was loaded/.test(r.textContent); }, null, { timeout: 15000 });
+    const rf = await page.evaluate(() => ({ rep: document.getElementById('fileReport').innerText, n: PSApp.project().rows.length }));
+    check('E6 a file that is not a workbook is refused on the page, and the project is kept', /Nothing was loaded from old\.csv/.test(rf.rep) && rf.n === 23, rf.rep.split('\n')[0]);
+    await page.click('#fileReport .fr-close').catch(() => {});
   }
+  // State saved before the redesign (Detailed mode's WBS rows) opens as the project.
+  const v1 = await page.evaluate(() => {
+    PSApp.persist().load({ __fields: { 'v:projName': 'Old fit-out', 'v:mode': 'detailed', 'v:vtype': 'nominal', 'v:unit': '€', 'v:period': 'month', 'v:statusDate': '2027-03-20', 'v:spread': 'even' },
+      __extra: { v: 1, simple: { rows: [], items: [], grid: [] }, detailed: { readings: [], rows: [
+        { wbs: '1', name: 'Survey', lvl: 0, start: '2027-03-01', finish: '2027-03-10', plan: '1000', aStart: '2027-03-01', aFinish: '', actv: '400' },
+        { wbs: '2', name: 'Layout', lvl: 0, start: '2027-03-11', finish: '2027-03-20', plan: '3000' } ] } } });
+    return null;
+  }).then(() => page.waitForTimeout(100)).then(() => page.evaluate(() => {
+    const P = PSApp.project(), R = SCApp.result();
+    return { name: P.name, pct: P.rows[0].pct, scale: document.getElementById('scaleSel').value, total: R.total, act: R.actToDate, unit: document.getElementById('unit').value };
+  }));
+  check('E9 a cache, file or link saved before the redesign opens: its WBS rows are the project, an actual value its % complete, its period the Scale',
+    v1.name === 'Old fit-out' && v1.pct === 40 && v1.scale === 'month' && near(v1.total, 4000, 1e-9) && Math.round(v1.act) === 400 && v1.unit === '€', JSON.stringify(v1));
   // A saved state from before any change opens the same (the mini cache's extra slot).
-  await page.click('.quick-start-btn[data-preset="software"]');
+  await page.click('.quick-start-btn[data-sc="software"]');
   const snap = await page.evaluate(() => JSON.stringify(window.SCApp.data()));
   await page.evaluate(() => window.SCApp.load({ simple: { rows: 'nonsense', items: [{ name: 'X' }], grid: [{ p: ['5'] }] }, detailed: null }));
   const after = await page.evaluate(() => ({ items: window.SCApp.data().simple.items.length, grid: window.SCApp.data().simple.grid[0].a.length }));

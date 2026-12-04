@@ -42,7 +42,7 @@
    calendar months.                                                        */
 (function (global) {
   'use strict';
-  var PS = global.PSched || (typeof require === 'function' ? require('../project-scheduler/engine.js') : null);
+  var PS = global.PSched || (typeof require === 'function' ? require('../project-kit/engine.js') : null);
 
   var TYPES = ['nominal', 'weighted', 'overall'];
   var PERIODS = ['day', 'week', 'month', 'number'];

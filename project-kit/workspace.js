@@ -3391,7 +3391,7 @@
   /* ══ Start ══════════════════════════════════════════════════════════════ */
   function init() {
     var first = PAGE.preset && Q.keys.indexOf(PAGE.preset) >= 0 ? PAGE.preset : 'house';
-    P = Q.build(first);
+    P = typeof PAGE.firstProject === 'function' ? clean(PAGE.firstProject()) : Q.build(first);
     wire();
     seeWire();
     var qs0 = document.querySelector('.quick-start-btn[data-preset="' + first + '"]');
@@ -3406,7 +3406,10 @@
           document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
         }
       },
-      onRestore: function () { syncProj(); refresh(true); setView(view()); },
+      onRestore: function (saved) {
+        if (typeof PAGE.onRestore === 'function') { try { PAGE.onRestore(saved || {}, API); } catch (e) { if (window.console) console.error(e); } }
+        syncProj(); refresh(true); setView(view());
+      },
       onSave: writeShared
     });
     if (window.SharedShare) {
@@ -3443,6 +3446,7 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted && !linkOpen()) takeShared('back'); });
     window.addEventListener('storage', function (e) { if (e.key === SHARED && !linkOpen()) takeShared('back'); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !linkOpen()) takeShared('back'); });
+    if (typeof PAGE.onReady === 'function') PAGE.onReady(API);
   }
   // For the audit, the tour and a page's own view (PS_PAGE.views, onRefresh).
   var API = window.PSApp = {
@@ -3450,7 +3454,8 @@
     load: function (p) { pushHist(); P = clean(p); syncProj(); refresh(true); },
     preset: function (k) { loadPreset(k, document.querySelector('.quick-start-btn[data-preset="' + k + '"]')); },
     setView: setView, view: view, views: function () { return VIEWS.slice(); }, gran: gran, refresh: function () { refresh(false); },
-    save: function () { if (persist) persist.schedule(); }, note: note, esc: esc,
+    save: function () { if (persist) persist.schedule(); }, persist: function () { return persist; }, note: note, esc: esc,
+    weekday: function (d) { return weekday(d); }, spanText: function (n) { return spanText(n, gran()); },
     exportScene: exportScene, svgOf: function (kind) { return D.toSvg(exportScene(kind)); }
   };
   init();

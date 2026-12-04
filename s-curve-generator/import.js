@@ -1,8 +1,8 @@
-/* S-Curve Generator: reading a Project Scheduler workbook.
+/* S-Curve Generator: a project, from the shared project schedule template, as the curve's rows.
 
    Nothing about the Project Scheduler's file is written here. The sheet to
    read, its heading row, the headings and the columns a schedule needs all
-   come from ../project-scheduler/template.js (PSTemplate), and the rows are
+   come from ../project-kit/template.js (PSTemplate), and the rows are
    read and scheduled by the Project Scheduler's own reader and engine
    (PSFile.fromWorkbook, PSched.schedule). So a file the Project Scheduler
    downloads opens here as it is, and a change to its template reaches this
@@ -25,9 +25,9 @@
 (function (global) {
   'use strict';
   var req = typeof require === 'function' ? require : null;
-  var T = global.PSTemplate || (req ? req('../project-scheduler/template.js') : null);
-  var PS = global.PSched || (req ? req('../project-scheduler/engine.js') : null);
-  var F = global.PSFile || (req ? req('../project-scheduler/fileio.js') : null);
+  var T = global.PSTemplate || (req ? req('../project-kit/template.js') : null);
+  var PS = global.PSched || (req ? req('../project-kit/engine.js') : null);
+  var F = global.PSFile || (req ? req('../project-kit/fileio.js') : null);
 
   // This tool's own progress columns, which may sit beside the template's.
   // % complete is not one: it is the template's (key pct), read by the Project Scheduler's reader.
@@ -51,11 +51,14 @@
     return String(v).trim();
   }
 
-  /* A project as the Project Scheduler holds it, as this tool's rows. Each
+  /* A project as the three project tools hold it, as this tool's rows. Each
      task's cost is the engine's (x.cost): its Money amounts, and its Man and
      Machine at their unit prices, so a file weighs its tasks here exactly as
      the Project Scheduler weighs them in a phase's % complete. own[i].prog,
-     when given, stands in for the task's own % complete. */
+     when given, stands in for the task's own % complete. A task's Actual
+     start and finish are its own (the template's columns) unless own[i] has
+     them, and its actual value is its % complete of its planned value: the
+     value of the work done, earned as it goes. */
   function fromProject(project, own) {
     var S = PS.schedule(project, { projectStart: project.start ? PS.parseDate(project.start) : null });
     var anyCost = S.rows.some(function (x) { return !x.isParent && x.cost > 0; });
@@ -66,8 +69,10 @@
       var s = PS.startShown(x), f = PS.finishShown(x);
       var plan = ownPlan ? numText(o.plan) : anyCost ? numText(x.cost || 0) : String(x.D > 0 ? x.D : 0);
       var prog = !blank(o.prog) ? numText(o.prog) : x.pctIn == null ? '' : numText(x.pctIn);
+      var actv = !blank(o.actv) ? numText(o.actv) : prog === '' || plan === '' ? '' : numText(PS.parseAmount(plan) * (+prog) / 100);
       return { wbs: x.code, name: x.name, lvl: x.level, start: s == null ? '' : PS.iso(s), finish: f == null ? '' : PS.iso(f), ms: x.D === 0,
-        plan: plan, aStart: dateText(o.aStart), aFinish: dateText(o.aFinish), prog: prog, actv: numText(o.actv) };
+        plan: plan, aStart: !blank(o.aStart) ? dateText(o.aStart) : x.aStart == null ? '' : PS.iso(x.aStart),
+        aFinish: !blank(o.aFinish) ? dateText(o.aFinish) : x.aFinish == null ? '' : PS.iso(x.aFinish), prog: prog, actv: actv };
     });
     var problems = S.problems.filter(function (p) { return p.level !== 'warn'; }).map(function (p) { return p.msg; });
     return { rows: rows, planFrom: ownPlan ? 'column' : anyCost ? 'money' : 'days', tasks: S.acts.length, phases: S.rows.length - S.acts.length,
