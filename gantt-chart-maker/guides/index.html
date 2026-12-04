@@ -220,10 +220,11 @@
         <ol class="gd-steps">
           <li><h3>Durations</h3><p>Days, weekends included. <strong>0</strong> makes a milestone. Give a Finish instead and the duration is worked out.</p></li>
           <li><h3>Predecessors</h3><p>What a task waits for, by WBS code: <span class="mono">2.1</span>, or <span class="mono">2.1SS+3</span> to start 3 days after 2.1 starts. Search a task to add it.</p></li>
-          <li><h3>Progress</h3><p><strong>% complete</strong>, <strong>Actual start</strong> and <strong>Actual finish</strong>. A phase&rsquo;s progress rolls up from its tasks, weighted by cost.</p></li>
+          <li><h3>Progress</h3><p><strong>% complete</strong>, <strong>Actual start</strong> and <strong>Actual finish</strong>, which keep to one another: progress fills the Actual start, an Actual finish makes a task 100%. A phase&rsquo;s progress rolls up from its tasks, weighted by cost.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
+        <li><strong>Columns.</strong> Grouped under titles: the task, then <strong>Actual</strong> (what happened), <strong>Plan</strong>, <strong>Links</strong>, <strong>Resources</strong> and the <strong>Calculated</strong> schedule. The Excel file keeps the same order.</li>
         <li><strong>Phases.</strong> Indent a row with the arrows above the table to put it under the one above.</li>
         <li><strong>Resources.</strong> People, machines and money under the table; a task uses them as <span class="mono">Crew[2]</span>, and over-use is flagged by day.</li>
         <li><strong>Deadline.</strong> A target date that never moves a task; a task past it is flagged late.</li>

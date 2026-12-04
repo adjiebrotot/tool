@@ -22,6 +22,11 @@
                  help: hidden working behind a calc column
        write     false for a column that is read but never written
        required  true when a schedule cannot be rebuilt without it
+       group     the heading the tools' tables put a typed column under: task,
+                 actual, plan, links or resources. The tables and the workbook
+                 keep the columns in this order, a group's side by side; the
+                 workbook marks the Actual group's headings in green instead
+                 of a heading row of its own (merged cells would break it).
 
    A heading carrying "(calculated)" is the tool's own working: it is known,
    never read as input. Loaded as window.PSTemplate, or in Node through
@@ -34,38 +39,40 @@
     activities: {
       name: 'Activities', aliases: ['tasks', 'schedule'], headerRow: 1,
       columns: [
-        { key: 'wbs', heading: 'WBS', width: 8, kind: 'in', required: true,
+        { key: 'wbs', heading: 'WBS', width: 8, kind: 'in', group: 'task', required: true,
           match: /^(wbs|wbs code|wbs no\.?|code|outline( number)?|task id|id)$/ },
-        { key: 'name', heading: 'Task name', width: 34, kind: 'in', required: true,
+        { key: 'name', heading: 'Task name', width: 34, kind: 'in', group: 'task', required: true,
           match: /^(task|task name|name|activity|activity name|description|task description)$/ },
-        { key: 'start', heading: 'Start', width: 13, kind: 'in', required: true,
+        // What really happened, first after the name: once a plan is under way it is mostly read for
+        // these. Optional: a sheet without them was written before them, and reads as nothing started
+        // or finished. The three agree when the file is opened (PSched.agreeProgress): an Actual
+        // finish is 100% complete, and a task under way has an Actual start.
+        { key: 'aStart', heading: 'Actual start', width: 13, kind: 'in', group: 'actual',
+          match: /^(actual start|actual start date|started|started on)$/ },
+        { key: 'aFinish', heading: 'Actual finish', width: 13, kind: 'in', group: 'actual',
+          match: /^(actual finish|actual finish date|actual end|actual end date|finished|finished on|completed on)$/ },
+        // Typed on a task; on a phase the workbook works it out from the tasks under it.
+        { key: 'pct', heading: '% complete', width: 11, kind: 'in', group: 'actual',
+          match: /^(% complete|percent complete|percentage complete|% done|complete %|progress|progress %|progress \(%\)|actual %|actual progress|% progress)$/ },
+        { key: 'start', heading: 'Start', width: 13, kind: 'in', group: 'plan', required: true,
           match: /^(start|start date|begin|starts?)$/ },
         // The day the task finishes, agreeing with its Duration. Not required: a Duration is enough.
-        { key: 'finish', heading: 'Finish', width: 13, kind: 'in',
+        { key: 'finish', heading: 'Finish', width: 13, kind: 'in', group: 'plan',
           match: /^(finish|finish date|end|end date|finish \(deadline\))$/ },
-        { key: 'dur', heading: 'Duration (days)', width: 10, kind: 'in', required: true,
+        { key: 'dur', heading: 'Duration (days)', width: 10, kind: 'in', group: 'plan', required: true,
           match: /^(duration|duration \(days\)|duration days|days|length|duration \(d\))$/ },
-        { key: 'ms', heading: 'Milestone', width: 10, kind: 'in',
+        { key: 'ms', heading: 'Milestone', width: 10, kind: 'in', group: 'plan',
           match: /^(milestone|milestones?|milestone\/deliverable|deliverable|is milestone|milestone \(yes\/no\))$/ },
         // The target, optional: a task that runs past it is late. A sheet without this column was
         // written before it, when a Finish beside a Duration was the deadline (fileio.js reads it so).
-        { key: 'deadline', heading: 'Deadline', width: 13, kind: 'in',
+        { key: 'deadline', heading: 'Deadline', width: 13, kind: 'in', group: 'plan',
           match: /^(deadline|deadline date|due|due date|due by|target|target date|target finish|target finish date)$/ },
-        { key: 'pred', heading: 'Predecessors', width: 18, kind: 'in', required: true,
+        { key: 'pred', heading: 'Predecessors', width: 18, kind: 'in', group: 'links', required: true,
           match: /^(predecessors?|depends on|after|preceded by)$/ },
-        { key: 'succ', heading: 'Successors', width: 18, kind: 'in',
+        { key: 'succ', heading: 'Successors', width: 18, kind: 'in', group: 'links',
           match: /^(successors?|followed by|before)$/ },
-        { key: 'res', heading: 'Resources', width: 22, kind: 'in',
+        { key: 'res', heading: 'Resources', width: 22, kind: 'in', group: 'resources',
           match: /^(resources?|resource names?|assigned|assigned to)$/ },
-        // Typed on a task; on a phase the workbook works it out from the tasks under it.
-        { key: 'pct', heading: '% complete', width: 11, kind: 'in',
-          match: /^(% complete|percent complete|percentage complete|% done|complete %|progress|progress %|progress \(%\)|actual %|actual progress|% progress)$/ },
-        // When the work really began and ended, beside the plan. Optional: a sheet without these
-        // columns was written before them, and reads as nothing started or finished.
-        { key: 'aStart', heading: 'Actual start', width: 13, kind: 'in',
-          match: /^(actual start|actual start date|started|started on)$/ },
-        { key: 'aFinish', heading: 'Actual finish', width: 13, kind: 'in',
-          match: /^(actual finish|actual finish date|actual end|actual end date|finished|finished on|completed on)$/ },
         { key: 'sStart', heading: 'Scheduled start (calculated)', width: 14, kind: 'calc' },
         { key: 'sFinish', heading: 'Scheduled finish (calculated)', width: 14, kind: 'calc' },
         { key: 'dUsed', heading: 'Duration used, days (calculated)', width: 11, kind: 'calc' },

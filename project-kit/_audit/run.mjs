@@ -582,6 +582,14 @@ function randomProject(r) {
     if (i + 1 < n && rows[i + 1].lvl > row.lvl) return;
     if (r2() < 0.55) row.pct = r2() < 0.3 ? 100 : Math.round(r2() * 1000) / 10;
   });
+  // Actual dates, drawn after everything else, so the projects above are as they always were: some tasks
+  // started, some done, some (as a reader may leave them) not agreeing with their % complete.
+  rows.forEach((row, i) => {
+    if (i + 1 < n && rows[i + 1].lvl > row.lvl) return;
+    const k = r2();
+    if (k < 0.35) { const s0 = Math.floor(r2() * 30); row.aStart = PS.iso(P0 + s0); if (r2() < 0.6) row.aFinish = PS.iso(P0 + s0 + Math.floor(r2() * 15)); }
+    else if (k < 0.45) row.aFinish = PS.iso(P0 + Math.floor(r2() * 40));
+  });
   return p;
 }
 // What a reader might change in Excel: durations, starts, finishes, deadlines, milestones, the resources a
@@ -801,6 +809,85 @@ else {
     dvs.map(d => d.f.length + '/' + d.msg.length).join(', '));
 }
 
+/* ══ P. Progress in the workbook ══════════════════════════════════════════
+   Actual start, Actual finish and % complete: the amber flag the workbook
+   gives a row whose three disagree, recalculated by LibreOffice on random
+   rows, must mark exactly the rows the tool settles when it opens the file
+   (PSched.agreeProgress); opening a workbook settles them, an AI link's
+   rows do not; and Excel's green triangles are off on every sheet. */
+console.log('\n── P. Progress in the workbook ──');
+{
+  const tp = F.template(), files = F.xlsxFiles(tp), sheets = files.filter(f => /worksheets\/sheet\d+\.xml$/.test(f.name));
+  const quiet = sheets.filter(f => /<ignoredErrors><ignoredError sqref="A1:[A-Z]+\d+" formula="1" formulaRange="1" unlockedFormula="1" emptyCellReference="1" numberStoredAsText="1"\/><\/ignoredErrors><\/worksheet>$/.test(f.text));
+  const first = sheets[0].text.match(/<ignoredError sqref="A1:([A-Z]+)(\d+)"/) || [];
+  check('P1 every sheet turns off Excel\'s "Inconsistent formula" and other green triangles, over every column and the rows the dropdowns reach, last in the sheet as Excel requires',
+    quiet.length === sheets.length && first[1] === F.COL[Object.keys(F.COL).pop()] && +first[2] >= 1000, quiet.length + ' of ' + sheets.length + ' sheets, Activities to ' + first[1] + first[2]);
+  const C = F.COL, Hd = ['WBS', 'Task name', 'Actual start', 'Actual finish', '% complete', 'Duration (days)'];
+  const settled = F.fromTables([Hd, ['1', 'A', '', '2027-01-08', 60, 5], ['2', 'B', '', '', 100, 3], ['3', 'C', '', '', 40, 2]], null, [['Project start', '2027-01-04']], 'p.xlsx', { settleProgress: true });
+  const left = F.fromTables([Hd, ['1', 'A', '', '2027-01-08', 60, 5]], null, [['Project start', '2027-01-04']], 'p.xlsx', { legacyFinish: true });
+  const sr = settled.project.rows.map(r => [r.aStart || '', r.aFinish || '', r.pct]);
+  check('P2 a workbook opened in the tool has its progress made to agree, an Actual finish winning, missing dates from the schedule, and says which rows; an AI link\'s rows load as written',
+    JSON.stringify(sr) === JSON.stringify([['2027-01-04', '2027-01-08', 100], ['2027-01-04', '2027-01-06', 100], ['2027-01-04', '', 40]]) &&
+      settled.report.warns.some(w => /^Row 2: an Actual finish means the task is done/.test(w)) && settled.report.notes.some(w => /^Row 3: 100% complete with no Actual finish/.test(w)) &&
+      left.project.rows[0].pct === 60 && !left.project.rows[0].aStart,
+    JSON.stringify(sr) + ' | ' + settled.report.warns.concat(settled.report.notes).join(' | '));
+  // Phases in the workbook: the earliest Actual start under them, the latest Actual finish once all are done.
+  const ph = { v: 2, name: 'Ph', start: '2027-01-04', nextId: 9, res: [], links: [],
+    rows: [{ id: 1, lvl: 0, name: 'P', asg: [] }, { id: 2, lvl: 1, name: 'A', dur: 3, aStart: '2027-01-05', aFinish: '2027-01-07', pct: 100, asg: [] },
+           { id: 3, lvl: 1, name: 'Q', asg: [] }, { id: 4, lvl: 2, name: 'B', dur: 2, aStart: '2027-01-04', pct: 50, asg: [] }, { id: 5, lvl: 2, name: 'C', dur: 2, asg: [] }] };
+  const s1 = F.xlsxFiles(ph).find(f => f.name === 'xl/worksheets/sheet1.xml').text;
+  const val = (k, row) => { const m = s1.match(new RegExp('<c r="' + C[k] + row + '"[^>]*><f>[^<]*</f><v>([^<]*)</v>')); return m ? m[1] : null; };
+  check('P3 a phase\'s Actual start is the earliest of its tasks\', its Actual finish blank until every task under it has one',
+    val('aStart', 2) === String(PS.parseDate('2027-01-04') + 25569) && val('aFinish', 2) === '' && val('aStart', 4) === String(PS.parseDate('2027-01-04') + 25569) && val('aFinish', 4) === '',
+    [val('aStart', 2), val('aFinish', 2), val('aStart', 4), val('aFinish', 4)].join(', '));
+  if (!soffice) check('P4 LibreOffice is available', false, 'not installed');
+  else {
+    const sheet = F.xlsxFiles(tp).find(f => /worksheets\/sheet1\.xml$/.test(f.name)).text;
+    const un = t => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    const m = sheet.match(/<conditionalFormatting sqref="([^"]*)"><cfRule type="expression" dxfId="3" priority="4"><formula>([^<]*)<\/formula>/) || [];
+    const sq = m[1] || '', cf = un(m[2] || '');
+    const covers = k => sq.split(' ').some(r => r.startsWith(C[k] + '2:'));
+    const r = rng(5151), row0 = PS.parseDate('2027-03-01'), cases = [];
+    for (let i = 0; i < 400; i++) {
+      const as = r() < 0.5 ? row0 + Math.floor(r() * 12) : null, af = r() < 0.5 ? row0 + Math.floor(r() * 12) : null;
+      const pct = [null, 0, 0, 25, 60, 99.5, 100, 100][Math.floor(r() * 8)];
+      cases.push({ as, af, pct, leaf: r() < 0.85 ? 1 : r() < 0.5 ? 0 : '' });
+    }
+    // The tool's verdict: opening the row would change it. A phase (Leaf 0) never is.
+    const truth = cases.map(c => {
+      if (c.leaf === 0) return false;
+      const row = { id: 1, lvl: 0, name: 'A', start: PS.iso(row0), dur: 4, asg: [] };
+      if (c.as != null) row.aStart = PS.iso(c.as);
+      if (c.af != null) row.aFinish = PS.iso(c.af);
+      if (c.pct != null) row.pct = c.pct;
+      const S = PS.schedule({ v: 2, rows: [row], links: [], res: [] }, { projectStart: row0 });
+      return PS.agreeProgress(row, S.rows[0], null).length > 0;
+    });
+    const at = k => k.split('').reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+    const width = Math.max(...['aStart', 'aFinish', 'pct', 'leaf'].map(k => at(C[k]))) + 1;
+    const lines = [new Array(width).fill('h').join(',')];
+    cases.forEach((c, i) => {
+      const cells = new Array(width).fill(''), dt = d => { const y = PS.ymd(d); return '"=DATE(' + y.y + ',' + y.m + ',' + y.d + ')"'; };
+      if (c.as != null) cells[at(C.aStart)] = dt(c.as);
+      if (c.af != null) cells[at(C.aFinish)] = dt(c.af);
+      if (c.pct != null) cells[at(C.pct)] = String(c.pct);
+      if (c.leaf !== '') cells[at(C.leaf)] = String(c.leaf);
+      cells[0] = '"=' + cf.replace(/\$([A-Z]+)2\b/g, '$$$1' + (i + 2)).replace(/"/g, '""') + '"';
+      lines.push(cells.join(','));
+    });
+    const csv = join(WORK, 'progress.csv'), out = join(WORK, 'progress-out');
+    writeFileSync(csv, lines.join('\n') + '\n');
+    execFileSync(soffice, ['-env:UserInstallation=file://' + join(WORK, 'profile'), '--headless', '--infilter=CSV:44,34,76,1,,0,false,false,true,false,false,-1',
+      '--convert-to', 'csv:Text - txt - csv (StarCalc):44,34,76', '--outdir', out, csv], { stdio: 'ignore', timeout: 120000 });
+    const res = existsSync(join(out, 'progress.csv')) ? parseCsv(readFileSync(join(out, 'progress.csv'), 'utf8')).slice(1).map(x => String(x[0]).trim()) : [];
+    const off = [];
+    cases.forEach((c, i) => { const on = /^(1|TRUE)$/i.test(res[i]); if (on !== truth[i]) off.push(JSON.stringify(c) + ' → ' + res[i]); });
+    check('P4 the workbook marks amber exactly the rows whose Actual start, Actual finish and % complete the tool settles on opening, recalculated by LibreOffice, never a phase',
+      cf && res.length === cases.length && !off.length && covers('aStart') && covers('aFinish') && covers('pct'),
+      !cf ? 'no rule found' : res.length !== cases.length ? 'LibreOffice gave ' + res.length + ' of ' + cases.length + ' rows' : off.length ? off.slice(0, 3).join(' | ') : `${cases.length} rows, ${truth.filter(Boolean).length} amber`);
+  }
+}
+
 /* ══ E. The page ═══════════════════════════════════════════════════════ */
 console.log('\n── E. The page ──');
 let pw = null;
@@ -930,7 +1017,7 @@ else {
     const state = () => page.evaluate(() => {
       const P = PSApp.project(), S = PSApp.schedule(), n = document.getElementById('sheetNote');
       return { rows: P.rows.map(r => ({ start: r.start, finish: r.finish, dur: r.dur })), D: S.rows.map(x => x.D), es: S.rows.map(x => x.es),
-        note: n.hidden ? '' : n.textContent, warnB: document.querySelector('#sheetBody tr[data-k="1"]').children[4].classList.contains('is-warn') };
+        note: n.hidden ? '' : n.textContent, warnB: document.querySelector('#sheetBody tr[data-k="1"] td[data-c="start"]').classList.contains('is-warn') };
     });
     await put(0, 'finish', '2027-01-10', 'change'); await page.waitForTimeout(200);
     let g = await state();

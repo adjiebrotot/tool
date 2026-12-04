@@ -390,6 +390,81 @@
     return { was: was, now: iso(want) };
   }
 
+  /* ══ Progress: % complete, Actual start and Actual finish agree ══════════
+     A task is not started (no Actual start), under way (an Actual start, and
+     less than 100%) or done (an Actual finish, and 100%), as in a scheduling
+     app. What the reader gave last, f, sets the other two:
+       aFinish  a date: the task is done, so 100%; a blank or later Actual
+                start is set from it. Cleared on a task that was 100%: it is
+                not done, so % complete goes too.
+       aStart   a date after the Actual finish moves the finish, the task
+                keeping its days. Cleared: not started, so % complete and the
+                Actual finish go.
+       pct      100: done, so a blank Actual finish (and start) comes from the
+                schedule. Above 0: started, so a blank Actual start does.
+                Below 100: not done, so the Actual finish goes.
+       null     a row read whole (a file, a paste): an Actual finish wins,
+                else % complete.
+     x is the task as scheduled (schedule()'s row): a date the reader has not
+     given is its start or finish as shown, and its days are what a date
+     keeps when the other moves. Changes the row; returns what changed, in
+     order, each { key, day, sched } (day: the date set, as a day number;
+     sched: it is the scheduled one). Dates
+     that are not dates, and phases, are left alone.                       */
+  function agreeProgress(r, x, f) {
+    var out = [];
+    if (!r || (x && x.isParent)) return out;
+    var s0 = x && x.es != null ? startShown(x) : null, f0 = x && x.es != null ? finishShown(x) : null;
+    var len = Math.max(1, x && x.D > 0 ? x.D : 1);
+    function day(v) { return v ? parseDate(v) : null; }
+    var as = day(r.aStart), af = day(r.aFinish), bad = (r.aStart && as == null) || (r.aFinish && af == null);
+    if (bad) return out;
+    var p = parsePct(r.pct);
+    if (p != null && isNaN(p)) return out;
+    if (f == null) f = af != null ? 'aFinish' : p != null ? 'pct' : null;
+    // sched: the date is the one the schedule gives, so the page can say so.
+    function set(k, d, key) { r[k] = iso(d); out.push({ key: key, day: d, sched: d === (k === 'aStart' ? s0 : f0) }); }
+    function done() {
+      if (p !== 100) { r.pct = 100; p = 100; out.push({ key: 'pct100' }); }
+    }
+    // A blank Actual start for a task under way or done: the scheduled start, never after the Actual finish.
+    function startFrom(limit) {
+      if (as != null) return;
+      var d = s0 != null ? s0 : limit != null ? limit - len + 1 : null;
+      if (d == null) return;
+      if (limit != null && d > limit) d = limit - len + 1;
+      set('aStart', d, 'aStartFilled'); as = d;
+    }
+    if (f === 'aFinish') {
+      if (af != null) {
+        done();
+        if (as != null && as > af) { set('aStart', af - len + 1, 'aStartMoved'); as = af - len + 1; }
+        startFrom(af);
+      } else if (p === 100) { delete r.pct; out.push({ key: 'pctCleared' }); }
+    } else if (f === 'aStart') {
+      if (as != null) {
+        if (af != null && af < as) set('aFinish', as + len - 1, 'aFinishMoved');
+      } else if ((p != null && p > 0) || af != null) {
+        if (r.pct != null) delete r.pct;
+        if (r.aFinish) delete r.aFinish;
+        out.push({ key: 'reset' });
+      }
+    } else if (f === 'pct') {
+      if (p != null && p >= 100) {
+        if (af == null) {
+          var d = f0 != null ? f0 : as;
+          if (d != null && as != null && d < as) d = as + len - 1;
+          if (d != null) { set('aFinish', d, 'aFinishFilled'); af = d; }
+        }
+        startFrom(af);
+      } else {
+        if (af != null) { delete r.aFinish; af = null; out.push({ key: 'aFinishCleared' }); }
+        if (p != null && p > 0) startFrom(null);
+      }
+    }
+    return out;
+  }
+
   /* ══ The schedule ═══════════════════════════════════════════════════════
      project: { v: 2, rows:[{id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}]}],
                 links:[{from, to, type, lag}], res:[{id, name, type, cap, from, to}] }
@@ -1073,7 +1148,7 @@
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
-    agreeRow: agreeRow, startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
+    agreeRow: agreeRow, agreeProgress: agreeProgress, startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PSched = api;

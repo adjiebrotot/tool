@@ -219,9 +219,17 @@
     if (persist) persist.schedule();
   }
 
-  /* ══ The sheet ══════════════════════════════════════════════════════════ */
-  // In the order the sheet shows them (a paste fills them left to right): % complete sits beside the name.
-  var FIELDS = ['name', 'pct', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res', 'aStart', 'aFinish'];
+  /* ══ The sheet ══════════════════════════════════════════════════════════
+     Its columns, left to right, in groups under a heading row of their own
+     (the page's HTML): the task (#, WBS, name), what really happened
+     (Actual: start, finish, % complete, first, as that is what a plan under
+     way is mostly looked at for), the Plan (start, finish, duration,
+     milestone, deadline: the two of start, finish and duration typed set
+     the third), the Links (predecessors and successors, two sides of one
+     thing), the Resources, then what the schedule works out. The workbook
+     has the same columns in the same order (template.js). */
+  // The fields a reader types, in the order the sheet shows them: a paste fills them left to right.
+  var FIELDS = ['name', 'aStart', 'aFinish', 'pct', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res'];
   // The date fields a reader types that never move the plan.
   function noPlanDate(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
   function isDateF(f) { return f === 'start' || f === 'finish' || noPlanDate(f); }
@@ -259,44 +267,63 @@
     });
     return hide;
   }
+  // A cell of the sheet: c-g starts a group; data-c names the field its problems are shown on.
+  function sheetCell(cls, c, inner) { return '<td class="' + cls + '"' + (c ? ' data-c="' + c + '"' : '') + '>' + inner + '</td>'; }
+  var SHEET_COLS = 19;
   function renderSheet() {
-    var codes = codeMap(), hide = hiddenRows(), html = '';
+    var hide = hiddenRows(), html = '';
     P.rows.forEach(function (r, i) {
       if (hide[i]) return;
-      var x = S.rows[i], par = x.isParent;
+      var x = S.rows[i], par = x.isParent, n = ', row ' + (i + 1);
       html += '<tr data-k="' + i + '" data-id="' + r.id + '">' +
         '<td class="c-num">' + (i + 1) + '</td>' +
         '<td class="c-wbs">' + esc(x.code) + '</td>' +
-        '<td class="c-name"><div class="name-cell" style="--lvl:' + x.level + '">' +
+        sheetCell('c-name', 'name', '<div class="name-cell" style="--lvl:' + x.level + '">' +
           (par ? '<button type="button" class="fold' + (r.col ? ' is-closed' : '') + '" data-act="fold" aria-expanded="' + (!r.col) + '" title="' + (r.col ? 'Show' : 'Hide') + ' the rows under it" aria-label="' + (r.col ? 'Show' : 'Hide') + ' the rows under ' + esc(x.code) + '">▾</button>' : '<span class="fold-gap"></span>') +
-          '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></div></td>' +
-        // % complete, beside the name (the column filled in as the work runs): typed on a task, worked out on a phase from the tasks under it.
-        (par ? '<td class="c-pct"><span class="ro num" data-o="pp"></span></td>' :
-          '<td class="c-pct"><div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete, row ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div></td>');
+          '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name' + n + '" autocomplete="off" spellcheck="false"></div>');
+      // Actual: typed on a task; on a phase, worked out from the tasks under it.
       if (par) {
-        html += '<td class="c-date"><span class="ro" data-o="ps"></span></td><td class="c-date"><span class="ro" data-o="pf"></span></td>' +
-          '<td class="c-dur"><span class="ro num" data-o="pd"></span></td><td class="c-ms"><span class="ro">–</span></td><td class="c-date"><span class="ro">–</span></td>';
+        html += sheetCell('c-date c-act c-g', 'aStart', '<span class="ro" data-o="pas"></span>') + sheetCell('c-date c-act', 'aFinish', '<span class="ro" data-o="paf"></span>') +
+          sheetCell('c-pct c-act', 'pct', '<span class="ro num" data-o="pp"></span>');
       } else {
-        html += '<td class="c-date">' + dateField('data-f="start"', r.start, 'Start, row ' + (i + 1)) + '</td>' +
-          '<td class="c-date">' + dateField('data-f="finish"', r.finish, 'Finish, row ' + (i + 1)) + '</td>' +
-          '<td class="c-dur"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days, row ' + (i + 1) + '" autocomplete="off"></td>' +
-          '<td class="c-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone, row ' + (i + 1) + '"></td>' +
-          '<td class="c-date">' + dateField('data-f="deadline"', r.deadline, 'Deadline, row ' + (i + 1), 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</td>';
+        html += sheetCell('c-date c-act c-g', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
+          sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
+          sheetCell('c-pct c-act', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>');
       }
-      html += '<td class="c-link">' + pickerField('pred', i, 'Predecessors, row ' + (i + 1) + ': search a task to add') + '</td>' +
-        '<td class="c-link">' + pickerField('succ', i, 'Successors, row ' + (i + 1) + ': search a task to add') + '</td>' +
-        (par ? '<td class="c-res"><span class="ro">–</span></td>' :
-          '<td class="c-res">' + pickerField('res', i, 'Resources, row ' + (i + 1) + ': search a resource to add') + '</td>') +
-        // Actual start and finish: typed on a task, none on a phase.
-        (par ? '<td class="c-date c-act"><span class="ro" data-o="pas"></span></td><td class="c-date c-act"><span class="ro" data-o="paf"></span></td>' :
-          '<td class="c-date c-act">' + dateField('data-f="aStart"', r.aStart, 'Actual start, row ' + (i + 1)) + '</td>' +
-          '<td class="c-date c-act">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish, row ' + (i + 1)) + '</td>') +
-        '<td class="c-out c-sep" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>' +
+      // Plan.
+      if (par) {
+        html += sheetCell('c-date c-g', 'start', '<span class="ro" data-o="ps"></span>') + sheetCell('c-date', 'finish', '<span class="ro" data-o="pf"></span>') +
+          sheetCell('c-dur', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms', '', '<span class="ro">–</span>') + sheetCell('c-date', 'deadline', '<span class="ro">–</span>');
+      } else {
+        html += sheetCell('c-date c-g', 'start', dateField('data-f="start"', r.start, 'Start' + n)) +
+          sheetCell('c-date', 'finish', dateField('data-f="finish"', r.finish, 'Finish' + n)) +
+          sheetCell('c-dur', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days' + n + '" autocomplete="off">') +
+          sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
+          sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
+      }
+      // Links, then Resources.
+      html += sheetCell('c-link c-g', 'pred', pickerField('pred', i, 'Predecessors' + n + ': search a task to add')) +
+        sheetCell('c-link', 'succ', pickerField('succ', i, 'Successors' + n + ': search a task to add')) +
+        (par ? sheetCell('c-res c-g', 'res', '<span class="ro">–</span>') : sheetCell('c-res c-g', 'res', pickerField('res', i, 'Resources' + n + ': search a resource to add'))) +
+        // What the schedule works out.
+        '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>' +
         '</tr>';
     });
-    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="19" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
+    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="' + SHEET_COLS + '" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
     $('sheetBody').innerHTML = html;
     updateSheet();
+  }
+  /* A phase's Actual dates, from the tasks under it: it started when the
+     first of them did, and finished when the last did, once every one has. */
+  function phaseActual(i) {
+    var ol = S.outline, lv = ol && ol.leaves ? ol.leaves[i] : null, a = null, f = null, all = true;
+    if (!lv || !lv.length) return { a: null, f: null };
+    lv.forEach(function (k) {
+      var y = S.rows[k];
+      if (y.aStart != null && (a == null || y.aStart < a)) a = y.aStart;
+      if (y.aFinish != null) { if (f == null || y.aFinish > f) f = y.aFinish; } else all = false;
+    });
+    return { a: a, f: all ? f : null };
   }
   // Everything the schedule decides, written into the rows already drawn.
   function updateSheet() {
@@ -313,12 +340,15 @@
       var i = +tr.getAttribute('data-k'), r = P.rows[i], x = S.rows[i];
       if (!r || !x) return;
       tr.className = (x.isParent ? 'is-parent ' : '') + (x.critical ? 'is-crit ' : '') + (x.late ? 'is-late ' : '') + (r.id === sel ? 'is-sel' : '');
-      tr.children[1].textContent = x.code;
+      var wbs = tr.querySelector('.c-wbs');
+      if (wbs.textContent !== x.code) wbs.textContent = x.code;
       var showStart = x.es == null ? null : (x.isParent ? x.es : PS.startShown(x));
       var showFin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
       if (x.isParent) {
         setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', x.D == null ? '' : String(x.D));
         setText(tr, 'pp', pctText(x.pct) + '%');
+        var pa = phaseActual(i);
+        setText(tr, 'pas', pa.a == null ? '' : PS.fmt(pa.a)); setText(tr, 'paf', pa.f == null ? '' : PS.fmt(pa.f));
       } else {
         var si = tr.querySelector('[data-f="start"]'), fi = tr.querySelector('[data-f="finish"]'), di = tr.querySelector('[data-f="dur"]'), dli = tr.querySelector('[data-f="deadline"]');
         paintDate(si, r.start, showStart == null ? 'Start' : PS.fmt(showStart));
@@ -343,12 +373,11 @@
       if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
       tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       // Problems on their cells.
-      var cells = { name: tr.children[2], pct: tr.children[3], start: tr.children[4], finish: tr.children[5], dur: tr.children[6], deadline: tr.children[8], pred: tr.children[9], res: tr.children[11], aStart: tr.children[12], aFinish: tr.children[13] };
-      Object.keys(cells).forEach(function (c) {
-        var td = cells[c], p = probs[i + ':' + c];
-        td.classList.toggle('is-err', !!p && p.level === 'error');
-        td.classList.toggle('is-warn', !!p && p.level !== 'error');
-        if (p) td.setAttribute('data-tip', p.msg); else td.removeAttribute('data-tip');
+      Array.prototype.forEach.call(tr.querySelectorAll('td[data-c]'), function (cell) {
+        var p = probs[i + ':' + cell.getAttribute('data-c')];
+        cell.classList.toggle('is-err', !!p && p.level === 'error');
+        cell.classList.toggle('is-warn', !!p && p.level !== 'error');
+        if (p) cell.setAttribute('data-tip', p.msg); else cell.removeAttribute('data-tip');
       });
     });
   }
@@ -391,6 +420,29 @@
     if ((f === 'dur' || f === 'ms') && r.start && r.finish && len) { r.finish = ''; return 'finish'; }
     return '';
   }
+  // The fields that say how far a task has got, which agree with one another (PS.agreeProgress).
+  function isProgF(f) { return f === 'pct' || f === 'aStart' || f === 'aFinish'; }
+  function settleProgress(k, f) {
+    if (k < 0 || !P.rows[k]) return;
+    compute();
+    var said = PS.agreeProgress(P.rows[k], S.rows[k], f);
+    if (!said.length) return;
+    refresh(false);
+    note(progressWords(said) + ' Undo (↶ or Ctrl+Z) takes it back.', 'info');
+  }
+  function progressWords(said) {
+    return said.map(function (o) { return PROGRESS_NOTE[o.key](o.day == null ? '' : PS.fmt(o.day), o.sched); }).join(' ');
+  }
+  var PROGRESS_NOTE = {
+    pct100: function () { return 'An Actual finish means the task is done, so % complete is now 100.'; },
+    aStartFilled: function (d, sched) { return 'It has started, so its Actual start is ' + d + (sched ? ', as scheduled.' : '.'); },
+    aStartMoved: function (d) { return 'An Actual start cannot come after the Actual finish, so it moved to ' + d + '.'; },
+    aFinishMoved: function (d) { return 'An Actual finish cannot come before the Actual start, so it moved to ' + d + ', the task keeping its days.'; },
+    aFinishFilled: function (d, sched) { return '100% is done, so its Actual finish is ' + d + (sched ? ', as scheduled.' : '.'); },
+    aFinishCleared: function () { return 'Under 100% is not done yet, so the Actual finish was cleared.'; },
+    pctCleared: function () { return 'With no Actual finish it is not done, so % complete (100) was cleared.'; },
+    reset: function () { return 'With no Actual start it has not started, so % complete and Actual finish were cleared.'; }
+  };
   var AGREE_NOTE = {
     dur: function () { return 'Duration now runs from Start to Finish.'; },
     finish: function () { return 'Finish now follows the Start and Duration.'; },
@@ -680,8 +732,12 @@
 
   /* The list under a picker: what matches the search, or a link chip's menu. */
   var pk = null;   // { input, f, k, opts:[...], at } searching, or { menu: true, chip, link, anchor }
+  /* The list itself, or null until the first search makes it. Never through
+     $(): for an id the page lacks, $() hands back a stand-in (ghost) that is
+     not in the document, so the list would be filled and never seen. */
+  function pickEl() { return document.getElementById('psPick'); }
   function pkEl() {
-    var el = $('psPick');
+    var el = pickEl();
     if (!el) {
       el = document.createElement('div');
       el.id = 'psPick';
@@ -697,7 +753,7 @@
     return el;
   }
   function pkClose(refocus) {
-    var el = $('psPick');
+    var el = pickEl();
     if (el) { el.hidden = true; el.innerHTML = ''; }
     if (pk && pk.input) pk.input.setAttribute('aria-expanded', 'false');
     var back = pk && pk.menu && refocus ? pk.chip.querySelector('.pk-lab') : null;
@@ -705,7 +761,7 @@
     if (back && document.contains(back)) back.focus();
   }
   function pkPlace() {
-    var el = $('psPick');
+    var el = pickEl();
     if (!pk || !el || el.hidden) return;
     var anchor = pk.menu ? pk.chip : pk.input.closest('.pk');
     if (!document.contains(anchor)) { pkClose(); return; }
@@ -809,7 +865,7 @@
   function onPickKey(e) {
     var t = e.target;
     if (!t.classList || !t.classList.contains('pk-in')) return false;
-    var open = pk && pk.input === t && !$('psPick').hidden;
+    var list = pickEl(), open = !!(pk && pk.input === t && list && !list.hidden);
     if (e.key === 'Backspace' && !t.value) {
       var chips = t.closest('.pk').querySelectorAll('.pk-chip'), last = chips[chips.length - 1];
       if (last) { e.preventDefault(); pkRemoveChip(last); }
@@ -1090,6 +1146,7 @@
   function cellLeft(e) {
     var t = e.target, f = t.getAttribute && t.getAttribute('data-f');
     if (!f) return;
+    var was = focusVal;
     if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
     focusSnap = null; focusVal = null;
     if (f === 'q') { var kq = rowOf(t); if (kq >= 0) fillPickers(t.closest('tr[data-k]') || $('taskPop'), kq, codeMap()); }
@@ -1102,6 +1159,9 @@
       var k2 = rowOf(t);
       if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
     }
+    // % complete and the Actual dates are made to agree once the one changed is let go of, not
+    // as it is typed: a date half typed, or a 100 on its way to being typed, would set the others.
+    if (isProgF(f) && was != null && t.value !== was) settleProgress(rowOf(t), f);
   }
   // Moving off a link or resource cell by keyboard commits it first.
   function commitFocused(t) {
@@ -1135,17 +1195,19 @@
     var k = rowOf(t), c0 = FIELDS.indexOf(f);
     if (k < 0 || c0 < 0) return;
     pushHist();
-    var lvl = S.rows[k].level, linkJobs = [];
+    var lvl = S.rows[k].level, linkJobs = [], progJobs = [];
     grid.forEach(function (cells, ri) {
       var i = k + ri;
       if (i >= P.rows.length) { P.rows.push(newRow(lvl)); P.rows[P.rows.length - 1].dur = null; }
-      var r = P.rows[i];
+      var r = P.rows[i], prog = {};
+      progJobs.push({ r: r, prog: prog });
       cells.forEach(function (v, ci) {
         var fld = FIELDS[c0 + ci];
         if (!fld) return;
         v = String(v).trim();
+        if (isProgF(fld)) prog[fld] = v;
         if (fld === 'name') r.name = v;
-        else if (isDateF(fld)) r[fld] = readDateInput(v);
+        else if (isDateF(fld)) { r[fld] = readDateInput(v); if (!r[fld] && noPlanDate(fld) && fld !== 'deadline') delete r[fld]; }
         else if (fld === 'dur') { var d = PS.parseDays(v); r.dur = !v ? null : d == null || isNaN(d) ? v : d; if (r.dur === 0) r.ms = true; }
         else if (fld === 'ms') { r.ms = /^(yes|y|true|1|x|✓)$/i.test(v); if (r.ms) r.dur = 0; }
         else if (fld === 'pred' || fld === 'succ') linkJobs.push({ id: r.id, dir: fld, text: v });
@@ -1183,10 +1245,21 @@
       if (PS.loopWith({ rows: P.rows, links: cand }, null)) { skipped += add.length; return; }
       P.links = cand;
     });
+    /* % complete and the Actual dates pasted agree, as typed ones do: an
+       Actual finish pasted wins, else a % complete, else an Actual start. */
+    compute();
+    var progRows = [];
+    progJobs.forEach(function (j) {
+      var o = j.prog, f = o.aFinish ? 'aFinish' : o.pct != null ? 'pct' : o.aStart != null ? 'aStart' : o.aFinish != null ? 'aFinish' : null;
+      var i3 = P.rows.indexOf(j.r);
+      if (!f || i3 < 0 || S.rows[i3].isParent) return;
+      if (PS.agreeProgress(j.r, S.rows[i3], f).length) progRows.push(S.rows[i3].code);
+    });
     refresh(true);
     var settledCodes = settled.map(function (r2) { var i2 = P.rows.indexOf(r2); return i2 >= 0 ? S.rows[i2].code : ''; }).filter(Boolean);
     note('Pasted ' + grid.length + ' row' + (grid.length > 1 ? 's' : '') + '.' + (skipped ? ' ' + skipped + ' link' + (skipped > 1 ? 's' : '') + ' could not be read or would loop, so ' + (skipped > 1 ? 'they were' : 'it was') + ' left out.' : '') +
-      (settledCodes.length ? ' The Finish on row' + (settledCodes.length > 1 ? 's ' : ' ') + settledCodes.join(', ') + ' did not agree with the Start and Duration, so it was cleared and now follows them.' : ''), skipped ? 'bad' : 'info');
+      (settledCodes.length ? ' The Finish on row' + (settledCodes.length > 1 ? 's ' : ' ') + settledCodes.join(', ') + ' did not agree with the Start and Duration, so it was cleared and now follows them.' : '') +
+      (progRows.length ? ' On row' + (progRows.length > 1 ? 's ' : ' ') + progRows.join(', ') + ', % complete and the Actual dates were made to agree: an Actual finish is 100%, and a task under way has an Actual start.' : ''), skipped ? 'bad' : 'info');
   }
 
   /* ══ Resources ══════════════════════════════════════════════════════════ */
@@ -2557,16 +2630,20 @@
       SharedIcon.button('close', 'Close the editor', 'pop-x', 'data-act="pop-close"') + '</div>';
     h += popField('Name', '<input class="cell pop-ctl" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Name" autocomplete="off" spellcheck="false">', true);
     if (!par) {
-      h += '<div class="pop-grid">' +
+      // The same groups as the table: what really happened, then the plan.
+      h += '<div class="pop-sec">Actual</div><div class="pop-grid pop-3">' +
+        popField('Start', '<div class="pop-ctl">' + dateField('data-f="aStart"', r.aStart, 'Actual start') + '</div>') +
+        popField('Finish', '<div class="pop-ctl">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish') + '</div>') +
+        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
+        '</div><div class="pop-sec">Plan</div><div class="pop-grid pop-3">' +
         popField('Start', '<div class="pop-ctl">' + dateField('data-f="start"', r.start, 'Start') + '</div>') +
         popField('Finish', '<div class="pop-ctl">' + dateField('data-f="finish"', r.finish, 'Finish') + '</div>') +
         popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
         '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
         popField('Deadline', '<div class="pop-ctl">' + dateField('data-f="deadline"', r.deadline, 'Deadline', 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</div>') +
-        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
         '</div>';
     }
-    h += popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
+    h += '<div class="pop-sec">Links</div>' + popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
     h += popField('Successors', pickerField('succ', k, 'Successors: search a task to add', true), true);
     if (!par) h += popField('Resources', pickerField('res', k, 'Resources: search a resource to add', true), true);
     h += '<div class="pop-sched" data-o="sched"></div>';
@@ -2600,6 +2677,8 @@
       di.placeholder = x.D == null ? 'days' : String(x.D);
       put('dur', r.dur == null ? '' : String(r.dur));
       put('pct', r.pct == null ? '' : String(r.pct));
+      paintDate(el.querySelector('[data-f="aStart"]'), r.aStart, 'Not started');
+      paintDate(el.querySelector('[data-f="aFinish"]'), r.aFinish, r.aStart || r.pct > 0 ? 'Running' : '–');
       var ms = el.querySelector('[data-f="ms"]');
       if (ms) ms.checked = !!x.ms;
       paintFlag(el.querySelector('.date-wrap'), x);
@@ -2989,14 +3068,14 @@
       root.addEventListener('focusout', function (e) {
         var t = e.target, to = e.relatedTarget;
         if (!t.classList.contains('pk-in') || !pk || pk.input !== t) return;
-        if (to && $('psPick') && $('psPick').contains(to)) return;
+        if (to && pickEl() && pickEl().contains(to)) return;
         pkClose();
       });
     });
     // A press outside an open link menu puts it away.
     document.addEventListener('pointerdown', function (e) {
       if (!pk || !pk.menu) return;
-      var el = $('psPick');
+      var el = pickEl();
       if ((el && el.contains(e.target)) || pk.chip.contains(e.target)) return;
       pkClose();
     }, true);
@@ -3065,7 +3144,7 @@
     });
     // A press anywhere but the editor and the chart under it puts the editor away.
     document.addEventListener('pointerdown', function (e) {
-      if (!pop || tp.contains(e.target) || ($('psPick') && $('psPick').contains(e.target))) return;
+      if (!pop || tp.contains(e.target) || (pickEl() && pickEl().contains(e.target))) return;
       var sc = $(pop.view + 'Scroll');
       if (sc && sc.contains(e.target)) return;
       closePop();

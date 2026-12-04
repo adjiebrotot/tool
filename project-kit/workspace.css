@@ -101,17 +101,37 @@ table.dt{border-collapse:separate;border-spacing:0;font-size:.84rem;font-family:
 table.sheet{width:max-content;min-width:100%;}
 .dt th{padding:9px 10px;background:var(--input-bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:normal;text-align:center;vertical-align:middle;font-size:.78rem;font-weight:700;color:var(--text);line-height:1.25;}
 .dt td{padding:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;height:32px;background:var(--panel);}
+/* A cell's colour is its --bg, always solid, and a row under the pointer is
+   tinted over it. The site's own tr:hover td swaps the colour for a near-clear
+   wash, which made the frozen #, WBS and name cells see-through: the columns
+   scrolling under them showed. Every rule below that colours a cell sets --bg. */
+.sheet{--row-hover:rgba(141,187,255,0.06);}
+body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
+.sheet td{--bg:var(--panel);background:var(--bg);}
+.sheet tbody tr:hover > td{background:linear-gradient(var(--row-hover),var(--row-hover)),var(--bg);}
 .dt th:last-child,.dt td:last-child{border-right:none;}
 .dt tbody tr:last-child td{border-bottom:none;}
-/* The heading row stays in view; it is painted over the panel so rows do not show through. */
+/* The heading rows stay in view; they are painted over the panel so rows do not show through.
+   The first names the groups (Actual, Plan, Links, Calculated), the second the columns under
+   them; #, WBS, Task name and Resources run down both. */
+.sheet{--th-group:30px;}
 .sheet thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
+.sheet thead tr.th-groups th{height:var(--th-group);}
+.sheet thead tr.th-groups th.g-head{padding:0 10px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.sheet thead tr.th-groups th.g-head .tip-wrap{justify-content:center;}
+/* A group's name stays in sight while any of its columns is, just clear of the frozen ones. */
+.sheet{--frozen:366px;}
+.sheet thead th.g-head > .tip-wrap{position:sticky;left:calc(var(--frozen) + 10px);right:10px;}
+.sheet thead tr.th-cols th{top:var(--th-group);}
+.sheet thead th.g-out{background:color-mix(in srgb,var(--text) 6%,var(--panel));}
+/* A group starts at a heavier rule. */
+.sheet .c-g{border-left:2px solid var(--border);}
 .th-unit{display:block;font-weight:500;color:var(--muted);font-size:.72rem;margin-top:2px;}
 /* #, WBS and the name stay put as the sheet scrolls sideways. */
 .sheet .c-num{position:sticky;left:0;z-index:2;width:38px;min-width:38px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
 .sheet .c-wbs{position:sticky;left:38px;z-index:2;width:58px;min-width:58px;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);padding:0 8px;}
 .sheet .c-name{position:sticky;left:96px;z-index:2;min-width:250px;width:270px;box-shadow:inset -1px 0 0 var(--border);}
 .sheet thead .c-num,.sheet thead .c-wbs,.sheet thead .c-name{z-index:4;}
-.sheet td.c-num,.sheet td.c-wbs,.sheet td.c-name{background:var(--panel);}
 .sheet .c-date{min-width:132px;width:136px;}
 .sheet .c-dur{min-width:82px;width:86px;}
 .sheet .c-ms{min-width:78px;width:80px;text-align:center;}
@@ -121,8 +141,7 @@ table.sheet{width:max-content;min-width:100%;}
 .sheet .c-pct .unit-wrap .cell{padding-right:26px;}
 .sheet .c-wt{min-width:78px;}
 .sheet .c-out{min-width:112px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;white-space:nowrap;color:var(--text);text-align:right;}
-.sheet td.c-out{background:var(--bg-subtle);}
-.sheet .c-sep{border-left:2px solid var(--border);}
+.sheet td.c-out{--bg:var(--bg-subtle);}
 .sheet .c-float{min-width:86px;}
 .sheet .c-status{min-width:150px;padding:0 8px;text-align:left;}
 .sheet thead .c-status{text-align:center;}
@@ -174,11 +193,11 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .fold.is-closed{transform:rotate(-90deg);}
 .fold-gap{flex:0 0 20px;}
 .sheet tr.is-parent .cell[data-f="name"]{font-weight:700;}
-.sheet tr.is-parent td{background:color-mix(in srgb,var(--text) 3%,var(--panel));}
-.sheet tr.is-parent td.c-out{background:color-mix(in srgb,var(--text) 5%,var(--bg-subtle));}
-.sheet tr.is-sel td.c-num{background:var(--accent-strong);color:var(--text-inv);}
-.sheet tr.is-sel td{background:color-mix(in srgb,var(--accent) 7%,var(--panel));}
-.sheet tr.is-sel td.c-out{background:color-mix(in srgb,var(--accent) 9%,var(--bg-subtle));}
+.sheet tr.is-parent td{--bg:color-mix(in srgb,var(--text) 3%,var(--panel));}
+.sheet tr.is-parent td.c-out{--bg:color-mix(in srgb,var(--text) 5%,var(--bg-subtle));}
+.sheet tr.is-sel td{--bg:color-mix(in srgb,var(--accent) 7%,var(--panel));}
+.sheet tr.is-sel td.c-out{--bg:color-mix(in srgb,var(--accent) 9%,var(--bg-subtle));}
+.sheet tr.is-sel td.c-num{--bg:var(--accent-strong);color:var(--text-inv);}
 .sheet tr.is-crit td.c-wbs{box-shadow:inset 3px 0 0 var(--gold);}
 .sheet tr.is-crit td.c-float{color:var(--gold);font-weight:600;}
 .sheet tr.is-late td.c-float{color:var(--negative-em);}
@@ -269,7 +288,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .res-sheet .r-price [hidden]{display:none;}
 .res-sheet .r-date{min-width:132px;width:136px;}
 .res-sheet .r-out{min-width:110px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;text-align:right;white-space:nowrap;}
-.res-sheet td.r-out{background:var(--bg-subtle);}
+.res-sheet td.r-out{--bg:var(--bg-subtle);}
 .res-sheet .r-status{min-width:220px;padding:0 8px;}
 .res-sheet .r-del{width:40px;min-width:40px;text-align:center;}
 .res-sheet .r-type select{width:calc(100% - 8px);margin:0 4px;font-size:.8rem;padding-top:4px;padding-bottom:4px;padding-left:8px;--sel-pad:24px;--sel-chev:7px;}
@@ -387,6 +406,10 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .pop-kind{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
 .pop-head .pop-x{margin-left:auto;}
 .pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px;}
+.pop-grid.pop-3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px;}
+/* The editor's groups, named as the table's are. */
+.pop-sec{margin-top:12px;padding-top:8px;border-top:1px solid var(--border);font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.pop-sec + .pop-wide{margin-top:4px;}
 .pop-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
 .pop-wide{margin-top:8px;}
 .pop-l{font-size:.74rem;font-weight:700;color:var(--muted);}
@@ -436,6 +459,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
   .sheet .c-name{min-width:180px;width:190px;}
   .sheet .c-wbs{width:50px;min-width:50px;}
   .sheet .c-name{left:88px;}
+  .sheet{--frozen:278px;}
   .legend{margin-left:0;}
   .btn-clear{margin-left:0;}
 }
@@ -443,18 +467,21 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
   .project-fields{grid-template-columns:1fr;}
   .sheet .c-wbs{position:static;}
   .sheet .c-name{left:38px;}
+  .sheet{--frozen:228px;}
 }
 
-/* ── Progress: % complete beside the name, Actual start and finish later on ──
+/* ── Actual: start, finish and % complete, just after the name ──
    The columns filled in as the work runs wear a green tint, % complete the
    stronger one. A heading is painted solid (it sticks over the rows as they
    scroll), so no row shows through it. */
-.sheet thead th.c-act{background:color-mix(in srgb,var(--accent2) 5%,color-mix(in srgb,var(--text) 4.5%,var(--panel)));}
-.sheet td.c-act{background:color-mix(in srgb,var(--accent2) 4%,var(--panel));}
-.sheet thead th.c-pct{background:color-mix(in srgb,var(--accent2) 13%,var(--panel));color:var(--text);}
-.sheet tbody td.c-pct{background:color-mix(in srgb,var(--accent2) 9%,var(--panel));box-shadow:inset 2px 0 0 color-mix(in srgb,var(--accent2) 45%,transparent);}
-.sheet tbody tr.is-parent td.c-pct{background:color-mix(in srgb,var(--accent2) 7%,color-mix(in srgb,var(--text) 3%,var(--panel)));}
-.sheet tbody tr.is-sel td.c-pct{background:color-mix(in srgb,var(--accent2) 9%,color-mix(in srgb,var(--accent) 7%,var(--panel)));}
+.sheet thead th.c-act{background:color-mix(in srgb,var(--accent2) 7%,color-mix(in srgb,var(--text) 4.5%,var(--panel)));}
+.sheet thead th.g-head.c-act{background:color-mix(in srgb,var(--accent2) 14%,var(--panel));color:var(--accent2);}
+.sheet td.c-act{--bg:color-mix(in srgb,var(--accent2) 4%,var(--panel));}
+.sheet tbody td.c-pct{--bg:color-mix(in srgb,var(--accent2) 9%,var(--panel));}
+.sheet tbody tr.is-parent td.c-act{--bg:color-mix(in srgb,var(--accent2) 4%,color-mix(in srgb,var(--text) 3%,var(--panel)));}
+.sheet tbody tr.is-parent td.c-pct{--bg:color-mix(in srgb,var(--accent2) 7%,color-mix(in srgb,var(--text) 3%,var(--panel)));}
+.sheet tbody tr.is-sel td.c-act{--bg:color-mix(in srgb,var(--accent2) 4%,color-mix(in srgb,var(--accent) 7%,var(--panel)));}
+.sheet tbody tr.is-sel td.c-pct{--bg:color-mix(in srgb,var(--accent2) 9%,color-mix(in srgb,var(--accent) 7%,var(--panel)));}
 .sheet tbody td.c-pct .cell-unit{color:var(--accent2);}
 
 /* ── See as: the same project in the tool that answers another question ──

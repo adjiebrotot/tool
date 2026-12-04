@@ -3,11 +3,14 @@
    A project goes out as an Excel workbook and comes back in from one, so the
    reader keeps it on their own computer: nothing is sent anywhere.
 
-     Activities  WBS, Task name, Start, Finish, Duration (days), Milestone,
-                 Deadline, Predecessors, Successors, Resources, % complete,
-                 then the schedule, each task's cost and weight as formulas, marked
-                 "(calculated)" and skipped on reading. A phase's % complete
-                 is a formula too: the weighted average of its tasks'.
+     Activities  WBS, Task name; Actual start, Actual finish, % complete
+                 (green: what happened); Start, Finish, Duration (days),
+                 Milestone, Deadline (the plan); Predecessors, Successors;
+                 Resources; then the schedule, each task's cost and weight as
+                 formulas, marked "(calculated)" and skipped on reading. A
+                 phase's % complete is a formula too, the weighted average of
+                 its tasks', and so are its Actual start (the earliest of its
+                 tasks') and Actual finish (the latest, once all are done).
      Resources   Resource, Type, Capacity, Unit price, Available from,
                  Available to.
      Project     Project name, Project start, then a calculated summary.
@@ -50,6 +53,8 @@
   var MAX_ROW = 1000;                       // how far the dropdowns and checks reach
   // [key, heading, width, kind]: in = typed, calc = shown result, help = hidden working (template.js)
   var OUT = T.written('activities').map(function (c) { return [c.key, c.heading, c.width, c.kind]; });
+  var GROUP = {};
+  T.written('activities').forEach(function (c) { GROUP[c.key] = c.group || ''; });
   var colName = T.colName, COL = {};
   OUT.forEach(function (c, j) { COL[c[0]] = colName(j); });
   // The last column a reader sees, which the critical rows' gold runs to.
@@ -111,7 +116,7 @@
   var XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   var NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   var NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  var INK = '1F2937', NAVY = '1F3A5F', CALC_HEAD = 'D9DEE7', HELP_HEAD = 'EEF0F4', CALC = 'F3F5F8', RULE = '9AA5B4';
+  var INK = '1F2937', NAVY = '1F3A5F', ACT_HEAD = '1E5E45', CALC_HEAD = 'D9DEE7', HELP_HEAD = 'EEF0F4', CALC = 'F3F5F8', RULE = '9AA5B4';
   // Conditional formats: critical rows gold, missed deadlines and negative float red, and a typed Start
   // or Finish amber where it is not the Scheduled start or finish (the links hold it later, or all three
   // of Start, Finish and Duration were typed and do not agree).
@@ -167,6 +172,12 @@
     if (o.dv && o.dv.length) x += '<dataValidations count="' + o.dv.length + '">' + o.dv.join('') + '</dataValidations>';
     x += '<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>';
     if (o.fit) x += '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>';
+    /* Excel's green triangles, off: each row's formulas differ by design (a task's links are written
+       into them, and a phase sums the rows under it), so "Inconsistent formula" would mark nearly every
+       cell; a WBS code such as 1 is text on purpose; and the working reads cells that may be blank.
+       Over every row the dropdowns reach, so rows added in Excel stay quiet too. */
+    x += '<ignoredErrors><ignoredError sqref="A1:' + colName(nCols - 1) + Math.max(o.rows.length, MAX_ROW) + '" formula="1" formulaRange="1" ' +
+      'unlockedFormula="1" emptyCellReference="1" numberStoredAsText="1"/></ignoredErrors>';
     x += '</worksheet>';
     return x;
   }
@@ -191,6 +202,14 @@
     var s = '$' + COL.start + r, f = '$' + COL.finish + r, d = '$' + COL.dur + r, m = '$' + COL.ms + r;
     return 'IFERROR(IF(OR(' + s + '="",' + f + '=""),TRUE,IF(' + f + '<' + s + ',FALSE,IF(AND(' + d + '="",' + m + '<>"Yes"),TRUE,' +
       f + '=' + s + '+IF(' + m + '="Yes",0,MAX(ROUND(' + d + ',0),1)-1)))),FALSE)';
+  }
+  /* Actual start, Actual finish and % complete disagree on row r, as PSched.agreeProgress reads a row
+     from a file (an Actual finish wins, else % complete): an Actual finish beside a % complete that is
+     not 100, no Actual start, or a later one; or no Actual finish beside 100%, or no Actual start beside
+     more than 0%. On a task (Leaf 1) or a row added in Excel (Leaf blank), never a phase. */
+  function progressOff(r) {
+    var s = '$' + COL.aStart + r, f = '$' + COL.aFinish + r, p = 'N($' + COL.pct + r + ')', l = '$' + COL.leaf + r;
+    return 'AND(OR(' + l + '=1,' + l + '=""),OR(AND(ISNUMBER(' + f + '),OR(' + p + '<>100,' + s + '="",' + s + '>' + f + ')),AND(' + f + '="",' + p + '>0,OR(' + p + '>=100,' + s + '=""))))';
   }
   function xmlText(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   var AGREE_RULE = ' With Start, Finish and Duration all filled they must agree (Finish = Start + Duration - 1; a milestone\'s Finish is its Start), and a Finish is never before the Start. Clear one and the tool works it out.';
@@ -219,8 +238,21 @@
     function at(key, i) { return COL[key] + (i + FIRST); }
     function within(j, i) { for (var p = ol.parent[j]; p >= 0; p = ol.parent[p]) if (p === i) return true; return false; }
     function linkCell(list) { return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', '); }
+    // A phase's Actual start and finish, as its formulas give them: { s, f } day numbers, or null.
+    function phaseActual(i) {
+      var s = null, f = null, all = true, any = false;
+      for (var j = i + 1; j < n && within(j, i); j++) {
+        if (R[j].isParent) continue;
+        any = true;
+        var as = PS.parseDate(project.rows[j].aStart), af = PS.parseDate(project.rows[j].aFinish);
+        if (as != null && (s == null || as < s)) s = as;
+        if (af == null) all = false; else if (f == null || af > f) f = af;
+      }
+      return { s: s, f: any && all ? f : null };
+    }
     // Looks.
     var head = { in: st.get({ b: true, color: 'FFFFFF', fill: NAVY, h: 'center', v: 'center', wrap: true }),
+      act: st.get({ b: true, color: 'FFFFFF', fill: ACT_HEAD, h: 'center', v: 'center', wrap: true }),
       calc: st.get({ b: true, color: INK, fill: CALC_HEAD, line: RULE, h: 'center', v: 'center', wrap: true }),
       help: st.get({ i: true, color: '6B7280', fill: HELP_HEAD, h: 'center', v: 'center', wrap: true }) };
     function look(kind, key, bold) {
@@ -239,7 +271,8 @@
     // Any rows above the headings carry the project's name, then nothing.
     var rows = [];
     for (var h0 = 1; h0 < HEAD; h0++) rows.push({ cells: h0 === 1 ? [{ v: project.name || '', s: st.get({ b: true }) }] : [] });
-    rows.push({ ht: 48, cells: OUT.map(function (c) { return { v: c[1], s: head[c[3]] }; }) });
+    // The headings: what happened (Actual) green, the rest of what is typed navy, the calculated grey.
+    rows.push({ ht: 48, cells: OUT.map(function (c) { return { v: c[1], s: head[c[3] === 'in' && GROUP[c[0]] === 'actual' ? 'act' : c[3]] }; }) });
     var leaves = 0;
     R.forEach(function (x, i) {
       var r = project.rows[i], bold = x.isParent, c = {};
@@ -251,10 +284,17 @@
       put('pred', linkCell(preds));
       put('succ', linkCell(succs));
       if (x.isParent) {
-        ['start', 'finish', 'dur', 'ms', 'deadline', 'res', 'aStart', 'aFinish'].forEach(function (k) { put(k, ''); });
+        ['start', 'finish', 'dur', 'ms', 'deadline', 'res'].forEach(function (k) { put(k, ''); });
         var a = i + 1, b = i;
         while (b + 1 < n && within(b + 1, i)) b++;
         var span = function (key) { return COL[key] + (a + FIRST) + ':' + COL[key] + (b + FIRST); };
+        // Its Actual start: the earliest of its tasks'. Its Actual finish: the latest, once every task
+        // under it has one. A phase between holds the same of its own tasks, so the range can take it in.
+        if (COL.aStart && COL.aFinish) {
+          var pa = phaseActual(i), Ld = span('leaf'), As = span('aStart'), Af = span('aFinish'), ast = st.get({ b: true, fill: CALC, fmt: 'date' });
+          c.aStart = { v: pa.s == null ? '' : serial(pa.s), s: ast, f: 'IF(COUNT(' + As + ')=0,"",MIN(' + As + '))' };
+          c.aFinish = { v: pa.f == null ? '' : serial(pa.f), s: ast, f: 'IF(SUMPRODUCT((' + Ld + '=1)*ISNUMBER(' + Af + '))<COUNTIF(' + Ld + ',1),"",MAX(' + Af + '))' };
+        }
         put('es', serial(x.es), 'MIN(' + span('es') + ')');
         put('ef', serial(x.ef), 'MAX(' + span('ef') + ')');
         put('ls', serial(x.ls), 'MIN(' + span('ls') + ')');
@@ -396,10 +436,14 @@
           '<conditionalFormatting sqref="' + reach('start') + ' ' + reach('finish') + ' ' + reach('dur') + '"><cfRule type="expression" dxfId="3" priority="1"><formula>' + xmlText('NOT(' + agreeOk(FIRST) + ')') + '</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="' + all('start') + '"><cfRule type="expression" dxfId="3" priority="2"><formula>AND(' + COL.start + FIRST + '&lt;&gt;"",' + COL.start + FIRST + '&lt;&gt;' + COL.sStart + FIRST + ')</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="' + all('finish') + '"><cfRule type="expression" dxfId="3" priority="3"><formula>AND(' + COL.finish + FIRST + '&lt;&gt;"",' + COL.finish + FIRST + '&lt;&gt;' + COL.sFinish + FIRST + ')</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="4" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="5" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="6"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
-        ] : [],
+          '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="5" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="6" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
+          '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="7"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
+        ].concat(COL.aStart && COL.aFinish && COL.pct ? [
+          // Actual start, Actual finish and % complete that do not agree: the three cells amber, on a task
+          // (or a row added in Excel), as the tool will settle them when the file is opened.
+          '<conditionalFormatting sqref="' + reach('aStart') + ' ' + reach('aFinish') + ' ' + reach('pct') + '"><cfRule type="expression" dxfId="3" priority="4"><formula>' + xmlText(progressOff(FIRST)) + '</formula></cfRule></conditionalFormatting>'
+        ] : []) : [],
         dv: [listCheck(reach('ms'), ['Yes', 'No']), durAgreeCheck(reach('dur')), dateAgreeCheck(reach('start') + ' ' + reach('finish'))]
           .concat(COL.deadline || COL.aStart ? [dateCheck(((COL.deadline ? reach('deadline') : '') + (COL.aStart ? ' ' + reach('aStart') + ' ' + reach('aFinish') : '')).trim())] : [])
           .concat(COL.pct ? [pctCheck(reach('pct'))] : [])
@@ -512,8 +556,12 @@
     ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Gantt Chart Maker, the PM Network Diagram Maker or the S-Curve Generator and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
     ['', ''],
     [T.sheet('activities').name + ' sheet', ''],
+    ['Column order', 'Left to right: the task (WBS, Task name), what really happened (Actual start, Actual finish and % complete, under green headings), the plan (Start, Finish, Duration, Milestone, Deadline), the links (Predecessors, Successors), the Resources, then the calculated columns in grey.'],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
     [AH('name'), 'Required.'],
+    [AH('aStart'), 'Optional: the day work on the task really began. It never moves the plan; the S-Curve Generator draws its Actual line from it. A phase\'s is the earliest of its tasks\'.'],
+    [AH('aFinish'), 'Optional: the day the task was really done, which makes it 100% complete. Leave it blank while the task is still running. A phase\'s is the latest of its tasks\', once all of them are done.'],
+    [AH('pct'), 'How much of the task is done, from 0 to 100: 45 is 45%. Fill it in on the tasks only. 100 means done, so it goes with an Actual finish, and anything above 0 with an Actual start. A phase\'s % complete is worked out from the tasks under it, each counted by its Weight.'],
     [AH('start'), 'A date. Leave it blank to start right after the predecessors. Beside predecessors it is the earliest the task may begin: if they hold it later, the cell turns amber.'],
     [AH('finish'), 'The day the task finishes, so it always agrees with the Duration: give two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. A Finish alone runs the task from its predecessors to that day. With all three, Start and Duration are used.'],
     [AH('dur'), 'Calendar days, weekends included. 0 makes a milestone.'],
@@ -522,15 +570,13 @@
     [AH('pred'), 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
     [AH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
     [AH('res'), 'Names from the Resources sheet, separated by commas, each with an amount in brackets: Crew[2] is 2 a day, Crane alone is 1 a day, Budget[5000] is a cost. Write the amount as a plain number (2.5, 12000 or 12,000).'],
-    [AH('pct'), 'How much of the task is done, from 0 to 100: 45 is 45%. Fill it in on the tasks only. A phase\'s % complete is worked out from the tasks under it, each counted by its Weight.'],
-    [AH('aStart'), 'Optional: the day work on the task really began. It never moves the plan; the S-Curve Generator draws its Actual line from it.'],
-    [AH('aFinish'), 'Optional: the day the task was really done. Leave it blank while the task is still running.'],
     [AH('cost'), 'What the task costs, read from its Resources cell: its Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000. A name not on the Resources sheet costs nothing.'],
     [AH('wt'), 'The task\'s share of the cost of all the tasks. With no costs at all, its share of their days instead. It weighs the task in its phase\'s % complete, and in the S-Curve Generator.'],
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
     ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
     ['Red', 'A missed deadline, or negative float.'],
     ['Start, Finish and Duration', 'Give any two and the third follows. Excel refuses a third that does not agree with the other two (Finish = Start + Duration - 1, a milestone\'s Finish is its Start) and a Finish before the Start: clear one of them first. A row pasted past that check turns amber.'],
+    ['Amber Actual start, Actual finish or % complete', 'The three do not agree: an Actual finish with a % complete under 100, or with no Actual start (or a later one); or 100% with no Actual finish; or more than 0% with no Actual start. When the file is opened in the tool they are made to agree, an Actual finish winning, else the % complete, and a missing date is taken from the schedule. The tool says which rows it changed.'],
     ['Amber Start or Finish', 'A date you typed that the schedule does not keep: a predecessor holds the task later (a Start beside predecessors is only the earliest it may begin), or Start, Finish and Duration were all typed and do not agree, when Start and Duration are used. Clear the amber date, or change it to the Scheduled one.'],
     ['Hidden columns ' + helpSpan(), 'The working behind the grey columns, one step a column. Unhide them to follow a formula.'],
     ['', ''],
@@ -679,9 +725,9 @@
     for (var i = 0; i < f.length; i++) if (f[i].match.test(n)) return f[i].key;
     return null;
   }
-  // "headings such as WBS, Task name, Start, Finish, Duration (days)", from the template.
+  // "headings such as WBS, Task name, Start, Duration (days), Predecessors": the template's required ones.
   function suchAs() {
-    return T.written('activities').filter(function (c) { return c.kind === 'in'; }).slice(0, 5).map(function (c) { return c.heading; }).join(', ');
+    return T.written('activities').filter(function (c) { return c.kind === 'in' && c.required; }).slice(0, 5).map(function (c) { return c.heading; }).join(', ');
   }
   function readDate(v, report, where) {
     if (blank(v)) return '';
@@ -886,8 +932,29 @@
       if (a) report.warns.push('Row ' + pending[i].line + ': the Finish, ' + PS.fmt(PS.parseDate(a.was)) + ', did not agree with the Start and Duration, which finish on ' +
         PS.fmt(PS.parseDate(a.now)) + ', so it was cleared and now follows them.');
     });
+    if (opts && opts.settleProgress) settleProgress(project, olz, pending, report);
     if (!project.name && fileName) project.name = String(fileName).replace(/\.(xlsx|xlsm|xls)$/i, '').replace(/[_-]+/g, ' ').trim();
     return { project: project, report: report };
+  }
+  /* A workbook's Actual start, Actual finish and % complete made to agree, as the tool keeps them
+     (PSched.agreeProgress, reading each row whole): an Actual finish wins, else % complete, and a date
+     missing beside them is the scheduled one. Said by row, one line for each kind of change. Only for
+     a workbook (opts.settleProgress): an AI link's rows load as they were written. */
+  function settleProgress(project, ol, pending, report) {
+    var S = null, by = { pct100: [], aStartMoved: [], aFinishFilled: [], aStartFilled: [] };
+    project.rows.forEach(function (r, i) {
+      if (ol.isParent[i] || (!r.aStart && !r.aFinish && r.pct == null)) return;
+      if (!S) {
+        try { S = PS.schedule(project, { projectStart: PS.parseDate(project.start) }); } catch (e) { S = false; }
+      }
+      if (!S || !S.rows[i]) return;
+      PS.agreeProgress(r, S.rows[i], null).forEach(function (c) { if (by[c.key] && by[c.key].indexOf(pending[i].line) < 0) by[c.key].push(pending[i].line); });
+    });
+    function rows(l) { return (l.length > 1 ? 'Rows ' + l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : 'Row ' + l[0]) + ': '; }
+    if (by.pct100.length) report.warns.push(rows(by.pct100) + 'an ' + T.heading('activities', 'aFinish') + ' means the task is done, so its % complete was set to 100.');
+    if (by.aStartMoved.length) report.warns.push(rows(by.aStartMoved) + 'the ' + T.heading('activities', 'aStart') + ' was after the ' + T.heading('activities', 'aFinish') + ', so it was moved back, the task keeping its days.');
+    if (by.aFinishFilled.length) report.notes.push(rows(by.aFinishFilled) + '100% complete with no ' + T.heading('activities', 'aFinish') + ', so the scheduled finish was filled in.');
+    if (by.aStartFilled.length) report.notes.push(rows(by.aStartFilled) + 'under way or done with no ' + T.heading('activities', 'aStart') + ', so the scheduled start was filled in.');
   }
   // A sheet as rows of cells, each row carrying, as shown, the cells as Excel displays them (45% for 0.45).
   function readSheetRows(X, ws) {
@@ -917,7 +984,7 @@
     if (resName) { var rr = readSheetRows(X, wb.Sheets[resName]); res = rr.slice(T.headerIndex(rr, 'resources')).filter(function (r) { return !rowBlank(r); }); }
     if (projName) proj = readSheetRows(X, wb.Sheets[projName]).filter(function (r) { return !rowBlank(r); });
     if (!act) throw new Error('No activities were found. The first row of the ' + T.sheet('activities').name + ' sheet should be headings such as ' + suchAs() + '.');
-    return fromTables(act, res, proj, fileName, { headRow: headRow });
+    return fromTables(act, res, proj, fileName, { headRow: headRow, settleProgress: true });
   }
   // A File from the page: an Excel workbook, as bytes.
   function read(file) {
