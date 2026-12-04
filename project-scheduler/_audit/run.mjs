@@ -60,16 +60,17 @@ const P0 = PS.parseDate('2027-01-04');
 /* ══ A. The critical path method, replayed ═════════════════════════════ */
 // Durations in days; ES and EF are day boundaries (EF = ES + D), so a task of
 // D days starting on day s finishes on day s + D - 1. A task is entered one of
-// four ways: a Duration (with or without a Start, and a Finish beside it is a
-// deadline), a Start and a Finish (the duration between them), a Finish alone
-// (from wherever its start falls to that Finish), or a milestone. A typed
-// Start is a floor. A Duration and a Finish with nothing before it is planned
-// back from that Finish, as if that start were typed. Any other task never
-// starts before the project start p0.
-const anchoredStart = (a, i, links) => (a.start == null && a.deadline != null && !links.some(L => L.b === i) ? a.deadline - a.D + 1 : null);
+// five ways: a Duration (with or without a Start), a Start and a Finish (the
+// duration between them), a Finish alone (from wherever its start falls to
+// that Finish), a Finish and a Duration (planned back from the Finish), or a
+// milestone. A typed Start is a floor, and so is the start a Finish and a
+// Duration give; with nothing before it, that start is the task's own, as if
+// typed. Any other task never starts before the project start p0. A Deadline,
+// on any of them, only caps the backward pass.
+const anchoredStart = (a, i, links) => (a.start == null && a.finAt != null && !links.some(L => L.b === i) ? a.finAt - a.D + 1 : null);
 function replay(acts, links, p0) {
   const n = acts.length;
-  const ES = acts.map((a, i) => (a.start != null ? a.start : anchoredStart(a, i, links) ?? p0));
+  const ES = acts.map((a, i) => (a.start != null ? a.start : anchoredStart(a, i, links) ?? (a.finAt != null ? Math.max(a.finAt - a.D + 1, p0) : p0)));
   const EF = acts.map((a, i) => (a.fill ? Math.max(a.finish + 1, ES[i] + 1) : ES[i] + a.D));
   for (let it = 0; it < 4 * n + 4; it++) {
     let moved = false;
@@ -121,13 +122,19 @@ function randomNet(r, opts) {
   const acts = [], links = [];
   for (let i = 0; i < n; i++) {
     const kind = r();
+    const dl = () => (!opts.noDeadline && r() < 0.12 ? P0 + 5 + Math.floor(r() * 60) : null);
     if (!opts.fsOnly && kind < 0.08) {                    // a Finish alone
-      acts.push({ fill: true, finish: P0 + 4 + Math.floor(r() * 50), D: null, ms: false, start: null, deadline: null });
+      acts.push({ fill: true, finish: P0 + 4 + Math.floor(r() * 50), D: null, ms: false, start: null, deadline: dl() });
       continue;
     }
     if (!opts.fsOnly && kind < 0.14) {                    // a Start and a Finish
       const s = P0 + Math.floor(r() * 20), f = s + Math.floor(r() * 12);
-      acts.push({ startFinish: true, start: s, finish: f, D: f - s + 1, ms: false, deadline: null });
+      acts.push({ startFinish: true, start: s, finish: f, D: f - s + 1, ms: false, deadline: dl() });
+      continue;
+    }
+    if (!opts.noStart && kind < 0.22) {                   // a Finish and a Duration, no Start
+      const D = 1 + Math.floor(r() * 14);
+      acts.push({ D, ms: false, start: null, finAt: P0 + 6 + Math.floor(r() * 50), deadline: dl() });
       continue;
     }
     const ms = !opts.noMs && r() < 0.12;
@@ -152,12 +159,13 @@ function randomNet(r, opts) {
 }
 function toProject(net) {
   return {
-    v: 1, name: 'audit', start: PS.iso(P0),
+    v: 2, name: 'audit', start: PS.iso(P0),
     rows: net.acts.map((a, i) => ({
       id: i + 1, lvl: 0, name: 'T' + (i + 1), ms: !!a.ms, asg: [], col: false,
       dur: a.fill || a.startFinish ? null : a.D,
       start: a.start != null ? PS.iso(a.start) : '',
-      finish: a.fill || a.startFinish ? PS.iso(a.finish) : a.deadline != null ? PS.iso(a.deadline) : '',
+      finish: a.fill || a.startFinish ? PS.iso(a.finish) : a.finAt != null ? PS.iso(a.finAt) : '',
+      deadline: a.deadline != null ? PS.iso(a.deadline) : '',
     })),
     links: net.links.map(L => ({ from: L.a + 1, to: L.b + 1, type: L.type, lag: L.lag })),
     res: [], nextId: net.acts.length + 1,
@@ -240,7 +248,7 @@ console.log('\n── B. Arrow diagram (activity on arrow) ──');
 /* ══ C. Fixed cases ════════════════════════════════════════════════════ */
 console.log('\n── C. Fixed cases ──');
 const sched = p => PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
-const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-01-04', rows: rows.map((r, i) => Object.assign({ id: i + 1, lvl: 0, name: 'T' + (i + 1), start: '', finish: '', dur: null, ms: false, asg: [], col: false }, r)), links: (links || []).map(L => ({ from: L[0], to: L[1], type: L[2] || 'FS', lag: L[3] || 0 })), res: [], nextId: rows.length + 1 });
+const proj = (rows, links, start) => ({ v: 2, name: 't', start: start || '2027-01-04', rows: rows.map((r, i) => Object.assign({ id: i + 1, lvl: 0, name: 'T' + (i + 1), start: '', finish: '', dur: null, ms: false, asg: [], col: false }, r)), links: (links || []).map(L => ({ from: L[0], to: L[1], type: L[2] || 'FS', lag: L[3] || 0 })), res: [], nextId: rows.length + 1 });
 {
   const p = Q.build('textbook'), S = sched(p), A = PS.aoa(S);
   const crit = S.acts.filter(k => S.rows[k].critical).map(k => S.rows[k].name).join('');
@@ -268,7 +276,7 @@ const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-0
   check('C4 Start + Duration 5 from Monday 4 Jan finishes Friday 8 Jan', PS.iso(PS.finishShown(r[0])) === '2027-01-08', PS.iso(PS.finishShown(r[0])));
   check('C5 Start + Finish gives the duration, both days counted', r[1].D === 7, 'D = ' + r[1].D);
   check('C6 Finish only runs from the project start to the Finish', r[2].D === 5 && r[2].es === P0, 'D = ' + r[2].D);
-  check('C7 Finish + Duration with no Start or predecessor is planned back from the deadline', PS.iso(r[3].es) === '2027-02-10' && r[3].late === 0, PS.iso(r[3].es));
+  check('C7 Finish + Duration with no Start or predecessor is planned back from the Finish', PS.iso(r[3].es) === '2027-02-10' && r[3].late === 0, PS.iso(r[3].es));
 }
 {
   // FS link: the next day. FS+7 and a lead. SS, FF, SF.
@@ -309,6 +317,48 @@ const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-0
   const org = S.res.find(x => x.name === 'Organisers'), bud = S.res.find(x => x.name === 'Budget');
   check('C15 resources: Organisers over capacity on 5 days, the budget over by 1,000', org.overDays === 5 && org.peak === 3 && bud.total === 36000 && S.counts.conflicts === 2,
     `${org.overDays} days, peak ${org.peak}; budget spent ${bud.total} of 35000`);
+}
+
+{
+  // Finish and Deadline apart: a Finish is where the task ends, a Deadline only the target.
+  const S = sched(proj([
+    { start: '2027-01-04', dur: 10 },
+    { dur: 3, finish: '2027-01-08' },                     // after task 1: held to finish later than its Finish
+    { dur: 3, finish: '2027-01-30' },                     // after task 1: planned back from its Finish
+    { start: '2027-01-04', dur: 5, finish: '2027-01-20' }, // all three, not agreeing
+    { dur: 4, deadline: '2027-01-15' },                   // after task 1: misses its deadline by 2 days
+    { dur: 2, deadline: '2027-03-01' },                   // a deadline with room: float to it
+  ], [[1, 2], [1, 3], [1, 5], [1, 6]]));
+  const r = S.rows, warn = (i, re) => r[i].warns.some(w => w.col === 'finish' && re.test(w.msg));
+  check('C16 Finish + Duration after a predecessor is a "finish no earlier than": pushed later, and said', PS.iso(PS.finishShown(r[1])) === '2027-01-16' && warn(1, /holds its finish/),
+    PS.iso(PS.finishShown(r[1])));
+  check('C17 Finish + Duration after a predecessor that leaves room finishes on its Finish, and is no deadline', PS.iso(PS.finishShown(r[2])) === '2027-01-30' && r[2].deadline == null && r[2].late === 0,
+    PS.iso(PS.finishShown(r[2])));
+  check('C18 Start, Duration and a Finish that disagrees: Start and Duration are used, and the Finish is flagged', PS.iso(PS.finishShown(r[3])) === '2027-01-08' && warn(3, /does not agree/),
+    PS.iso(PS.finishShown(r[3])));
+  check('C19 a Deadline never moves the task: 2 days late, float -2, and a later one gives float up to it', PS.iso(PS.finishShown(r[4])) === '2027-01-17' && r[4].late === 2 && r[4].tf === -2 && r[5].tf === S.rows[5].lf - S.rows[5].ef && r[5].late === 0,
+    `late ${r[4].late}, float ${r[4].tf}`);
+}
+{
+  // A project saved before Deadline: a Finish beside a Duration was the deadline, and still reads so.
+  const old = { v: 1, name: 'old', start: '2027-01-04', nextId: 5, res: [], rows: [
+    { id: 1, lvl: 0, name: 'A', start: '2027-01-04', finish: '', dur: 6, ms: false, asg: [] },
+    { id: 2, lvl: 0, name: 'B', start: '', finish: '2027-01-12', dur: 4, ms: false, asg: [] },          // after A: was a deadline
+    { id: 3, lvl: 0, name: 'C', start: '', finish: '2027-02-20', dur: 3, ms: false, asg: [] },          // nothing before it: planned back
+    { id: 4, lvl: 0, name: 'D', start: '', finish: '2027-01-14', dur: 0, ms: true, asg: [] } ],         // milestone after B: was a deadline
+    links: [{ from: 1, to: 2, type: 'FS', lag: 0 }, { from: 2, to: 4, type: 'FS', lag: 0 }] };
+  const m = PS.migrateDeadline(old), S1 = sched(old), S2 = sched(m);
+  const same = S1.rows.every((x, i) => ['es', 'ef', 'ls', 'lf', 'tf', 'late'].every(f => x[f] === S2.rows[i][f]));
+  check('C20 an old project: a Finish beside a Duration becomes the Deadline, the plan unchanged', m.v === 2 && old.v === 1 && m.rows[1].finish === '' && m.rows[1].deadline === '2027-01-12' &&
+    m.rows[2].finish === '2027-02-20' && m.rows[2].deadline === '2027-02-20' && m.rows[3].deadline === '2027-01-14' && S2.rows[1].late === 1 && same,
+    m.rows.map(r => r.name + ' ' + (r.finish || '-') + '/' + (r.deadline || '-')).join(', ') + `, B ${S2.rows[1].late} d late`);
+  const H = ['WBS', 'Task name', 'Start', 'Finish', 'Duration (days)', 'Predecessors'];
+  const a = F.fromTables([H, ['1', 'A', '2027-01-04', '', 6, ''], ['2', 'B', '', '2027-01-12', 4, '1']], null, null, 'old.xlsx');
+  const b = F.fromTables([H.concat(['Deadline']), ['1', 'A', '2027-01-04', '', 6, '', ''], ['2', 'B', '', '2027-01-12', 4, '1', '2027-01-10']], null, null, 'new.xlsx');
+  check('C21 a workbook with no Deadline column reads a Finish beside a Duration as the deadline; one with it reads Finish as the finish',
+    a.project.rows[1].deadline === '2027-01-12' && a.project.rows[1].finish === '' && a.report.notes.some(n => /Deadline/.test(n)) &&
+    b.project.rows[1].deadline === '2027-01-10' && b.project.rows[1].finish === '2027-01-12' && b.project.v === 2,
+    `old: ${a.project.rows[1].finish || '-'}/${a.project.rows[1].deadline}; new: ${b.project.rows[1].finish}/${b.project.rows[1].deadline}`);
 }
 
 /* ══ F. The diagrams' layouts ═══════════════════════════════════════════ */
@@ -383,7 +433,7 @@ function randomProject(r) {
   let lvl = 0;
   for (let i = 0; i < n; i++) {
     if (i > 0) { const u = r(); if (u < 0.22 && lvl < 3) lvl++; else if (u < 0.45 && lvl > 0) lvl--; }
-    rows.push({ id: i + 1, lvl, name: 'R' + (i + 1), start: '', finish: '', dur: null, ms: false, asg: [], col: false });
+    rows.push({ id: i + 1, lvl, name: 'R' + (i + 1), start: '', finish: '', deadline: '', dur: null, ms: false, asg: [], col: false });
   }
   const day = (lo, span) => PS.iso(P0 + lo + Math.floor(r() * span));
   rows.forEach((row, i) => {
@@ -393,10 +443,16 @@ function randomProject(r) {
       row.dur = 0; row.ms = r() < 0.6; if (row.ms && r() < 0.25) row.dur = 3;
       if (r() < 0.3) row.start = day(0, 30);
       if (r() < 0.35) row.finish = day(5, 60);
+      if (r() < 0.3) row.deadline = day(5, 60);
     } else if (k < 0.22) row.finish = day(5, 60);                    // a Finish alone
     else if (k < 0.30) { const s0 = Math.floor(r() * 20); row.start = PS.iso(P0 + s0); row.finish = PS.iso(P0 + s0 + Math.floor(r() * 12)); }
     else if (k < 0.33) { /* nothing entered: one day */ }
-    else { row.dur = 1 + Math.floor(r() * 14); if (r() < 0.2) row.start = day(0, 25); if (r() < 0.22) row.finish = day(5, 60); }
+    else {                                                           // a Duration, with a Start, a Finish, both or neither
+      row.dur = 1 + Math.floor(r() * 14);
+      if (r() < 0.2) row.start = day(0, 25);
+      if (r() < 0.22) row.finish = row.start && r() < 0.5 ? PS.iso(PS.parseDate(row.start) + row.dur - 1) : day(5, 60);
+    }
+    if (r() < 0.2) row.deadline = day(5, 60);                        // a Deadline, on any kind of task
   });
   const ol = PS.outline(rows), under = (i, j) => { for (let q = ol.parent[j]; q >= 0; q = ol.parent[q]) if (q === i) return true; return false; };
   const links = [], seen = {};
@@ -409,7 +465,7 @@ function randomProject(r) {
       links.push({ from: a + 1, to: b + 1, type: ['FS', 'FS', 'SS', 'FF', 'SF'][Math.floor(r() * 5)], lag: r() < 0.6 ? 0 : Math.floor(r() * 9) - 3 });
     }
   }
-  const p = { v: 1, name: 'Random', start: r() < 0.75 ? PS.iso(P0) : '', rows, links, res: [], nextId: n + 1 };
+  const p = { v: 2, name: 'Random', start: r() < 0.75 ? PS.iso(P0) : '', rows, links, res: [], nextId: n + 1 };
   if (!p.start && !rows.some(x => x.start)) { const lf = rows.findIndex((x, i) => !(i + 1 < n && rows[i + 1].lvl > x.lvl)); rows[lf].start = PS.iso(P0 + 2); }
   // Costs and progress, drawn apart so the schedule above is as it always was: Man and Machine at a unit price
   // (or none), Money amounts, and a % complete on some tasks. Some projects have no cost at all, so they weigh by days.
@@ -433,18 +489,26 @@ function randomProject(r) {
   });
   return p;
 }
-// What a reader might change in Excel: durations, starts, finishes, milestones, the project start.
+// What a reader might change in Excel: durations, starts, finishes, deadlines, milestones, the resources a
+// task uses (an amount changed, one added, one taken off), % complete, unit prices, the project start.
 function editInExcel(p, r) {
   const q = JSON.parse(JSON.stringify(p)), ol = PS.outline(q.rows);
   q.rows.forEach((row, i) => {
     if (ol.isParent[i] || r() > 0.35) return;
     const k = r();
-    if (k < 0.3) row.dur = 1 + Math.floor(r() * 20);
-    else if (k < 0.45) row.start = row.start ? '' : PS.iso(P0 + Math.floor(r() * 30));
-    else if (k < 0.6) row.finish = row.finish ? '' : PS.iso(P0 + 5 + Math.floor(r() * 60));
-    else if (k < 0.75) row.ms = !row.ms;
-    else if (k < 0.85) row.dur = 0;
-    else if (k < 0.93) row.dur = null;
+    if (k < 0.25) row.dur = 1 + Math.floor(r() * 20);
+    else if (k < 0.37) row.start = row.start ? '' : PS.iso(P0 + Math.floor(r() * 30));
+    else if (k < 0.49) row.finish = row.finish ? '' : PS.iso(P0 + 5 + Math.floor(r() * 60));
+    else if (k < 0.58) row.deadline = row.deadline ? '' : PS.iso(P0 + 5 + Math.floor(r() * 60));
+    else if (k < 0.68) row.ms = !row.ms;
+    else if (k < 0.75) row.dur = 0;
+    else if (k < 0.81) row.dur = null;
+    else if (k < 0.93 && q.res.length) {
+      const res = q.res[Math.floor(r() * q.res.length)], a = row.asg.find(x => x.r === res.id);
+      if (a && r() < 0.4) row.asg = row.asg.filter(x => x !== a);
+      else if (a) a.q = res.type === 'money' ? Math.round(r() * 7000) : r() < 0.3 ? null : Math.round(r() * 40) / 4;
+      else row.asg.push({ r: res.id, q: res.type === 'money' ? Math.round(r() * 7000) : r() < 0.3 ? null : 1 + Math.floor(r() * 3) });
+    }
     else row.pct = row.pct == null ? Math.round(r() * 100) : undefined;
   });
   q.res.forEach(x => { if (x.type !== 'money' && r() < 0.3) x.price = Math.round(r() * 300); });
@@ -488,12 +552,12 @@ function summary(S) {
 const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
 function blanked(files) {
   return files.map(f => /worksheets/.test(f.name)
-    ? { name: f.name, text: f.text.replace(/(<f>[^<]*<\/f>)<v>[^<]*<\/v>/g, '$1').replace(/ t="(str|b)"(><f>)/g, '$2') } : f);
+    ? { name: f.name, text: f.text.replace(/(<f(?: [^>]*)?>[^<]*<\/f>)<v>[^<]*<\/v>/g, '$1').replace(/ t="(str|b)"(><f[ >])/g, '$2') } : f);
 }
-function formulas(files) { return files.filter(f => /worksheets/.test(f.name)).map(f => (f.text.match(/<f>[^<]*<\/f>/g) || []).join('')).join('|'); }
+function formulas(files) { return files.filter(f => /worksheets/.test(f.name)).map(f => (f.text.match(/<f(?: [^>]*)?>[^<]*<\/f>/g) || []).join('')).join('|'); }
 function cached(files, sheet) {
   const out = {}, t = files.find(f => f.name === 'xl/worksheets/sheet' + sheet + '.xml').text;
-  for (const m of t.matchAll(/<c r="([A-Z]+\d+)"(?: s="\d+")?(?: t="(\w+)")?><f>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)) {
+  for (const m of t.matchAll(/<c r="([A-Z]+\d+)"(?: s="\d+")?(?: t="(\w+)")?><f(?: [^>]*)?>[^<]*<\/f>(?:<v>([^<]*)<\/v>)?<\/c>/g)) {
     out[m[1]] = m[2] === 'b' ? m[3] === '1' : m[2] === 'str' ? (m[3] || '') : Number(m[3]);
   }
   return out;
@@ -573,8 +637,18 @@ else {
   check('D3 the formulas do not depend on what is typed, so editing the inputs in Excel keeps them', same.length === 0, same.length ? same.slice(0, 5).join(', ') : '120 edited projects, formulas identical to the originals');
   const got2 = recalc(named2), bad2 = [];
   for (const k of Object.keys(named2)) compare(S2[k], got2[k], k, bad2);
-  check('D4 durations, starts, finishes, milestones, % complete, unit prices and the project start changed in Excel recalculate to the engine\'s new schedule, costs and progress', bad2.length === 0,
+  check('D4 durations, starts, finishes, deadlines, milestones, the Resources each task uses, % complete, unit prices and the project start changed in Excel recalculate to the engine\'s new schedule, costs and progress', bad2.length === 0,
     bad2.length ? bad2.slice(0, 3).join(' | ') : '120 projects edited and recalculated');
+  // A Resources cell typed in Excel the way people do: any case, spaces, ; for , and thousands commas.
+  // The template's "Agree the scope" (5 days, Team at 400 a day) typed as "team [3]; Budget[1,500], Nobody"
+  // costs 3 x 5 x 400 + 1,500 = 7,500, Nobody (not on the Resources sheet) nothing.
+  const tf = blanked(F.xlsxFiles(F.template())), s1 = tf.find(f => f.name === 'xl/worksheets/sheet1.xml');
+  const typed = s1.text.replace('>Team[2]</t>', '>team [3]; Budget[1,500], Nobody</t>');
+  const got5 = typed !== s1.text ? recalc({ typed: tf.map(f => f === s1 ? { name: f.name, text: typed } : f) }).typed : null;
+  const costAt = F.COL.cost.split('').reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const c5 = got5 && got5.act ? (got5.act[2] || [])[costAt] : null;
+  check('D5 a task\'s Cost reads its Resources cell as typed in Excel: any case, spaces, ; or , between, 1,500 as a thousand and a half, an unknown name as nothing',
+    c5 === 7500, 'Cost ' + c5 + ', expected 7500');
 }
 
 /* ══ E. The page ═══════════════════════════════════════════════════════ */

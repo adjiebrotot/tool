@@ -4,8 +4,8 @@
    reader keeps it on their own computer: nothing is sent anywhere.
 
      Activities  WBS, Task name, Start, Finish, Duration (days), Milestone,
-                 Predecessors, Successors, Resources, % complete, then the
-                 schedule, each task's cost and weight as formulas, marked
+                 Deadline, Predecessors, Successors, Resources, % complete,
+                 then the schedule, each task's cost and weight as formulas, marked
                  "(calculated)" and skipped on reading. A phase's % complete
                  is a formula too: the weighted average of its tasks'.
      Resources   Resource, Type, Capacity, Unit price, Available from,
@@ -40,9 +40,10 @@
      The calculated columns are formulas that repeat engine.js step by step,
      so a Start, Finish, Duration or Milestone changed in Excel moves every
      date, float and flag that depends on it, as the tool would. The working
-     sits in hidden columns Q to AD. The links are written into the formulas
+     sits in hidden columns after the grey ones. The links are written into the formulas
      as cell references, so a link changed in Excel takes effect once the
-     file is opened in the tool and downloaded again. Every formula carries
+     file is opened in the tool and downloaded again. A task's Cost reads its
+     Resources cell, so that changes in Excel at once. Every formula carries
      the value the tool worked out, for an app that shows a file without
      recalculating it.                                                    */
   var NEG = -999999, POS = 999999;          // "no such limit", below or above any date
@@ -118,16 +119,18 @@
     '<dxf><font><b/><color rgb="FFC00000"/></font></dxf>'
   ];
 
-  /* ── A cell: { v } a value, { f, v } a formula and the value it gives ── */
+  /* ── A cell: { v } a value, { f, v } a formula and the value it gives,
+     { f, v, arr } an array formula (worked out over a range, in every
+     version of Excel, as Ctrl+Shift+Enter enters it) ── */
   function cellXml(ref, c) {
     if (!c) return '';
     var s = c.s ? ' s="' + c.s + '"' : '', v = c.v;
     if (c.f != null) {
-      var t = '', val = '';
+      var t = '', val = '', fo = c.arr ? '<f t="array" ref="' + ref + '">' : '<f>';
       if (typeof v === 'boolean') { t = ' t="b"'; val = '<v>' + (v ? 1 : 0) + '</v>'; }
       else if (typeof v === 'number' && isFinite(v)) val = '<v>' + v + '</v>';
       else if (v != null) { t = ' t="str"'; val = '<v>' + xmlEsc(v) + '</v>'; }
-      return '<c r="' + ref + '"' + s + t + '><f>' + xmlEsc(c.f) + '</f>' + val + '</c>';
+      return '<c r="' + ref + '"' + s + t + '>' + fo + xmlEsc(c.f) + '</f>' + val + '</c>';
     }
     if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>';
     if (typeof v === 'boolean') return '<c r="' + ref + '"' + s + ' t="b"><v>' + (v ? 1 : 0) + '</v></c>';
@@ -182,11 +185,9 @@
   /* ── The Activities sheet ── */
   function activities(project, S, st) {
     var R = S.rows, n = R.length, ol = S.outline, last = n + HEAD;
-    var codeOf = {}, resById = {}, priceAt = {};
+    var codeOf = {}, resById = {};
     project.rows.forEach(function (r, i) { codeOf[r.id] = R[i].code; });
-    // Each resource's Unit price cell on the Resources sheet, which a task's Cost formula multiplies by.
-    var RP = T.written('resources').map(function (c) { return c.key; }).indexOf('price'), R1 = (T.sheet('resources').headerRow || 1) + 1;
-    (project.res || []).forEach(function (r, j) { resById[r.id] = r; if (RP >= 0) priceAt[r.id] = sref('resources') + '$' + colName(RP) + '$' + (R1 + j); });
+    (project.res || []).forEach(function (r) { resById[r.id] = r; });
     function at(key, i) { return COL[key] + (i + FIRST); }
     function within(j, i) { for (var p = ol.parent[j]; p >= 0; p = ol.parent[p]) if (p === i) return true; return false; }
     function linkCell(list) { return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', '); }
@@ -197,7 +198,7 @@
     function look(kind, key, bold) {
       var o = { b: !!bold };
       if (kind !== 'in') o.fill = kind === 'calc' ? CALC : null;
-      if (/^(start|finish|sStart|sFinish|dl|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
+      if (/^(start|finish|deadline|sStart|sFinish|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
       else if (/^(dUsed|tf|ff|late)$/.test(key)) o.fmt = 'int';
       else if (key === 'wbs') o.fmt = 'text';
       else if (key === 'cost') o.fmt = 'money';
@@ -222,7 +223,7 @@
       put('pred', linkCell(preds));
       put('succ', linkCell(succs));
       if (x.isParent) {
-        ['start', 'finish', 'dur', 'ms', 'res'].forEach(function (k) { put(k, ''); });
+        ['start', 'finish', 'dur', 'ms', 'deadline', 'res'].forEach(function (k) { put(k, ''); });
         var a = i + 1, b = i;
         while (b + 1 < n && within(b + 1, i)) b++;
         var span = function (key) { return COL[key] + (a + FIRST) + ':' + COL[key] + (b + FIRST); };
@@ -249,15 +250,17 @@
         var asg = (r.asg || []).filter(function (q) { return resById[q.r]; }).map(function (q) {
           return resById[q.r].name + (q.q != null ? '[' + q.q + ']' : '');
         }).join(', ');
-        var sd = PS.parseDate(r.start), fd = PS.parseDate(r.finish);
+        var sd = PS.parseDate(r.start), fd = PS.parseDate(r.finish), dd = PS.parseDate(r.deadline);
         put('start', r.start ? (sd == null ? String(r.start) : serial(sd)) : '');
         put('finish', r.finish ? (fd == null ? String(r.finish) : serial(fd)) : '');
+        put('deadline', r.deadline ? (dd == null ? String(r.deadline) : serial(dd)) : '');
         put('dur', r.dur == null || r.dur === '' ? '' : r.dur);
         put('ms', r.ms ? 'Yes' : 'No');
         put('res', asg);
         put('pct', x.pctIn == null ? '' : x.pctIn);
         var Cs = at('start', i), Cf = at('finish', i), Cd = at('dur', i), Cm = at('ms', i);
-        var Q = at('isMs', i), Rf = at('fill', i), Sd = at('dIn', i), T = at('dl', i), U = at('anch', i), W = at('es0', i);
+        // T: the Deadline as typed, the target the backward pass and Days late count from.
+        var Q = at('isMs', i), Rf = at('fill', i), Sd = at('dIn', i), T = at('deadline', i), U = at('anch', i), W = at('es0', i);
         var L = at('dUsed', i), X = at('es', i), Y = at('ef', i), Z = at('ls', i), AA = at('lf', i), AB = at('endT', i), AC = at('endSide', i), M = at('tf', i), K = at('sFinish', i);
         var pe = x.preds.map(function (e) { return { e: e, es: at('es', e.a), ef: at('ef', e.a) }; });
         var se = x.succs.map(function (e) { return { e: e, es: at('es', e.b), ef: at('ef', e.b), ls: at('ls', e.b), lf: at('lf', e.b) }; });
@@ -265,15 +268,17 @@
         put('isMs', x.ms, 'OR(' + Cm + '="Yes",' + Cm + '=TRUE,AND(ISNUMBER(' + Cd + '),' + Cd + '=0))');
         put('fill', x.fill, 'AND(NOT(' + Q + '),' + Cs + '="",' + Cd + '="",' + Cf + '<>"")');
         put('dIn', x.fill ? '' : x.D, 'IF(' + Q + ',0,IF(' + Cd + '<>"",ROUND(' + Cd + ',0),IF(AND(' + Cs + '<>"",' + Cf + '<>""),MAX(1,' + Cf + '-' + Cs + '+1),IF(' + Cf + '<>"","",1))))');
-        put('dl', serial(x.deadline), 'IF(AND(' + Cf + '<>"",NOT(' + Rf + '),OR(' + Cd + '<>"",' + Q + ')),' + Cf + ',"")');
-        put('anch', x.anchored, pe.length ? 'FALSE' : 'AND(' + Cs + '="",' + T + '<>"")');
+        // A Finish beside a known length and no Start: the task is planned back from it (FA), and with
+        // nothing before it, it is fixed there (U, the column).
+        var FA = 'AND(' + Cs + '="",' + Cf + '<>"",OR(' + Cd + '<>"",' + Q + '))';
+        put('anch', x.anchored, pe.length ? 'FALSE' : FA);
         var own = x.start != null ? x.start : x.anchored ? (x.ms ? x.finish : x.finish - x.D + 1) : null;
         put('own', serial(own), 'IF(' + Cs + '<>"",' + Cs + ',IF(' + U + ',IF(' + Q + ',' + Cf + ',' + Cf + '-' + Sd + '+1),""))');
         // Start candidates that do not depend on its own duration.
         var t0 = ['IF(' + Cs + '<>"",' + Cs + ',' + NEG + ')'], v0 = [];
         if (x.start != null) v0.push(x.start);
-        if (!pe.length) t0.push('IF(' + U + ',IF(' + Q + ',' + Cf + '+1,' + Cf + '-' + Sd + '+1),' + NEG + ')');
-        if (x.anchored) v0.push(x.ms ? x.finish + 1 : x.finish - x.D + 1);
+        t0.push('IF(' + FA + ',IF(' + Q + ',' + Cf + '+1,' + Cf + '-' + Sd + '+1),' + NEG + ')');
+        if (x.finAt) v0.push(x.ms ? x.finish + 1 : x.finish - x.D + 1);
         pe.forEach(function (p) {
           var P = R[p.e.a];
           if (p.e.type === 'FS') { t0.push(p.ef + plus(p.e.lag)); v0.push(P.ef + p.e.lag); }
@@ -306,8 +311,8 @@
           if (p.e.type === 'FS') { tE.push(p.ef + plus(p.e.lag)); vE.push(P.ef + p.e.lag); }
           else if (p.e.type === 'FF') { tE.push(p.ef + plus(p.e.lag) + '-' + L); vE.push(P.ef + p.e.lag - x.D); }
         });
-        if (!pe.length) tE.push('IF(AND(' + U + ',' + Q + '),' + Cf + '+1,' + NEG + ')');
-        if (x.anchored && x.ms) vE.push(x.finish + 1);
+        tE.push('IF(AND(' + Cs + '="",' + Cf + '<>"",' + Q + '),' + Cf + '+1,' + NEG + ')');
+        if (x.finAt && x.ms) vE.push(x.finish + 1);
         put('endT', vE.length ? serial(Math.max.apply(null, vE)) : NEG, fn('MAX', tE));
         put('endSide', !!x.endSide, 'AND(' + L + '=0,' + AB + '=' + X + ',OR(' + Cs + '="",' + Cs + '<' + X + '))');
         // Backward pass.
@@ -334,15 +339,10 @@
         put('ff', x.ff, 'MAX(0,MIN(' + base + ',MAX(' + M + ',0)))');
         put('crit', x.critical ? 'Yes' : 'No', 'IF(' + M + '<=0,"Yes","No")');
         put('late', x.late || 0, 'IF(' + T + '<>"",MAX(0,' + K + '-' + T + '),0)');
-        // Its cost: Money amounts as they are, Man and Machine a day times its days times the unit price.
-        var terms = [];
-        (r.asg || []).forEach(function (a) {
-          var rs = resById[a.r];
-          if (!rs) return;
-          if (rs.type === 'money') { if (a.q != null) terms.push(String(a.q)); }
-          else if (priceAt[a.r]) terms.push((a.q == null ? 1 : a.q) + '*' + L + '*' + priceAt[a.r]);
-        });
-        put('cost', x.cost, terms.length ? fn('SUM', terms) : '0');
+        // Its cost, read from the Resources cell as it stands, so a resource added, removed or
+        // changed there in Excel costs what it should at once.
+        put('cost', x.cost, costFormula(at('res', i), L));
+        c.cost.arr = true;
         put('wt', x.weight * 100, 'IF(TaskCost>0,' + at('cost', i) + '/TaskCost,IF(TaskDays>0,' + L + '/TaskDays,0))*100');
         put('leaf', 1);
       }
@@ -351,7 +351,7 @@
     var all = function (key) { return COL[key] + FIRST + ':' + COL[key] + Math.max(FIRST, last); };
     var cols = OUT.map(function (o) {
       var key = o[0], s = 0;
-      if (key === 'start' || key === 'finish') s = st.get({ fmt: 'date' });
+      if (key === 'start' || key === 'finish' || key === 'deadline') s = st.get({ fmt: 'date' });
       else if (key === 'wbs') s = st.get({ fmt: 'text' });
       else if (key === 'ms' || key === 'dur' || key === 'pct') s = st.get({ h: 'center' });
       return { w: o[2], s: s, hidden: o[3] === 'help' };
@@ -365,10 +365,40 @@
           '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
         ] : [],
-        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW)].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW + (COL.deadline ? ' ' + reach('deadline') : ''))].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
       }),
       last: last, leaves: leaves, all: all
     };
+  }
+  /* A task's Cost, worked out from its Resources cell as it stands: the same
+     "Crew[2], Crane, Budget[4500]" the tool writes and reads, matched against
+     every name on the Resources sheet (up to RES_ROWS of them, so a resource
+     added there counts too). Each name is looked for as ",NAME[" (an amount
+     in brackets) or ",NAME," (no amount, which is 1 a day), after the cell
+     is put in capitals, its spaces taken out, ; read as , and [] as nothing,
+     and a comma put at each end: so "crew [2]" finds Crew, and Crew is never
+     found inside "Crew lead". The amount is read with . as its decimal point
+     in any language of Excel (MID(1/2,2,1) is the one Excel uses), and
+     commas in it are thousands. Then, as the tool works it out:
+       Money            the amount in brackets is the cost (none: no cost)
+       Man, Machine     amount a day (1 when none) x the task's days x the
+                        resource's Unit price (blank: no cost)
+     Plain text functions (FIND, MID, SUBSTITUTE), not REGEXEXTRACT, so it
+     works in Excel 2010 on, LibreOffice and Google Sheets alike. Entered as
+     an array formula (arr), so the IFs work over the whole range in every
+     version of Excel.                                                     */
+  var RES_ROWS = 200;
+  function costFormula(resCell, days) {
+    var RC = T.written('resources').map(function (c) { return c.key; }), R1 = (T.sheet('resources').headerRow || 1) + 1;
+    function range(key) { var L = colName(RC.indexOf(key)); return sref('resources') + '$' + L + '$' + R1 + ':$' + L + '$' + (R1 + RES_ROWS - 1); }
+    var txt = '","&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(UPPER(' + resCell + ')," ",""),";",","),"[]","")&","';
+    var nm = 'SUBSTITUTE(UPPER(' + range('name') + ')," ","")';
+    var at = 'FIND(","&' + nm + '&"[",' + txt + ')';
+    var inside = 'MID(' + txt + ',' + at + '+LEN(' + nm + ')+2,FIND("]",' + txt + ',' + at + ')-' + at + '-LEN(' + nm + ')-2)';
+    var amount = 'VALUE(SUBSTITUTE(SUBSTITUTE(' + inside + ',",",""),".",MID(1/2,2,1)))';
+    var bare = 'ISNUMBER(FIND(","&' + nm + '&",",' + txt + '))';
+    return 'SUM(IF(' + nm + '="",0,IF(' + range('type') + '="Money",IFERROR(' + amount + ',0),' +
+      'IFERROR(' + amount + ',IF(' + bare + ',1,0))*' + days + '*IFERROR(' + range('price') + '*1,0))))';
   }
   function colKind(key) { for (var j = 0; j < OUT.length; j++) if (OUT[j][0] === key) return OUT[j][3]; return 'in'; }
 
@@ -429,7 +459,7 @@
     ];
     return sheetXml({ rows: rows, cols: [{ w: 52 }, { w: 34 }], fit: true, dv: [dateCheck('B2')] });
   }
-  // The hidden working columns, as letters: Q to AD.
+  // The hidden working columns, as letters: the first to the last.
   function helpSpan() {
     var h = OUT.map(function (c, j) { return c[3] === 'help' ? colName(j) : null; }).filter(Boolean);
     return h.length ? h[0] + ' to ' + h[h.length - 1] : '';
@@ -439,23 +469,24 @@
     ['How to use this workbook', ''],
     ['', ''],
     ['Change in Excel', ''],
-    ['Start, Finish, Duration, Milestone', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
-    ['% complete, Unit price', 'Change them and each phase\'s % complete, every Cost and Weight, and the project\'s % complete on the Project sheet update at once.'],
-    ['Task name, Resources, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
-    ['Links, Resources, rows and WBS codes', 'The links, and the resources each task uses, are built into the formulas. After changing Predecessors, Successors or a task\'s Resources, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas.'],
+    ['Start, Finish, Duration, Milestone, Deadline', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
+    ['Resources, % complete, Unit price', 'Change them and every Cost and Weight, each phase\'s % complete and the project\'s % complete on the Project sheet update at once. A task\'s Cost reads its Resources cell as it stands, so Crew[2] changed to Crew[3], Crane counts both at once, and so does a resource added on the Resources sheet.'],
+    ['Task name, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
+    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
     ['', ''],
     [T.sheet('activities').name + ' sheet', ''],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
     [AH('name'), 'Required.'],
     [AH('start'), 'A date. Leave it blank to start right after the predecessors.'],
-    [AH('finish'), 'A date. With a Duration as well, it is a deadline: the task is flagged late if the schedule runs past it.'],
-    [AH('dur'), 'Calendar days, weekends included. Enter a Finish or a Duration, or both. 0 makes a milestone.'],
+    [AH('finish'), 'The day the task finishes, so it always agrees with the Duration: give two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. A Finish alone runs the task from its predecessors to that day. With all three, Start and Duration are used.'],
+    [AH('dur'), 'Calendar days, weekends included. 0 makes a milestone.'],
     [AH('ms'), 'Yes for a milestone or deliverable: a point in time with no duration.'],
+    [AH('deadline'), 'Optional: the date the task should be done by, a target and never a date it is planned on. If the schedule runs past it, the task is flagged in Days late and its float turns negative back along its chain.'],
     [AH('pred'), 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
     [AH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
-    [AH('res'), 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
+    [AH('res'), 'Names from the Resources sheet, separated by commas, each with an amount in brackets: Crew[2] is 2 a day, Crane alone is 1 a day, Budget[5000] is a cost. Write the amount as a plain number (2.5, 12000 or 12,000).'],
     [AH('pct'), 'How much of the task is done, from 0 to 100: 45 is 45%. Fill it in on the tasks only. A phase\'s % complete is worked out from the tasks under it, each counted by its Weight.'],
-    [AH('cost'), 'What the task costs: its Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000.'],
+    [AH('cost'), 'What the task costs, read from its Resources cell: its Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000. A name not on the Resources sheet costs nothing.'],
     [AH('wt'), 'The task\'s share of the cost of all the tasks. With no costs at all, its share of their days instead. It weighs the task in its phase\'s % complete, and in the S-Curve Generator.'],
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
     ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
@@ -716,6 +747,7 @@
       var row = { id: nextId++, lvl: lvl, name: name,
         start: readDate(cell('start'), report, where + ', Start'),
         finish: readDate(cell('finish'), report, where + ', Finish'),
+        deadline: readDate(cell('deadline'), report, where + ', Deadline'),
         dur: dur, ms: readBool(cell('ms'), report, where + ', Milestone'), asg: [], col: false };
       if (dur === 0) row.ms = true;
       var pct = readPct(cell('pct'), M.pct != null && r.shown ? r.shown[M.pct] : null, report, where + ', % complete');
@@ -793,6 +825,15 @@
       report.errors.push('Links go in a circle (' + loop.join(' → ') + '), so one of them was left out. Check the Predecessors of those rows.');
     }
     project.nextId = nextId;
+    /* A sheet with no Deadline column was written before it, when a Finish
+       beside a Duration was the task's deadline: read it as that. So is an AI
+       link's task list (opts.legacyFinish), on the rows it gives no Deadline. */
+    if (M.deadline == null || (opts && opts.legacyFinish)) {
+      var before = project.rows.map(function (r) { return r.deadline; }).join('|');
+      project = PS.migrateDeadline(project);
+      if (M.deadline == null && project.rows.map(function (r) { return r.deadline; }).join('|') !== before)
+        report.notes.push('There is no ' + T.heading('activities', 'deadline') + ' column, so a Finish beside a Duration was read as the task\'s deadline, as files made before that column meant.');
+    } else project.v = 2;
     if (!project.name && fileName) project.name = String(fileName).replace(/\.(xlsx|xlsm|xls)$/i, '').replace(/[_-]+/g, ' ').trim();
     return { project: project, report: report };
   }
@@ -838,7 +879,7 @@
   /* ── The template: a small project that shows every column at work ── */
   function template() {
     return {
-      v: 1, name: 'My project', start: '2027-03-01',
+      v: 2, name: 'My project', start: '2027-03-01',
       rows: [
         { id: 1, lvl: 0, name: 'Plan', start: '', finish: '', dur: null, ms: false, asg: [], col: false },
         { id: 2, lvl: 1, name: 'Agree the scope', start: '2027-03-01', finish: '', dur: 5, ms: false, asg: [{ r: 20, q: 2 }], col: false },
@@ -847,7 +888,7 @@
         { id: 5, lvl: 0, name: 'Deliver', start: '', finish: '', dur: null, ms: false, asg: [], col: false },
         { id: 6, lvl: 1, name: 'Do the work', start: '', finish: '', dur: 10, ms: false, asg: [{ r: 20, q: 2 }, { r: 21, q: 8000 }], col: false },
         { id: 7, lvl: 1, name: 'Review', start: '', finish: '', dur: 4, ms: false, asg: [{ r: 20, q: 1 }], col: false },
-        { id: 8, lvl: 1, name: 'Handover', start: '', finish: '2027-03-25', dur: 0, ms: true, asg: [], col: false }
+        { id: 8, lvl: 1, name: 'Handover', start: '', finish: '', deadline: '2027-03-25', dur: 0, ms: true, asg: [], col: false }
       ],
       links: [
         { from: 2, to: 3, type: 'FS', lag: 0 }, { from: 3, to: 4, type: 'FS', lag: 0 },
