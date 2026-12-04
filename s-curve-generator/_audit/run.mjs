@@ -335,12 +335,12 @@ else {
 
   const IM3 = require('../import.js');
   const bad = X.utils.book_new();
-  X.utils.book_append_sheet(bad, X.utils.aoa_to_sheet([['WBS', 'Task', 'Start', 'Length', 'Cost'], ['1', 'Dig', '2027-01-04', 3, 100]]), 'Activities');
+  X.utils.book_append_sheet(bad, X.utils.aoa_to_sheet([['WBS', 'Task', 'Start', 'Cost'], ['1', 'Dig', '2027-01-04', 100]]), 'Activities');
   let e3 = null;
   try { IM3.fromWorkbook(X, X.read(X.write(bad, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' }), 'bad.xlsx'); } catch (e) { e3 = e; }
   const v = e3 && e3.validation;
-  check('D5 a sheet missing Finish and Predecessors is refused naming both, and the heading it does not know', !!v && v.missing.join() === 'Finish,Predecessors' && v.unknown.join() === 'Cost' &&
-    /Missing columns: Finish, Predecessors/.test(e3.message), e3 ? e3.message.slice(0, 140) : 'not refused');
+  check('D5 a sheet missing Duration and Predecessors is refused naming both, and the heading it does not know', !!v && v.missing.join() === 'Duration (days),Predecessors' && v.unknown.join() === 'Cost' &&
+    /Missing columns: Duration \(days\), Predecessors/.test(e3.message), e3 ? e3.message.slice(0, 140) : 'not refused');
   writeFileSync(join(WORK, 'bad.xlsx'), X.write(bad, { type: 'buffer', bookType: 'xlsx' }));
   const own = X.utils.book_new();
   const p4 = PQ.build('abc') || PQ.build(PQ.keys[0]);
@@ -440,7 +440,7 @@ else {
     await page.setInputFiles('#fileInput', join(WORK, 'bad.xlsx'));
     await page.waitForFunction(() => /Nothing was imported from bad/.test(document.getElementById('fileReport').textContent), null, { timeout: 15000 });
     const rf = await page.evaluate(() => ({ rep: document.getElementById('fileReport').innerText, cls: document.getElementById('fileReport').className, n: window.SCApp.data().detailed.rows.length }));
-    check('E6 a mismatched workbook is refused on the page, naming the missing columns, and the table is kept', /bad/.test(rf.cls) && /Missing: Finish, Predecessors/.test(rf.rep) && rf.n === 23, rf.rep.split('\n')[0]);
+    check('E6 a mismatched workbook is refused on the page, naming the missing columns, and the table is kept', /bad/.test(rf.cls) && /Missing: Duration \(days\), Predecessors/.test(rf.rep) && rf.n === 23, rf.rep.split('\n')[0]);
   }
   // A saved state from before any change opens the same (the mini cache's extra slot).
   await page.click('.quick-start-btn[data-preset="software"]');

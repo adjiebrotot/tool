@@ -12,7 +12,7 @@ A link writes it with the list keys under Compact lists, which this tool's adapt
 
 ## Decides
 
-When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete typed on the tasks, each phase's and the whole project's % complete, weighted by cost. It draws the plan as a table, a Gantt chart, an arrow diagram (activity on arrow) and a node diagram (activity on node), each able to show progress (Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas, which the S-Curve Generator opens as it is.
+When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines (a target date on a task, kept apart from its Finish) are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete typed on the tasks, each phase's and the whole project's % complete, weighted by cost. It draws the plan as a table, a Gantt chart, an arrow diagram (activity on arrow) and a node diagram (activity on node), each able to show progress (Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas (a task's cost read from its Resources cell as it stands), which the S-Curve Generator opens as it is.
 
 ## Most important
 
@@ -50,7 +50,7 @@ Request: plan our kitchen renovation starting 1 March 2027. Strip-out takes 3 da
 Link:
 - name=Kitchen renovation
 - start=2027-03-01
-- tasks=1:Preparation;1.1:Strip-out:3::::Builders[2];2:Rough-in;2.1:Plumbing rough-in:4:1.1:::Plumber;2.2:Electrical rough-in:3:1.1:::Electrician;3:Fit-out;3.1:Plasterboard:5:2.1,2.2:::Builders[2];3.2:Cabinets:4:3.1:::Builders[2];3.3:Benchtops:2:3.2SS+2;3.4:Tiling:3:3.3:::Builders;3.5:Final clean:1:3.4;3.6:Handover:0:3.5::2027-04-02
+- tasks=1:Preparation;1.1:Strip-out:3::::Builders[2];2:Rough-in;2.1:Plumbing rough-in:4:1.1:::Plumber;2.2:Electrical rough-in:3:1.1:::Electrician;3:Fit-out;3.1:Plasterboard:5:2.1,2.2:::Builders[2];3.2:Cabinets:4:3.1:::Builders[2];3.3:Benchtops:2:3.2SS+2;3.4:Tiling:3:3.3:::Builders;3.5:Final clean:1:3.4;3.6:Handover:0:3.5:::::2027-04-02
 - why.tasks=The steps, durations and order the user gave, with the two rough-ins side by side after the strip-out and the benchtops starting 2 days into the cabinets
 - resources=Builders:Man:2;Plumber:Man:1;Electrician:Man:1;Budget:Money:30000
 - why.resources=The two builders, the plumber and the electrician the user named, and their budget of $30,000 with no costs assigned yet
@@ -60,14 +60,14 @@ Assumptions:
 1. Tasks: the eight steps you gave, with your durations, grouped into three phases (Preparation, Rough-in, Fit-out) and closed by a Handover milestone.
 2. Calendar days: every duration counts weekends, as the tool does, so the plan runs seven days a week.
 3. Order: the plumbing and electrical rough-ins both wait for the strip-out and run side by side; plasterboard waits for both; the benchtops start 2 days after the cabinets start (start-to-start, lag 2).
-4. Deadline: Handover is a milestone due on 2 April 2027, and the tool flags it if the plan runs past it.
+4. Deadline: Handover is a milestone with a Deadline of 2 April 2027, and the tool flags it if the plan runs past it.
 5. Budget: $30,000 is listed as the budget, but no task carries a cost yet, so the tool cannot say whether it is enough until costs are added (for example Budget[4500] on a task).
 
 ## Compact lists
 
 - `name=<project name>`
 - `start=<YYYY-MM-DD>`
-- `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>;<WBS>:<Task name>:...`
+- `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Start>:<Finish>:<Resources>:<% complete>:<Deadline>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>:<Unit price>;<Name>:...`
 - `dur.<WBS>=<days>`
 - `layout=<1:1, 4:3, 16:9, 21:9 or auto>`
@@ -79,16 +79,17 @@ start: the project start, the day a task with no Start and no predecessor begins
 `start=2027-03-01`
 
 tasks: the task table, one row per `;`, its fields separated by `:` in this order. Trailing empty fields may be left off. Every row is needed in outline order: a phase, then the rows under it. A row's fields:
-  - WBS: its code in the outline (1, 1.1, 1.2, 2, 2.1, ...). A row with rows under it is a phase (a summary): leave its Duration, Predecessors, Start, Finish and Resources empty, as its dates roll up from the rows under it. Codes go one level at a time (1 then 1.1, never 1 then 1.1.1) and are unique.
+  - WBS: its code in the outline (1, 1.1, 1.2, 2, 2.1, ...). A row with rows under it is a phase (a summary): leave its Duration, Predecessors, Start, Finish, Resources and Deadline empty, as its dates roll up from the rows under it. Codes go one level at a time (1 then 1.1, never 1 then 1.1.1) and are unique.
   - Task name: up to 120 characters, with no `:` or `;`.
   - Duration: in calendar days (weekends count), a whole number. 0 makes a milestone or deliverable, a point in time drawn as a diamond. 2w is 14 days. Leave it empty only when the task's Start and Finish set it, or its Finish alone (see Finish).
   - Predecessors: what the task waits for, by WBS code, separated by `,`. A code alone is finish-to-start (the task starts when that one finishes). Add SS (start-to-start), FF (finish-to-finish) or SF (start-to-finish), and a lag in days after `+` or a lead after `-`: `2.1SS+3`, `3.2FF-1`, `1.4+2`. Write `+` as `%2B` when you encode the link. A predecessor may be a phase (the task waits for the whole phase), but a phase and a row inside it cannot be linked.
   - Start: YYYY-MM-DD, empty for most tasks. With predecessors, a Start is the earliest the task may begin; without, it fixes the start. On a milestone it fixes its date.
-  - Finish: YYYY-MM-DD, empty for most tasks. With a Duration (a milestone's 0 included) it is a deadline: the task is flagged late if the plan runs past it. With a Start and no Duration, it sets the duration. Alone, with no Duration and no Start, the task stretches from its predecessors to that date.
+  - Finish: YYYY-MM-DD, empty for most tasks: the day the task finishes, never a target. With a Start and no Duration, it sets the duration. Alone, with no Duration and no Start, the task stretches from its predecessors to that date. Leave it empty when you give a Duration: in a link a Finish beside a Duration is read as the Deadline, as links written before Deadline meant. For a target date use Deadline.
   - Resources: what the task uses each day, separated by `,`: a name from resources and, in square brackets, the amount: `Crew[2]` is 2 people a day, `Crane` is 1, `Budget[4500]` is a cost of 4,500 for the task. A name that resources does not list is added as a person (Man) with no limit.
   - % complete: how much of the task is done, a number from 0 to 100 (`45` or `45%`, written `45%25` when encoded). Empty is not started, 0. Only on tasks and milestones, never on a phase: a phase's % complete, and the project's, is worked out from the tasks under it, each weighted by its cost (or by its days when nothing has a cost). Leave it out unless the user says how far the work has got.
+  - Deadline: YYYY-MM-DD, empty for most tasks: the date the task should be done by, a target that never moves the task. The task is still scheduled from its Duration and predecessors; if it finishes after the Deadline it is flagged late by the days it runs over, and its float goes negative back along its chain. Use it for "must be done by", "due", "target" or "handover on". Leave the fields between empty to reach it: `3.6:Handover:0:3.5:::::2027-04-02`.
 At most 400 rows, and about 16,000 characters in all. A field that cannot be read is reported and marked in the table, and the rest is used.
-`tasks=1:Design;1.1:Survey:3;1.2:Drawings:5:1.1:::Architect;2:Build;2.1:Strip-out:4:1.2:::Crew[3],Budget[6000];2.2:Partitions:6:2.1SS+2:::Crew[2];2.3:Handover:0:2.2::2027-05-07`
+`tasks=1:Design;1.1:Survey:3;1.2:Drawings:5:1.1:::Architect;2:Build;2.1:Strip-out:4:1.2:::Crew[3],Budget[6000];2.2:Partitions:6:2.1SS+2:::Crew[2];2.3:Handover:0:2.2:::::2027-05-07`
 `tasks=1:A:4::2027-01-04;2:B:3::2027-01-04;3:C:5:1;4:D:6:1,2;5:E:3:3;6:F:3:3,4;7:G:2:5,6`
 `tasks=1:Footing:3::::Crew[2]:100;2:Blockwork:5:1:::Crew[2],Blocks[1200]:40;3:Capping:2:2:::Crew;4:Wall done:0:3`
 
@@ -106,9 +107,11 @@ tasks replaces the Quick Start's rows and their links whole; resources replaces 
 
 ## Json
 
-json={"name":"...","start":"YYYY-MM-DD","rows":[...],"links":[...],"res":[...],"nextId":n} is the whole project in the shape the tool saves it. Prefer name, start, tasks and resources; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
+json={"v":2,"name":"...","start":"YYYY-MM-DD","rows":[...],"links":[...],"res":[...],"nextId":n} is the whole project in the shape the tool saves it. Prefer name, start, tasks and resources; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
 
-rows: a list in outline order of {"id","lvl","name","start","finish","dur","ms","asg","pct"}. id is a whole number unique across rows and resources. lvl is the outline level, 0 for the top. start and finish are "YYYY-MM-DD" or "". dur is a number of days or null. ms is true for a milestone. asg is a list of {"r","q"}: a resource id and its amount (null for 1 a day, or no cost). pct is the % complete, 0 to 100; leave it out when the task has not started, and on a phase.
+v: send 2. Without it the project is read as one saved before Deadline: a finish beside a dur (or on a milestone) is taken as the deadline.
+
+rows: a list in outline order of {"id","lvl","name","start","finish","deadline","dur","ms","asg","pct"}. id is a whole number unique across rows and resources. lvl is the outline level, 0 for the top. start, finish and deadline are "YYYY-MM-DD" or "": finish is the day the task ends (leave it "" beside a dur unless the task is planned back from it), deadline the target it is flagged late against. dur is a number of days or null. ms is true for a milestone. asg is a list of {"r","q"}: a resource id and its amount (null for 1 a day, or no cost). pct is the % complete, 0 to 100; leave it out when the task has not started, and on a phase.
 links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
 res: a list of {"id","name","type","cap","from","to","price"}, where type is man, machine or money, cap is a number or null, and price is the unit price of a man or machine resource (leave it out for none).
 nextId: a whole number above every id. Leave it out.

@@ -39,16 +39,25 @@
 
    ── The fields a reader enters ────────────────────────────────────────────
    Start: optional where predecessors set it; with predecessors it is a
-   "start no earlier than" date. Finish and Duration: one or both.
+   "start no earlier than" date. Finish is the day the task finishes, so it
+   always agrees with the Duration: give any two of Start, Finish and
+   Duration and the third follows.
      Start + Duration            Finish = Start + Duration - 1
      Start + Finish              Duration = Finish - Start + 1
-     Finish + Duration           Finish is a DEADLINE: the schedule may run
-                                 past it, and is flagged late by the days it
-                                 does (with no Start and no predecessors the
-                                 activity is planned back from it instead).
+     Finish + Duration           Start = Finish - Duration + 1: planned back
+                                 from the Finish. With predecessors it is a
+                                 "finish no earlier than" date, as a Start is
+                                 a "start no earlier than" one.
      Finish only                 the activity runs from its start to Finish.
-   A milestone has a duration of 0, so a Finish on a milestone with a Start
-   or predecessors is its deadline.                                         */
+     All three                   Start and Duration are used, and a Finish
+                                 that does not agree with them is flagged.
+   Deadline: optional, the target, never a date the task is planned on. Once
+   there, it caps the backward pass, so a task that runs past it is flagged
+   late by the days it does and its float goes negative along its chain.
+
+   A project saved before Deadline existed (v below 2) wrote a deadline as a
+   Finish beside a Duration. migrateDeadline() reads such a project the way
+   it was meant, and schedule() does so by itself for one handed to it.     */
 (function (global) {
   'use strict';
 
@@ -326,12 +335,43 @@
     return idx;
   }
 
+  /* ══ Projects saved before Deadline ═════════════════════════════════════
+     Until v 2 a Finish beside a Duration (or on a milestone) was the task's
+     deadline. Read so, each such row's Finish becomes its Deadline, and the
+     plan stays the plan it was: where the task has a Start or predecessors
+     its Finish is cleared, as its length and links set its dates; where it
+     has neither it was planned back from that Finish, so the Finish stays
+     as well. A row that already has a Deadline is left as it is, and so is
+     every other way of entering a task. Returns a new project, marked v 2;
+     the one given is not changed.                                          */
+  function migrateDeadline(project) {
+    var p = {}, k;
+    for (k in project) if (Object.prototype.hasOwnProperty.call(project, k)) p[k] = project[k];
+    var rows = (project.rows || []).map(function (r) { var o = {}; for (var q in r) if (Object.prototype.hasOwnProperty.call(r, q)) o[q] = r[q]; return o; });
+    p.rows = rows;
+    p.v = 2;
+    if (!rows.length) return p;
+    var ol = outline(rows), idx = indexOf(rows), linked = {};
+    expandLinks(p, ol, idx).list.forEach(function (e) { linked[e.b] = 1; });
+    rows.forEach(function (r, i) {
+      if (ol.isParent[i] || r.deadline || !r.finish) return;
+      var f = parseDate(r.finish);
+      if (f == null) return;
+      var d = parseDays(r.dur), known = !!r.ms || (d != null && !isNaN(d) && d >= 0);
+      if (!known) return;
+      r.deadline = iso(f);
+      if (r.start || linked[i]) r.finish = '';
+    });
+    return p;
+  }
+
   /* ══ The schedule ═══════════════════════════════════════════════════════
-     project: { rows:[{id, lvl, name, start, finish, dur, ms, asg:[{r, q}]}],
+     project: { v: 2, rows:[{id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}]}],
                 links:[{from, to, type, lag}], res:[{id, name, type, cap, from, to}] }
      Returns everything the views draw; see the fields set below.           */
   function schedule(project, opts) {
     opts = opts || {};
+    if (!(+project.v >= 2)) project = migrateDeadline(project);
     var rows = project.rows || [], n = rows.length;
     var ol = outline(rows), idx = indexOf(rows);
     var R = rows.map(function (r, i) {
@@ -340,7 +380,7 @@
         name: String(r.name == null ? '' : r.name), errors: [], warns: [],
         start: null, finish: null, dur: null, ms: !!r.ms,
         D: null, es: null, ef: null, ls: null, lf: null, tf: null, ff: null,
-        critical: false, endSide: false, deadline: null, late: 0, anchored: false, fill: false,
+        critical: false, endSide: false, deadline: null, late: 0, anchored: false, finAt: false, fill: false,
         preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0
       };
     });
@@ -358,6 +398,9 @@
       var s = r.start ? parseDate(r.start) : null, f = r.finish ? parseDate(r.finish) : null;
       if (r.start && s == null) problem(i, 'start', 'Start "' + r.start + '" is not a date.');
       if (r.finish && f == null) problem(i, 'finish', 'Finish "' + r.finish + '" is not a date.');
+      var dl = r.deadline ? parseDate(r.deadline) : null;
+      if (r.deadline && dl == null) problem(i, 'deadline', 'Deadline "' + r.deadline + '" is not a date.');
+      x.deadline = dl;
       var d = parseDays(r.dur);
       if (d != null && (isNaN(d) || d < 0)) { problem(i, 'dur', 'Duration must be a number of days, 0 or more.'); d = null; }
       else if (d != null && Math.round(d) !== d) { problem(i, 'dur', 'Duration is counted in whole days, so ' + d + ' was rounded to ' + Math.round(d) + '.', 'warn'); d = Math.round(d); }
@@ -417,12 +460,19 @@
       problem(k, 'dur', 'Enter a Finish date or a Duration.');
       x.D = 1;
     });
-    // Deadline: a Finish entered beside a known length.
+    // A Finish beside a known length: with a Start too it is checked against
+    // them; without one the task is planned back from it.
     acts.forEach(function (k) {
       var x = R[k];
-      if (x.finish == null || x.fill) return;
-      if (x.dur != null || x.ms) x.deadline = x.finish;
-      if (x.start == null && !x.preds.length && (x.dur != null || x.ms)) x.anchored = true;   // planned back from Finish
+      if (x.finish == null || x.fill || (x.dur == null && !x.ms)) return;
+      if (x.start != null) {
+        var want = x.ms ? x.start : x.start + x.D - 1;
+        if (want !== x.finish) problem(k, 'finish', 'Finish, ' + fmt(x.finish) + ', does not agree with the Start and Duration, which finish on ' + fmt(want) +
+          ', so the Start and Duration are used. Clear one of the three.', 'warn');
+        return;
+      }
+      x.finAt = true;
+      if (!x.preds.length) x.anchored = true;     // planned back from Finish, with nothing before it
     });
 
     // Where an activity with nothing to start it from goes: the project start.
@@ -440,7 +490,7 @@
     order.forEach(function (k) {
       var x = R[k], cands = [];
       if (x.start != null) cands.push({ t: x.start, end: false, typed: true });
-      if (x.anchored) cands.push(x.ms ? { t: x.finish + 1, end: true, typed: true } : { t: x.finish - x.D + 1, end: false, typed: true });
+      if (x.finAt) cands.push(x.ms ? { t: x.finish + 1, end: true, typed: true } : { t: x.finish - x.D + 1, end: false, typed: true });
       x.preds.forEach(function (e) {
         var P = R[e.a];
         if (e.type === 'FS') cands.push({ t: P.ef + e.lag, end: true });
@@ -487,6 +537,7 @@
         return;
       }
       x.es = best.t; x.ef = best.t + x.D; x.endSide = x.D === 0 && best.end;
+      if (x.finAt && finishShown(x) > x.finish) problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(finishShown(x)) + ', past the Finish entered.', 'warn');
     });
     // An activity in a loop that was not broken (should not happen) still gets dates.
     acts.forEach(function (k) { var x = R[k]; if (x.es == null) { x.es = p0; x.D = x.D == null ? 1 : x.D; x.ef = x.es + x.D; } });
@@ -969,7 +1020,7 @@
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
-    startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice
+    startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PSched = api;

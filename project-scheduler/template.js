@@ -41,12 +41,17 @@
           match: /^(task|task name|name|activity|activity name|description|task description)$/ },
         { key: 'start', heading: 'Start', width: 13, kind: 'in', required: true,
           match: /^(start|start date|begin|starts?)$/ },
-        { key: 'finish', heading: 'Finish', width: 13, kind: 'in', required: true,
-          match: /^(finish|finish date|end|end date|deadline|due|due date|finish \(deadline\))$/ },
+        // The day the task finishes, agreeing with its Duration. Not required: a Duration is enough.
+        { key: 'finish', heading: 'Finish', width: 13, kind: 'in',
+          match: /^(finish|finish date|end|end date|finish \(deadline\))$/ },
         { key: 'dur', heading: 'Duration (days)', width: 10, kind: 'in', required: true,
           match: /^(duration|duration \(days\)|duration days|days|length|duration \(d\))$/ },
         { key: 'ms', heading: 'Milestone', width: 10, kind: 'in',
           match: /^(milestone|milestones?|milestone\/deliverable|deliverable|is milestone|milestone \(yes\/no\))$/ },
+        // The target, optional: a task that runs past it is late. A sheet without this column was
+        // written before it, when a Finish beside a Duration was the deadline (fileio.js reads it so).
+        { key: 'deadline', heading: 'Deadline', width: 13, kind: 'in',
+          match: /^(deadline|deadline date|due|due date|due by|target|target date|target finish|target finish date)$/ },
         { key: 'pred', heading: 'Predecessors', width: 18, kind: 'in', required: true,
           match: /^(predecessors?|depends on|after|preceded by)$/ },
         { key: 'succ', heading: 'Successors', width: 18, kind: 'in',
@@ -68,7 +73,6 @@
         { key: 'isMs', heading: 'Is a milestone (calculated)', width: 12, kind: 'help' },
         { key: 'fill', heading: 'Duration from Finish (calculated)', width: 12, kind: 'help' },
         { key: 'dIn', heading: 'Duration known before scheduling (calculated)', width: 12, kind: 'help' },
-        { key: 'dl', heading: 'Deadline (calculated)', width: 13, kind: 'help' },
         { key: 'anch', heading: 'Planned back from Finish (calculated)', width: 12, kind: 'help' },
         { key: 'own', heading: 'Own start, for the project start (calculated)', width: 13, kind: 'help' },
         { key: 'es0', heading: 'Start from Start, links and project start (calculated)', width: 13, kind: 'help' },

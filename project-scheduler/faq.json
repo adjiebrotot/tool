@@ -7,9 +7,9 @@
       ]
     },
     {
-      "q": "What happens when a task has both a Finish and a Duration?",
+      "q": "What is the difference between Finish and Deadline?",
       "a": [
-        "The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+        "Finish is the day a task ends, so it always agrees with its Duration: give two of Start, Finish and Duration and the third follows. A Deadline is only the target. The task is still scheduled from its predecessors, so it may run past it; the days late are its scheduled finish minus the Deadline, and float goes negative back along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
       ]
     },
     {

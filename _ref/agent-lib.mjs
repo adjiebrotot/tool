@@ -441,7 +441,11 @@ export function psProbe() {
   p.res.forEach(r => { res[r.id] = r.name; });
   return {
     name: p.name, start: p.start, rowCount: p.rows.length,
-    rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, start: r.start, finish: r.finish, ms: r.ms, phase: ol.isParent[i],
+    // finish is the row's Finish as links wrote it before Deadline, when a Finish beside a Duration was the
+    // deadline: so a kept link's probe still checks the fact it set. finishDate and deadline are the two
+    // fields as the tool now holds them (engine.js, migrateDeadline).
+    rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, start: r.start,
+      finish: r.finish || (r.deadline && (r.ms || (r.dur != null && r.dur !== '')) ? r.deadline : ''), finishDate: r.finish || '', deadline: r.deadline || '', ms: r.ms, phase: ol.isParent[i],
       res: r.asg.map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', '), pct: r.pct == null ? null : r.pct })),
     links: p.links.map(L => code[L.from] + ' ' + L.type + (L.lag ? (L.lag > 0 ? '+' : '') + L.lag : '') + ' ' + code[L.to]),
     res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to, price: r.price == null ? null : r.price })),

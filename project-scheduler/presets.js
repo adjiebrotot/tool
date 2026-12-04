@@ -2,13 +2,14 @@
 
    Each is written as a table, the way a reader would type it: a level, the
    name, Start, Finish, Duration, Milestone, Predecessors (by WBS code, as in
-   the Predecessors column) and Resources. build() turns one into a project.
+   the Predecessors column), Resources and Deadline. build() turns one into a
+   project.
    Loaded as window.PSPresets, or in Node through module.exports. */
 (function (global) {
   'use strict';
   var PS = global.PSched || (typeof require === 'function' ? require('./engine.js') : null);
 
-  //          lvl, name,                          start,        finish,       dur, ms, predecessors,     resources
+  //          lvl, name,                          start,        finish,       dur, ms, predecessors,     resources, deadline
   var LIST = {
     house: {
       name: 'Two-storey house build', start: '2027-03-01',
@@ -25,7 +26,7 @@
         [0, 'Structure'],
         [1, 'Wall framing', '', '', 12, 0, '2.3FS+7', 'Crew[4], Crane, Budget[30000]'],
         [1, 'Roof trusses and cover', '', '', 8, 0, '3.1', 'Crew[3], Crane, Budget[26000]'],
-        [1, 'Windows and doors', '', '2027-05-17', 5, 0, '3.2', 'Crew[2], Budget[11000]'],
+        [1, 'Windows and doors', '', '', 5, 0, '3.2', 'Crew[2], Budget[11000]', '2027-05-17'],
         [1, 'Lock-up', '', '', 0, 1, '3.3'],
         [0, 'Services'],
         [1, 'Plumbing rough-in', '', '', 6, 0, '3.2', 'Crew[1], Budget[9000]'],
@@ -36,7 +37,7 @@
         [1, 'Painting', '', '', 6, 0, '5.1', 'Crew[2], Budget[6000]'],
         [1, 'Flooring', '', '', 4, 0, '5.3FF+2', 'Crew[2], Budget[9000]'],
         [1, 'Final inspection', '', '', 1, 0, '5.2, 5.4'],
-        [1, 'Handover', '', '2027-06-25', 0, 1, '5.5']
+        [1, 'Handover', '', '', 0, 1, '5.5', '', '2027-06-25']
       ]
     },
     software: {
@@ -59,7 +60,7 @@
         [1, 'Bug fixing', '', '', 7, 0, '4.1SS+3', 'Developers[2]'],
         [1, 'Release candidate', '', '', 0, 1, '4.1, 4.2'],
         [1, 'Store review', '', '', 4, 0, '4.3'],
-        [1, 'Launch', '', '2027-04-30', 0, 1, '4.4', 'Product owner']
+        [1, 'Launch', '', '', 0, 1, '4.4', 'Product owner', '2027-04-30']
       ]
     },
     event: {
@@ -80,7 +81,7 @@
         [0, 'Delivery'],
         [1, 'Catering and AV', '', '', 5, 0, '1.3, 2.2', 'Budget[12000]'],
         [1, 'Rehearsal', '', '', 1, 0, '4.1, 2.2', 'Organisers[2]'],
-        [1, 'Conference days', '', '2027-06-17', 2, 0, '4.2, 3.2']
+        [1, 'Conference days', '', '', 2, 0, '4.2, 3.2', '', '2027-06-17']
       ]
     },
     textbook: {
@@ -101,14 +102,14 @@
   function build(key) {
     var spec = LIST[key];
     if (!spec) return null;
-    var id = 1, project = { v: 1, name: spec.name, start: spec.start || '', rows: [], links: [], res: [], nextId: 1 };
+    var id = 1, project = { v: 2, name: spec.name, start: spec.start || '', rows: [], links: [], res: [], nextId: 1 };
     var resByName = {};
     spec.res.forEach(function (r) {
       var o = { id: id++, name: r[0], type: r[1], cap: r[2] == null ? null : r[2], from: r[3] || '', to: r[4] || '' };
       project.res.push(o); resByName[r[0].toLowerCase()] = o;
     });
     spec.rows.forEach(function (r) {
-      var row = { id: id++, lvl: r[0], name: r[1], start: r[2] || '', finish: r[3] || '', dur: r[4] == null ? null : r[4], ms: !!r[5], asg: [], col: false };
+      var row = { id: id++, lvl: r[0], name: r[1], start: r[2] || '', finish: r[3] || '', deadline: r[8] || '', dur: r[4] == null ? null : r[4], ms: !!r[5], asg: [], col: false };
       if (r[7]) PS.parseAssignText(r[7]).items.forEach(function (it) {
         var res = resByName[it.name.toLowerCase()];
         if (res) row.asg.push({ r: res.id, q: it.q });

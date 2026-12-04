@@ -423,7 +423,7 @@
         sc.add({ t: 'line', x1: fx0 + (x.D === 0 ? 7 : 0), y1: cy, x2: fx1, y2: cy, stroke: C['chart-text'], sw: 1.2, op: 0.7, layer: 'body' });
         sc.add({ t: 'line', x1: fx1, y1: cy - 4, x2: fx1, y2: cy + 4, stroke: C['chart-text'], sw: 1.2, op: 0.7, layer: 'body' });
       }
-      // The deadline a Finish sets.
+      // The task's Deadline, the target its bar is measured against.
       if (x.deadline != null) {
         var dx = x.D === 0 && !x.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
         var dc = x.late ? C.negative : C.text;

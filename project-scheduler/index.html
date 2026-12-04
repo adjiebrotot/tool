@@ -96,10 +96,10 @@
     },
     {
       "@type": "Question",
-      "name": "What happens when a task has both a Finish and a Duration?",
+      "name": "What is the difference between Finish and Deadline?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+        "text": "Finish is the day a task ends, so it always agrees with its Duration: give two of Start, Finish and Duration and the third follows. A Deadline is only the target. The task is still scheduled from its predecessors, so it may run past it; the days late are its scheduled finish minus the Deadline, and float goes negative back along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
       }
     },
     {
@@ -258,9 +258,10 @@
             <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
             <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
             <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Click the cell to pick a date.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="With a Start, it sets the duration. With a Duration, it is a deadline (⚑): the task is flagged late if the schedule runs past it.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes, so it always agrees with the Duration: type two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. Blank shows the scheduled finish.">?</span></span></th>
             <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional: the date the task should be done by (⚑). It never moves the task: if the schedule runs past it, the task is flagged late and its float goes negative back along its chain.">?</span></span></th>
             <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
             <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
             <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
@@ -394,7 +395,7 @@
   <div class="metric card"><div class="label">Project finish</div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
   <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="A Finish entered together with a Duration is a deadline. This counts the ones the schedule runs past.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="The tasks whose scheduled finish runs past their Deadline.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Resource conflicts <span class="tip-icon" data-tip="A resource needed beyond its capacity, over its budget, or outside the dates it is available.">?</span></span></div><div class="value" id="mRes">–</div><div class="sub" id="mResSub"></div></div>
 </div>
 
@@ -418,8 +419,8 @@
         <p>By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
       </div>
       <div class="faq-item">
-        <h3>What happens when a task has both a Finish and a Duration?</h3>
-        <p>The Duration decides how long the task takes and the Finish becomes a deadline. The task is still scheduled from its predecessors, so it may run past the deadline, and the days late are its scheduled finish minus the deadline. The backward pass then counts back from the deadline, so float goes negative along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float.</p>
+        <h3>What is the difference between Finish and Deadline?</h3>
+        <p>Finish is the day a task ends, so it always agrees with its Duration: give two of Start, Finish and Duration and the third follows. A Deadline is only the target. The task is still scheduled from its predecessors, so it may run past it; the days late are its scheduled finish minus the Deadline, and float goes negative back along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float.</p>
       </div>
       <div class="faq-item">
         <h3>How are FS, SS, FF and SF links and lags counted?</h3>
