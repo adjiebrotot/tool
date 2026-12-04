@@ -2025,7 +2025,9 @@ The cluster is the same on every chart on the site: **Share ⌄** and then **⟳
 and a table's **⬇ CSV** is the same cluster in a `.detail-head` beside the table it
 exports. A chart card that folds (`SharedFold.attach(card, {key, bodies, open: true})`)
 ends the cluster with the same `▾` chevron a table has, after ⟳, and opens until the reader
-closes it. Share opens the site's dropdown list with **Download as SVG, Download as PNG,
+closes it. A diagram the reader can rearrange (the Project Scheduler's arrow and node
+diagrams) leads the cluster with one more: a **Compact ▾** split button, the button doing
+the job and its chevron choosing how (`.ps-split`), before Share. Share opens the site's dropdown list with **Download as SVG, Download as PNG,
 Copy to clipboard, Share as link, Embed as HTML**, in that order (see *Share Menu* below). The markup
 still lists the chart's `⬇ SVG`, `⬇ PNG` and `⧉` buttons, because their ids are what the
 tool's script binds; `SharedShare` folds them into the menu at load. The buttons are

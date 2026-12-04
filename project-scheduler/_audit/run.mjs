@@ -23,6 +23,11 @@
 //      matches, the charts draw every activity, a downloaded workbook, the
 //      template and a file saved by LibreOffice open again unchanged, a CSV
 //      is refused, no page errors.
+//   F. The diagrams' layouts (arrange.js), run before D: Compact on every
+//      Quick Start and on random projects, both diagrams, every shape, never
+//      puts a node on another or a lane through a node, lands near the shape
+//      asked for, and reads back from the project unchanged; nodes dropped
+//      anywhere, or missing from a saved layout, land on free spots.
 //
 // Run: node project-scheduler/_audit/run.mjs
 // (D needs LibreOffice, E Playwright's Chromium and the SheetJS CDN.)
@@ -35,6 +40,9 @@ const require = createRequire(import.meta.url);
 const PS = require('../engine.js');
 const F = require('../fileio.js');
 const Q = require('../presets.js');
+globalThis.PSched = PS;
+require('../draw.js');
+const AR = require('../arrange.js');
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => {
@@ -301,6 +309,64 @@ const proj = (rows, links, start) => ({ v: 1, name: 't', start: start || '2027-0
   const org = S.res.find(x => x.name === 'Organisers'), bud = S.res.find(x => x.name === 'Budget');
   check('C15 resources: Organisers over capacity on 5 days, the budget over by 1,000', org.overDays === 5 && org.peak === 3 && bud.total === 36000 && S.counts.conflicts === 2,
     `${org.overDays} days, peak ${org.peak}; budget spent ${bud.total} of 35000`);
+}
+
+/* ══ F. The diagrams' layouts ═══════════════════════════════════════════ */
+console.log('\n── F. Diagram layouts: Compact, dragged nodes, saved layouts ──');
+{
+  const FITS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
+  const r = rng(707);
+  let n = 0, overlaps = [], through = [], trips = [], drops = [], lost = [], off = [];
+  const nearQS = [];
+  function layouts(P, tag, qs) {
+    const S = PS.schedule(P, { projectStart: P0 });
+    if (!S.acts.length) return;
+    for (const kind of ['arrow', 'node']) {
+      const A = kind === 'arrow' ? PS.aoa(S) : PS.aon(S);
+      for (const gran of kind === 'arrow' ? ['day', 'month'] : ['day']) {
+        const geo = AR.geo(kind, A, gran), K = AR.keys(kind, A, S);
+        for (const fit in FITS) {
+          n++;
+          const L = AR.compact(A, S, kind, FITS[fit], geo), where = `${tag} ${kind} ${gran} ${fit}`;
+          const ov = AR.overlaps(L, geo), cr = AR.crossings(L, A, geo);
+          if (ov.length) overlaps.push(where + ': ' + ov[0]);
+          if (cr.length) through.push(where + ': ' + cr[0]);
+          const miss = Math.abs(Math.log(AR.shape(L, geo) / FITS[fit]));
+          if (qs) nearQS.push(miss);
+          const lay = AR.record(L, K), L2 = AR.build(A, S, kind, JSON.parse(JSON.stringify(lay)), geo);
+          if (!Object.keys(L.V).every(k => Math.abs(L.V[k].x - L2.V[k].x) < 1 && Math.abs(L.V[k].y - L2.V[k].y) < 1) ||
+              !L2.chains.every((c, i) => c.length === L.chains[i].length)) trips.push(where);
+          // Nodes dropped anywhere (even off the top left): each on a free spot, the drawing back to its margin.
+          const lay2 = JSON.parse(JSON.stringify(lay)), keys = Object.keys(lay2.n);
+          for (let d = 0; d < 6; d++) {
+            const key = keys[Math.floor(r() * keys.length)];
+            const others = keys.filter(k => k !== key).map(k => ({ key: k, x: lay2.n[k][0], y: lay2.n[k][1] }));
+            lay2.n[key] = AR.freeSpot(geo, others, lay2.n[key][0] + (r() - 0.5) * 1200, lay2.n[key][1] + (r() - 0.5) * 800);
+            AR.tidy(lay2, geo);
+          }
+          const L3 = AR.build(A, S, kind, lay2, geo);
+          if (AR.overlaps(L3, geo).length) drops.push(where + ': ' + AR.overlaps(L3, geo)[0]);
+          if (Object.keys(L3.V).some(k => L3.V[k].x - geo.padX < AR.M - 0.5 || L3.V[k].y - geo.padY < AR.M - 0.5)) off.push(where);
+          // A saved layout that has lost half its nodes (the links changed since): all placed, none on another.
+          const lay4 = { n: {}, w: lay.w };
+          keys.forEach((k, i) => { if (i % 2) lay4.n[k] = lay.n[k]; });
+          const L4 = AR.build(A, S, kind, lay4, geo);
+          if (AR.overlaps(L4, geo).length || Object.keys(L4.V).length !== A.nodes.length) lost.push(where);
+        }
+      }
+    }
+  }
+  for (const k of Q.keys) layouts(Q.build(k), k, true);
+  for (let i = 0; i < 80; i++) layouts(randomProject(r), 'random ' + i, false);
+  nearQS.sort((a, b) => a - b);
+  check(`F1 Compact never puts a node on another (${n} layouts)`, !overlaps.length, overlaps.slice(0, 3).join('; '));
+  check('F2 no lane or straight run of an arrow passes through a node it does not join', !through.length, through.slice(0, 3).join('; '));
+  check('F3 on the Quick Starts, Compact lands within 25% of the shape asked for, in 3 of 4 cases', nearQS[Math.floor(nearQS.length * 0.75)] < Math.log(1.25),
+    'worst three-quarters within ' + Math.round((Math.exp(nearQS[Math.floor(nearQS.length * 0.75)]) - 1) * 100) + '%');
+  check('F4 a layout written into the project draws back exactly as it was made', !trips.length, trips.slice(0, 3).join('; '));
+  check('F5 nodes dropped anywhere land on free spots, none on another', !drops.length, drops.slice(0, 3).join('; '));
+  check('F6 after a drop the drawing sits against its top left margin', !off.length, off.slice(0, 3).join('; '));
+  check('F7 nodes missing from a saved layout are placed, clear of the rest', !lost.length, lost.slice(0, 3).join('; '));
 }
 
 /* ══ D. The Excel workbook, recalculated by a real spreadsheet ═════════ */

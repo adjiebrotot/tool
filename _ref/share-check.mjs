@@ -855,7 +855,8 @@ for (const spec of PAGES) {
       const f = (${FIND})(${JSON.stringify(key)});
       if (!f.cluster) return null;
       // A card that folds (SharedFold) ends the row with its chevron; it is not part of the toolbar.
-      const vis = [...f.cluster.querySelectorAll('button:not(.fold-btn)')].filter(b => b.offsetParent !== null);
+      // A split button that leads the row (the Project Scheduler's Compact ▾, as _ref/chart-check.mjs orders it) comes before Share.
+      const vis = [...f.cluster.querySelectorAll('button:not(.fold-btn)')].filter(b => b.offsetParent !== null && !b.closest('.ps-split'));
       return vis.map(b => (b.textContent || '').replace(/\\s+/g, ' ').trim());
     })()`);
     check(`${tag} M1 the toolbar reads ${W.share} then ⟳`, !!row && row[0] === W.share && row.slice(1).every(l => l === '⟳'),

@@ -2,7 +2,11 @@
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
      { v, name, start, rows:[{ id, lvl, name, start, finish, dur, ms, asg:[{r, q}], col }],
-       links:[{ from, to, type, lag }], res:[{ id, name, type, cap, from, to }], nextId }
+       links:[{ from, to, type, lag }], res:[{ id, name, type, cap, from, to }], nextId,
+       lay: { arrow, node, fit } }
+   lay is there only once the reader has moved a node of the arrow or the
+   node diagram, or pressed Compact: where each node stands (arrange.js). A
+   project without it draws its diagrams as they always were drawn.
    Rows, links and resources refer to each other by id, never by WBS code, so
    a code can change (a row indented, moved, deleted) and every link still
    points where it did. Dates are kept as YYYY-MM-DD, durations in days.
@@ -15,7 +19,7 @@
    change P, so the four views always show the same project.              */
 (function () {
   'use strict';
-  var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets;
+  var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets, Arr = window.PSArrange;
   var $ = function (id) { return document.getElementById(id); };
   var NS = 'project-scheduler';
 
@@ -108,7 +112,34 @@
     // A loop that came in from outside is cut where it closes.
     for (var g = 0; g < 100; g++) { if (!PS.loopWith(p, null)) break; p.links.pop(); }
     p.nextId = Math.max(+o.nextId || 0, max + 1);
+    var lay = cleanLay(o.lay);
+    if (lay) p.lay = lay;
     return p;
+  }
+  /* Where the reader put the diagrams' nodes: whatever cannot be read is left
+     out, and a diagram with nothing left is drawn by itself again. */
+  var FITS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
+  function cleanLay(o) {
+    if (!o || typeof o !== 'object') return null;
+    function num(v) { v = +v; return isFinite(v) ? Math.round(Math.max(-1e5, Math.min(1e5, v))) : null; }
+    function pt(a) { if (!Array.isArray(a)) return null; var x = num(a[0]), y = num(a[1]); return x == null || y == null ? null : a[2] === 1 ? [x, y, 1] : [x, y]; }
+    var out = {}, any = false;
+    ['arrow', 'node'].forEach(function (v) {
+      var L = o[v];
+      if (!L || typeof L !== 'object' || !L.n || typeof L.n !== 'object') return;
+      var n = {}, w = {}, c = 0;
+      Object.keys(L.n).slice(0, 4000).forEach(function (k) { var q = pt(L.n[k]); if (q && k.length <= 400) { n[k] = q.slice(0, 2); c++; } });
+      if (!c) return;
+      if (L.w && typeof L.w === 'object') Object.keys(L.w).slice(0, 8000).forEach(function (k) {
+        if (!Array.isArray(L.w[k]) || k.length > 900) return;
+        var list = L.w[k].slice(0, 400).map(pt);
+        if (list.length && list.every(Boolean)) w[k] = list;
+      });
+      out[v] = { n: n, w: w };
+      any = true;
+    });
+    if (FITS[o.fit]) { out.fit = o.fit; any = true; }
+    return any ? out : null;
   }
 
   /* ── Schedule and draw everything ── */
@@ -130,6 +161,7 @@
     renderAssumes();
     drawView();
     updatePop();
+    placePop(false);
     if (persist) persist.schedule();
   }
 
@@ -189,10 +221,10 @@
           '<td class="c-dur"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days, row ' + (i + 1) + '" autocomplete="off"></td>' +
           '<td class="c-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone, row ' + (i + 1) + '"></td>';
       }
-      html += '<td class="c-link"><input class="cell" data-f="pred" value="' + esc(linkTextFor(r.id, 'pred', codes)) + '" placeholder="" aria-label="Predecessors, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
-        '<td class="c-link"><input class="cell" data-f="succ" value="' + esc(linkTextFor(r.id, 'succ', codes)) + '" aria-label="Successors, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
+      html += '<td class="c-link">' + pickerField('pred', i, 'Predecessors, row ' + (i + 1) + ': search a task to add') + '</td>' +
+        '<td class="c-link">' + pickerField('succ', i, 'Successors, row ' + (i + 1) + ': search a task to add') + '</td>' +
         (par ? '<td class="c-res"><span class="ro">–</span></td>' :
-          '<td class="c-res"><input class="cell" data-f="res" value="' + esc(resTextFor(r)) + '" aria-label="Resources, row ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>') +
+          '<td class="c-res">' + pickerField('res', i, 'Resources, row ' + (i + 1) + ': search a resource to add') + '</td>') +
         '<td class="c-out c-sep" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-status" data-o="st"></td>' +
         '</tr>';
     });
@@ -232,12 +264,7 @@
         var ms = tr.querySelector('[data-f="ms"]');
         if (ms) ms.checked = !!x.ms;
       }
-      ['pred', 'succ'].forEach(function (f) {
-        var inp = tr.querySelector('[data-f="' + f + '"]');
-        if (inp && inp !== active) inp.value = linkTextFor(r.id, f, codes);
-      });
-      var ri = tr.querySelector('[data-f="res"]');
-      if (ri && ri !== active) ri.value = resTextFor(r);
+      fillPickers(tr, i, codes);
       setText(tr, 'es', showStart == null ? '' : PS.fmt(showStart));
       setText(tr, 'ef', showFin == null ? '' : PS.fmt(showFin));
       setText(tr, 'tf', x.tf == null ? '' : D.inUnit(x.tf, g));
@@ -289,6 +316,13 @@
     var t = e.target, f = t.getAttribute('data-f'), k = rowOf(t);
     if (k < 0 || !f) return;
     var r = P.rows[k];
+    if (f === 'q') {
+      var chip = t.closest('[data-rid]'), rid = chip ? +chip.getAttribute('data-rid') : null, v0 = t.value.trim(), n = PS.parseAmount(v0);
+      t.style.width = Math.max(2.4, (t.value || t.placeholder).length + 1.8) + 'ch';
+      (r.asg || []).forEach(function (a) { if (a.r === rid) a.q = !v0 ? null : n == null || isNaN(n) ? a.q : n; });
+      refreshSoon();
+      return;
+    }
     if (f === 'name') { r.name = t.value; refreshSoon(); return; }
     if (f === 'start' || f === 'finish') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); return; }
     if (f === 'dur') {
@@ -313,8 +347,8 @@
       refresh(false);
       return;
     }
-    if (f === 'pred' || f === 'succ') { commitLinks(k, f, t.value, t); return; }
-    if (f === 'res') { commitRes(k, t.value, t); return; }
+    if (f === 'pred' || f === 'succ' || f === 'res') { pkCommit(t, true); return; }
+    if (f === 'q') return;
     if (f === 'start' || f === 'finish') {
       if (t.value && !plausible(t.value)) return;
       r[f] = t.value;
@@ -332,55 +366,381 @@
     clearTimeout(noteTimer);
     if (msg) noteTimer = setTimeout(function () { el.hidden = true; }, 9000);
   }
-  function commitLinks(k, dir, text, input) {
-    var r = P.rows[k], codes = codeMap(), byCode = {};
-    P.rows.forEach(function (row, i) { byCode[S.rows[i].code] = row.id; });
-    var parsed = PS.parseLinkText(text), fresh = [], bad = [];
-    parsed.errors.forEach(function (m) { bad.push(m); });
-    parsed.links.forEach(function (L) {
-      var other = byCode[L.code];
-      if (!other) { bad.push('There is no row ' + L.code + '.'); return; }
-      if (other === r.id) { bad.push('A row cannot be linked to itself.'); return; }
-      var link = dir === 'pred' ? { from: other, to: r.id, type: L.type, lag: L.lag } : { from: r.id, to: other, type: L.type, lag: L.lag };
-      if (!fresh.some(function (x) { return x.from === link.from && x.to === link.to; })) fresh.push(link);
-    });
-    var label = dir === 'pred' ? 'Predecessors' : 'Successors';
-    if (bad.length) {
-      note('Row ' + codes[r.id] + ', ' + label + ' not changed: ' + bad.join(' '));
-      input.value = linkTextFor(r.id, dir, codes);
-      return;
-    }
-    // Keep the other direction's links, drop this row's old ones, add the new.
-    var keep = P.links.filter(function (L) {
-      if (dir === 'pred' ? L.to !== r.id : L.from !== r.id) return !fresh.some(function (x) { return x.from === L.from && x.to === L.to; });
-      return false;
-    });
-    var cand = keep.concat(fresh);
-    var loop = PS.loopWith({ rows: P.rows, links: cand }, null);
-    if (loop) {
-      note('Row ' + codes[r.id] + ', ' + label + ' not changed: that would make a loop (' + loop.join(' → ') + '). A task cannot end up waiting for itself.');
-      input.value = linkTextFor(r.id, dir, codes);
-      return;
-    }
-    P.links = cand;
-    note('');
-    refresh(false);
-    input.value = linkTextFor(r.id, dir, codeMap());
+  /* ══ Pickers: Predecessors, Successors and Resources as chips ═══════════
+     Each of these cells (and the same fields in the editor over a chart) is
+     a row of chips, one for each link or resource the task has, with a
+     search field after them. Typing searches the tasks (by WBS code or name)
+     or the resources, in the site's searchable list under the field; a pick
+     adds a chip. The project still holds links and assignments by id, as
+     before, so nothing saved changes.
+
+     A link is finish to start unless the reader says otherwise: a pick (or
+     Enter) adds finish-to-start, the SS button on a row (or Shift+Enter)
+     adds start-to-start, the two kinds nearly every plan needs. A link chip
+     clicked opens its menu: the four kinds in words, a lag or lead in days,
+     and Remove. A resource chip carries its amount in a small field of its
+     own (units a day, or a cost), so nobody writes Crew[2] again, though the
+     old way typed or pasted into the search (1.2SS+3, Crew[2]) still works. */
+  var LINK_WORDS = {
+    FS: function (x, y) { return y + ' starts after ' + x + ' finishes'; },
+    SS: function (x, y) { return y + ' starts once ' + x + ' has started'; },
+    FF: function (x, y) { return y + ' finishes after ' + x + ' finishes'; },
+    SF: function (x, y) { return y + ' finishes once ' + x + ' has started'; }
+  };
+  var TYPE_NAMES = { FS: 'Finish to start', SS: 'Start to start', FF: 'Finish to finish', SF: 'Start to finish' };
+  function pkTag(L) { return D.linkTag(L.type, L.lag, 'day'); }
+  function linkChips(id, dir, codes) {
+    return P.links.filter(function (L) { return dir === 'pred' ? L.to === id : L.from === id; }).map(function (L) {
+      var other = dir === 'pred' ? L.from : L.to, k = rowIndex(other), code = codes[other] || '?', tag = pkTag(L);
+      var nm = k >= 0 ? (P.rows[k].name || '(no name)') : '';
+      var a = rowIndex(L.from), b = rowIndex(L.to);
+      var say = a >= 0 && b >= 0 ? LINK_WORDS[L.type](S.rows[a].code, S.rows[b].code) + (L.lag ? (L.lag > 0 ? ', ' + L.lag + ' d later' : ', ' + (-L.lag) + ' d sooner') : '') : '';
+      return '<span class="pk-chip" data-lk="' + L.from + '>' + L.to + '"><button type="button" class="pk-lab" data-act="lk-menu" title="' + esc(code + ' ' + nm + ': ' + say + '. Click to change.') + '">' +
+        '<span class="pk-code">' + esc(code) + '</span>' + (tag ? '<span class="pk-tag">' + esc(tag) + '</span>' : '') + '</button>' +
+        SharedIcon.button('trash', 'Remove the link with ' + code, 'pk-x sm', 'data-act="lk-del" tabindex="-1"') + '</span>';
+    }).join('');
   }
-  function commitRes(k, text, input) {
-    var r = P.rows[k], pa = PS.parseAssignText(text);
-    if (pa.errors.length) { note('Row ' + S.rows[k].code + ', Resources not changed: ' + pa.errors.join(' ')); input.value = resTextFor(r); return; }
-    var added = [];
-    r.asg = pa.items.map(function (it) {
-      var res = null;
-      P.res.forEach(function (x) { if (!res && x.name.toLowerCase() === it.name.toLowerCase()) res = x; });
-      if (!res) { res = { id: P.nextId++, name: it.name, type: 'man', cap: null, from: '', to: '' }; P.res.push(res); added.push(it.name); }
-      return { r: res.id, q: it.q };
+  function resChips(r, k) {
+    return (r.asg || []).map(function (a) {
+      var res = resById(a.r);
+      if (!res) return '';
+      var money = res.type === 'money', v = a.q == null ? '' : String(a.q);
+      return '<span class="pk-chip pk-res" data-rid="' + res.id + '"><span class="pk-code" title="' + esc(res.name + ' (' + PS.RES_TYPES[res.type] + ')') + '">' + esc(res.name || '(no name)') + '</span>' +
+        '<input class="pk-q" data-f="q" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + (money ? 'cost' : '1') + '" style="width:' + Math.max(2.4, (v || (money ? 'cost' : '1')).length + 1.8) + 'ch" aria-label="' + esc(res.name + (money ? ': cost of this task' : ': how many a day')) + '" title="' + (money ? 'The cost of this task' : 'How many at once, each day it runs (blank is 1)') + '">' +
+        (money ? '' : '<span class="pk-u">/day</span>') +
+        SharedIcon.button('trash', 'Remove ' + res.name + ' from this task', 'pk-x sm', 'data-act="rs-del" tabindex="-1"') + '</span>';
+    }).join('');
+  }
+  function pickerField(f, k, label, inPop) {
+    var ph = f === 'res' ? 'Add a resource…' : 'Add a task…';
+    return '<div class="pk' + (inPop ? ' pop-ctl' : '') + '" data-pk="' + f + '"><span class="pk-chips"></span>' +
+      '<input class="cell pk-in" data-f="' + f + '" placeholder="' + ph + '" aria-label="' + esc(label) + '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="psPick"></div>';
+  }
+  // The chips of every picker inside root (a table row or the editor), for row k.
+  function fillPickers(root, k, codes) {
+    var r = P.rows[k];
+    if (!r) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.pk'), function (el) {
+      var f = el.getAttribute('data-pk'), box = el.querySelector('.pk-chips');
+      var ae = document.activeElement;
+      if (ae && ae.classList.contains('pk-q') && box.contains(ae)) return;    // an amount being typed stays put
+      var refocus = ae && box.contains(ae) && ae.closest('.pk-chip') ? ae.closest('.pk-chip').getAttribute('data-lk') : null;
+      var h = f === 'res' ? resChips(r, k) : linkChips(r.id, f, codes);
+      if (box._h !== h) {
+        box._h = h; box.innerHTML = h;
+        // The chip that had the focus (its menu just closed) keeps it.
+        var again = refocus && box.querySelector('.pk-chip[data-lk="' + refocus + '"] .pk-lab');
+        if (again) again.focus({ preventScroll: true });
+        if (pk && pk.menu && !document.contains(pk.chip)) pk.chip = box.querySelector('.pk-chip[data-lk="' + pk.link.from + '>' + pk.link.to + '"]') || pk.chip;
+      }
+      el.classList.toggle('has-chips', !!h);
     });
-    if (added.length) note(added.join(', ') + (added.length > 1 ? ' were' : ' was') + ' added to Resources as a person (Man). Set its type and capacity there.', 'info');
-    else note('');
+  }
+  function refreshResNames() {
+    var codes = codeMap();
+    Array.prototype.forEach.call($('sheetBody').querySelectorAll('tr[data-k]'), function (tr) { fillPickers(tr, +tr.getAttribute('data-k'), codes); });
+    if (pop) { var pk = rowIndex(pop.id); if (pk >= 0) fillPickers($('taskPop'), pk, codes); }
+  }
+  // A picker's change goes into the history once, as one step.
+  function pkEdit() { pushHist(); }
+  function pkRebase() { if (focusSnap != null) focusSnap = snap(); }
+
+  /* A link from row a to row b (indexes), or why not. */
+  function linkProblem(a, b, type) {
+    if (a === b) return 'a task cannot wait for itself';
+    if (within(a, b) || within(b, a)) return S.rows[a].code + ' and ' + S.rows[b].code + ' are a phase and a row inside it';
+    var from = P.rows[a].id, to = P.rows[b].id;
+    if (P.links.some(function (L) { return L.from === from && L.to === to; })) return 'already linked';
+    var loop = PS.loopWith({ rows: P.rows, links: P.links.concat([{ from: from, to: to, type: type || 'FS', lag: 0 }]) }, null);
+    if (loop) return 'that would make a loop (' + loop.join(' → ') + ')';
+    return null;
+  }
+  function addLinks(k, dir, list) {
+    var bad = [], added = 0;
+    pkEdit();
+    list.forEach(function (o) {
+      var a = dir === 'pred' ? o.k : k, b = dir === 'pred' ? k : o.k;
+      var why = linkProblem(a, b, o.type);
+      if (why) { bad.push(S.rows[o.k].code + ': ' + why); return; }
+      P.links.push({ from: P.rows[a].id, to: P.rows[b].id, type: o.type || 'FS', lag: o.lag || 0 });
+      added++;
+    });
+    if (!added) hist.pop();
+    syncTools();
     refresh(false);
-    input.value = resTextFor(r);
+    pkRebase();
+    note(bad.length ? 'Not linked: ' + bad.join('; ') + '.' : '');
+    return added;
+  }
+  function assignRes(k, list) {
+    var r = P.rows[k], made = [], last = null;
+    if (!r || S.rows[k].isParent) return;
+    pkEdit();
+    list.forEach(function (it) {
+      var res = it.id != null ? resById(it.id) : null;
+      if (!res) P.res.forEach(function (x) { if (!res && x.name.toLowerCase() === String(it.name).toLowerCase()) res = x; });
+      if (!res) { res = { id: P.nextId++, name: it.name, type: 'man', cap: null, from: '', to: '' }; P.res.push(res); made.push(it.name); }
+      var have = r.asg.filter(function (a) { return a.r === res.id; })[0];
+      if (have) { if (it.q != null) have.q = it.q; }
+      else r.asg.push({ r: res.id, q: it.q == null ? null : it.q });
+      last = res;
+    });
+    refresh(false);
+    pkRebase();
+    if (made.length) note(made.join(', ') + (made.length > 1 ? ' were' : ' was') + ' added to Resources as a person (Man). Set its type and capacity there.', 'info');
+    else note('');
+    return last;
+  }
+  // What was typed in a picker, read the old way: 1.2, 1.3SS+2 or Crew[2], Budget[5000]. Returns true when it was taken.
+  // quiet: left by a click elsewhere, a search that is no link is simply left as typed.
+  function pkCommit(t, quiet) {
+    var f = t.getAttribute('data-f'), k = rowOf(t), text = t.value.trim();
+    if (k < 0 || !text) return false;
+    if (f === 'res') {
+      var pa = PS.parseAssignText(text);
+      if (quiet && !/[\[,;]/.test(text)) return false;
+      if (pa.errors.length || !pa.items.length) { if (!quiet) note('Row ' + S.rows[k].code + ': ' + (pa.errors.join(' ') || 'pick a resource from the list.')); return false; }
+      assignRes(k, pa.items);
+    } else {
+      var pl = PS.parseLinkText(text), byCode = {}, list = [], bad = pl.errors.slice();
+      S.rows.forEach(function (x, i) { byCode[x.code] = i; });
+      pl.links.forEach(function (L) { if (byCode[L.code] == null) bad.push('There is no row ' + L.code + '.'); else list.push({ k: byCode[L.code], type: L.type, lag: L.lag }); });
+      if (bad.length && quiet) return false;
+      if (bad.length) { note('Row ' + S.rows[k].code + ': ' + bad.join(' ')); return false; }
+      addLinks(k, f, list);
+    }
+    t.value = '';
+    pkList();
+    return true;
+  }
+
+  /* The list under a picker: what matches the search, or a link chip's menu. */
+  var pk = null;   // { input, f, k, opts:[...], at } searching, or { menu: true, chip, link, anchor }
+  function pkEl() {
+    var el = $('psPick');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'psPick';
+      el.className = 'combo-list ps-pick';
+      el.setAttribute('role', 'listbox');
+      el.setAttribute('data-no-abbr', '');
+      el.hidden = true;
+      document.body.appendChild(el);
+      el.addEventListener('pointerdown', onPickDown);
+      el.addEventListener('change', onPickChange);
+      el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); pkClose(true); } });
+    }
+    return el;
+  }
+  function pkClose(refocus) {
+    var el = $('psPick');
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+    if (pk && pk.input) pk.input.setAttribute('aria-expanded', 'false');
+    var back = pk && pk.menu && refocus ? pk.chip.querySelector('.pk-lab') : null;
+    pk = null;
+    if (back && document.contains(back)) back.focus();
+  }
+  function pkPlace() {
+    var el = $('psPick');
+    if (!pk || !el || el.hidden) return;
+    var anchor = pk.menu ? pk.chip : pk.input.closest('.pk');
+    if (!document.contains(anchor)) { pkClose(); return; }
+    SharedDropdown.place(anchor, el, { minWidth: pk.menu ? 280 : 320, maxWidth: 440, maxHeight: 320 });
+  }
+  function words(s) { return String(s || '').toLowerCase().split(/\s+/).filter(Boolean); }
+  // The rows that match the search, the closest first: a code typed in full, then one it starts, then the rest in order.
+  function pkSearch() {
+    var f = pk.f, k = pk.k, q = pk.input.value.trim(), terms = words(q), opts = [];
+    if (f === 'res') {
+      var r = P.rows[k], on = {};
+      (r.asg || []).forEach(function (a) { on[a.r] = 1; });
+      P.res.forEach(function (x) {
+        var hay = (x.name + ' ' + PS.RES_TYPES[x.type]).toLowerCase();
+        if (terms.every(function (t) { return hay.indexOf(t) >= 0; })) opts.push({ id: x.id, name: x.name, type: x.type, off: on[x.id] ? 'added' : '' });
+      });
+      var typedOld = /[\[,;]/.test(q) && !PS.parseAssignText(q).errors.length;
+      if (typedOld) opts.unshift({ raw: q, label: 'Add ' + q });
+      else if (q && !P.res.some(function (x) { return x.name.toLowerCase() === q.toLowerCase(); })) opts.push({ create: q.slice(0, 80) });
+    } else {
+      S.rows.forEach(function (x, i) {
+        if (i === k) return;
+        var hay = (x.code + ' ' + (x.name || '')).toLowerCase();
+        if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return;
+        var a = f === 'pred' ? i : k, b = f === 'pred' ? k : i;
+        var why = linkProblem(a, b, 'FS');
+        opts.push({ k: i, code: x.code, name: x.name || '(no name)', par: x.isParent, lvl: x.level,
+          off: why === 'already linked' ? 'linked' : why ? (/loop/.test(why) ? 'would loop' : 'its phase') : '',
+          score: q && x.code === q ? 0 : q && x.code.indexOf(q) === 0 ? 1 : 2 });
+      });
+      opts.sort(function (a, b) { return a.score - b.score || a.k - b.k; });
+      var pl = PS.parseLinkText(q);
+      if (/[,;]|\d(FS|SS|FF|SF)|[+-]\s*\d/i.test(q) && pl.links.length && !pl.errors.length) opts.unshift({ raw: q, label: 'Add ' + pl.links.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', ') });
+    }
+    return opts.slice(0, 120);
+  }
+  function pkList() {
+    if (!pk || pk.menu) return;
+    var el = pkEl(), f = pk.f, opts = pk.opts = pkSearch();
+    var first = -1;
+    opts.forEach(function (o, i) { if (first < 0 && !o.off) first = i; });
+    // A new resource is never the default when one already named so is on the list (added or not): Enter must not make a twin.
+    if (f === 'res' && first >= 0 && opts[first].create != null && opts.some(function (o) { return o.id != null; })) first = -1;
+    if (pk.at == null || pk.at >= opts.length || (opts[pk.at] && opts[pk.at].off)) pk.at = pk.input.value.trim() ? first : -1;
+    var h = opts.map(function (o, i) {
+      var cls = 'combo-opt' + (o.off ? ' disabled' : '') + (i === pk.at ? ' focused' : '');
+      if (o.raw != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main mono">' + esc(o.label) + '</span></div>';
+      if (o.create != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">Add “' + esc(o.create) + '”</span><span class="combo-sub">a new resource, a person (Man) until you change its type</span></span></div>';
+      if (f === 'res') return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main">' + esc(o.name || '(no name)') + '</span><span class="combo-chip">' + (o.off || PS.RES_TYPES[o.type]) + '</span></div>';
+      return '<div class="' + cls + '" role="option" data-i="' + i + '" style="--lvl:' + Math.min(o.lvl, 4) + '"><span class="combo-main"><span class="pk-oc">' + esc(o.code) + '</span><span class="' + (o.par ? 'pk-par' : '') + '">' + esc(o.name) + '</span></span>' +
+        (o.off ? '<span class="combo-chip">' + o.off + '</span>' : '<button type="button" class="pk-ss" data-ss="' + i + '" tabindex="-1" title="Start to start: ' + esc(f === 'pred' ? 'this task starts once ' + o.code + ' has started' : o.code + ' starts once this task has started') + '">SS</button>') + '</div>';
+    }).join('');
+    if (!opts.length) h = '<div class="combo-empty">' + (f === 'res' ? 'No resource matches. Add one in the Resources table below.' : 'No task matches') + '</div>';
+    else if (f !== 'res') h += '<div class="pk-hint">Enter or click: finish to start · <strong>SS</strong> or Shift+Enter: start to start · click a chip afterwards for FF, SF or a lag</div>';
+    el.innerHTML = h;
+    el.setAttribute('aria-label', f === 'res' ? 'Resources' : f === 'pred' ? 'Tasks this one can wait for' : 'Tasks that can wait for this one');
+    el.hidden = false;
+    pk.input.setAttribute('aria-expanded', 'true');
+    pkPlace();
+    var on = el.querySelector('.focused');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+  function pkOpen(input) {
+    var k = rowOf(input);
+    if (k < 0) return;
+    if (pk && pk.input === input) return;
+    pk = { input: input, f: input.getAttribute('data-f'), k: k, at: null };
+    pkList();
+  }
+  function pkPick(i, ss) {
+    if (!pk || pk.menu) return;
+    var o = pk.opts[i];
+    if (!o || o.off) return;
+    var input = pk.input, k = pk.k;
+    if (o.raw != null) { input.value = o.raw; pkCommit(input); return; }
+    if (pk.f === 'res') {
+      var res = assignRes(k, [o.create != null ? { name: o.create, q: null } : { id: o.id, name: o.name, q: null }]);
+      input.value = '';
+      // A cost has no default: its amount field is the next thing to fill.
+      if (res && res.type === 'money') {
+        var q = input.closest('.pk').querySelector('.pk-chip[data-rid="' + res.id + '"] .pk-q');
+        if (q) { pkClose(); q.focus(); return; }
+      }
+    } else {
+      addLinks(k, pk.f, [{ k: o.k, type: ss ? 'SS' : 'FS', lag: 0 }]);
+      input.value = '';
+    }
+    if (pk && pk.input === input) { pk.at = null; pkList(); }
+  }
+  function onPickDown(e) {
+    if (pk && pk.menu && e.target.closest('.pk-lag')) { var li = e.target.closest('.pk-lag').querySelector('input'); if (e.target !== li) { e.preventDefault(); li.focus(); li.select(); } return; }
+    e.preventDefault();                       // the search keeps its focus
+    if (!pk) return;
+    if (pk.menu) { onMenuDown(e); return; }
+    var ss = e.target.closest('[data-ss]');
+    if (ss) { pkPick(+ss.getAttribute('data-ss'), true); return; }
+    var o = e.target.closest('[data-i]');
+    if (o) pkPick(+o.getAttribute('data-i'), false);
+  }
+  // Keys in a picker's search: the list's own, before the sheet's.
+  function onPickKey(e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains('pk-in')) return false;
+    var open = pk && pk.input === t && !$('psPick').hidden;
+    if (e.key === 'Backspace' && !t.value) {
+      var chips = t.closest('.pk').querySelectorAll('.pk-chip'), last = chips[chips.length - 1];
+      if (last) { e.preventDefault(); pkRemoveChip(last); }
+      return true;
+    }
+    if (!open) return false;
+    var n = pk.opts.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); e.stopPropagation();
+      var d = e.key === 'ArrowDown' ? 1 : -1, i = pk.at == null ? -1 : pk.at;
+      for (var s = 0; s < n; s++) { i = (i + d + n) % n; if (!pk.opts[i].off) break; }
+      pk.at = i; pkList();
+      return true;
+    }
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (pk.at != null && pk.at >= 0 && pk.opts[pk.at]) { e.preventDefault(); e.stopPropagation(); pkPick(pk.at, e.shiftKey); return true; }
+      if (t.value.trim()) {
+        e.preventDefault(); e.stopPropagation();
+        if (pk.f === 'res' && !/[\[,;]/.test(t.value)) note('Pick a resource from the list, or its Add line to make a new one.', 'info');
+        else pkCommit(t);
+        return true;
+      }
+      pkClose();
+      return false;                           // an empty Enter moves down a row, as in a spreadsheet
+    }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (t.value) { t.value = ''; pkList(); } else pkClose(); return true; }
+    if (e.key === 'Tab') pkClose();
+    return false;
+  }
+  function pkRemoveChip(chip) {
+    var k = rowOf(chip);
+    if (k < 0) return;
+    pkEdit();
+    if (chip.hasAttribute('data-lk')) {
+      var ft = chip.getAttribute('data-lk').split('>');
+      P.links = P.links.filter(function (L) { return !(L.from === +ft[0] && L.to === +ft[1]); });
+    } else {
+      var rid = +chip.getAttribute('data-rid');
+      P.rows[k].asg = P.rows[k].asg.filter(function (a) { return a.r !== rid; });
+    }
+    if (pk && pk.menu) pkClose();
+    refresh(false);
+    pkRebase();
+    if (pk && !pk.menu) pkList();
+  }
+
+  // A click in a picker: a chip's menu or its bin, or the empty part of the field, which goes to the search.
+  function onPickClick(e) {
+    var t = e.target, box = t.closest && t.closest('.pk');
+    if (!box) return false;
+    var act = t.closest('[data-act]'), a = act && act.getAttribute('data-act');
+    if (a === 'lk-menu') { linkMenu(act.closest('.pk-chip')); return true; }
+    if (a === 'lk-del' || a === 'rs-del') { pkRemoveChip(act.closest('.pk-chip')); return true; }
+    if (!t.closest('input,button')) { box.querySelector('.pk-in').focus(); return true; }
+    return true;
+  }
+
+  /* A link chip's menu: its kind in words, its lag, Remove. */
+  function linkMenu(chip) {
+    var ft = chip.getAttribute('data-lk').split('>'), L = linkOf({ from: +ft[0], to: +ft[1] });
+    if (!L) return;
+    if (pk && pk.menu && pk.chip === chip) { pkClose(true); return; }
+    pkClose();
+    pk = { menu: true, chip: chip, link: { from: L.from, to: L.to } };
+    var el = pkEl(), a = rowIndex(L.from), b = rowIndex(L.to), x = S.rows[a].code, y = S.rows[b].code;
+    var h = '<div class="combo-group">Link ' + esc(x) + ' → ' + esc(y) + '</div>';
+    PS.TYPES.forEach(function (ty) {
+      h += '<div class="combo-opt' + (ty === L.type ? ' selected' : '') + '" role="option" aria-selected="' + (ty === L.type) + '" data-ty="' + ty + '"><span class="combo-text"><span class="combo-main">' + TYPE_NAMES[ty] + '</span><span class="combo-sub">' + esc(LINK_WORDS[ty](x, y)) + '</span></span><span class="combo-chip">' + ty + '</span></div>';
+    });
+    h += '<label class="pk-lag"><span>Lag</span><input type="text" inputmode="numeric" class="pk-lag-in" value="' + (L.lag || '') + '" placeholder="0" autocomplete="off" aria-label="Lag in days"><span>days</span><span class="pk-lag-note">a minus is a lead: −2 starts 2 days sooner</span></label>';
+    h += '<div class="combo-opt pk-del" role="option" data-act="menu-del"><span class="combo-main">' + SharedIcon.svg('trash') + ' Remove this link</span></div>';
+    el.innerHTML = h;
+    el.setAttribute('aria-label', 'Link ' + x + ' to ' + y);
+    el.hidden = false;
+    pkPlace();
+  }
+  function onMenuDown(e) {
+    var L = linkOf(pk.link);
+    if (!L) { pkClose(); return; }
+    var ty = e.target.closest('[data-ty]');
+    if (ty) {
+      var t = ty.getAttribute('data-ty');
+      if (t !== L.type) { pkEdit(); L.type = t; refresh(false); note(''); }
+      pkClose(true);
+      return;
+    }
+    if (e.target.closest('[data-act="menu-del"]')) { var chip = pk.chip; pkRemoveChip(chip); }
+  }
+  function onPickChange(e) {
+    if (!pk || !pk.menu || !e.target.classList.contains('pk-lag-in')) return;
+    var L = linkOf(pk.link), v = e.target.value.trim().replace(/[−–]/g, '-');
+    if (!L) return;
+    var d = v ? PS.parseDays(v.replace(/^\+/, '')) : 0;
+    if (d == null || isNaN(d) || Math.round(d) !== d) { note('A lag is a whole number of days, such as 2, or -1 for a lead.'); e.target.value = L.lag || ''; return; }
+    if (d !== L.lag) { pkEdit(); L.lag = d; refresh(false); note(''); }
   }
 
   /* ── Selection, history ── */
@@ -538,6 +898,7 @@
   function onSheetKey(e) {
     var t = e.target, f = t.getAttribute && t.getAttribute('data-f');
     if (!f) return;
+    if (onPickKey(e)) return;
     var tr = t.closest('tr[data-k]'), id = +tr.getAttribute('data-id');
     if (e.altKey && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); commitFocused(t); shiftLevel(e.key === 'ArrowRight' ? 1 : -1); return; }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitFocused(t); addRow('below'); return; }
@@ -567,6 +928,7 @@
     if (!f) return;
     if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
     focusSnap = null; focusVal = null;
+    if (f === 'q') { var kq = rowOf(t); if (kq >= 0) fillPickers(t.closest('tr[data-k]') || $('taskPop'), kq, codeMap()); }
     if (f === 'dur' && S) {
       var k = rowOf(t);
       if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
@@ -579,7 +941,8 @@
   }
   // Moving off a link or resource cell by keyboard commits it first.
   function commitFocused(t) {
-    if (focusVal != null && t.value !== focusVal && /^(pred|succ|res|start|finish)$/.test(t.getAttribute('data-f'))) {
+    if (/^(pred|succ|res)$/.test(t.getAttribute('data-f'))) { if (t.value.trim()) pkCommit(t); pkClose(); return; }
+    if (focusVal != null && t.value !== focusVal && /^(start|finish)$/.test(t.getAttribute('data-f'))) {
       t.dispatchEvent(new Event('change', { bubbles: true }));
       focusVal = t.value;
     }
@@ -704,13 +1067,6 @@
     var r = resById(+t.closest('tr[data-id]').getAttribute('data-id'));
     if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refresh(false); }
     if (f === 'cap') { var n = PS.parseAmount(t.value.trim()); if (t.value.trim() && (n == null || isNaN(n))) { note('Capacity must be a number, such as 3 or 25000.'); t.value = r.cap == null ? '' : r.cap; } }
-  }
-  function refreshResNames() {
-    Array.prototype.forEach.call($('sheetBody').querySelectorAll('[data-f="res"]'), function (inp) {
-      if (inp === document.activeElement) return;
-      var k = rowOf(inp);
-      if (k >= 0) inp.value = resTextFor(P.rows[k]);
-    });
   }
   function addRes() {
     pushHist();
@@ -861,18 +1217,46 @@
     var host = $('ganttStage'), scroll = $('ganttScroll');
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the Gantt chart.</div>'; host.setAttribute('data-share-sig', ''); lastG = null; syncOv('gantt'); renderPin(); return; }
     var C = D.palette(), g = gran();
-    var w = scroll.clientWidth || 900, labelW = w < 640 ? 170 : 290;
-    var ppd = D.fitPpd(S, P, g, Math.max(200, w - labelW - 4)) * gZoom[g];
+    var gz = ganttZoom(), labelW = gz.labelW;
+    if (gZoom[g] < gz.min) gZoom[g] = gz.min;
+    var ppd = gz.base * gZoom[g];
     var rgDays = Math.max(1, (S.finish - S.start) + 60);
     if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
     var withRes = $('gRes').checked;
-    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: true, tags: withRes ? tags() : null }, C);
+    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: true, tags: withRes ? tags() : null }, C);
     host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: 'Gantt chart of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('g'));
     stick();
     legend('ganttLegend', ganttKey(C, false));
     syncOv('gantt');
     renderPin();
+    syncZoomBtns('gantt');
+  }
+  /* How far the Gantt chart may zoom: its day width at zoom 1 (the plot fitted
+     to the stage) and the least zoom, where the whole span of the project
+     just fills the stage. Zooming out further would only add blank space. */
+  function ganttZoom() {
+    var g = gran(), w = $('ganttScroll').clientWidth || 900, labelW = w < 640 ? 170 : 290;
+    var avail = Math.max(200, w - labelW - 4), base = D.fitPpd(S, P, g, avail);
+    var rg = D.chartRange(S, P, g), days = Math.max(1, rg.t1 - rg.t0);
+    return { labelW: labelW, avail: avail, base: base, min: Math.min(1, avail / (days * base)) };
+  }
+  /* The least zoom of a network diagram: the whole of it in view. */
+  function netZoomMin(v, R) {
+    var net = R ? { R: R } : netOf(v), sc = $(v + 'Scroll');
+    if (!net || !sc) return 0.25;
+    var full = $('workspace').classList.contains('is-full');
+    var aw = Math.max(120, (sc.clientWidth || 900) - 4), ah = Math.max(120, (full ? sc.clientHeight : Math.min(window.innerHeight * 0.74, 820)) - 4);
+    return Math.min(1, aw / net.R.scene.w, ah / net.R.scene.h);
+  }
+  // The zoom-out button rests once there is nothing more to bring into view.
+  function syncZoomBtns(v) {
+    var out = $({ gantt: 'gZoomOut', arrow: 'aZoomOut', node: 'nZoomOut' }[v]);
+    if (!out) return;
+    var at = true;
+    if (v === 'gantt') { if (lastG) at = gZoom[gran()] <= ganttZoom().min + 1e-6; }
+    else { var svg = chartSvg(v), net = netOf(v); if (svg && net) at = +svg.getAttribute('width') / net.R.scene.w <= netZoomMin(v) + 1e-6; }
+    out.disabled = at;
   }
   // The timescale and the names stay in view as the chart scrolls.
   function stick() {
@@ -1027,8 +1411,8 @@
   function defaultHover(v) {
     if (!S.acts.length) return '';
     if (v === 'gantt') return 'Click a bar to edit its task. Drag a bar to move it, or its right end to make it longer or shorter: it snaps to the ' + timeWord() + (gran() === 'day' ? '' : ' (hold Shift for single days)') + '. To link two tasks, drag from the dot at a bar’s end onto another bar. Drag the background to pan, scroll to zoom.';
-    if (v === 'arrow') return 'Each event (circle) is a moment, named for the tasks that finish there: its number, then its earliest | latest ' + timeWord() + ', where ' + esc(D.dayTag(0, gran())) + ' is ' + esc(PS.fmt(S.start)) + '. Click an arrow to edit its task. To link, drag from one event onto another (or onto a task’s arrow): what leaves the second then waits for what ends at the first. Drag the background to pan, scroll to zoom.';
-    return 'Each box is a task: earliest start, duration and earliest finish on top, latest start, total float and latest finish below. Click a box to edit it. To link two tasks, drag from one box onto another (finish to start; grab or drop near a box’s left side for its start). Drag the background to pan, scroll to zoom.';
+    if (v === 'arrow') return 'Each event (circle) is a moment, named for the tasks that finish there: its number, then its earliest | latest ' + timeWord() + ', where ' + esc(D.dayTag(0, gran())) + ' is ' + esc(PS.fmt(S.start)) + '. Click an arrow to edit its task. Drag an event to move it; its arrows follow. To link, drag from the dot by an event onto another event (or onto a task’s arrow): what leaves the second then waits for what ends at the first. Compact arranges the whole diagram to a shape. Drag the background to pan, scroll to zoom.';
+    return 'Each box is a task: earliest start, duration and earliest finish on top, latest start, total float and latest finish below. Click a box to edit it, drag it to move it; its links follow. To link two tasks, drag from the dot on a box’s right side onto another box (finish to start; from the left dot, or dropped near a box’s left side, for a start). Compact arranges the whole diagram to a shape. Drag the background to pan, scroll to zoom.';
   }
 
   function netFitZoom(v, R) {
@@ -1038,31 +1422,211 @@
   }
   function drawArrow() {
     var host = $('arrowStage');
-    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncOv('arrow'); renderPin(); return; }
+    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncCompact(); syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
-    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked }, C);
-    var z = nZoom.arrow == null ? netFitZoom('arrow', R) : nZoom.arrow;
+    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked, layout: layoutFor('arrow', AOA) }, C);
+    var z = nZoom.arrow == null ? netFitZoom('arrow', R) : Math.max(netZoomMin('arrow', R), nZoom.arrow);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
-    host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length);
+    host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length + laySig('arrow'));
     legend('arrowLegend', arrowKey(C));
     lastA = { A: AOA, R: R };
+    syncCompact();
     syncOv('arrow');
     renderPin();
+    syncZoomBtns('arrow');
   }
   function drawNode() {
     var host = $('nodeStage');
-    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the node diagram.</div>'; host.setAttribute('data-share-sig', ''); lastN = null; syncOv('node'); renderPin(); return; }
+    if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the node diagram.</div>'; host.setAttribute('data-share-sig', ''); lastN = null; syncCompact(); syncOv('node'); renderPin(); return; }
     var C = D.palette();
     if (!AON) AON = PS.aon(S);
-    var R = D.node(AON, S, P, { gran: gran(), page: true }, C);
-    var z = nZoom.node == null ? netFitZoom('node', R) : nZoom.node;
+    var R = D.node(AON, S, P, { gran: gran(), page: true, layout: layoutFor('node', AON) }, C);
+    var z = nZoom.node == null ? netFitZoom('node', R) : Math.max(netZoomMin('node', R), nZoom.node);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'nodeSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Node diagram of ' + (P.name || 'the project') });
-    host.setAttribute('data-share-sig', sig('n') + ':' + AON.nodes.length + ':' + AON.arrows.length);
+    host.setAttribute('data-share-sig', sig('n') + ':' + AON.nodes.length + ':' + AON.arrows.length + laySig('node'));
     legend('nodeLegend', nodeKey(C));
     lastN = { A: AON, R: R };
+    syncCompact();
     syncOv('node');
     renderPin();
+    syncZoomBtns('node');
+  }
+
+  /* ══ Nodes placed by hand, and Compact ══════════════════════════════════
+     A node of the arrow or the node diagram is dragged to where the reader
+     wants it, and its arrows follow. The first move writes down where every
+     node stands (P.lay, see arrange.js), so the rest stay put, and a node let
+     go on top of another lands on the nearest free spot. Compact rearranges
+     the whole diagram to a shape (1:1, 4:3, 16:9, 21:9); its menu also goes
+     back to the automatic layout. Each is one step that Undo takes back. */
+  function layOf(v) { return P.lay && P.lay[v] || null; }
+  function layoutFor(v, A) {
+    var lay = layOf(v);
+    return lay && A && A.nodes.length ? Arr.build(A, S, v, lay, Arr.geo(v, A, gran())) : null;
+  }
+  function laySig(v) {
+    var lay = layOf(v);
+    if (!lay) return '';
+    var t = JSON.stringify(lay), h = 0;
+    for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return ':L' + (h >>> 0).toString(36);
+  }
+  function fitOf() { return P.lay && FITS[P.lay.fit] ? P.lay.fit : '16:9'; }
+  function netA(v) { return v === 'arrow' ? (AOA || (AOA = PS.aoa(S))) : (AON || (AON = PS.aon(S))); }
+  var KEY_H = D.NB.h + 30;       // the node diagram's key, above its boxes
+  // The layout as it is drawn now, written into the project: from here on the diagram is drawn from it.
+  function holdLayout(v) {
+    var net = netOf(v);
+    if (!net) return null;
+    var L = net.R.layout, ox = v === 'node' && !L.manual ? (net.R.scene.w - L.W) / 2 : 0;
+    P.lay = P.lay || {};
+    P.lay[v] = Arr.record(L, Arr.keys(v, net.A, S), ox);
+    return P.lay[v];
+  }
+  // A node's centre on the drawing (its key in the network), and the node under a hit.
+  function nodeCentre(v, key) {
+    var net = netOf(v), c = net && net.R.layout.V[key];
+    if (!c) return null;
+    if (v === 'node') { var b = net.R.boxes[c.real.row]; return b ? { x: b.cx, y: b.cy } : null; }
+    return { x: c.x, y: c.y };
+  }
+  function trackMove(v) {
+    var p = toChart(v, drag.lx, drag.ly), net = netOf(v);
+    if (!p || !net) return;
+    if (!drag.started) {
+      drag.started = true;
+      pushHist();
+      // The zoom stays as it is while the drawing grows or shrinks under the drag.
+      var svg = chartSvg(v);
+      if (svg) nZoom[v] = +svg.getAttribute('width') / net.R.scene.w;
+      var lay = holdLayout(v);
+      drag.K = Arr.keys(v, net.A, S);
+      drag.sk = drag.K.node[drag.key];
+      drag.geo = Arr.geo(v, net.A, gran());
+      // The arrows into and out of it lose their bends: they follow it straight.
+      net.A.arrows.forEach(function (a, ai) { if (a.from === drag.key || a.to === drag.key) delete lay.w[drag.K.arrow[ai]]; });
+    }
+    var g = drag.geo, L2 = layOf(v);
+    var x = Math.max(Arr.M + g.padX, drag.c0.x + p.x - drag.p0.x);
+    var y = Math.max(Arr.M + g.padY, drag.c0.y - (v === 'node' ? KEY_H : 0) + p.y - drag.p0.y);
+    L2.n[drag.sk] = [Math.round(x), Math.round(y)];
+    drag.clash = Object.keys(L2.n).some(function (k) { return k !== drag.sk && Arr.clash(g, x, y, L2.n[k][0], L2.n[k][1]); });
+    redrawSoon(v);
+  }
+  var redrawRaf = null;
+  function redrawSoon(v) {
+    if (redrawRaf) return;
+    redrawRaf = requestAnimationFrame(function () {
+      redrawRaf = null;
+      if (v === 'arrow') drawArrow(); else drawNode();
+      paintOv(v);
+      followPop();
+    });
+  }
+  // Let go: on a free spot, the drawing back against its top left margin, the view where it was.
+  function dropMove(v, d) {
+    var lay = layOf(v);
+    if (redrawRaf) { cancelAnimationFrame(redrawRaf); redrawRaf = null; }
+    if (!lay || !lay.n[d.sk]) return;
+    var g = d.geo, at = lay.n[d.sk];
+    var others = Object.keys(lay.n).filter(function (k) { return k !== d.sk; }).map(function (k) { return { key: k, x: lay.n[k][0], y: lay.n[k][1] }; });
+    var free = Arr.freeSpot(g, others, at[0], at[1]);
+    lay.n[d.sk] = [Math.round(free[0]), Math.round(free[1])];
+    var sh = Arr.tidy(lay, g), sc = $(v + 'Scroll');
+    if (v === 'arrow') drawArrow(); else drawNode();
+    var z = nZoom[v] || 1;
+    if (sh.dx || sh.dy) { sc.scrollLeft += sh.dx * z; sc.scrollTop += sh.dy * z; }
+    syncOv(v);
+    paintOv(v);
+    followPop();
+    if (persist) persist.schedule();
+    if (d.first) note('Moved. Compact ▾ puts the whole diagram in order, or back to the automatic layout. Undo (↶ or Ctrl+Z) takes a move back.', 'info');
+  }
+  function compactNet(v, fit) {
+    if (!S.acts.length || !FITS[fit]) return;
+    var A = netA(v), L = Arr.compact(A, S, v, FITS[fit], Arr.geo(v, A, gran()));
+    if (!L) return;
+    pushHist();
+    P.lay = P.lay || {};
+    P.lay.fit = fit;
+    P.lay[v] = Arr.record(L, Arr.keys(v, A, S));
+    nZoom[v] = null;
+    if (v === 'arrow') drawArrow(); else drawNode();
+    var sc = $(v + 'Scroll');
+    sc.scrollLeft = 0; sc.scrollTop = 0;
+    syncOv(v); paintOv(v); followPop();
+    if (persist) persist.schedule();
+    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '. Drag a node to move it; Undo (↶ or Ctrl+Z) takes this back.', 'info');
+  }
+  function autoNet(v) {
+    if (!layOf(v)) return;
+    pushHist();
+    delete P.lay[v];
+    if (!P.lay.arrow && !P.lay.node && !P.lay.fit) delete P.lay;
+    nZoom[v] = null;
+    if (v === 'arrow') drawArrow(); else drawNode();
+    syncOv(v); paintOv(v); followPop();
+    if (persist) persist.schedule();
+    note('Back to the automatic layout. Undo (↶ or Ctrl+Z) puts your layout back.', 'info');
+  }
+  function syncCompact() {
+    ['arrow', 'node'].forEach(function (v) {
+      var b = $(v + 'CompactBtn'), f = fitOf();
+      if (!b) return;
+      b.querySelector('[data-o="ratio"]').textContent = f;
+      b.title = 'Rearrange the diagram to fit a ' + f + ' shape, nothing on top of anything';
+      b.disabled = !S || !S.acts.length;
+    });
+  }
+  // The shapes to choose from, and the way back to the automatic layout.
+  var cmenu = null;
+  function compactMenu(v) {
+    var chev = $(v + 'CompactChev');
+    if (cmenu && cmenu.v === v) { closeCompactMenu(true); return; }
+    closeCompactMenu();
+    var el = document.createElement('div');
+    el.className = 'combo-list ps-cmenu';
+    el.id = 'psCompactMenu';
+    el.setAttribute('role', 'menu');
+    el.setAttribute('aria-label', 'Compact to a shape');
+    el.setAttribute('data-no-abbr', '');
+    var f = fitOf(), WORD = { '1:1': 'Square', '4:3': 'A screen or a slide', '16:9': 'Widescreen', '21:9': 'Ultrawide' };
+    var h = '<div class="combo-group">Compact to</div>';
+    Object.keys(FITS).forEach(function (k) {
+      h += '<button type="button" class="combo-opt' + (k === f ? ' selected' : '') + '" role="menuitemradio" aria-checked="' + (k === f) + '" data-fit="' + k + '"><span class="combo-text"><span class="combo-main">' + k + '</span><span class="combo-sub">' + WORD[k] + '</span></span></button>';
+    });
+    h += '<button type="button" class="combo-opt ps-cauto" role="menuitem" data-fit="auto"' + (layOf(v) ? '' : ' disabled') + '><span class="combo-text"><span class="combo-main">Automatic layout</span><span class="combo-sub">' +
+      (layOf(v) ? 'every node back in the columns the diagram draws itself' : 'already drawn by itself') + '</span></span></button>';
+    el.innerHTML = h;
+    document.body.appendChild(el);
+    el.classList.add('is-open');
+    chev.setAttribute('aria-expanded', 'true');
+    cmenu = { v: v, el: el, chev: chev };
+    SharedDropdown.place(chev, el, { minWidth: 250, align: 'end', maxHeight: 360 });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fit]');
+      if (!b || b.disabled) return;
+      var fit = b.getAttribute('data-fit');
+      closeCompactMenu(true);
+      if (fit === 'auto') autoNet(v); else compactNet(v, fit);
+    });
+    el.addEventListener('keydown', function (e) {
+      var items = Array.prototype.filter.call(el.querySelectorAll('[data-fit]'), function (b) { return !b.disabled; }), i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeCompactMenu(true); }
+    });
+    var on = el.querySelector('.selected') || el.querySelector('[data-fit]');
+    if (on) on.focus({ preventScroll: true });
+  }
+  function closeCompactMenu(refocus) {
+    if (!cmenu) return;
+    var m = cmenu;
+    cmenu = null;
+    m.el.remove();
+    m.chev.setAttribute('aria-expanded', 'false');
+    if (refocus) m.chev.focus({ preventScroll: true });
   }
 
   /* ══ The charts as a canvas ═════════════════════════════════════════════
@@ -1220,9 +1784,22 @@
   // The event nearest a point, when the point is on or just around it.
   function evAt(p) {
     if (!lastA || !p) return null;
-    var best = null, bd = 22 + 6 / Math.max(p.z, 0.25);
+    var best = null, bd = lastA.R.NR + 6 / Math.max(p.z, 0.25);
     lastA.A.nodes.forEach(function (N) {
       var v = lastA.R.layout.V[N.key], d = v ? Math.hypot(v.x - p.x, v.y - p.y) : Infinity;
+      if (d < bd) { bd = d; best = N.num; }
+    });
+    return best;
+  }
+  // The dot a link is drawn from: up and to the right of each event's ring, where no arrow leaves it level.
+  function evHandle(v) { var r = (lastA ? lastA.R.NR : 22) + 9; return { x: v.x + r * 0.7071, y: v.y - r * 0.7071 }; }
+  function evHandleAt(p) {
+    if (!lastA) return null;
+    var best = null, bd = 8 / Math.max(p.z, 0.25);
+    lastA.A.nodes.forEach(function (N) {
+      var v = lastA.R.layout.V[N.key];
+      if (!v) return;
+      var h = evHandle(v), d = Math.hypot(h.x - p.x, h.y - p.y);
       if (d < bd) { bd = d; best = N.num; }
     });
     return best;
@@ -1230,8 +1807,10 @@
   function aHit(cx, cy, target) {
     var p = toChart('arrow', cx, cy);
     if (!p) return null;
+    var hv = evHandleAt(p);
+    if (hv != null) return { p: p, ev: hv, on: true, handle: true, zone: 'link' };
     var ev = evAt(p);
-    if (ev != null) return { p: p, ev: ev, on: true };
+    if (ev != null) return { p: p, ev: ev, on: true, zone: 'move' };
     var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
     var key = t && $('arrowStage').contains(t) ? t.getAttribute('data-k') : null;
     if (key && /^\d+$/.test(key)) return { p: p, k: +key, on: true };
@@ -1307,12 +1886,19 @@
   function nHit(cx, cy, target) {
     var p = toChart('node', cx, cy);
     if (!p || !lastN) return p ? { p: p } : null;
-    var m = 4 / Math.max(p.z, 0.25), found = null;
+    var m = 4 / Math.max(p.z, 0.25), found = null, hr = 9 / Math.max(p.z, 0.25), hd = hr, hk = null, he = null;
+    // The dots on a box's sides draw a link: from its start (left) or its finish (right).
+    Object.keys(lastN.R.boxes).forEach(function (k) {
+      var b = lastN.R.boxes[k], dS = Math.hypot(p.x - b.x0, p.y - b.cy), dF = Math.hypot(p.x - b.x1, p.y - b.cy);
+      if (dS < hd) { hd = dS; hk = +k; he = 'S'; }
+      if (dF < hd) { hd = dF; hk = +k; he = 'F'; }
+    });
+    if (hk != null) return { p: p, k: hk, on: true, end: he, handle: true, zone: 'link' + he };
     Object.keys(lastN.R.boxes).forEach(function (k) {
       var b = lastN.R.boxes[k];
       if (p.x >= b.x0 - m && p.x <= b.x1 + m && p.y >= b.y0 - m && p.y <= b.y1 + m) found = +k;
     });
-    if (found != null) { var b = lastN.R.boxes[found]; return { p: p, k: found, on: true, end: endAt(p.x, b.x0, b.x1) }; }
+    if (found != null) { var b = lastN.R.boxes[found]; return { p: p, k: found, on: true, end: endAt(p.x, b.x0, b.x1), zone: 'move' }; }
     var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
     var key = t && $('nodeStage').contains(t) ? t.getAttribute('data-k') : null;
     return key && /^l\d+$/.test(key) ? { p: p, lk: key } : { p: p };
@@ -1374,10 +1960,18 @@
   }
   function markEvent(num, cls, add) {
     var c = evCenter(num);
-    if (c) add('circle', { 'class': cls, cx: c.x, cy: c.y, r: 27 });
+    if (c) add('circle', { 'class': cls, cx: c.x, cy: c.y, r: (lastA ? lastA.R.NR : 22) + 5 });
   }
+  // A label by the pointer: a long one takes up to three lines rather than an ellipsis.
   function ovLabel(add, p, z, s, bad) {
-    add('text', { 'class': 'ov-lab' + (bad ? ' bad' : ''), x: p.x + 12 / z, y: p.y - 10 / z, style: 'font-size:' + (12 / z) + 'px;stroke-width:' + (4 / z) + 'px' }, D.fit(s, 300, 12, 600));
+    var lines = D.wrapLines(s, 260, 12, 600, 3);
+    var t = add('text', { 'class': 'ov-lab' + (bad ? ' bad' : ''), x: p.x + 12 / z, y: p.y - 10 / z - (lines.length - 1) * 15 / z, style: 'font-size:' + (12 / z) + 'px;stroke-width:' + (4 / z) + 'px' });
+    lines.forEach(function (ln, i) {
+      var ts = svgEl('tspan', { x: p.x + 12 / z });
+      if (i) ts.setAttribute('dy', 15 / z);
+      ts.textContent = ln;
+      t.appendChild(ts);
+    });
   }
   function paintOv(v) {
     var ov = ovOf(v), svg = chartSvg(v);
@@ -1395,6 +1989,11 @@
           if (el.tagName.toLowerCase() === 'path') add('path', { 'class': 'ov-sel ov-line', d: el.getAttribute('d') });
         });
       }
+    }
+    if (drag && drag.view === v && drag.kind === 'nmove' && drag.started) {
+      // A node let go here would sit on another: it will move to the nearest free spot.
+      if (drag.clash) { if (v === 'node') markTask(v, drag.k, 'ov-bad', add); else markEvent(drag.ev, 'ov-ev ov-bad', add); }
+      return;
     }
     if (drag && drag.view === v && drag.kind === 'link') {
       markTask(v, drag.from, 'ov-src', add);
@@ -1446,10 +2045,14 @@
         var nb = nBox(hov.k);
         if (nb) {
           add('rect', { 'class': 'ov-hov', x: nb.x0 - 4, y: nb.y0 - 4, width: nb.x1 - nb.x0 + 8, height: nb.y1 - nb.y0 + 8, rx: 8 });
-          add('circle', { 'class': 'ov-handle', cx: nb.x0, cy: nb.cy, r: 4.5 / z });
-          add('circle', { 'class': 'ov-handle', cx: nb.x1, cy: nb.cy, r: 4.5 / z });
+          add('circle', { 'class': 'ov-handle' + (hov.zone === 'linkS' ? ' is-on' : ''), cx: nb.x0, cy: nb.cy, r: (hov.zone === 'linkS' ? 6 : 4.5) / z });
+          add('circle', { 'class': 'ov-handle' + (hov.zone === 'linkF' ? ' is-on' : ''), cx: nb.x1, cy: nb.cy, r: (hov.zone === 'linkF' ? 6 : 4.5) / z });
         }
-      } else if (hov.ev != null) markEvent(hov.ev, 'ov-ev ov-hov', add);
+      } else if (hov.ev != null) {
+        markEvent(hov.ev, 'ov-ev ov-hov', add);
+        var ec = evCenter(hov.ev);
+        if (ec) { var eh = evHandle(ec), on = hov.zone === 'link'; add('circle', { 'class': 'ov-handle' + (on ? ' is-on' : ''), cx: eh.x, cy: eh.y, r: (on ? 6 : 4.5) / z }); }
+      }
       else markTask(v, hov.k, 'ov-hov', add);
     }
   }
@@ -1467,7 +2070,8 @@
     paintOv(v);
   }
   function track(v) {
-    if (drag.kind === 'link') trackLink(v);
+    if (drag.kind === 'nmove') trackMove(v);
+    else if (drag.kind === 'link') trackLink(v);
     else if (drag.kind === 'ev') trackEv();
     else trackShift();
   }
@@ -1494,19 +2098,20 @@
     var s = sc.getBoundingClientRect(), off = cx == null ? sc.clientWidth / 2 : cx - s.left - sc.clientLeft;
     off = Math.max(G.labelW, Math.min(sc.clientWidth, off));
     var day = G.t0 + (sc.scrollLeft + off - G.labelW) / G.ppd;
-    var z = Math.max(0.2, Math.min(10, gZoom[g] * f));
-    if (z === gZoom[g]) return;
+    var z = Math.max(ganttZoom().min, Math.min(10, gZoom[g] * f));
+    if (Math.abs(z - gZoom[g]) < 1e-9) return;
     gZoom[g] = z;
     drawGantt();
     if (!lastG) return;
     sc.scrollLeft = Math.max(0, lastG.labelW + (day - lastG.t0) * lastG.ppd - off);
     stick();
+    followPop();
   }
   function zoomNetAt(v, f, cx, cy) {
     var svg = chartSvg(v), sc = $(v + 'Scroll'), net = netOf(v);
     if (!svg || !net) return;
     var W = net.R.scene.w, H = net.R.scene.h;
-    var z0 = +svg.getAttribute('width') / W, z = Math.max(0.25, Math.min(3, z0 * f));
+    var z0 = +svg.getAttribute('width') / W, z = Math.max(netZoomMin(v), Math.min(3, z0 * f));
     if (Math.abs(z - z0) < 1e-6) return;
     var s = sc.getBoundingClientRect();
     if (cx == null) { cx = s.left + sc.clientLeft + sc.clientWidth / 2; cy = s.top + sc.clientTop + sc.clientHeight / 2; }
@@ -1522,6 +2127,8 @@
     if (Math.abs(dy) > 0.5 && !$('workspace').classList.contains('is-full')) window.scrollBy(0, dy);
     syncOv(v);
     paintOv(v);
+    syncZoomBtns(v);
+    followPop();
   }
   // Wheel turns come faster than a chart redraws: they are added up and applied once a frame.
   var zq = null;
@@ -1545,8 +2152,8 @@
   function zoneOf(v, h) {
     if (!h || !h.on) return null;
     if (v === 'gantt') return h.zone === 'linkS' || h.zone === 'linkF' ? 'link' : h.zone;
-    if (v === 'arrow') return h.ev != null ? 'link' : 'pick';
-    return 'link';
+    if (v === 'arrow') return h.ev != null ? (h.handle ? 'link' : 'move') : 'pick';
+    return h.handle ? 'link' : 'move';
   }
   function setZone(sc, z) {
     ['link', 'move', 'resize', 'pick'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
@@ -1573,10 +2180,16 @@
         drag = Object.assign(base, { kind: h.zone, k: h.k, px: h.p.x, es0: x.es, ef0: x.ef, d: x.D, ms: x.D === 0, min: Math.max(lm, pm), why: pm > lm ? 'start' : 'links', shift: e.shiftKey });
       } else if (v === 'gantt' && h.on && (h.zone === 'linkS' || h.zone === 'linkF')) {
         drag = Object.assign(base, { kind: 'link', from: h.k, a: h.zone === 'linkS' ? 'S' : 'F' });
-      } else if (v === 'node' && h.on) {
+      } else if (v === 'node' && h.on && h.handle) {
         drag = Object.assign(base, { kind: 'link', from: h.k, a: h.end === 'S' ? 'S' : 'F' });
-      } else if (v === 'arrow' && h.ev != null) {
+      } else if (v === 'node' && h.on) {
+        drag = Object.assign(base, { kind: 'nmove', k: h.k, key: 'a' + h.k, p0: h.p, c0: nodeCentre(v, 'a' + h.k), first: !layOf(v) });
+      } else if (v === 'arrow' && h.ev != null && h.handle) {
         drag = Object.assign(base, { kind: 'ev', from: h.ev });
+      } else if (v === 'arrow' && h.ev != null) {
+        var EN = evNode(h.ev);
+        drag = Object.assign(base, { kind: 'nmove', ev: h.ev, key: EN && EN.key, p0: h.p, c0: EN ? nodeCentre(v, EN.key) : null, first: !layOf(v) });
+        if (!drag.c0) drag.kind = 'pan';
       } else {
         var key = h.k != null ? String(h.k) : h.lk || keyAt(e.target);
         drag = Object.assign(base, { kind: 'pan', sl: sc.scrollLeft, st: sc.scrollTop, key: key });
@@ -1602,7 +2215,7 @@
         sc.scrollTop = drag.st - (e.clientY - drag.y);
         return;
       }
-      sc.classList.add(drag.kind === 'move' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
+      sc.classList.add(drag.kind === 'move' || drag.kind === 'nmove' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
       track(v);
       edgeScroll(v);
     });
@@ -1612,6 +2225,7 @@
       drag = null;
       sc.classList.remove('is-panning', 'is-linking', 'is-moving', 'is-resizing');
       try { sc.releasePointerCapture(e.pointerId); } catch (x) {}
+      if (cancel && d.kind === 'nmove' && d.started) dropMove(v, d);
       if (!cancel) {
         if (d.kind === 'link') {
           if (!d.moved) openPopAt(v, d.from, d.x, d.y);
@@ -1621,6 +2235,10 @@
           if (!d.moved || d.t == null) openPopAt(v, d.k, d.x, d.y);
           else if (d.kind === 'move') applyMove(d.k, d.t, d.held && d.why);
           else applyResize(d.k, d.t);
+        } else if (d.kind === 'nmove') {
+          if (d.started) dropMove(v, d);
+          else if (v === 'node') openPopAt(v, d.k, d.x, d.y);
+          else { closePop(); setPin({ view: v, ev: d.ev }); }
         } else if (d.kind === 'ev') {
           if (!d.moved) { closePop(); setPin({ view: v, ev: d.from }); }
           else if (d.plan && d.plan.cand) linkEvents(d.plan);
@@ -1652,7 +2270,7 @@
       var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
       wheelZoom(v, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
-    sc.addEventListener('scroll', function () { if (drag && drag.kind !== 'pan' && drag.view === v) track(v); }, { passive: true });
+    sc.addEventListener('scroll', function () { if (drag && drag.kind !== 'pan' && drag.view === v) track(v); followPop(); }, { passive: true });
     // The box under the chart: remove a link, or let go of what is pinned.
     $(v + 'Hover').addEventListener('click', function (e) {
       var u = e.target.closest('[data-unlink]');
@@ -1674,7 +2292,7 @@
     pop = { view: v, id: P.rows[k].id, cx: cx, cy: cy };
     select(pop.id);
     renderPop();
-    placePop();
+    placePop(false);
     renderPin();
     if (lastDown !== 'touch') { var f = $('taskPop').querySelector('[data-f="name"]'); if (f) f.focus({ preventScroll: true }); }
   }
@@ -1697,9 +2315,9 @@
         '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
         '</div>';
     }
-    h += popField('Predecessors', '<input class="cell pop-ctl mono" data-f="pred" value="' + esc(linkTextFor(r.id, 'pred', codes)) + '" placeholder="e.g. 1.2, 1.3SS+2d" aria-label="Predecessors" autocomplete="off" spellcheck="false">', true);
-    h += popField('Successors', '<input class="cell pop-ctl mono" data-f="succ" value="' + esc(linkTextFor(r.id, 'succ', codes)) + '" aria-label="Successors" autocomplete="off" spellcheck="false">', true);
-    if (!par) h += popField('Resources', '<input class="cell pop-ctl" data-f="res" value="' + esc(resTextFor(r)) + '" placeholder="e.g. Crew[2], Budget[5000]" aria-label="Resources" autocomplete="off" spellcheck="false">', true);
+    h += popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
+    h += popField('Successors', pickerField('succ', k, 'Successors: search a task to add', true), true);
+    if (!par) h += popField('Resources', pickerField('res', k, 'Resources: search a resource to add', true), true);
     h += '<div class="pop-sched" data-o="sched"></div>';
     h += '<div class="pop-foot"><span class="pop-note">Changes apply as you type; Ctrl+Z undoes them.</span>' +
       '<button type="button" class="btn-bare pop-del" data-icon="trash" data-act="pop-del" title="Delete this ' + (par ? 'phase and the rows under it' : 'task') + '" aria-label="Delete this ' + (par ? 'phase' : 'task') + '">Delete</button></div>';
@@ -1721,8 +2339,7 @@
     el.querySelector('[data-o="kind"]').textContent = x.isParent ? 'Phase' : x.D === 0 ? 'Milestone' : 'Task';
     function put(f, v) { var inp = el.querySelector('[data-f="' + f + '"]'); if (inp && inp !== active && inp.value !== v) inp.value = v; }
     put('name', r.name || '');
-    put('pred', linkTextFor(r.id, 'pred', codes));
-    put('succ', linkTextFor(r.id, 'succ', codes));
+    fillPickers(el, k, codes);
     if (!x.isParent) {
       var showStart = x.es == null ? null : PS.startShown(x), showFin = x.es == null ? null : PS.finishShown(x);
       paintDate(el.querySelector('[data-f="start"]'), r.start, showStart == null ? 'Start' : PS.fmt(showStart));
@@ -1734,27 +2351,72 @@
       if (ms) ms.checked = !!x.ms;
       var wrap = el.querySelector('.date-wrap'), flag = wrap && wrap.querySelector('.dl-flag');
       if (wrap) { wrap.classList.toggle('has-dl', x.deadline != null); wrap.classList.toggle('is-late', x.late > 0); flag.textContent = x.deadline != null ? '⚑' : ''; }
-      put('res', resTextFor(r));
     }
     var probs = x.errors.concat(x.warns).map(function (p) { return p.msg; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
     el.querySelector('[data-o="sched"]').innerHTML = (x.es == null ? '' : describeBody(k)) +
       (probs.length ? '<div class="pop-warn">' + probs.map(esc).join(' ') + '</div>' : '');
   }
-  // Beside the point clicked, inside the window; on a narrow screen, a sheet along the bottom.
-  function placePop() {
+  /* The editor stays by its task. Where the task is drawn now, in window
+     pixels, and the part of the stage it can be seen in (inside the window,
+     and on the Gantt chart clear of the names and the timescale it scrolls
+     under). */
+  function taskRect(v, k) {
+    var svg = chartSvg(v), b = null;
+    if (!svg || k < 0) return null;
+    if (v === 'gantt') { var g = gBar(k); if (g) b = { x0: g.x0, y0: g.cy - 9, x1: g.x1, y1: g.cy + 9 }; }
+    else if (v === 'node') { var n = nBox(k); if (n) b = { x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 }; }
+    else {
+      var path = svg.querySelector('path.a-act[data-k="' + k + '"]');
+      if (path && path.getBBox) { var bb = path.getBBox(); b = { x0: bb.x, y0: bb.y - 8, x1: bb.x + bb.width, y1: bb.y + bb.height + 8 }; }
+    }
+    if (!b) return null;
+    var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, zx = r.width / vb.width, zy = r.height / vb.height;
+    return { left: r.left + b.x0 * zx, top: r.top + b.y0 * zy, right: r.left + b.x1 * zx, bottom: r.top + b.y1 * zy };
+  }
+  function stageView(v) {
+    var sc = $(v + 'Scroll'), s = sc.getBoundingClientRect();
+    var a = { left: s.left + sc.clientLeft, top: s.top + sc.clientTop, right: s.left + sc.clientLeft + sc.clientWidth, bottom: s.top + sc.clientTop + sc.clientHeight };
+    if (v === 'gantt' && lastG) { a.left += lastG.labelW; a.top += lastG.headH; }
+    a.left = Math.max(a.left, 0); a.top = Math.max(a.top, 0);
+    a.right = Math.min(a.right, window.innerWidth); a.bottom = Math.min(a.bottom, window.innerHeight);
+    return a;
+  }
+  function clip(r, a) {
+    var c = { left: Math.max(r.left, a.left), top: Math.max(r.top, a.top), right: Math.min(r.right, a.right), bottom: Math.min(r.bottom, a.bottom) };
+    return c.right > c.left && c.bottom > c.top ? c : null;
+  }
+  /* Beside its task, on whichever side has room (right, left, below, above),
+     inside the window; on a narrow screen, a sheet along the bottom. With
+     close set (the chart was scrolled, panned or zoomed), a task that has
+     gone out of sight puts its editor away. */
+  function placePop(close) {
     var el = $('taskPop');
     if (!pop || el.hidden) return;
-    var vw = window.innerWidth, vh = window.innerHeight, m = 8;
+    var A = taskRect(pop.view, rowIndex(pop.id)), seen = A && view() === pop.view ? clip(A, stageView(pop.view)) : null;
+    if (!seen) {
+      if (close) { closePop(); return; }
+      seen = A || { left: pop.cx, top: pop.cy, right: pop.cx, bottom: pop.cy };
+    }
+    var vw = window.innerWidth, vh = window.innerHeight, m = 8, gap = 12;
     var sheet = vw < 640;
     el.classList.toggle('is-sheet', sheet);
     if (sheet) { el.style.left = ''; el.style.top = ''; return; }
-    var w = el.offsetWidth, h = el.offsetHeight;
-    var x = pop.cx + 18, y = pop.cy + 14;
-    if (x + w > vw - m) x = pop.cx - 18 - w;
-    if (x < m) x = Math.max(m, vw - m - w);
-    if (y + h > vh - m) y = Math.max(m, vh - m - h);
+    var w = el.offsetWidth, h = el.offsetHeight, x, y;
+    var cy = (seen.top + seen.bottom) / 2;
+    function vClamp(t) { return Math.max(m, Math.min(vh - m - h, t)); }
+    function hClamp(t) { return Math.max(m, Math.min(vw - m - w, t)); }
+    if (seen.right + gap + w <= vw - m) { x = seen.right + gap; y = vClamp(cy - 40); }
+    else if (seen.left - gap - w >= m) { x = seen.left - gap - w; y = vClamp(cy - 40); }
+    else if (seen.bottom + gap + h <= vh - m) { y = seen.bottom + gap; x = hClamp((seen.left + seen.right) / 2 - w / 2); }
+    else if (seen.top - gap - h >= m) { y = seen.top - gap - h; x = hClamp((seen.left + seen.right) / 2 - w / 2); }
+    else { x = hClamp(seen.right + gap); y = vClamp(cy - 40); }
     el.style.left = Math.round(x) + 'px';
     el.style.top = Math.round(y) + 'px';
+  }
+  var popRaf = null;
+  function followPop() {
+    if (!pop || popRaf) return;
+    popRaf = requestAnimationFrame(function () { popRaf = null; placePop(true); });
   }
   function closePop() {
     if (!pop) return;
@@ -1782,13 +2444,13 @@
       key = ganttKey(C, true);
     } else if (kind === 'node') {
       if (!AON) AON = PS.aon(S);
-      body = D.node(AON, S, P, { gran: g, page: false }, C).scene;
+      body = D.node(AON, S, P, { gran: g, page: false, layout: layoutFor('node', AON) }, C).scene;
       title = (P.name || 'Project') + ': node diagram';
       sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
-      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked }, C).scene;
+      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, layout: layoutFor('arrow', AOA) }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
       sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + ' · critical path in gold';
       key = arrowKey(C).slice(0, 3);
@@ -1948,6 +2610,7 @@
     $('scaleSel').addEventListener('change', function () { refresh(false); });
 
     var body = $('sheetBody');
+    function tp0() { return $('taskPop'); }
     body.addEventListener('input', onSheetInput);
     body.addEventListener('change', onSheetChange);
     body.addEventListener('keydown', onSheetKey);
@@ -1961,6 +2624,7 @@
     });
     body.addEventListener('focusout', cellLeft);
     body.addEventListener('click', function (e) {
+      if (onPickClick(e)) return;
       var b = e.target.closest('[data-act="fold"]');
       if (b) { toggleFold(rowOf(b)); return; }
       var tr = e.target.closest('tr[data-id]');
@@ -2062,6 +2726,31 @@
       if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !(t && t.getAttribute && t.getAttribute('data-f'))) setFull(false);
     });
 
+    // The pickers, in the table and in the editor over a chart.
+    [body, tp0()].forEach(function (root) {
+      root.addEventListener('focusin', function (e) { if (e.target.classList.contains('pk-in')) pkOpen(e.target); });
+      root.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t.classList.contains('pk-in')) return;
+        if (pk && pk.input === t) { pk.at = null; pkList(); } else pkOpen(t);
+      });
+      root.addEventListener('focusout', function (e) {
+        var t = e.target, to = e.relatedTarget;
+        if (!t.classList.contains('pk-in') || !pk || pk.input !== t) return;
+        if (to && $('psPick') && $('psPick').contains(to)) return;
+        pkClose();
+      });
+    });
+    // A press outside an open link menu puts it away.
+    document.addEventListener('pointerdown', function (e) {
+      if (!pk || !pk.menu) return;
+      var el = $('psPick');
+      if ((el && el.contains(e.target)) || pk.chip.contains(e.target)) return;
+      pkClose();
+    }, true);
+    window.addEventListener('scroll', pkPlace, { passive: true, capture: true });
+    window.addEventListener('resize', pkPlace, { passive: true });
+
     // Gantt.
     $('ganttScroll').addEventListener('scroll', stick, { passive: true });
     $('gLinks').addEventListener('change', drawGantt);
@@ -2088,6 +2777,14 @@
     // Node.
     $('nZoomIn').addEventListener('click', function () { zoomNetAt('node', 1.25); });
     $('nZoomOut').addEventListener('click', function () { zoomNetAt('node', 0.8); });
+    ['arrow', 'node'].forEach(function (v) {
+      $(v + 'CompactBtn').addEventListener('click', function () { closeCompactMenu(); compactNet(v, fitOf()); });
+      $(v + 'CompactChev').addEventListener('click', function (e) { e.stopPropagation(); compactMenu(v); });
+      $(v + 'CompactChev').addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); if (!cmenu) compactMenu(v); } });
+    });
+    document.addEventListener('pointerdown', function (e) { if (cmenu && !cmenu.el.contains(e.target) && !cmenu.chev.contains(e.target)) closeCompactMenu(); }, true);
+    window.addEventListener('resize', function () { closeCompactMenu(); });
+    window.addEventListener('scroll', function () { if (cmenu) SharedDropdown.place(cmenu.chev, cmenu.el, { minWidth: 250, align: 'end', maxHeight: 360 }); }, { passive: true });
     $('nodeResetBtn').addEventListener('click', function () { nZoom.node = null; drawNode(); $('nodeScroll').scrollLeft = 0; $('nodeScroll').scrollTop = 0; syncOv('node'); paintOv('node'); });
     stageEvents('node');
     $('nodeSvgBtn').addEventListener('click', function () { exportSvg('node'); });
@@ -2102,21 +2799,24 @@
     tp.addEventListener('focusout', cellLeft);
     tp.addEventListener('keydown', function (e) {
       var t = e.target;
+      if (onPickKey(e)) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); return; }
       if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox') { e.preventDefault(); commitFocused(t); }
     });
     tp.addEventListener('click', function (e) {
+      if (onPickClick(e)) return;
       if (e.target.closest('[data-act="pop-close"]')) { closePop(); return; }
       if (e.target.closest('[data-act="pop-del"]') && pop) { var id = pop.id; closePop(); sel = id; delRow(); }
     });
     // A press anywhere but the editor and the chart under it puts the editor away.
     document.addEventListener('pointerdown', function (e) {
-      if (!pop || tp.contains(e.target)) return;
+      if (!pop || tp.contains(e.target) || ($('psPick') && $('psPick').contains(e.target))) return;
       var sc = $(pop.view + 'Scroll');
       if (sc && sc.contains(e.target)) return;
       closePop();
     }, true);
-    window.addEventListener('resize', function () { placePop(); });
+    window.addEventListener('resize', function () { placePop(false); });
+    window.addEventListener('scroll', followPop, { passive: true });
 
     // A new theme redraws the charts in its colours.
     new MutationObserver(function () { drawView(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -2223,6 +2923,29 @@
     return all.length > 8 ? all.slice(0, 8).join(', ') + ' and ' + (all.length - 8) + ' more' : all.join(', ');
   }
 
+  // The project into the saved state, its diagram layout with it (or none, so an old one does not linger).
+  function agentKeep(p, extra) {
+    Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
+    if (p.lay) extra.lay = p.lay; else delete extra.lay;
+  }
+  // layout: both diagrams compacted to a shape, as Compact does, or back to the automatic layout.
+  function agentLayout(p, j, api) {
+    var t = agentDecode(j.raw).toLowerCase().replace(/\s+/g, '').replace(/[x\/×]/g, ':');
+    if (/^auto(matic)?$/.test(t)) { delete p.lay; j.res.value = 'automatic: each diagram draws itself'; return; }
+    if (!FITS[t]) { api.error('layout "' + agentLine(j.raw, 30) + '" is not a shape. Use 1:1, 4:3, 16:9, 21:9 or auto'); j.res.value = 'not applied'; return; }
+    var sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
+    if (!sx.acts.length) { api.error('layout: there are no tasks to arrange'); j.res.value = 'not applied'; return; }
+    var g = String(api.field('scaleSel') || gran()), done = [];
+    p.lay = { fit: t };
+    [['arrow', PS.aoa(sx), 'arrow diagram'], ['node', PS.aon(sx), 'node diagram']].forEach(function (it) {
+      var L = it[1] && it[1].nodes.length ? Arr.compact(it[1], sx, it[0], FITS[t], Arr.geo(it[0], it[1], g)) : null;
+      if (!L) return;
+      p.lay[it[0]] = Arr.record(L, Arr.keys(it[0], it[1], sx));
+      done.push(it[2] + ' in ' + plural(L.bands, 'band'));
+    });
+    j.res.value = t + ': ' + (done.join(', ') || 'nothing to arrange');
+  }
+
   // json: the project as the tool saves it, made safe by the same clean() the cache and files go through.
   function agentJson(obj, extra, api) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.rows)) {
@@ -2234,7 +2957,7 @@
     if (lost.rows > 0) api.error('json: ' + plural(lost.rows, 'row') + ' without a number id of its own (or with one used twice) left out');
     if (lost.links > 0) api.error('json: ' + plural(lost.links, 'link') + ' to a missing row, repeated or closing a circle left out');
     if (p.rows.length > AGENT_MAX.tasks) { api.error('json: only the first ' + AGENT_MAX.tasks + ' rows were used'); p = clean(Object.assign({}, p, { rows: p.rows.slice(0, AGENT_MAX.tasks) })); }
-    Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
+    agentKeep(p, extra);
     return { value: agentTasksText(p) + '; resources: ' + agentResText(p) };
   }
 
@@ -2320,16 +3043,18 @@
       if (s && d == null) { api.error('start "' + agentLine(s, 30) + '" is not a date. Write it as 2027-03-04'); job.start.res.value = p.start ? PS.fmt(PS.parseDate(p.start)) + ' (kept)' : 'blank: the earliest Start in the table'; }
       else { p.start = d == null ? '' : PS.iso(d); job.start.res.value = d == null ? 'blank: the earliest Start in the table' : PS.fmt(d); }
     }
-    Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
+    // Last, so the shape is fitted to the project as everything above left it.
+    if (job.layout) agentLayout(p, job.layout, api);
+    agentKeep(p, extra);
   }
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], tasks: ['Tasks', 'sheetBody'],
-      resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'] };
+      resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
     return agentOwn(d, key) ? { label: d[key][0], el: $(d[key][1]) } : null;
   }
   if (window.SharedAgent) SharedAgent.register({
     tool: 'project-scheduler',
-    compact: { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources') },
+    compact: { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources'), layout: agentDefer('layout') },
     family: { 'dur.': agentDurKey },
     json: agentJson,
     patch: agentPatch,

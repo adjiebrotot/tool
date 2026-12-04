@@ -70,7 +70,8 @@ window.__TOUR = {
       body: '<ul><li>Each task is an arrow between two events</li>' +
             '<li>An event shows its earliest | latest day: <span class="mono">D4</span> is day 4, <span class="mono">4d</span> a length</li>' +
             '<li>Dashed arrows are dummies: order only, no work</li>' +
-            '<li>Drag one event onto another to link what ends there to what leaves the other</li></ul>'
+            '<li>Drag an event to move it; drag from the dot beside it onto another event to link them</li>' +
+            '<li><strong>Compact</strong> fits the whole diagram to a shape: pick 1:1 to 21:9 from its ▾</li></ul>'
     },
     {
       target: '#nodeCard',
@@ -78,7 +79,8 @@ window.__TOUR = {
       title: '⑥ The node diagram',
       body: '<ul><li>Each task is a box: earliest start, duration, earliest finish on top</li>' +
             '<li>Latest start, total float, latest finish below</li>' +
-            '<li>Drag one box onto another to link them; click a box to edit it</li></ul>'
+            '<li>Click a box to edit it, drag it to move it</li>' +
+            '<li>Drag from the dot on a box’s side onto another box to link them</li></ul>'
     },
     {
       target: '#metrics',
