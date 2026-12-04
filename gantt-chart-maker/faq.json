@@ -33,7 +33,7 @@
     {
       "q": "Can I see the same project as a network diagram or an S-curve?",
       "a": [
-        "Yes. See as, beside Share on the chart, opens the same project in the Network Diagram Maker as an arrow diagram (activity on arrow) or a node diagram (activity on node), or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+        "Yes. See as, beside Share on the chart, opens the same project in the PM Network Diagram Maker as an arrow diagram (activity on arrow) or a node diagram (activity on node), or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
       ]
     }
   ]

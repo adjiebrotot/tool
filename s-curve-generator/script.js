@@ -2,7 +2,7 @@
 
    The page is the shared project workspace (../project-kit/workspace.js):
    the project card, the toolbar and the Table of the Gantt Chart Maker and
-   the Network Diagram Maker, on the same project, in the same project
+   the PM Network Diagram Maker, on the same project, in the same project
    schedule template. This file adds the S-curve to it (window.PS_PAGE, which
    the workspace reads when it starts) and the answer under it: how much,
    cumulatively, over time.

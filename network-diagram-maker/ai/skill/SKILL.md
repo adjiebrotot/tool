@@ -1,15 +1,15 @@
 ---
 name: brotools-network-diagram-maker
-description: "Opens Adjie Brotools' Network Diagram Maker (https://tool.adjiebrotots.com/network-diagram-maker/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about project network diagrams: activity on arrow (AOA, the arrow diagramming method ADM) with numbered events, and activity on node (AON, the precedence diagramming method PDM) with early and late start and finish in each box, the critical path, float, forward and backward passes, from a list of activities with durations and predecessors, including textbook CPM exercises. Also use when they mention tool.adjiebrotots.com/network-diagram-maker."
+description: "Opens Adjie Brotools' PM Network Diagram Maker (https://tool.adjiebrotots.com/network-diagram-maker/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about project network diagrams: activity on arrow (AOA, the arrow diagramming method ADM) with numbered events, and activity on node (AON, the precedence diagramming method PDM) with early and late start and finish in each box, the critical path, float, forward and backward passes, from a list of activities with durations and predecessors, including textbook CPM exercises. Also use when they mention tool.adjiebrotots.com/network-diagram-maker."
 ---
 
-# Network Diagram Maker on tool.adjiebrotots.com
+# PM Network Diagram Maker on tool.adjiebrotots.com
 
-Network Diagram Maker is a free calculator that runs in the user's browser. This skill turns the user's question into **one link** that opens the tool on their scenario. The tool, not you, works out the result: its figures come from its own model and data, and anything you work out separately can differ from what the user then sees.
+PM Network Diagram Maker is a free calculator that runs in the user's browser. This skill turns the user's question into **one link** that opens the tool on their scenario. The tool, not you, works out the result: its figures come from its own model and data, and anything you work out separately can differ from what the user then sees.
 
 ## What it decides
 
-- **Network Diagram Maker** (`network-diagram-maker`): What depends on what, and which chain sets the finish: from a list of activities with durations and predecessors, the forward and backward passes of the critical path method (CPM), each activity's earliest and latest start and finish, its total float, and the critical path. It draws the project two ways: as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), where each activity is an arrow between numbered events (the circles where activities meet, with their earliest and latest event times) and dummy activities carry dependencies an arrow cannot; and as an activity on node (AON) diagram, the precedence diagramming method (PDM), a box per activity with its ES, EF, LS, LF and float, joined by finish-to-start, start-to-start, finish-to-finish and start-to-finish links with lags. It flags missed deadlines and over-used resources, shows progress on both diagrams (Actuals), arranges a large network to a slide's shape, and keeps the project as an Excel workbook. The same project opens as a Gantt chart in the Gantt Chart Maker and as an S-curve in the S-Curve Generator (See as).
+- **PM Network Diagram Maker** (`network-diagram-maker`): What depends on what, and which chain sets the finish: from a list of activities with durations and predecessors, the forward and backward passes of the critical path method (CPM), each activity's earliest and latest start and finish, its total float, and the critical path. It draws the project two ways: as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), where each activity is an arrow between numbered events (the circles where activities meet, with their earliest and latest event times) and dummy activities carry dependencies an arrow cannot; and as an activity on node (AON) diagram, the precedence diagramming method (PDM), a box per activity with its ES, EF, LS, LF and float, joined by finish-to-start, start-to-start, finish-to-finish and start-to-finish links with lags. It flags missed deadlines and over-used resources, shows progress on both diagrams (Actuals), arranges a large network to a slide's shape, and keeps the project as an Excel workbook. The same project opens as a Gantt chart in the Gantt Chart Maker and as an S-curve in the S-Curve Generator (See as).
 
 ## Workflow
 
@@ -90,7 +90,7 @@ https://tool.adjiebrotots.com/network-diagram-maker/#load&v=1&qs=<quick start>&<
 3. Start: no date was given, so the project starts today; a start date would change only the calendar dates, never the critical path or the float.
 4. The arrow diagram adds a dummy activity wherever two activities would otherwise share both their events, or a dependency cannot be drawn with the arrows alone (here E, which needs both A and B, while D needs only A).
 
-[Open Network Diagram Maker on this scenario](https://tool.adjiebrotots.com/network-diagram-maker/#load&v=1&name=Critical%20path%20exercise&tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&viewSel=arrow&why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&note=CPM%20exercise%20A%20to%20G)
+[Open PM Network Diagram Maker on this scenario](https://tool.adjiebrotots.com/network-diagram-maker/#load&v=1&name=Critical%20path%20exercise&tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&viewSel=arrow&why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&note=CPM%20exercise%20A%20to%20G)
 
 ```
 https://tool.adjiebrotots.com/network-diagram-maker/#load&v=1&name=Critical%20path%20exercise&tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&viewSel=arrow&why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&note=CPM%20exercise%20A%20to%20G
@@ -100,7 +100,7 @@ Open the link to see the result.
 
 ## Files
 
-- `references/network-diagram-maker.md`: Network Diagram Maker. Every key with its label, unit, range and default, the Quick Starts and what each sets, list and json syntaxes, and an example.
+- `references/network-diagram-maker.md`: PM Network Diagram Maker. Every key with its label, unit, range and default, the Quick Starts and what each sets, list and json syntaxes, and an example.
 - `references/params.json`: the same keys as data (what the script checks against).
 - `scripts/build_link.py`: builds and checks the link. `python3 scripts/build_link.py --help` explains it.
 

@@ -1,7 +1,7 @@
 /* The project schedule template, defined once.
 
    One template for every tool that shows a project: the Gantt Chart Maker,
-   the Network Diagram Maker and the S-Curve Generator. Each writes and reads
+   the PM Network Diagram Maker and the S-Curve Generator. Each writes and reads
    its workbook, and lays out its task table, from here and from nowhere else
    (project-kit/fileio.js writes the workbook and reads it back).
 

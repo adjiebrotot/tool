@@ -1,4 +1,4 @@
-/* Project schedule files (the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator).
+/* Project schedule files (the Gantt Chart Maker, the PM Network Diagram Maker and the S-Curve Generator).
 
    A project goes out as an Excel workbook and comes back in from one, so the
    reader keeps it on their own computer: nothing is sent anywhere.
@@ -475,7 +475,7 @@
     ['Start, Finish, Duration, Milestone, Deadline', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
     ['Resources, % complete, Unit price', 'Change them and every Cost and Weight, each phase\'s % complete and the project\'s % complete on the Project sheet update at once. A task\'s Cost reads its Resources cell as it stands, so Crew[2] changed to Crew[3], Crane counts both at once, and so does a resource added on the Resources sheet.'],
     ['Task name, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
-    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Gantt Chart Maker, the Network Diagram Maker or the S-Curve Generator and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
+    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Gantt Chart Maker, the PM Network Diagram Maker or the S-Curve Generator and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
     ['', ''],
     [T.sheet('activities').name + ' sheet', ''],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
@@ -506,7 +506,7 @@
     ['', ''],
     [T.sheet('project').name + ' sheet', 'The project name and start, then a summary of the schedule, calculated, with the cost of the tasks and the project\'s % complete.'],
     ['', ''],
-    ['Your project stays on your computer. Open this file in the Gantt Chart Maker at tool.adjiebrotots.com/gantt-chart-maker/ for the Gantt chart and the resource checks, in the Network Diagram Maker at tool.adjiebrotots.com/network-diagram-maker/ for the arrow (AOA) and node (AON) diagrams and the critical path, or in the S-Curve Generator at tool.adjiebrotots.com/s-curve-generator/ for its planned and actual S-curve.', '']
+    ['Your project stays on your computer. Open this file in the Gantt Chart Maker at tool.adjiebrotots.com/gantt-chart-maker/ for the Gantt chart and the resource checks, in the PM Network Diagram Maker at tool.adjiebrotots.com/network-diagram-maker/ for the arrow (AOA) and node (AON) diagrams and the critical path, or in the S-Curve Generator at tool.adjiebrotots.com/s-curve-generator/ for its planned and actual S-curve.', '']
   ];
   function notesSheet(st) {
     var title = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), lab = st.get({ b: true, v: 'top' }), body = st.get({ wrap: true, v: 'top' });
