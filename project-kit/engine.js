@@ -51,6 +51,11 @@
      Finish only                 the activity runs from its start to Finish.
      All three                   Start and Duration are used, and a Finish
                                  that does not agree with them is flagged.
+   A typed date the links do not keep is flagged on its cell (a problem of
+   kind 'held', naming the predecessor that holds it), so a Start or Finish
+   a reader sees beside the Scheduled start and finish never disagrees with
+   them unsaid. agreeRow() settles a row that was given all three at once (a
+   paste, a file, an AI link) the way the schedule reads it.
    Deadline: optional, the target, never a date the task is planned on. Once
    there, it caps the backward pass, so a task that runs past it is flagged
    late by the days it does and its float goes negative along its chain.
@@ -365,6 +370,26 @@
     return p;
   }
 
+  /* ══ All three at once ══════════════════════════════════════════════════
+     A row given Start, Finish and Duration together (a paste, a file, an AI
+     link) that do not agree is settled the way schedule() reads it: Start
+     and Duration stand and the Finish goes, so it follows them. Rows that
+     agree, or lack one of the three, are left as they are. Changes the row;
+     returns null, or { was, now }: the Finish dropped and the one that
+     follows. A milestone's Finish is its Start.                            */
+  function agreeRow(r) {
+    if (!r || !r.start || !r.finish) return null;
+    var s = parseDate(r.start), f = parseDate(r.finish);
+    if (s == null || f == null) return null;
+    var d = parseDays(r.dur), ms = !!r.ms || d === 0;
+    if (!ms && (d == null || isNaN(d) || d < 0)) return null;
+    var want = ms ? s : s + Math.round(d) - 1;
+    if (want === f) return null;
+    var was = r.finish;
+    r.finish = '';
+    return { was: was, now: iso(want) };
+  }
+
   /* ══ The schedule ═══════════════════════════════════════════════════════
      project: { v: 2, rows:[{id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}]}],
                 links:[{from, to, type, lag}], res:[{id, name, type, cap, from, to}] }
@@ -385,8 +410,10 @@
       };
     });
     var problems = [];
-    function problem(i, col, msg, level) {
-      problems.push({ row: i, col: col, msg: msg, level: level || 'error' });
+    function problem(i, col, msg, level, kind) {
+      var it = { row: i, col: col, msg: msg, level: level || 'error' };
+      if (kind) it.kind = kind;
+      problems.push(it);
       if (i != null && R[i]) (level === 'warn' ? R[i].warns : R[i].errors).push({ col: col, msg: msg });
     }
 
@@ -475,8 +502,8 @@
       if (x.finish == null || x.fill || (x.dur == null && !x.ms)) return;
       if (x.start != null) {
         var want = x.ms ? x.start : x.start + x.D - 1;
-        if (want !== x.finish) problem(k, 'finish', 'Finish, ' + fmt(x.finish) + ', does not agree with the Start and Duration, which finish on ' + fmt(want) +
-          ', so the Start and Duration are used. Clear one of the three.', 'warn');
+        if (want !== x.finish) { x.finOff = true; problem(k, 'finish', 'Finish, ' + fmt(x.finish) + ', does not agree with the Start and Duration, which finish on ' + fmt(want) +
+          ', so the Start and Duration are used. Clear one of the three.', 'warn', 'agree'); }
         return;
       }
       x.finAt = true;
@@ -501,15 +528,15 @@
       if (x.finAt) cands.push(x.ms ? { t: x.finish + 1, end: true, typed: true } : { t: x.finish - x.D + 1, end: false, typed: true });
       x.preds.forEach(function (e) {
         var P = R[e.a];
-        if (e.type === 'FS') cands.push({ t: P.ef + e.lag, end: true });
-        else if (e.type === 'SS') cands.push({ t: P.es + e.lag, end: false });
+        if (e.type === 'FS') cands.push({ t: P.ef + e.lag, end: true, by: e });
+        else if (e.type === 'SS') cands.push({ t: P.es + e.lag, end: false, by: e });
       });
       var startOnly = cands.slice();
       if (!x.fill) {
         x.preds.forEach(function (e) {
           var P = R[e.a];
-          if (e.type === 'FF') cands.push({ t: P.ef + e.lag - x.D, end: true });
-          else if (e.type === 'SF') cands.push({ t: P.es + e.lag - x.D, end: false });
+          if (e.type === 'FF') cands.push({ t: P.ef + e.lag - x.D, end: true, by: e });
+          else if (e.type === 'SF') cands.push({ t: P.es + e.lag - x.D, end: false, by: e });
         });
       }
       if (!cands.length) {
@@ -536,17 +563,35 @@
           else if (e.type === 'SF') ef = Math.max(ef, P.es + e.lag);
         });
         if (ef <= es) {
-          problem(k, 'finish', 'Its start, ' + fmt(es) + ', is after the Finish entered, so it is given 1 day. Enter a Duration instead.', 'warn');
+          problem(k, 'finish', 'Its start, ' + fmt(es) + ', is after the Finish entered, so it is given 1 day. Enter a Duration instead.', 'warn', 'held');
           ef = es + 1;
         } else if (ef > x.finish + 1) {
-          problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(ef - 1) + ', past the Finish entered.', 'warn');
+          problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(ef - 1) + ', past the Finish entered.', 'warn', 'held');
         }
         x.es = es; x.D = ef - es; x.ef = ef; x.endSide = false;
         return;
       }
       x.es = best.t; x.ef = best.t + x.D; x.endSide = x.D === 0 && best.end;
-      if (x.finAt && finishShown(x) > x.finish) problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(finishShown(x)) + ', past the Finish entered.', 'warn');
+      if (x.finAt && finishShown(x) > x.finish) problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(finishShown(x)) + ', past the Finish entered.', 'warn', 'held');
+      // A typed Start the links push later: the Start cell and the Scheduled start would
+      // disagree, so say which link holds it, and what that does to a Finish typed beside it.
+      if (x.start != null && best.by && startShown(x) > x.start) {
+        var who = linkWho(best.by), sh = startShown(x);
+        problem(k, 'start', who + ' holds its start to ' + fmt(sh) + ', past the Start entered, ' + fmt(x.start) +
+          '. Beside predecessors a Start is the earliest it may begin: clear it to let them set it.', 'warn', 'held');
+        if (x.finish != null && !x.finOff && finishShown(x) !== x.finish) {
+          problem(k, 'finish', x.dur == null && !x.ms
+            ? 'Held to start on ' + fmt(sh) + ' by ' + who + ', it keeps the ' + x.D + ' day' + (x.D === 1 ? '' : 's') + ' from its Start to its Finish and finishes on ' + fmt(finishShown(x)) + ', not on the Finish entered, ' + fmt(x.finish) + '. Clear the Start and enter a Duration to keep the task to its links.'
+            : 'Held to start on ' + fmt(sh) + ' by ' + who + ', it finishes on ' + fmt(finishShown(x)) + ', not on the Finish entered, ' + fmt(x.finish) + '. Clear the Finish: it follows the Start and Duration.', 'warn', 'held');
+        }
+      }
     });
+    // "1.2 (Foundations)", or "1.2 (Foundations, start to start +2)": the link that holds a task.
+    function linkWho(e) {
+      var P = R[e.a], s = P.code + (P.name.trim() ? ' ' + P.name.trim() : '');
+      if (e.type === 'FS' && !e.lag) return s;
+      return s + ' (' + { FS: 'finish to start', SS: 'start to start', FF: 'finish to finish', SF: 'start to finish' }[e.type] + (e.lag ? (e.lag > 0 ? ' +' : ' −') + Math.abs(e.lag) + ' d' : '') + ')';
+    }
     // An activity in a loop that was not broken (should not happen) still gets dates.
     acts.forEach(function (k) { var x = R[k]; if (x.es == null) { x.es = p0; x.D = x.D == null ? 1 : x.D; x.ef = x.es + x.D; } });
 
@@ -1028,7 +1073,7 @@
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
-    startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
+    agreeRow: agreeRow, startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PSched = api;

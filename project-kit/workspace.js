@@ -183,9 +183,30 @@
   }
   var refreshTimer = null;
   function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(function () { refresh(false); }, 140); }
+  /* The typed dates the links override (the engine's 'held' problems), by
+     row id and field. After an edit, one that was not overridden before is
+     said in a note, beside whatever the edit itself said: its cell is marked
+     too, but over a chart the table is out of sight. */
+  var heldSeen = null;
+  function heldNow() {
+    var o = {};
+    S.problems.forEach(function (p) { if (p.kind === 'held' && p.row != null && P.rows[p.row]) o[P.rows[p.row].id + ':' + p.col] = p; });
+    return o;
+  }
+  function sayHeld(full) {
+    var now = heldNow(), was = heldSeen;
+    heldSeen = now;
+    if (full || !was) return;
+    var fresh = Object.keys(now).filter(function (k) { return !was[k]; });
+    if (!fresh.length) return;
+    var p = now[fresh[0]], x = S.rows[p.row];
+    note('Row ' + x.code + (x.name ? ' (' + x.name + ')' : '') + ': ' + p.msg + (fresh.length > 1 ? ' ' + (fresh.length - 1) + ' more under Checks.' : ''), 'info', true);
+  }
   function refresh(full) {
     clearTimeout(refreshTimer);
     compute();
+    sayHeld(full);
+    editNote = '';
     syncStart();
     if (full) renderSheet(); else updateSheet();
     renderRes();
@@ -346,17 +367,38 @@
      Finish; a Duration typed beside both dates clears the Finish, which then
      follows it. A Finish and a Duration with no Start stay together: the
      task is planned back from that Finish. A milestone is one day, so with
-     both dates its Finish goes. Returns the field it cleared, or ''. */
-  function agree(r, f) {
+     both dates its Finish goes. A Finish before the Start cannot be: the
+     task keeps its length (len0, its days before the edit, when no Duration
+     is typed) and the other date moves with the one typed. A Duration that
+     is not yet a number (half typed) clears nothing. Returns what it did, a
+     key of AGREE_NOTE, or ''. */
+  function agree(r, f, len0) {
     var len = r.ms || (r.dur != null && r.dur !== '');
+    if ((f === 'start' || f === 'finish') && !r.ms && r.start && r.finish) {
+      var s0 = PS.parseDate(r.start), f0 = PS.parseDate(r.finish);
+      if (s0 != null && f0 != null && f0 < s0) {
+        var L = typeof r.dur === 'number' && r.dur > 0 ? Math.round(r.dur) : len0 > 0 ? len0 : 1;
+        if (f === 'finish') r.start = PS.iso(f0 - L + 1); else r.finish = PS.iso(s0 + L - 1);
+        r.dur = null;
+        return f === 'finish' ? 'startMoved' : 'finishMoved';
+      }
+    }
     if ((f === 'start' || f === 'finish') && r.start && r.finish && len) {
       if (r.ms) { if (f === 'start') { r.finish = ''; return 'finish'; } r.start = ''; return 'start'; }
       r.dur = null; return 'dur';
     }
+    if (f === 'dur' && !(typeof r.dur === 'number' && r.dur >= 0)) return '';
     if ((f === 'dur' || f === 'ms') && r.start && r.finish && len) { r.finish = ''; return 'finish'; }
     return '';
   }
-  var AGREE_NOTE = { dur: 'Duration now runs from Start to Finish.', finish: 'Finish now follows the Start and Duration.', start: 'Start now follows the Finish.' };
+  var AGREE_NOTE = {
+    dur: function () { return 'Duration now runs from Start to Finish.'; },
+    finish: function () { return 'Finish now follows the Start and Duration.'; },
+    start: function () { return 'Start now follows the Finish.'; },
+    startMoved: function (r) { return 'A Finish cannot come before the Start, so the Start moved to ' + PS.fmt(PS.parseDate(r.start)) + ' and the task keeps its ' + daysText(r) + '.'; },
+    finishMoved: function (r) { return 'A Start cannot come after the Finish, so the Finish moved to ' + PS.fmt(PS.parseDate(r.finish)) + ' and the task keeps its ' + daysText(r) + '.'; }
+  };
+  function daysText(r) { var d = PS.parseDate(r.finish) - PS.parseDate(r.start) + 1; return d + ' day' + (d === 1 ? '' : 's'); }
   // A percent as the table shows it: 45, 44.4, 0.5 (one decimal, none when whole).
   function pctText(v) { v = +v || 0; var r = Math.round(v * 10) / 10; return String(Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r.toFixed(1)); }
   // What a task's weight is made of: its cost of the whole, or its days of the whole when nothing costs anything.
@@ -438,8 +480,9 @@
   // A Start, Finish or Duration typed: the third of them follows (agree), and the reader is told what moved.
   function agreed(r, f, v) {
     if (!v || noPlanDate(f)) return;
-    var gone = agree(r, f);
-    if (gone) note(AGREE_NOTE[gone] + ' Undo (↶ or Ctrl+Z) takes it back.', 'info');
+    var i = P.rows.indexOf(r), x = S && i >= 0 ? S.rows[i] : null;
+    var gone = agree(r, f, x && x.id === r.id ? x.D : null);
+    if (gone) { editNote = AGREE_NOTE[gone](r) + ' Undo (↶ or Ctrl+Z) takes it back.'; note(editNote, 'info'); }
   }
   function onSheetChange(e) {
     var t = e.target, f = t.getAttribute('data-f'), k = rowOf(t);
@@ -448,6 +491,7 @@
     if (f === 'ms') {
       r.ms = t.checked;
       if (t.checked) { r.dur = 0; agreed(r, 'ms', 'on'); }
+      else if (r.start && r.finish) { r.dur = null; agreed(r, 'finish', r.finish); }   // both dates: it runs from one to the other
       else if (r.dur === 0 || r.dur == null) r.dur = 1;
       var di = t.closest('tr, #taskPop').querySelector('[data-f="dur"]');
       if (di) di.value = r.dur == null ? '' : r.dur;
@@ -474,9 +518,12 @@
   }
   var noteTimer = null;
   // A note shows over the view that is open: the table's or the chart's.
-  function note(msg, kind) {
+  // editNote: what the edit being worked out has already said (agreed()), which a note from its refresh joins.
+  var editNote = '';
+  function note(msg, kind, join) {
     var el = view() !== 'table' && has(view() + 'Note') ? $(view() + 'Note') : $('sheetNote');
     if (!el) return;
+    if (join && msg && editNote) msg = editNote + ' ' + msg;
     el.textContent = msg;
     el.className = 'sheet-note ' + (kind || 'bad');
     el.hidden = !msg;
@@ -1114,6 +1161,12 @@
         }
       });
     });
+    // A row pasted with Start, Finish and Duration that disagree keeps Start and Duration, as the schedule reads it.
+    var settled = [];
+    grid.forEach(function (cells, ri) {
+      var r2 = P.rows[k + ri];
+      if (r2 && PS.agreeRow(r2)) settled.push(r2);
+    });
     compute();
     var skipped = 0;
     linkJobs.forEach(function (j) {
@@ -1131,7 +1184,9 @@
       P.links = cand;
     });
     refresh(true);
-    note('Pasted ' + grid.length + ' row' + (grid.length > 1 ? 's' : '') + '.' + (skipped ? ' ' + skipped + ' link' + (skipped > 1 ? 's' : '') + ' could not be read or would loop, so ' + (skipped > 1 ? 'they were' : 'it was') + ' left out.' : ''), skipped ? 'bad' : 'info');
+    var settledCodes = settled.map(function (r2) { var i2 = P.rows.indexOf(r2); return i2 >= 0 ? S.rows[i2].code : ''; }).filter(Boolean);
+    note('Pasted ' + grid.length + ' row' + (grid.length > 1 ? 's' : '') + '.' + (skipped ? ' ' + skipped + ' link' + (skipped > 1 ? 's' : '') + ' could not be read or would loop, so ' + (skipped > 1 ? 'they were' : 'it was') + ' left out.' : '') +
+      (settledCodes.length ? ' The Finish on row' + (settledCodes.length > 1 ? 's ' : ' ') + settledCodes.join(', ') + ' did not agree with the Start and Duration, so it was cleared and now follows them.' : ''), skipped ? 'bad' : 'info');
   }
 
   /* ══ Resources ══════════════════════════════════════════════════════════ */
@@ -1938,7 +1993,9 @@
     var r = P.rows[k], x = S.rows[k], by = t - x.es;
     if (!by) { if (held) note(x.code + ' cannot start earlier: ' + (held === 'start' ? 'the project starts on ' + PS.fmt(S.p0) + ' (change Project start to go earlier)' : 'its predecessors hold it to ' + PS.fmt(minStart(k))) + '.', 'info'); return; }
     pushHist();
-    if (x.finAt) r.finish = PS.iso(PS.parseDate(r.finish) + by);           // planned back from its Finish: the Finish moves
+    // Planned back from its Finish: the Finish moves to where the task now ends (from the bar, not the
+    // Finish typed, which a predecessor may already have held later).
+    if (x.finAt) r.finish = PS.iso(x.ms ? t - 1 : t + x.D - 1);
     else if (x.dur == null && !x.ms) { r.start = PS.iso(t); r.finish = PS.iso(t + x.D - 1); }   // from Start to Finish: both move
     else { r.start = PS.iso(t); if (r.finish) r.finish = PS.iso(t + x.D - (x.D ? 1 : 0)); }    // a Finish beside them moves with it
     // The Deadline stays where it is: it is the target the move is measured against.
@@ -1953,6 +2010,9 @@
     if (d === x.D || d < 1) return;
     pushHist();
     if (x.dur != null) { r.dur = d; if (r.finish) r.finish = PS.iso(x.es + d - 1); }
+    // From a Start to a Finish, the Start held later by a predecessor: the Finish alone would give it the
+    // days from the Start typed, so it takes a Duration instead and keeps its Start as the earliest.
+    else if (x.start != null && x.start !== x.es) { r.dur = d; r.finish = ''; }
     else r.finish = PS.iso(x.es + d - 1);
     if (r.ms) r.ms = false;
     refresh(false);
@@ -3235,6 +3295,7 @@
       if (used !== n) api.clamp(j.key, n, used);
       r.dur = used;
       if (used === 0) r.ms = true; else if (r.ms) r.ms = false;
+      if (r.start && r.finish) r.finish = '';     // as in the table: a Duration beside both dates and the Finish follows it
       j.res.value = used === 0 ? '0 days (a milestone)' : plural(used, 'day');
     });
     if (job.name) {
