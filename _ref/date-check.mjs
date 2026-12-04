@@ -21,11 +21,13 @@
 //   4. HALF A YEAR NEVER REACHES THE TOOL. While a year is still being typed
 //      (0020-01-04) the field's input event stops before the tool's own
 //      listener, and leaving the field puts back the last whole date.
-//   5. A TYPED DATE IS TYPED IN THE MASK, NEVER AS FREE TEXT. Every text box
-//      that takes a typed date (a data-date-typed face, a tool's .dpick cell)
+//   5. A TYPED DATE IS TYPED IN THE MASK, NEVER AS FREE TEXT. Every date is
+//      typed as well as picked: every text box that takes a typed date (the
+//      face SharedDate gives each date field, a tool's own .dpick cell)
 //      is marked data-date-mask, and the first one on view, typed in with the
 //      real keyboard, goes DD/MM/YYYY, 2D/MM/YYYY, 25/MM/YYYY ... 25/05/2027,
 //      a letter typed is refused, and leaving it shows 25 May 2027.
+//   6. ON A PHONE A TAP OPENS THE PHONE'S PICKER (below, in a Pixel 7).
 //
 // Run: node _ref/date-check.mjs           (ONLY=<path fragment> for one page)
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
@@ -151,6 +153,7 @@ const PROBE = () => {
 
 const list = pages(ROOT).filter(f => !ONLY || relative(ROOT, f).includes(ONLY)).sort();
 let withDates = 0;
+const dated = [];
 for (const file of list) {
   const name = relative(ROOT, file).replace(/index\.html$/, '') || '/';
   const page = await ctx.newPage();
@@ -161,6 +164,7 @@ for (const file of list) {
     check(name + ': no date typed as text', !r.typed.length, r.typed.join(', '));
     if (!r.count) { await page.close(); continue; }
     withDates++;
+    dated.push(file);
     check(name + ': every date field is dressed (' + r.count + ')', !r.undressed.length, r.undressed.join(', '));
     check(name + ': dates show as 4 Jan 2027', !r.badShow.length, r.badShow.join('; '));
     if (r.ours) {
@@ -175,7 +179,7 @@ for (const file of list) {
       .filter(el => !el.hasAttribute('data-date-mask')).map(el => el.id || el.getAttribute('aria-label') || el.outerHTML.slice(0, 80)));
     check(name + ': every typed date is masked (data-date-mask)', !unmasked.length, unmasked.join(', '));
     const at = await page.evaluate(() => {
-      const el = [...document.querySelectorAll('input[data-date-mask]')].find(e => e.offsetParent && !e.disabled && !e.readOnly);
+      const el = [...document.querySelectorAll('input[data-date-mask=""]')].find(e => e.offsetParent && !e.disabled && !e.readOnly);
       if (!el) return null;
       el.setAttribute('data-mask-probe', '');
       el.focus();
@@ -195,6 +199,31 @@ for (const file of list) {
     }
   } catch (e) {
     check(name + ': loads', false, e.message.split('\n')[0]);
+  }
+  await page.close();
+}
+
+// 6. ON A TOUCH SCREEN A TAP OPENS THE PHONE'S OWN PICKER. On a phone the
+//    date field lies over its typing box, so a tap at the box's middle lands
+//    on the <input type="date"> (or datetime-local) itself, not on the box
+//    that would bring up a keyboard.
+const phone = await browser.newContext({ ...pw.devices['Pixel 7'], locale: 'en-US' });
+await phone.route('**', route => route.request().url().startsWith(ORIGIN) ? route.continue() : route.abort());
+for (const file of dated) {
+  const name = relative(ROOT, file).replace(/index\.html$/, '') || '/';
+  const page = await phone.newPage();
+  try {
+    await page.goto(urlFor(file), { waitUntil: 'load', timeout: 20000 });
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const box = [...document.querySelectorAll('input[data-date-mask]')].find(e => { const b = e.getBoundingClientRect(); return b.width && b.height && b.bottom > 0 && b.top < innerHeight; });
+      if (!box) return null;
+      const b = box.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { box: box.getAttribute('aria-label') || box.id, hit: hit ? hit.tagName.toLowerCase() + (hit.type ? '[type=' + hit.type + ']' : '') : 'nothing' };
+    });
+    if (r) check(name + ': on a phone a tap on a date lands on the date picker', /^input\[type=(date|datetime-local)\]$/.test(r.hit), r.box + ' → ' + r.hit);
+  } catch (e) {
+    check(name + ': loads on a phone', false, e.message.split('\n')[0]);
   }
   await page.close();
 }

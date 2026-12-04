@@ -60,12 +60,13 @@ run `node _ref/dropdown-check.mjs`.
 **Every date is a date picker.** A date a reader enters (a start, a finish, a status date,
 a date in a table row) is `<input type="date">`, never a text field with a `yyyy-mm-dd`
 placeholder. Write the plain element, in the page or in a table the tool draws: `shared.js`
-(`SharedDate`) dresses it to show `4 Jan 2027`, opens the calendar on a click, keeps a
+(`SharedDate`) dresses it to show `4 Jan 2027`, opens the calendar from its button, keeps a
 half-typed year from reaching the tool, and reads an old typed value (`4 Jan 2027`,
 `4/1/2027`) as the same day, so its value is always `YYYY-MM-DD`. Put the blank hint in
-`placeholder`. A date a reader may know and want to type (`data-date-typed`, or a text cell
-the tool draws, marked `data-date-mask inputmode="numeric"`) is typed in the `DD/MM/YYYY`
-mask, one digit per place (`2D/MM/YYYY` … `25/05/2027`), never as free text the tool parses. See "Dates: one picker" in the design reference and run
+`placeholder`. Every date is also typed, in the `DD/MM/YYYY` mask, one digit per place
+(`2D/MM/YYYY` … `25/05/2027`; `DD/MM/YYYY hh:mm` for a `datetime-local`), never as free text
+the tool parses: SharedDate gives every field that box, and a text cell the tool draws itself
+is marked `data-date-mask inputmode="numeric"`. On a phone a tap opens the phone's own picker. See "Dates: one picker" in the design reference and run
 `node _ref/date-check.mjs`.
 
 ### A finance tool: the seven-rule checklist

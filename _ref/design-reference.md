@@ -826,7 +826,8 @@ The spec, for reference (all of it is in `dropdown.css`; a tool writes none of i
 ### Dates: one picker (`SharedDate` in `shared.js`)
 
 **Every date a reader enters is a date picker.** A start, a finish, a status
-date, a deadline, a date in a table row: each is `<input type="date">`, never a
+date, a deadline, a date in a table row: each is `<input type="date">` (a day
+with its hour, `<input type="datetime-local">`), never a
 text field with a `yyyy-mm-dd` placeholder. A picker always holds a real day, so
 there is no format to guess and no "4/3" that means March to one reader and
 April to another.
@@ -849,8 +850,9 @@ What the reader gets, the same in every tool:
 | Part | Behaviour |
 | --- | --- |
 | Shown date | Without focus the field writes the day as the site does, `4 Jan 2027` (Indonesian months on an `id` page), whatever the browser's own format; blank, its `placeholder` in italics (a type=date field has no placeholder of its own, so this is where the hint lives). |
-| Typing | With focus the picker's own day, month and year segments show for typing (a typed date, below, gives the same in its `DD/MM/YYYY` mask). |
-| Calendar | A click anywhere in the field opens it, not only on the small icon. In the dark theme the picker is dark too. |
+| Typing | A click puts the caret in the field's typing box, in the `DD/MM/YYYY` mask (below): every date can be typed by a reader who knows it. A click never opens the calendar by itself, because the browser's calendar takes the keys and nothing typed would land. |
+| Calendar | The calendar button at the right of the field opens the browser's picker. In the dark theme the picker is dark too. |
+| Phone, tablet | On a touch screen (`pointer: coarse`) the date field lies, unseen, over the whole box, so a tap is a tap on it and the phone opens its own picker (iOS wheels, Android's calendar), not a keyboard. |
 | A year half typed | `0002`, `0020`, `0202` are not dates yet: their `input` and `change` never reach the tool, and leaving the field puts back the last whole date. |
 | Range | `min` 1900-01-01 and `max` 2199-12-31 unless the field states its own. |
 
@@ -876,12 +878,15 @@ SharedDate.typed('17 3', 2027)   // '2027-03-17': the year given when the reader
 SharedDate.unmask('25/05/2027')  // '25 May 2027'  ('' for DD/MM/YYYY or 25/05/2YYY)
 ```
 
-**A date a reader already knows can be typed, in the mask, never as free text.**
-Typing a date is there so a reader who knows the day need not walk the calendar
-to it, and it works the way the browser's own picker types (the World Clock's
-travel date): fixed places filled in order, not a text box that reads whatever
-it is given. Add `data-date-typed` to the field and it gets a text face, marked
-`data-date-mask`, beside a calendar button. With focus the face holds the
+**Every date can be typed, in the mask, never as free text.** Typing a date is
+there so a reader who knows the day need not walk the calendar to it, and it
+works the way the browser's own picker types: fixed places filled in order, not
+a text box that reads whatever it is given. Every dressed field gets a text
+face, marked `data-date-mask`, beside a calendar button (`data-date-typed`, which
+asked for it once, is now what every field gets and need not be written). The
+browser's own segments are not used for typing: their order follows the
+reader's browser language (`mm/dd/yyyy` in a US one), and a click that opened
+the calendar left nothing to type in. With focus the face holds the
 template `DD/MM/YYYY`, or the day it shows written that way (`20 May 2027`
 becomes `20/05/2027`, all of it chosen, so typing starts over), and each digit
 fills the next place, the slashes skipped:
@@ -899,11 +904,11 @@ DD/MM/YYYY → 2D/MM/YYYY → 25/MM/YYYY → 25/0M/YYYY → 25/05/YYYY → 25/05
 | Paste | A whole date (`2027-05-25`, `25 May 2027`) is taken as that day; digits fill places from the caret. |
 | Leaving, Enter | A whole day within `min` and `max` shows as `25 May 2027` and the tool hears one `change`; the untouched template leaves the box as it was; all places emptied clears it; anything half typed puts back what it held, outlined red. |
 | Escape | Puts back the day it held, to type over again. |
+| Day and hour | A `datetime-local` field's box is `data-date-mask="datetime"`: `DD/MM/YYYY hh:mm`, an hour from 3 padded (`03:`), a minute from 6 padded. A field that steps by the hour (`step="3600"`) takes the hour typed with `:00`. It shows as `15 Mar 2027 09:00`. |
 
 The `<input type="date">` underneath still holds the value, so the cache, files
 and links are unchanged, and the tool hears `input` and `change` from it as
-before. The project tools' Start, Finish, schedule start and status date take
-dates this way.
+before.
 
 A tool that draws its own typed date (a table cell, `.dpick` below) writes a text
 `<input data-date-mask inputmode="numeric">` and nothing more: `shared.js` runs
@@ -913,8 +918,11 @@ which the tool reads with `SharedDate.typed` (`25/05/2027` and `25 May 2027`
 both read). Code that needs the day a masked box holds while it has the focus
 asks `SharedDate.unmask(text)` ('' while blank or half typed). Never write a
 plain text box that parses whatever is typed into it: `node _ref/date-check.mjs`
-fails a typed date without the mask and types `25052027` into the first one on
-each page.
+fails a typed date without the mask, types `25052027` into the first one on
+each page, and on a phone (a Pixel 7) checks that a tap on it lands on the
+date field, which opens the phone's picker. A tool's own `.dpick` cell does the
+same on a touch screen: its hidden `.dnat` picker covers the cell
+(`project-kit/workspace.css`).
 
 A field marked `data-date-native` is left as the browser draws it, and one
 inside a tool's own `.dpick` (the project tools' table cells, a text cell over
