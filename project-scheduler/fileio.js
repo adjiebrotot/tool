@@ -4,9 +4,12 @@
    reader keeps it on their own computer: nothing is sent anywhere.
 
      Activities  WBS, Task name, Start, Finish, Duration (days), Milestone,
-                 Predecessors, Successors, Resources, then the schedule as
-                 formulas, marked "(calculated)" and skipped on reading.
-     Resources   Resource, Type, Capacity, Available from, Available to.
+                 Predecessors, Successors, Resources, % complete, then the
+                 schedule, each task's cost and weight as formulas, marked
+                 "(calculated)" and skipped on reading. A phase's % complete
+                 is a formula too: the weighted average of its tasks'.
+     Resources   Resource, Type, Capacity, Unit price, Available from,
+                 Available to.
      Project     Project name, Project start, then a calculated summary.
      How to use  What each column means and what Excel recalculates.
 
@@ -48,6 +51,8 @@
   var OUT = T.written('activities').map(function (c) { return [c.key, c.heading, c.width, c.kind]; });
   var colName = T.colName, COL = {};
   OUT.forEach(function (c, j) { COL[c[0]] = colName(j); });
+  // The last column a reader sees, which the critical rows' gold runs to.
+  var LAST_CALC = OUT.filter(function (c) { return c[3] === 'calc'; }).map(function (c) { return c[0]; }).pop();
   // The heading row, and the sheet row of the first task under it.
   var HEAD = T.sheet('activities').headerRow || 1, FIRST = HEAD + 1;
   function serial(day) { return day == null ? '' : day + EXCEL_OFFSET; }
@@ -80,7 +85,7 @@
         (o.color ? '<color rgb="FF' + o.color + '"/>' : '') + '<name val="Calibri"/><family val="2"/></font>');
       var fill = o.fill ? at(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
       var border = o.line ? at(borders, '<border><left/><right/><top/><bottom style="thin"><color rgb="FF' + o.line + '"/></bottom><diagonal/></border>') : 0;
-      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : 0;
+      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : o.fmt === 'dec1' ? 165 : o.fmt === 'money' ? 3 : 0;
       var al = (o.h || o.v || o.wrap || o.indent) ? '<alignment' + (o.h ? ' horizontal="' + o.h + '"' : '') + (o.v ? ' vertical="' + o.v + '"' : '') +
         (o.wrap ? ' wrapText="1"' : '') + (o.indent ? ' indent="' + o.indent + '"' : '') + '/>' : '';
       xfs.push('<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + border + '" xfId="0"' +
@@ -90,7 +95,7 @@
     }
     function xml(dxfs) {
       return XML_HEAD + '<styleSheet xmlns="' + NS_MAIN + '">' +
-        '<numFmts count="1"><numFmt numFmtId="164" formatCode="d mmm yyyy"/></numFmts>' +
+        '<numFmts count="2"><numFmt numFmtId="164" formatCode="d mmm yyyy"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts>' +
         '<fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts>' +
         '<fills count="' + fills.length + '">' + fills.join('') + '</fills>' +
         '<borders count="' + borders.length + '">' + borders.join('') + '</borders>' +
@@ -165,6 +170,10 @@
     return '<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="' + what +
       '" error="A number, 0 or more." sqref="' + range + '"><formula1>0</formula1></dataValidation>';
   }
+  function pctCheck(range) {
+    return '<dataValidation type="decimal" operator="between" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="% complete" ' +
+      'error="A number from 0 to 100: 45 is 45% complete." sqref="' + range + '"><formula1>0</formula1><formula2>100</formula2></dataValidation>';
+  }
   function dateCheck(range) {
     return '<dataValidation type="date" operator="greaterThan" allowBlank="1" showErrorMessage="1" errorStyle="warning" errorTitle="Date" ' +
       'error="Enter a date, such as 4 Mar 2027." sqref="' + range + '"><formula1>1</formula1></dataValidation>';
@@ -173,9 +182,11 @@
   /* ── The Activities sheet ── */
   function activities(project, S, st) {
     var R = S.rows, n = R.length, ol = S.outline, last = n + HEAD;
-    var codeOf = {}, resById = {};
+    var codeOf = {}, resById = {}, priceAt = {};
     project.rows.forEach(function (r, i) { codeOf[r.id] = R[i].code; });
-    (project.res || []).forEach(function (r) { resById[r.id] = r; });
+    // Each resource's Unit price cell on the Resources sheet, which a task's Cost formula multiplies by.
+    var RP = T.written('resources').map(function (c) { return c.key; }).indexOf('price'), R1 = (T.sheet('resources').headerRow || 1) + 1;
+    (project.res || []).forEach(function (r, j) { resById[r.id] = r; if (RP >= 0) priceAt[r.id] = sref('resources') + '$' + colName(RP) + '$' + (R1 + j); });
     function at(key, i) { return COL[key] + (i + FIRST); }
     function within(j, i) { for (var p = ol.parent[j]; p >= 0; p = ol.parent[p]) if (p === i) return true; return false; }
     function linkCell(list) { return list.map(function (L) { return PS.linkText(L.code, L.type, L.lag); }).join(', '); }
@@ -189,7 +200,9 @@
       if (/^(start|finish|sStart|sFinish|dl|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
       else if (/^(dUsed|tf|ff|late)$/.test(key)) o.fmt = 'int';
       else if (key === 'wbs') o.fmt = 'text';
-      if (/^(ms|crit|dur|dUsed|tf|ff|late)$/.test(key)) o.h = 'center';
+      else if (key === 'cost') o.fmt = 'money';
+      else if (key === 'wt') o.fmt = 'dec1';
+      if (/^(ms|crit|dur|dUsed|tf|ff|late|pct|wt)$/.test(key)) o.h = 'center';
       if (!o.fill) delete o.fill;
       if (!o.b) delete o.b;
       return st.get(o);
@@ -224,6 +237,12 @@
         put('ff', '');
         put('crit', x.critical ? 'Yes' : 'No', 'IF(COUNTIF(' + span('crit') + ',"Yes")>0,"Yes","No")');
         put('late', x.late || 0, 'MAX(' + span('late') + ')');
+        put('cost', x.cost, 'SUMIF(' + span('leaf') + ',1,' + span('cost') + ')');
+        put('wt', x.weight * 100, 'SUMIF(' + span('leaf') + ',1,' + span('wt') + ')');
+        // Its % complete: the tasks under it, each by its weight, or alike when none has any.
+        var Ls = span('leaf'), Ps = span('pct'), Ws = span('wt');
+        c.pct = { v: x.pct, s: st.get({ b: true, fill: CALC, fmt: 'dec1', h: 'center' }),
+          f: 'IF(SUMIF(' + Ls + ',1,' + Ws + ')>0,SUMPRODUCT((' + Ls + '=1)*' + Ps + '*' + Ws + ')/SUMIF(' + Ls + ',1,' + Ws + '),SUMPRODUCT((' + Ls + '=1)*' + Ps + ')/MAX(1,COUNTIF(' + Ls + ',1)))' };
         put('leaf', 0);
       } else {
         leaves++;
@@ -236,6 +255,7 @@
         put('dur', r.dur == null || r.dur === '' ? '' : r.dur);
         put('ms', r.ms ? 'Yes' : 'No');
         put('res', asg);
+        put('pct', x.pctIn == null ? '' : x.pctIn);
         var Cs = at('start', i), Cf = at('finish', i), Cd = at('dur', i), Cm = at('ms', i);
         var Q = at('isMs', i), Rf = at('fill', i), Sd = at('dIn', i), T = at('dl', i), U = at('anch', i), W = at('es0', i);
         var L = at('dUsed', i), X = at('es', i), Y = at('ef', i), Z = at('ls', i), AA = at('lf', i), AB = at('endT', i), AC = at('endSide', i), M = at('tf', i), K = at('sFinish', i);
@@ -314,6 +334,16 @@
         put('ff', x.ff, 'MAX(0,MIN(' + base + ',MAX(' + M + ',0)))');
         put('crit', x.critical ? 'Yes' : 'No', 'IF(' + M + '<=0,"Yes","No")');
         put('late', x.late || 0, 'IF(' + T + '<>"",MAX(0,' + K + '-' + T + '),0)');
+        // Its cost: Money amounts as they are, Man and Machine a day times its days times the unit price.
+        var terms = [];
+        (r.asg || []).forEach(function (a) {
+          var rs = resById[a.r];
+          if (!rs) return;
+          if (rs.type === 'money') { if (a.q != null) terms.push(String(a.q)); }
+          else if (priceAt[a.r]) terms.push((a.q == null ? 1 : a.q) + '*' + L + '*' + priceAt[a.r]);
+        });
+        put('cost', x.cost, terms.length ? fn('SUM', terms) : '0');
+        put('wt', x.weight * 100, 'IF(TaskCost>0,' + at('cost', i) + '/TaskCost,IF(TaskDays>0,' + L + '/TaskDays,0))*100');
         put('leaf', 1);
       }
       rows.push({ lvl: Math.min(7, x.level), cells: OUT.map(function (o) { return c[o[0]] || null; }) });
@@ -323,7 +353,7 @@
       var key = o[0], s = 0;
       if (key === 'start' || key === 'finish') s = st.get({ fmt: 'date' });
       else if (key === 'wbs') s = st.get({ fmt: 'text' });
-      else if (key === 'ms' || key === 'dur') s = st.get({ h: 'center' });
+      else if (key === 'ms' || key === 'dur' || key === 'pct') s = st.get({ h: 'center' });
       return { w: o[2], s: s, hidden: o[3] === 'help' };
     });
     var reach = function (key) { return COL[key] + FIRST + ':' + COL[key] + MAX_ROW; };
@@ -333,9 +363,9 @@
         cf: n ? [
           '<conditionalFormatting sqref="' + all('late') + '"><cfRule type="cellIs" dxfId="1" priority="1" operator="greaterThan"><formula>0</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
-          '<conditionalFormatting sqref="A' + FIRST + ':' + COL.late + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
+          '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
         ] : [],
-        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW)]
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW)].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
       }),
       last: last, leaves: leaves, all: all
     };
@@ -358,12 +388,14 @@
     (project.res || []).forEach(function (r) {
       var f = PS.parseDate(r.from), t = PS.parseDate(r.to);
       var v = { name: { v: r.name || '' }, type: { v: PS.RES_TYPES[r.type] || 'Man' }, cap: { v: r.cap == null || r.cap === '' ? '' : r.cap },
+        price: { v: r.type === 'money' || r.price == null || r.price === '' ? '' : r.price },
         from: { v: r.from ? (f == null ? String(r.from) : serial(f)) : '', s: ds }, to: { v: r.to ? (t == null ? String(r.to) : serial(t)) : '', s: ds } };
       rows.push({ cells: RC.map(function (c) { return v[c.key] || null; }) });
     });
     var range = function (k) { return at[k] + R1 + ':' + at[k] + MAX_ROW; }, dv = [];
     if (at.type) dv.push(listCheck(range('type'), ['Man', 'Machine', 'Money']));
     if (at.cap) dv.push(numCheck(range('cap'), 'Capacity'));
+    if (at.price) dv.push(numCheck(range('price'), 'Unit price'));
     var dates = ['from', 'to'].filter(function (k) { return at[k]; }).map(range);
     // Side by side, as written, they share one range.
     if (dates.length === 2 && T.colName(RC.map(function (c) { return c.key; }).indexOf('from') + 1) === at.to) dates = [at.from + R1 + ':' + at.to + MAX_ROW];
@@ -373,7 +405,7 @@
   }
   function projectSheet(project, S, A, st) {
     var lab = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), ds = st.get({ fmt: 'date' });
-    var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC });
+    var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC }), cm = st.get({ fmt: 'money', fill: CALC });
     var a = sref('activities'), ps = PS.parseDate(project.start), PF = T.sheet('project').fields;
     var crit = S.acts.filter(function (k) { return S.rows[k].critical; }).length, late = S.acts.filter(function (k) { return S.rows[k].late > 0; }).length;
     var rows = [
@@ -388,7 +420,12 @@
       { cells: [{ v: 'Critical tasks (calculated)', s: lab }, { v: crit, f: 'COUNTIFS(' + a + A.all('leaf') + ',1,' + a + A.all('crit') + ',"Yes")', s: ci }] },
       { cells: [{ v: 'Missed deadlines (calculated)', s: lab }, { v: late, f: 'COUNTIFS(' + a + A.all('leaf') + ',1,' + a + A.all('late') + ',">0")', s: ci }] },
       { cells: [{ v: 'Start of a task with no Start or predecessor (calculated)', s: lab },
-        { v: serial(S.p0), f: 'IF(B2<>"",B2,IF(COUNT(' + a + A.all('own') + ')>0,MIN(' + a + A.all('own') + '),TODAY()))', s: cd }] }
+        { v: serial(S.p0), f: 'IF(B2<>"",B2,IF(COUNT(' + a + A.all('own') + ')>0,MIN(' + a + A.all('own') + '),TODAY()))', s: cd }] },
+      // Progress: what weighs each task, and the project's % complete.
+      { cells: [{ v: 'Cost of the tasks (calculated)', s: lab }, { v: S.cost, f: 'SUMIF(' + a + A.all('leaf') + ',1,' + a + A.all('cost') + ')', s: cm }] },
+      { cells: [{ v: 'Days of the tasks, added up (calculated)', s: lab }, { v: S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D); }, 0), f: 'SUMIF(' + a + A.all('leaf') + ',1,' + a + A.all('dUsed') + ')', s: ci }] },
+      { cells: [{ v: 'Tasks weighted by (calculated)', s: lab }, { v: S.weightBy === 'cost' ? 'Cost' : 'Duration', f: 'IF(B12>0,"Cost","Duration")', s: st.get({ fill: CALC }) }] },
+      { cells: [{ v: '% complete (calculated)', s: lab }, { v: S.pct, f: 'IF(SUMIF(' + a + A.all('leaf') + ',1,' + a + A.all('wt') + ')>0,SUMPRODUCT((' + a + A.all('leaf') + '=1)*' + a + A.all('pct') + '*' + a + A.all('wt') + ')/SUMIF(' + a + A.all('leaf') + ',1,' + a + A.all('wt') + '),SUMPRODUCT((' + a + A.all('leaf') + '=1)*' + a + A.all('pct') + ')/MAX(1,COUNTIF(' + a + A.all('leaf') + ',1)))', s: st.get({ fmt: 'dec1', fill: CALC }) }] }
     ];
     return sheetXml({ rows: rows, cols: [{ w: 52 }, { w: 34 }], fit: true, dv: [dateCheck('B2')] });
   }
@@ -403,8 +440,9 @@
     ['', ''],
     ['Change in Excel', ''],
     ['Start, Finish, Duration, Milestone', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
+    ['% complete, Unit price', 'Change them and each phase\'s % complete, every Cost and Weight, and the project\'s % complete on the Project sheet update at once.'],
     ['Task name, Resources, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
-    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas.'],
+    ['Links, Resources, rows and WBS codes', 'The links, and the resources each task uses, are built into the formulas. After changing Predecessors, Successors or a task\'s Resources, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas.'],
     ['', ''],
     [T.sheet('activities').name + ' sheet', ''],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
@@ -416,6 +454,9 @@
     [AH('pred'), 'WBS codes this task waits for, separated by commas. 1.2 means finish-to-start. Add SS, FF or SF and a lag: 1.2SS+3, 2.1FF-1.'],
     [AH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
     [AH('res'), 'Names from the Resources sheet, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost.'],
+    [AH('pct'), 'How much of the task is done, from 0 to 100: 45 is 45%. Fill it in on the tasks only. A phase\'s % complete is worked out from the tasks under it, each counted by its Weight.'],
+    [AH('cost'), 'What the task costs: its Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000.'],
+    [AH('wt'), 'The task\'s share of the cost of all the tasks. With no costs at all, its share of their days instead. It weighs the task in its phase\'s % complete, and in the S-Curve Generator.'],
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
     ['Gold rows', 'Critical: no float, so a day late here delays the finish or a deadline.'],
     ['Red', 'A missed deadline, or negative float.'],
@@ -424,11 +465,12 @@
     [T.sheet('resources').name + ' sheet', ''],
     [T.heading('resources', 'type'), 'Man (people), Machine (equipment) or Money (a budget).'],
     [T.heading('resources', 'cap'), 'Man and Machine: units available a day. Money: the total budget.'],
+    [T.heading('resources', 'price'), 'Man and Machine: the price of one unit, in the unit the tasks count it in (a person a day for Crew[2], or an hour when a task\'s amount counts hours). A task\'s Cost is its amount a day, times its days, times this. Leave it blank for no cost. Money has none: its amounts are costs already.'],
     ['Available from / to', 'Optional dates. Using the resource outside them is flagged in the tool.'],
     ['', ''],
-    [T.sheet('project').name + ' sheet', 'The project name and start, then a summary of the schedule, calculated.'],
+    [T.sheet('project').name + ' sheet', 'The project name and start, then a summary of the schedule, calculated, with the cost of the tasks and the project\'s % complete.'],
     ['', ''],
-    ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ for the Gantt chart, the arrow diagram and the resource checks.', '']
+    ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ for the Gantt chart, the arrow diagram and the resource checks, or in the S-Curve Generator at tool.adjiebrotots.com/s-curve-generator/ for its planned and actual S-curve.', '']
   ];
   function notesSheet(st) {
     var title = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), lab = st.get({ b: true, v: 'top' }), body = st.get({ wrap: true, v: 'top' });
@@ -465,7 +507,9 @@
         '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="16000" activeTab="0"/></bookViews><sheets>' +
         SHEET_NAMES.map(function (nm, i) { return '<sheet name="' + nm + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
         '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">' + xmlEsc(sref('activities')) + '$' + HEAD + ':$' + HEAD + '</definedName>' +
-        '<definedName name="ProjectFinish">' + xmlEsc(sref('project')) + '$B$6</definedName><definedName name="UnlinkedStart">' + xmlEsc(sref('project')) + '$B$11</definedName></definedNames>' +
+        '<definedName name="ProjectFinish">' + xmlEsc(sref('project')) + '$B$6</definedName>' +
+        '<definedName name="TaskCost">' + xmlEsc(sref('project')) + '$B$12</definedName><definedName name="TaskDays">' + xmlEsc(sref('project')) + '$B$13</definedName>' +
+        '<definedName name="UnlinkedStart">' + xmlEsc(sref('project')) + '$B$11</definedName></definedNames>' +
         '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
       { name: 'xl/_rels/workbook.xml.rels', text: XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS_R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
@@ -586,6 +630,18 @@
     report.warns.push(where + ': "' + v + '" is not Yes or No, so it was read as No.');
     return false;
   }
+  /* A % complete, 0 to 100, from a cell: 45, or a cell Excel shows as 45%
+     (stored as 0.45), or the text "45%". shown is the cell as Excel shows it,
+     when the sheet was read with it. Null when blank. */
+  function readPct(v, shown, report, where) {
+    if (blank(v)) return null;
+    var n = null;
+    if (typeof shown === 'string' && /%\s*$/.test(shown)) n = PS.parsePct(shown);
+    if (n == null || isNaN(n)) n = PS.parsePct(v);
+    if (n == null || isNaN(n)) { report.errors.push(where + ': "' + String(v).trim() + '" is not a number from 0 to 100.'); return null; }
+    if (n < 0 || n > 100) { report.warns.push(where + ': ' + n + ' was held between 0 and 100.'); n = Math.max(0, Math.min(100, n)); }
+    return Math.round(n * 1e6) / 1e6;
+  }
   /* rows: arrays of cells per block. Returns { project, report }, or
      throws an Error whose message says why nothing could be read. */
   function fromTables(actRows, resRows, projRows, fileName, opts) {
@@ -617,9 +673,15 @@
           cap = typeof capRaw === 'number' ? capRaw : PS.parseAmount(capRaw);
           if (cap == null || isNaN(cap) || cap < 0) { report.errors.push(where + ', Capacity: "' + capRaw + '" is not a number of 0 or more.'); cap = null; }
         }
+        var priceRaw = RH.price != null ? r[RH.price] : '', price = null;
+        if (!blank(priceRaw) && type !== 'money') {
+          price = typeof priceRaw === 'number' ? priceRaw : PS.parseAmount(priceRaw);
+          if (price == null || isNaN(price) || price < 0) { report.errors.push(where + ', Unit price: "' + priceRaw + '" is not a number of 0 or more.'); price = null; }
+        }
         var res = { id: nextId++, name: name, type: type, cap: cap,
           from: RH.from != null ? readDate(r[RH.from], report, where + ', Available from') : '',
           to: RH.to != null ? readDate(r[RH.to], report, where + ', Available to') : '' };
+        if (price != null) res.price = price;
         project.res.push(res);
         resByName[name.toLowerCase()] = res;
       });
@@ -656,6 +718,8 @@
         finish: readDate(cell('finish'), report, where + ', Finish'),
         dur: dur, ms: readBool(cell('ms'), report, where + ', Milestone'), asg: [], col: false };
       if (dur === 0) row.ms = true;
+      var pct = readPct(cell('pct'), M.pct != null && r.shown ? r.shown[M.pct] : null, report, where + ', % complete');
+      if (pct != null) row.pct = pct;
       // Resources by name; an unknown one is added as a person.
       var resTxt = cell('res');
       if (!blank(resTxt)) {
@@ -683,6 +747,9 @@
     var ol = PS.outline(project.rows);
     project.rows.forEach(function (r, i) { if (!codeToId[ol.code[i]] && M.wbs == null) codeToId[ol.code[i]] = r.id; });
     project.rows.forEach(function (r, i) { if (ol.level[i] !== r.lvl) { report.warns.push('Row ' + pending[i].line + ': its WBS level skips one, so it was placed one level under the row above.'); r.lvl = ol.level[i]; } });
+    // A phase's % complete is worked out from the tasks under it, never read.
+    var ol2 = PS.outline(project.rows);
+    project.rows.forEach(function (r, i) { if (ol2.isParent[i]) delete r.pct; });
     // Links, from both columns; a pair named twice keeps the first.
     var seen = {};
     function addLink(from, to, type, lag, where) {
@@ -729,8 +796,12 @@
     if (!project.name && fileName) project.name = String(fileName).replace(/\.(xlsx|xlsm|xls)$/i, '').replace(/[_-]+/g, ' ').trim();
     return { project: project, report: report };
   }
+  // A sheet as rows of cells, each row carrying, as shown, the cells as Excel displays them (45% for 0.45).
   function readSheetRows(X, ws) {
-    return X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true });
+    var rows = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true });
+    var shown = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true });
+    rows.forEach(function (r, i) { if (shown[i]) r.shown = shown[i]; });
+    return rows;
   }
   function readXlsx(buf, fileName) {
     return sheetLib().then(function (X) {
@@ -784,7 +855,7 @@
         { from: 6, to: 8, type: 'FS', lag: 0 }, { from: 7, to: 8, type: 'FS', lag: 0 }
       ],
       res: [
-        { id: 20, name: 'Team', type: 'man', cap: 3, from: '', to: '' },
+        { id: 20, name: 'Team', type: 'man', cap: 3, price: 400, from: '', to: '' },
         { id: 21, name: 'Budget', type: 'money', cap: 12000, from: '', to: '' }
       ],
       nextId: 30

@@ -1,9 +1,12 @@
 /* Project Scheduler: the page.
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
-     { v, name, start, rows:[{ id, lvl, name, start, finish, dur, ms, asg:[{r, q}], col }],
-       links:[{ from, to, type, lag }], res:[{ id, name, type, cap, from, to }], nextId,
+     { v, name, start, rows:[{ id, lvl, name, start, finish, dur, ms, asg:[{r, q}], col, pct }],
+       links:[{ from, to, type, lag }], res:[{ id, name, type, cap, price, from, to }], nextId,
        lay: { arrow, node, fit } }
+   pct (a task's % complete, 0 to 100) and price (a Man or Machine
+   resource's unit price) are there only once entered: a project saved
+   before them has neither, and reads as nothing done and nothing priced.
    lay is there only once the reader has moved a node of the arrow or the
    node diagram, or pressed Compact: where each node stands (arrange.js). A
    project without it draws its diagrams as they always were drawn.
@@ -90,6 +93,8 @@
         start: r.start ? String(r.start) : '', finish: r.finish ? String(r.finish) : '', dur: dur == null ? null : dur,
         ms: !!r.ms, asg: Array.isArray(r.asg) ? r.asg.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [],
         col: !!r.col });
+      var pc = PS.parsePct(r.pct);
+      if (pc != null && !isNaN(pc)) p.rows[p.rows.length - 1].pct = Math.max(0, Math.min(100, pc));
     });
     var rids = {};
     (Array.isArray(o.res) ? o.res : []).forEach(function (r) {
@@ -99,6 +104,8 @@
       rids[id] = 1; max = Math.max(max, id);
       p.res.push({ id: id, name: String(r.name == null ? '' : r.name), type: PS.RES_TYPES[r.type] ? r.type : 'man',
         cap: r.cap == null || r.cap === '' || !isFinite(+r.cap) ? null : +r.cap, from: r.from ? String(r.from) : '', to: r.to ? String(r.to) : '' });
+      var pr = PS.parseAmount(r.price);
+      if (pr != null && !isNaN(pr) && pr >= 0) p.res[p.res.length - 1].price = pr;
     });
     p.rows.forEach(function (r) { r.asg = r.asg.filter(function (a) { return rids[a.r]; }); });
     var seen = {};
@@ -166,7 +173,7 @@
   }
 
   /* ══ The sheet ══════════════════════════════════════════════════════════ */
-  var FIELDS = ['name', 'start', 'finish', 'dur', 'ms', 'pred', 'succ', 'res'];
+  var FIELDS = ['name', 'start', 'finish', 'dur', 'ms', 'pred', 'succ', 'res', 'pct'];
   function codeMap() {
     var m = {};
     P.rows.forEach(function (r, i) { m[r.id] = S.rows[i].code; });
@@ -225,10 +232,13 @@
         '<td class="c-link">' + pickerField('succ', i, 'Successors, row ' + (i + 1) + ': search a task to add') + '</td>' +
         (par ? '<td class="c-res"><span class="ro">–</span></td>' :
           '<td class="c-res">' + pickerField('res', i, 'Resources, row ' + (i + 1) + ': search a resource to add') + '</td>') +
-        '<td class="c-out c-sep" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-status" data-o="st"></td>' +
+        // % complete: typed on a task, worked out on a phase from the tasks under it.
+        (par ? '<td class="c-pct"><span class="ro num" data-o="pp"></span></td>' :
+          '<td class="c-pct"><div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete, row ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div></td>') +
+        '<td class="c-out c-sep" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>' +
         '</tr>';
     });
-    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="14" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
+    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="16" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
     $('sheetBody').innerHTML = html;
     updateSheet();
   }
@@ -252,6 +262,7 @@
       var showFin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
       if (x.isParent) {
         setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', x.D == null ? '' : String(x.D));
+        setText(tr, 'pp', pctText(x.pct) + '%');
       } else {
         var si = tr.querySelector('[data-f="start"]'), fi = tr.querySelector('[data-f="finish"]'), di = tr.querySelector('[data-f="dur"]');
         paintDate(si, r.start, showStart == null ? 'Start' : PS.fmt(showStart));
@@ -263,14 +274,18 @@
         flag.textContent = x.deadline != null ? '⚑' : '';
         var ms = tr.querySelector('[data-f="ms"]');
         if (ms) ms.checked = !!x.ms;
+        var pi = tr.querySelector('[data-f="pct"]');
+        if (pi && pi !== active) { var pv = r.pct == null ? '' : String(r.pct); if (pi.value !== pv) pi.value = pv; }
       }
       fillPickers(tr, i, codes);
       setText(tr, 'es', showStart == null ? '' : PS.fmt(showStart));
       setText(tr, 'ef', showFin == null ? '' : PS.fmt(showFin));
       setText(tr, 'tf', x.tf == null ? '' : D.inUnit(x.tf, g));
+      var wc = tr.querySelector('[data-o="wt"]');
+      if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
       tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       // Problems on their cells.
-      var cells = { name: tr.children[2], start: tr.children[3], finish: tr.children[4], dur: tr.children[5], pred: tr.children[7], res: tr.children[9] };
+      var cells = { name: tr.children[2], start: tr.children[3], finish: tr.children[4], dur: tr.children[5], pred: tr.children[7], res: tr.children[9], pct: tr.children[10] };
       Object.keys(cells).forEach(function (c) {
         var td = cells[c], p = probs[i + ':' + c];
         td.classList.toggle('is-err', !!p && p.level === 'error');
@@ -278,6 +293,15 @@
         if (p) td.setAttribute('data-tip', p.msg); else td.removeAttribute('data-tip');
       });
     });
+  }
+  // A percent as the table shows it: 45, 44.4, 0.5 (one decimal, none when whole).
+  function pctText(v) { v = +v || 0; var r = Math.round(v * 10) / 10; return String(Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r.toFixed(1)); }
+  // What a task's weight is made of: its cost of the whole, or its days of the whole when nothing costs anything.
+  function weightTip(x) {
+    if (S.weightBy === 'cost') return (x.isParent ? 'Its tasks cost ' : 'Costs ') + PS.roundNice(x.cost) + ' of ' + PS.roundNice(S.cost) + ', the cost of every task. A task\'s cost is its Money amounts, plus each Man or Machine amount a day times its days times the Unit price.';
+    var days = S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D || 0); }, 0);
+    var mine = x.isParent ? Math.round(x.weight * days) : Math.max(0, x.D || 0);
+    return (x.isParent ? 'Its tasks take ' : 'Takes ') + mine + ' of ' + days + ' task days. Nothing has a cost yet, so tasks weigh by their days: give Man and Machine a Unit price, or a task a Money amount, to weigh them by cost.';
   }
   function setText(tr, o, s) { var el = tr.querySelector('[data-o="' + o + '"]'); if (el && el.textContent !== s) el.textContent = s; }
   function chipsFor(x) {
@@ -324,6 +348,12 @@
       return;
     }
     if (f === 'name') { r.name = t.value; refreshSoon(); return; }
+    if (f === 'pct') {
+      var pv = t.value.trim(), pn = PS.parsePct(pv);
+      if (!pv) delete r.pct; else if (pn != null && !isNaN(pn)) r.pct = pn;
+      refreshSoon();
+      return;
+    }
     if (f === 'start' || f === 'finish') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); return; }
     if (f === 'dur') {
       var v = t.value.trim();
@@ -349,6 +379,14 @@
     }
     if (f === 'pred' || f === 'succ' || f === 'res') { pkCommit(t, true); return; }
     if (f === 'q') return;
+    if (f === 'pct') {
+      var pv = t.value.trim(), pn = PS.parsePct(pv);
+      if (pv && (pn == null || isNaN(pn))) note('% complete is a number from 0 to 100, such as 45.');
+      else if (pn != null && (pn < 0 || pn > 100)) { r.pct = Math.max(0, Math.min(100, pn)); note('% complete runs from 0 to 100, so ' + pv + ' was taken as ' + r.pct + '.', 'info'); }
+      t.value = r.pct == null ? '' : String(r.pct);
+      refresh(false);
+      return;
+    }
     if (f === 'start' || f === 'finish') {
       if (t.value && !plausible(t.value)) return;
       r[f] = t.value;
@@ -984,6 +1022,7 @@
         else if (fld === 'dur') { var d = PS.parseDays(v); r.dur = !v ? null : d == null || isNaN(d) ? v : d; if (r.dur === 0) r.ms = true; }
         else if (fld === 'ms') { r.ms = /^(yes|y|true|1|x|✓)$/i.test(v); if (r.ms) r.dur = 0; }
         else if (fld === 'pred' || fld === 'succ') linkJobs.push({ id: r.id, dir: fld, text: v });
+        else if (fld === 'pct') { var pn = PS.parsePct(v); if (!v) delete r.pct; else if (pn != null && !isNaN(pn)) r.pct = Math.max(0, Math.min(100, pn)); }
         else if (fld === 'res') {
           var pa = PS.parseAssignText(v);
           r.asg = pa.items.map(function (it) {
@@ -1025,6 +1064,7 @@
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
           '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(r.cap == null ? '' : r.cap) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
+          '<td class="r-price"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(r.price == null ? '' : r.price) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="ro" data-o="pna">–</span></td>' +
           '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
           '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
@@ -1037,6 +1077,9 @@
         // Capacity's unit: people or machines at work at once on any day (the Scale never changes it), or a whole budget.
         var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? 'total' : '/day';
         if (cu && cu.textContent !== cuT) cu.textContent = cuT;
+        // A unit price is for people and machines; Money's amounts are costs already.
+        var pr = tr.querySelector('[data-rf="price"]'), money = P.res[i].type === 'money';
+        if (pr) { pr.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = P.res[i].price == null ? '' : String(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
       }
       var info = S.res[i];
       if (!info) return;
@@ -1058,6 +1101,7 @@
     if (!r) return;
     if (f === 'name') { r.name = t.value; refreshResNames(); refreshSoon(); }
     else if (f === 'cap') { var v = t.value.trim(), n = PS.parseAmount(v); r.cap = !v ? null : n == null || isNaN(n) ? r.cap : n; refreshSoon(); }
+    else if (f === 'price') { var pv = t.value.trim(), pn = PS.parseAmount(pv); if (!pv) delete r.price; else if (pn != null && !isNaN(pn) && pn >= 0) r.price = pn; refreshSoon(); }
     else if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refreshSoon(); }
     else if (f === 'type') { pushHist(); r.type = t.value; refresh(false); }
   }
@@ -1067,6 +1111,7 @@
     var r = resById(+t.closest('tr[data-id]').getAttribute('data-id'));
     if (f === 'from' || f === 'to') { if (t.value && !plausible(t.value)) return; r[f] = t.value; refresh(false); }
     if (f === 'cap') { var n = PS.parseAmount(t.value.trim()); if (t.value.trim() && (n == null || isNaN(n))) { note('Capacity must be a number, such as 3 or 25000.'); t.value = r.cap == null ? '' : r.cap; } }
+    if (f === 'price') { var pn = PS.parseAmount(t.value.trim()); if (t.value.trim() && (pn == null || isNaN(pn) || pn < 0)) { note('Unit price must be a number of 0 or more, such as 400 or 55.5.'); t.value = r.price == null ? '' : r.price; } refresh(false); }
   }
   function addRes() {
     pushHist();
@@ -1177,6 +1222,10 @@
     L.push('The critical path comes from the <strong>critical path method (CPM)</strong>: a forward pass for the earliest dates, a backward pass from the project finish for the latest. An activity is critical when its total float is 0 or less.');
     if (deadlineCount()) L.push('A Finish entered beside a Duration is a <strong>deadline</strong>: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as negative float.');
     if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
+    // How tasks weigh in a phase's % complete: by cost when anything costs something, else by days.
+    if (S.acts.length) L.push(S.weightBy === 'cost'
+      ? 'Each task is <strong>weighted by its cost</strong>: its Money amounts, plus each Man or Machine amount a day times its days times the Unit price. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
+      : 'Nothing has a cost yet, so each task is <strong>weighted by its days</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0. A Unit price on Man and Machine, or a Money amount on a task, weighs them by cost instead.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
     if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>: a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
     L.push('Nothing leaves your browser: the project is kept in this browser’s storage and in the files you download.');
@@ -1210,7 +1259,8 @@
   }
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
-      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length;
+      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
+      ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) : '');
   }
   var lastG = null;
   function drawGantt() {
@@ -1223,7 +1273,7 @@
     var rgDays = Math.max(1, (S.finish - S.start) + 60);
     if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
     var withRes = $('gRes').checked;
-    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: true, tags: withRes ? tags() : null }, C);
+    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, actual: $('gActual').checked, page: true, tags: withRes ? tags() : null }, C);
     host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: 'Gantt chart of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('g'));
     stick();
@@ -1269,8 +1319,12 @@
     if (cor) cor.setAttribute('transform', x || y ? 'translate(' + x + ' ' + y + ')' : '');
   }
   function ganttKey(C, exp) {
-    var k = [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
-             { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
+    // With Actuals, a bar is the plan, hollow, and solid as far as its % complete.
+    var k = $('gActual').checked
+      ? [{ kind: 'box', color: C['line-a'], label: 'Planned' }, { kind: 'part', color: C['line-a'], label: 'Solid to % complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
+         { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
+      : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
+         { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
     if ($('gFloat').checked && S.acts.some(function (a) { return S.rows[a].tf > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: 'Total float' });
     if (deadlineCount()) k.push({ kind: 'flag', color: C.text, label: 'Deadline' });
@@ -1280,14 +1334,19 @@
   }
   // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
   function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
-  function arrowKey(C) {
-    return [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
-            { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }, { kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() }];
+  function arrowKey(C, exp) {
+    var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
+            { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
+    // The export says what an event holds in its subtitle.
+    if (!exp) k.push({ kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() });
+    if ($('aActual').checked) k.push({ kind: 'pill', color: C['line-a'], label: '% complete, ✓ when done' });
+    return k;
   }
   function nodeKey(C) {
     var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
     if (S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: 'Late or over a resource' });
+    if ($('nActual').checked) k.push({ kind: 'progress', color: C['line-a'], label: '% complete, ✓ when done' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
@@ -1300,6 +1359,9 @@
       else if (it.kind === 'flag') s = '<line x1="11" y1="2" x2="11" y2="13" stroke="' + it.color + '" stroke-width="1.4" stroke-dasharray="2 2"/><polygon points="6.5,1 15.5,1 11,7" fill="' + it.color + '"/>';
       else if (it.kind === 'ring') s = '<circle cx="11" cy="7" r="5.5" fill="none" stroke="' + it.color + '" stroke-width="1.6"/>';
       else if (it.kind === 'box') s = '<rect x="2" y="2" width="18" height="10" rx="2" fill="none" stroke="' + it.color + '" stroke-width="' + (it.sw || 1.6) + '"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + '/>';
+      else if (it.kind === 'part') s = '<path d="M3.5 2H12V12H3.5Q1 12 1 9.5V4.5Q1 2 3.5 2Z" fill="' + it.color + '"/><rect x="1.7" y="2.7" width="18.6" height="8.6" rx="2" fill="none" stroke="' + it.color + '" stroke-width="1.4"/>';
+      else if (it.kind === 'pill') s = '<rect x="1" y="1.5" width="20" height="11" rx="5.5" fill="' + it.color + '"/><path d="M6.8 7.1L9.6 9.8L15.2 4.4" fill="none" stroke="var(--panel)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+      else if (it.kind === 'progress') s = '<circle cx="11" cy="7" r="5.3" fill="none" stroke="var(--border)" stroke-width="2.4"/><path d="M11 1.7A5.3 5.3 0 1 1 7.88 11.29" fill="none" stroke="' + it.color + '" stroke-width="2.4" stroke-linecap="round"/>';
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
     }).join('');
   }
@@ -1400,6 +1462,8 @@
     s += ' · total float <span class="mono">' + esc(D.durTag(x.tf, g)) + '</span>';
     if (!x.isParent && x.ff != null) s += ', free float <span class="mono">' + esc(D.durTag(x.ff, g)) + '</span>';
     if (x.critical) s += ' · <span class="crit">critical</span>';
+    // Progress, once any task has some: its % complete (a phase's from its tasks), and its weight in the project.
+    if (S.anyPct) s += ' · <span class="mono">' + esc(pctText(x.pct)) + '%</span> complete' + (S.acts.length > 1 ? ', weight <span class="mono">' + esc(pctText(x.weight * 100)) + '%</span>' : '');
     if (x.deadline != null) s += ' · deadline <span class="mono">' + esc(PS.fmt(x.deadline)) + '</span>' + (x.late ? ' <span class="bad">(' + x.late + ' d late)</span>' : ' (met)');
     if (x.over && x.over.length) s += ' · <span class="bad">' + esc(x.over.map(function (o) { return o.name + ' ' + o.why.join(', '); }).join('; ')) + '</span>';
     return s;
@@ -1425,7 +1489,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncCompact(); syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
-    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked, layout: layoutFor('arrow', AOA) }, C);
+    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C);
     var z = nZoom.arrow == null ? netFitZoom('arrow', R) : Math.max(netZoomMin('arrow', R), nZoom.arrow);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length + laySig('arrow'));
@@ -1441,7 +1505,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the node diagram.</div>'; host.setAttribute('data-share-sig', ''); lastN = null; syncCompact(); syncOv('node'); renderPin(); return; }
     var C = D.palette();
     if (!AON) AON = PS.aon(S);
-    var R = D.node(AON, S, P, { gran: gran(), page: true, layout: layoutFor('node', AON) }, C);
+    var R = D.node(AON, S, P, { gran: gran(), page: true, actual: $('nActual').checked, layout: layoutFor('node', AON) }, C);
     var z = nZoom.node == null ? netFitZoom('node', R) : Math.max(netZoomMin('node', R), nZoom.node);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'nodeSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Node diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('n') + ':' + AON.nodes.length + ':' + AON.arrows.length + laySig('node'));
@@ -2313,6 +2377,7 @@
         popField('Finish', '<div class="pop-ctl">' + dateField('data-f="finish"', r.finish, 'Finish', 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</div>') +
         popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(r.dur == null ? '' : r.dur) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
         '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
+        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
         '</div>';
     }
     h += popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
@@ -2347,6 +2412,7 @@
       var di = el.querySelector('[data-f="dur"]');
       di.placeholder = x.D == null ? 'days' : String(x.D);
       put('dur', r.dur == null ? '' : String(r.dur));
+      put('pct', r.pct == null ? '' : String(r.pct));
       var ms = el.querySelector('[data-f="ms"]');
       if (ms) ms.checked = !!x.ms;
       var wrap = el.querySelector('.date-wrap'), flag = wrap && wrap.querySelector('.dl-flag');
@@ -2439,21 +2505,21 @@
     if (kind === 'gantt') {
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44);
       var withRes = $('gRes').checked;
-      body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, page: false, tags: withRes ? tags() : null }, C).scene;
+      body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, actual: $('gActual').checked, page: false, tags: withRes ? tags() : null }, C).scene;
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
     } else if (kind === 'node') {
       if (!AON) AON = PS.aon(S);
-      body = D.node(AON, S, P, { gran: g, page: false, layout: layoutFor('node', AON) }, C).scene;
+      body = D.node(AON, S, P, { gran: g, page: false, actual: $('nActual').checked, layout: layoutFor('node', AON) }, C).scene;
       title = (P.name || 'Project') + ': node diagram';
       sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
-      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, layout: layoutFor('arrow', AOA) }, C).scene;
+      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
       sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + ' · critical path in gold';
-      key = arrowKey(C).slice(0, 3);
+      key = arrowKey(C, true);
     }
     return D.framed(body, title, sub, key, C);
   }
@@ -2756,6 +2822,7 @@
     $('gLinks').addEventListener('change', drawGantt);
     $('gFloat').addEventListener('change', drawGantt);
     $('gRes').addEventListener('change', drawGantt);
+    $('gActual').addEventListener('change', drawGantt);
     $('gZoomIn').addEventListener('click', function () { zoomGanttAt(1.4, null); });
     $('gZoomOut').addEventListener('click', function () { zoomGanttAt(1 / 1.4, null); });
     $('ganttResetBtn').addEventListener('click', function () { gZoom[gran()] = 1; drawGantt(); $('ganttScroll').scrollLeft = 0; $('ganttScroll').scrollTop = 0; stick(); });
@@ -2766,6 +2833,7 @@
 
     // Arrow.
     $('aCodes').addEventListener('change', drawArrow);
+    $('aActual').addEventListener('change', drawArrow);
     $('aZoomIn').addEventListener('click', function () { zoomNetAt('arrow', 1.25); });
     $('aZoomOut').addEventListener('click', function () { zoomNetAt('arrow', 0.8); });
     $('arrowResetBtn').addEventListener('click', function () { nZoom.arrow = null; drawArrow(); $('arrowScroll').scrollLeft = 0; $('arrowScroll').scrollTop = 0; syncOv('arrow'); paintOv('arrow'); });
@@ -2775,6 +2843,7 @@
     $('arrowCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('arrow')); }, b); });
 
     // Node.
+    $('nActual').addEventListener('change', drawNode);
     $('nZoomIn').addEventListener('click', function () { zoomNetAt('node', 1.25); });
     $('nZoomOut').addEventListener('click', function () { zoomNetAt('node', 0.8); });
     ['arrow', 'node'].forEach(function (v) {
@@ -2833,8 +2902,8 @@
 
        name       the project name
        start      the project start
-       tasks      the task table, a row each   WBS:Task name:Duration:Predecessors:Start:Finish:Resources;...
-       resources  the resources table          Name:Type:Capacity:Available from:Available to;...
+       tasks      the task table, a row each   WBS:Task name:Duration:Predecessors:Start:Finish:Resources:% complete;...
+       resources  the resources table          Name:Type:Capacity:Available from:Available to:Unit price;...
        json       the whole project, as the tool saves it (P)
        dur.<WBS>  one task's duration in days, over the tasks in hand    dur.1.2=42
 
@@ -2845,8 +2914,10 @@
      file's is, and nothing here throws. The keys only record what they were
      given and patch() applies them together, so their order does not matter. */
   var AGENT_MAX = { tasks: 400, resources: 60, dur: 3650 };
-  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone'];
-  var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to'];
+  // Each list's fields in order, as headings the workbook reader knows. % complete and Unit price came
+  // last, so a link written before them, with fewer fields, reads as it did.
+  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone', '% complete'];
+  var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to', 'Unit price'];
   var agentJob = null;
   function agentOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function agentLine(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120); }
@@ -2890,11 +2961,11 @@
         .map(function (L) { return PS.linkText(byId[L.from], L.type, L.lag); }).join(', ');
       var asg = r.asg.filter(function (a) { return names[a.r] != null; })
         .map(function (a) { return names[a.r] + (a.q != null ? '[' + a.q + ']' : ''); }).join(', ');
-      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : ''];
+      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : '', r.pct == null ? '' : r.pct];
     });
   }
   function agentResOf(list) {
-    return list.map(function (r) { return [r.name, PS.RES_TYPES[r.type] || 'Man', r.cap == null ? '' : r.cap, r.from, r.to]; });
+    return list.map(function (r) { return [r.name, PS.RES_TYPES[r.type] || 'Man', r.cap == null ? '' : r.cap, r.from, r.to, r.price == null ? '' : r.price]; });
   }
   // What each key records for patch(); the banner's value for it is filled in there.
   function agentDefer(kind) {
@@ -2919,7 +2990,7 @@
   }
   function agentResText(p) {
     if (!p.res.length) return 'none';
-    var all = p.res.map(function (r) { return r.name + ' (' + (PS.RES_TYPES[r.type] || 'Man') + (r.cap != null ? ', ' + r.cap : '') + ')'; });
+    var all = p.res.map(function (r) { return r.name + ' (' + (PS.RES_TYPES[r.type] || 'Man') + (r.cap != null ? ', ' + r.cap : '') + (r.price != null && r.type !== 'money' ? ', ' + r.price + ' a unit' : '') + ')'; });
     return all.length > 8 ? all.slice(0, 8).join(', ') + ' and ' + (all.length - 8) + ' more' : all.join(', ');
   }
 
@@ -2977,17 +3048,17 @@
       if (actIn) {
         act = [];
         actIn.forEach(function (parts, i) {
-          if (parts.length > 7) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 7 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources), so it was skipped. A name may not hold : or ;'); return; }
-          var c = parts.concat(['', '', '', '', '', '', '']);
-          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '']);
+          if (parts.length > 8) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 8 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources, % complete), so it was skipped. A name may not hold : or ;'); return; }
+          var c = parts.concat(['', '', '', '', '', '', '', '']);
+          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '', c[7]]);
         });
       } else act = agentTasksOf(p);
       if (resIn) {
         res = [];
         resIn.forEach(function (parts, i) {
-          if (parts.length > 5) { api.error('resources row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 5 (Name, Type, Capacity, Available from, Available to), so it was skipped'); return; }
-          var c = parts.concat(['', '', '', '', '']);
-          res.push([agentLine(c[0], 80), c[1], c[2], c[3], c[4]]);
+          if (parts.length > 6) { api.error('resources row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 6 (Name, Type, Capacity, Available from, Available to, Unit price), so it was skipped'); return; }
+          var c = parts.concat(['', '', '', '', '', '']);
+          res.push([agentLine(c[0], 80), c[1], c[2], c[3], c[4], c[5]]);
         });
       } else {
         // The resources the new tasks name keep their type and capacity; the others go with the old rows.
@@ -3086,7 +3157,7 @@
       if (!p0) return null;
       var p = clean(p0), sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
       var cell = function (v) { return String(v == null ? '' : v); };
-      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6]].join(':').replace(/:+$/, ''); }).join(';');
+      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6], cell(r[8])].join(':').replace(/:+$/, ''); }).join(';');
       var resources = agentResOf(p.res).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
       return { name: p.name, start: p.start, tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
         finish: sx.acts.length ? PS.iso(sx.finish - 1) : '' };

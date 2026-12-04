@@ -442,10 +442,12 @@ export function psProbe() {
   return {
     name: p.name, start: p.start, rowCount: p.rows.length,
     rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, start: r.start, finish: r.finish, ms: r.ms, phase: ol.isParent[i],
-      res: r.asg.map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', ') })),
+      res: r.asg.map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', '), pct: r.pct == null ? null : r.pct })),
     links: p.links.map(L => code[L.from] + ' ' + L.type + (L.lag ? (L.lag > 0 ? '+' : '') + L.lag : '') + ' ' + code[L.to]),
-    res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to })),
+    res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to, price: r.price == null ? null : r.price })),
     finish: S && S.acts.length ? PS.iso(S.finish - 1) : '',
+    // What the work costs (Money amounts, Man and Machine at their unit prices) and how much of it is done, weighted by it.
+    cost: S ? S.cost : 0, weightBy: S ? S.weightBy : '', pct: S ? Math.round(S.pct * 100) / 100 : 0,
     critical: S ? S.counts.critical : 0, late: S ? S.counts.late : 0, conflicts: S ? S.counts.conflicts : 0,
     // Where the diagrams' nodes are: the shape they were arranged to and which diagram holds a layout of its own.
     layout: p.lay ? { fit: p.lay.fit || '', arrow: !!p.lay.arrow, node: !!p.lay.node } : null,

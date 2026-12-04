@@ -117,6 +117,9 @@ table.sheet{width:max-content;min-width:100%;}
 .sheet .c-ms{min-width:78px;width:80px;text-align:center;}
 .sheet .c-link{min-width:150px;width:170px;}
 .sheet .c-res{min-width:200px;width:230px;}
+.sheet .c-pct{min-width:92px;width:96px;}
+.sheet .c-pct .unit-wrap .cell{padding-right:26px;}
+.sheet .c-wt{min-width:78px;}
 .sheet .c-out{min-width:112px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;white-space:nowrap;color:var(--text);text-align:right;}
 .sheet td.c-out{background:var(--bg-subtle);}
 .sheet .c-sep{border-left:2px solid var(--border);}
@@ -257,6 +260,9 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .res-sheet .r-name{min-width:200px;width:220px;}
 .res-sheet .r-type{min-width:120px;width:124px;}
 .res-sheet .r-cap{min-width:104px;width:110px;}
+.res-sheet .r-price{min-width:112px;width:118px;}
+.res-sheet .r-price .ro{text-align:right;}
+.res-sheet .r-price [hidden]{display:none;}
 .res-sheet .r-date{min-width:132px;width:136px;}
 .res-sheet .r-out{min-width:110px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;text-align:right;white-space:nowrap;}
 .res-sheet td.r-out{background:var(--bg-subtle);}

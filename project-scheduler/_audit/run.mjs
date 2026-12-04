@@ -411,6 +411,26 @@ function randomProject(r) {
   }
   const p = { v: 1, name: 'Random', start: r() < 0.75 ? PS.iso(P0) : '', rows, links, res: [], nextId: n + 1 };
   if (!p.start && !rows.some(x => x.start)) { const lf = rows.findIndex((x, i) => !(i + 1 < n && rows[i + 1].lvl > x.lvl)); rows[lf].start = PS.iso(P0 + 2); }
+  // Costs and progress, drawn apart so the schedule above is as it always was: Man and Machine at a unit price
+  // (or none), Money amounts, and a % complete on some tasks. Some projects have no cost at all, so they weigh by days.
+  const r2 = rng(Math.floor(r() * 1e9)), k0 = r2();
+  if (k0 > 0.25) {
+    const price = () => (r2() < 0.2 ? undefined : Math.round(20 + r2() * 600) / (r2() < 0.3 ? 4 : 1));
+    p.res = [{ id: n + 1, name: 'Crew', type: 'man', cap: 6, price: k0 < 0.4 ? undefined : price(), from: '', to: '' },
+             { id: n + 2, name: 'Rig', type: 'machine', cap: 2, price: k0 < 0.4 ? undefined : price(), from: '', to: '' },
+             { id: n + 3, name: 'Budget', type: 'money', cap: null, from: '', to: '' }];
+    p.nextId = n + 4;
+    rows.forEach((row, i) => {
+      if (i + 1 < n && rows[i + 1].lvl > row.lvl) return;
+      if (r2() < 0.5) row.asg.push({ r: n + 1, q: r2() < 0.3 ? null : 1 + Math.floor(r2() * 4) });
+      if (r2() < 0.25) row.asg.push({ r: n + 2, q: r2() < 0.5 ? null : 0.5 });
+      if (k0 > 0.6 && r2() < 0.3) row.asg.push({ r: n + 3, q: Math.round(r2() * 9000) });
+    });
+  }
+  rows.forEach((row, i) => {
+    if (i + 1 < n && rows[i + 1].lvl > row.lvl) return;
+    if (r2() < 0.55) row.pct = r2() < 0.3 ? 100 : Math.round(r2() * 1000) / 10;
+  });
   return p;
 }
 // What a reader might change in Excel: durations, starts, finishes, milestones, the project start.
@@ -424,8 +444,10 @@ function editInExcel(p, r) {
     else if (k < 0.6) row.finish = row.finish ? '' : PS.iso(P0 + 5 + Math.floor(r() * 60));
     else if (k < 0.75) row.ms = !row.ms;
     else if (k < 0.85) row.dur = 0;
-    else row.dur = null;
+    else if (k < 0.93) row.dur = null;
+    else row.pct = row.pct == null ? Math.round(r() * 100) : undefined;
   });
+  q.res.forEach(x => { if (x.type !== 'money' && r() < 0.3) x.price = Math.round(r() * 300); });
   q.start = q.start && r() < 0.6 ? PS.iso(PS.parseDate(q.start) + Math.floor(r() * 9) - 4) : PS.iso(P0 - 2);
   return q;
 }
@@ -451,14 +473,19 @@ function loValue(s) {
   return s;
 }
 const ser = d => d + 25569;
+// The calculated columns, by the keys template.js gives them, then a phase's % complete (a formula on a phase only).
+const KEYS = ['sStart', 'sFinish', 'dUsed', 'tf', 'ff', 'crit', 'late', 'cost', 'wt', 'pct'];
 function expected(S) {
   return S.rows.map(x => x.isParent
-    ? [ser(x.es), ser(x.ef - 1), x.ef - x.es, x.tf, '', x.critical ? 'Yes' : 'No', x.late || 0]
-    : [ser(PS.startShown(x)), ser(PS.finishShown(x)), x.D, x.tf, x.ff, x.critical ? 'Yes' : 'No', x.late || 0]);
+    ? [ser(x.es), ser(x.ef - 1), x.ef - x.es, x.tf, '', x.critical ? 'Yes' : 'No', x.late || 0, x.cost, x.weight * 100, x.pct]
+    : [ser(PS.startShown(x)), ser(PS.finishShown(x)), x.D, x.tf, x.ff, x.critical ? 'Yes' : 'No', x.late || 0, x.cost, x.weight * 100, x.pctIn == null ? '' : x.pctIn]);
 }
 function summary(S) {
-  return [ser(S.start), ser(S.finish - 1), S.span, S.acts.length, S.counts.critical, S.counts.late, ser(S.p0)];
+  return [ser(S.start), ser(S.finish - 1), S.span, S.acts.length, S.counts.critical, S.counts.late, ser(S.p0),
+    S.cost, S.acts.reduce((t, k) => t + Math.max(0, S.rows[k].D), 0), S.weightBy === 'cost' ? 'Cost' : 'Duration', S.pct];
 }
+// Equal, or for a figure worked out in floating point, equal to 9 significant digits (LibreOffice prints 15).
+const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
 function blanked(files) {
   return files.map(f => /worksheets/.test(f.name)
     ? { name: f.name, text: f.text.replace(/(<f>[^<]*<\/f>)<v>[^<]*<\/v>/g, '$1').replace(/ t="(str|b)"(><f>)/g, '$2') } : f);
@@ -494,15 +521,16 @@ function recalc(named) {
 }
 function compare(S, got, label, bad) {
   if (!got.act || !got.proj) { bad.push(label + ': LibreOffice wrote nothing'); return; }
-  const want = expected(S), J = 9;
+  const want = expected(S), order = Object.keys(F.COL);
   for (let i = 0; i < want.length; i++) {
     const row = got.act[i + 1] || [];
-    for (let c = 0; c < 7; c++) {
-      if (row[J + c] !== want[i][c]) { bad.push(`${label} row ${i + 2} ${F.COL[Object.keys(F.COL)[J + c]]}: ${row[J + c]} vs ${want[i][c]}`); return; }
+    for (let c = 0; c < KEYS.length; c++) {
+      const j = order.indexOf(KEYS[c]);
+      if (!near(row[j], want[i][c])) { bad.push(`${label} row ${i + 2} ${F.COL[KEYS[c]]}: ${row[j]} vs ${want[i][c]}`); return; }
     }
   }
   const sw = summary(S);
-  for (let k = 0; k < sw.length; k++) if ((got.proj[k + 4] || [])[1] !== sw[k]) { bad.push(`${label} Project!B${k + 5}: ${(got.proj[k + 4] || [])[1]} vs ${sw[k]}`); return; }
+  for (let k = 0; k < sw.length; k++) if (!near((got.proj[k + 4] || [])[1], sw[k])) { bad.push(`${label} Project!B${k + 5}: ${(got.proj[k + 4] || [])[1]} vs ${sw[k]}`); return; }
 }
 if (!soffice) check('D0 LibreOffice is installed, to recalculate the workbook', false, 'not found: install LibreOffice to run D');
 else {
@@ -516,7 +544,7 @@ else {
   let rowsChecked = 0;
   for (const b of Object.keys(sets)) { compare(S0[b], got[b], b, bad); rowsChecked += S0[b].rows.length; }
   check('D1 every calculated column, recalculated from its formulas, is the engine\'s schedule', bad.length === 0,
-    bad.length ? bad.slice(0, 3).join(' | ') : `${Object.keys(sets).length} workbooks, ${rowsChecked} rows: 4 Quick Starts, the template, 150 random projects with phases`);
+    bad.length ? bad.slice(0, 3).join(' | ') : `${Object.keys(sets).length} workbooks, ${rowsChecked} rows: 4 Quick Starts, the template, 150 random projects with phases, costs and % complete`);
   // The values each formula carries, for an app that shows them without recalculating.
   const bad3 = [];
   for (const b of Object.keys(sets)) {
@@ -525,11 +553,11 @@ else {
     for (const ref of Object.keys(c1)) {
       const m = /^([A-Z]+)(\d+)$/.exec(ref), col = m[1].split('').reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1, row = +m[2] - 1;
       const lo = (g.act[row] || [])[col], mine = c1[ref];
-      if (lo !== mine && !(lo === '' && mine === '')) { bad3.push(`${b} Activities!${ref}: carries ${mine}, recalculates to ${lo}`); break; }
+      if (!near(lo, mine) && !(lo === '' && mine === '')) { bad3.push(`${b} Activities!${ref}: carries ${mine}, recalculates to ${lo}`); break; }
     }
     for (const ref of Object.keys(c3)) {
       const row = +ref.slice(1) - 1, lo = (g.proj[row] || [])[1];
-      if (lo !== c3[ref]) { bad3.push(`${b} Project!${ref}: carries ${c3[ref]}, recalculates to ${lo}`); break; }
+      if (!near(lo, c3[ref])) { bad3.push(`${b} Project!${ref}: carries ${c3[ref]}, recalculates to ${lo}`); break; }
     }
   }
   check('D2 the value stored with every formula, the hidden working included, is what it recalculates to', bad3.length === 0, bad3.slice(0, 3).join(' | '));
@@ -545,7 +573,7 @@ else {
   check('D3 the formulas do not depend on what is typed, so editing the inputs in Excel keeps them', same.length === 0, same.length ? same.slice(0, 5).join(', ') : '120 edited projects, formulas identical to the originals');
   const got2 = recalc(named2), bad2 = [];
   for (const k of Object.keys(named2)) compare(S2[k], got2[k], k, bad2);
-  check('D4 durations, starts, finishes, milestones and the project start changed in Excel recalculate to the engine\'s new schedule', bad2.length === 0,
+  check('D4 durations, starts, finishes, milestones, % complete, unit prices and the project start changed in Excel recalculate to the engine\'s new schedule, costs and progress', bad2.length === 0,
     bad2.length ? bad2.slice(0, 3).join(' | ') : '120 projects edited and recalculated');
 }
 

@@ -53,6 +53,9 @@
           match: /^(successors?|followed by|before)$/ },
         { key: 'res', heading: 'Resources', width: 22, kind: 'in',
           match: /^(resources?|resource names?|assigned|assigned to)$/ },
+        // Typed on a task; on a phase the workbook works it out from the tasks under it.
+        { key: 'pct', heading: '% complete', width: 11, kind: 'in',
+          match: /^(% complete|percent complete|percentage complete|% done|complete %|progress|progress %|progress \(%\)|actual %|actual progress|% progress)$/ },
         { key: 'sStart', heading: 'Scheduled start (calculated)', width: 14, kind: 'calc' },
         { key: 'sFinish', heading: 'Scheduled finish (calculated)', width: 14, kind: 'calc' },
         { key: 'dUsed', heading: 'Duration used, days (calculated)', width: 11, kind: 'calc' },
@@ -60,6 +63,8 @@
         { key: 'ff', heading: 'Free float, days (calculated)', width: 11, kind: 'calc' },
         { key: 'crit', heading: 'Critical (calculated)', width: 10, kind: 'calc' },
         { key: 'late', heading: 'Days late (calculated)', width: 10, kind: 'calc' },
+        { key: 'cost', heading: 'Cost (calculated)', width: 13, kind: 'calc' },
+        { key: 'wt', heading: 'Weight, % (calculated)', width: 11, kind: 'calc' },
         { key: 'isMs', heading: 'Is a milestone (calculated)', width: 12, kind: 'help' },
         { key: 'fill', heading: 'Duration from Finish (calculated)', width: 12, kind: 'help' },
         { key: 'dIn', heading: 'Duration known before scheduling (calculated)', width: 12, kind: 'help' },
@@ -84,6 +89,8 @@
         { key: 'name', heading: 'Resource', width: 24, kind: 'in', required: true, match: /^(resource|resource name|resources|name)$/ },
         { key: 'type', heading: 'Type', width: 11, kind: 'in', match: /^(type|resource type|kind)$/ },
         { key: 'cap', heading: 'Capacity', width: 12, kind: 'in', match: /^(capacity|max|maximum|limit|budget|available|max units)$/ },
+        { key: 'price', heading: 'Unit price', width: 12, kind: 'in',
+          match: /^(unit price|price|unit rate|rate|unit cost|cost per unit|price per unit|hourly rate|daily rate|day rate|rate per hour|rate per day)$/ },
         { key: 'from', heading: 'Available from', width: 15, kind: 'in', match: /^(available from|from|availability start|start|available start)$/ },
         { key: 'to', heading: 'Available to', width: 15, kind: 'in', match: /^(available to|to|until|availability end|end|available end|available until)$/ }
       ]

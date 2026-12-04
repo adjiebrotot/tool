@@ -12,7 +12,7 @@
    "lang": "en",
    "title": "Project Scheduler",
    "reference": "references/project-scheduler.md",
-   "decides": "When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. It draws the plan as a table, a Gantt chart and an arrow diagram (activity on arrow), and the user can download it as an Excel workbook whose schedule columns are live formulas.",
+   "decides": "When a project finishes and why: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete typed on the tasks, each phase's and the whole project's % complete, weighted by cost. It draws the plan as a table, a Gantt chart, an arrow diagram (activity on arrow) and a node diagram (activity on node), each able to show progress (Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas, which the S-Curve Generator opens as it is.",
    "important": [
     "name",
     "start",
@@ -67,6 +67,27 @@
       }
      ],
      "default": "day"
+    },
+    {
+     "key": "gActual",
+     "label": "Actuals",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "aActual",
+     "label": "Actuals",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "nActual",
+     "label": "Actuals",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
     },
     {
      "key": "dur.1.1",
