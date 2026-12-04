@@ -1,4 +1,4 @@
-// The Network Diagram Maker guide's live demos: guide-live.js opens the tool in a frame of this
+// The PM Network Diagram Maker guide's live demos: guide-live.js opens the tool in a frame of this
 // page and plays each scene in it. Before S.begin() a scene sets itself up, unseen;
 // S.mark('...') names the moments the guide's steps refer to, in order (the guide's list under
 // the demo has one item per mark); S.focus(part) zooms in on what a step is about, S.focus()

@@ -79,7 +79,7 @@ const KEPT = JSON.parse(readFileSync(KEPT_FILE, 'utf8'));
 // A kept link made at a tool's old address is checked where the tool lives now
 // (the old address forwards there, hash and all).
 // The Project Scheduler split in two: a link for a network diagram (viewSel=arrow or node, or a layout) goes to
-// the Network Diagram Maker, any other to the Gantt Chart Maker, as project-scheduler/index.html forwards it.
+// the PM Network Diagram Maker, any other to the Gantt Chart Maker, as project-scheduler/index.html forwards it.
 const MOVED = {
   '/global-salary-calculator/': '/global-income-tax-calculator/',
   '/project-scheduler/': k => /(?:^#|&)(?:viewSel=(?:arrow|node)\b|layout=)/.test(k.link) ? '/network-diagram-maker/' : '/gantt-chart-maker/'

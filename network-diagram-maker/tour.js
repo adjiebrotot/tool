@@ -1,4 +1,4 @@
-/* Guided-tour config for the Network Diagram Maker.
+/* Guided-tour config for the PM Network Diagram Maker.
    The shared engine (../tour-shared.js) reads this object.
 
    The steps show the textbook A to G network, whose arrow diagram needs two
@@ -27,7 +27,7 @@ window.__TOUR = {
   steps: [
     {
       target: null,
-      title: '👋 Welcome to the Network Diagram Maker',
+      title: '👋 Welcome to the PM Network Diagram Maker',
       body: 'List the activities and what each one waits for, and see <strong>what depends on what</strong>: ' +
             'as an <strong>activity on arrow</strong> diagram and an <strong>activity on node</strong> diagram, with the critical path. About a minute.'
     },

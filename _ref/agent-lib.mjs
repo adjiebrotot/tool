@@ -162,7 +162,7 @@ export const PAGES = [
   // The solve is heavy, so a link may hold it (run=0) and leave Run plan lit.
   { page: 'capacity-expansion-planner', url: '/capacity-expansion-planner/', lang: 'en', notes: 'capacity-expansion-planner/agent-notes.md',
     insertBefore: '<section class="layout">', quickStarts: cxQuickStarts, probe: cxProbe, solved: cxSolved, families: ['tech.'] },
-  // The Gantt Chart Maker and the Network Diagram Maker are one project workspace (project-kit/workspace.js), split from the
+  // The Gantt Chart Maker and the PM Network Diagram Maker are one project workspace (project-kit/workspace.js), split from the
   // Project Scheduler: the project in JS state, which tasks= and resources= replace (read the way an opened workbook is,
   // PSFile.fromTables) or json carries whole; the view and chart options are ordinary fields.
   { page: 'gantt-chart-maker', url: '/gantt-chart-maker/', lang: 'en', notes: 'gantt-chart-maker/agent-notes.md',

@@ -1,4 +1,4 @@
-// Project kit (Gantt Chart Maker, Network Diagram Maker): audit harness.
+// Project kit (Gantt Chart Maker, PM Network Diagram Maker): audit harness.
 //
 // Holds the engine (engine.js) to an INDEPENDENT replay of the critical path
 // method as the page documents it, and drives the REAL page headless.

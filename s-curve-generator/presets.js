@@ -2,7 +2,7 @@
 
    Each sets the curve's own fields (by their ids) and, by its Source, either
    the project (Schedule: a project in the shared project schedule template,
-   the one the Gantt Chart Maker and the Network Diagram Maker draw) or the
+   the one the Gantt Chart Maker and the PM Network Diagram Maker draw) or the
    period tables (Periods). A Periods example leaves the project alone. They
    open from the page's defaults, never from what is on screen. Keys are kept
    from before the redesign, since saved state names them.
