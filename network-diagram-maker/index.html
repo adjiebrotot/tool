@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+<script>(function(){var h=location.hash,m=/(?:^#|&)viewSel=(\w+)/.exec(h);if(m&&/^#load/.test(h)&&/^gantt$/.test(m[1]))location.replace('../gantt-chart-maker/'+location.search+h);})();</script> <!-- an AI link naming the Gantt view opens the tool that draws it -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)</title>
+<meta name="description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/network-diagram-maker/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
+<meta property="og:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/network-diagram-maker/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON), a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
+<meta name="twitter:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Network Diagram Maker",
+  "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
+  "description": "A free project network diagram maker. Draw the same project as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), with events, dummy activities and earliest and latest event times, or as an activity on node (AON) diagram, the precedence diagramming method (PDM), with each activity's earliest and latest start and finish, total float and finish-to-start, start-to-start, finish-to-finish and start-to-finish links. The critical path method (CPM) finds the critical path, and the diagram exports to SVG and PNG.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-03",
+  "screenshot": "https://tool.adjiebrotots.com/og/network-diagram-maker.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": [
+    "Activity on Arrow Diagram",
+    "AOA Network Diagram",
+    "Arrow Diagramming Method (ADM)",
+    "Activity on Node Diagram",
+    "AON Network Diagram",
+    "Precedence Diagramming Method (PDM)",
+    "Precedence Diagram",
+    "Critical Path Method Calculator",
+    "CPM Network Diagram",
+    "PERT Chart Maker"
+  ],
+  "keywords": "network diagram maker, project network diagram, activity on arrow, AOA, arrow diagramming method, ADM, activity on node, AON, precedence diagramming method, PDM, precedence diagram, critical path method, CPM, critical path calculator, dummy activity, total float, earliest event time, latest event time",
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the difference between activity on arrow (AOA) and activity on node (AON)?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Both draw the same network and the same critical path. In activity on arrow, the arrow diagramming method (ADM), a task is an arrow between two numbered events, the moments tasks finish or may start, and some links need a dummy arrow. In activity on node, the precedence diagramming method (PDM), a task is a box and the arrows are its links, which may be FS, SS, FF or SF with a lag. The View switch turns one into the other: the project is the same."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the arrow diagram add dashed arrows that are not tasks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are the critical path and total float worked out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are FS, SS, FF and SF links and lags counted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do D4 and 4d mean, and what is an event's slack?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I see the same project as a Gantt chart or an S-curve?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261203">
+<link rel="stylesheet" href="../tour-shared.css">
+<link rel="stylesheet" href="../project-kit/workspace.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" stroke-width="1.6" opacity=".7" d="M6.5 11 10 7M6.5 13l3.5 4M14 6.5h0M14 17.5l3.5-4M14 6.5l3.5 4"/> <circle cx="4.5" cy="12" r="2.2" stroke="var(--accent)"/> <circle cx="12" cy="5.5" r="2.2" stroke="var(--accent2)"/> <circle cx="12" cy="18.5" r="2.2" stroke="var(--accent)"/> <circle cx="19.5" cy="12" r="2.2" stroke="var(--accent2)"/> </svg>Network Diagram Maker</h1>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from network-diagram-maker/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/network-diagram-maker/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/network-diagram-maker/ai/">https://tool.adjiebrotots.com/network-diagram-maker/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/network-diagram-maker/ai/skill/SKILL.md">https://tool.adjiebrotots.com/network-diagram-maker/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<!-- THE PROJECT: a sample to start from, its name and start -->
+<section class="card project-card" id="projectCard">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house: permits, groundworks, structure, services and finishes. One deadline is missed, so you can see how it is flagged.">House build</button>
+      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, with design and build overlapping (start-to-start links) and a launch date to meet.">App release</button>
+      <button class="quick-start-btn" data-preset="event" data-tip="A conference with two organisers who are needed in three places at once, and a budget that runs over.">Conference</button>
+      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise. Open Arrow to see the dummy activities it needs.">Textbook A to G</button>
+    </div>
+    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the project and start a blank one" aria-label="Clear the project and start a blank one">Clear</button>
+  </div>
+  <div class="project-fields">
+    <label class="pf-field pf-name"><span class="pf-label">Project name</span>
+      <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
+    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
+      <span class="dpick pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist><span class="dshow ph" id="projStartShow" aria-hidden="true">Earliest Start</span></span></label>
+    <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
+  </div>
+</section>
+
+<!-- THE WORKSPACE: the toolbar, then the table, the arrow diagram or the node diagram -->
+<div class="workspace" id="workspace">
+  <div class="toolbar card" id="toolbar">
+    <div class="tb-group tb-view">
+      <span class="tb-label" id="viewLabel">View</span>
+      <select id="viewSel" aria-labelledby="viewLabel" aria-label="View">
+        <option value="table">Table</option>
+        <option value="arrow" selected>Arrow (AOA)</option>
+        <option value="node">Node (AON)</option>
+      </select>
+    </div>
+    <div class="tb-group tb-scale">
+      <span class="tb-label" id="scaleLabel" title="How time is drawn and counted on screen. Dates and durations are always stored in days.">Scale</span>
+      <select id="scaleSel" aria-labelledby="scaleLabel" aria-label="Time scale">
+        <option value="day">Daily</option>
+        <option value="week">Weekly</option>
+        <option value="month">Monthly</option>
+      </select>
+    </div>
+    <div class="tb-group tb-start">
+      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
+      <span class="dpick tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist title="Pick another day to move the whole schedule there" aria-label="Schedule start: pick another day to move the whole schedule"><span class="dshow" aria-hidden="true"></span></span>
+    </div>
+    <div class="tb-group tb-files">
+      <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
+      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel project file from this device. It is read here and not uploaded anywhere">Upload</button>
+      <button type="button" class="btn-theme" id="downloadBtn" title="Download this project as an Excel workbook whose schedule columns are live formulas, to edit in Excel or open here again">⬇ Download</button>
+    </div>
+    <div class="tb-summary" id="tbSummary" aria-hidden="true"></div>
+    <button type="button" class="tb-full" id="fullBtn" title="Fill the screen with the workspace" aria-label="Fill the screen with the workspace" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
+  </div>
+  <div class="file-report" id="fileReport" hidden></div>
+
+  <!-- TABLE -->
+  <section class="card view-card table-card" id="tableCard" data-view="table">
+    <div class="detail-head">
+      <h2>Activities</h2>
+      <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
+        <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="outdentBtn" title="Outdent: move the row up a level (Alt+Shift+←)" aria-label="Outdent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="indentBtn" title="Indent: put the row under the one above it (Alt+Shift+→)" aria-label="Indent the selected row"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/></svg></button>
+        <button type="button" class="btn-bare" id="upBtn" title="Move the row (and the rows under it) up" aria-label="Move the selected row up"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button type="button" class="btn-bare" id="downBtn" title="Move the row (and the rows under it) down" aria-label="Move the selected row down"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button type="button" class="btn-bare" id="dupBtn" data-icon="duplicate" title="Duplicate the selected row" aria-label="Duplicate the selected row"></button>
+        <button type="button" class="btn-bare" id="delBtn" data-icon="trash" title="Delete the selected row" aria-label="Delete the selected row"></button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="undoBtn" title="Undo (Ctrl+Z outside a cell)" aria-label="Undo">↶</button>
+        <button type="button" class="btn-bare" id="redoBtn" title="Redo (Ctrl+Shift+Z outside a cell)" aria-label="Redo">↷</button>
+      </div>
+    </div>
+    <div class="sheet-note" id="sheetNote" role="status" hidden></div>
+    <div class="sheet-wrap" id="sheetWrap">
+      <table class="dt sheet" id="sheet">
+        <thead>
+          <tr>
+            <th class="c-num" scope="col">#</th>
+            <th class="c-wbs" scope="col"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
+            <th class="c-name" scope="col"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Leave blank to start after the predecessors. Beside them, a Start is the earliest it may begin. Click the cell to pick a date.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes, so it always agrees with the Duration: type two of Start, Finish and Duration and the third follows. A Finish and a Duration with no Start plan the task back from the Finish. Blank shows the scheduled finish.">?</span></span></th>
+            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. Enter a Finish or a Duration and the other is worked out. 0 makes a milestone.">?</span></span> <span class="th-unit">days</span></th>
+            <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
+            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional: the date the task should be done by (⚑). It never moves the task: if the schedule runs past it, the task is flagged late and its float goes negative back along its chain.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
+            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
+            <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
+            <th class="c-pct" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="How much of the task is done, 0 to 100. Fill it in on the tasks: a phase's is worked out from the tasks under it, each counted by its Weight. Tick Actuals on a chart to see it there.">?</span></span></th>
+            <th class="c-date c-act" scope="col"><span class="tip-wrap">Actual start <span class="tip-icon" data-tip="Optional: the day the task really started. Blank is not started yet, unless % complete says otherwise. The S-curve counts progress from here.">?</span></span></th>
+            <th class="c-date c-act" scope="col"><span class="tip-wrap">Actual finish <span class="tip-icon" data-tip="Optional: the day the task really finished. It never moves the plan: the schedule keeps its planned dates, so the plan stays the baseline.">?</span></span></th>
+            <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
+            <th class="c-out" scope="col">Scheduled finish</th>
+            <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
+            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of all task costs: Money amounts, plus Man and Machine at amount a day × days × Unit price. With no costs anywhere, its share of the days. It weighs the task in its phase's % complete.">?</span></span> <span class="th-unit">%</span></th>
+            <th class="c-status" scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
+
+    <div class="res-section">
+      <div class="detail-head">
+        <h3><span class="tip-wrap">Resources <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man:&lt;/strong&gt; people, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Machine:&lt;/strong&gt; equipment, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; a budget, the total to spend.&lt;/li&gt;&lt;/ul&gt;">?</span></span></h3>
+      </div>
+      <div class="sheet-wrap res-wrap">
+        <table class="dt sheet res-sheet" id="resSheet">
+          <thead>
+            <tr>
+              <th class="r-name" scope="col">Resource</th>
+              <th class="r-type" scope="col">Type</th>
+              <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many can work at once, on any day, whatever the Scale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the whole budget.&lt;/li&gt;&lt;/ul&gt;Blank is no limit.">?</span></span></th>
+              <th class="r-price" scope="col"><span class="tip-wrap">Unit price <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the price of one unit as tasks count it: a person-day for Crew[2], or an hour if they count hours.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; none.&lt;/li&gt;&lt;/ul&gt;Blank is no cost.">?</span></span></th>
+              <th class="r-date" scope="col"><span class="tip-wrap">Available from <span class="tip-icon" data-tip="Optional. Using it before this date, or after Available to, is flagged.">?</span></span></th>
+              <th class="r-date" scope="col">Available to</th>
+              <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed at once on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
+              <th class="r-status" scope="col">Status</th>
+              <th class="r-del" scope="col"><span class="sr-only">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody id="resBody" data-no-abbr data-no-persist></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-add" id="addResBtn">+ Add resource</button>
+    </div>
+
+    <div class="checks" id="checks" hidden>
+      <h3>Checks</h3>
+      <ul class="check-list" id="checkList" data-no-abbr></ul>
+    </div>
+  </section>
+
+
+  <!-- ARROW (ACTIVITY ON ARROW) -->
+  <section class="card chart-card view-card" id="arrowCard" data-view="arrow" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2>Arrow diagram <span class="h-sub">(activity on arrow, AOA)</span></h2>
+      <div class="btn-cluster">
+        <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="arrowCompactBtn" title="Rearrange the diagram to fit a 16:9 shape, nothing on top of anything">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="arrowCompactChev" title="Choose the shape Compact fits the diagram to, or go back to the automatic layout" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
+        <span data-see-as></span>
+        <button class="btn-secondary btn-sm" id="arrowSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="arrowPngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="arrowCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="arrowResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
+      <label class="opt chk-opt" title="Show each task's % complete on its arrow, ✓ when it is done"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
+      <div class="legend" id="arrowLegend" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-note" id="arrowNote" role="status" hidden></div>
+    <div class="stage-wrap">
+      <div class="stage arrow-stage" id="arrowScroll" data-no-abbr><div id="arrowStage" data-share-chart data-share-sig=""></div><svg class="ps-ov" id="arrowOv" aria-hidden="true" focusable="false"></svg></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="aZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="aZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="hover-box" id="arrowHover"></div>
+  </section>
+
+  <!-- NODE (ACTIVITY ON NODE) -->
+  <section class="card chart-card view-card" id="nodeCard" data-view="node" data-share-view="#scaleSel" hidden>
+    <div class="chart-head">
+      <h2>Node diagram <span class="h-sub">(activity on node, AON)</span></h2>
+      <div class="btn-cluster">
+        <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="nodeCompactBtn" title="Rearrange the diagram to fit a 16:9 shape, nothing on top of anything">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="nodeCompactChev" title="Choose the shape Compact fits the diagram to, or go back to the automatic layout" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
+        <span data-see-as></span>
+        <button class="btn-secondary btn-sm" id="nodeSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="nodePngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="nodeCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="nodeResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt chk-opt" title="Show each task's % complete as a ring in its box, ✓ when it is done"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
+      <div class="legend" id="nodeLegend" aria-hidden="true"></div>
+    </div>
+    <div class="sheet-note" id="nodeNote" role="status" hidden></div>
+    <div class="stage-wrap">
+      <div class="stage node-stage" id="nodeScroll" data-no-abbr><div id="nodeStage" data-share-chart data-share-sig=""></div><svg class="ps-ov" id="nodeOv" aria-hidden="true" focusable="false"></svg></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="nZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="nZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+    <div class="hover-box" id="nodeHover"></div>
+  </section>
+
+  <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
+  <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
+</div>
+
+<!-- THE ANSWER: below the workspace, one sentence, then the summary -->
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<div class="metrics" id="metrics">
+  <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Events · dummies <span class="tip-icon" data-tip="In the arrow diagram: the events, the moments tasks finish or may start, and the dummy arrows of zero length that carry a link no task can.">?</span></span></div><div class="value" id="mEvents">–</div><div class="sub" id="mEventsSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Most float <span class="tip-icon" data-tip="The activity that can slip the longest without delaying the project finish or a deadline.">?</span></span></div><div class="value" id="mFloat">–</div><div class="sub" id="mFloatSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="The tasks whose scheduled finish runs past their Deadline.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
+  <div class="metric card"><div class="label">Project finish</div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
+</div>
+
+<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+<div class="ad-slot">
+  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- WHAT THIS ASSUMES -->
+<section class="assumes-card card">
+  <h2>What this assumes</h2>
+  <ul class="assumptions" id="assumptions"></ul>
+</section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>What is the difference between activity on arrow (AOA) and activity on node (AON)?</h3>
+        <p>Both draw the same network and the same critical path. In activity on arrow, the arrow diagramming method (ADM), a task is an arrow between two numbered events, the moments tasks finish or may start, and some links need a dummy arrow. In activity on node, the precedence diagramming method (PDM), a task is a box and the arrows are its links, which may be FS, SS, FF or SF with a lag. The View switch turns one into the other: the project is the same.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why does the arrow diagram add dashed arrows that are not tasks?</h3>
+        <p>In an activity on arrow network a task is an arrow between two events, so when one task waits for only some of another task's predecessors, a dummy arrow of zero length carries that link. The A to G exercise needs 7 events and 2 dummies: D waits for A and B but C waits for A only, and F waits for C and D but E waits for C only. SS, FF and SF links and lags are drawn as labelled dashed arrows too.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How are the critical path and total float worked out?</h3>
+        <p>By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How are FS, SS, FF and SF links and lags counted?</h3>
+        <p>Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What do D4 and 4d mean, and what is an event's slack?</h3>
+        <p>A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I see the same project as a Gantt chart or an S-curve?</h3>
+        <p>Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</div>
+
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-03">3 December 2026</time></span></p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261203"></script>
+<script src="abbr.js"></script>
+<script>window.PS_PAGE = { tool: 'network-diagram-maker', ns: 'network-diagram-maker', summary: 'network', preset: 'textbook' };</script>
+<script src="../project-kit/engine.js"></script>
+<script src="../project-kit/draw.js"></script>
+<script src="../project-kit/arrange.js"></script>
+<script src="../project-kit/template.js"></script>
+<script src="../project-kit/fileio.js"></script>
+<script src="../project-kit/presets.js"></script>
+<script src="../project-kit/workspace.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Every arrow leads to coffee. Mine has no float!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

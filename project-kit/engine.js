@@ -381,7 +381,7 @@
         start: null, finish: null, dur: null, ms: !!r.ms,
         D: null, es: null, ef: null, ls: null, lf: null, tf: null, ff: null,
         critical: false, endSide: false, deadline: null, late: 0, anchored: false, finAt: false, fill: false,
-        preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0
+        preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0, aStart: null, aFinish: null
       };
     });
     var problems = [];
@@ -412,6 +412,14 @@
       if (pc != null && isNaN(pc)) problem(i, 'pct', '% complete "' + r.pct + '" is not a number from 0 to 100.');
       else if (pc != null && (pc < 0 || pc > 100)) { problem(i, 'pct', '% complete ' + pc + ' was held between 0 and 100.', 'warn'); x.pctIn = Math.max(0, Math.min(100, pc)); }
       else x.pctIn = pc;
+      // Actual start and Actual finish: when the work really began and ended. They never move
+      // the plan; the S-Curve Generator draws its Actual line from them.
+      var as = r.aStart ? parseDate(r.aStart) : null, af = r.aFinish ? parseDate(r.aFinish) : null;
+      if (r.aStart && as == null) problem(i, 'aStart', 'Actual start "' + r.aStart + '" is not a date.');
+      if (r.aFinish && af == null) problem(i, 'aFinish', 'Actual finish "' + r.aFinish + '" is not a date.');
+      if (as != null && af != null && af < as) { problem(i, 'aFinish', 'Actual finish is before Actual start, so the two were swapped.', 'warn'); var tt = as; as = af; af = tt; }
+      if (af != null && x.pctIn != null && x.pctIn < 100) problem(i, 'pct', 'The task has an Actual finish but is ' + x.pctIn + '% complete: is it done?', 'warn');
+      x.aStart = as; x.aFinish = af;
     });
 
     // Links onto activities, then any loop broken (and reported).

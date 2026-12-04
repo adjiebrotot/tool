@@ -1,4 +1,4 @@
-/* Project Scheduler: files.
+/* Project schedule files (the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator).
 
    A project goes out as an Excel workbook and comes back in from one, so the
    reader keeps it on their own computer: nothing is sent anywhere.
@@ -198,7 +198,7 @@
     function look(kind, key, bold) {
       var o = { b: !!bold };
       if (kind !== 'in') o.fill = kind === 'calc' ? CALC : null;
-      if (/^(start|finish|deadline|sStart|sFinish|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
+      if (/^(start|finish|deadline|aStart|aFinish|sStart|sFinish|own|es0|es|ef|ls|lf)$/.test(key)) o.fmt = 'date';
       else if (/^(dUsed|tf|ff|late)$/.test(key)) o.fmt = 'int';
       else if (key === 'wbs') o.fmt = 'text';
       else if (key === 'cost') o.fmt = 'money';
@@ -223,7 +223,7 @@
       put('pred', linkCell(preds));
       put('succ', linkCell(succs));
       if (x.isParent) {
-        ['start', 'finish', 'dur', 'ms', 'deadline', 'res'].forEach(function (k) { put(k, ''); });
+        ['start', 'finish', 'dur', 'ms', 'deadline', 'res', 'aStart', 'aFinish'].forEach(function (k) { put(k, ''); });
         var a = i + 1, b = i;
         while (b + 1 < n && within(b + 1, i)) b++;
         var span = function (key) { return COL[key] + (a + FIRST) + ':' + COL[key] + (b + FIRST); };
@@ -258,6 +258,9 @@
         put('ms', r.ms ? 'Yes' : 'No');
         put('res', asg);
         put('pct', x.pctIn == null ? '' : x.pctIn);
+        var asd = PS.parseDate(r.aStart), afd = PS.parseDate(r.aFinish);
+        put('aStart', r.aStart ? (asd == null ? String(r.aStart) : serial(asd)) : '');
+        put('aFinish', r.aFinish ? (afd == null ? String(r.aFinish) : serial(afd)) : '');
         var Cs = at('start', i), Cf = at('finish', i), Cd = at('dur', i), Cm = at('ms', i);
         // T: the Deadline as typed, the target the backward pass and Days late count from.
         var Q = at('isMs', i), Rf = at('fill', i), Sd = at('dIn', i), T = at('deadline', i), U = at('anch', i), W = at('es0', i);
@@ -351,7 +354,7 @@
     var all = function (key) { return COL[key] + FIRST + ':' + COL[key] + Math.max(FIRST, last); };
     var cols = OUT.map(function (o) {
       var key = o[0], s = 0;
-      if (key === 'start' || key === 'finish' || key === 'deadline') s = st.get({ fmt: 'date' });
+      if (key === 'start' || key === 'finish' || key === 'deadline' || key === 'aStart' || key === 'aFinish') s = st.get({ fmt: 'date' });
       else if (key === 'wbs') s = st.get({ fmt: 'text' });
       else if (key === 'ms' || key === 'dur' || key === 'pct') s = st.get({ h: 'center' });
       return { w: o[2], s: s, hidden: o[3] === 'help' };
@@ -365,7 +368,7 @@
           '<conditionalFormatting sqref="' + all('tf') + '"><cfRule type="cellIs" dxfId="2" priority="2" operator="lessThan"><formula>0</formula></cfRule></conditionalFormatting>',
           '<conditionalFormatting sqref="A' + FIRST + ':' + COL[LAST_CALC] + last + '"><cfRule type="expression" dxfId="0" priority="3"><formula>$' + COL.crit + FIRST + '="Yes"</formula></cfRule></conditionalFormatting>'
         ] : [],
-        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW + (COL.deadline ? ' ' + reach('deadline') : ''))].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
+        dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration'), dateCheck(COL.start + FIRST + ':' + COL.finish + MAX_ROW + (COL.deadline ? ' ' + reach('deadline') : '') + (COL.aStart ? ' ' + reach('aStart') + ' ' + reach('aFinish') : ''))].concat(COL.pct ? [pctCheck(reach('pct'))] : [])
       }),
       last: last, leaves: leaves, all: all
     };
@@ -472,7 +475,7 @@
     ['Start, Finish, Duration, Milestone, Deadline', 'Change them and every grey column updates at once: the scheduled dates, float, Critical and Days late are formulas.'],
     ['Resources, % complete, Unit price', 'Change them and every Cost and Weight, each phase\'s % complete and the project\'s % complete on the Project sheet update at once. A task\'s Cost reads its Resources cell as it stands, so Crew[2] changed to Crew[3], Crane counts both at once, and so does a resource added on the Resources sheet.'],
     ['Task name, Project name', 'Change them freely. They are read when the file is opened in the tool.'],
-    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Project Scheduler and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
+    ['Links, rows and WBS codes', 'The links are built into the formulas. After changing Predecessors or Successors, or adding, removing or moving a row, open the file in the Gantt Chart Maker, the Network Diagram Maker or the S-Curve Generator and download it again to rebuild the formulas. Resource capacity and availability are checked in the tool.'],
     ['', ''],
     [T.sheet('activities').name + ' sheet', ''],
     [AH('wbs'), 'The outline code: 1 is a phase, 1.1 a row under it, 1.1.1 a row under that. Phases take their dates from the rows under them. Excel groups the rows the same way.'],
@@ -486,6 +489,8 @@
     [AH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
     [AH('res'), 'Names from the Resources sheet, separated by commas, each with an amount in brackets: Crew[2] is 2 a day, Crane alone is 1 a day, Budget[5000] is a cost. Write the amount as a plain number (2.5, 12000 or 12,000).'],
     [AH('pct'), 'How much of the task is done, from 0 to 100: 45 is 45%. Fill it in on the tasks only. A phase\'s % complete is worked out from the tasks under it, each counted by its Weight.'],
+    [AH('aStart'), 'Optional: the day work on the task really began. It never moves the plan; the S-Curve Generator draws its Actual line from it.'],
+    [AH('aFinish'), 'Optional: the day the task was really done. Leave it blank while the task is still running.'],
     [AH('cost'), 'What the task costs, read from its Resources cell: its Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000. A name not on the Resources sheet costs nothing.'],
     [AH('wt'), 'The task\'s share of the cost of all the tasks. With no costs at all, its share of their days instead. It weighs the task in its phase\'s % complete, and in the S-Curve Generator.'],
     ['Grey columns', 'Calculated by formulas, from the critical path method. They are skipped when the file is opened in the tool, which works the schedule out again.'],
@@ -501,7 +506,7 @@
     ['', ''],
     [T.sheet('project').name + ' sheet', 'The project name and start, then a summary of the schedule, calculated, with the cost of the tasks and the project\'s % complete.'],
     ['', ''],
-    ['Your project stays on your computer. Open this file in the Project Scheduler at tool.adjiebrotots.com/project-scheduler/ for the Gantt chart, the arrow diagram and the resource checks, or in the S-Curve Generator at tool.adjiebrotots.com/s-curve-generator/ for its planned and actual S-curve.', '']
+    ['Your project stays on your computer. Open this file in the Gantt Chart Maker at tool.adjiebrotots.com/gantt-chart-maker/ for the Gantt chart and the resource checks, in the Network Diagram Maker at tool.adjiebrotots.com/network-diagram-maker/ for the arrow (AOA) and node (AON) diagrams and the critical path, or in the S-Curve Generator at tool.adjiebrotots.com/s-curve-generator/ for its planned and actual S-curve.', '']
   ];
   function notesSheet(st) {
     var title = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), lab = st.get({ b: true, v: 'top' }), body = st.get({ wrap: true, v: 'top' });
@@ -752,6 +757,8 @@
       if (dur === 0) row.ms = true;
       var pct = readPct(cell('pct'), M.pct != null && r.shown ? r.shown[M.pct] : null, report, where + ', % complete');
       if (pct != null) row.pct = pct;
+      if (M.aStart != null) { var as0 = readDate(cell('aStart'), report, where + ', Actual start'); if (as0) row.aStart = as0; }
+      if (M.aFinish != null) { var af0 = readDate(cell('aFinish'), report, where + ', Actual finish'); if (af0) row.aFinish = af0; }
       // Resources by name; an unknown one is added as a person.
       var resTxt = cell('res');
       if (!blank(resTxt)) {
@@ -781,7 +788,7 @@
     project.rows.forEach(function (r, i) { if (ol.level[i] !== r.lvl) { report.warns.push('Row ' + pending[i].line + ': its WBS level skips one, so it was placed one level under the row above.'); r.lvl = ol.level[i]; } });
     // A phase's % complete is worked out from the tasks under it, never read.
     var ol2 = PS.outline(project.rows);
-    project.rows.forEach(function (r, i) { if (ol2.isParent[i]) delete r.pct; });
+    project.rows.forEach(function (r, i) { if (ol2.isParent[i]) { delete r.pct; delete r.aStart; delete r.aFinish; } });
     // Links, from both columns; a pair named twice keeps the first.
     var seen = {};
     function addLink(from, to, type, lag, where) {

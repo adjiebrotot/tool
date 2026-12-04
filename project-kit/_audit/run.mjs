@@ -1,4 +1,4 @@
-// Project Scheduler: audit harness.
+// Project kit (Gantt Chart Maker, Network Diagram Maker): audit harness.
 //
 // Holds the engine (engine.js) to an INDEPENDENT replay of the critical path
 // method as the page documents it, and drives the REAL page headless.
@@ -29,7 +29,7 @@
 //      asked for, and reads back from the project unchanged; nodes dropped
 //      anywhere, or missing from a saved layout, land on free spots.
 //
-// Run: node project-scheduler/_audit/run.mjs
+// Run: node project-kit/_audit/run.mjs
 // (D needs LibreOffice, E Playwright's Chromium and the SheetJS CDN.)
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -664,8 +664,16 @@ else {
   // Stub the CDN scripts (ads, analytics, the coffee widget), but let the Excel reader load.
   await page.route(/^https?:\/\//, route => /cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx\//.test(route.request().url())
     ? route.continue() : route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('psched-tour-v1-seen', '1'); } catch (e) {} });
-  await page.goto(pathToFileURL(join(HERE, '..', 'index.html')).href, { waitUntil: 'load' });
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('audit-cleared')) { localStorage.clear(); sessionStorage.setItem('audit-cleared', '1'); } ['psched-tour-v1-seen', 'gantt-tour-v1-seen', 'network-tour-v1-seen'].forEach(k => localStorage.setItem(k, '1')); } catch (e) {} });
+  const GANTT = pathToFileURL(join(HERE, '..', '..', 'gantt-chart-maker', 'index.html')).href;
+  const NET = pathToFileURL(join(HERE, '..', '..', 'network-diagram-maker', 'index.html')).href;
+  const net = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  net.on('pageerror', e => errors.push('network: ' + String(e)));
+  await net.route(/^https?:\/\//, route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  await net.addInitScript(() => { try { ['gantt-tour-v1-seen', 'network-tour-v1-seen'].forEach(k => localStorage.setItem(k, '1')); } catch (e) {} });
+  await net.goto(NET, { waitUntil: 'load' });
+  await net.waitForFunction(() => !!window.PSApp);
+  await page.goto(GANTT, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.PSApp);
   for (const key of Q.keys) {
     const S = sched(Q.build(key));
@@ -683,10 +691,15 @@ else {
     check(`E2 ${key}: the Total float column matches the engine row by row`, JSON.stringify(got.floats) === JSON.stringify(floats), got.floats.join(','));
     await page.evaluate(() => PSApp.setView('gantt'));
     const bars = await page.evaluate(() => document.querySelectorAll('#ganttSvg .g-hit').length);
-    await page.evaluate(() => PSApp.setView('arrow'));
-    const nodes = await page.evaluate(() => document.querySelectorAll('#arrowSvg .a-node').length);
-    const A = PS.aoa(S);
-    check(`E3 ${key}: the Gantt chart has a row for every task and phase, the arrow diagram every event`, bars === S.rows.length && nodes === A.nodes.length, `${bars} rows, ${nodes} events`);
+    await net.click(`.quick-start-btn[data-preset="${key}"]`);
+    await net.waitForTimeout(150);
+    await net.evaluate(() => PSApp.setView('arrow'));
+    const nodes = await net.evaluate(() => document.querySelectorAll('#arrowSvg .a-node').length);
+    await net.evaluate(() => PSApp.setView('node'));
+    const boxes = await net.evaluate(() => document.querySelectorAll('#nodeSvg .n-hit, #nodeSvg .n-node').length);
+    const ev = await net.evaluate(() => document.getElementById('mEvents').textContent);
+    const A = PS.aoa(S), dm = A.arrows.filter(e => e.kind === 'dummy').length;
+    check(`E3 ${key}: the Gantt chart has a row for every task and phase, the arrow diagram every event, the node diagram every activity`, bars === S.rows.length && nodes === A.nodes.length && boxes >= S.counts.activities && ev === A.nodes.length + ' · ' + dm, `${bars} rows, ${nodes} events, ${boxes} boxes, ${ev}`);
     await page.evaluate(() => PSApp.setView('table'));
   }
   // Weekly: the float column is in weeks.
@@ -757,5 +770,5 @@ else {
   await browser.close();
 }
 
-console.log(`\nproject-scheduler audit: ${pass} passed, ${fail} failed`);
+console.log(`\nproject-kit audit: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

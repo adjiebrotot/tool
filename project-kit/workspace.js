@@ -1,4 +1,5 @@
-/* Project Scheduler: the page.
+/* Project workspace: the page the Gantt Chart Maker, the Network Diagram
+   Maker and the S-Curve Generator share (it was the Project Scheduler's).
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
      { v, name, start, rows:[{ id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}], col, pct }],
@@ -27,8 +28,24 @@
 (function () {
   'use strict';
   var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets, Arr = window.PSArrange;
-  var $ = function (id) { return document.getElementById(id); };
-  var NS = 'project-scheduler';
+  /* The page this runs on (window.PS_PAGE, set by the page before this file):
+       tool     its folder: gantt-chart-maker, network-diagram-maker or s-curve-generator
+       ns       its mini cache (Persist) namespace; the Gantt Chart Maker keeps the
+                Project Scheduler's, so a reader's work from before the split opens there
+       summary  'gantt', 'network' or false (the page draws its own answer)
+       views    extra views the page adds beside the four built in: { name: { draw(P, S, api) } }
+       onRefresh(P, S, api), extraSave(P), extraRestore(o) (returns the project) optional.
+     The views a page has are the options of its View switch. A part of the page
+     that belongs to a view this page does not have is a stand-in (ghost): it
+     takes every call and shows nothing, so one script serves the three tools. */
+  var PAGE = window.PS_PAGE || {};
+  var TOOL = PAGE.tool || 'gantt-chart-maker';
+  var ghosts = {};
+  function ghost() { var g = document.createElement('div'); g.checked = false; g.value = ''; g.__ghost = true; return g; }
+  var $ = function (id) { return document.getElementById(id) || ghosts[id] || (ghosts[id] = ghost()); };
+  function has(id) { return !!document.getElementById(id); }
+  var NS = PAGE.ns || TOOL;
+  var XVIEWS = PAGE.views || {};
 
   var P = null;        // the project
   var S = null;        // its schedule
@@ -97,8 +114,11 @@
         start: r.start ? String(r.start) : '', finish: r.finish ? String(r.finish) : '', deadline: r.deadline ? String(r.deadline) : '', dur: dur == null ? null : dur,
         ms: !!r.ms, asg: Array.isArray(r.asg) ? r.asg.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [],
         col: !!r.col });
-      var pc = PS.parsePct(r.pct);
-      if (pc != null && !isNaN(pc)) p.rows[p.rows.length - 1].pct = Math.max(0, Math.min(100, pc));
+      var pc = PS.parsePct(r.pct), last = p.rows[p.rows.length - 1];
+      if (pc != null && !isNaN(pc)) last.pct = Math.max(0, Math.min(100, pc));
+      // Actual start and finish are there only once entered: a project saved before them has neither.
+      if (r.aStart) last.aStart = String(r.aStart);
+      if (r.aFinish) last.aFinish = String(r.aFinish);
     });
     var rids = {};
     (Array.isArray(o.res) ? o.res : []).forEach(function (r) {
@@ -170,8 +190,8 @@
     if (full) renderSheet(); else updateSheet();
     renderRes();
     renderChecks();
-    renderSummary();
-    renderAssumes();
+    if (PAGE.summary !== false) { renderSummary(); renderAssumes(); } else renderTbSummary();
+    if (typeof PAGE.onRefresh === 'function') { try { PAGE.onRefresh(P, S, API); } catch (e) { if (window.console) console.error(e); } }
     drawView();
     updatePop();
     placePop(false);
@@ -179,7 +199,10 @@
   }
 
   /* ══ The sheet ══════════════════════════════════════════════════════════ */
-  var FIELDS = ['name', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res', 'pct'];
+  var FIELDS = ['name', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res', 'pct', 'aStart', 'aFinish'];
+  // The date fields a reader types that never move the plan.
+  function noPlanDate(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
+  function isDateF(f) { return f === 'start' || f === 'finish' || noPlanDate(f); }
   function codeMap() {
     var m = {};
     P.rows.forEach(function (r, i) { m[r.id] = S.rows[i].code; });
@@ -242,10 +265,14 @@
         // % complete: typed on a task, worked out on a phase from the tasks under it.
         (par ? '<td class="c-pct"><span class="ro num" data-o="pp"></span></td>' :
           '<td class="c-pct"><div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(r.pct == null ? '' : r.pct) + '" placeholder="0" aria-label="% complete, row ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div></td>') +
+        // Actual start and finish: typed on a task, none on a phase.
+        (par ? '<td class="c-date c-act"><span class="ro" data-o="pas"></span></td><td class="c-date c-act"><span class="ro" data-o="paf"></span></td>' :
+          '<td class="c-date c-act">' + dateField('data-f="aStart"', r.aStart, 'Actual start, row ' + (i + 1)) + '</td>' +
+          '<td class="c-date c-act">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish, row ' + (i + 1)) + '</td>') +
         '<td class="c-out c-sep" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>' +
         '</tr>';
     });
-    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="17" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
+    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="19" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
     $('sheetBody').innerHTML = html;
     updateSheet();
   }
@@ -283,6 +310,8 @@
         if (ms) ms.checked = !!x.ms;
         var pi = tr.querySelector('[data-f="pct"]');
         if (pi && pi !== active) { var pv = r.pct == null ? '' : String(r.pct); if (pi.value !== pv) pi.value = pv; }
+        paintDate(tr.querySelector('[data-f="aStart"]'), r.aStart, (r.pct > 0 || r.aFinish) && showStart != null ? PS.fmt(showStart) : 'Not started');
+        paintDate(tr.querySelector('[data-f="aFinish"]'), r.aFinish, r.pct >= 100 && showFin != null ? PS.fmt(showFin) : r.aStart || r.pct > 0 ? 'Running' : '–');
       }
       fillPickers(tr, i, codes);
       setText(tr, 'es', showStart == null ? '' : PS.fmt(showStart));
@@ -292,7 +321,7 @@
       if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
       tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       // Problems on their cells.
-      var cells = { name: tr.children[2], start: tr.children[3], finish: tr.children[4], dur: tr.children[5], deadline: tr.children[7], pred: tr.children[8], res: tr.children[10], pct: tr.children[11] };
+      var cells = { name: tr.children[2], start: tr.children[3], finish: tr.children[4], dur: tr.children[5], deadline: tr.children[7], pred: tr.children[8], res: tr.children[10], pct: tr.children[11], aStart: tr.children[12], aFinish: tr.children[13] };
       Object.keys(cells).forEach(function (c) {
         var td = cells[c], p = probs[i + ':' + c];
         td.classList.toggle('is-err', !!p && p.level === 'error');
@@ -387,9 +416,10 @@
       refreshSoon();
       return;
     }
-    if (f === 'start' || f === 'finish' || f === 'deadline') {
+    if (isDateF(f)) {
       if (t.value && !plausible(t.value)) return;
       r[f] = t.value;
+      if (!t.value && (f === 'aStart' || f === 'aFinish')) delete r[f];
       agreed(r, f, t.value);
       refreshSoon();
       return;
@@ -406,7 +436,7 @@
   }
   // A Start, Finish or Duration typed: the third of them follows (agree), and the reader is told what moved.
   function agreed(r, f, v) {
-    if (!v || f === 'deadline') return;
+    if (!v || noPlanDate(f)) return;
     var gone = agree(r, f);
     if (gone) note(AGREE_NOTE[gone] + ' Undo (↶ or Ctrl+Z) takes it back.', 'info');
   }
@@ -433,9 +463,10 @@
       refresh(false);
       return;
     }
-    if (f === 'start' || f === 'finish' || f === 'deadline') {
+    if (isDateF(f)) {
       if (t.value && !plausible(t.value)) return;
       r[f] = t.value;
+      if (!t.value && (f === 'aStart' || f === 'aFinish')) delete r[f];
       agreed(r, f, t.value);
       refresh(false);
     }
@@ -443,7 +474,7 @@
   var noteTimer = null;
   // A note shows over the view that is open: the table's or the chart's.
   function note(msg, kind) {
-    var el = $({ gantt: 'ganttNote', arrow: 'arrowNote', node: 'nodeNote' }[view()] || 'sheetNote');
+    var el = view() !== 'table' && has(view() + 'Note') ? $(view() + 'Note') : $('sheetNote');
     if (!el) return;
     el.textContent = msg;
     el.className = 'sheet-note ' + (kind || 'bad');
@@ -1019,7 +1050,7 @@
       if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = r.dur; }
     }
     // A year left half typed (0202) is not a date: the cell goes back to the one it holds.
-    if ((f === 'start' || f === 'finish' || f === 'deadline') && t.value && !plausible(t.value)) {
+    if (isDateF(f) && t.value && !plausible(t.value)) {
       var k2 = rowOf(t);
       if (k2 >= 0) t.value = dateVal(P.rows[k2][f]);
     }
@@ -1027,7 +1058,7 @@
   // Moving off a link or resource cell by keyboard commits it first.
   function commitFocused(t) {
     if (/^(pred|succ|res)$/.test(t.getAttribute('data-f'))) { if (t.value.trim()) pkCommit(t); pkClose(); return; }
-    if (focusVal != null && t.value !== focusVal && /^(start|finish|deadline)$/.test(t.getAttribute('data-f'))) {
+    if (focusVal != null && t.value !== focusVal && /^(start|finish|deadline|aStart|aFinish)$/.test(t.getAttribute('data-f'))) {
       t.dispatchEvent(new Event('change', { bubbles: true }));
       focusVal = t.value;
     }
@@ -1040,7 +1071,7 @@
     var text = (e.clipboardData || window.clipboardData).getData('text');
     if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) {
       // One date pasted into a date cell is read the way a file's is (2027-03-04, 4/3/2027, 4 Mar 2027).
-      if (f === 'start' || f === 'finish' || f === 'deadline') {
+      if (isDateF(f)) {
         e.preventDefault();
         var k1 = rowOf(t), v1 = readDateInput(text);
         if (k1 < 0) return;
@@ -1066,7 +1097,7 @@
         if (!fld) return;
         v = String(v).trim();
         if (fld === 'name') r.name = v;
-        else if (fld === 'start' || fld === 'finish' || fld === 'deadline') r[fld] = readDateInput(v);
+        else if (isDateF(fld)) r[fld] = readDateInput(v);
         else if (fld === 'dur') { var d = PS.parseDays(v); r.dur = !v ? null : d == null || isNaN(d) ? v : d; if (r.dur === 0) r.ms = true; }
         else if (fld === 'ms') { r.ms = /^(yes|y|true|1|x|✓)$/i.test(v); if (r.ms) r.dur = 0; }
         else if (fld === 'pred' || fld === 'succ') linkJobs.push({ id: r.id, dir: fld, text: v });
@@ -1203,20 +1234,31 @@
     var p = S.rows[it.row].parent, opened = false;
     while (p >= 0) { if (P.rows[p].col) { P.rows[p].col = false; opened = true; } p = S.rows[p].parent; }
     if (opened) refresh(true);
-    var f = { name: 'name', start: 'start', finish: 'finish', dur: 'dur', deadline: 'deadline', pred: 'pred', res: 'res', pct: 'pct' }[it.col] || 'name';
+    var f = { name: 'name', start: 'start', finish: 'finish', dur: 'dur', deadline: 'deadline', pred: 'pred', res: 'res', pct: 'pct', aStart: 'aStart', aFinish: 'aFinish' }[it.col] || 'name';
     focusCell(P.rows[it.row].id, f);
   }
   function spanText(days, g) {
     var v = D.inUnit(days, g);
     return v + ' ' + D.unitWord(g, +v === 1 ? 1 : 2);
   }
+  // The line in the toolbar: the finish, the length and what needs a look.
+  function renderTbSummary() {
+    var g = gran();
+    if (!S.acts.length) { $('tbSummary').innerHTML = ''; return; }
+    var fin = S.finish - 1;
+    $('tbSummary').innerHTML = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanText(S.span, g)) + '</strong> · ' + S.counts.critical + ' critical' +
+      (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '');
+  }
+  /* The answer under the workspace. The Gantt Chart Maker asks when: the
+     finish and the dates. The Network Diagram Maker asks what waits for
+     what: the critical path, its events and dummies, and the float. */
   function renderSummary() {
-    var g = gran(), has = S.acts.length > 0;
+    var g = gran(), has0 = S.acts.length > 0, net = PAGE.summary === 'network';
     function set(id, v, sub) { $(id).textContent = v; if (sub != null) $(id + 'Sub').textContent = sub; }
-    if (!has) {
-      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes'].forEach(function (id) { set(id, '–', ''); $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
-      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the schedule.', body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
-      $('tbSummary').innerHTML = '';
+    renderTbSummary();
+    if (!has0) {
+      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes', 'mEvents', 'mFloat'].forEach(function (id) { set(id, '–', ''); if ($(id).parentNode) $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
+      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the ' + (net ? 'network and its critical path.' : 'schedule.'), body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
       return;
     }
     var fin = S.finish - 1;
@@ -1226,20 +1268,29 @@
     set('mCrit', S.counts.critical + ' of ' + S.counts.activities, critNames());
     set('mLate', String(S.counts.late), S.counts.late ? 'worst ' + S.counts.lateDays + ' day' + (S.counts.lateDays === 1 ? '' : 's') + ' late' : deadlineCount() ? 'all deadlines met' : 'no deadlines set');
     set('mRes', String(S.counts.conflicts), S.res.length ? S.res.length + ' resource' + (S.res.length === 1 ? '' : 's') : 'no resources');
-    $('mCrit').parentNode.classList.toggle('is-crit', S.counts.critical > 0);
-    $('mLate').parentNode.classList.toggle('is-bad', S.counts.late > 0);
-    $('mRes').parentNode.classList.toggle('is-bad', S.counts.conflicts > 0);
+    if (has('mEvents')) {
+      var A = netA('arrow'), ev = A.nodes.length, dm = A.arrows.filter(function (e) { return e.kind === 'dummy'; }).length;
+      set('mEvents', ev + ' · ' + dm, ev + ' event' + (ev === 1 ? '' : 's') + ', ' + dm + ' dumm' + (dm === 1 ? 'y' : 'ies') + ' in the arrow diagram');
+    }
+    if (has('mFloat')) {
+      var most = null;
+      S.acts.forEach(function (k) { var x = S.rows[k]; if (x.tf != null && (most == null || x.tf > S.rows[most].tf)) most = k; });
+      var mx = most == null ? null : S.rows[most];
+      set('mFloat', mx ? spanText(Math.max(0, mx.tf), g) : '–', mx ? mx.code + ' ' + mx.name : '');
+    }
+    $('mCrit').parentNode && $('mCrit').parentNode.classList.toggle('is-crit', S.counts.critical > 0);
+    $('mLate').parentNode && $('mLate').parentNode.classList.toggle('is-bad', S.counts.late > 0);
+    $('mRes').parentNode && $('mRes').parentNode.classList.toggle('is-bad', S.counts.conflicts > 0);
     var errs = S.problems.filter(function (p) { return p.level === 'error'; }).length;
-    var title = 'Finishes on ' + PS.fmt(fin) + ', ' + spanText(S.span, g) + ' after it starts.';
+    var path = critPath();
+    var title = net ? 'The critical path takes ' + spanText(S.span, g) + ': ' + S.counts.critical + ' of ' + S.counts.activities + ' activities have no float.'
+      : 'Finishes on ' + PS.fmt(fin) + ', ' + spanText(S.span, g) + ' after it starts.';
     var bits = [];
     if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed, by up to ' + S.counts.lateDays + ' day' + (S.counts.lateDays === 1 ? '' : 's'));
     if (S.counts.conflicts) bits.push(S.counts.conflicts + ' resource conflict' + (S.counts.conflicts === 1 ? '' : 's'));
     if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks under the table)');
-    var path = critPath();
-    var body = (path ? 'Critical path: ' + path + '. ' : '') + (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
+    var body = (path ? 'Critical path: ' + path + (net ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') + (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
     SharedVerdict.set('verdict', { tone: bits.length ? 'warn' : 'good', title: title, body: body });
-    $('tbSummary').innerHTML = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanText(S.span, g)) + '</strong> · ' + S.counts.critical + ' critical' +
-      (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '');
   }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function weekday(d) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][PS.ymd(d).w]; }
@@ -1281,9 +1332,12 @@
   }
 
   /* ══ The views ══════════════════════════════════════════════════════════ */
-  var VIEWS = ['table', 'gantt', 'arrow', 'node'];
+  // The views this page has: the options of its View switch, in order.
+  var VIEWS = Array.prototype.map.call($('viewSel').options || [], function (o) { return o.value; });
+  if (!VIEWS.length) VIEWS = ['table'];
+  function hasView(v) { return VIEWS.indexOf(v) >= 0; }
   function setView(v) {
-    if (VIEWS.indexOf(v) < 0) v = 'table';
+    if (!hasView(v)) v = 'table';
     if ($('viewSel').value !== v) $('viewSel').value = v;
     closePop();
     pin = null; hov = null;
@@ -1292,7 +1346,8 @@
   }
   function drawView() {
     var v = view();
-    if (v === 'gantt') drawGantt();
+    if (XVIEWS[v] && typeof XVIEWS[v].draw === 'function') XVIEWS[v].draw(P, S, API);
+    else if (v === 'gantt') drawGantt();
     else if (v === 'arrow') drawArrow();
     else if (v === 'node') drawNode();
   }
@@ -2663,7 +2718,7 @@
     if (!S || !S.acts.length || day == null) return;
     var by = day - S.start, p0 = S.p0;
     if (!by) return;
-    P.rows.forEach(function (r) { r.start = shiftIso(r.start, by); r.finish = shiftIso(r.finish, by); r.deadline = shiftIso(r.deadline, by); });
+    P.rows.forEach(function (r) { r.start = shiftIso(r.start, by); r.finish = shiftIso(r.finish, by); r.deadline = shiftIso(r.deadline, by); if (r.aStart) r.aStart = shiftIso(r.aStart, by); if (r.aFinish) r.aFinish = shiftIso(r.aFinish, by); });
     P.res.forEach(function (r) { r.from = shiftIso(r.from, by); r.to = shiftIso(r.to, by); });
     if (P.start) P.start = shiftIso(P.start, by);
     compute();
@@ -2673,7 +2728,7 @@
     refresh(true);
     var n = Math.abs(by);
     note('Moved the whole schedule ' + n + ' day' + (n === 1 ? '' : 's') + (by > 0 ? ' later' : ' earlier') + ': it now starts on ' + PS.fmt(S.start) +
-      '. Every Start, Finish, deadline and resource date moved with it. Undo (↶ or Ctrl+Z) puts it back.', 'info');
+      '. Every Start, Finish, deadline, actual date and resource date moved with it. Undo (↶ or Ctrl+Z) puts it back.', 'info');
   }
 
   /* ── Quick Start ── */
@@ -2969,7 +3024,7 @@
   var AGENT_MAX = { tasks: 400, resources: 60, dur: 3650 };
   // Each list's fields in order, as headings the workbook reader knows. % complete, Deadline and Unit price
   // came last, so a link written before them, with fewer fields, reads as it did.
-  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone', '% complete', 'Deadline'];
+  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone', '% complete', 'Deadline', 'Actual start', 'Actual finish'];
   var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to', 'Unit price'];
   var agentJob = null;
   function agentOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -3014,7 +3069,7 @@
         .map(function (L) { return PS.linkText(byId[L.from], L.type, L.lag); }).join(', ');
       var asg = r.asg.filter(function (a) { return names[a.r] != null; })
         .map(function (a) { return names[a.r] + (a.q != null ? '[' + a.q + ']' : ''); }).join(', ');
-      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : '', r.pct == null ? '' : r.pct, r.deadline || ''];
+      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : '', r.pct == null ? '' : r.pct, r.deadline || '', r.aStart || '', r.aFinish || ''];
     });
   }
   function agentResOf(list) {
@@ -3101,9 +3156,9 @@
       if (actIn) {
         act = [];
         actIn.forEach(function (parts, i) {
-          if (parts.length > 9) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 9 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources, % complete, Deadline), so it was skipped. A name may not hold : or ;'); return; }
-          var c = parts.concat(['', '', '', '', '', '', '', '', '']);
-          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '', c[7], c[8]]);
+          if (parts.length > 11) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 11 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources, % complete, Deadline, Actual start, Actual finish), so it was skipped. A name may not hold : or ;'); return; }
+          var c = parts.concat(['', '', '', '', '', '', '', '', '', '', '']);
+          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '', c[7], c[8], c[9], c[10]]);
         });
       } else act = agentTasksOf(p);
       if (resIn) {
@@ -3174,10 +3229,12 @@
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], tasks: ['Tasks', 'sheetBody'],
       resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
-    return agentOwn(d, key) ? { label: d[key][0], el: $(d[key][1]) } : null;
+    if (!agentOwn(d, key)) return null;
+    var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : 'sheetBody';
+    return { label: d[key][0], el: $(id) };
   }
   if (window.SharedAgent) SharedAgent.register({
-    tool: 'project-scheduler',
+    tool: TOOL,
     compact: { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources'), layout: agentDefer('layout') },
     family: { 'dur.': agentDurKey },
     json: agentJson,
@@ -3210,41 +3267,191 @@
       if (!p0) return null;
       var p = clean(p0), sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
       var cell = function (v) { return String(v == null ? '' : v); };
-      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6], cell(r[8]), r[9]].join(':').replace(/:+$/, ''); }).join(';');
+      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6], cell(r[8]), r[9], r[10], r[11]].join(':').replace(/:+$/, ''); }).join(';');
       var resources = agentResOf(p.res).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
       return { name: p.name, start: p.start, tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
         finish: sx.acts.length ? PS.iso(sx.finish - 1) : '' };
     }
   };
 
+  /* ══ One project across the tools ══════════════════════════════════════
+     The Gantt Chart Maker, the Network Diagram Maker and the S-Curve
+     Generator show the same project: each keeps its own mini cache (its
+     views and chart options), and the project itself is also written to one
+     shared place in this browser (SHARED) every time any of them saves. A
+     page opens on that project, so a reader who moves from one tool to
+     another, by See as or by any link, finds the work they left. When the
+     project a page had of its own differs, it goes into Undo with a note.
+     A Share link, an AI assistant's link, an embed and a guide's demo open
+     on what they carry, never on the shared project. Before the split the
+     Project Scheduler's cache held the project: a page with nothing else
+     reads it from there once. */
+  var SHARED = 'abt:project:v1', LEGACY = 'abt:save:project-scheduler:v1', sharedT = 0;
+  function linkOpen() {
+    var h = location.hash || '';
+    return document.documentElement.classList.contains('abt-embed') || /^#load(?:[&=?\/]|$)/.test(h) || /(?:^#|&)(?:open|embed|s)=/.test(h) ||
+      !!(window.SharedAgent && window.SharedAgent.link);
+  }
+  function readShared() {
+    try { var o = JSON.parse(localStorage.getItem(SHARED) || 'null'); return o && o.p && typeof o.p === 'object' ? o : null; } catch (e) { return null; }
+  }
+  function writeShared() {
+    if (document.documentElement.classList.contains('abt-embed')) return;
+    sharedT = Date.now();
+    try { localStorage.setItem(SHARED, JSON.stringify({ t: sharedT, from: TOOL, p: P })); } catch (e) {}
+  }
+  var TOOL_NAME = { 'gantt-chart-maker': 'the Gantt Chart Maker', 'network-diagram-maker': 'the Network Diagram Maker', 's-curve-generator': 'the S-Curve Generator', 'project-scheduler': 'the Project Scheduler' };
+  // The shared project, when it is newer than the one on this page.
+  function takeShared(why) {
+    var o = readShared();
+    if (!o || !(o.t > sharedT)) return false;
+    var mine = snap(), next = clean(o.p);
+    sharedT = o.t;
+    if (JSON.stringify(next) === mine) return false;
+    if (why === 'open' && P && (P.rows.length || P.res.length)) pushHist(mine);
+    P = next;
+    sel = P.rows.length ? P.rows[0].id : null;
+    document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
+    syncProj();
+    refresh(true);
+    if (why === 'open' && hist.length && o.from && o.from !== TOOL) note('Opened the project you last worked on in ' + (TOOL_NAME[o.from] || 'another tool') + '. Undo (↶) brings back the one this page had.', 'info');
+    return true;
+  }
+
+  /* ══ See as: the same project in another tool's view ═══════════════════
+     Each chart card carries a See as menu beside its Share menu (a
+     [data-see-as] holder in its button cluster). It lists the other views of
+     the project: one on this page switches to it; one in another tool is a
+     link there (?view=), the project saved first so it opens on arrival. */
+  var SEE = [
+    { v: 'gantt', label: 'Gantt chart', sub: 'When does each task happen?', tool: 'gantt-chart-maker' },
+    { v: 'arrow', label: 'Arrow diagram', sub: 'Activity on arrow (AOA): events and dummies', tool: 'network-diagram-maker' },
+    { v: 'node', label: 'Node diagram', sub: 'Activity on node (AON): boxes and links', tool: 'network-diagram-maker' },
+    { v: 'scurve', label: 'S-curve', sub: 'How much, cumulatively, over time?', tool: 's-curve-generator' }
+  ];
+  var SEE_CHEV = '<svg class="share-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  var seeOpen = null;
+  function seeHref(it) { return it.tool === TOOL ? '#' : '../' + it.tool + '/?view=' + it.v; }
+  function seeFlush() { try { if (persist) persist.save(); } catch (e) {} writeShared(); }
+  function seeClose(refocus) {
+    if (!seeOpen) return;
+    seeOpen.list.classList.remove('is-open');
+    seeOpen.btn.setAttribute('aria-expanded', 'false');
+    if (refocus) seeOpen.btn.focus({ preventScroll: true });
+    seeOpen = null;
+  }
+  function seeMount(holder) {
+    var card = holder.closest('[data-view]'), here = card ? card.getAttribute('data-view') : '';
+    holder.className = 'see-as';
+    holder.innerHTML = '<button type="button" class="btn-secondary btn-sm see-toggle" aria-haspopup="menu" aria-expanded="false" title="See this project as another chart" data-no-abbr>' +
+      '<span class="see-label">See as</span>' + SEE_CHEV + '</button>';
+    var btn = holder.firstChild, list = document.createElement('ul');
+    list.className = 'combo-list share-list see-list';
+    list.setAttribute('role', 'menu');
+    list.setAttribute('data-no-abbr', '');
+    list.innerHTML = SEE.filter(function (it) { return it.v !== here; }).map(function (it) {
+      return '<li role="none"><a role="menuitem" class="combo-opt share-opt see-opt" data-see="' + it.v + '" href="' + seeHref(it) + '">' +
+        '<span class="combo-text"><span class="combo-main">' + it.label + (it.tool === TOOL ? '' : ' <span class="see-tool">' + esc(TOOL_NAME[it.tool].replace(/^the /, '')) + '</span>') + '</span>' +
+        '<span class="combo-sub">' + it.sub + '</span></span></a></li>';
+    }).join('');
+    var m = { btn: btn, list: list };
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (seeOpen === m) { seeClose(); return; }
+      seeClose();
+      if (list.parentNode !== document.body) document.body.appendChild(list);
+      list.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      if (window.SharedDropdown) SharedDropdown.place(btn, list, { minWidth: 280, align: 'end', maxHeight: 340 });
+      seeOpen = m;
+      var first = list.querySelector('.see-opt');
+      if (first) first.focus({ preventScroll: true });
+    });
+    list.addEventListener('click', function (e) {
+      var a = e.target.closest('.see-opt');
+      if (!a) return;
+      var v = a.getAttribute('data-see');
+      if (hasView(v)) { e.preventDefault(); seeClose(); setView(v); return; }
+      seeFlush();
+    });
+    list.addEventListener('keydown', function (e) {
+      var opts = Array.prototype.slice.call(list.querySelectorAll('.see-opt')), i = opts.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); seeClose(true); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var n = opts[(i + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length]; if (n) n.focus(); }
+      else if (e.key === 'Tab') seeClose();
+    });
+  }
+  function seeWire() {
+    document.querySelectorAll('[data-see-as]').forEach(seeMount);
+    document.addEventListener('pointerdown', function (e) { if (seeOpen && !seeOpen.list.contains(e.target) && !seeOpen.btn.contains(e.target)) seeClose(); }, true);
+    window.addEventListener('resize', function () { seeClose(); });
+    window.addEventListener('scroll', function () { if (seeOpen && window.SharedDropdown) SharedDropdown.place(seeOpen.btn, seeOpen.list, { minWidth: 280, align: 'end', maxHeight: 340 }); }, { passive: true });
+  }
+
   /* ══ Start ══════════════════════════════════════════════════════════════ */
   function init() {
-    P = Q.build('house');
+    var first = PAGE.preset && Q.keys.indexOf(PAGE.preset) >= 0 ? PAGE.preset : 'house';
+    P = Q.build(first);
     wire();
-    document.querySelector('.quick-start-btn[data-preset="house"]').classList.add('active');
+    seeWire();
+    var qs0 = document.querySelector('.quick-start-btn[data-preset="' + first + '"]');
+    if (qs0) qs0.classList.add('active');
+    var own = false;
     persist = Persist.init(NS, {
-      extra: { save: function () { return P; }, restore: function (o) { P = clean(o); document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); }); } },
-      onRestore: function () { syncProj(); refresh(true); setView(view()); }
+      extra: {
+        save: function () { return typeof PAGE.extraSave === 'function' ? PAGE.extraSave(P) : P; },
+        restore: function (o) {
+          var p = typeof PAGE.extraRestore === 'function' ? PAGE.extraRestore(o) : o;
+          if (p) { P = clean(p); own = true; }
+          document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
+        }
+      },
+      onRestore: function () { syncProj(); refresh(true); setView(view()); },
+      onSave: writeShared
     });
     if (window.SharedShare) {
-      SharedShare.state({ save: function () { return persist.snapshot(); }, load: function (blob) { persist.load(blob); }, sync: true });
-      SharedShare.view('ganttStage', { save: function () { return {}; }, load: function () { setView('gantt'); } });
-      SharedShare.view('arrowStage', { save: function () { return {}; }, load: function () { setView('arrow'); } });
-      SharedShare.view('nodeStage', { save: function () { return {}; }, load: function () { setView('node'); } });
+      // A Share link names its view: one this page does not draw opens in the tool that does.
+      SharedShare.state({ save: function () { return persist.snapshot(); }, load: function (blob) {
+        var v = blob && blob.__fields && blob.__fields['v:viewSel'];
+        var to = v && !hasView(v) && SEE.filter(function (it) { return it.v === v; })[0];
+        if (to) { location.replace('../' + to.tool + '/' + location.search + location.hash); return; }
+        persist.load(blob);
+      }, sync: true });
+      ['gantt', 'arrow', 'node'].forEach(function (v) {
+        if (has(v + 'Stage')) SharedShare.view(v + 'Stage', { save: function () { return {}; }, load: function () { setView(v); } });
+      });
     }
     sel = P.rows.length ? P.rows[0].id : null;
     syncProj();
     refresh(true);
+    if (!linkOpen()) {
+      if (!takeShared(own ? 'open' : 'first') && !own) {
+        // Nothing of this page's own and nothing shared yet: the Project Scheduler's project, from before the split.
+        try { var old = JSON.parse(localStorage.getItem(LEGACY) || 'null'); if (old && old.__extra && Array.isArray(old.__extra.rows)) { P = clean(old.__extra); syncProj(); refresh(true); if (qs0) qs0.classList.remove('active'); } } catch (e) {}
+      }
+    }
+    // ?view= (See as, or a link from another tool) opens that view; the address keeps no trace of it.
+    var want = /[?&]view=([a-z]+)/.exec(location.search);
+    if (want && hasView(want[1])) {
+      $('viewSel').value = want[1];
+      $('viewSel').dispatchEvent(new Event('change', { bubbles: true }));
+      try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])view=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
+    }
     setView(view());
     syncTools();
+    // Back from another tool (the page kept in memory), or its tab changed the project: take that one.
+    window.addEventListener('pageshow', function (e) { if (e.persisted && !linkOpen()) takeShared('back'); });
+    window.addEventListener('storage', function (e) { if (e.key === SHARED && !linkOpen()) takeShared('back'); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !linkOpen()) takeShared('back'); });
   }
-  init();
-
-  // For the audit and the tour.
-  window.PSApp = {
-    project: function () { return P; }, schedule: function () { return S; },
+  // For the audit, the tour and a page's own view (PS_PAGE.views, onRefresh).
+  var API = window.PSApp = {
+    tool: TOOL, project: function () { return P; }, schedule: function () { return S; },
     load: function (p) { pushHist(); P = clean(p); syncProj(); refresh(true); },
     preset: function (k) { loadPreset(k, document.querySelector('.quick-start-btn[data-preset="' + k + '"]')); },
-    setView: setView, exportScene: exportScene, svgOf: function (kind) { return D.toSvg(exportScene(kind)); }
+    setView: setView, view: view, views: function () { return VIEWS.slice(); }, gran: gran, refresh: function () { refresh(false); },
+    save: function () { if (persist) persist.schedule(); }, note: note, esc: esc,
+    exportScene: exportScene, svgOf: function (kind) { return D.toSvg(exportScene(kind)); }
   };
+  init();
 })();

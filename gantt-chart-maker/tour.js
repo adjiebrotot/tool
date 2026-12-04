@@ -1,4 +1,4 @@
-/* Guided-tour config for the Project Scheduler.
+/* Guided-tour config for the Gantt Chart Maker.
    The shared engine (../tour-shared.js) reads this object.
 
    The steps show the house build example, so every one lands on a filled
@@ -11,12 +11,13 @@ function psTourHouse(v) {
   window.PSApp.setView(v || 'table');
 }
 window.__TOUR = {
-  seenKey: 'psched-tour-v1-seen',
+  seenKey: 'gantt-tour-v1-seen',
   launchLabel: '🧭 Tour',
+  guide: 'guides/',
   saveState: function () {
     if (!window.PSApp) return null;
     var sel = document.getElementById('viewSel');
-    return { p: JSON.stringify(window.PSApp.project()), v: sel ? sel.value : 'table' };
+    return { p: JSON.stringify(window.PSApp.project()), v: sel ? sel.value : 'gantt' };
   },
   restoreState: function (s) {
     if (!s || !window.PSApp) return;
@@ -26,9 +27,9 @@ window.__TOUR = {
   steps: [
     {
       target: null,
-      title: '👋 Welcome to the Project Scheduler',
-      body: 'Build a schedule as a table, then see it as a <strong>Gantt chart</strong>, an ' +
-            '<strong>arrow diagram</strong> and a <strong>node diagram</strong>, with the critical path worked out. About a minute.'
+      title: '👋 Welcome to the Gantt Chart Maker',
+      body: 'List the tasks in a table and see <strong>when each one happens</strong>: what runs at the same time, ' +
+            'what can slip and what cannot, on a calendar. About a minute.'
     },
     {
       target: '#projectCard',
@@ -43,13 +44,14 @@ window.__TOUR = {
       title: '② Type it in like a spreadsheet',
       body: '<ul><li>Indent a row to put it under a phase</li>' +
             '<li>Give a Duration or a Finish, the other is worked out</li>' +
-            '<li>Predecessors by WBS code: <span class="mono">2.1</span>, <span class="mono">2.1SS+3</span></li></ul>'
+            '<li>Predecessors by WBS code: <span class="mono">2.1</span>, <span class="mono">2.1SS+3</span></li>' +
+            '<li>% complete, Actual start and Actual finish track progress</li></ul>'
     },
     {
       target: '#toolbar',
       onEnter: function () { psTourHouse('table'); },
       title: '③ Switch the view and the scale',
-      body: '<ul><li><strong>Table | Gantt | Arrow | Node</strong>: the same project four ways</li>' +
+      body: '<ul><li><strong>Table | Gantt</strong>: type in one, see it in the other</li>' +
             '<li>Daily, Weekly or Monthly changes only how time is shown</li>' +
             '<li><strong>Start</strong> moves the whole schedule to another day</li>' +
             '<li>⤢ fills the screen</li></ul>'
@@ -61,31 +63,21 @@ window.__TOUR = {
       body: '<ul><li>Gold bars are the critical path; ⚑ marks a deadline</li>' +
             '<li>Click a bar to edit its task right there</li>' +
             '<li>Drag a bar to move it, its right end to stretch it</li>' +
-            '<li>Drag from the dot at a bar’s end onto another bar to link them</li></ul>'
+            '<li>Drag from the dot at a bar’s end onto another bar to link them</li>' +
+            '<li>Tick <strong>Actuals</strong> to fill each bar as far as it is done</li></ul>'
     },
     {
-      target: '#arrowCard',
-      onEnter: function () { psTourHouse('arrow'); },
-      title: '⑤ The arrow diagram',
-      body: '<ul><li>Each task is an arrow between two events</li>' +
-            '<li>An event shows its earliest | latest day: <span class="mono">D4</span> is day 4, <span class="mono">4d</span> a length</li>' +
-            '<li>Dashed arrows are dummies: order only, no work</li>' +
-            '<li>Drag an event to move it; drag from the dot beside it onto another event to link them</li>' +
-            '<li><strong>Compact</strong> fits the whole diagram to a shape: pick 1:1 to 21:9 from its ▾</li></ul>'
-    },
-    {
-      target: '#nodeCard',
-      onEnter: function () { psTourHouse('node'); },
-      title: '⑥ The node diagram',
-      body: '<ul><li>Each task is a box: earliest start, duration, earliest finish on top</li>' +
-            '<li>Latest start, total float, latest finish below</li>' +
-            '<li>Click a box to edit it, drag it to move it</li>' +
-            '<li>Drag from the dot on a box’s side onto another box to link them</li></ul>'
+      target: '#ganttCard .see-as',
+      onEnter: function () { psTourHouse('gantt'); },
+      title: '⑤ See it another way',
+      body: '<ul><li><strong>See as</strong> opens the same project as an arrow or a node diagram, for what depends on what</li>' +
+            '<li>Or as an S-curve, for how much is done over time</li>' +
+            '<li>Your project goes with you, and comes back when you return</li></ul>'
     },
     {
       target: '#metrics',
-      title: '⑦ Read the summary',
-      body: '<ul><li>Finish date, length and the critical count</li>' +
+      title: '⑥ Read the summary',
+      body: '<ul><li>Start, finish, length and the critical count</li>' +
             '<li>Missed deadlines and resource conflicts in red</li>' +
             '<li>The Checks list under the table jumps to each cell</li></ul>'
     },

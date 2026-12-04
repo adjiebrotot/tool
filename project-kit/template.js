@@ -1,14 +1,13 @@
-/* Project Scheduler: the workbook template, defined once.
+/* The project schedule template, defined once.
 
-   Every tool that writes or reads a Project Scheduler workbook takes its
-   layout from here and from nowhere else:
-
-     project-scheduler/fileio.js   writes the workbook and reads it back
-     s-curve-generator/            reads it as a schedule to spread progress over
+   One template for every tool that shows a project: the Gantt Chart Maker,
+   the Network Diagram Maker and the S-Curve Generator. Each writes and reads
+   its workbook, and lays out its task table, from here and from nowhere else
+   (project-kit/fileio.js writes the workbook and reads it back).
 
    So a change made here (a heading renamed, a spelling it should also accept,
    the columns in another order, the headings on another row, a column added
-   or made required) reaches both tools at once, with no change to either.
+   or made required) reaches all three tools at once, with no change to any.
 
    A sheet:  { name, aliases, headerRow, columns }
      name       the sheet's name in the workbook
@@ -61,6 +60,12 @@
         // Typed on a task; on a phase the workbook works it out from the tasks under it.
         { key: 'pct', heading: '% complete', width: 11, kind: 'in',
           match: /^(% complete|percent complete|percentage complete|% done|complete %|progress|progress %|progress \(%\)|actual %|actual progress|% progress)$/ },
+        // When the work really began and ended, beside the plan. Optional: a sheet without these
+        // columns was written before them, and reads as nothing started or finished.
+        { key: 'aStart', heading: 'Actual start', width: 13, kind: 'in',
+          match: /^(actual start|actual start date|started|started on)$/ },
+        { key: 'aFinish', heading: 'Actual finish', width: 13, kind: 'in',
+          match: /^(actual finish|actual finish date|actual end|actual end date|finished|finished on|completed on)$/ },
         { key: 'sStart', heading: 'Scheduled start (calculated)', width: 14, kind: 'calc' },
         { key: 'sFinish', heading: 'Scheduled finish (calculated)', width: 14, kind: 'calc' },
         { key: 'dUsed', heading: 'Duration used, days (calculated)', width: 11, kind: 'calc' },
@@ -155,7 +160,7 @@
     var missing = s.columns.filter(function (c) { return c.required && m.map[c.key] == null; }).map(function (c) { return c.heading; });
     var msg = '';
     if (missing.length) {
-      msg = 'This ' + s.name + ' sheet does not match the Project Scheduler template. Missing column' + (missing.length > 1 ? 's' : '') + ': ' +
+      msg = 'This ' + s.name + ' sheet does not match the project schedule template. Missing column' + (missing.length > 1 ? 's' : '') + ': ' +
         missing.join(', ') + '.';
       if (m.unknown.length) msg += ' Not in the template: ' + m.unknown.join(', ') + '.';
       msg += ' Expected headings on row ' + s.headerRow + ': ' + written(which).filter(function (c) { return c.kind === 'in'; }).map(function (c) { return c.heading; }).join(', ') + '.';

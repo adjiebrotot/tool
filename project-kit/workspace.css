@@ -440,3 +440,20 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
   .sheet .c-wbs{position:static;}
   .sheet .c-name{left:38px;}
 }
+
+/* ── Actual start and finish (the shared template's columns after % complete) ── */
+.sheet th.c-act,.sheet td.c-act{background:color-mix(in srgb,var(--accent2) 4%,transparent);}
+
+/* ── See as: the same project in the tool that answers another question ──
+   Beside Share in each chart card (workspace.js, seeMount), drawn as Share is,
+   its list the site's dropdown with a line under each view. */
+.see-as{display:inline-flex;}
+.see-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.see-toggle .share-chev{flex:none;transition:transform var(--motion-fast);}
+.see-toggle[aria-expanded="true"]{border-color:var(--accent);}
+.see-toggle[aria-expanded="true"] .share-chev{transform:rotate(180deg);}
+.see-list .see-opt{display:flex;text-decoration:none;}
+.see-list .see-tool{font-size:.78em;font-weight:500;opacity:.7;margin-left:4px;white-space:nowrap;}
+.see-list .see-tool::before{content:"· ";}
+@media(max-width:600px){ .btn-cluster .see-as{flex:1 1 auto;} .btn-cluster .see-as .see-toggle{width:100%;} }
+html.abt-embed .see-as{display:none !important;}
