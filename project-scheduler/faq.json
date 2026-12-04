@@ -31,9 +31,9 @@
       ]
     },
     {
-      "q": "How are resource conflicts found, and are tasks moved to fix them?",
+      "q": "How are resource conflicts, costs and each task's weight worked out?",
       "a": [
-        "They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget."
+        "Day by day, and no task is moved. Man and Machine add up the units running tasks need each calendar day and flag a day over capacity or outside the available dates; Money adds every cost against the budget. A task costs its Money amounts plus each Man or Machine amount a day times its days times the Unit price. Its weight is its share of all task costs, and a phase's % complete is its tasks' averaged by weight: a done task costing 2,100 and an untouched one costing 700 make 75%."
       ]
     }
   ]

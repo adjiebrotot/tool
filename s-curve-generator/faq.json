@@ -15,7 +15,7 @@
     {
       "q": "Can I make an S-curve from the Project Scheduler's Excel file?",
       "a": [
-        "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column."
+        "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column."
       ]
     },
     {

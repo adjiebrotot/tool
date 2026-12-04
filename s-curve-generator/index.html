@@ -114,7 +114,7 @@
       "name": "Can I make an S-curve from the Project Scheduler's Excel file?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column."
+        "text": "Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column."
       }
     },
     {
@@ -407,7 +407,7 @@
       </div>
       <div class="faq-item">
         <h3>Can I make an S-curve from the Project Scheduler's Excel file?</h3>
-        <p>Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates, and Money resources become planned values. A sheet missing a required column is refused with a message naming each missing column.</p>
+        <p>Yes. In Detailed mode, Import schedule opens the workbook as downloaded, with no changes. Its sheet and column names are read from the same template file the Project Scheduler writes with, so a change to that template reaches this import too. Tasks keep their scheduled dates and % complete, and each task's cost becomes its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the resource's Unit price. A sheet missing a required column is refused with a message naming each missing column.</p>
       </div>
       <div class="faq-item">
         <h3>What does schedule variance in time mean?</h3>

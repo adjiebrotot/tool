@@ -345,14 +345,31 @@ else {
   const own = X.utils.book_new();
   const p4 = PQ.build('abc') || PQ.build(PQ.keys[0]);
   const rows4 = X.utils.sheet_to_json(X.read(PF.xlsxBytes(p4), { type: 'array' }).Sheets.Activities, { header: 1, defval: '' });
-  rows4[0].push('Actual start', '% complete');
+  // Actual start is this tool's own column, set beside the template's; % complete is the template's own, typed into.
+  rows4[0].push('Actual start');
+  const pc = rows4[0].indexOf('% complete');
   const firstTask = rows4.findIndex((r, i) => i > 0 && r[2] !== '');
-  for (let i = 1; i < rows4.length && rows4[i].some(c => c !== ''); i++) rows4[i].push(i === firstTask ? '2027-01-04' : '', i === firstTask ? 50 : '');
+  for (let i = 1; i < rows4.length && rows4[i].some(c => c !== ''); i++) { rows4[i].push(i === firstTask ? '2027-01-04' : ''); if (i === firstTask) rows4[i][pc] = 50; }
   X.utils.book_append_sheet(own, X.utils.aoa_to_sheet(rows4), 'Activities');
   const o4 = IM3.fromWorkbook(X, X.read(X.write(own, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' }), 'own.xlsx');
   const t1 = o4.rows.find(r => !r.phase);
   check('D6 this tool\'s own progress columns beside the template\'s are read (Actual start, % complete)', t1 && t1.aStart === '2027-01-04' && t1.prog === '50' && o4.ownColumns.length === 2,
     t1 ? t1.aStart + ' ' + t1.prog : '');
+  // Unit prices weigh the tasks: Crew[2] for 5 days at 400 is 4,000, Rig for 3 days at 1,000 is 3,000, beside a Money
+  // amount of 2,000. % complete typed as Excel's own percent (0.45 shown as 45%) reads as 45, as typed plainly does.
+  const p7 = { v: 1, name: 'Priced', start: '2027-01-04', nextId: 20,
+    rows: [{ id: 1, lvl: 0, name: 'Works' }, { id: 2, lvl: 1, name: 'Dig', dur: 5, asg: [{ r: 10, q: 2 }], pct: 100 },
+      { id: 3, lvl: 1, name: 'Pour', dur: 3, asg: [{ r: 11, q: null }, { r: 12, q: 2000 }] }, { id: 4, lvl: 1, name: 'Cure', dur: 7 }],
+    links: [{ from: 2, to: 3, type: 'FS', lag: 0 }, { from: 3, to: 4, type: 'FS', lag: 0 }],
+    res: [{ id: 10, name: 'Crew', type: 'man', cap: 4, price: 400 }, { id: 11, name: 'Rig', type: 'machine', cap: 1, price: 1000 }, { id: 12, name: 'Budget', type: 'money', cap: 9000 }] };
+  const wb7 = X.read(PF.xlsxBytes(p7), { type: 'array' }), ws7 = wb7.Sheets.Activities;
+  const h7 = X.utils.sheet_to_json(ws7, { header: 1, defval: '' })[0], pcol = X.utils.encode_col(h7.indexOf('% complete'));
+  ws7[pcol + '4'] = { t: 'n', v: 0.45, z: '0%' };
+  const o7 = IM3.fromWorkbook(X, X.read(X.write(wb7, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' }), 'priced.xlsx');
+  const t7 = o7.rows.filter(r => !r.phase);
+  check('D7 a task\'s planned value is its cost with Man and Machine at their unit prices, and a % complete in Excel\'s percent format reads as typed',
+    o7.planFrom === 'money' && t7.map(r => r.plan).join() === '4000,5000,0' && t7.map(r => r.prog).join() === '100,45,' && !o7.report.errors.length,
+    t7.map(r => r.name + ' ' + r.plan + ' ' + (r.prog || '-')).join(', '));
 }
 
 /* ══ E. The page ═══════════════════════════════════════════════════════ */

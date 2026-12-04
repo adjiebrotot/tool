@@ -128,10 +128,10 @@
     },
     {
       "@type": "Question",
-      "name": "How are resource conflicts found, and are tasks moved to fix them?",
+      "name": "How are resource conflicts, costs and each task's weight worked out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget."
+        "text": "Day by day, and no task is moved. Man and Machine add up the units running tasks need each calendar day and flag a day over capacity or outside the available dates; Money adds every cost against the budget. A task costs its Money amounts plus each Man or Machine amount a day times its days times the Unit price. Its weight is its share of all task costs, and a phase's % complete is its tasks' averaged by weight: a done task costing 2,100 and an untouched one costing 700 make 75%."
       }
     }
   ]
@@ -264,9 +264,11 @@
             <th class="c-link" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for, by WBS code. 1.2 is finish-to-start. Add SS, FF or SF and a lag (+) or lead (−): 1.2SS+3, 2.1FF-1. Or link tasks by dragging on a chart.">?</span></span></th>
             <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this. Editing it changes the other rows' Predecessors, so the two columns always agree.">?</span></span></th>
             <th class="c-res" scope="col"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Names from the Resources table, an amount in brackets: Crew[2] is 2 a day, Budget[5000] is a cost. A new name adds a resource.">?</span></span></th>
+            <th class="c-pct" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="How much of the task is done, 0 to 100. Fill it in on the tasks: a phase's is worked out from the tasks under it, each counted by its Weight. Tick Actuals on a chart to see it there.">?</span></span></th>
             <th class="c-out c-sep" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links and dates allow: the forward pass of the critical path method (CPM).">?</span></span></th>
             <th class="c-out" scope="col">Scheduled finish</th>
             <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
+            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of all task costs: Money amounts, plus Man and Machine at amount a day × days × Unit price. With no costs anywhere, its share of the days. It weighs the task in its phase's % complete.">?</span></span> <span class="th-unit">%</span></th>
             <th class="c-status" scope="col">Status</th>
           </tr>
         </thead>
@@ -286,6 +288,7 @@
               <th class="r-name" scope="col">Resource</th>
               <th class="r-type" scope="col">Type</th>
               <th class="r-cap" scope="col"><span class="tip-wrap">Capacity <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; how many can work at once, on any day, whatever the Scale.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the whole budget.&lt;/li&gt;&lt;/ul&gt;Blank is no limit.">?</span></span></th>
+              <th class="r-price" scope="col"><span class="tip-wrap">Unit price <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the price of one unit as tasks count it: a person-day for Crew[2], or an hour if they count hours.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; none.&lt;/li&gt;&lt;/ul&gt;Blank is no cost.">?</span></span></th>
               <th class="r-date" scope="col"><span class="tip-wrap">Available from <span class="tip-icon" data-tip="Optional. Using it before this date, or after Available to, is flagged.">?</span></span></th>
               <th class="r-date" scope="col">Available to</th>
               <th class="r-out" scope="col"><span class="tip-wrap">Peak use <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man and Machine:&lt;/strong&gt; the most needed at once on any one day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; the total of the costs assigned.&lt;/li&gt;&lt;/ul&gt;">?</span></span></th>
@@ -320,6 +323,7 @@
       <label class="opt chk-opt"><input type="checkbox" id="gLinks" checked data-embed-mode><span>Links</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="gFloat" checked data-embed-mode><span>Float</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="gRes" checked data-embed-mode><span>Resources</span></label>
+      <label class="opt chk-opt" title="Draw each bar hollow, filled as far as its % complete"><input type="checkbox" id="gActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="ganttLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="ganttNote" role="status" hidden></div>
@@ -344,6 +348,7 @@
     </div>
     <div class="chart-opts">
       <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
+      <label class="opt chk-opt" title="Show each task's % complete on its arrow, ✓ when it is done"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="arrowNote" role="status" hidden></div>
@@ -367,6 +372,7 @@
       </div>
     </div>
     <div class="chart-opts">
+      <label class="opt chk-opt" title="Show each task's % complete as a ring in its box, ✓ when it is done"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="nodeLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="nodeNote" role="status" hidden></div>
@@ -428,8 +434,8 @@
         <p>Both draw the same network and critical path. In the arrow diagram a task is an arrow between two events, the moments tasks finish or may start; in the node diagram a task is a box and the arrows are its links. A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event earliest at D4 and latest at D6 has 2d of slack.</p>
       </div>
       <div class="faq-item">
-        <h3>How are resource conflicts found, and are tasks moved to fix them?</h3>
-        <p>They are found day by day and never moved. Man and Machine add up the units every running task asks for on each calendar day and flag any day over the capacity, or any use outside the availability window. Money adds the cost of every task and compares it with the budget. In the conference example Organisers, with a capacity of 2, are needed on 5 days too many, and 36,000 of costs is 1,000 over the budget.</p>
+        <h3>How are resource conflicts, costs and each task's weight worked out?</h3>
+        <p>Day by day, and no task is moved. Man and Machine add up the units running tasks need each calendar day and flag a day over capacity or outside the available dates; Money adds every cost against the budget. A task costs its Money amounts plus each Man or Machine amount a day times its days times the Unit price. Its weight is its share of all task costs, and a phase's % complete is its tasks' averaged by weight: a done task costing 2,100 and an untouched one costing 700 make 75%.</p>
       </div>
     </div>
   </section>

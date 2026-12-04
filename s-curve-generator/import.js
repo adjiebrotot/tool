@@ -11,13 +11,16 @@
    A sheet that does not hold the template's required columns is refused
    with a message naming each missing column and each heading the template
    does not know. Columns of this tool's own (Planned value or Weight, Actual
-   start, Actual finish, % complete, Actual value) may sit beside the
-   template's, so a schedule with progress typed into it opens in one go.
+   start, Actual finish, Actual value) may sit beside the template's, so a
+   schedule with progress typed into it opens in one go. % complete is the
+   template's own column, which the Project Scheduler writes and reads too.
 
-   Each task comes in with its scheduled start and finish, as the Project
-   Scheduler works them out. Its planned value is the cost of its Money
-   resources (Budget[5000]), when the file has any; otherwise a weight is its
-   length in days. Phases come in as headings. Loaded as window.SCImport, or
+   Each task comes in with its scheduled start and finish and its % complete,
+   as the Project Scheduler works them out. Its planned value is its cost, as
+   the Project Scheduler works it out (PSched.schedule): its Money amounts
+   (Budget[5000]) plus each Man or Machine amount a day times its days times
+   that resource's Unit price, when the file has any cost; otherwise a weight
+   is its length in days. Phases come in as headings. Loaded as window.SCImport, or
    in Node through module.exports.                                          */
 (function (global) {
   'use strict';
@@ -27,11 +30,11 @@
   var F = global.PSFile || (req ? req('../project-scheduler/fileio.js') : null);
 
   // This tool's own progress columns, which may sit beside the template's.
+  // % complete is not one: it is the template's (key pct), read by the Project Scheduler's reader.
   var OWN = [
     ['plan', /^(planned value|planned cost|budget|budgeted cost|planned|weight|weighting|weight \(%\)|bobot)$/, 'Planned value or Weight'],
     ['aStart', /^(actual start|actual start date|started|started on)$/, 'Actual start'],
     ['aFinish', /^(actual finish|actual finish date|actual end|finished|finished on|completed on)$/, 'Actual finish'],
-    ['prog', /^(% complete|percent complete|% done|progress|progress %|progress \(%\)|complete %|actual %|actual progress)$/, '% complete'],
     ['actv', /^(actual value|actual cost|earned value|ev|actual amount)$/, 'Actual value']
   ];
   function blank(v) { return v == null || (typeof v === 'string' && !v.trim()); }
@@ -48,23 +51,23 @@
     return String(v).trim();
   }
 
-  /* A project as the Project Scheduler holds it, as this tool's rows. */
+  /* A project as the Project Scheduler holds it, as this tool's rows. Each
+     task's cost is the engine's (x.cost): its Money amounts, and its Man and
+     Machine at their unit prices, so a file weighs its tasks here exactly as
+     the Project Scheduler weighs them in a phase's % complete. own[i].prog,
+     when given, stands in for the task's own % complete. */
   function fromProject(project, own) {
     var S = PS.schedule(project, { projectStart: project.start ? PS.parseDate(project.start) : null });
-    var money = {};
-    (project.res || []).forEach(function (r) { if (r.type === 'money') money[r.id] = 1; });
-    var cost = project.rows.map(function (r) {
-      return (r.asg || []).reduce(function (s, a) { return s + (money[a.r] && a.q != null ? +a.q : 0); }, 0);
-    });
-    var anyCost = cost.some(function (c, i) { return c > 0 && !S.rows[i].isParent; });
+    var anyCost = S.rows.some(function (x) { return !x.isParent && x.cost > 0; });
     var ownPlan = !!(own && own.some(function (o) { return o && !blank(o.plan); }));
     var rows = S.rows.map(function (x, i) {
       var o = (own && own[i]) || {};
       if (x.isParent) return { wbs: x.code, name: x.name, phase: true, lvl: x.level };
       var s = PS.startShown(x), f = PS.finishShown(x);
-      var plan = ownPlan ? numText(o.plan) : anyCost ? String(cost[i] || 0) : String(x.D > 0 ? x.D : 0);
+      var plan = ownPlan ? numText(o.plan) : anyCost ? numText(x.cost || 0) : String(x.D > 0 ? x.D : 0);
+      var prog = !blank(o.prog) ? numText(o.prog) : x.pctIn == null ? '' : numText(x.pctIn);
       return { wbs: x.code, name: x.name, lvl: x.level, start: s == null ? '' : PS.iso(s), finish: f == null ? '' : PS.iso(f), ms: x.D === 0,
-        plan: plan, aStart: dateText(o.aStart), aFinish: dateText(o.aFinish), prog: numText(o.prog), actv: numText(o.actv) };
+        plan: plan, aStart: dateText(o.aStart), aFinish: dateText(o.aFinish), prog: prog, actv: numText(o.actv) };
     });
     var problems = S.problems.filter(function (p) { return p.level !== 'warn'; }).map(function (p) { return p.msg; });
     return { rows: rows, planFrom: ownPlan ? 'column' : anyCost ? 'money' : 'days', tasks: S.acts.length, phases: S.rows.length - S.acts.length,
@@ -109,11 +112,12 @@
     var unknown = v.unknown.filter(function (h) { return !used[h]; });
     if (unknown.length) report.notes.push('Not in the Project Scheduler template, so not read: ' + unknown.join(', ') + '.');
     out.problems.forEach(function (m) { report.errors.push(m); });
-    if (out.planFrom === 'money') report.notes.push('Planned values are the cost of each task\'s Money resources.');
+    if (out.planFrom === 'money') report.notes.push('Planned values are the cost of each task: its Money amounts, and its Man and Machine at their unit prices.');
     else if (out.planFrom === 'days') report.notes.push('The file has no Money resources, so each task\'s weight is its length in days.');
     out.name = read.project.name || '';
     out.report = report;
     out.ownColumns = Object.keys(map).map(function (k) { for (var q = 0; q < OWN.length; q++) if (OWN[q][0] === k) return OWN[q][2]; return k; });
+    if (v.map.pct != null) out.ownColumns.push(T.heading('activities', 'pct'));
     return out;
   }
 

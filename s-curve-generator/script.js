@@ -256,7 +256,7 @@
   }
   function lvlOf(r) { return /^\d+(\.\d+)*$/.test(r.wbs || '') ? r.wbs.split('.').length - 1 : (r.lvl || 0); }
   function renderDetailed(u, vt) {
-    var planHead = vt === 'nominal' ? th('Planned value', u.sym, 'c-val', 'This task\'s budget or planned amount, spread over its dates. A Project Scheduler import fills it from the task\'s Money resources.')
+    var planHead = vt === 'nominal' ? th('Planned value', u.sym, 'c-val', 'This task\'s budget or planned amount, spread over its dates. A Project Scheduler import fills it with the task\'s cost: its Money amounts, and its Man and Machine at their unit prices.')
       : vt === 'weighted' ? th('Weight', '', 'c-val', 'The task\'s share of the project. Any numbers will do, such as cost or hours: they are scaled to add to 100%.') : '';
     var progHead = vt === 'nominal' ? th('Actual value', u.sym + ', to date', 'c-val', 'The value of work done on this task up to the status date, in the same unit as Planned value.')
       : vt === 'weighted' ? th('Complete', '%', 'c-val', 'Percent complete at the status date. A task with an Actual finish and no figure counts as 100%.') : '';

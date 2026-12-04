@@ -153,6 +153,14 @@
     if (m[2]) n *= /k/i.test(m[2]) ? 1e3 : 1e6;
     return n;
   }
+  // A percent complete: 45, "45" or "45%", null when blank. NaN marks something unreadable.
+  function parsePct(v) {
+    if (v == null) return null;
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    var s = String(v).trim().replace(/,/g, '').replace(/\s*%$/, '');
+    if (!s) return null;
+    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  }
 
   /* ══ The outline (WBS) ══════════════════════════════════════════════════
      rows are in outline order, each with a level (0 = top). A row's parent is
@@ -333,7 +341,7 @@
         start: null, finish: null, dur: null, ms: !!r.ms,
         D: null, es: null, ef: null, ls: null, lf: null, tf: null, ff: null,
         critical: false, endSide: false, deadline: null, late: 0, anchored: false, fill: false,
-        preds: [], succs: [], over: []
+        preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0
       };
     });
     var problems = [];
@@ -356,6 +364,11 @@
       x.start = s; x.finish = f; x.dur = d;
       if (x.ms && d != null && d > 0) problem(i, 'dur', 'A milestone takes no time, so its duration of ' + d + ' days is not used.', 'warn');
       if (d === 0 && !x.ms) x.ms = true;            // a zero-length activity is a milestone
+      // % complete, typed on a task; a phase's is worked out from the tasks under it.
+      var pc = parsePct(r.pct);
+      if (pc != null && isNaN(pc)) problem(i, 'pct', '% complete "' + r.pct + '" is not a number from 0 to 100.');
+      else if (pc != null && (pc < 0 || pc > 100)) { problem(i, 'pct', '% complete ' + pc + ' was held between 0 and 100.', 'warn'); x.pctIn = Math.max(0, Math.min(100, pc)); }
+      else x.pctIn = pc;
     });
 
     // Links onto activities, then any loop broken (and reported).
@@ -549,8 +562,9 @@
     }
     if (pFinish - pStart > MAX_SPAN) problem(null, 'start', 'The project runs over 100 years. Check the dates for a typo.');
 
-    // Resources.
+    // Resources, and what each task costs.
     var res = analyseResources(project, R, acts, problem);
+    var prog = progress(R, ol, acts, n);
 
     var critical = acts.filter(function (k) { return R[k].critical; }).length;
     var late = acts.filter(function (k) { return R[k].late > 0; });
@@ -558,6 +572,7 @@
       rows: R, outline: ol, links: elist, dropped: dropped, order: order, acts: acts,
       start: pStart, finish: pFinish, span: pFinish - pStart, p0: p0,
       res: res.list, conflicts: res.conflicts,
+      cost: prog.cost, weightBy: prog.by, pct: prog.pct, anyPct: prog.any,
       counts: { activities: acts.length, critical: critical, late: late.length, lateDays: late.reduce(function (s, k) { return Math.max(s, R[k].late); }, 0), conflicts: res.conflicts.length },
       problems: problems
     };
@@ -587,7 +602,9 @@
       var from = r.from ? parseDate(r.from) : null, to = r.to ? parseDate(r.to) : null;
       var cap = parseAmount(r.cap);
       var type = RES_TYPES[r.type] ? r.type : 'man';
+      var price = type === 'money' ? null : parseAmount(r.price);
       return { k: k, id: r.id, name: String(r.name || ''), type: type, cap: cap != null && !isNaN(cap) ? cap : null,
+               price: price != null && !isNaN(price) && price >= 0 ? price : null, cost: 0,
                from: from, to: to, uses: [], load: {}, peak: 0, total: 0, overDays: 0, outside: [], issues: [] };
     });
     var byId = {};
@@ -602,6 +619,8 @@
         if (r.type === 'money') {
           if (q == null) { problem(k, 'res', r.name + ' is money: put the cost in brackets, e.g. ' + r.name + '[5000].', 'warn'); q = 0; }
           r.total += q;
+          r.cost += q;
+          x.cost += q;
           r.uses.push({ row: k, q: q });
           if (x.D > 0) for (var d = x.es; d < x.ef; d++) r.load[d] = (r.load[d] || 0) + q / x.D;
           else r.load[x.es] = (r.load[x.es] || 0) + q;
@@ -610,6 +629,8 @@
           r.uses.push({ row: k, q: q });
           for (var d2 = x.es; d2 < x.ef; d2++) r.load[d2] = (r.load[d2] || 0) + q;
           r.total += q * x.D;
+          // Its cost: the amount a day, for each of its days, at the resource's unit price.
+          if (r.price != null) { r.cost += q * x.D * r.price; x.cost += q * x.D * r.price; }
         }
         var first = x.es, last = x.D > 0 ? x.ef - 1 : x.es;
         if ((r.from != null && first < r.from) || (r.to != null && last > r.to)) r.outside.push(k);
@@ -650,6 +671,36 @@
       });
     });
     return { list: list, conflicts: conflicts };
+  }
+  /* ══ Progress ═══════════════════════════════════════════════════════════
+     A task's weight is its share of the cost of every task: its Money
+     amounts, plus each Man or Machine amount a day times its days times the
+     resource's unit price. With no cost anywhere, the weight is its share of
+     the days of every task instead. A task's % complete is what was typed
+     (blank is 0); a phase's, and the project's, is the weighted average of
+     the tasks under it: sum(weight x %) / sum(weight), or the plain average
+     when none of them carries any weight (only milestones, say). */
+  function progress(R, ol, acts, n) {
+    var cost = 0, days = 0, any = false;
+    acts.forEach(function (k) { cost += R[k].cost; days += R[k].D > 0 ? R[k].D : 0; if (R[k].pctIn != null) any = true; });
+    var by = cost > 1e-9 ? 'cost' : 'days', tot = by === 'cost' ? cost : days;
+    function wOf(x) { return by === 'cost' ? x.cost : (x.D > 0 ? x.D : 0); }
+    acts.forEach(function (k) { var x = R[k]; x.weight = tot > 0 ? wOf(x) / tot : 0; x.pct = x.pctIn == null ? 0 : x.pctIn; });
+    function avg(list) {
+      var sw = 0, sp = 0, sa = 0;
+      list.forEach(function (x) { sw += x.weight; sp += x.weight * x.pct; sa += x.pct; });
+      return sw > 1e-12 ? sp / sw : list.length ? sa / list.length : 0;
+    }
+    for (var pi = 0; pi < n; pi++) {
+      var z = R[pi];
+      if (!z.isParent) continue;
+      var lv = ol.leaves[pi].map(function (k) { return R[k]; });
+      z.cost = lv.reduce(function (s, v) { return s + v.cost; }, 0);
+      z.weight = lv.reduce(function (s, v) { return s + v.weight; }, 0);
+      z.pct = avg(lv);
+      z.pctIn = lv.some(function (v) { return v.pctIn != null; }) ? z.pct : null;
+    }
+    return { cost: cost, by: by, pct: avg(acts.map(function (k) { return R[k]; })), any: any };
   }
   function roundNice(v) {
     var a = Math.abs(v);
@@ -914,7 +965,7 @@
   var api = {
     TYPES: TYPES, RES_TYPES: RES_TYPES, MONTHS: MONTHS,
     dayOf: dayOf, ymd: ymd, iso: iso, fmt: fmt, today: today, parseDate: parseDate, fromExcelSerial: fromExcelSerial,
-    parseDays: parseDays, parseAmount: parseAmount,
+    parseDays: parseDays, parseAmount: parseAmount, parsePct: parsePct,
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,

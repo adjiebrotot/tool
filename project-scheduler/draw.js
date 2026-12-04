@@ -267,9 +267,11 @@
   }
 
   /* ══ The Gantt chart ════════════════════════════════════════════════════
-     view: { gran, ppd, labelW, links, float, res, page, today, tags }
+     view: { gran, ppd, labelW, links, float, res, actual, page, today, tags }
      res: false leaves out what the resources add (their names beside the
-     bars come in tags; a conflict's dashed ring is drawn unless res is false). */
+     bars come in tags; a conflict's dashed ring is drawn unless res is false).
+     actual: each bar (a phase's, a milestone's diamond) is drawn hollow, the
+     plan, and filled from its start as far as its % complete. */
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran];
     var vis = visibleRows(S, project);
@@ -370,8 +372,13 @@
     vis.forEach(function (k) {
       var x = R[k], y = yOf[k], cy = y + rowH / 2;
       if (x.es == null) return;
+      var done = Math.max(0, Math.min(1, (x.pct || 0) / 100));
       if (x.isParent) {
         var x0 = X(x.es), x1 = X(x.ef), col = x.critical ? C.gold : C.text;
+        if (view.actual) {
+          sc.add({ t: 'rect', x: x0 + 0.6, y: cy - 3.4, w: Math.max(x1 - x0 - 1.2, 1), h: 4.8, fill: C.panel, stroke: col, sw: 1.2, op: 0.9, layer: 'body', k: k });
+          if (done > 0) sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max((x1 - x0) * done, 1.5), h: 6, fill: col, op: 0.85, layer: 'body' });
+        } else
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         sc.add({ t: 'poly', pts: [[x1, cy + 2], [x1 - 6, cy + 2], [x1, cy + 8]], fill: col, op: 0.85, layer: 'body' });
@@ -379,14 +386,34 @@
       }
       var fill = x.critical ? C.gold : C['line-a'];
       if (x.D === 0) {
-        var mx = X(x.es), r = 7;
-        sc.add({ t: 'poly', pts: [[mx, cy - r], [mx + r, cy], [mx, cy + r], [mx - r, cy]], fill: x.late ? C.negative : fill, stroke: C.panel, sw: 1, layer: 'body', k: k });
+        var mx = X(x.es), r = 7, mcol = x.late ? C.negative : fill;
+        if (view.actual) {
+          // Hollow, filled from the left as far as its % complete: whole once it is reached.
+          sc.add({ t: 'poly', pts: [[mx, cy - r + 1], [mx + r - 1, cy], [mx, cy + r - 1], [mx - r + 1, cy]], fill: C.panel, stroke: mcol, sw: 1.6, layer: 'body', k: k });
+          if (done > 0) sc.add({ t: 'poly', pts: diamondPart(mx, cy, r, done), fill: mcol, layer: 'body' });
+        } else
+        sc.add({ t: 'poly', pts: [[mx, cy - r], [mx + r, cy], [mx, cy + r], [mx - r, cy]], fill: mcol, stroke: C.panel, sw: 1, layer: 'body', k: k });
       } else {
-        var bx0 = X(x.es), bx1 = X(x.ef);
-        sc.add({ t: 'rect', x: bx0, y: cy - 7, w: Math.max(bx1 - bx0, 2), h: 14, rx: 3, fill: fill, layer: 'body', k: k });
+        var bx0 = X(x.es), bx1 = X(x.ef), bw = Math.max(bx1 - bx0, 2);
+        if (view.actual) {
+          // The plan hollow; % complete the solid part from its start.
+          sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, fill: C.panel, layer: 'body', k: k });
+          if (x.late > 0 && x.deadline != null) {
+            var lx0 = X(x.deadline + 1);
+            sc.add({ t: 'rect', x: lx0, y: cy - 7, w: Math.max(bx1 - lx0, 1), h: 14, rx: 2, fill: C.negative, op: 0.22, layer: 'body' });
+          }
+          if (done > 0) sc.add({ t: 'path', d: barPart(bx0, cy - 7, bw, 14, 3, done), fill: fill, layer: 'body' });
+          sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, stroke: fill, sw: 1.5, layer: 'body' });
+          if (x.late > 0 && x.deadline != null) {
+            var lx1 = X(x.deadline + 1);
+            sc.add({ t: 'rect', x: lx1, y: cy - 6.25, w: Math.max(bx1 - lx1 - 0.75, 0.5), h: 12.5, rx: 2, stroke: C.negative, sw: 1.5, layer: 'body' });
+          }
+        } else {
+        sc.add({ t: 'rect', x: bx0, y: cy - 7, w: bw, h: 14, rx: 3, fill: fill, layer: 'body', k: k });
         if (x.late > 0 && x.deadline != null) {
           var lx = X(x.deadline + 1);
           sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.negative, layer: 'body', k: k });
+        }
         }
         if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.negative, sw: 1.4, dash: '3 2', layer: 'body' });
       }
@@ -468,6 +495,26 @@
     sc.add({ t: 'line', x1: labelW - 0.5, y1: 0, x2: labelW - 0.5, y2: headH, stroke: C.border, sw: 1, layer: 'corner' });
 
     return { scene: sc, vis: vis, yOf: yOf, rowH: rowH, headH: headH, labelW: labelW, t0: t0, t1: t1, ppd: ppd, X: X };
+  }
+  /* The part of a bar from its left end to the share f of its width, as a
+     path: rounded on the left, and on the right too once it is whole. */
+  function barPart(x, y, w, h, rx, f) {
+    var fw = Math.max(1.5, w * f);
+    rx = Math.min(rx, w / 2, h / 2);
+    if (f >= 1 - 1e-9) return 'M' + r2(x + rx) + ' ' + r2(y) + 'H' + r2(x + w - rx) + 'Q' + r2(x + w) + ' ' + r2(y) + ' ' + r2(x + w) + ' ' + r2(y + rx) +
+      'V' + r2(y + h - rx) + 'Q' + r2(x + w) + ' ' + r2(y + h) + ' ' + r2(x + w - rx) + ' ' + r2(y + h) + 'H' + r2(x + rx) +
+      'Q' + r2(x) + ' ' + r2(y + h) + ' ' + r2(x) + ' ' + r2(y + h - rx) + 'V' + r2(y + rx) + 'Q' + r2(x) + ' ' + r2(y) + ' ' + r2(x + rx) + ' ' + r2(y) + 'Z';
+    if (fw <= rx) return 'M' + r2(x) + ' ' + r2(y + rx) + 'V' + r2(y + h - rx) + 'H' + r2(x + fw) + 'V' + r2(y + rx) + 'Z';
+    return 'M' + r2(x + rx) + ' ' + r2(y) + 'H' + r2(x + fw) + 'V' + r2(y + h) + 'H' + r2(x + rx) +
+      'Q' + r2(x) + ' ' + r2(y + h) + ' ' + r2(x) + ' ' + r2(y + h - rx) + 'V' + r2(y + rx) + 'Q' + r2(x) + ' ' + r2(y) + ' ' + r2(x + rx) + ' ' + r2(y) + 'Z';
+  }
+  // The part of a milestone's diamond (centre mx, cy, half-width r) left of the share f of its width.
+  function diamondPart(mx, cy, r, f) {
+    if (f >= 1 - 1e-9) return [[mx, cy - r], [mx + r, cy], [mx, cy + r], [mx - r, cy]];
+    var xc = mx - r + 2 * r * f;
+    if (xc <= mx) { var hy = xc - (mx - r); return [[mx - r, cy], [xc, cy - hy], [xc, cy + hy]]; }
+    var hz = mx + r - xc;
+    return [[mx - r, cy], [mx, cy - r], [xc, cy - hz], [xc, cy + hz], [mx, cy + r]];
   }
   // A link to a row inside a closed phase is drawn to the phase.
   function topVisible(S, project, k, yOf) {
@@ -674,6 +721,36 @@
     if (!best && !labelsOnly) best = long[Math.floor(long.length / 2)];
     return { d: d, run: long, best: best };
   }
+  /* % complete on an arrow: a pill reading 45%, or a filled one with a tick
+     once the work is done. */
+  function pctBadge(pct) {
+    var done = pct >= 100, s = done ? '' : Math.round(Math.max(0, pct)) + '%';
+    return { done: done, s: s, w: done ? 22 : measure(s, 9.5, 700) + 10, h: 14 };
+  }
+  function tickPath(sz) {
+    return 'M' + r2(-0.42 * sz) + ' ' + r2(0.02 * sz) + 'L' + r2(-0.12 * sz) + ' ' + r2(0.32 * sz) + 'L' + r2(0.45 * sz) + ' ' + r2(-0.3 * sz);
+  }
+  function drawBadge(sc, x, y, b, col, C, k) {
+    sc.add({ t: 'rect', x: x - b.w / 2, y: y - b.h / 2, w: b.w, h: b.h, rx: b.h / 2, fill: b.done ? col : C.panel, stroke: col, sw: 1.4, k: k });
+    if (b.done) sc.add({ t: 'path', d: tickPath(10), tx: x, ty: y, stroke: C.panel, sw: 1.9, cap: 'round', join: 'round', k: k });
+    else sc.add({ t: 'text', x: x, y: y + 3.4, s: b.s, size: 9.5, weight: 700, anchor: 'middle', fill: C.text, k: k });
+  }
+  /* % complete as a ring (centre cx, cy, radius r): a track, the share done
+     drawn clockwise from the top, the figure in the middle. Done, the ring is
+     whole with a tick in it. */
+  function progressRing(sc, cx, cy, r, pct, col, C, label) {
+    var f = Math.max(0, Math.min(1, (pct || 0) / 100)), sw = 3.2;
+    sc.add({ t: 'circle', cx: cx, cy: cy, r: r, fill: C.panel, stroke: C.border, sw: sw });
+    if (f >= 1) {
+      sc.add({ t: 'circle', cx: cx, cy: cy, r: r, fill: 'none', stroke: col, sw: sw });
+      if (label == null) { sc.add({ t: 'path', d: tickPath(r * 0.95), tx: cx, ty: cy, stroke: col, sw: 2.2, cap: 'round', join: 'round' }); return; }
+    } else if (f > 0) {
+      var a = f * 2 * Math.PI, ex = cx + r * Math.sin(a), ey = cy - r * Math.cos(a);
+      sc.add({ t: 'path', d: 'M' + r2(cx) + ' ' + r2(cy - r) + 'A' + r + ' ' + r + ' 0 ' + (f > 0.5 ? 1 : 0) + ' 1 ' + r2(ex) + ' ' + r2(ey), stroke: col, sw: sw, cap: 'round' });
+    }
+    var s = label != null ? label : Math.round(f * 100) + '%';
+    if (s) sc.add({ t: 'text', x: cx, y: cy + 3.2, s: s, size: s.length > 3 ? 8 : 9, weight: 700, anchor: 'middle', fill: C.text });
+  }
   function arrow(A, S, project, view, C) {
     var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR;
     var L = view.layout || aoaLayout(A, S, { colW: geo.colW, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
@@ -776,7 +853,10 @@
       } else if (a.delay) {
         top = 'wait ' + durTag(a.delay, gran);
       }
-      return { a: a, x: at[0], y: at[1], top: top, bot: bot };
+      var lb = { a: a, x: at[0], y: at[1], top: top, bot: bot };
+      // With Actuals, an activity's % complete sits on its arrow, its name and length a little further off.
+      if (view.actual && a.kind === 'act') { lb.pct = R[a.row].pct || 0; lb.pill = pctBadge(lb.pct); }
+      return lb;
     }
     // Labels over the arrows, with a halo so a crossing line does not cut them.
     // Each takes the first of its places that is clear of the events and of
@@ -800,12 +880,14 @@
       lb.lines = lb.top ? wrapLines(lb.top, maxLab, fs, fw, big ? 2 : 1) : [];
       var w = 0;
       lb.lines.forEach(function (s) { w = Math.max(w, measure(s, fs, fw)); });
-      w = Math.max(w, lb.bot ? measure(lb.bot, 10.5, 500, true) : 0) + 6;
-      var above = lb.lines.length ? 6 + 13.5 * lb.lines.length : 0;
+      w = Math.max(w, lb.bot ? measure(lb.bot, 10.5, 500, true) : 0, lb.pill ? lb.pill.w : 0) + 6;
+      lb.gap = lb.pill ? 3 : 0;
+      var above = lb.lines.length ? 6 + lb.gap + 13.5 * lb.lines.length : lb.pill ? 7 : 0;
+      var below = lb.bot ? 19 + lb.gap : lb.pill ? 7 : 0;
       var bestB = null, bestO = Infinity;
       lb.cands.forEach(function (c) {
         if (bestO === 0) return;
-        var b = [c[0] - w / 2, c[1] - above, c[0] + w / 2, c[1] + (lb.bot ? 19 : 0)];
+        var b = [c[0] - w / 2, c[1] - above, c[0] + w / 2, c[1] + below];
         var o = overlap(b);
         if (o < bestO) { bestO = o; bestB = b; lb.x = c[0]; lb.y = c[1]; }
       });
@@ -814,11 +896,13 @@
     labels.forEach(function (lb) {
       var a = lb.a, crit = a.critical, colT = a.kind === 'act' ? C.text : C['chart-text'];
       var halo = C.panel;
+      var gap = lb.gap || 0;
       (lb.lines || []).forEach(function (s, j, all) {
-        sc.add({ t: 'text', x: lb.x, y: lb.y - 6 - (all.length - 1 - j) * 13.5, s: s, size: a.kind === 'act' ? 11.5 : 10.5,
+        sc.add({ t: 'text', x: lb.x, y: lb.y - 6 - gap - (all.length - 1 - j) * 13.5, s: s, size: a.kind === 'act' ? 11.5 : 10.5,
                  weight: a.kind === 'act' ? 600 : 500, anchor: 'middle', fill: crit && a.kind === 'act' ? C.text : colT, halo: halo, k: a.kind === 'act' ? a.row : null });
       });
-      if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
+      if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
+      if (lb.pill) drawBadge(sc, lb.x, lb.y, lb.pill, crit ? C.gold : C['line-a'], C, a.row);
     });
     // The events.
     A.nodes.forEach(function (N) {
@@ -858,8 +942,9 @@
         latest start   | total float | latest finish
      Times are points (D0 is the first day, D4 four days after it) and the
      duration and float are lengths (4d), so the two never read alike.
-     view: { gran, page }. Returns the scene and, for the page, where each
-     box is (boxes[row]: x0, y0, x1, y1, cx, cy).                          */
+     view: { gran, page, actual }. actual: each box holds its % complete as
+     a ring. Returns the scene and, for the page, where each box is
+     (boxes[row]: x0, y0, x1, y1, cx, cy).                                 */
   var NB = { w: 178, h: 76, band: 19 };
   // A name over at most two lines: as many words as fit the first (w1), the rest cut to fit the second (w2).
   function wrap2(s, w1, w2, size, weight) {
@@ -895,7 +980,10 @@
     var mx = x0 + 7, mid = y0 + h / 2;
     if (cell.ms) { sc.add({ t: 'poly', pts: [[mx + 4, mid - 5], [mx + 9, mid], [mx + 4, mid + 5], [mx - 1, mid]], fill: st.ring }); mx += 13; }
     var codeW = cell.code ? Math.min(46, measure(cell.code, 10, 500, true)) + 6 : 0;
-    var nm = wrap2(cell.name, w - 14 - (mx - x0 - 7) - codeW, w - 14, 11.5, 600);
+    // With Actuals, its % complete as a ring at the right of the middle, the name beside it.
+    var RR = 13, ringW = cell.pct != null ? 2 * RR + 6 : 0;
+    if (ringW) progressRing(sc, x0 + w - 7 - RR, mid, RR, cell.pct, st.pctCol || st.ring, C, cell.pctLabel);
+    var nm = wrap2(cell.name, w - 14 - (mx - x0 - 7) - codeW - ringW, w - 14 - ringW, 11.5, 600);
     var y1 = nm[1] ? mid - 2.5 : mid + 4;
     if (cell.code) sc.add({ t: 'text', x: mx, y: y1, s: fit(cell.code, 46, 10, 500, true), size: 10, weight: 500, fill: C.muted, mono: true });
     sc.add({ t: 'text', x: mx + codeW, y: y1, s: nm[0], size: 11.5, weight: 600, fill: st.nameCol || C.text });
@@ -952,13 +1040,16 @@
     function at(v) { return [v.x + ox, v.y + keyH]; }
 
     // The key: a box with what each place in it holds, and what D0 is.
-    nodeBox(sc, M, 18, { es: 'ES', dur: 'Duration', ef: 'EF', code: 'WBS', name: 'Task name', ls: 'LS', tf: 'Total float', lf: 'LF' },
-      { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted }, null);
+    nodeBox(sc, M, 18, { es: 'ES', dur: 'Duration', ef: 'EF', code: 'WBS', name: 'Task name', ls: 'LS', tf: 'Total float', lf: 'LF',
+      pct: view.actual ? 60 : null, pctLabel: '%' },
+      { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted, pctCol: C['line-a'] }, null);
     var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1;
-    [['ES, EF', 'earliest start and finish'], ['LS, LF', 'latest start and finish, without delaying the project'],
-     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unitWord(gran, 1) + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitWord(gran, per) + ' later']]
+    var keyLines = [['ES, EF', 'earliest start and finish'], ['LS, LF', 'latest start and finish, without delaying the project'],
+     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unitWord(gran, 1) + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitWord(gran, per) + ' later']];
+    if (view.actual) keyLines.push(['%', 'complete, the ring filling clockwise; whole with a tick when done']);
+    keyLines
       .forEach(function (ln, i) {
-        var y = 18 + 20 + i * 19, kw = measure(ln[0], 10.5, 600, true) + 8;
+        var y = 18 + 20 + i * (keyLines.length > 3 ? 17 : 19), kw = measure(ln[0], 10.5, 600, true) + 8;
         sc.add({ t: 'text', x: kx, y: y, s: ln[0], size: 10.5, weight: 600, fill: C.text, mono: true });
         sc.add({ t: 'text', x: kx + kw, y: y, s: fit(ln[1], W - kx - kw - 16, 11, 400), size: 11, fill: C['chart-text'] });
       });
@@ -1001,7 +1092,7 @@
       var crit = x.critical, bad = x.late > 0 || (x.over && x.over.length);
       if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.negative, sw: 1.4, dash: '3 2' });
       nodeBox(sc, x0, y0, { es: T(x.es), dur: durTag(x.D, gran), ef: T(x.ef), code: x.code, name: x.name || '(no name)',
-        ls: T(x.ls), tf: durTag(x.tf, gran), lf: T(x.lf), ms: x.D === 0 },
+        ls: T(x.ls), tf: durTag(x.tf, gran), lf: T(x.lf), ms: x.D === 0, pct: view.actual ? x.pct || 0 : null },
         { C: C, ring: crit ? C.gold : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: x.tf < 0 ? C['negative-em'] : crit ? C.gold : C['chart-text'],
           nameCol: x.name ? C.text : C.muted }, k);
       if (view.page) sc.add({ t: 'rect', x: x0, y: y0, w: NB.w, h: NB.h, fill: 'transparent', hit: true, cls: 'n-hit', k: k });
@@ -1041,6 +1132,13 @@
     else if (it.kind === 'flag') { sc.add({ t: 'line', x1: x + 10, y1: y - 6, x2: x + 10, y2: y + 6, stroke: it.color, sw: 1.4, dash: '2 2' }); sc.add({ t: 'poly', pts: [[x + 5.5, y - 7], [x + 14.5, y - 7], [x + 10, y - 1]], fill: it.color }); }
     else if (it.kind === 'ring') sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6, fill: 'none', stroke: it.color, sw: 2 });
     else if (it.kind === 'box') sc.add({ t: 'rect', x: x + 1, y: y - 5, w: 18, h: 10, rx: 2, fill: 'none', stroke: it.color, sw: it.sw || 1.6 });
+    else if (it.kind === 'part') {
+      // A bar hollow as planned, solid as far as it is complete.
+      sc.add({ t: 'path', d: barPart(x, y - 5, 20, 10, 2.5, 0.55), fill: it.color });
+      sc.add({ t: 'rect', x: x + 0.7, y: y - 4.3, w: 18.6, h: 8.6, rx: 2, fill: 'none', stroke: it.color, sw: 1.4 });
+    }
+    else if (it.kind === 'pill') drawBadge(sc, x + 10, y, { done: false, s: '45%', w: 26, h: 13 }, it.color, C);
+    else if (it.kind === 'progress') progressRing(sc, x + 10, y, 7, 60, it.color, C, '');
   }
   function shift(o, dx, dy) {
     var c = {};
