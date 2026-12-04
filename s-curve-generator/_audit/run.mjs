@@ -357,7 +357,7 @@ else {
   // Actual start is this tool's own column, set beside the template's; % complete is the template's own, typed into.
   // Actual start is the template's own column now, as % complete is.
   const pc = rows4[0].indexOf('% complete'), ac = rows4[0].indexOf('Actual start');
-  const firstTask = rows4.findIndex((r, i) => i > 0 && r[2] !== '');
+  const lc = rows4[0].indexOf('Is a task (calculated)'), firstTask = rows4.findIndex((r, i) => i > 0 && r[lc] === 1);
   rows4[firstTask][ac] = '2027-01-04'; rows4[firstTask][pc] = 50;
   X.utils.book_append_sheet(own, X.utils.aoa_to_sheet(rows4), 'Activities');
   const o4 = IM3.fromWorkbook(X, X.read(X.write(own, { type: 'buffer', bookType: 'xlsx' }), { type: 'buffer' }), 'own.xlsx');
