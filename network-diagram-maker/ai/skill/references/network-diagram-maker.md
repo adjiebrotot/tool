@@ -118,10 +118,10 @@ scaleSel: Time scale
   One of: day (Daily), week (Weekly), month (Monthly). Default day.
   How time is counted on screen: day, week or month. It changes the units the summary shows, never a
   date or a duration. Leave it out unless the project runs for many months (month) or the user asks.
-aCodes: WBS codes
-  Checkbox: true or false. Default false.
-  true labels each arrow in the arrow diagram with its WBS code beside its name. Leave it out
-  (false) unless the user asks for codes on the arrows.
+aCodes: WBS codes (always on)
+  Checkbox: true or false. Default true.
+  No longer needed: the arrow diagram always labels each arrow with its WBS code ahead of its name,
+  whatever this is. Leave it out.
 aActual: Actuals
   Checkbox: true or false. Default false.
   true draws the arrow diagram as it stands on the status date: each task's % complete on its arrow
@@ -213,7 +213,7 @@ rows: a list in outline order of {"id","lvl","name","dur","ms","deadline","asg",
 links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
 res: a list of {"id","name","type","cap","from","to","price"}, where type is man, machine or money, cap is a number or null, and price is the unit price of a man or machine resource (leave it out for none).
 nextId: a whole number above every id. Leave it out.
-lay: where the user moved the diagrams' nodes, as the tool saves it. Leave it out: the diagrams then draw themselves, and layout arranges them to a shape.
+lay: where the user moved the diagrams' nodes (n, w) and slid an arrow's label along it (alab: a share of the way along the arrow, by task), as the tool saves it. Leave it out: the diagrams then draw themselves, and layout arranges them to a shape.
 
 QUICK START FIGURES (what each qs sets, as a link would carry them)
 A heading line holds what all the Quick Starts under it share; each Quick Start's own line holds the

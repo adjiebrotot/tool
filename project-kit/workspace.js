@@ -222,6 +222,15 @@
       out[v] = { n: n, w: w };
       any = true;
     });
+    // Where an activity's label stands on its arrow: a share of the way along it, by the row's id.
+    if (o.alab && typeof o.alab === 'object' && !Array.isArray(o.alab)) {
+      var al = {}, ac = 0;
+      Object.keys(o.alab).slice(0, 4000).forEach(function (k) {
+        var f = +o.alab[k];
+        if (/^\d{1,9}$/.test(k) && isFinite(f) && f >= 0 && f <= 1) { al[k] = Math.round(f * 1000) / 1000; ac++; }
+      });
+      if (ac) { out.alab = al; any = true; }
+    }
     if (FITS[o.fit]) { out.fit = o.fit; any = true; }
     return any ? out : null;
   }
@@ -1730,7 +1739,7 @@
   }
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
-      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
+      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
       ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
       ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c');
   }
@@ -1790,6 +1799,8 @@
     if (top) top.setAttribute('transform', y ? 'translate(0 ' + y + ')' : '');
     if (cor) cor.setAttribute('transform', x || y ? 'translate(' + x + ' ' + y + ')' : '');
   }
+  /* The keys: each entry names the group it belongs to (what it is for), so the page and the export
+     both lay them in rows, a row a group, as the other tools' charts do. */
   function ganttKey(C, exp) {
     // With Actuals, a bar is where the work really ran (or now will), solid as far as its % complete.
     var on = $('gActual').checked, acts = S.acts.map(function (a) { return S.rows[a]; });
@@ -1799,48 +1810,53 @@
       : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
+    k.forEach(function (it) { it.group = 'Bars'; });
+    function add(g, it) { it.group = g; k.push(it); }
     if (on) {
-      if (acts.some(function (x) { return x.u.ef > x.ef; })) k.push({ kind: 'stripe', color: C.negative, label: 'Later than planned' });
-      if (acts.some(function (x) { return x.u.ef < x.ef; })) k.push({ kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
-      if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) k.push({ kind: 'base', color: C['chart-text'], label: 'Plan' });
-      if (S.counts.flagged) k.push({ kind: 'mark', color: C.negative, label: 'Needs a look' });
+      if (acts.some(function (x) { return x.u.ef > x.ef; })) add('Actuals', { kind: 'stripe', color: C.negative, label: 'Later than planned' });
+      if (acts.some(function (x) { return x.u.ef < x.ef; })) add('Actuals', { kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
+      if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) add('Actuals', { kind: 'base', color: C['chart-text'], label: 'Plan' });
+      if (S.counts.flagged) add('Actuals', { kind: 'mark', color: C.negative, label: 'Needs a look' });
     }
-    if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
-    if (deadlineCount()) k.push({ kind: 'flag', color: C.text, label: 'Deadline' });
-    if (on ? S.counts.lateU : S.counts.late) k.push({ kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
-    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
-    k.push({ kind: 'status', color: C.accent, label: 'Status date' });
+    if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) add('Limits', { kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
+    if (deadlineCount()) add('Limits', { kind: 'flag', color: C.text, label: 'Deadline' });
+    if (on ? S.counts.lateU : S.counts.late) add('Limits', { kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
+    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) add('Limits', { kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
   // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
   function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
+  // An event's own key (its number, earliest and latest time) is drawn in the corner of the diagram itself.
   function arrowKey(C, exp) {
     var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
-    // The export says what an event holds in its subtitle.
-    if (!exp) k.push({ kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() });
+    k.forEach(function (it) { it.group = 'Arrows'; });
     if ($('aActual').checked) {
-      k.push({ kind: 'pill', color: C['line-a'], label: '% complete, ✓ when done' });
-      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+      k.push({ kind: 'pill', color: C['line-a'], label: '% complete', group: 'Actuals' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', color: C.accent, label: 'Reached by the status date' });
+    k.push({ kind: 'tint', color: C.accent, label: 'Reached by the status date', group: 'Time' });
     return k;
   }
   function nodeKey(C) {
     var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
     var on = $('nActual').checked;
-    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource' });
+    k.forEach(function (it) { it.group = 'Boxes'; });
+    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
     if (on) {
-      k.push({ kind: 'progress', color: C['line-a'], label: '% complete, ✓ when done' });
-      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+      k.push({ kind: 'progress', color: C['line-a'], label: '% complete', group: 'Actuals' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way on the status date' });
+    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way on the status date', group: 'Time' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
   function legend(id, items) {
-    $(id).innerHTML = items.map(function (it) {
+    var grouped = items.some(function (it) { return it.group; }), groups = [], by = {};
+    $(id).classList.toggle('legend-grouped', grouped);
+    function one(it) {
       var s = '';
       if (it.kind === 'bar') s = '<rect x="1" y="2" width="20" height="10" rx="2.5" fill="' + it.color + '"/>';
       else if (it.kind === 'diamond') s = '<polygon points="11,1 17,7 11,13 5,7" fill="' + it.color + '"/>';
@@ -1860,6 +1876,16 @@
         : '<circle cx="11" cy="7" r="6" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>';
       else if (it.kind === 'strike') s = '<text x="0" y="10.5" font-size="8.5" font-family="DM Mono, monospace" fill="var(--muted)">D4</text><line x1="0" y1="7.6" x2="10.5" y2="7.6" stroke="var(--muted)" stroke-width="1"/><text x="12" y="10.5" font-size="8.5" font-weight="700" font-family="DM Mono, monospace" fill="' + it.color + '">D6</text>';
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
+    }
+    if (!grouped) { $(id).innerHTML = items.map(one).join(''); return; }
+    items.forEach(function (it) {
+      var g = it.group || '';
+      if (!by[g]) { by[g] = []; groups.push(g); }
+      by[g].push(it);
+    });
+    $(id).innerHTML = groups.map(function (g) {
+      return '<div class="legend-group">' + (g ? '<span class="legend-group-label">' + esc(g) + ':</span>' : '') +
+        '<div class="legend-group-items">' + by[g].map(one).join('') + '</div></div>';
     }).join('');
   }
 
@@ -1996,6 +2022,7 @@
       pan]);
     if (v === 'arrow') return 'Click an arrow to edit its task, or drag an event.' + hintTip([
       'Drag an event (circle) to move it. Its arrows follow.',
+      'Drag a label along its arrow to clear an overlap.',
       'Drag from the dot by an event onto another event, or onto a task’s arrow, to link them.',
       'Compact arranges the whole diagram to a shape.',
       pan]);
@@ -2017,7 +2044,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncCompact(); syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
-    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C);
+    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C);
     var z = nZoom.arrow == null ? netFitZoom('arrow', R) : Math.max(netZoomMin('arrow', R), nZoom.arrow);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length + laySig('arrow'));
@@ -2053,14 +2080,15 @@
      the whole diagram to a shape (1:1, 4:3, 16:9, 21:9); its menu also goes
      back to the automatic layout. Each is one step that Undo takes back. */
   function layOf(v) { return P.lay && P.lay[v] || null; }
+  function labPos() { return P.lay && P.lay.alab || null; }
   function layoutFor(v, A) {
     var lay = layOf(v);
     return lay && A && A.nodes.length ? Arr.build(A, S, v, lay, Arr.geo(v, A, gran())) : null;
   }
   function laySig(v) {
-    var lay = layOf(v);
-    if (!lay) return '';
-    var t = JSON.stringify(lay), h = 0;
+    var lay = layOf(v), al = v === 'arrow' ? labPos() : null;
+    if (!lay && !al) return '';
+    var t = JSON.stringify(lay) + (al ? JSON.stringify(al) : ''), h = 0;
     for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     return ':L' + (h >>> 0).toString(36);
   }
@@ -2101,10 +2129,31 @@
     }
     var g = drag.geo, L2 = layOf(v);
     var x = Math.max(Arr.M + g.padX, drag.c0.x + p.x - drag.p0.x);
-    var y = Math.max(Arr.M + g.padY, drag.c0.y - (v === 'node' ? KEY_H : 0) + p.y - drag.p0.y);
+    var y = Math.max(Arr.M + g.padY + (g.top || 0), drag.c0.y - (v === 'node' ? KEY_H : 0) + p.y - drag.p0.y);
     L2.n[drag.sk] = [Math.round(x), Math.round(y)];
     drag.clash = Object.keys(L2.n).some(function (k) { return k !== drag.sk && Arr.clash(g, x, y, L2.n[k][0], L2.n[k][1]); });
     redrawSoon(v);
+  }
+  /* A label dragged along its arrow: the share of the way along it nearest the pointer (kept off the
+     very ends, where the rings are), written into the layout store by the activity's id. */
+  function trackLab(v) {
+    var p = toChart(v, drag.lx, drag.ly);
+    if (!p || !drag.path) return;
+    if (!drag.started) { drag.started = true; pushHist(); }
+    var f = D.polyShare(drag.path, drag.c0.x + p.x - drag.p0.x, drag.c0.y + p.y - drag.p0.y);
+    f = Math.round(Math.max(0.1, Math.min(0.9, f)) * 1000) / 1000;
+    P.lay = P.lay || {};
+    P.lay.alab = P.lay.alab || {};
+    P.lay.alab[String(P.rows[drag.k].id)] = f;
+    redrawSoon(v);
+  }
+  function dropLab(v) {
+    if (redrawRaf) { cancelAnimationFrame(redrawRaf); redrawRaf = null; }
+    drawArrow();
+    syncOv(v);
+    paintOv(v);
+    followPop();
+    if (persist) persist.schedule();
   }
   var redrawRaf = null;
   function redrawSoon(v) {
@@ -2143,6 +2192,7 @@
     P.lay = P.lay || {};
     P.lay.fit = fit;
     P.lay[v] = Arr.record(L, Arr.keys(v, A, S));
+    if (v === 'arrow') delete P.lay.alab;      // the labels go back to where they read best
     nZoom[v] = null;
     if (v === 'arrow') drawArrow(); else drawNode();
     var sc = $(v + 'Scroll');
@@ -2155,7 +2205,8 @@
     if (!layOf(v)) return;
     pushHist();
     delete P.lay[v];
-    if (!P.lay.arrow && !P.lay.node && !P.lay.fit) delete P.lay;
+    if (v === 'arrow') delete P.lay.alab;
+    if (!P.lay.arrow && !P.lay.node && !P.lay.fit && !P.lay.alab) delete P.lay;
     nZoom[v] = null;
     if (v === 'arrow') drawArrow(); else drawNode();
     syncOv(v); paintOv(v); followPop();
@@ -2444,6 +2495,18 @@
     });
     return best;
   }
+  // The activity whose label (name, % pill and length) is under a point, when the point is on it.
+  function labAt(p) {
+    var Ls = lastA && lastA.R.labels, best = null, bd = Infinity;
+    if (!Ls) return null;
+    Object.keys(Ls).forEach(function (k) {
+      var l = Ls[k], b = l.box, m = 3;
+      if (p.x < b[0] - m || p.x > b[2] + m || p.y < b[1] - m || p.y > b[3] + m) return;
+      var d = Math.hypot(p.x - l.x, p.y - l.y);
+      if (d < bd) { bd = d; best = +k; }
+    });
+    return best;
+  }
   function aHit(cx, cy, target) {
     var p = toChart('arrow', cx, cy);
     if (!p) return null;
@@ -2451,6 +2514,8 @@
     if (hv != null) return { p: p, ev: hv, on: true, handle: true, zone: 'link' };
     var ev = evAt(p);
     if (ev != null) return { p: p, ev: ev, on: true, zone: 'move' };
+    var lb = labAt(p);
+    if (lb != null) return { p: p, k: lb, on: true, lab: true };
     var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
     var key = t && $('arrowStage').contains(t) ? t.getAttribute('data-k') : null;
     if (key && /^\d+$/.test(key)) return { p: p, k: +key, on: true };
@@ -2711,6 +2776,7 @@
   }
   function track(v) {
     if (drag.kind === 'nmove') trackMove(v);
+    else if (drag.kind === 'lab') trackLab(v);
     else if (drag.kind === 'link') trackLink(v);
     else if (drag.kind === 'ev') trackEv();
     else trackShift();
@@ -2792,11 +2858,11 @@
   function zoneOf(v, h) {
     if (!h || !h.on) return null;
     if (v === 'gantt') return h.zone === 'linkS' || h.zone === 'linkF' ? 'link' : h.zone;
-    if (v === 'arrow') return h.ev != null ? (h.handle ? 'link' : 'move') : 'pick';
+    if (v === 'arrow') return h.ev != null ? (h.handle ? 'link' : 'move') : h.lab ? 'lab' : 'pick';
     return h.handle ? 'link' : 'move';
   }
   function setZone(sc, z) {
-    ['link', 'move', 'resize', 'pick'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
+    ['link', 'move', 'resize', 'pick', 'lab'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
   }
   var lastDown = 'mouse';
   function stageEvents(v) {
@@ -2832,6 +2898,9 @@
         var EN = evNode(h.ev);
         drag = Object.assign(base, { kind: 'nmove', ev: h.ev, key: EN && EN.key, p0: h.p, c0: EN ? nodeCentre(v, EN.key) : null, first: !layOf(v) });
         if (!drag.c0) drag.kind = 'pan';
+      } else if (v === 'arrow' && h.lab && lastA.R.labels[h.k]) {
+        // A label slides along its arrow; pressed and let go without moving, it opens its task as the arrow does.
+        drag = Object.assign(base, { kind: 'lab', k: h.k, key: String(h.k), p0: h.p, c0: { x: lastA.R.labels[h.k].x, y: lastA.R.labels[h.k].y }, path: lastA.R.labels[h.k].path });
       } else {
         var key = h.k != null ? String(h.k) : h.lk || keyAt(e.target);
         drag = Object.assign(base, { kind: 'pan', sl: sc.scrollLeft, st: sc.scrollTop, key: key });
@@ -2857,7 +2926,7 @@
         sc.scrollTop = drag.st - (e.clientY - drag.y);
         return;
       }
-      sc.classList.add(drag.kind === 'move' || drag.kind === 'nmove' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
+      sc.classList.add(drag.kind === 'move' || drag.kind === 'nmove' || drag.kind === 'lab' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
       track(v);
       edgeScroll(v);
     });
@@ -2881,6 +2950,9 @@
           if (d.started) dropMove(v, d);
           else if (v === 'node') openPopAt(v, d.k, d.x, d.y);
           else { closePop(); setPin({ view: v, ev: d.ev }); }
+        } else if (d.kind === 'lab') {
+          if (!d.moved) clickKey(v, d.key, d.x, d.y);
+          else dropLab(v);
         } else if (d.kind === 'ev') {
           if (!d.moved) { closePop(); setPin({ view: v, ev: d.from }); }
           else if (d.plan && d.plan.cand) linkEvents(d.plan);
@@ -3105,9 +3177,9 @@
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
-      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C).scene;
+      body = D.arrow(AOA, S, P, { gran: g, page: false, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
-      sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + (biz() ? ', in working days' : '') + tail;
+      sub = 'Activity on arrow · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
       key = arrowKey(C, true);
     }
     return D.framed(body, title, sub, key, C);
@@ -3630,7 +3702,6 @@
     $('ganttCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('gantt')); }, b); });
 
     // Arrow.
-    $('aCodes').addEventListener('change', drawArrow);
     $('aActual').addEventListener('change', drawArrow);
     $('aZoomIn').addEventListener('click', function () { zoomNetAt('arrow', 1.25); });
     $('aZoomOut').addEventListener('click', function () { zoomNetAt('arrow', 0.8); });

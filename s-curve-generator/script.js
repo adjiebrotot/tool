@@ -238,9 +238,9 @@
       Object.keys(extra || {}).forEach(function (k) { d[k] = extra[k]; });
       return d;
     }
-    var ds = [line('Planned value (PV)', 'pv', cPv, { order: 3 }), line('Earned value (EV)', 'ev', cEv, { order: 1 })];
-    if (cost) ds.push(line('Actual cost (AC)', 'ac', cAc, { order: 2 }));
-    ds.push(line(cost ? 'Forecast (to EAC)' : 'Forecast', 'fc', cost ? cAc : cEv, { borderDash: [6, 4], borderWidth: 2.2, order: 4 }));
+    var ds = [line('Planned value (PV)', 'pv', cPv, { order: 3, group: 'Plan' }), line('Earned value (EV)', 'ev', cEv, { order: 1, group: 'Actuals' })];
+    if (cost) ds.push(line('Actual cost (AC)', 'ac', cAc, { order: 2, group: 'Actuals' }));
+    ds.push(line(cost ? 'Forecast (to EAC)' : 'Forecast', 'fc', cost ? cAc : cEv, { borderDash: [6, 4], borderWidth: 2.2, order: 4, group: 'Outlook' }));
     var xs = pts.map(function (p) { return p.x; }), x0 = xs[0], x1 = xs[xs.length - 1];
     var bounds = R.periods.map(function (r) { return r.from; }).concat([x1]);
     var options = {
@@ -289,9 +289,12 @@
     chart = new Chart($('chartCanvas'), { type: 'line', data: { datasets: ds }, options: options, plugins: [SharedZoom.plugin, markers] });
     renderLegend(ds);
   }
+  /* The key, grouped by use (the plan, the actuals, the outlook): a row a group, led by its name, as
+     the other charts' grouped keys are. The exports read the entries as they stand, one row. */
   function renderLegend(ds) {
-    var el = $('chartLegend');
+    var el = $('chartLegend'), rows = {};
     el.innerHTML = '';
+    el.classList.add('legend-grouped');
     ds.forEach(function (d, i) {
       var item = document.createElement('div');
       item.className = 'legend-item';
@@ -302,7 +305,17 @@
         chart.setDatasetVisibility(i, !hide);
         chart.update();
       });
-      el.appendChild(item);
+      var g = d.group || '';
+      if (!rows[g]) {
+        var row = document.createElement('div'), box = document.createElement('div');
+        row.className = 'legend-group';
+        if (g) { var head = document.createElement('span'); head.className = 'legend-group-label'; head.textContent = g + ':'; row.appendChild(head); }
+        box.className = 'legend-group-items';
+        row.appendChild(box);
+        el.appendChild(row);
+        rows[g] = box;
+      }
+      rows[g].appendChild(item);
     });
   }
 
