@@ -69,8 +69,9 @@
   /* ── Dates the reader types or picks ──
      A date cell is a text box that shows the date the way the page writes it
      (3 Mar 2027), or, blank, the date the schedule gives it in italics. The
-     reader types a day as they know it, day first (17032027, 17/3/2027,
-     17 3, 17 Mar), read when they press Enter or leave the cell (readDateInput),
+     reader types a day they know in SharedDate's DD/MM/YYYY mask
+     (data-date-mask, shared.js: 2D/MM/YYYY ... 25/05/2027, never free text),
+     read when they press Enter or leave the cell (readDateInput),
      or picks it on the calendar its button opens (the browser's own picker, a
      hidden input type=date). Either way the project keeps YYYY-MM-DD. A value
      from an old file or link that is no date at all is shown as it was
@@ -82,7 +83,7 @@
   // A whole day within the picker's years: a year still being typed (0002, 0020, 0202) is not one yet.
   function plausible(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= DMIN && v <= DMAX; }
   function dateField(attr, v, label, wrapCls, after) {
-    return '<div class="dpick' + (wrapCls ? ' ' + wrapCls : '') + '" data-date-text><input class="cell date" ' + attr + ' value="' + esc(dateShown(v)) + '" aria-label="' + esc(label) + '" autocomplete="off" spellcheck="false">' +
+    return '<div class="dpick' + (wrapCls ? ' ' + wrapCls : '') + '" data-date-text><input class="cell date" ' + attr + ' value="' + esc(dateShown(v)) + '" aria-label="' + esc(label) + '" autocomplete="off" spellcheck="false" inputmode="numeric" data-date-mask>' +
       '<input type="date" class="dnat" data-date-native tabindex="-1" aria-hidden="true" value="' + esc(dateVal(v)) + '" min="' + DMIN + '" max="' + DMAX + '">' +
       '<button type="button" class="dcal" tabindex="-1" title="Pick on a calendar" aria-label="' + esc(label) + ': pick on a calendar">' + SharedIcon.svg('calendar') + '</button>' + (after || '') + '</div>';
   }
@@ -106,7 +107,7 @@
   function openCal(btn) {
     var wrap = btn.closest('.dpick'), inp = wrap && wrap.querySelector('.cell.date'), nat = wrap && wrap.querySelector('.dnat');
     if (!inp || !nat || inp.disabled || !nat.showPicker) { if (inp) inp.focus(); return; }
-    var dv = readDateInput(inp.value) || dateVal(inp.placeholder);
+    var dv = readDateInput(window.SharedDate && SharedDate.unmask ? SharedDate.unmask(inp.value) : inp.value) || dateVal(inp.placeholder);
     nat.value = plausible(dv) ? dv : '';
     try { nat.showPicker(); } catch (e) { inp.focus(); }
   }
@@ -752,7 +753,7 @@
     if (isDateF(f)) {
       var raw = t.value.trim(), v = raw ? readDateInput(raw) : '';
       if (raw && !plausible(v)) {
-        note('Row ' + S.rows[k].code + ': "' + raw.slice(0, 40) + '" is not a date. Type it day first, as 17 3 2027, 17/03/2027 or 17 Mar, or pick it on the calendar.');
+        note('Row ' + S.rows[k].code + ': "' + raw.slice(0, 40) + '" is not a date. Type it as DD/MM/YYYY, such as 17/03/2027, or pick it on the calendar.');
         t.value = dateShown(r[f]);
         return;
       }
@@ -947,6 +948,7 @@
       document.body.appendChild(el);
       el.addEventListener('pointerdown', onPickDown);
       el.addEventListener('change', onPickChange);
+      el.addEventListener('input', onPickLagInput);
       el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); pkClose(true); } });
     }
     return el;
@@ -1161,11 +1163,23 @@
     var d = v ? PS.parseDays(v.replace(/^\+/, '')) : 0;
     if (d == null || isNaN(d) || Math.round(d) !== d) { note('A lag is a whole number of days, such as 2, or -1 for a lead.'); e.target.value = L.lag || ''; return; }
     if (d !== L.lag) { pkEdit(); L.lag = d; refresh(false); note(capital(linkSay(L)) + '.', 'info'); }
-    // The menu's sentences follow the lag.
+    lagSay(L, L.lag);
+  }
+  // The menu's sentences follow the lag: as it is typed, and once it is set.
+  function lagSay(L, lag) {
     Array.prototype.forEach.call(pickEl().querySelectorAll('[data-ty]'), function (o) {
       var sub = o.querySelector('.combo-sub');
-      if (sub) sub.textContent = linkSay({ from: L.from, to: L.to, type: o.getAttribute('data-ty'), lag: L.lag });
+      if (sub) sub.textContent = linkSay({ from: L.from, to: L.to, type: o.getAttribute('data-ty'), lag: lag });
     });
+  }
+  function onPickLagInput(e) {
+    if (!pk || !pk.menu || !e.target.classList.contains('pk-lag-in')) return;
+    var L = linkOf(pk.link), v = e.target.value.trim().replace(/[−–]/g, '-');
+    if (!L) return;
+    // Half typed (a lone minus) or not a whole number yet: the sentences wait.
+    var d = v ? PS.parseDays(v.replace(/^\+/, '')) : 0;
+    if (d == null || isNaN(d) || Math.round(d) !== d) return;
+    lagSay(L, d);
   }
 
   /* ── Selection, history ── */
@@ -1526,7 +1540,7 @@
     var r = resById(+t.closest('tr[data-id]').getAttribute('data-id'));
     if (f === 'from' || f === 'to') {
       var raw = t.value.trim(), v = raw ? readDateInput(raw) : '';
-      if (raw && !plausible(v)) { note((r.name || 'Resource') + ': "' + raw.slice(0, 40) + '" is not a date. Type it day first, as 17 3 2027 or 17 Mar, or pick it on the calendar.'); t.value = dateShown(r[f]); return; }
+      if (raw && !plausible(v)) { note((r.name || 'Resource') + ': "' + raw.slice(0, 40) + '" is not a date. Type it as DD/MM/YYYY, such as 17/03/2027, or pick it on the calendar.'); t.value = dateShown(r[f]); return; }
       t.value = dateShown(v);
       if (v === dateVal(r[f])) return;
       r[f] = v; refresh(false);
@@ -1630,7 +1644,7 @@
     var bits = [];
     if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed, by up to ' + S.counts.lateDays + ' day' + (S.counts.lateDays === 1 ? '' : 's'));
     if (S.counts.conflicts) bits.push(S.counts.conflicts + ' resource conflict' + (S.counts.conflicts === 1 ? '' : 's'));
-    if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks under the table)');
+    if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks above the table)');
     var body = (path ? 'Critical path: ' + path + (net ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') + (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
     SharedVerdict.set('verdict', { tone: bits.length ? 'warn' : 'good', title: title, body: body });
   }

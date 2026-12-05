@@ -156,6 +156,8 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .dpick{position:relative;display:block;}
 .dpick .cell.date{padding-right:28px;}
 .dpick .dnat{position:absolute;right:0;top:0;width:26px;height:100%;min-width:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none;}
+/* A touch screen: the date field over the whole cell, so a tap opens the phone's own picker. */
+@media (pointer:coarse){.dpick .dnat{left:0;width:100%;pointer-events:auto;z-index:1;-webkit-appearance:none;appearance:none;}}
 .dcal{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:5px;background:none;color:var(--muted);opacity:.45;cursor:pointer;}
 .dpick:hover .dcal,.dpick:focus-within .dcal{opacity:.85;}
 .dcal:hover{opacity:1;color:var(--text);background:var(--input-bg);}
@@ -303,7 +305,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .is-busy{opacity:.6;cursor:progress;}
 
 /* Checks: every problem, each one a jump to its cell. */
-.checks{margin-top:18px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
+.checks{margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
 .checks h3{margin:0 0 8px;font-size:.95rem;}
 .check-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;}
 .check-list li{font-size:.82rem;line-height:1.45;color:var(--text);display:flex;gap:8px;align-items:baseline;}

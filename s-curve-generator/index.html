@@ -250,6 +250,10 @@
         <button type="button" class="btn-bare" id="redoBtn" title="Redo (Ctrl+Shift+Z outside a cell)" aria-label="Redo">↷</button>
       </div>
     </div>
+    <div class="checks" id="checks" hidden>
+      <h3>Checks</h3>
+      <ul class="check-list" id="checkList" data-no-abbr></ul>
+    </div>
     <div class="sheet-note" id="sheetNote" role="status" hidden></div>
     <div class="sheet-wrap" id="sheetWrap">
       <table class="dt sheet" id="sheet">
@@ -266,10 +270,10 @@
             <th class="g-head g-out c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Calculated <span class="tip-icon" data-tip="Worked out from the plan and the links (critical path method).">?</span></span></th>
           </tr>
           <tr class="th-cols">
-            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. Type it day first (17 3 2027) or pick it.">?</span></span></th>
+            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.">?</span></span></th>
             <th class="c-date c-act" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Finish <span class="tip-icon" data-tip="The day the task really finished: it is then 100% complete.">?</span></span></th>
             <th class="c-pct c-act" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="0 to 100. A phase's comes from its tasks, by their Weight.">?</span></span></th>
-            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Type it day first (17 3 2027) or pick it. On a task with predecessors it sets the link's lag: 1.1 +2d.">?</span></span></th>
+            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Type it as DD/MM/YYYY (17/03/2027) or pick it. On a task with predecessors it sets the link's lag: 1.1 +2d.">?</span></span></th>
             <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. On a task with predecessors it sets the Duration.">?</span></span></th>
             <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. 0 is a milestone.">?</span></span> <span class="th-unit">days</span></th>
             <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
@@ -313,10 +317,6 @@
       <button type="button" class="btn-add" id="addResBtn">+ Add resource</button>
     </div>
 
-    <div class="checks" id="checks" hidden>
-      <h3>Checks</h3>
-      <ul class="check-list" id="checkList" data-no-abbr></ul>
-    </div>
   </section>
 
     <!-- S-CURVE: how much, cumulatively, over time (script.js draws it from the project in the Table) -->

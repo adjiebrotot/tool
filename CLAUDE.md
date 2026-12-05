@@ -9,8 +9,13 @@ reform): `.claude/skills/tax-rule-update/SKILL.md`, which starts from
 `node global-income-tax-calculator/_jurisdictions/rules.mjs <country> <figure>`.
 Every date a reader enters, in any tool, new or changed, is a date picker: a plain
 `<input type="date">` (never a text field with a `yyyy-mm-dd` placeholder), which `SharedDate`
-in `shared.js` dresses on its own. See "Dates: one picker" in the design reference; check with
-`node _ref/date-check.mjs`.
+in `shared.js` dresses on its own (a day with its hour: `<input type="datetime-local">`). Every
+dressed date (and a tool's own text cell marked `data-date-mask`) is typed in the `DD/MM/YYYY`
+mask: each digit fills the next place (`DD/MM/YYYY`, `2D/MM/YYYY`, … `25/05/2027`), never a
+free-text box that parses whatever is typed, and never the browser's own segments (their order
+follows the browser's language, and a click that opens the calendar leaves nothing to type in).
+The calendar opens from its button; on a phone a tap opens the phone's own picker. See "Dates:
+one picker" in the design reference; check with `node _ref/date-check.mjs`.
 
 ## Indonesian pages
 

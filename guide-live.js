@@ -365,12 +365,14 @@
       }
     };
 
+    function dateBox(e) { return e && e.__sdFace ? e.__sdFace : e; }
     function resolve(t) {
       var doc = S.doc;
       if (!t) return null;
-      if (typeof t === 'string') return doc.querySelector(t);
-      if (typeof t === 'function') return t(S);
-      if (t.nodeType === 1) return t;
+      // A date field (SharedDate) is typed and picked in its box: a scene naming the field points there.
+      if (typeof t === 'string') return dateBox(doc.querySelector(t));
+      if (typeof t === 'function') return dateBox(t(S));
+      if (t.nodeType === 1) return dateBox(t);
       if (t.text) {
         // The innermost elements holding the text: the one that says just that, else the first.
         var all = [].slice.call(doc.querySelectorAll((t.in ? t.in + ' ' : '') + '*')).filter(function (e) {
@@ -644,6 +646,13 @@
         var ch = text[i], init = { key: ch, bubbles: true, cancelable: true, composed: true, view: Win };
         await hold();
         el.dispatchEvent(new Win.KeyboardEvent('keydown', init));
+        // A date box (SharedDate's DD/MM/YYYY mask) takes each digit in its next place, as a reader's key does.
+        if (el.hasAttribute('data-date-mask')) {
+          el.dispatchEvent(new (Win.InputEvent || Win.Event)('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: ch }));
+          el.dispatchEvent(new Win.KeyboardEvent('keyup', init));
+          await S.wait(o.delay == null ? 140 : o.delay);
+          continue;
+        }
         v += ch;
         el.value = v;
         el.dispatchEvent(new (Win.InputEvent || Win.Event)('input', { bubbles: true, inputType: 'insertText', data: ch }));
@@ -776,7 +785,7 @@
     Object.keys(boxes).forEach(function (k, i) {
       var box = view.querySelector('.gd-box[data-b="' + (i + 1) + '"]');
       var rs = [].concat(boxes[k]).map(function (s) {
-        if (typeof s === 'string') { var e = doc.querySelector(s); return e && e.getBoundingClientRect(); }
+        if (typeof s === 'string') { var e = doc.querySelector(s); if (e && e.__sdFace) e = e.__sdFace; return e && e.getBoundingClientRect(); }
         return s && { left: s.x, top: s.y, right: s.x + s.width, bottom: s.y + s.height };
       }).filter(Boolean);
       if (!box || !rs.length) return;

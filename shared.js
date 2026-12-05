@@ -5014,8 +5014,10 @@
      (a MutationObserver finds new ones; hydrate(root) does it at once):
        - Without focus it shows the date as the site writes it (4 Jan 2027),
          whatever the browser's own format, or its placeholder attribute in
-         italics while blank. With focus the picker's day, month and year
-         show for typing. A click anywhere in it opens the calendar.
+         italics while blank. Every field is typed in a text box, in the
+         DD/MM/YYYY mask below (DD/MM/YYYY hh:mm for a datetime-local), and
+         picked from its calendar button; on a touch screen the field lies
+         over the box, so a tap opens the phone's own picker.
        - A year still being typed (0002, 0020, 0202) is not a date yet: its
          input and change events never reach the tool, and leaving the field
          puts back the last whole date.
@@ -5025,9 +5027,10 @@
          "4 Jan 2027" or "4/1/2027") is read as a date and stored that way,
          so old state keeps its meaning.
      A field marked data-date-typed is typed as well as picked: a text box
-     shows its day and takes one typed as numbers, day first (17032027,
-     17/3/2027, 17 3, 17 Mar), read when the reader presses Enter or leaves
-     it, and a calendar button beside it opens the picker. The date field
+     shows its day and, with focus, takes one typed in the DD/MM/YYYY mask
+     (data-date-mask, below: 2D/MM/YYYY ... 25/05/2027, never free text),
+     read when the reader presses Enter or leaves it, and a calendar button
+     beside it opens the picker. The date field
      itself stays the field every tool reads and saves, YYYY-MM-DD, hidden
      under the button: a typed day reaches it as a pick does, with its input
      and change events.
@@ -5040,10 +5043,12 @@
        SharedDate.show(s)        -> '4 Jan 2027' ('' blank, the text itself if no date)
        SharedDate.hint(el, text) the italic text shown while it is blank
        SharedDate.paint(el)      redraw what it shows (setting .value does this)
+       SharedDate.unmask(s)      a masked text's day as words ('' when blank or half typed)
        SharedDate.hydrate(root)  dress every date field under root now       */
   function makeDate(){
     var MIN = '1900-01-01', MAX = '2199-12-31';
     var ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+    var ISO_DT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/;
     var MON = { en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
                 id: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'] };
     var MON_IN = { jan:1, feb:2, mar:3, apr:4, may:5, mei:5, jun:6, jul:7, aug:8, agu:8, agt:8, sep:9, oct:10, okt:10, nov:11, dec:12, des:12 };
@@ -5100,25 +5105,47 @@
       if(!d && /^[a-z\d .]+$/i.test(s) && !/\d{4}/.test(s)) d = parse(s + ' ' + y0);
       return d;
     }
+    // A day with its hour (a datetime-local value): 2026-01-01T09:00, 01/01/2026 09:00, 1 Jan 2026 09:00
+    // -> 'YYYY-MM-DDTHH:MM'; a day alone is its midnight. '' when none.
+    function parseDT(v){
+      var s = String(v == null ? '' : v).trim().replace(/,/g, ' ').replace(/\s+/g, ' '), m;
+      if(!s) return '';
+      if((m = ISO_DT.exec(s))) return day(+m[1], +m[2], +m[3]) && +m[4] < 24 && +m[5] < 60 ? m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] : '';
+      var hh = '00', mm = '00';
+      if((m = /^(.*?)[ T](\d{1,2})[:.](\d{2})$/.exec(s))){
+        if(+m[2] > 23 || +m[3] > 59) return '';
+        s = m[1]; hh = pad(+m[2]); mm = m[3];
+      }
+      var d = typed(s);
+      return d ? d + 'T' + hh + ':' + mm : '';
+    }
     function show(v){
       if(v == null || v === '') return '';
+      var t = ISO_DT.exec(v);
+      if(t) return show(t[1] + '-' + t[2] + '-' + t[3]) + ' ' + t[4] + ':' + t[5];
       var d = ISO.test(v) ? v : parse(v);
       if(!d) return String(v);
       var m = ISO.exec(d);
       return (+m[3]) + ' ' + MON[pageLang()][+m[2] - 1] + ' ' + (+m[1]);
     }
-    function lo(el){ return el.getAttribute('min') || MIN; }
-    function hi(el){ return el.getAttribute('max') || MAX; }
+    function lo(el){ return el.getAttribute('min') || (isDT(el) ? MIN + 'T00:00' : MIN); }
+    function hi(el){ return el.getAttribute('max') || (isDT(el) ? MAX + 'T23:59' : MAX); }
     // A whole day within the field's years: a year still being typed is not one.
-    function whole(el, v){ return ISO.test(v) && v >= lo(el) && v <= hi(el); }
+    function whole(el, v){ return (isDT(el) ? ISO_DT.test(v) : ISO.test(v)) && v >= lo(el) && v <= hi(el); }
+    function isDT(el){ return !!el && ((el.type || '').toLowerCase() === 'datetime-local' || (el.getAttribute && el.getAttribute('data-date-mask') === 'datetime')); }
     function nativeSet(el, v){ desc.set.call(el, v); }
     function nativeGet(el){ return desc.get.call(el); }
+    // A touch screen (a phone, a tablet): its own date picker is how a day is chosen there.
+    function touch(){ return !!(global.matchMedia && global.matchMedia('(pointer: coarse)').matches); }
 
     function paint(el){
       if(!el || !el.__sdShow) return;
       if(el.__sdFace){
         var fc = el.__sdFace, fv = nativeGet(el);
-        if(fc !== document.activeElement){ var ft = show(fv); if(fc.value !== ft) fc.value = ft; }
+        var ft = show(fv);
+        if(fc !== document.activeElement){ if(fc.value !== ft) fc.value = ft; }
+        // Picked on the calendar while being typed in: the box takes the day, masked.
+        else { var fsp = spec(fc); if(isMasked(fc.value, fsp) ? unmasked(fc.value, fc) !== ft : !same(fc.value, ft, fsp)){ fc.value = masked(ft, fsp); fc.__smWas = fc.__smSent = ft; } }
         var ph = el.getAttribute('placeholder') || '';
         if(fc.placeholder !== ph) fc.placeholder = ph;
         fc.disabled = el.disabled;
@@ -5138,11 +5165,12 @@
     }
     function dress(el){
       if(el.__sdShow || el.hasAttribute('data-date-native') || el.closest('.dpick')) return;
-      if((el.type || '').toLowerCase() !== 'date') return;
+      var ty = (el.type || '').toLowerCase();
+      if(ty !== 'date' && ty !== 'datetime-local') return;
       var parent = el.parentNode;
       if(!parent) return;
-      if(!el.hasAttribute('min')) el.setAttribute('min', MIN);
-      if(!el.hasAttribute('max')) el.setAttribute('max', MAX);
+      if(!el.hasAttribute('min')) el.setAttribute('min', lo(el));
+      if(!el.hasAttribute('max')) el.setAttribute('max', hi(el));
       var cs = getComputedStyle(el), pd = parent.nodeType === 1 ? getComputedStyle(parent).display : 'block';
       var wrap = document.createElement('span');
       wrap.className = 'sdate';
@@ -5151,7 +5179,8 @@
       if(/flex/.test(pd)){ wrap.style.flex = cs.flexGrow + ' ' + cs.flexShrink + ' ' + cs.flexBasis; if(cs.minWidth !== 'auto') wrap.style.minWidth = cs.minWidth; }
       parent.insertBefore(wrap, el);
       wrap.appendChild(el);
-      if(el.hasAttribute('data-date-typed')) typedFace(el, wrap);
+      // Every date is typed (in the DD/MM/YYYY mask) as well as picked: data-date-typed is the only kind.
+      typedFace(el, wrap);
       var sh = document.createElement('span');
       sh.className = 'sdate-show';
       sh.setAttribute('aria-hidden', 'true');
@@ -5166,7 +5195,7 @@
         get: function(){ return nativeGet(this); },
         set: function(v){
           var s = v == null ? '' : String(v);
-          nativeSet(this, s === '' || ISO.test(s) ? s : (parse(s) || s));
+          nativeSet(this, s === '' ? s : isDT(this) ? (ISO_DT.test(s) ? s : parseDT(s) || s) : ISO.test(s) ? s : (parse(s) || s));
           this.__sdGood = nativeGet(this);
           paint(this);
         }
@@ -5182,6 +5211,10 @@
       face.type = 'text';
       face.className = (el.className ? el.className + ' ' : '') + 'sdate-face';
       face.autocomplete = 'off';
+      face.inputMode = 'numeric';
+      face.setAttribute('data-date-mask', isDT(el) ? 'datetime' : '');
+      // The face checks a day typed against the field's own years.
+      face.setAttribute('min', lo(el)); face.setAttribute('max', hi(el));
       face.spellcheck = false;
       face.setAttribute('data-no-persist', '');
       face.setAttribute('aria-label', el.getAttribute('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent.trim() : 'Date'));
@@ -5198,12 +5231,15 @@
       el.setAttribute('aria-hidden', 'true');
       el.__sdFace = face; el.__sdCal = cal;
       // The label's click, and a focus sent to the date field, land in the text box.
-      el.addEventListener('focus', function(){ face.focus(); });
-      var was = '';
-      face.addEventListener('focus', function(){ was = face.value; face.select(); });
+      // On a touch screen the date field lies over the box, so a tap opens the phone's own picker: it keeps that focus.
+      el.addEventListener('focus', function(){ if(!touch()) face.focus(); });
+      // Typed in the DD/MM/YYYY mask: a change from it is a day settled (25 May 2027), blank, or the day it held.
       function commit(){
-        var txt = face.value.trim(), v = txt ? typed(txt, (nativeGet(el) || '').slice(0, 4) ? +nativeGet(el).slice(0, 4) : null) : '';
-        if(txt && !whole(el, v)){ face.classList.add('sdate-bad'); face.value = show(nativeGet(el)); setTimeout(function(){ face.classList.remove('sdate-bad'); }, 1200); return; }
+        var txt = face.value.trim(), v = txt ? valueOf(txt, spec(face)) : '';
+        // A field that steps by the hour (step 3600) takes the hour typed, its minutes 00.
+        var st = +el.getAttribute('step') || 60;
+        if(v && isDT(el) && st > 60){ var q = Math.round(st / 60), mi = +v.slice(14, 16); mi = q >= 60 ? 0 : mi - mi % q; v = v.slice(0, 14) + pad(mi); }
+        if(txt && !whole(el, v)){ face.value = show(nativeGet(el)); return; }
         face.value = show(v);
         if(v === nativeGet(el)) return;
         nativeSet(el, v); el.__sdGood = v;
@@ -5211,22 +5247,239 @@
         el.dispatchEvent(new Event('change', { bubbles: true }));
         paint(el);
       }
-      face.addEventListener('blur', commit);
-      face.addEventListener('keydown', function(e){
-        if(e.key === 'Enter'){ e.preventDefault(); commit(); face.select(); }
-        else if(e.key === 'Escape' && face.value !== was){ e.preventDefault(); e.stopPropagation(); face.value = was; face.select(); }
-      });
+      face.addEventListener('change', commit);
       cal.addEventListener('mousedown', function(e){ e.preventDefault(); });
       cal.addEventListener('click', function(){
         if(el.disabled || !el.showPicker) return;
         try { el.showPicker(); } catch(err){ face.focus(); }
       });
     }
+    /* ── The DD/MM/YYYY mask: how a date is typed, on every typed date ──
+       A text box marked data-date-mask (the typed face above, the project
+       tools' table cells) is typed the way the browser's own picker is (the
+       World Clock's travel date): never free text. With focus it holds the
+       template DD/MM/YYYY, or the day it shows written that way (20 May 2027
+       becomes 20/05/2027), and each digit fills the next place, the slashes
+       skipped: 2D/MM/YYYY, 25/MM/YYYY, 25/05/YYYY, 25/05/2YYY, 25/05/2027.
+       A day or month that cannot take a second digit is padded (4 is 04/),
+       a slash typed after one digit pads it, Backspace puts a letter back,
+       and a click selects the day, month or year it lands in, which the
+       next digit types over. On leaving (or Enter), a whole day within the
+       field's min and max becomes the site's own words (25 May 2027), the
+       untouched template becomes blank, and anything half typed puts back
+       what it held, marked. The box then hears one change event, only when
+       its day changed, so a tool reads it exactly as it read a typed date
+       before (SharedDate.typed reads 25/05/2027). A datetime-local field's
+       box is marked data-date-mask="datetime" and adds the hour:
+       DD/MM/YYYY hh:mm (an hour from 3 is 03:, a minute from 6 is 06). */
+    // The two masks: a day, and a day with its hour (a datetime-local field).
+    var MD = { tpl: 'DD/MM/YYYY', slots: [0, 1, 3, 4, 6, 7, 8, 9], groups: [[0, 2], [3, 5], [6, 10]],
+               re: /^[\dD]{2}\/[\dM]{2}\/[\dY]{4}$/ };
+    var MT = { tpl: 'DD/MM/YYYY hh:mm', slots: [0, 1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15], groups: [[0, 2], [3, 5], [6, 10], [11, 13], [14, 16]],
+               re: /^[\dD]{2}\/[\dM]{2}\/[\dY]{4} [\dh]{2}:[\dm]{2}$/, dt: true };
+    function isMask(t){ return t && t.tagName === 'INPUT' && t.hasAttribute('data-date-mask'); }
+    function spec(el){ return el && el.getAttribute && el.getAttribute('data-date-mask') === 'datetime' ? MT : MD; }
+    function isMasked(txt, sp){ return sp.re.test(String(txt == null ? '' : txt)); }
+    function digitsIn(txt, sp){ return sp.slots.filter(function(p){ return /\d/.test(txt.charAt(p)); }).length; }
+    // What a text means for the mask: YYYY-MM-DD, or YYYY-MM-DDTHH:MM for a datetime; '' when none.
+    function valueOf(txt, sp){ return sp.dt ? parseDT(txt) : typed(txt); }
+    // A text as it is typed in: 2027-05-20 or 20 May 2027 becomes 20/05/2027; no day, the template.
+    function masked(txt, sp){
+      sp = sp || MD;
+      txt = String(txt == null ? '' : txt);
+      if(isMasked(txt, sp)) return txt;
+      var v = txt.trim() ? valueOf(txt, sp) : '', m = sp.dt ? ISO_DT.exec(v) : ISO.exec(v);
+      if(!m) return sp.tpl;
+      return m[3] + '/' + m[2] + '/' + m[1] + (sp.dt ? ' ' + m[4] + ':' + m[5] : '');
+    }
+    // What a masked text means: the day in words, '' for the untouched template, null while half typed.
+    function unmasked(txt, el){
+      var sp = spec(el);
+      if(!isMasked(txt, sp)) return txt;
+      var n = digitsIn(txt, sp);
+      if(!n) return '';
+      if(n < sp.slots.length) return null;
+      var v = day(+txt.slice(6, 10), +txt.slice(3, 5), +txt.slice(0, 2));
+      if(v && sp.dt){
+        var h = +txt.slice(11, 13), mi = +txt.slice(14, 16);
+        v = h < 24 && mi < 60 ? v + 'T' + txt.slice(11, 13) + ':' + txt.slice(14, 16) : '';
+      }
+      return v && (!el || whole(el, v)) ? show(v) : null;
+    }
+    function same(a, b, sp){ sp = sp || MD; var x = valueOf(a, sp), y = valueOf(b, sp); return x || y ? x === y : String(a || '').trim() === String(b || '').trim(); }
+    function caret(el, a, b){ try { el.setSelectionRange(a, b == null ? a : b); } catch(e){} }
+    // The place after p, past a slash, space or colon.
+    function after(p, sp){ p++; while(p < sp.tpl.length && sp.slots.indexOf(p) < 0) p++; return p; }
+    function groupOf(p, sp){ for(var i = 0; i < sp.groups.length; i++) if(p <= sp.groups[i][1]) return sp.groups[i]; return sp.groups[sp.groups.length - 1]; }
+    function maskSet(el, txt, a, b){ el.value = txt; caret(el, a, b); }
+    // Each place emptied between a and b: the template's letter back in it.
+    function wipe(txt, a, b, sp){
+      var s = txt.split('');
+      sp.slots.forEach(function(p){ if(p >= a && p < b) s[p] = sp.tpl.charAt(p); });
+      return s.join('');
+    }
+    // A first digit that makes its place whole: a day from 4, a month from 2, an hour from 3, a minute from 6.
+    var PAD = { 0: '3', 3: '1', 11: '2', 14: '5' };
+    function typeDigit(txt, pos, ch, sp){
+      var p = -1;
+      for(var i = 0; i < sp.slots.length; i++) if(sp.slots[i] >= pos){ p = sp.slots[i]; break; }
+      if(p < 0) return null;
+      var s = txt.split('');
+      if(PAD[p] && ch > PAD[p]){ s[p] = '0'; s[p + 1] = ch; p++; }
+      else s[p] = ch;
+      return { txt: s.join(''), pos: after(p, sp) };
+    }
+    // A slash, dot, dash, colon or space after one digit of a day, month, hour or minute pads it and moves on.
+    function typeSep(txt, pos, sp){
+      var g = groupOf(pos, sp);
+      if(g[0] === 6 || pos !== g[0] + 1 || !/\d/.test(txt.charAt(g[0])) || /\d/.test(txt.charAt(g[0] + 1))) return null;
+      var s = txt.split('');
+      s[g[0] + 1] = s[g[0]]; s[g[0]] = '0';
+      return { txt: s.join(''), pos: Math.min(g[1] + 1, sp.tpl.length) };
+    }
+    function insert(el, data){
+      var sp = spec(el), txt = isMasked(el.value, sp) ? el.value : masked(el.value, sp), a = el.selectionStart, b = el.selectionEnd;
+      if(b > a){ txt = wipe(txt, a, b, sp); }
+      var pos = a, any = false;
+      String(data || '').split('').forEach(function(ch){
+        var r = /\d/.test(ch) ? typeDigit(txt, pos, ch, sp) : /[\/.\-\s:]/.test(ch) ? typeSep(txt, pos, sp) : null;
+        if(r){ txt = r.txt; pos = r.pos; any = true; }
+      });
+      if(any || b > a){ el.__smEdit = true; maskSet(el, txt, pos); }
+    }
+    function erase(el, back){
+      var sp = spec(el), txt = isMasked(el.value, sp) ? el.value : masked(el.value, sp), a = el.selectionStart, b = el.selectionEnd;
+      if(b > a){ el.__smEdit = true; maskSet(el, wipe(txt, a, b, sp), a); return; }
+      var p = -1, i;
+      if(back){ for(i = sp.slots.length - 1; i >= 0; i--) if(sp.slots[i] < a){ p = sp.slots[i]; break; } }
+      else { for(i = 0; i < sp.slots.length; i++) if(sp.slots[i] >= a){ p = sp.slots[i]; break; } }
+      if(p < 0) return;
+      el.__smEdit = true;
+      maskSet(el, wipe(txt, p, p + 1, sp), back ? p : after(p, sp));
+    }
+    // With the focus: the template or the day, the day place ready (or all of it chosen).
+    function maskIn(el){
+      var sp = spec(el);
+      el.__smWas = el.value; el.__smSent = el.value; el.__smEdit = false;
+      var txt = masked(el.value, sp);
+      if(el.value !== txt) el.value = txt;
+      if(digitsIn(txt, sp)) caret(el, 0, txt.length); else caret(el, 0);
+    }
+    // Back from the tool (it wrote its own words in while the box has the focus): masked again.
+    function remask(el){
+      var sp = spec(el);
+      if(el !== document.activeElement || isMasked(el.value, sp)) return;
+      var txt = masked(el.value, sp);
+      el.value = txt;
+      caret(el, 0, digitsIn(txt, sp) ? txt.length : 0);
+    }
+    function flag(el){ el.classList.add('sdate-bad'); setTimeout(function(){ el.classList.remove('sdate-bad'); }, 1200); }
+    // The masked text settled into what the box means: words, blank, or what it held.
+    function settle(el){
+      if(!isMasked(el.value, spec(el))) return;
+      var v = unmasked(el.value, el);
+      if(v == null){ flag(el); v = el.__smWas || ''; }
+      else if(v === '' && !el.__smEdit) v = el.__smWas || '';
+      el.value = v;
+    }
+    // Leaving or Enter: settled, and a change event if its day changed since it was last told.
+    function maskCommit(el){
+      if(!isMask(el)) return;
+      settle(el);
+      if(!same(el.value, el.__smSent, spec(el))){
+        el.__smSent = el.value;
+        el.__smOwn = true;
+        try { el.dispatchEvent(new Event('change', { bubbles: true })); } finally { el.__smOwn = false; }
+      }
+    }
+    document.addEventListener('focusin', function(e){ if(isMask(e.target) && !e.target.readOnly) maskIn(e.target); }, true);
+    document.addEventListener('focusout', function(e){
+      var t = e.target;
+      if(!isMask(t)) return;
+      maskCommit(t);
+      // What the tool wrote back stays; a template still left in is the day it held.
+      if(isMasked(t.value, spec(t))) t.value = unmasked(t.value, t) || t.__smWas || '';
+    }, true);
+    document.addEventListener('beforeinput', function(e){
+      var t = e.target;
+      if(!isMask(t) || t.readOnly) return;
+      var sp = spec(t), k = e.inputType || '';
+      if(k === 'insertText' || k === 'insertReplacementText' || k === 'insertFromPaste' || k === 'insertFromDrop'){
+        var d = e.data;
+        if(d == null && e.dataTransfer) d = e.dataTransfer.getData('text/plain');
+        e.preventDefault();
+        // A whole date pasted (2027-05-25, 25 May 2027): the box takes the day.
+        var whole1 = d && d.length > 2 && !/^\d+$/.test(d.trim()) ? valueOf(d, sp) : '';
+        if(whole1){ t.__smEdit = true; var mm = masked(whole1, sp); maskSet(t, mm, mm.length); }
+        else insert(t, d);
+      } else if(k.indexOf('deleteContent') === 0 || k === 'deleteByCut' || k === 'deleteByDrag'){
+        e.preventDefault();
+        erase(t, k !== 'deleteContentForward');
+      } else if(k === 'deleteWordBackward' || k === 'deleteSoftLineBackward' || k === 'deleteHardLineBackward'){
+        e.preventDefault();
+        t.__smEdit = true;
+        maskSet(t, wipe(isMasked(t.value, sp) ? t.value : sp.tpl, 0, t.selectionEnd, sp), 0);
+      } else if(k !== 'insertCompositionText'){
+        e.preventDefault();   // a line break, the field's own undo: nothing a mask can hold
+      }
+    }, true);
+    // A keyboard whose typing cannot be stopped first (some phone keyboards): its digits put back in place.
+    document.addEventListener('input', function(e){
+      var t = e.target;
+      if(!e.isTrusted || !isMask(t)) return;
+      var sp = spec(t);
+      if(isMasked(t.value, sp)) return;
+      var ds = t.value.replace(/\D/g, '').slice(0, sp.slots.length), s = sp.tpl.split('');
+      for(var i = 0; i < ds.length; i++) s[sp.slots[i]] = ds.charAt(i);
+      t.__smEdit = true;
+      var at = ds.length ? after(sp.slots[ds.length - 1], sp) : 0;
+      maskSet(t, s.join(''), Math.min(at, sp.tpl.length));
+    }, true);
+    document.addEventListener('keydown', function(e){
+      var t = e.target;
+      if(!isMask(t) || e.altKey || e.ctrlKey || e.metaKey) return;
+      var sp = spec(t);
+      if(e.key === 'Escape' && isMasked(t.value, sp) && t.value !== masked(t.__smWas, sp)){
+        // First Escape: the day it held, typed over again. A tool's own Escape follows on the next.
+        e.preventDefault(); e.stopPropagation();
+        t.__smEdit = false;
+        var w = masked(t.__smWas, sp);
+        maskSet(t, w, 0, digitsIn(w, sp) ? w.length : 0);
+      }
+    }, true);
+    document.addEventListener('keydown', function(e){
+      var t = e.target;
+      if(!isMask(t) || e.key !== 'Enter' || e.defaultPrevented) return;
+      // Enter that the tool leaves to the box: the day is read, and stays to type over.
+      e.preventDefault();
+      maskCommit(t);
+      remask(t);
+    });
+    // A change any other way (the tool's own, before it moves on): the mask settled first.
+    document.addEventListener('change', function(e){
+      var t = e.target;
+      if(!isMask(t)) return;
+      if(!t.__smOwn){ settle(t); t.__smSent = t.value; }
+      t.__smWas = t.value;
+      setTimeout(function(){ remask(t); }, 0);
+    }, true);
+    document.addEventListener('paste', function(e){ if(isMask(e.target)){ var t = e.target; setTimeout(function(){ remask(t); }, 0); } }, true);
+    // A click in a box with the focus: the day, month, year, hour or minute under it, to type over.
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if(!isMask(t) || t !== document.activeElement) return;
+      var sp = spec(t);
+      if(!isMasked(t.value, sp) || t.selectionStart !== t.selectionEnd) return;
+      if(!digitsIn(t.value, sp)){ caret(t, 0); return; }
+      var g = groupOf(t.selectionStart, sp);
+      caret(t, g[0], g[1]);
+    });
     function hydrate(root){
       root = root || document;
       if(root.nodeType !== 1 && root.nodeType !== 9) return;
-      if(root.matches && root.matches('input[type="date" i]')) dress(root);
-      var list = root.querySelectorAll ? root.querySelectorAll('input[type="date" i]') : [];
+      var SEL = 'input[type="date" i], input[type="datetime-local" i]';
+      if(root.matches && root.matches(SEL)) dress(root);
+      var list = root.querySelectorAll ? root.querySelectorAll(SEL) : [];
       for(var i = 0; i < list.length; i++) dress(list[i]);
     }
     function isOurs(t){ return t && t.tagName === 'INPUT' && t.__sdShow; }
@@ -5250,12 +5503,6 @@
       if((v && !whole(t, v)) || (!v && t.validity && t.validity.badInput)) nativeSet(t, t.__sdGood || '');
       paint(t);
     }, true);
-    // A click anywhere in the field opens the calendar, not only on its icon.
-    document.addEventListener('click', function(e){
-      var t = e.target;
-      if(!isOurs(t) || t.disabled || t.readOnly || !t.showPicker) return;
-      try { t.showPicker(); } catch(err){}
-    });
     var queued = false;
     global.addEventListener('resize', function(){
       if(queued) return;
@@ -5288,6 +5535,9 @@
       show: show,
       paint: paint,
       hydrate: hydrate,
+      unmask: function(txt){ var v = unmasked(String(txt == null ? '' : txt), null); return v == null ? '' : v; },
+      masked: masked,
+      parseDT: parseDT,
       hint: function(el, text){ if(!el) return; el.setAttribute('placeholder', text || ''); paint(el); },
       min: MIN, max: MAX
     };
