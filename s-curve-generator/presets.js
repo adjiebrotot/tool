@@ -2,7 +2,7 @@
 
    Each sets the curve's own fields (by their ids) and the project (a project
    in the shared project schedule template, the one the Gantt Chart Maker and
-   the PM Network Diagram Maker draw). The three examples once typed in by
+   the Project Schedule Network Diagram Maker draw). The three examples once typed in by
    period keep their figures and become tasks (periodsToProject). They open
    from the page's defaults, never from what is on screen. Keys are kept from
    before the redesign, since saved state names them.

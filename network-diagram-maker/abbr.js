@@ -3,7 +3,7 @@
    downloads them and the same letters can mean something else elsewhere.
    Site-wide terms ('*') stay in shared.js. */
 
-/* ── PM Network Diagram Maker ── */
+/* ── Project Schedule Network Diagram Maker ── */
 SharedAbbr.glossary('network-diagram-maker', {
   CPM: ['Critical Path Method', 'the forward and backward pass that finds each task’s float and the chain with none'],
   WBS: ['Work Breakdown Structure', 'the project split into phases and tasks, numbered 1, 1.1, 1.1.1'],

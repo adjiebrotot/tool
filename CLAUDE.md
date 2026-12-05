@@ -88,6 +88,24 @@ and `node _ref/agent-check.mjs` (its A2 fails the same way for a kept AI link), 
 the AI docs (each tool's skill and AI page under `<tool>/ai/`) with `node _ref/agent-doc.mjs`. When a field does fail F2 or A2, fix the tool so
 the old name still loads. Don't edit the kept link.
 
+**When `agent-check.mjs` is needed.** It drives every page in headless Chromium and takes many
+minutes, so run it only when a change can break an AI link. When you do run it, name the tool
+(`node _ref/agent-check.mjs <tool>`) unless the change is shared by many tools.
+
+- **Run it** when a change touches what an AI link names or how it is applied: a field's `id`,
+  `name` or `data-persist`, a select's option `value`s, a min/max/step, a Quick Start or preset
+  name, list keys or a custom save format, the tool's `SharedAgent` adapter, its load or
+  migration code (`Persist.init`, `onRestore`), `<tool>/agent-notes.md`'s keys, an added or
+  removed input, a new or renamed page, `_ref/agent-links.json`, or the shared code that applies
+  a link (`shared.js`'s `SharedAgent` or `Persist`, `_ref/agent-lib.mjs`, `_ref/ai-skill.mjs`).
+- **Skip it** for changes that leave all of that alone: CSS, layout and other UI/UX polish,
+  rewording labels, help text, tooltips, FAQ, guides or a tool's displayed name, chart styling,
+  new or reworded prose on the home page, `README.md`, `llms.txt` prose, and calculation fixes
+  that change no input (a tax rate, a formula). If the wording you changed is printed in the
+  AI docs (a label, a tool's name, `agent-notes.md` prose), run `node _ref/agent-doc.mjs` and
+  then `node _ref/agent-doc.mjs --check` (about 20 seconds, the same as its A5) in its place.
+- **Unsure?** Run it for the one tool you changed, not the whole site.
+
 A tool with a live guide (`<tool>/guides/scenes.js`) is driven by scripts that name its parts:
 after changing the tool or its guide, run `node _ref/guide-check.mjs <tool>`, and fix the scene
 when a step it plays has moved.
