@@ -343,6 +343,12 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-left:auto;font-size:.76rem;color:var(--muted);}
 .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .legend svg{flex-shrink:0;}
+/* A key grouped by use (bars, actuals, limits, time): a row a group, led by its name, the names in one
+   column so the rows' entries start in line. The same look as the other tools' grouped keys. */
+.legend.legend-grouped{flex-direction:column;flex-wrap:nowrap;gap:6px;margin-left:0;flex-basis:100%;}
+.legend-group{display:flex;gap:14px;align-items:flex-start;}
+.legend-group-label{color:var(--muted);font-weight:600;flex:0 0 5.4em;line-height:14px;}
+.legend-group-items{display:flex;gap:6px 14px;flex-wrap:wrap;flex:1 1 auto;min-width:0;}
 .stage-wrap{position:relative;}
 .stage{position:relative;overflow:auto;max-height:min(74vh,820px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain;}
 .stage svg{display:block;}
@@ -357,6 +363,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .stage.z-move,.stage.is-moving{cursor:move;}
 .stage.z-resize,.stage.is-resizing{cursor:ew-resize;}
 .stage.z-pick{cursor:pointer;}
+.stage.z-lab{cursor:grab;}
 .stage.is-panning{cursor:grabbing;}
 .stage.is-panning,.stage.is-linking,.stage.is-moving,.stage.is-resizing{user-select:none;-webkit-user-select:none;}
 /* The layer over a chart: what a drag draws and what is picked (never exported). */

@@ -34,14 +34,14 @@
     if (kind === 'arrow') {
       var g = D.arrowGeom(A, gran || 'day');
       return { kind: kind, hw: g.NR, hh: g.NR, sx: 16, sy: 16, colW: g.colW, gapY: g.gapY, padX: g.pad, padY: g.pad,
-               port: Math.round(g.colW * 0.55), below: g.NR + 26, above: g.NR + 44, minW: 0, keyH: 0 };
+               port: Math.round(g.colW * 0.55), below: g.NR + 26, above: g.NR + 44, minW: 0, keyH: 0, top: g.top };
     }
     var NB = D.NB;
     return { kind: kind, hw: NB.w / 2, hh: NB.h / 2, sx: 28, sy: 18, colW: NB.w + 86, gapY: NB.h + 34, padX: NB.w / 2 + 8, padY: NB.h / 2 + 8,
-             port: NB.w / 2 + 34, below: NB.h / 2 + 20, above: NB.h / 2 + 20, minW: 600, keyH: NB.h + 30 };
+             port: NB.w / 2 + 34, below: NB.h / 2 + 20, above: NB.h / 2 + 20, minW: 600, keyH: NB.h + 30, top: 0 };
   }
   function autoLayout(A, S, geo) {
-    return D.aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.padX, padY: geo.padY });
+    return D.aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.padX, padY: geo.padY, top: geo.top || 0 });
   }
 
   /* ── Keys that outlive a row's place in the table ── */
@@ -76,7 +76,8 @@
     return Math.abs(x1 - x2) < 2 * geo.hw + geo.sx && Math.abs(y1 - y2) < 2 * geo.hh + geo.sy;
   }
   function lowX(geo) { return M + geo.padX; }
-  function lowY(geo) { return M + geo.padY; }
+  // The arrow diagram keeps a band above its events (geo.top) for the key of an event.
+  function lowY(geo) { return M + geo.padY + (geo.top || 0); }
   // The free spot nearest (x, y): clear of every placed node, and inside the drawing's top left margin.
   function freeSpot(geo, placed, x, y, skip) {
     var bx = lowX(geo), by = lowY(geo);
@@ -112,6 +113,19 @@
   /* ── A layout kept in the project, as a drawing's layout (V, chains, W, H) ── */
   function build(A, S, kind, lay, geo) {
     var K = keysOf(kind, A, S), n = (lay && lay.n) || {}, w = (lay && lay.w) || {};
+    // A layout kept before the diagram had a band for its key moves down as a whole, as it is.
+    if (geo.top) {
+      var mn = Infinity, mb = Infinity;
+      Object.keys(n).forEach(function (k) { mn = Math.min(mn, n[k][1]); });
+      Object.keys(w).forEach(function (k) { w[k].forEach(function (q) { mb = Math.min(mb, q[1]); }); });
+      var dy = Math.max(0, isFinite(mn) ? lowY(geo) - mn : 0, isFinite(mb) ? M + geo.top - (mb + geo.padY - 14) : 0);
+      if (dy) {
+        var n2 = {}, w2 = {};
+        Object.keys(n).forEach(function (k) { n2[k] = [n[k][0], n[k][1] + dy]; });
+        Object.keys(w).forEach(function (k) { w2[k] = w[k].map(function (q) { var r = q.slice(); r[1] += dy; return r; }); });
+        n = n2; w = w2;
+      }
+    }
     var V = {}, placed = [], fresh = {}, auto = null;
     function autoAt(key) { if (!auto) auto = autoLayout(A, S, geo); return auto.V[key]; }
     // Known nodes first, in the network's order, each clear of those before it.
@@ -159,7 +173,7 @@
     L.chains.forEach(function (c) { c.forEach(function (p) { if (p.virt) take(p.x - 14, p.y - 14, p.x + 14, p.y + 14); }); });
     if (!isFinite(x0)) { x0 = y0 = M; x1 = y1 = M; }
     // Never closer to the top left than the margin (a layout from elsewhere may be): all of it moves.
-    var dx = Math.max(0, M - x0), dy = Math.max(0, M - y0);
+    var dx = Math.max(0, M - x0), dy = Math.max(0, M + (geo.top || 0) - y0);
     if (dx || dy) {
       Object.keys(L.V).forEach(function (k) { L.V[k].x += dx; L.V[k].y += dy; });
       L.chains.forEach(function (c) { c.forEach(function (p) { if (p.virt) { p.x += dx; p.y += dy; } }); });
@@ -299,7 +313,7 @@
     var x0 = Infinity, y0 = Infinity;
     Object.keys(V).forEach(function (k) { x0 = Math.min(x0, V[k].x - geo.padX); y0 = Math.min(y0, V[k].y - geo.padY); });
     chains.forEach(function (c) { c.forEach(function (p) { if (p.virt) { x0 = Math.min(x0, p.x - 14); y0 = Math.min(y0, p.y - 14); } }); });
-    var dx = M - x0, dy = M - y0;
+    var dx = M - x0, dy = M + (geo.top || 0) - y0;
     Object.keys(V).forEach(function (k) { V[k].x += dx; V[k].y += dy; });
     chains.forEach(function (c) { c.forEach(function (p) { if (p.virt) { p.x += dx; p.y += dy; } }); });
     return finish({ V: V, chains: chains, colW: geo.colW, manual: true, bands: nb }, geo);

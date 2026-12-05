@@ -29,7 +29,7 @@ What depends on what, and which chain sets the finish: from a list of activities
 - viewSel: Which view the tool opens on: arrow (the activity on arrow diagram: activities as arrows between numbered events, with dummies), node (the activity on node diagram: a box per activity with its earliest and latest start and finish and its float) or table (the Plan and Actuals tables). Send arrow for AOA, ADM, events or dummy activities, node for AON, PDM, precedence or a box per activity; leave it out for arrow, which the tool opens on.
 - aActual: true draws the arrow diagram as it stands on the status date: each task's % complete on its arrow (a tick when done) and the event times that moved struck through with the new one beside. Send it with viewSel=arrow when the tasks carry actuals; otherwise leave it out.
 - nActual: true draws the node diagram as it stands on the status date: each task's % complete as a ring in its box, whole with a tick when done, and the ES, EF, LS, LF and float that moved struck through with the new figure beside. Send it with viewSel=node when the tasks carry actuals; otherwise leave it out.
-- aCodes: true labels each arrow in the arrow diagram with its WBS code beside its name. Leave it out (false) unless the user asks for codes on the arrows.
+- aCodes: No longer needed: the arrow diagram always labels each arrow with its WBS code ahead of its name, whatever this is. Leave it out.
 - scaleSel: How time is counted on screen: day, week or month. It changes the units the summary shows, never a date or a duration. Leave it out unless the project runs for many months (month) or the user asks.
 
 ## Hide
@@ -141,4 +141,4 @@ rows: a list in outline order of {"id","lvl","name","dur","ms","deadline","asg",
 links: a list of {"from","to","type","lag"}: two row ids, the type FS, SS, FF or SF, and the lag in whole days (negative for a lead). A link to a missing row, a repeated pair or one that closes a circle is left out and reported.
 res: a list of {"id","name","type","cap","from","to","price"}, where type is man, machine or money, cap is a number or null, and price is the unit price of a man or machine resource (leave it out for none).
 nextId: a whole number above every id. Leave it out.
-lay: where the user moved the diagrams' nodes, as the tool saves it. Leave it out: the diagrams then draw themselves, and layout arranges them to a shape.
+lay: where the user moved the diagrams' nodes (n, w) and slid an arrow's label along it (alab: a share of the way along the arrow, by task), as the tool saves it. Leave it out: the diagrams then draw themselves, and layout arranges them to a shape.

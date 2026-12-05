@@ -67,10 +67,10 @@
     },
     {
      "key": "aCodes",
-     "label": "WBS codes",
+     "label": "WBS codes (always on)",
      "group": "",
      "kind": "checkbox",
-     "default": false
+     "default": true
     },
     {
      "key": "aActual",

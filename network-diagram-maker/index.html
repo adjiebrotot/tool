@@ -314,7 +314,8 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
+      <!-- Codes are always on the arrows now. Kept, hidden and ticked, so a link or saved state that names aCodes still loads. -->
+      <input type="checkbox" id="aCodes" checked hidden aria-label="WBS codes (always on)">
       <label class="opt chk-opt" title="The network as it stands on the status date: each task's % complete on its arrow, and the times that moved struck through with the new one beside"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
