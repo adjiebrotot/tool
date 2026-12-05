@@ -152,7 +152,7 @@ node global-income-tax-calculator/_jurisdictions/labels.mjs   # labels-id.js, af
 node global-income-tax-calculator/_audit/labels-id.mjs  # every engine text has its Indonesian
 node _ref/bake-id.mjs                                    # the Indonesian calculator page
 node _ref/agent-doc.mjs                                  # AI docs, after any knob or label change
-node _ref/agent-check.mjs global-income                  # A2 fails if a kept AI link lost its field
+node _ref/agent-check.mjs global-income                  # only if an input changed (CLAUDE.md, "When agent-check.mjs is needed")
 node _ref/scenario-check.mjs
 node _ref/share-check.mjs                                # slow; needed when an input was added
 node _ref/guide-check.mjs global-income-tax-calculator   # the live guide still plays
