@@ -389,8 +389,8 @@
         put('cap', '');
         put('ls', x.lsW - P0W, 'MIN(' + span('ls', a, b) + ')');
         put('lf', x.lfW - P0W, 'MAX(' + span('lf', a, b) + ')');
-        put('sStart', serial(x.es), 'MIN(' + span('sStart', a, b) + ')');
-        put('sFinish', serial(x.ef - 1), 'MAX(' + span('sFinish', a, b) + ')');
+        put('sStart', serial(PS.startShown(x)), 'MIN(' + span('sStart', a, b) + ')');
+        put('sFinish', serial(PS.finishShown(x)), 'MAX(' + span('sFinish', a, b) + ')');
         put('tf', x.tf, 'MIN(' + span('tf', a, b) + ')');
         put('crit', x.critical ? 'Yes' : 'No', 'IF(COUNTIF(' + span('crit', a, b) + ',"Yes")>0,"Yes","No")');
         put('late', x.late || 0, 'MAX(' + span('late', a, b) + ')');
@@ -409,18 +409,23 @@
         var t0 = ['0'], tE = [String(NEG)];
         x.preds.forEach(function (e) {
           var pES = at('es', e.a), pEF = at('ef', e.a), g = plus(e.lag);
-          if (e.type === 'FS') { t0.push(pEF + g); tE.push(pEF + g); }
+          // A finish is the end of a day from a task, or from a milestone that reads so.
+          var fe = function (v) { return 'IF(OR(' + at('dU', e.a) + '>0,' + at('endSide', e.a) + '),' + v + ',' + NEG + ')'; };
+          if (e.type === 'FS') { t0.push(pEF + g); tE.push(fe(pEF + g)); }
           else if (e.type === 'SS') t0.push(pES + g);
-          else if (e.type === 'FF') { t0.push(pEF + g + '-' + DU); tE.push(pEF + g + '-' + DU); }
+          else if (e.type === 'FF') { t0.push(pEF + g + '-' + DU); tE.push(fe(pEF + g + '-' + DU)); }
           else t0.push(pES + g + '-' + DU);
         });
         put('es', x.esW - P0W, fn('MAX', t0));
         put('ef', x.efW - P0W, E + '+' + DU);
         var vE = [NEG];
-        x.preds.forEach(function (e) { var P = R[e.a]; if (e.type === 'FS') vE.push(P.efW + e.lag - P0W); else if (e.type === 'FF') vE.push(P.efW + e.lag - x.D - P0W); });
+        x.preds.forEach(function (e) {
+          var P = R[e.a], fin = P.D > 0 || !!P.endSide;
+          if (e.type === 'FS') vE.push(fin ? P.efW + e.lag - P0W : NEG); else if (e.type === 'FF') vE.push(fin ? P.efW + e.lag - x.D - P0W : NEG);
+        });
         put('endT', Math.max.apply(null, vE), fn('MAX', tE));
-        // A milestone sits at the end of a day when a finish-side link sets its time.
-        put('endSide', !!x.endSide, 'AND(' + DU + '=0,' + at('endT', i) + '=' + E + ')');
+        // A milestone sits at the end of a day when a finish-side link sets its time, never before the project start.
+        put('endSide', !!x.endSide, 'AND(' + DU + '=0,' + E + '>0,' + at('endT', i) + '=' + E + ')');
         var capV = x.deadline != null ? S.cal.idx(x.deadline + 1) - (x.D === 0 && !x.endSide ? 1 : 0) - P0W : POS;
         put('cap', capV, 'IF(ISNUMBER(' + Dl + '),' + d2i(Dl + '+1') + '-IF(AND(' + DU + '=0,NOT(' + ES + ')),1,0),' + POS + ')');
         // Backward pass.
@@ -493,9 +498,9 @@
       var u = x.u || {}, s = x.s || {};
       if (x.isParent) {
         var a = i + 1, b = F.last(i), L = pspan('leaf', a, b), leaves = 'COUNTIF(' + L + ',1)';
-        put('sStart', serial(s.es), 'MIN(' + span('sStart', a, b) + ')');
-        put('sFinish', serial(((x.st === 'done' ? s : u).ef) - 1), 'MAX(' + span('sFinish', a, b) + ')');
-        c.aStart = { v: serial(x.aStart), s: st.get({ b: true, fill: CALC, fmt: 'date' }), f: 'IF(COUNT(' + span('aStart', a, b) + ')=0,"",MIN(' + span('aStart', a, b) + '))' };
+        put('sStart', serial(s.shS), 'MIN(' + span('sStart', a, b) + ')');
+        put('sFinish', serial(x.sched.shF), 'MAX(' + span('sFinish', a, b) + ')');
+        c.aStart = { v: serial(x.aStart), s: st.get({ b: true, fill: CALC, fmt: 'date' }), f: 'IF(COUNT(' + span('as', a, b) + ')=0,"",MIN(' + span('as', a, b) + '))' };
         c.aFinish = { v: serial(x.aFinish), s: st.get({ b: true, fill: CALC, fmt: 'date' }), f: 'IF(COUNTIF(' + span('st', a, b) + ',"done")<' + leaves + ',"",MAX(' + span('af', a, b) + '))' };
         var Ps = span('p', a, b), Ws = pspan('wt', a, b);
         c.pct = { v: x.pct, s: st.get({ b: true, fill: CALC, fmt: 'dec1', h: 'center' }),
@@ -514,9 +519,9 @@
         for (var j = a; j <= b; j++) if (!R[j].isParent && R[j].problem) nFlag++;
         var fc = 'COUNTIFS(' + L + ',1,' + span('flags', a, b) + ',"?*")';
         put('flags', nFlag ? nFlag + (nFlag === 1 ? ' task needs' : ' tasks need') + ' a look' : '', 'IF(' + fc + '=0,"",' + fc + '&IF(' + fc + '=1," task needs a look"," tasks need a look"))');
-        put('fstd', serial(u.ef - 1), 'MAX(' + span('fstd', a, b) + ')');
-        put('dS', c.sStart.v - serial(x.es), at('sStart', i) + '-' + pat('sStart', i));
-        put('dF', c.sFinish.v - serial(x.ef - 1), at('sFinish', i) + '-' + pat('sFinish', i));
+        put('fstd', serial(u.shF), 'MAX(' + span('fstd', a, b) + ')');
+        put('dS', c.sStart.v - serial(PS.startShown(x)), at('sStart', i) + '-' + pat('sStart', i));
+        put('dF', c.sFinish.v - serial(PS.finishShown(x)), at('sFinish', i) + '-' + pat('sFinish', i));
       } else {
         var Dn = pat('dU', i), PES = pat('es', i), PEF = pat('ef', i), PEnd = pat('endSide', i), PCap = pat('cap', i), Dl = pat('deadline', i);
         var As = at('aStart', i), Af = at('aFinish', i), Pc = at('pct', i);
@@ -534,13 +539,14 @@
         var t0 = ['0'], tE = [String(NEG)], fin = [], seq = [];
         x.preds.forEach(function (e) {
           var pES = at('uES', e.a), pEF = at('uEF', e.a), g = plus(e.lag);
-          if (e.type === 'FS') { t0.push(pEF + g); tE.push(pEF + g); seq.push({ c: at('st', e.a) + '<>"done"', code: pat('wbs', e.a), word: ' finished' }); }
+          var fe = function (v) { return 'IF(OR(' + pat('dU', e.a) + '>0,' + at('uEnd', e.a) + '),' + v + ',' + NEG + ')'; };
+          if (e.type === 'FS') { t0.push(pEF + g); tE.push(fe(pEF + g)); seq.push({ c: at('st', e.a) + '<>"done"', code: pat('wbs', e.a), word: ' finished' }); }
           else if (e.type === 'SS') { t0.push(pES + g); seq.push({ c: at('st', e.a) + '="todo"', code: pat('wbs', e.a), word: ' started' }); }
-          else if (e.type === 'FF') { t0.push(pEF + g + '-' + Dn); tE.push(pEF + g + '-' + Dn); fin.push(pEF + g); }
+          else if (e.type === 'FF') { t0.push(pEF + g + '-' + Dn); tE.push(fe(pEF + g + '-' + Dn)); fin.push(pEF + g); }
           else { t0.push(pES + g + '-' + Dn); fin.push(pES + g); }
         });
         put('should', x.should - P0W, fn('MAX', t0));
-        put('shEnd', !!x.shouldEnd, 'AND(' + Dn + '=0,' + fn('MAX', tE) + '=' + SH + ')');
+        put('shEnd', !!x.shouldEnd, 'AND(' + Dn + '=0,' + SH + '>0,' + fn('MAX', tE) + '=' + SH + ')');
         // Once any task has an actual, a task not started cannot start before the status date is over.
         var push = 'AND(AnyActual,' + ST + '="todo",OR(' + SH + '<DataIdx,AND(' + SH + '=DataIdx,' + SHE + ')))';
         put('sES', s.esW - P0W, 'IF(' + push + ',DataIdx,' + SH + ')');
@@ -552,9 +558,10 @@
         var aS = 'IF(AND(ISNUMBER(' + As + '),ISNUMBER(' + Af + ')),MIN(' + As + ',' + Af + '),' + As + ')';
         var aF = 'IF(AND(ISNUMBER(' + As + '),ISNUMBER(' + Af + ')),MAX(' + As + ',' + Af + '),' + Af + ')';
         var asV = x.st === 'todo' ? '' : serial(x.st === 'done' ? (u.es != null ? (x.D === 0 ? u.ef - 1 : u.es) : null) : u.es);
-        put('af', x.st === 'done' ? serial(u.ef - 1) : '', 'IF(' + ST + '<>"done","",IF(ISNUMBER(' + Af + '),' + aF + ',MIN(' + sFinS + ',StatusUsed)))');
-        put('as', asV, 'IF(' + ST + '="todo","",IF(ISNUMBER(' + As + '),' + aS + ',IF(' + ST + '="done",IF(' + Dn + '=0,' + AF + ',MIN(' + AF + ',' + i2d(d2i(AF + '+1') + '-' + Dn) + ')),' +
-          'MIN(IF(' + Dn + '=0,' + msS + ',' + i2d(SES) + '),StatusUsed))))');
+        // A milestone happens once: on its Actual finish, else the date typed as its Actual start.
+        put('af', x.st === 'done' ? serial(u.ef - 1) : '', 'IF(' + ST + '<>"done","",IF(ISNUMBER(' + Af + '),' + aF + ',IF(AND(' + Dn + '=0,ISNUMBER(' + As + ')),' + As + ',MIN(' + sFinS + ',StatusUsed))))');
+        put('as', asV, 'IF(' + ST + '="todo","",IF(AND(' + ST + '="done",' + Dn + '=0),' + AF + ',IF(ISNUMBER(' + As + '),' + aS + ',IF(' + ST + '="done",MIN(' + AF + ',' + i2d(d2i(AF + '+1') + '-' + Dn) + '),' +
+          'MIN(IF(' + Dn + '=0,' + msS + ',' + i2d(SES) + '),StatusUsed)))))');
         // Now: where it really ran, or runs from here.
         var rem = 'MAX(1,ROUND(' + Dn + '*(1-' + Pp + '/100),0))';
         var runEF = fin.length ? fn('MAX', ['MAX(DataIdx,' + UES + ')+' + rem].concat(fin)) : 'MAX(DataIdx,' + UES + ')+' + rem;
@@ -668,6 +675,11 @@
     rows.push({ ht: 34, cells: head.concat(quick.reduce(function (o, q) { return o.concat([{ v: q.label, s: qh }, { v: q.region, s: qh }, null]); }, [])) });
     var tall = Math.max(list.length, QS.reduce(function (m, q) { return Math.max(m, q.days.length); }, 0) + 1, 1);
     var Rg = '$' + A + '$2:$' + A + '$' + (HROWS + 1);
+    // The holidays in date order (hidden), each repeat of a date skipped, and the day in lieu of each: the
+    // next working day that is not a holiday, nor an earlier holiday's day in lieu. In date order the days
+    // in lieu already given after a holiday are the first working days after it, so counting them is enough.
+    var SR = HC.srt, SL = HC.srtLieu, SRg = '$' + SR + '$2:$' + SR + '$' + (HROWS + 1), SLg = '$' + SL + '$2:$' + SL + '$' + (HROWS + 1);
+    var sorted = list.map(function (h) { return PS.parseDate(h.date); }).filter(function (d) { return d != null; }).sort(function (a, b) { return a - b; });
     for (var i = 0; i < Math.max(HROWS, tall); i++) {
       var r = i + 2, cells = [];
       if (i < HROWS) {
@@ -676,12 +688,16 @@
         cells[0] = h ? { v: serial(d), s: ds } : null;
         cells[1] = h ? { v: h.name || '' } : null;
         cells[2] = { v: d == null ? '' : DAYS[PS.dow(d)], s: cc, f: 'IF(ISNUMBER(' + Ad + '),CHOOSE(WEEKDAY(' + Ad + '),"' + DAYS.join('","') + '"),"")' };
-        // On a weekend, with in-lieu days on: the next working day that is not a holiday, nor another's day in lieu.
+        // On a weekend, with in-lieu days on: its day in lieu, looked up in the date-ordered list.
         cells[3] = { v: d != null && lieuOf[d] != null ? serial(lieuOf[d]) : '', s: cd,
-          f: 'IF(AND(Lieu,ISNUMBER(' + Ad + '),MID(Weekend,WEEKDAY(' + Ad + ',2),1)="1"),WORKDAY.INTL(' + Ad + ',1+COUNTIFS(' + HC.lieu + '$1:' + HC.lieu + (r - 1) + ',">"&' + Ad + ',' + HC.lieu + '$1:' + HC.lieu + (r - 1) + ',"<="&(' + Ad + '+14)),Weekend,' + Rg + '),"")' };
+          f: 'IF(ISNUMBER(' + Ad + '),IFERROR(INDEX(' + SLg + ',MATCH(' + Ad + ',' + SRg + ',0)),""),"")' };
         cells[4] = { v: C.biz && d != null ? serial(d) : 0, f: 'IF(AND(Biz,ISNUMBER(' + Ad + ')),' + Ad + ',0)' };
+        var sday = sorted[i], sk = SR + r, first = sday != null && (i === 0 || sorted[i - 1] !== sday);
+        cells[5] = { v: sday == null ? '' : serial(sday), s: cd, f: 'IF(COUNT(' + Rg + ')>=' + (i + 1) + ',SMALL(' + Rg + ',' + (i + 1) + '),"")' };
+        cells[6] = { v: first && lieuOf[sday] != null ? serial(lieuOf[sday]) : '', s: cd,
+          f: 'IF(ISNUMBER(' + sk + '),IF(AND(Lieu,' + sk + '<>' + SR + (r - 1) + ',MID(Weekend,WEEKDAY(' + sk + ',2),1)="1"),WORKDAY.INTL(' + sk + ',1+COUNTIF(' + SL + '$1:' + SL + (r - 1) + ',">"&' + sk + '),Weekend,' + Rg + '),""),"")' };
         void we; void Dl;
-      } else cells = [null, null, null, null, null];
+      } else cells = HOL.map(function () { return null; });
       cells.push(null);
       QS.forEach(function (q) {
         var day = q.days[i];
@@ -693,9 +709,9 @@
     for (var k = 0; k < HROWS; k++) {
       var rr = HROWS + 2 + k, src = k + 2, row = rows[rr - 1];
       if (!row) { row = { cells: [] }; rows[rr - 1] = row; }
-      while (row.cells.length < 5) row.cells.push(null);
-      var hk = list[k], dk = hk ? PS.parseDate(hk.date) : null;
-      row.cells[4] = { v: dk != null && lieuOf[dk] != null ? serial(lieuOf[dk]) : 0, f: 'IF(ISNUMBER(' + HC.lieu + src + '),' + HC.lieu + src + ',0)' };
+      while (row.cells.length < HOL.length) row.cells.push(null);
+      var dk = sorted[k], fk = dk != null && (k === 0 || sorted[k - 1] !== dk);
+      row.cells[4] = { v: fk && lieuOf[dk] != null ? serial(lieuOf[dk]) : 0, f: 'IF(ISNUMBER(' + SL + src + '),' + SL + src + ',0)' };
     }
     for (var z = 0; z < rows.length; z++) if (!rows[z]) rows[z] = { cells: [] };
     if (QS.length) rows[0].cells[qx - 1] = null;

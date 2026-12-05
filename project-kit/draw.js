@@ -801,7 +801,8 @@
   }
   function arrowGeom(A, gran) {
     var NR = eventRadius(A, gran);
-    return { NR: NR, colW: 170 + 2 * (NR - 22), pad: NR + 2 };
+    // Rows far enough apart that two events in a column keep 16 px between their rings.
+    return { NR: NR, colW: 170 + 2 * (NR - 22), gapY: Math.max(92, 2 * NR + 16), pad: NR + 2 };
   }
   /* A path through points q (a chain's ends at the nodes' rims): each step a
      curve that leaves and arrives level, as the columns read. In a layout made
@@ -879,7 +880,7 @@
   function arrow(A, S, project, view, C) {
     var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR, act = !!view.actual;
     function aCrit(a) { return act ? !!a.criticalU : a.critical; }
-    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
+    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
     var sc = new Scene(Math.max(L.W, 320), Math.max(L.H, 200));
     sc.add({ t: 'rect', x: 0, y: 0, w: sc.w, h: sc.h, fill: C.panel });
     // How many arrows join the same two events, so they bow apart.

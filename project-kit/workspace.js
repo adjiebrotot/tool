@@ -447,10 +447,12 @@
   function money(v) { return v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'); }
   function anyCost() { return S && S.evm && S.evm.bac > 1e-9; }
   // The dates the Actuals side shows as Scheduled: where it could start, and the finish it is heading for.
-  function schedStart(x) { var o = x.s || x; return x.isParent ? o.es : PS.startShown(Object.assign({ D: x.D }, o)); }
+  // A phase spans its items' shown dates (engine.js), each item done or not on its own.
+  function schedStart(x) { var o = x.s || x; return o.es == null ? null : PS.startShown(Object.assign({ D: x.D }, o)); }
   function schedFinish(x) {
+    if (x.isParent) return x.sched ? x.sched.shF : null;
     var o = x.st === 'done' ? (x.s || x) : (x.u || x);
-    return x.isParent ? (o.ef == null ? null : o.ef - 1) : PS.finishShown(Object.assign({ D: x.D }, o));
+    return o.es == null ? null : PS.finishShown(Object.assign({ D: x.D }, o));
   }
   // Everything the schedule decides, written into the rows already drawn.
   function updateSheet() {
@@ -472,8 +474,8 @@
       tr.className = (x.isParent ? 'is-parent ' : '') + (crit ? 'is-crit ' : '') + (late ? 'is-late ' : '') + (sd === 'act' && x.problem ? 'is-flag ' : '') + (r.id === sel ? 'is-sel' : '');
       var wbs = tr.querySelector('.c-wbs');
       if (wbs.textContent !== x.code) wbs.textContent = x.code;
-      var showStart = x.es == null ? null : (x.isParent ? x.es : PS.startShown(x));
-      var showFin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
+      var showStart = x.es == null ? null : PS.startShown(x);
+      var showFin = x.es == null ? null : PS.finishShown(x);
       if (sd === 'plan') {
         if (x.isParent) setText(tr, 'pd', num(x.D));
         else {
@@ -1954,12 +1956,12 @@
   }
   function describeBody(k) {
     var x = S.rows[k], g = gran();
-    var st = x.isParent ? x.es : PS.startShown(x), fn = x.isParent ? x.ef - 1 : PS.finishShown(x), s;
+    var st = PS.startShown(x), fn = PS.finishShown(x), s;
     if (x.D === 0 && !x.isParent) s = 'milestone on <span class="mono">' + esc(PS.fmt(st)) + '</span>';
     else s = '<span class="mono">' + esc(PS.fmt(st)) + '</span> to <span class="mono">' + esc(PS.fmt(fn)) + '</span> · ' + esc(biz() ? dayWord(x.D) : spanText(x.D, g));
     // With actuals: where it stands now, and how far that is from the plan.
     if (S.anyActual && x.u) {
-      var us = schedStart(Object.assign({}, x, { s: x.u })), uf = schedFinish(Object.assign({}, x, { st: 'run' }));
+      var us = PS.startShown(Object.assign({ D: x.D }, x.u)), uf = PS.finishShown(Object.assign({ D: x.D }, x.u));
       var st0 = x.st === 'done' ? 'done' : x.st === 'run' ? 'under way' : 'not started';
       s += ' · <strong>' + st0 + '</strong>' + (x.st === 'todo' && x.D === 0 ? '' : ', now <span class="mono">' + esc(PS.fmt(x.st === 'todo' ? us : x.aStart != null ? x.aStart : us)) + '</span> to <span class="mono">' + esc(PS.fmt(uf)) + '</span>');
       if (x.vari) s += ' <span class="' + (x.vari > 0 ? 'bad' : 'good') + '">(' + (x.vari > 0 ? '+' : '−') + esc(dayWord(Math.abs(x.vari))) + ')</span>';

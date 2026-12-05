@@ -33,7 +33,7 @@
   function geoOf(kind, A, gran) {
     if (kind === 'arrow') {
       var g = D.arrowGeom(A, gran || 'day');
-      return { kind: kind, hw: g.NR, hh: g.NR, sx: 16, sy: 16, colW: g.colW, gapY: 92, padX: g.pad, padY: g.pad,
+      return { kind: kind, hw: g.NR, hh: g.NR, sx: 16, sy: 16, colW: g.colW, gapY: g.gapY, padX: g.pad, padY: g.pad,
                port: Math.round(g.colW * 0.55), below: g.NR + 26, above: g.NR + 44, minW: 0, keyH: 0 };
     }
     var NB = D.NB;

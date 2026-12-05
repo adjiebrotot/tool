@@ -17,8 +17,9 @@
    to boundary s + d (the morning after its last day). So its early start
    ES = s, its early finish EF = s + d, and the finish date a reader sees is
    the last working day before EF. A milestone lasts 0 days and sits on one
-   boundary: it reads as the day before when it follows a finish (it happens
-   at the end of that day), and as the day itself otherwise.
+   boundary: it reads as the day before when it follows a task's finish (it
+   happens at the end of that day), or a milestone that reads so, and as the
+   day itself otherwise; never before the project start.
 
    ── Links (precedence) ────────────────────────────────────────────────────
    lag L in working days, negative for a lead:
@@ -623,15 +624,19 @@
     var P0W = C.idx(p0);
 
     // The earliest a task can start, given its predecessors' dates (pick: the plan or the update).
+    // end: a milestone set there reads at the end of the day before (it follows a finish). A
+    // predecessor's finish is the end of a day when it is a task, or a milestone that itself reads
+    // so; a milestone that reads as its own day passes that day on. On a tie the end of a day wins,
+    // except at the project start, which nothing reads before.
     function earliest(x, pick, floor) {
       var best = { t: floor, end: false };
       x.preds.forEach(function (e) {
-        var P = pick(R[e.a]), q;
-        if (e.type === 'FS') q = { t: P.efW + e.lag, end: true, by: e };
+        var P = pick(R[e.a]), fin = R[e.a].D > 0 || !!P.endSide, q;
+        if (e.type === 'FS') q = { t: P.efW + e.lag, end: fin, by: e };
         else if (e.type === 'SS') q = { t: P.esW + e.lag, end: false, by: e };
-        else if (e.type === 'FF') q = { t: P.efW + e.lag - x.D, end: true, by: e };
+        else if (e.type === 'FF') q = { t: P.efW + e.lag - x.D, end: fin, by: e };
         else q = { t: P.esW + e.lag - x.D, end: false, by: e };
-        if (q.t > best.t || (q.t === best.t && q.end && !best.end)) best = q;
+        if (q.t > best.t || (q.t === best.t && q.end && !best.end && q.t > floor)) best = q;
       });
       return best;
     }
@@ -722,6 +727,8 @@
         u.esW = s.esW; u.efW = s.efW; u.endSide = s.endSide;
         dress(u, x.D);
       } else if (x.st === 'done') {
+        // A milestone happens once: on its Actual finish, else the date typed as its Actual start.
+        if (af == null && x.D === 0 && as != null) af = as;
         if (af == null) { af = Math.min(finishShown(x.s), SD); problem(x.i, 'aFinish', 'The task is 100% complete: enter its Actual finish.', 'warn'); }
         if (as == null) as = x.D === 0 ? af : Math.min(af, C.day(Math.max(C.idx(af + 1) - x.D, -1e9)));
         u.esW = C.idx(as); u.efW = Math.max(u.esW, C.idx(af + 1));
@@ -813,9 +820,33 @@
       ph.vari = finW(ph.u, 1) - finW(ph, 1);
       ph.st = lv.every(function (v) { return v.st === 'done'; }) ? 'done' : lv.some(function (v) { return v.st !== 'todo'; }) ? 'run' : 'todo';
       var a0 = null, f0 = null;
-      lv.forEach(function (v) { if (v.aStart != null && (a0 == null || v.aStart < a0)) a0 = v.aStart; if (v.u.ef != null && (f0 == null || v.u.ef - 1 > f0)) f0 = v.u.ef - 1; });
+      // Its Actual start: the earliest start its tasks ran from (as typed, or taken from the schedule).
+      lv.forEach(function (v) {
+        var a1 = v.st === 'todo' || !v.u ? null : v.D === 0 ? v.u.ef - 1 : v.u.es;
+        if (a1 != null && (a0 == null || a1 < a0)) a0 = a1;
+        if (v.u.ef != null && (f0 == null || v.u.ef - 1 > f0)) f0 = v.u.ef - 1;
+      });
       ph.aStart = a0; ph.aFinish = ph.st === 'done' ? f0 : null;
       ph.problem = lv.some(function (v) { return v.problem; });
+      // The dates a phase shows: its first item's shown start to its last's shown finish.
+      shownSpan(ph, lv, function (v) { return v; });
+      shownSpan(ph.s, lv, function (v) { return v.s; });
+      shownSpan(ph.u, lv, function (v) { return v.u; });
+      // As the Actuals table shows it: a done item where it was due, the rest as they stand now.
+      ph.sched = shownSpan({}, lv, function (v) { return v.st === 'done' ? v.s : v.u; });
+      ph.sched.shS = ph.s.shS;
+    }
+    function shownSpan(o, lv, g) {
+      var a = null, b = null;
+      lv.forEach(function (v) {
+        var w = g(v);
+        if (!w || w.es == null) return;
+        var q = Object.assign({}, w, { D: v.D }), s0 = startShown(q), f0 = finishShown(q);
+        if (a == null || s0 < a) a = s0;
+        if (b == null || f0 > b) b = f0;
+      });
+      o.shS = a; o.shF = b;
+      return o;
     }
     function rollup(o, lv, g) {
       function ext(f, lo) {
@@ -864,8 +895,10 @@
   function days(n) { return n + ' day' + (n === 1 ? '' : 's'); }
   // A finish as a working-day index: the last working day, or a milestone's own.
   function finW(o, D) { return D === 0 && !o.endSide ? o.efW : o.efW - 1; }
-  function startShown(x) { return x.D === 0 ? finishShown(x) : x.es; }
+  // A phase (or one of its views) carries its own: the span of its items' shown dates.
+  function startShown(x) { return x.shS !== undefined ? x.shS : x.D === 0 ? finishShown(x) : x.es; }
   function finishShown(x) {
+    if (x.shF !== undefined) return x.shF;
     if (x.D === 0) return x.endSide ? x.es - 1 : x.es;
     return x.ef - 1;
   }

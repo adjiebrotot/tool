@@ -142,7 +142,9 @@
         { key: 'name', heading: 'Holiday', width: 34, kind: 'in', match: /^(holiday|name|holiday name|description|occasion)$/ },
         { key: 'on', heading: 'Falls on (calculated)', width: 12, kind: 'calc' },
         { key: 'lieu', heading: 'Day off in lieu (calculated)', width: 16, kind: 'calc' },
-        { key: 'off', heading: 'Days off, for the formulas (calculated)', width: 12, kind: 'help' }
+        { key: 'off', heading: 'Days off, for the formulas (calculated)', width: 12, kind: 'help' },
+        { key: 'srt', heading: 'Holidays in date order, for the formulas (calculated)', width: 12, kind: 'help' },
+        { key: 'srtLieu', heading: 'Their days in lieu, for the formulas (calculated)', width: 12, kind: 'help' }
       ]
     },
     project: {
