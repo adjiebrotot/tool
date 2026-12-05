@@ -16,10 +16,6 @@
 .sc-field .txt-input{min-width:150px;padding:7px 10px;font-size:.84rem;}
 .seg-group.sc-seg{display:inline-flex;width:auto;}
 .seg-group.sc-seg .seg-btn{flex:0 0 auto;font-family:inherit;padding:6px 12px;font-size:.8rem;white-space:nowrap;}
-.unit-pair{display:flex;gap:8px;}
-.unit-pair select{min-width:96px;}
-.unit-pair .txt-input{min-width:90px;width:110px;}
-.unit-pair .txt-input[hidden]{display:none;}
 
 /* ── The chart ── */
 .sc-card .legend-item{display:flex;align-items:center;gap:7px;cursor:pointer;transition:opacity .15s;}

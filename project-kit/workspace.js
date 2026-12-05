@@ -2,7 +2,7 @@
    Network Diagram Maker and the S-Curve Generator share.
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
-     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy,
+     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy, cur,
        rows:[{ id, lvl, name, dur, ms, deadline, asg:[{r, q}], col, pct, aStart, aFinish, aAsg:[{r, q}] }],
        links:[{ from, to, type, lag }], res:[{ id, name, type, cap, price, from, to }], nextId,
        lay: { arrow, node, fit } }
@@ -66,7 +66,7 @@
   var drag = null;     // a drag on a chart: panning, drawing a link, moving or stretching a bar
   var NSVG = 'http://www.w3.org/2000/svg';
 
-  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', rows: [], links: [], res: [], nextId: 1 }; }
+  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', cur: '$', rows: [], links: [], res: [], nextId: 1 }; }
   function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   /* ── Dates the reader types or picks ──
@@ -136,6 +136,8 @@
     p.status = typeof o.status === 'string' ? o.status : '';
     p.cal = PS.normCal(o.cal);
     p.weightBy = o.weightBy === 'duration' ? 'duration' : 'cost';
+    // State from before the currency was the project's own has none: costs read as plain numbers, as they did.
+    p.cur = typeof o.cur === 'string' ? PS.curText(o.cur) : '';
     function asgOf(list) {
       return Array.isArray(list) ? list.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [];
     }
@@ -479,7 +481,12 @@
   }
   // A phase's Actual dates come from the tasks under it (engine.js).
   function phaseActual(i) { var x = S.rows[i]; return { a: x.aStart, f: x.aFinish }; }
-  function money(v) { return v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'); }
+  // Every amount the page writes, in the project's currency (engine.js moneyText: A$12,000, Rp 12,000, −€1,200).
+  function money(v) { return PS.moneyText(v, P.cur); }
+  // The amount a field holds, written plain: its currency sits beside the field, never in what is typed.
+  function curTag() { return PS.curText(P.cur); }
+  // An amount with its currency, for a place a local `money` flag hides the function above.
+  function money0(v) { return PS.moneyText(+v, P.cur); }
   function anyCost() { return S && S.evm && S.evm.bac > 1e-9; }
   // The dates the Actuals side shows as Scheduled: where it could start, and the finish it is heading for.
   // A phase spans its items' shown dates (engine.js), each item done or not on its own.
@@ -584,7 +591,7 @@
       var res = resById(a.r);
       if (!res) return '';
       var money = res.type === 'money';
-      return '<span class="pk-chip pk-res pk-ro"><span class="pk-code">' + esc(res.name || '(no name)') + '</span><span class="pk-qro">' + esc(a.q == null ? (money ? '–' : '1') : num(a.q)) + (money ? '' : '<span class="pk-u">/day</span>') + '</span></span>';
+      return '<span class="pk-chip pk-res pk-ro"><span class="pk-code">' + esc(res.name || '(no name)') + '</span><span class="pk-qro">' + (money && a.q != null ? esc(money0(a.q)) : esc(a.q == null ? (money ? '–' : '1') : num(a.q))) + (money ? '' : '<span class="pk-u">/day</span>') + '</span></span>';
     }).filter(Boolean);
     return parts.length ? '<div class="pk-chips">' + parts.join('') + '</div>' : '<span class="ro">–</span>';
   }
@@ -647,7 +654,7 @@
   // What a task's weight is made of: its cost of the whole, or its days of the whole.
   function weightTip(x) {
     var who = x.isParent ? 'phase' : 'task';
-    if (S.weightBy === 'cost') return num(Math.round(x.cost)) + ' (' + who + ' cost) out of ' + num(Math.round(S.cost)) + ' (project cost)';
+    if (S.weightBy === 'cost') return money(x.cost) + ' (' + who + ' cost) out of ' + money(S.cost) + ' (project cost)';
     var days = S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D || 0); }, 0);
     var mine = x.isParent ? Math.round(x.weight * days) : Math.max(0, x.D || 0);
     return num(mine) + ' (' + who + ' days) out of ' + num(days) + ' (project task days)' + (S.weightAsked === 'cost' ? '; no costs yet' : '');
@@ -833,6 +840,7 @@
       var ph = act ? (money ? 'spent' : planQ[a.r] != null ? num(planQ[a.r]) : '1') : (money ? 'cost' : '1');
       var lab = act ? (money ? ': spent so far on this task (blank is in step with % complete)' : ': how many a day were really used (blank is as planned)') : (money ? ': cost of this task' : ': how many a day');
       return '<span class="pk-chip pk-res" data-rid="' + res.id + '"><span class="pk-code" title="' + esc(res.name + ' (' + PS.RES_TYPES[res.type] + ')') + '">' + esc(res.name || '(no name)') + '</span>' +
+        (money && curTag() ? '<span class="pk-u pk-cur">' + esc(curTag()) + '</span>' : '') +
         '<input class="pk-q" data-f="' + (act ? 'aq' : 'q') + '" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + ph + '" style="width:' + Math.max(2.4, (v || ph).length + 1.8) + 'ch" aria-label="' + esc(res.name + lab) + '" title="' + esc(lab.slice(2).replace(/^./, function (c) { return c.toUpperCase(); })) + '">' +
         (money ? '' : '<span class="pk-u">/day</span>') +
         SharedIcon.button('trash', 'Remove ' + res.name + ' from this task', 'pk-x sm', 'data-act="rs-del" tabindex="-1"') + '</span>';
@@ -1523,7 +1531,7 @@
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
           '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(num(r.cap)) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
-          '<td class="r-price"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(num(r.price)) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="ro" data-o="pna">–</span></td>' +
+          '<td class="r-price"><div class="unit-wrap"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(num(r.price)) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="pu"></span></div><span class="ro" data-o="pna">–</span></td>' +
           '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
           '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
@@ -1534,15 +1542,16 @@
       if (P.res[i]) {
         paintDate(tr.querySelector('[data-rf="from"]'), P.res[i].from, 'Any time'); paintDate(tr.querySelector('[data-rf="to"]'), P.res[i].to, 'Any time');
         // Capacity's unit: people or machines at work at once on any day (the Scale never changes it), or a whole budget.
-        var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? 'total' : '/day';
+        var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? (curTag() || 'total') : '/day';
         if (cu && cu.textContent !== cuT) cu.textContent = cuT;
         // A unit price is for people and machines; Money's amounts are costs already.
         var pr = tr.querySelector('[data-rf="price"]'), money = P.res[i].type === 'money';
-        if (pr) { pr.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = num(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
+        var pu = tr.querySelector('[data-o="pu"]'); if (pu) { pu.hidden = money; if (pu.textContent !== curTag()) pu.textContent = curTag(); }
+        if (pr) { pr.hidden = money; pr.parentNode.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = num(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
       }
       var info = S.res[i];
       if (!info) return;
-      var peak = num(info.type === 'money' ? info.total : info.peak);
+      var peak = info.type === 'money' ? money0(info.total) : num(info.peak);
       tr.querySelector('[data-o="peak"]').textContent = info.uses.length ? peak + (info.type === 'money' ? ' total' : '/day') : '–';
       var st = info.issues.length ? info.issues.map(function (is) { return '<span class="chip over">' + esc(is.kind === 'over' ? 'Over capacity ' + info.overDays + ' d' : is.kind === 'budget' ? 'Over budget' : 'Outside availability') + '</span>'; }).join('')
         : info.uses.length ? '<span class="chip ok">Within limits</span>' : '<span class="chip ok">Not assigned</span>';
@@ -3240,6 +3249,9 @@
   }
 
   /* ── The project's own fields: name, start, status date, days, weight ── */
+  var curSync = false;    // the select being set from the project, not by the reader
+  var curOther = false;   // Other chosen and its text not typed yet
+  var CURS = ['', '$', 'A$', 'S$', '€', '£', '¥', 'Rp', '₹', 'RM'];   // None, then the symbols the select lists
   function syncProj() {
     if (document.activeElement !== $('projName')) $('projName').value = P.name || '';
     paintDate($('projStart'), P.start, 'Today');
@@ -3247,6 +3259,13 @@
     var C = P.cal || {}, mode = C.mode === 'business' ? 'business' : 'calendar';
     setSel('projCal', mode);
     setSel('projWeight', P.weightBy === 'duration' ? 'duration' : 'cost');
+    // Currency: a listed symbol, none, or the reader's own text beside Other.
+    var cur = PS.curText(P.cur), listed = CURS.indexOf(cur) >= 0;
+    var other = !listed || (curOther && (cur === '' || document.activeElement === $('projCurOther')));
+    if (!other) curOther = false;
+    curSync = true; setSel('projCur', other ? 'other' : cur); curSync = false;
+    $('projCurOther').hidden = !other;
+    if (other && document.activeElement !== $('projCurOther')) $('projCurOther').value = cur;
     var cb = $('calBtn');
     cb.hidden = mode !== 'business';
     var we = (C.weekend || [6, 0]).map(function (w) { return PS.DOW[w]; }).join(', '), n = (C.hol || []).length;
@@ -3469,7 +3488,9 @@
   function clearAll() {
     if (!P.rows.length && !P.res.length) return;
     pushHist();
+    var keepCur = P.cur;
     P = blank();
+    P.cur = keepCur;
     P.rows.push(newRow(0));
     P.rows[0].dur = null;
     sel = P.rows[0].id;
@@ -3615,6 +3636,20 @@
       if (w === P.weightBy) return;
       pushHist(); P.weightBy = w; refresh(true);
     });
+    // The project's currency: a symbol from the list, none, or the reader's own text (Other).
+    function setCur(v) {
+      v = PS.curText(v);
+      if (v === PS.curText(P.cur)) return;
+      pushHist(); P.cur = v; refresh(true);
+    }
+    $('projCur').addEventListener('change', function () {
+      if (curSync) return;
+      var v = $('projCur').value;
+      curOther = v === 'other';
+      if (v === 'other') { $('projCurOther').hidden = false; $('projCurOther').focus(); setCur($('projCurOther').value); return; }
+      setCur(v);
+    });
+    $('projCurOther').addEventListener('input', function () { setCur($('projCurOther').value); });
     $('sideSel').addEventListener('change', function () { closePop(); pkClose(); renderSheet(); syncTools(); });
     $('moreBtn').addEventListener('click', function () { setMore(!MORE); });
     // A date cell's calendar button, in the table and in the editor over a chart.
@@ -3766,6 +3801,7 @@
                   sg-2027) or a list: 2027-01-01:New Year;2027-12-25:Christmas
        lieu       yes or no: a holiday on the weekend is taken on the next working day
        weight     cost or duration: what weighs a task in % complete
+       currency   the symbol shown with every cost ($, A$, S$, €, £, ¥, Rp, ₹, RM, a code such as AUD, your own, or none)
        tasks      the task table, a row each
                   WBS:Task name:Duration:Predecessors:Resources:Deadline:Actual start:Actual finish:% complete:Actual resources;...
        resources  the resources table          Name:Type:Capacity:Available from:Available to:Unit price;...
@@ -3960,7 +3996,7 @@
     var box = agentBox(extra), p = clean(box);
     // Without a Quick Start or json the project in hand is only the page's default (a Quick Start): new tasks
     // start a project of their own, with no name, start, calendar or resources from it.
-    if (job.tasks && !api.given('qs') && !api.given('json')) { var b0 = blank(); b0.nextId = p.nextId; p = b0; }
+    if (job.tasks && !api.given('qs') && !api.given('json')) { var b0 = blank(); b0.nextId = p.nextId; b0.cur = typeof PAGE.legacyCur === 'string' ? PAGE.legacyCur : ''; p = b0; }
     if (job.tasks || job.resources) {
       var resIn = job.resources ? agentCapped(agentList(job.resources.raw), AGENT_MAX.resources, api, 'resources') : null;
       var actIn = job.tasks ? agentCapped(agentList(job.tasks.raw, 3), AGENT_MAX.tasks, api, 'tasks') : null;
@@ -4001,7 +4037,7 @@
         var q = clean(out.project);
         if (!actIn) q.rows.forEach(function (r, i) { r.col = !!(p.rows[i] && p.rows[i].col); });
         var added = q.res.filter(function (r) { return !listed[r.name.toLowerCase()]; }).map(function (r) { return r.name; });
-        ['name', 'start', 'status', 'cal', 'weightBy'].forEach(function (k) { q[k] = p[k]; });
+        ['name', 'start', 'status', 'cal', 'weightBy', 'cur'].forEach(function (k) { q[k] = p[k]; });
         p = q;
         if (job.tasks) job.tasks.res.value = agentTasksText(p) + (actIn.length > act.length ? ', ' + plural(actIn.length - act.length, 'row') + ' skipped' : '') +
           (r0.errors.length ? '; ' + plural(r0.errors.length, 'entry', 'entries') + ' could not be read and ' + (r0.errors.length === 1 ? 'is' : 'are') + ' marked in the table' : '');
@@ -4040,20 +4076,26 @@
       else api.error('weight "' + agentLine(job.weight.raw, 20) + '" is cost or duration');
       job.weight.res.value = p.weightBy === 'duration' ? 'Duration' : 'Cost';
     }
+    if (job.currency) {
+      var cu = agentLine(agentDecode(job.currency.raw), 16), cl = cu.toLowerCase();
+      var CODE = { usd: '$', aud: 'A$', sgd: 'S$', eur: '€', gbp: '£', jpy: '¥', cny: '¥', idr: 'Rp', inr: '₹', myr: 'RM' };
+      p.cur = /^(none|no|off|-)$/i.test(cu) ? '' : CODE[cl] != null ? CODE[cl] : cu;
+      job.currency.res.value = p.cur || 'None';
+    }
     // Last, so the shape is fitted to the project as everything above left it.
     if (job.layout) agentLayout(p, job.layout, api);
     agentKeep(p, box);
   }
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], status: ['Status date', 'tbStatus'], tasks: ['Tasks', 'sheetBody'],
-      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'],
+      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'], currency: ['Currency', 'projCur'],
       resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
     if (!agentOwn(d, key)) return null;
     var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : has('projCal') && /^(weekend|holidays|lieu)$/.test(key) ? 'projCal' : 'sheetBody';
     return { label: d[key][0], el: $(id) };
   }
   var agentCompact = {};
-  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
+  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'currency', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
   // A page's own list keys (the S-curve's periods), each given the saved extra as it stands.
   if (PAGE.agentCompact) Object.keys(PAGE.agentCompact).forEach(function (k) { if (!agentOwn(agentCompact, k)) agentCompact[k] = PAGE.agentCompact[k]; });
   if (window.SharedAgent) SharedAgent.register({

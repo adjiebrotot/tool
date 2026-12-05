@@ -28,14 +28,11 @@
   function measureAsked() { return val('vtype') === 'weighted' ? 'pct' : 'cost'; }
   function scale() { var s = val('scaleSel'); return s === 'day' || s === 'month' ? s : 'week'; }
   function name() { return app ? app.project().name || '' : ''; }
-  var PREFIX = { '$': 1, '€': 1, '£': 1, '¥': 1, 'Rp': 1, '₹': 1, 'RM': 1, 'S$': 1, 'A$': 1 };
-  function money() {
-    var u = val('unit');
-    if (u === 'other') { var o = val('unitOther').trim(); return { sym: o || '', pre: false, pct: false }; }
-    return { sym: u || '$', pre: !!PREFIX[u], pct: false };
-  }
+  // The money the curve is drawn in is the project's own currency (the project card), written by the
+  // one rule the other tools use (PS.moneyWrap). sym is what a heading says: the symbol, or nothing.
+  function money() { var c = app ? PS.curText(app.project().cur) : ''; return { sym: c, pct: false }; }
   // The unit the curve is drawn in.
-  function unit() { return R && R.measure === 'pct' ? { sym: '%', pre: false, pct: true } : money(); }
+  function unit() { return R && R.measure === 'pct' ? { sym: '%', pct: true } : money(); }
 
   /* ── Numbers on the page ── */
   function nf(v, dp) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
@@ -45,8 +42,7 @@
     if (v == null || !isFinite(v)) return '–';
     if (u.pct) return nf(v, 1) + '%';
     var neg = v < -1e-9 ? '−' : '', a = Math.abs(v);
-    if (!u.sym) return neg + nf(a, dpOf(a));
-    return u.pre ? neg + u.sym + nf(a, dpOf(a)) : neg + nf(a, dpOf(a)) + ' ' + u.sym;
+    return PS.moneyWrap(nf(a, dpOf(a)), u.sym, !!neg);
   }
   function fmtVar(v, u) {
     u = u || unit();
@@ -60,7 +56,7 @@
     if (u.pct) return nf(v, 0) + '%';
     var a = Math.abs(v), s = a >= 1e9 ? nf(a / 1e9, a >= 1e10 ? 0 : 1) + 'b' : a >= 1e6 ? nf(a / 1e6, a >= 1e7 ? 0 : 1) + 'm' : a >= 1e4 ? nf(a / 1e3, 0) + 'k' : nf(a, a >= 100 ? 0 : 1);
     s = s.replace(/\.0(?=[kmb]?$)/, '');
-    return (v < 0 ? '−' : '') + (!u.sym ? s : u.pre ? u.sym + s : s + (u.sym.length <= 3 ? ' ' + u.sym : ''));
+    return PS.moneyWrap(s, u.sym, v < 0);
   }
   function days(n) { n = Math.abs(n); return n + (n === 1 ? ' day' : ' days'); }
   function wdays(n) { var S = app && app.schedule(); return days(n).replace('day', S && S.cal.biz ? 'working day' : 'day'); }
@@ -395,9 +391,43 @@
   /* ══ The fields ═══════════════════════════════════════════════════════ */
   var VTYPE_TIP = { nominal: 'Money from the Resources, forecast to the EAC.', weighted: 'Progress, each task weighed by Weight by, forecast to 100%.' };
   function syncUI() {
-    $('unitField').hidden = measureAsked() !== 'cost';
-    $('unitOther').hidden = val('unit') !== 'other';
+    mirrorCur();
     $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[measureAsked() === 'cost' ? 'nominal' : 'weighted']);
+  }
+  /* ── The currency: the project's own (the project card), kept in this page's old fields too ──
+     Before the currency was the project's, this page had its own Currency (#unit, with #unitOther
+     for a symbol of one's own), saved with the page, in a Share link and an AI link (unit=Rp).
+     Those two fields stay, out of sight, so what was saved with them still opens: they
+     mirror the project's currency, and when what is opened carries a different one, or a project
+     with no currency of its own, it becomes the project's. */
+  var UNITS = ['$', 'A$', 'S$', '€', '£', '¥', 'Rp', '₹', 'RM'];
+  var lastMirror = null, legacyExtra = false;
+  function unitCur() {
+    var u = val('unit');
+    return u === 'other' ? PS.curText(val('unitOther')) : PS.curText(u);
+  }
+  function mirrorCur() {
+    if (!app) return;
+    var c = PS.curText(app.project().cur), listed = c === '' || UNITS.indexOf(c) >= 0;
+    $('unit').value = c === '' ? '' : listed ? c : 'other';
+    $('unitOther').value = listed ? '' : c;
+    lastMirror = c;
+  }
+  // A change to the old fields (an AI link set in the page): the project's currency follows.
+  function fromUnit() {
+    if (!app) return;
+    var c = unitCur();
+    if (c === PS.curText(app.project().cur)) return;
+    app.load(Object.assign({}, app.project(), { cur: c }), { quiet: true });
+    save();
+  }
+  // Opened state (the cache, a file, a link): the page's own currency of before, when it says another.
+  function adoptUnit(saved, api) {
+    var f = saved && (saved.__fields || saved) || {}, P = api.project();
+    var named = Object.prototype.hasOwnProperty.call(f, 'v:unit') || Object.prototype.hasOwnProperty.call(f, 'v:unitOther');
+    var c = unitCur();
+    if (named && (legacyExtra || c !== (lastMirror == null ? PS.curText(P.cur) : lastMirror))) P.cur = c;
+    legacyExtra = false;
   }
   function save() { if (app) app.save(); }
 
@@ -420,8 +450,9 @@
   /* ══ Wiring ═══════════════════════════════════════════════════════════ */
   function wire() {
     SharedSeg.fromSelect($('vtype'), { labelOf: function (o) { return o.textContent; }, ariaLabel: 'Measure', className: 'sc-seg' });
-    ['vtype', 'unit'].forEach(function (id) { $(id).addEventListener('change', function () { syncUI(); save(); recompute(); }); });
-    $('unitOther').addEventListener('input', function () { recompute(); });
+    $('vtype').addEventListener('change', function () { syncUI(); save(); recompute(); });
+    $('unit').addEventListener('change', fromUnit);
+    $('unitOther').addEventListener('input', fromUnit);
     $('scaleSel').addEventListener('change', function () { recompute(); });
     $('svgBtn').addEventListener('click', chartSvg);
     $('pngBtn').addEventListener('click', exportPng);
@@ -434,14 +465,19 @@
 
   /* ══ The page, for the shared workspace ═══════════════════════════════ */
   window.PS_PAGE = {
-    tool: 's-curve-generator', ns: 's-curve-generator', summary: false, preset: 'fitout',
+    tool: 's-curve-generator', ns: 's-curve-generator', summary: false, legacyCur: '$', preset: 'fitout',
     views: { scurve: { draw: function (P, S, api) { app = api; if (!R) compute(); drawChart(); } } },
     // The project changed (or was opened): the answer again.
     onView: function (v, api) { app = api; },
     onRefresh: function (P, S, api) { app = api; syncUI(); compute(); },
     // State saved by the page before this version held the project inside { v: 2, project }.
-    extraRestore: function (o) { return o && typeof o === 'object' && o.project && !Array.isArray(o.rows) ? o.project : o; },
-    onRestore: function (saved, api) { app = api; syncUI(); },
+    extraRestore: function (o) {
+      var q = o && typeof o === 'object' && o.project && !Array.isArray(o.rows) ? o.project : o;
+      // A project saved before it held a currency of its own: the page's old Currency field gives it.
+      legacyExtra = !!q && typeof q === 'object' && !Object.prototype.hasOwnProperty.call(q, 'cur');
+      return q;
+    },
+    onRestore: function (saved, api) { app = api; adoptUnit(saved, api); syncUI(); },
     onReady: function (api) {
       app = api;
       if (window.SharedScenario) SharedScenario.mount('.quick-start-row', { tool: 's-curve-generator', persist: api.persist() });

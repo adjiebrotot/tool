@@ -24,7 +24,7 @@
 
   var LIST = {
     house: {
-      name: 'Two-storey house build', at: 0.5, cal: { mode: 'business', weekend: [6, 0], hol: 'wa-2027' }, weightBy: 'cost',
+      name: 'Two-storey house build', at: 0.5, cal: { mode: 'business', weekend: [6, 0], hol: 'wa-2027' }, weightBy: 'cost', cur: 'A$',
       res: [['Crew', 'man', 6, 480], ['Electrician', 'man', 1, 650], ['Crane', 'machine', 1, 1400], ['Budget', 'money', 200000]],
       rows: [
         [0, 'Design and approvals'],
@@ -53,7 +53,7 @@
       ]
     },
     software: {
-      name: 'Mobile app release', at: 0.55, cal: { mode: 'business', weekend: [6, 0] }, weightBy: 'cost',
+      name: 'Mobile app release', at: 0.55, cal: { mode: 'business', weekend: [6, 0] }, weightBy: 'cost', cur: '$',
       res: [['Product owner', 'man', 1, 900], ['Developers', 'man', 4, 820], ['Designers', 'man', 1, 760], ['Testers', 'man', 2, 640]],
       rows: [
         [0, 'Discovery'],
@@ -76,7 +76,7 @@
       ]
     },
     event: {
-      name: 'Industry conference', at: 0.4, cal: { mode: 'calendar' }, weightBy: 'duration',
+      name: 'Industry conference', at: 0.4, cal: { mode: 'calendar' }, weightBy: 'duration', cur: '$',
       res: [['Organisers', 'man', 2], ['Budget', 'money', 35000]],
       rows: [
         [0, 'Planning'],
@@ -97,7 +97,7 @@
       ]
     },
     fitout: {
-      name: 'Office fit-out, level 3', at: 0.5, cal: { mode: 'business', weekend: [6, 0], hol: 'nsw-2027' }, weightBy: 'cost',
+      name: 'Office fit-out, level 3', at: 0.5, cal: { mode: 'business', weekend: [6, 0], hol: 'nsw-2027' }, weightBy: 'cost', cur: 'A$',
       res: [['Budget', 'money', 520000]],
       rows: [
         [0, 'Pre-construction'],
@@ -151,7 +151,7 @@
     if (!spec) return null;
     var td = today != null ? today : PS.today();
     var cal = { mode: spec.cal.mode, weekend: (spec.cal.weekend || [6, 0]).slice(), hol: spec.cal.hol && HOL ? HOL.hol(spec.cal.hol) : [], lieu: false };
-    var id = 1, project = { v: 3, name: spec.name, start: '', status: '', cal: cal, weightBy: spec.weightBy || 'cost', rows: [], links: [], res: [], nextId: 1 };
+    var id = 1, project = { v: 3, name: spec.name, start: '', status: '', cal: cal, weightBy: spec.weightBy || 'cost', cur: spec.cur || '', rows: [], links: [], res: [], nextId: 1 };
     var resByName = {};
     spec.res.forEach(function (r) {
       var o = { id: id++, name: r[0], type: r[1], cap: r[2] == null ? null : r[2], price: r[3] == null ? null : r[3], from: '', to: '' };

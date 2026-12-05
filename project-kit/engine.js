@@ -488,7 +488,7 @@
   }
 
   /* ══ The schedule ═══════════════════════════════════════════════════════
-     project: { v: 3, name, start, status, cal, weightBy,
+     project: { v: 3, name, start, status, cal, weightBy, cur (the currency symbol, '' for none),
                 rows:[{id, lvl, name, dur, ms, deadline, asg:[{r, q}], pct, aStart, aFinish, aAsg:[{r, q}]}],
                 links:[{from, to, type, lag}], res:[{id, name, type, cap, price, from, to}] }
      opts: { today } (the status date when the project has none).
@@ -882,7 +882,7 @@
       status: SD, statusToday: !project.status || SD === td, ddW: ddW, dd: SD + 1,
       upd: { start: uStart, finish: uFinish, finishW: fW, vari: fW - finishW, spanW: fW - (acts.length ? Math.min.apply(null, acts.map(function (k) { return R[k].u.esW; })) : startW) },
       res: res.list, resU: resU.list, conflicts: res.conflicts,
-      cost: prog.cost, weightBy: prog.by, weightAsked: prog.asked, pct: prog.pct, anyPct: prog.any, anyActual: anyActual,
+      cost: prog.cost, cur: curText(project.cur), weightBy: prog.by, weightAsked: prog.asked, pct: prog.pct, anyPct: prog.any, anyActual: anyActual,
       evm: evm,
       counts: {
         activities: acts.length, critical: critical, late: late.length, lateDays: late.reduce(function (s, k) { return Math.max(s, R[k].late); }, 0), conflicts: res.conflicts.length,
@@ -959,7 +959,7 @@
       r.days = ds;
       ds.forEach(function (d) { if (r.load[d] > r.peak) r.peak = r.load[d]; });
       if (r.type === 'money') {
-        if (r.cap != null && r.total > r.cap + 1e-9) r.issues.push({ kind: 'budget', msg: r.name + ' is over budget by ' + roundNice(r.total - r.cap) + '.' });
+        if (r.cap != null && r.total > r.cap + 1e-9) r.issues.push({ kind: 'budget', msg: r.name + ' is over budget by ' + moneyWrap(roundNice(r.total - r.cap), project.cur, false) + '.' });
       } else if (r.cap != null) {
         var over = ds.filter(function (d) { return r.load[d] > r.cap + 1e-9; });
         r.overDays = over.length;
@@ -1086,6 +1086,26 @@
     acts.forEach(function (k) { ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (f) { tot[f] += R[k][f]; }); });
     tot.vac = tot.bac - tot.eac;
     return tot;
+  }
+  /* The project's currency (project.cur): a symbol the reader picked ($, A$, S$, €, £, ¥, Rp, ₹, RM) or
+     typed (CHF), or none (''). ONE rule for writing an amount with it, whatever shows the amount:
+     a sign symbol sits tight before the figure (A$12,000), a letters code is spaced (Rp 12,000,
+     RM 12,000), a symbol the reader typed follows it (12,000 CHF) and a negative leads with a
+     minus (−A$1,200). numStr is the figure already formatted without its sign. */
+  var CUR_TIGHT = { '$': 1, 'A$': 1, 'S$': 1, '€': 1, '£': 1, '¥': 1, '₹': 1 }, CUR_SPACED = { 'Rp': 1, 'RM': 1 };
+  function curText(cur) { return typeof cur === 'string' ? cur.trim().slice(0, 16) : ''; }
+  function moneyWrap(numStr, cur, neg) {
+    var c = curText(cur), sign = neg ? '\u2212' : '';
+    if (!c) return sign + numStr;
+    if (CUR_TIGHT[c]) return sign + c + numStr;
+    if (CUR_SPACED[c]) return sign + c + '\u00a0' + numStr;
+    return sign + numStr + '\u00a0' + c;
+  }
+  function moneyText(v, cur) {
+    if (v == null || !isFinite(v)) return '';
+    var a = Math.abs(v);
+    if (a < 0.5) return moneyWrap('0', cur, false);
+    return moneyWrap(Math.round(a).toLocaleString('en-US'), cur, v < 0);
   }
   function roundNice(v) {
     var a = Math.abs(v);
@@ -1367,7 +1387,8 @@
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
-    agreeProgress: agreeProgress, startShown: startShown, finishShown: finishShown, finW: finW, msDate: msDate, roundNice: roundNice
+    agreeProgress: agreeProgress, startShown: startShown, finishShown: finishShown, finW: finW, msDate: msDate, roundNice: roundNice,
+    curText: curText, moneyWrap: moneyWrap, moneyText: moneyText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PSched = api;

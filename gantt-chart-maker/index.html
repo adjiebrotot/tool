@@ -195,6 +195,9 @@
       <button type="button" class="btn-theme pf-hol" id="calBtn" hidden title="Set the weekend and the holidays"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Holidays <span class="cal-sum"></span></button></span></div>
     <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="Each task's share of the project, for % complete and the S-curve: its cost, or its duration in days.">?</span></span>
       <select id="projWeight" aria-labelledby="weightLabel" data-no-persist><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
+    <div class="pf-field pf-cur"><span class="pf-label" id="curLabel">Currency <span class="tip-icon" data-tip="The symbol shown with every amount. Nothing is converted.">?</span></span>
+      <span class="pf-row"><select id="projCur" aria-labelledby="curLabel" data-no-persist><option value="">None</option><option value="$">$</option><option value="A$">A$</option><option value="S$">S$</option><option value="€">€</option><option value="£">£</option><option value="¥">¥</option><option value="Rp">Rp</option><option value="₹">₹</option><option value="RM">RM</option><option value="other">Other…</option></select>
+      <input class="txt-input" id="projCurOther" type="text" maxlength="16" placeholder="e.g. CHF" autocomplete="off" aria-label="Your currency" data-no-persist hidden></span></div>
   </div>
 </section>
 
