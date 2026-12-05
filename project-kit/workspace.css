@@ -21,7 +21,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .quick-start-btn:hover{border-color:var(--accent);color:var(--text);}
 .quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:color-mix(in srgb,var(--accent2) 15%,transparent);}
 .btn-clear{margin-left:auto;width:auto;padding:0 8px;font-size:.8rem;font-weight:600;}
-.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
+.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
 /* Calendar or Business days, with the Holidays button beside it; what a task weighs by. */
 .pf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pf-cal .seg-group.ps-seg .seg-btn,.pf-weight .seg-group.ps-seg .seg-btn{padding:6px 12px;font-size:.8rem;}

@@ -79,62 +79,6 @@
      "important": true
     },
     {
-     "key": "unit",
-     "label": "Currency",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "$",
-       "label": "$"
-      },
-      {
-       "value": "A$",
-       "label": "A$"
-      },
-      {
-       "value": "S$",
-       "label": "S$"
-      },
-      {
-       "value": "€",
-       "label": "€"
-      },
-      {
-       "value": "£",
-       "label": "£"
-      },
-      {
-       "value": "¥",
-       "label": "¥"
-      },
-      {
-       "value": "Rp",
-       "label": "Rp"
-      },
-      {
-       "value": "₹",
-       "label": "₹"
-      },
-      {
-       "value": "RM",
-       "label": "RM"
-      },
-      {
-       "value": "other",
-       "label": "Other…"
-      }
-     ],
-     "default": "$"
-    },
-    {
-     "key": "unitOther",
-     "label": "Your currency",
-     "group": "",
-     "kind": "text",
-     "default": ""
-    },
-    {
      "key": "dur.1.1",
      "label": "dur.1.1",
      "group": "",
@@ -162,6 +106,7 @@
     "holidays",
     "lieu",
     "weight",
+    "currency",
     "tasks",
     "resources"
    ],

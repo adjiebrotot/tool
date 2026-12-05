@@ -1073,8 +1073,10 @@ else if (run('E')) {
   }
   const page = await openPage('gantt-chart-maker', 'gantt'), net = await openPage('network-diagram-maker', 'network'), sc = await openPage('s-curve-generator', 's-curve');
   const side = (pg, v) => pg.evaluate(v => { const s = document.getElementById('sideSel'); if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } }, v);
-  const money = v => (v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'));
+  let curNow = '';   // the Quick Start's own currency: the page writes each amount with it (engine.js moneyText)
+  const money = v => PS.moneyText(v, curNow);
   for (const key of Q.keys) {
+    curNow = Q.build(key).cur || '';
     const S = PS.schedule(Q.build(key)), anyCost = S.evm.bac > 1e-9;
     await page.evaluate(k => { PSApp.setView('table'); PSApp.preset(k); }, key);
     await side(page, 'plan');

@@ -100,7 +100,17 @@
   }
 
   /* ── Styles: each look registered once, by what it is made of ── */
-  function Styles() {
+  // The workbook's money cells as the page writes them: the project's currency in the number format (A$12,000; Rp 12,000).
+  function moneyFormat(cur) {
+    var c = PS.curText(cur);
+    if (!c) return '';
+    var q = c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '');
+    var pre = PS.moneyWrap('#,##0', c, false), neg = PS.moneyWrap('#,##0', c, true);
+    function lit(t) { return t.replace(/\u00a0/g, ' ').replace(c, function () { return '&quot;' + q + '&quot;'; }); }
+    return lit(pre) + ';' + lit(neg).replace(/^\u2212/, '-');
+  }
+  function Styles(cur) {
+    var mfmt = moneyFormat(cur);
     var fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'];
     var fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
     var borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
@@ -113,7 +123,7 @@
         (o.color ? '<color rgb="FF' + o.color + '"/>' : '') + '<name val="Calibri"/><family val="2"/></font>');
       var fill = o.fill ? at(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
       var border = o.line ? at(borders, '<border><left/><right/><top/><bottom style="thin"><color rgb="FF' + o.line + '"/></bottom><diagonal/></border>') : 0;
-      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : o.fmt === 'dec1' ? 165 : o.fmt === 'money' ? 3 : 0;
+      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : o.fmt === 'dec1' ? 165 : o.fmt === 'money' ? (mfmt ? 166 : 3) : 0;
       var al = (o.h || o.v || o.wrap || o.indent) ? '<alignment' + (o.h ? ' horizontal="' + o.h + '"' : '') + (o.v ? ' vertical="' + o.v + '"' : '') +
         (o.wrap ? ' wrapText="1"' : '') + (o.indent ? ' indent="' + o.indent + '"' : '') + '/>' : '';
       xfs.push('<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + border + '" xfId="0"' +
@@ -123,7 +133,7 @@
     }
     function xml(dxfs) {
       return XML_HEAD + '<styleSheet xmlns="' + NS_MAIN + '">' +
-        '<numFmts count="2"><numFmt numFmtId="164" formatCode="d mmm yyyy"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts>' +
+        '<numFmts count="' + (mfmt ? 3 : 2) + '"><numFmt numFmtId="164" formatCode="d mmm yyyy"/><numFmt numFmtId="165" formatCode="0.0"/>' + (mfmt ? '<numFmt numFmtId="166" formatCode="' + mfmt + '"/>' : '') + '</numFmts>' +
         '<fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts>' +
         '<fills count="' + fills.length + '">' + fills.join('') + '</fills>' +
         '<borders count="' + borders.length + '">' + borders.join('') + '</borders>' +
@@ -741,7 +751,8 @@
       name: { v: project.name || '' }, start: { v: dateCell(project.start), s: ds }, status: { v: dateCell(project.status), s: ds },
       mode: { v: cal.mode === 'business' ? 'Business days' : 'Calendar days' },
       fri: { v: yes(cal.weekend.indexOf(5) >= 0) }, sat: { v: yes(cal.weekend.indexOf(6) >= 0) }, sun: { v: yes(cal.weekend.indexOf(0) >= 0) },
-      lieu: { v: yes(cal.lieu) }, weightBy: { v: project.weightBy === 'duration' ? 'Duration' : 'Cost' }
+      lieu: { v: yes(cal.lieu) }, weightBy: { v: project.weightBy === 'duration' ? 'Duration' : 'Cost' },
+      cur: { v: PS.curText(project.cur) || 'None' }
     };
     var TIP = {
       name: '', start: 'The day the work begins: every task with no predecessor starts on its first working day. Blank is today.',
@@ -749,7 +760,8 @@
       mode: 'Calendar days: every day counts. Business days: durations, lags and float count working days only, without the weekend below and the days on the Holidays sheet.',
       fri: 'Business days only: Yes makes Friday a weekend day.', sat: 'Business days only: Yes makes Saturday a weekend day.', sun: 'Business days only: Yes makes Sunday a weekend day. With none, Saturday and Sunday are.',
       lieu: 'Yes: a holiday on a weekend gives the next working day off instead (shown on the Holidays sheet). Leave it No with a Quick Start list: each already holds the days its region gives.',
-      weightBy: 'What each task weighs in a phase\'s and the project\'s % complete: its Cost, or its Duration. With no costs anywhere, Duration.'
+      weightBy: 'What each task weighs in a phase\'s and the project\'s % complete: its Cost, or its Duration. With no costs anywhere, Duration.',
+      cur: 'The symbol shown with every cost: $, A$, S$, €, £, ¥, Rp, ₹, RM, your own (CHF), or None. It only labels the amounts, nothing is converted.'
     };
     var rows = PF.map(function (f) { return { cells: [{ v: f.label, s: lab }, val[f.key], { v: TIP[f.key] || '', s: help }] }; });
     rows.push({ cells: [] });
@@ -882,7 +894,7 @@
   var SHEET_NAMES = T.ORDER.map(function (k) { return T.sheet(k).name; });
   function xlsxFiles(project, S) {
     S = S || PS.schedule(project);
-    var st = Styles(), F = frame(project, S);
+    var st = Styles(project.cur), F = frame(project, S);
     var Pl = planSheet(project, S, st, F), Ac = actualsSheet(project, S, st, F);
     var sheets = [Pl.xml, Ac.xml, resourcesSheet(project, st), holidaysSheet(project, S, st), projectSheet(project, S, st, Pl, Ac), notesSheet(st)];
     var CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
@@ -1026,7 +1038,7 @@
   /* actRows: a task table, its headings first: the Plan's columns and, in
      the same rows, any of the Actuals' (an AI link's task list, or a
      workbook's Plan with its Actuals joined on). resRows likewise for the
-     resources. opts: { name, start, status, cal, weightBy } the project's own
+     resources. opts: { name, start, status, cal, weightBy, cur } the project's own
      fields; headRow, the sheet row of the headings, for the report;
      settleProgress, to make each row's actuals agree; fileName. Returns
      { project, report }, or throws an Error whose message says why nothing
@@ -1043,7 +1055,7 @@
     if (unknown.length) report.notes.push('Column' + (unknown.length > 1 ? 's' : '') + ' ' + unknown.map(function (u) { return '"' + u + '"'; }).join(', ') + (unknown.length > 1 ? ' were' : ' was') + ' not read.');
     var nextId = 1;
     var project = { v: 3, name: opts.name || '', start: opts.start || '', status: opts.status || '', cal: PS.normCal(opts.cal), weightBy: opts.weightBy === 'duration' ? 'duration' : 'cost',
-      rows: [], links: [], res: [], nextId: 1 };
+      cur: typeof opts.cur === 'string' ? PS.curText(opts.cur) : '', rows: [], links: [], res: [], nextId: 1 };
     // Resources first, so assignments can find them.
     var resByName = {};
     if (resRows && resRows.length) {
@@ -1242,6 +1254,8 @@
     if (!cal.weekend.length) cal.weekend = [6, 0];
     out.cal = cal;
     out.weightBy = /duration|days|time/.test(norm(by.weightBy)) ? 'duration' : 'cost';
+    // No Currency row (a workbook from before) leaves it unset: costs read as plain numbers, as they did.
+    if (by.cur != null) { var cu = String(by.cur).trim(); out.cur = /^(none|no|-|–)?$/i.test(cu) ? '' : cu.slice(0, 16); }
     return out;
   }
   // The Holidays sheet: a date and a name a row, from the template's columns.
@@ -1297,7 +1311,7 @@
     if (projName) proj = readProject(readSheetRows(X, wb.Sheets[projName]), report0);
     var holName = T.findSheet(names, 'holidays');
     if (proj.cal && holName) proj.cal.hol = readHolidays(readSheetRows(X, wb.Sheets[holName]), report0);
-    var out = fromTables(plan, res, { name: proj.name, start: proj.start, status: proj.status, cal: proj.cal, weightBy: proj.weightBy,
+    var out = fromTables(plan, res, { name: proj.name, start: proj.start, status: proj.status, cal: proj.cal, weightBy: proj.weightBy, cur: proj.cur,
       headRow: hi + 1, settleProgress: true, fileName: fileName, sheetName: T.sheet('plan').name + ' row', actualsOf: act ? actualsOf : null });
     ['errors', 'warns', 'notes'].forEach(function (k) { out.report[k] = report0[k].concat(out.report[k]); });
     return out;
@@ -1315,7 +1329,7 @@
   function template(today) {
     var t = today != null ? today : PS.today(), start = t + ((8 - PS.dow(t)) % 7 || 7);
     return {
-      v: 3, name: 'My project', start: PS.iso(start), status: '', weightBy: 'cost',
+      v: 3, name: 'My project', start: PS.iso(start), status: '', weightBy: 'cost', cur: '$',
       cal: { mode: 'business', weekend: [6, 0], hol: [], lieu: false },
       rows: [
         { id: 1, lvl: 0, name: 'Plan', dur: null, ms: false, asg: [], col: false },

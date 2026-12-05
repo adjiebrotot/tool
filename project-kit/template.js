@@ -160,7 +160,8 @@
         { key: 'sat', label: 'Saturday off', match: /^(saturday off|saturday)$/ },
         { key: 'sun', label: 'Sunday off', match: /^(sunday off|sunday)$/ },
         { key: 'lieu', label: 'Enforce in-lieu holiday', match: /^(enforce in-lieu holiday|in-lieu holiday|in lieu|enforce in lieu holiday)$/ },
-        { key: 'weightBy', label: 'Weight by', match: /^(weight by|weighted by|weights?)$/ }
+        { key: 'weightBy', label: 'Weight by', match: /^(weight by|weighted by|weights?)$/ },
+        { key: 'cur', label: 'Currency', match: /^(currency|currency symbol|money symbol)$/ }
       ]
     },
     notes: { name: 'How to use', aliases: [] }
