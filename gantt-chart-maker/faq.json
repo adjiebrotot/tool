@@ -3,37 +3,37 @@
     {
       "q": "How are the critical path and total float worked out?",
       "a": [
-        "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
+        "By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
       ]
     },
     {
-      "q": "What is the difference between Finish and Deadline?",
+      "q": "Why is there no Start or Finish to type in the plan?",
       "a": [
-        "Finish is the day a task ends, so it always agrees with its Duration: give two of Start, Finish and Duration and the third follows. A Deadline is only the target. The task is still scheduled from its predecessors, so it may run past it; the days late are its scheduled finish minus the Deadline, and float goes negative back along the chain. In the house build, Windows and doors is due 17 May 2027, finishes 19 May and shows 2 days late with -2 days float."
+        "Because the schedule gives them. Each task has a Duration, and the project start and its links place it: the Plan table shows the Scheduled start and finish they allow, so no typed date can disagree with them. To hold a task back, link it with a lag. To set a target, give it a Deadline: the task is still scheduled from its predecessors, so it may run past it, and is flagged by the days it is late, its float going negative back along the chain. The dates that really happened go in the Actuals table."
       ]
     },
     {
-      "q": "How are FS, SS, FF and SF links and lags counted?",
+      "q": "How do I record progress, and what does the status date do?",
       "a": [
-        "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+        "The Plan table holds the work: tasks, durations, links and resources. Switch the Table to Actuals for the same rows, where each task takes its Actual start, Actual finish, % complete and Actual resources, beside the Scheduled start and finish they are measured against. The status date, today unless you set one, is the day the actuals are true to the end of. Once any task has an actual, work not done by then is scheduled after it, and the forecast finish follows. A task started late, running over, past its deadline or started before its predecessor finished is flagged."
       ]
     },
     {
-      "q": "How do I track progress against the plan?",
+      "q": "What does Actuals show on the Gantt chart?",
       "a": [
-        "Give each task its % complete and, once it has begun, its Actual start; once it is done, its Actual finish. The planned dates never move for them, so the plan stays the baseline. Tick Actuals on the chart to draw each bar hollow, filled as far as its % complete. A phase's % complete is its tasks' averaged by weight, and the S-Curve Generator draws the same numbers as a planned and an actual curve."
+        "The chart as it stands on the status date. Each bar is drawn where the task really ran or now will, solid as far as its % complete. A task running past its planned finish is striped for the days it is late; one finishing early shows the rest of its planned bar faint. A thin line under a bar is its plan, and the links leave from where each task really finished, so the work after it moves right or left with it. The status date is a line on every chart."
       ]
     },
     {
-      "q": "How are resource conflicts, costs and each task's weight worked out?",
+      "q": "How do business days, the weekend and holidays work?",
       "a": [
-        "Day by day, and no task is moved. Man and Machine add up the units running tasks need each calendar day and flag a day over capacity or outside the available dates; Money adds every cost against the budget. A task costs its Money amounts plus each Man or Machine amount a day times its days times the Unit price. Its weight is its share of all task costs, and a phase's % complete is its tasks' averaged by weight: a done task costing 2,100 and an untouched one costing 700 make 75%."
+        "Choose Business days and durations, lags and float count working days only: a 5-day task that starts on a Monday ends that Friday, and one that starts on a Wednesday ends the next Tuesday. Holidays sets the weekend, any one to three of Friday, Saturday and Sunday, and the days off: type your own, or start from a list of 2027 public holidays for Western Australia, New South Wales, Victoria, Queensland, Indonesia or Singapore. Enforce in-lieu holiday gives the next working day off when a holiday falls on the weekend. Calendar days count every day."
       ]
     },
     {
-      "q": "Can I see the same project as a network diagram or an S-curve?",
+      "q": "Can I keep the project in Excel?",
       "a": [
-        "Yes. See as, beside Share on the chart, opens the same project in the Project Schedule Network Diagram Maker as an arrow diagram (activity on arrow) or a node diagram (activity on node), or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+        "Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator."
       ]
     }
   ]

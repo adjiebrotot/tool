@@ -1,25 +1,28 @@
-/* Project Scheduler: the scheduling engine.
+/* Project scheduling engine, shared by the Gantt Chart Maker, the Project
+   Schedule Network Diagram Maker and the S-Curve Generator.
 
-   Pure functions, no page: the page (script.js), the file reader and the
-   audit (_audit/run.mjs) all call the same code. Loaded in the browser as
+   Pure functions, no page: the pages, the file reader and the audit
+   (_audit/run.mjs) all call the same code. Loaded in the browser as
    window.PSched, and in Node through module.exports.
 
    ── Days ──────────────────────────────────────────────────────────────────
    A date is a whole day number: days since 1 January 1970 (UTC), so there is
    no time zone and no daylight saving in the maths. A duration is a count of
-   calendar days, weekends included. Weekly and monthly views only change how
-   the result is drawn, never what is stored.
+   working days: every day in Calendar days, the days that are not weekend
+   or holiday in Business days (see calendar()). Weekly and monthly views
+   only change how the result is drawn, never what is stored.
 
-   The schedule works on day BOUNDARIES. An activity that starts on day s and
-   lasts d days runs from boundary s (the morning of day s) to boundary
-   s + d (the morning after its last day). So its early start ES = s, its
-   early finish EF = s + d, and the finish date a reader sees is EF - 1.
-   A milestone lasts 0 days and sits on one boundary: it reads as the day
-   before when it follows a finish (it happens at the end of that day), and
-   as the day itself otherwise.
+   The schedule works on day BOUNDARIES. An activity that starts on working
+   day s and lasts d working days runs from boundary s (the morning of day s)
+   to boundary s + d (the morning after its last day). So its early start
+   ES = s, its early finish EF = s + d, and the finish date a reader sees is
+   the last working day before EF. A milestone lasts 0 days and sits on one
+   boundary: it reads as the day before when it follows a task's finish (it
+   happens at the end of that day), or a milestone that reads so, and as the
+   day itself otherwise; never before the project start.
 
    ── Links (precedence) ────────────────────────────────────────────────────
-   lag L in days, negative for a lead:
+   lag L in working days, negative for a lead:
      FS  successor ES >= predecessor EF + L
      SS  successor ES >= predecessor ES + L
      FF  successor EF >= predecessor EF + L
@@ -31,38 +34,20 @@
    of its activities' starts, which a link cannot wait on.
 
    ── Critical path method (CPM) ────────────────────────────────────────────
-   Forward pass in topological order gives ES and EF; the project finishes
-   at the latest EF. Backward pass from there gives LF (capped by any
-   deadline) and LS = LF - d. Total float = LS - ES; an activity is critical
-   when its total float is 0 or less (less only when a deadline is missed).
-   Free float is the slack before the earliest successor link binds.
+   A task with no predecessor starts on the project start. Forward pass in
+   topological order gives ES and EF; the project finishes at the latest EF.
+   Backward pass from there gives LF (capped by any deadline) and LS = LF - d.
+   Total float = LS - ES; an activity is critical when its total float is 0
+   or less (less only when a deadline is missed). Free float is the slack
+   before the earliest successor link binds.
 
-   ── The fields a reader enters ────────────────────────────────────────────
-   Start: optional where predecessors set it; with predecessors it is a
-   "start no earlier than" date. Finish is the day the task finishes, so it
-   always agrees with the Duration: give any two of Start, Finish and
-   Duration and the third follows.
-     Start + Duration            Finish = Start + Duration - 1
-     Start + Finish              Duration = Finish - Start + 1
-     Finish + Duration           Start = Finish - Duration + 1: planned back
-                                 from the Finish. With predecessors it is a
-                                 "finish no earlier than" date, as a Start is
-                                 a "start no earlier than" one.
-     Finish only                 the activity runs from its start to Finish.
-     All three                   Start and Duration are used, and a Finish
-                                 that does not agree with them is flagged.
-   A typed date the links do not keep is flagged on its cell (a problem of
-   kind 'held', naming the predecessor that holds it), so a Start or Finish
-   a reader sees beside the Scheduled start and finish never disagrees with
-   them unsaid. agreeRow() settles a row that was given all three at once (a
-   paste, a file, an AI link) the way the schedule reads it.
-   Deadline: optional, the target, never a date the task is planned on. Once
-   there, it caps the backward pass, so a task that runs past it is flagged
-   late by the days it does and its float goes negative along its chain.
-
-   A project saved before Deadline existed (v below 2) wrote a deadline as a
-   Finish beside a Duration. migrateDeadline() reads such a project the way
-   it was meant, and schedule() does so by itself for one handed to it.     */
+   ── What a reader enters ──────────────────────────────────────────────────
+   The plan: Duration, Milestone, Deadline, Predecessors and Resources; no
+   dates, so the plan is only ever its logic. Deadline is the target, never
+   a date the task is planned on: it caps the backward pass, so a task that
+   runs past it is late by the days it does and its float goes negative.
+   The actuals: Actual start, Actual finish, % complete and the Actual
+   resources, true at the end of the status date (today when blank).      */
 (function (global) {
   'use strict';
 
@@ -340,54 +325,89 @@
     return idx;
   }
 
-  /* ══ Projects saved before Deadline ═════════════════════════════════════
-     Until v 2 a Finish beside a Duration (or on a milestone) was the task's
-     deadline. Read so, each such row's Finish becomes its Deadline, and the
-     plan stays the plan it was: where the task has a Start or predecessors
-     its Finish is cleared, as its length and links set its dates; where it
-     has neither it was planned back from that Finish, so the Finish stays
-     as well. A row that already has a Deadline is left as it is, and so is
-     every other way of entering a task. Returns a new project, marked v 2;
-     the one given is not changed.                                          */
-  function migrateDeadline(project) {
-    var p = {}, k;
-    for (k in project) if (Object.prototype.hasOwnProperty.call(project, k)) p[k] = project[k];
-    var rows = (project.rows || []).map(function (r) { var o = {}; for (var q in r) if (Object.prototype.hasOwnProperty.call(r, q)) o[q] = r[q]; return o; });
-    p.rows = rows;
-    p.v = 2;
-    if (!rows.length) return p;
-    var ol = outline(rows), idx = indexOf(rows), linked = {};
-    expandLinks(p, ol, idx).list.forEach(function (e) { linked[e.b] = 1; });
-    rows.forEach(function (r, i) {
-      if (ol.isParent[i] || r.deadline || !r.finish) return;
-      var f = parseDate(r.finish);
-      if (f == null) return;
-      var d = parseDays(r.dur), known = !!r.ms || (d != null && !isNaN(d) && d >= 0);
-      if (!known) return;
-      r.deadline = iso(f);
-      if (r.start || linked[i]) r.finish = '';
-    });
-    return p;
-  }
+  /* ══ The working calendar ═══════════════════════════════════════════════
+     cal: { mode: 'calendar' | 'business', weekend: [5, 6, 0], hol: [{date, name}], lieu }
+     In Calendar days every day is worked. In Business days the weekend (one
+     to three of Friday, Saturday and Sunday) and the holidays are not, and
+     with lieu a holiday that falls on the weekend is taken on the next
+     working day that is not already a holiday (Christmas on a Saturday is
+     taken on the Monday, Boxing Day on the Sunday on the Tuesday).
 
-  /* ══ All three at once ══════════════════════════════════════════════════
-     A row given Start, Finish and Duration together (a paste, a file, an AI
-     link) that do not agree is settled the way schedule() reads it: Start
-     and Duration stand and the Finish goes, so it follows them. Rows that
-     agree, or lack one of the three, are left as they are. Changes the row;
-     returns null, or { was, now }: the Finish dropped and the one that
-     follows. A milestone's Finish is its Start.                            */
-  function agreeRow(r) {
-    if (!r || !r.start || !r.finish) return null;
-    var s = parseDate(r.start), f = parseDate(r.finish);
-    if (s == null || f == null) return null;
-    var d = parseDays(r.dur), ms = !!r.ms || d === 0;
-    if (!ms && (d == null || isNaN(d) || d < 0)) return null;
-    var want = ms ? s : s + Math.round(d) - 1;
-    if (want === f) return null;
-    var was = r.finish;
-    r.finish = '';
-    return { was: was, now: iso(want) };
+     The schedule is worked out in working days: a working-day index i counts
+     the working days before a date, so idx(d + 1) - idx(d) is 1 on a working
+     day and 0 on a day off, and day(i) is the date of working day i. Every
+     duration, lag and float is a number of working days; dates are only
+     turned back into calendar days to be shown and drawn. In Calendar days
+     idx and day are the date itself, so nothing changes.                     */
+  var WEEKEND_OK = [5, 6, 0];                         // Friday, Saturday, Sunday
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function dow(day) { return ((day + 4) % 7 + 7) % 7; }   // day 0, 1 Jan 1970, was a Thursday
+  function normCal(c) {
+    c = c || {};
+    var we = (Array.isArray(c.weekend) ? c.weekend : [6, 0]).map(Number).filter(function (w, i, a) { return WEEKEND_OK.indexOf(w) >= 0 && a.indexOf(w) === i; });
+    if (!we.length) we = [6, 0];
+    we.sort(function (a, b) { return WEEKEND_OK.indexOf(a) - WEEKEND_OK.indexOf(b); });
+    var hol = [];
+    (Array.isArray(c.hol) ? c.hol : []).forEach(function (h) {
+      if (!h) return;
+      var d = parseDate(h.date);
+      if (d == null) return;
+      hol.push({ date: iso(d), name: String(h.name == null ? '' : h.name).trim() });
+    });
+    hol.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return { mode: c.mode === 'business' ? 'business' : 'calendar', weekend: we, hol: hol, lieu: !!c.lieu };
+  }
+  function calendar(cal) {
+    var c = normCal(cal);
+    if (c.mode !== 'business') {
+      var same = function (d) { return d; };
+      return { biz: false, cal: c, nW: 7, isWork: function () { return true; }, idx: same, day: same,
+               bnd: same, off: function () { return null; }, offDays: [], lieu: [] };
+    }
+    var we = [0, 0, 0, 0, 0, 0, 0];
+    c.weekend.forEach(function (w) { we[w] = 1; });
+    var hol = {}, list = [];
+    c.hol.forEach(function (h) { var d = parseDate(h.date); if (hol[d] == null) { hol[d] = h.name || 'Holiday'; list.push(d); } });
+    var lieu = {}, lieuList = [];
+    if (c.lieu) list.forEach(function (d) {
+      if (!we[dow(d)]) return;
+      var t = d + 1;
+      while (we[dow(t)] || hol[t] != null || lieu[t]) t++;
+      lieu[t] = { of: d, name: hol[d] };
+      lieuList.push({ day: t, of: d, name: hol[d] });
+    });
+    var offDays = [];
+    list.forEach(function (d) { if (!we[dow(d)]) offDays.push(d); });
+    lieuList.forEach(function (l) { offDays.push(l.day); });
+    offDays.sort(function (a, b) { return a - b; });
+    var nW = 7 - c.weekend.length, pre = [0];
+    for (var r = 0; r < 7; r++) pre.push(pre[r] + (we[dow(r)] ? 0 : 1));
+    function before(d) {
+      var lo = 0, hi = offDays.length;
+      while (lo < hi) { var m = (lo + hi) >> 1; if (offDays[m] < d) lo = m + 1; else hi = m; }
+      return lo;
+    }
+    function isWork(d) { return !we[dow(d)] && hol[d] == null && !lieu[d]; }
+    function idx(d) { var q = Math.floor(d / 7); return q * nW + pre[d - 7 * q] - before(d); }
+    function day(i) {
+      var q = Math.floor(i / nW), rem = i - q * nW, d = 7 * q;
+      for (var k = 0; k < 7; k++) { if (we[dow(d + k)]) continue; if (rem === 0) { d += k; break; } rem--; }
+      for (var guard = 0; guard < 100000; guard++) {
+        var j = idx(d);
+        if (j === i && isWork(d)) return d;
+        d += Math.max(1, i - j);
+      }
+      return d;
+    }
+    // The calendar day a working-day boundary falls on: the morning of working
+    // day i, or (end) the morning after working day i - 1, its evening.
+    function bnd(i, end) { return end ? day(i - 1) + 1 : day(i); }
+    function off(d) {
+      if (hol[d] != null) return hol[d];
+      if (lieu[d]) return (lieu[d].name || 'Holiday') + ' (in lieu)';
+      return null;
+    }
+    return { biz: true, cal: c, nW: nW, isWork: isWork, idx: idx, day: day, bnd: bnd, off: off, weekend: we, offDays: offDays, lieu: lieuList };
   }
 
   /* ══ Progress: % complete, Actual start and Actual finish agree ══════════
@@ -401,33 +421,35 @@
                 keeping its days. Cleared: not started, so % complete and the
                 Actual finish go.
        pct      100: done, so a blank Actual finish (and start) comes from the
-                schedule. Above 0: started, so a blank Actual start does.
+                schedule, never after the status date. Above 0: started, so a
+                blank Actual start does.
                 Below 100: not done, so the Actual finish goes.
        null     a row read whole (a file, a paste): an Actual finish wins,
                 else % complete.
      x is the task as scheduled (schedule()'s row): a date the reader has not
-     given is its start or finish as shown, and its days are what a date
-     keeps when the other moves. Changes the row; returns what changed, in
-     order, each { key, day, sched } (day: the date set, as a day number;
-     sched: it is the scheduled one). Dates
-     that are not dates, and phases, are left alone.                       */
-  function agreeProgress(r, x, f) {
+     given is its Scheduled start or finish (x.s, the dates it could have had
+     given its predecessors), and its days are what a date keeps when the
+     other moves. sd is the status date. Changes the row; returns what
+     changed, in order, each { key, day, sched } (day: the date set, as a day
+     number; sched: it is the scheduled one). Dates that are not dates, and
+     phases, are left alone.                                                 */
+  function agreeProgress(r, x, f, sd) {
     var out = [];
     if (!r || (x && x.isParent)) return out;
-    var s0 = x && x.es != null ? startShown(x) : null, f0 = x && x.es != null ? finishShown(x) : null;
-    var len = Math.max(1, x && x.D > 0 ? x.D : 1);
+    var sx = x && x.s && x.s.es != null ? x.s : x && x.es != null ? x : null;
+    var s0 = sx ? startShown(sx) : null, f0 = sx ? finishShown(sx) : null;
+    if (sd != null) { if (s0 != null && s0 > sd) s0 = sd; if (f0 != null && f0 > sd) f0 = sd; }
+    var len = Math.max(1, sx && sx.ef - sx.es > 0 ? sx.ef - sx.es : 1);
     function day(v) { return v ? parseDate(v) : null; }
     var as = day(r.aStart), af = day(r.aFinish), bad = (r.aStart && as == null) || (r.aFinish && af == null);
     if (bad) return out;
     var p = parsePct(r.pct);
     if (p != null && isNaN(p)) return out;
     if (f == null) f = af != null ? 'aFinish' : p != null ? 'pct' : null;
-    // sched: the date is the one the schedule gives, so the page can say so.
     function set(k, d, key) { r[k] = iso(d); out.push({ key: key, day: d, sched: d === (k === 'aStart' ? s0 : f0) }); }
     function done() {
       if (p !== 100) { r.pct = 100; p = 100; out.push({ key: 'pct100' }); }
     }
-    // A blank Actual start for a task under way or done: the scheduled start, never after the Actual finish.
     function startFrom(limit) {
       if (as != null) return;
       var d = s0 != null ? s0 : limit != null ? limit - len + 1 : null;
@@ -466,25 +488,49 @@
   }
 
   /* ══ The schedule ═══════════════════════════════════════════════════════
-     project: { v: 2, rows:[{id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}]}],
-                links:[{from, to, type, lag}], res:[{id, name, type, cap, from, to}] }
-     Returns everything the views draw; see the fields set below.           */
+     project: { v: 3, name, start, status, cal, weightBy,
+                rows:[{id, lvl, name, dur, ms, deadline, asg:[{r, q}], pct, aStart, aFinish, aAsg:[{r, q}]}],
+                links:[{from, to, type, lag}], res:[{id, name, type, cap, price, from, to}] }
+     opts: { today } (the status date when the project has none).
+     Returns everything the views draw; see the fields set below.
+
+     Three schedules come out of one call, each on every row:
+       plan      x.es, x.ef, x.ls, x.lf, x.tf (and esW … in working days):
+                 the plan, from Duration and links alone, as if no work had
+                 been done. The Plan table and the plain charts show it.
+       expected  x.s: when the task could have started and finished, given
+                 when its predecessors really did (or now will). Once any
+                 task has an actual, a task not started cannot start before
+                 the status date is over (before that the project is a plan,
+                 with nothing reported late). The
+                 Actuals table shows it as Scheduled start and finish, beside
+                 the Actual start and finish, so the two compare.
+       updated   x.u: the schedule as it stands on the status date: a done
+                 task where it really ran, a task under way from its Actual
+                 start with its remaining days after the status date, the
+                 rest at their expected dates. The charts with Actual on draw
+                 it, its backward pass gives the float left, and its finish is
+                 the forecast finish.                                        */
   function schedule(project, opts) {
     opts = opts || {};
-    if (!(+project.v >= 2)) project = migrateDeadline(project);
+    var C = calendar(project.cal);
     var rows = project.rows || [], n = rows.length;
     var ol = outline(rows), idx = indexOf(rows);
+    var td = opts.today != null ? opts.today : today();
+    var problems = [];
     var R = rows.map(function (r, i) {
       return {
         i: i, id: r.id, code: ol.code[i], level: ol.level[i], parent: ol.parent[i], isParent: ol.isParent[i],
         name: String(r.name == null ? '' : r.name), errors: [], warns: [],
-        start: null, finish: null, dur: null, ms: !!r.ms,
-        D: null, es: null, ef: null, ls: null, lf: null, tf: null, ff: null,
-        critical: false, endSide: false, deadline: null, late: 0, anchored: false, finAt: false, fill: false,
-        preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0, aStart: null, aFinish: null
+        dur: null, ms: !!r.ms, D: null,
+        esW: null, efW: null, lsW: null, lfW: null,
+        es: null, ef: null, ls: null, lf: null, tf: null, ff: null,
+        critical: false, endSide: false, deadline: null, late: 0,
+        preds: [], succs: [], over: [], cost: 0, weight: 0, pctIn: null, pct: 0, aStart: null, aFinish: null,
+        st: 'todo', s: null, u: null, vari: null, flags: [], problem: false,
+        bac: 0, ac: 0, ev: 0, etc: 0, eac: 0, pv: 0, acRes: []
       };
     });
-    var problems = [];
     function problem(i, col, msg, level, kind) {
       var it = { row: i, col: col, msg: msg, level: level || 'error' };
       if (kind) it.kind = kind;
@@ -492,37 +538,52 @@
       if (i != null && R[i]) (level === 'warn' ? R[i].warns : R[i].errors).push({ col: col, msg: msg });
     }
 
+    // The status date: the day the actuals are true to the end of. Blank is today.
+    var SD = null;
+    if (project.status) {
+      SD = parseDate(project.status);
+      if (SD == null) problem(null, 'status', 'Status date "' + project.status + '" is not a date, so today is used.');
+    }
+    if (SD == null) SD = td;
+    var ddW = C.idx(SD + 1);           // the data date: the morning after the status date, in working days
+
     // Read the fields.
     rows.forEach(function (r, i) {
       var x = R[i];
       if (!x.name.trim()) problem(i, 'name', 'Give this row a name.', 'warn');
       if (x.isParent) return;
-      var s = r.start ? parseDate(r.start) : null, f = r.finish ? parseDate(r.finish) : null;
-      if (r.start && s == null) problem(i, 'start', 'Start "' + r.start + '" is not a date.');
-      if (r.finish && f == null) problem(i, 'finish', 'Finish "' + r.finish + '" is not a date.');
       var dl = r.deadline ? parseDate(r.deadline) : null;
       if (r.deadline && dl == null) problem(i, 'deadline', 'Deadline "' + r.deadline + '" is not a date.');
       x.deadline = dl;
       var d = parseDays(r.dur);
       if (d != null && (isNaN(d) || d < 0)) { problem(i, 'dur', 'Duration must be a number of days, 0 or more.'); d = null; }
       else if (d != null && Math.round(d) !== d) { problem(i, 'dur', 'Duration is counted in whole days, so ' + d + ' was rounded to ' + Math.round(d) + '.', 'warn'); d = Math.round(d); }
-      x.start = s; x.finish = f; x.dur = d;
+      x.dur = d;
       if (x.ms && d != null && d > 0) problem(i, 'dur', 'A milestone takes no time, so its duration of ' + d + ' days is not used.', 'warn');
       if (d === 0 && !x.ms) x.ms = true;            // a zero-length activity is a milestone
-      // % complete, typed on a task; a phase's is worked out from the tasks under it.
+      if (x.ms) x.D = 0;
+      else if (d != null) x.D = d;
+      else { problem(i, 'dur', 'Enter a Duration.'); x.D = 1; }
       var pc = parsePct(r.pct);
       if (pc != null && isNaN(pc)) problem(i, 'pct', '% complete "' + r.pct + '" is not a number from 0 to 100.');
       else if (pc != null && (pc < 0 || pc > 100)) { problem(i, 'pct', '% complete ' + pc + ' was held between 0 and 100.', 'warn'); x.pctIn = Math.max(0, Math.min(100, pc)); }
       else x.pctIn = pc;
-      // Actual start and Actual finish: when the work really began and ended. They never move
-      // the plan; the S-Curve Generator draws its Actual line from them.
       var as = r.aStart ? parseDate(r.aStart) : null, af = r.aFinish ? parseDate(r.aFinish) : null;
       if (r.aStart && as == null) problem(i, 'aStart', 'Actual start "' + r.aStart + '" is not a date.');
       if (r.aFinish && af == null) problem(i, 'aFinish', 'Actual finish "' + r.aFinish + '" is not a date.');
       if (as != null && af != null && af < as) { problem(i, 'aFinish', 'Actual finish is before Actual start, so the two were swapped.', 'warn'); var tt = as; as = af; af = tt; }
       if (af != null && x.pctIn != null && x.pctIn < 100) problem(i, 'pct', 'The task has an Actual finish but is ' + x.pctIn + '% complete: is it done?', 'warn');
+      if (as != null && as > SD) { problem(i, 'aStart', 'Actual start, ' + fmt(as) + ', is after the status date, ' + fmt(SD) + '. An actual has happened: move the status date or the date.', 'error', 'future'); x.flags.push({ k: 'future', msg: 'Actual date after the status date' }); }
+      else if (af != null && af > SD) { problem(i, 'aFinish', 'Actual finish, ' + fmt(af) + ', is after the status date, ' + fmt(SD) + '. An actual has happened: move the status date or the date.', 'error', 'future'); x.flags.push({ k: 'future', msg: 'Actual date after the status date' }); }
       x.aStart = as; x.aFinish = af;
+      if (x.ms) x.st = as != null || af != null || (x.pctIn != null && x.pctIn > 0) ? 'done' : 'todo';
+      else x.st = af != null || (x.pctIn != null && x.pctIn >= 100) ? 'done' : as != null || (x.pctIn != null && x.pctIn > 0) ? 'run' : 'todo';
     });
+
+    // Until a task has an actual (a % complete or an actual date), the project is a plan: nothing has been
+    // reported yet, so no task is late to start and none is pushed past the status date.
+    var anyActual = R.some(function (x) { return !x.isParent && (x.pctIn != null || x.aStart != null || x.aFinish != null); });
+    var pushW = anyActual ? ddW : -Infinity;
 
     // Links onto activities, then any loop broken (and reported).
     var ex = expandLinks(project, ol, idx);
@@ -534,7 +595,6 @@
     for (;;) {
       var cyc = findCycle(n, elist.map(function (e) { return [e.a, e.b]; }));
       if (!cyc || guard++ > 500) break;
-      // Drop the link that closes the loop, and every expansion of it.
       var a = cyc[cyc.length - 2], b = cyc[cyc.length - 1];
       var bad = elist.filter(function (e) { return e.a === a && e.b === b; })[0];
       var src = bad.src;
@@ -545,226 +605,300 @@
     }
     elist.forEach(function (e) { R[e.a].succs.push(e); R[e.b].preds.push(e); });
 
-    // Topological order of activities (parents left out).
+    // Topological order of activities (phases left out).
     var acts = [], indeg = new Array(n).fill(0);
     for (var i0 = 0; i0 < n; i0++) if (!R[i0].isParent) acts.push(i0);
     elist.forEach(function (e) { indeg[e.b]++; });
     var queue = acts.filter(function (k) { return indeg[k] === 0; }), order = [];
     while (queue.length) {
-      var u = queue.shift();
-      order.push(u);
-      R[u].succs.forEach(function (e) { if (--indeg[e.b] === 0) queue.push(e.b); });
+      var u0 = queue.shift();
+      order.push(u0);
+      R[u0].succs.forEach(function (e) { if (--indeg[e.b] === 0) queue.push(e.b); });
     }
 
-    // Duration where it is known before scheduling.
-    acts.forEach(function (k) {
-      var x = R[k];
-      if (x.ms) { x.D = 0; return; }
-      if (x.dur != null) { x.D = x.dur; return; }
-      if (x.start != null && x.finish != null) {
-        x.D = x.finish - x.start + 1;
-        if (x.D < 1) { problem(k, 'finish', 'Finish is before Start.'); x.D = 1; }
-        return;
-      }
-      if (x.finish != null) { x.fill = true; return; }      // from its start to Finish
-      problem(k, 'dur', 'Enter a Finish date or a Duration.');
-      x.D = 1;
-    });
-    // A Finish beside a known length: with a Start too it is checked against
-    // them; without one the task is planned back from it.
-    acts.forEach(function (k) {
-      var x = R[k];
-      if (x.finish == null || x.fill || (x.dur == null && !x.ms)) return;
-      if (x.start != null) {
-        var want = x.ms ? x.start : x.start + x.D - 1;
-        if (want !== x.finish) { x.finOff = true; problem(k, 'finish', 'Finish, ' + fmt(x.finish) + ', does not agree with the Start and Duration, which finish on ' + fmt(want) +
-          ', so the Start and Duration are used. Clear one of the three.', 'warn', 'agree'); }
-        return;
-      }
-      x.finAt = true;
-      if (!x.preds.length) x.anchored = true;     // planned back from Finish, with nothing before it
-    });
-
-    // Where an activity with nothing to start it from goes: the project start.
-    var p0 = null;
-    acts.forEach(function (k) {
-      var x = R[k], s = x.start;
-      if (s == null && x.anchored) s = x.ms ? x.finish : x.finish - x.D + 1;
-      if (s == null && x.fill && !x.preds.length) s = null;
-      if (s != null && (p0 == null || s < p0)) p0 = s;
-    });
+    // The project start: every task with nothing before it starts there.
+    var p0 = project.start ? parseDate(project.start) : null;
+    if (project.start && p0 == null) problem(null, 'start', 'Project start "' + project.start + '" is not a date, so today is used.');
     if (opts.projectStart != null) p0 = opts.projectStart;
-    if (p0 == null) p0 = opts.today != null ? opts.today : today();
+    if (p0 == null) p0 = td;
+    var P0W = C.idx(p0);
 
-    // Forward pass.
-    order.forEach(function (k) {
-      var x = R[k], cands = [];
-      if (x.start != null) cands.push({ t: x.start, end: false, typed: true });
-      if (x.finAt) cands.push(x.ms ? { t: x.finish + 1, end: true, typed: true } : { t: x.finish - x.D + 1, end: false, typed: true });
+    // The earliest a task can start, given its predecessors' dates (pick: the plan or the update).
+    // end: a milestone set there reads at the end of the day before (it follows a finish). A
+    // predecessor's finish is the end of a day when it is a task, or a milestone that itself reads
+    // so; a milestone that reads as its own day passes that day on. On a tie the end of a day wins,
+    // except at the project start, which nothing reads before.
+    function earliest(x, pick, floor) {
+      var best = { t: floor, end: false };
       x.preds.forEach(function (e) {
-        var P = R[e.a];
-        if (e.type === 'FS') cands.push({ t: P.ef + e.lag, end: true, by: e });
-        else if (e.type === 'SS') cands.push({ t: P.es + e.lag, end: false, by: e });
+        var P = pick(R[e.a]), fin = R[e.a].D > 0 || !!P.endSide, q;
+        if (e.type === 'FS') q = { t: P.efW + e.lag, end: fin, by: e };
+        else if (e.type === 'SS') q = { t: P.esW + e.lag, end: false, by: e };
+        else if (e.type === 'FF') q = { t: P.efW + e.lag - x.D, end: fin, by: e };
+        else q = { t: P.esW + e.lag - x.D, end: false, by: e };
+        if (q.t > best.t || (q.t === best.t && q.end && !best.end && q.t > floor)) best = q;
       });
-      var startOnly = cands.slice();
-      if (!x.fill) {
-        x.preds.forEach(function (e) {
-          var P = R[e.a];
-          if (e.type === 'FF') cands.push({ t: P.ef + e.lag - x.D, end: true, by: e });
-          else if (e.type === 'SF') cands.push({ t: P.es + e.lag - x.D, end: false, by: e });
-        });
-      }
-      if (!cands.length) {
-        cands.push({ t: p0, end: false });
-        if (!x.fill && !x.anchored) problem(k, 'start', 'No Start and no predecessor, so this starts on the project start, ' + fmt(p0) + '.', 'warn');
-      } else if (x.start == null && !x.anchored) {
-        // Nothing starts before the project does: a lead, or a finish-only
-        // (FF, SF) link, never pulls an activity ahead of the project start.
-        // A Start typed on the row is the reader's own date and stands.
-        cands.push({ t: p0, end: false });
-      }
-      var best = cands[0];
-      for (var c = 1; c < cands.length; c++) {
-        var q = cands[c];
-        if (q.t > best.t || (q.t === best.t && (q.typed || (q.end && !best.typed)))) best = q;
-      }
-      if (x.fill) {
-        // From its start (its links, never before the project start) to the Finish.
-        var es = Math.max.apply(null, startOnly.map(function (q) { return q.t; }).concat([p0]));
-        var ef = x.finish + 1;
-        x.preds.forEach(function (e) {
-          var P = R[e.a];
-          if (e.type === 'FF') ef = Math.max(ef, P.ef + e.lag);
-          else if (e.type === 'SF') ef = Math.max(ef, P.es + e.lag);
-        });
-        if (ef <= es) {
-          problem(k, 'finish', 'Its start, ' + fmt(es) + ', is after the Finish entered, so it is given 1 day. Enter a Duration instead.', 'warn', 'held');
-          ef = es + 1;
-        } else if (ef > x.finish + 1) {
-          problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(ef - 1) + ', past the Finish entered.', 'warn', 'held');
-        }
-        x.es = es; x.D = ef - es; x.ef = ef; x.endSide = false;
-        return;
-      }
-      x.es = best.t; x.ef = best.t + x.D; x.endSide = x.D === 0 && best.end;
-      if (x.finAt && finishShown(x) > x.finish) problem(k, 'finish', 'A predecessor holds its finish to ' + fmt(finishShown(x)) + ', past the Finish entered.', 'warn', 'held');
-      // A typed Start the links push later: the Start cell and the Scheduled start would
-      // disagree, so say which link holds it, and what that does to a Finish typed beside it.
-      if (x.start != null && best.by && startShown(x) > x.start) {
-        var who = linkWho(best.by), sh = startShown(x);
-        problem(k, 'start', who + ' holds its start to ' + fmt(sh) + ', past the Start entered, ' + fmt(x.start) +
-          '. Beside predecessors a Start is the earliest it may begin: clear it to let them set it.', 'warn', 'held');
-        if (x.finish != null && !x.finOff && finishShown(x) !== x.finish) {
-          problem(k, 'finish', x.dur == null && !x.ms
-            ? 'Held to start on ' + fmt(sh) + ' by ' + who + ', it keeps the ' + x.D + ' day' + (x.D === 1 ? '' : 's') + ' from its Start to its Finish and finishes on ' + fmt(finishShown(x)) + ', not on the Finish entered, ' + fmt(x.finish) + '. Clear the Start and enter a Duration to keep the task to its links.'
-            : 'Held to start on ' + fmt(sh) + ' by ' + who + ', it finishes on ' + fmt(finishShown(x)) + ', not on the Finish entered, ' + fmt(x.finish) + '. Clear the Finish: it follows the Start and Duration.', 'warn', 'held');
-        }
-      }
-    });
-    // "1.2 (Foundations)", or "1.2 (Foundations, start to start +2)": the link that holds a task.
-    function linkWho(e) {
-      var P = R[e.a], s = P.code + (P.name.trim() ? ' ' + P.name.trim() : '');
-      if (e.type === 'FS' && !e.lag) return s;
-      return s + ' (' + { FS: 'finish to start', SS: 'start to start', FF: 'finish to finish', SF: 'start to finish' }[e.type] + (e.lag ? (e.lag > 0 ? ' +' : ' −') + Math.abs(e.lag) + ' d' : '') + ')';
+      return best;
     }
-    // An activity in a loop that was not broken (should not happen) still gets dates.
-    acts.forEach(function (k) { var x = R[k]; if (x.es == null) { x.es = p0; x.D = x.D == null ? 1 : x.D; x.ef = x.es + x.D; } });
+    function plan(x) { return x; }
+    function upd(x) { return x.u; }
+    // Calendar days from working-day boundaries.
+    function dress(o, D) {
+      if (D === 0) { o.es = o.ef = C.bnd(o.esW, o.endSide); }
+      else { o.es = C.bnd(o.esW, false); o.ef = C.bnd(o.efW, true); }
+      if (o.lsW != null) {
+        if (D === 0) o.ls = o.lf = C.bnd(o.lsW, o.endSide);
+        else { o.ls = C.bnd(o.lsW, false); o.lf = C.bnd(o.lfW, true); }
+      }
+      return o;
+    }
 
-    // The project's extent.
-    var pStart = null, pFinish = null;
+    // Forward pass: the plan.
+    order.forEach(function (k) {
+      var x = R[k], best = earliest(x, plan, P0W);
+      x.esW = best.t; x.efW = best.t + x.D; x.endSide = x.D === 0 && best.end; x.by = best.by || null;
+    });
+    acts.forEach(function (k) { var x = R[k]; if (x.esW == null) { x.esW = P0W; x.efW = P0W + x.D; } });
+    var startW = null, finishW = null;
     acts.forEach(function (k) {
       var x = R[k];
-      if (pStart == null || x.es < pStart) pStart = x.es;
-      if (pFinish == null || x.ef > pFinish) pFinish = x.ef;
+      if (startW == null || x.esW < startW) startW = x.esW;
+      if (finishW == null || x.efW > finishW) finishW = x.efW;
     });
-    if (pStart == null) { pStart = p0; pFinish = p0; }
+    if (startW == null) { startW = P0W; finishW = P0W; }
 
-    // Backward pass.
+    // A deadline's working-day boundary: the evening of the deadline day, or
+    // for a milestone that reads as its own day, the morning of it.
+    function capW(o, D, dl) {
+      var c = C.idx(dl + 1);
+      return D === 0 && !o.endSide ? c - 1 : c;
+    }
+    // Backward pass: the plan.
     for (var oi = order.length - 1; oi >= 0; oi--) {
-      var k2 = order[oi], y = R[k2], lf = pFinish;
-      if (y.deadline != null) lf = Math.min(lf, deadlineBoundary(y));
+      var y = R[order[oi]], lf = finishW;
+      if (y.deadline != null) lf = Math.min(lf, capW(y, y.D, y.deadline));
       y.succs.forEach(function (e) {
         var S = R[e.b];
-        if (e.type === 'FS') lf = Math.min(lf, S.ls - e.lag);
-        else if (e.type === 'SS') lf = Math.min(lf, S.ls - e.lag + y.D);
-        else if (e.type === 'FF') lf = Math.min(lf, S.lf - e.lag);
-        else lf = Math.min(lf, S.lf - e.lag + y.D);
+        if (e.type === 'FS') lf = Math.min(lf, S.lsW - e.lag);
+        else if (e.type === 'SS') lf = Math.min(lf, S.lsW - e.lag + y.D);
+        else if (e.type === 'FF') lf = Math.min(lf, S.lfW - e.lag);
+        else lf = Math.min(lf, S.lfW - e.lag + y.D);
       });
-      y.lf = lf; y.ls = lf - y.D; y.tf = y.ls - y.es;
+      y.lfW = lf; y.lsW = lf - y.D; y.tf = y.lsW - y.esW;
     }
     // Free float, critical, late.
     acts.forEach(function (k) {
       var x = R[k];
-      if (x.ls == null) { x.ls = x.es; x.lf = x.ef; x.tf = 0; }
-      var ff = x.succs.length ? Infinity : pFinish - x.ef;
-      x.succs.forEach(function (e) {
-        var S = R[e.b], sl;
-        if (e.type === 'FS') sl = S.es - (x.ef + e.lag);
-        else if (e.type === 'SS') sl = S.es - (x.es + e.lag);
-        else if (e.type === 'FF') sl = S.ef - (x.ef + e.lag);
-        else sl = S.ef - (x.es + e.lag);
-        ff = Math.min(ff, sl);
-      });
+      if (x.lsW == null) { x.lsW = x.esW; x.lfW = x.efW; x.tf = 0; }
+      var ff = x.succs.length ? Infinity : finishW - x.efW;
+      x.succs.forEach(function (e) { ff = Math.min(ff, slackOf(e, x, R[e.b])); });
       x.ff = Math.max(0, Math.min(ff, Math.max(x.tf, 0)));
       x.critical = x.tf <= 0;
-      if (x.deadline != null) {
-        var shown = finishShown(x);
-        x.late = Math.max(0, shown - x.deadline);
-      }
+      if (x.deadline != null) x.late = Math.max(0, x.efW - capW(x, x.D, x.deadline));
+      dress(x, x.D);
     });
-    // Links: slack, and on the critical path when both ends are and nothing gives.
+    function slackOf(e, P, S) {
+      if (e.type === 'FS') return S.esW - (P.efW + e.lag);
+      if (e.type === 'SS') return S.esW - (P.esW + e.lag);
+      if (e.type === 'FF') return S.efW - (P.efW + e.lag);
+      return S.efW - (P.esW + e.lag);
+    }
     elist.forEach(function (e) {
-      var P = R[e.a], S = R[e.b], sl;
-      if (e.type === 'FS') sl = S.es - (P.ef + e.lag);
-      else if (e.type === 'SS') sl = S.es - (P.es + e.lag);
-      else if (e.type === 'FF') sl = S.ef - (P.ef + e.lag);
-      else sl = S.ef - (P.es + e.lag);
+      var P = R[e.a], S = R[e.b], sl = slackOf(e, P, S);
       e.slack = sl;
       e.critical = P.critical && S.critical && sl <= 0;
       e.driving = sl === 0;
     });
 
+    /* ── The update: what the actuals do to the schedule ─────────────────── */
+    order.forEach(function (k) {
+      var x = R[k];
+      // Expected: from the predecessors as they really ran (or now will).
+      var best = earliest(x, upd, P0W);
+      var s = { D: x.D, esW: best.t, endSide: x.D === 0 && best.end };
+      // When it should start, before the status date pushes a task not started past it.
+      x.should = s.esW; x.shouldEnd = s.endSide;
+      if (x.st === 'todo' && (s.esW < pushW || (s.esW === pushW && s.endSide))) { s.esW = pushW; s.endSide = false; }
+      s.efW = s.esW + x.D;
+      x.s = dress(s, x.D);
+      var u = { D: x.D, endSide: x.D === 0 };
+      var as = x.aStart, af = x.aFinish;
+      if (x.st === 'todo') {
+        u.esW = s.esW; u.efW = s.efW; u.endSide = s.endSide;
+        dress(u, x.D);
+      } else if (x.st === 'done') {
+        // A milestone happens once: on its Actual finish, else the date typed as its Actual start.
+        if (af == null && x.D === 0 && as != null) af = as;
+        if (af == null) { af = Math.min(finishShown(x.s), SD); problem(x.i, 'aFinish', 'The task is 100% complete: enter its Actual finish.', 'warn'); }
+        if (as == null) as = x.D === 0 ? af : Math.min(af, C.day(Math.max(C.idx(af + 1) - x.D, -1e9)));
+        u.esW = C.idx(as); u.efW = Math.max(u.esW, C.idx(af + 1));
+        if (x.D === 0) { u.esW = u.efW; u.endSide = true; u.es = u.ef = af + 1; }
+        else { u.es = as; u.ef = af + 1; }
+      } else {
+        if (as == null) { as = Math.min(startShown(x.s), SD); problem(x.i, 'aStart', 'The task has a % complete: enter its Actual start.', 'warn'); }
+        var p = x.pctIn == null ? 0 : x.pctIn;
+        if (x.pctIn == null) problem(x.i, 'pct', 'Under way with no % complete, so it counts as 0% done.', 'warn', 'noPct');
+        var rem = Math.max(1, Math.round(x.D * (1 - p / 100)));
+        u.esW = C.idx(as);
+        u.efW = Math.max(ddW, u.esW) + rem;
+        x.preds.forEach(function (e) {
+          var P = R[e.a].u;
+          if (e.type === 'FF') u.efW = Math.max(u.efW, P.efW + e.lag);
+          else if (e.type === 'SF') u.efW = Math.max(u.efW, P.esW + e.lag);
+        });
+        u.rem = u.efW - Math.max(ddW, u.esW);
+        u.es = as; u.ef = C.bnd(u.efW, true);
+      }
+      u.dW = u.efW - u.esW;
+      x.u = u;
+      x.shouldDay = x.D === 0 ? C.bnd(x.should, x.shouldEnd) - (x.shouldEnd ? 1 : 0) : C.bnd(x.should, false);
+    });
+    acts.forEach(function (k) { var x = R[k]; if (!x.u) { x.u = { D: x.D, esW: x.esW, efW: x.efW, endSide: x.endSide, dW: x.D }; dress(x.u, x.D); x.s = x.u; } });
+    var fW = null;
+    acts.forEach(function (k) { var u = R[k].u; if (fW == null || u.efW > fW) fW = u.efW; });
+    if (fW == null) fW = finishW;
+    // Backward pass on the update: the float left. A done task has none, and a
+    // task under way is past its start, so only links on its finish bind.
+    for (var ui = order.length - 1; ui >= 0; ui--) {
+      var z = R[order[ui]], zu = z.u;
+      if (z.st === 'done') { zu.lsW = zu.esW; zu.lfW = zu.efW; zu.tf = null; zu.critical = false; continue; }
+      var lf2 = fW;
+      if (z.deadline != null) lf2 = Math.min(lf2, capW(zu, z.D, z.deadline));
+      z.succs.forEach(function (e) {
+        var S = R[e.b], Su = S.u;
+        if (S.st === 'done') return;
+        if (S.st === 'run' && (e.type === 'FS' || e.type === 'SS')) return;
+        if (e.type === 'FS') lf2 = Math.min(lf2, Su.lsW - e.lag);
+        else if (e.type === 'SS') lf2 = Math.min(lf2, Su.lsW - e.lag + zu.dW);
+        else if (e.type === 'FF') lf2 = Math.min(lf2, Su.lfW - e.lag);
+        else lf2 = Math.min(lf2, Su.lfW - e.lag + zu.dW);
+      });
+      zu.lfW = lf2; zu.lsW = lf2 - zu.dW; zu.tf = lf2 - zu.efW; zu.critical = zu.tf <= 0;
+    }
+    acts.forEach(function (k) {
+      var x = R[k], u = x.u;
+      if (x.st === 'done') { u.ls = u.es; u.lf = u.ef; }
+      else if (u.lsW != null) {
+        if (x.D === 0) u.ls = u.lf = C.bnd(u.lsW, u.endSide);
+        else { u.ls = C.bnd(u.lsW, false); u.lf = C.bnd(u.lfW, true); }
+      }
+      u.late = x.deadline != null ? Math.max(0, u.efW - capW(u, x.D, x.deadline)) : 0;
+      // Finish variance: the finish now against the planned one, in working days (+ is later).
+      x.vari = finW(u, x.D) - finW(x, x.D);
+      x.svar = x.st === 'todo' ? null : u.esW - x.s.esW;
+      // What needs a look.
+      if (x.st !== 'todo' && u.esW > x.should) x.flags.push({ k: 'lateStart', msg: 'Started ' + days(u.esW - x.should) + ' after it could' });
+      if (x.st === 'todo' && (x.D === 0 && x.shouldEnd ? x.should <= pushW : x.should < pushW)) x.flags.push({ k: 'notStarted', msg: (x.D === 0 ? 'Should have happened by ' + fmt(C.bnd(x.should, x.shouldEnd) - (x.shouldEnd ? 1 : 0)) : 'Should have started by ' + fmt(C.bnd(x.should, false))) });
+      if (x.D > 0 && x.st === 'done' && u.dW > x.D) x.flags.push({ k: 'overrun', msg: 'Took ' + days(u.dW - x.D) + ' more than its ' + days(x.D) });
+      if (x.D > 0 && x.st === 'run' && u.dW > x.D) x.flags.push({ k: 'overrun', msg: 'Forecast to take ' + days(u.dW - x.D) + ' more than its ' + days(x.D) });
+      if (u.late > 0) x.flags.push({ k: 'deadline', msg: (x.st === 'done' ? 'Finished ' : 'Forecast to finish ') + days(u.late) + ' past its deadline' });
+      if (x.st !== 'todo') {
+        var early = x.preds.filter(function (e) { var P = R[e.a]; return (e.type === 'FS' && P.st !== 'done') || (e.type === 'SS' && P.st === 'todo'); });
+        if (early.length) x.flags.push({ k: 'seq', msg: 'Started before ' + early.map(function (e) { return R[e.a].code; }).join(', ') + (early[0].type === 'FS' ? ' finished' : ' started') + ' (out of sequence)' });
+      }
+      x.problem = x.flags.length > 0;
+    });
+    elist.forEach(function (e) {
+      var P = R[e.a], S = R[e.b];
+      e.slackU = slackOf(e, P.u, S.u);
+      e.criticalU = !!(P.u.critical && S.u.critical && e.slackU <= 0);
+    });
+
     // Phases: the span of their activities.
     for (var pi = n - 1; pi >= 0; pi--) {
-      var z = R[pi];
-      if (!z.isParent) continue;
+      var ph = R[pi];
+      if (!ph.isParent) continue;
       var lv = ol.leaves[pi].map(function (k) { return R[k]; });
-      z.es = Math.min.apply(null, lv.map(function (v) { return v.es; }));
-      z.ef = Math.max.apply(null, lv.map(function (v) { return v.ef; }));
-      z.ls = Math.min.apply(null, lv.map(function (v) { return v.ls; }));
-      z.lf = Math.max.apply(null, lv.map(function (v) { return v.lf; }));
-      z.D = z.ef - z.es;
-      z.tf = Math.min.apply(null, lv.map(function (v) { return v.tf; }));
-      z.critical = lv.some(function (v) { return v.critical; });
-      z.late = Math.max.apply(null, lv.map(function (v) { return v.late; }));
-      z.leafCount = lv.length;
+      rollup(ph, lv, function (v) { return v; });
+      ph.D = ph.efW - ph.esW;
+      ph.late = Math.max.apply(null, lv.map(function (v) { return v.late; }));
+      ph.leafCount = lv.length;
+      ph.s = rollup({}, lv, function (v) { return v.s; });
+      ph.u = rollup({}, lv, function (v) { return v.u; });
+      ph.u.D = ph.u.efW - ph.u.esW; ph.u.dW = ph.u.D;
+      ph.u.late = Math.max.apply(null, lv.map(function (v) { return v.u.late; }));
+      ph.vari = finW(ph.u, 1) - finW(ph, 1);
+      ph.st = lv.every(function (v) { return v.st === 'done'; }) ? 'done' : lv.some(function (v) { return v.st !== 'todo'; }) ? 'run' : 'todo';
+      var a0 = null, f0 = null;
+      // Its Actual start: the earliest start its tasks ran from (as typed, or taken from the schedule).
+      lv.forEach(function (v) {
+        var a1 = v.st === 'todo' || !v.u ? null : v.D === 0 ? v.u.ef - 1 : v.u.es;
+        if (a1 != null && (a0 == null || a1 < a0)) a0 = a1;
+        if (v.u.ef != null && (f0 == null || v.u.ef - 1 > f0)) f0 = v.u.ef - 1;
+      });
+      ph.aStart = a0; ph.aFinish = ph.st === 'done' ? f0 : null;
+      ph.problem = lv.some(function (v) { return v.problem; });
+      // The dates a phase shows: its first item's shown start to its last's shown finish.
+      shownSpan(ph, lv, function (v) { return v; });
+      shownSpan(ph.s, lv, function (v) { return v.s; });
+      shownSpan(ph.u, lv, function (v) { return v.u; });
+      // As the Actuals table shows it: a done item where it was due, the rest as they stand now.
+      ph.sched = shownSpan({}, lv, function (v) { return v.st === 'done' ? v.s : v.u; });
+      ph.sched.shS = ph.s.shS;
     }
-    if (pFinish - pStart > MAX_SPAN) problem(null, 'start', 'The project runs over 100 years. Check the dates for a typo.');
+    function shownSpan(o, lv, g) {
+      var a = null, b = null;
+      lv.forEach(function (v) {
+        var w = g(v);
+        if (!w || w.es == null) return;
+        var q = Object.assign({}, w, { D: v.D }), s0 = startShown(q), f0 = finishShown(q);
+        if (a == null || s0 < a) a = s0;
+        if (b == null || f0 > b) b = f0;
+      });
+      o.shS = a; o.shF = b;
+      return o;
+    }
+    function rollup(o, lv, g) {
+      function ext(f, lo) {
+        var vs = lv.map(function (v) { return g(v)[f]; }).filter(function (q) { return q != null; });
+        o[f] = vs.length ? (lo ? Math.min : Math.max).apply(null, vs) : null;
+      }
+      ['esW', 'es', 'lsW', 'ls'].forEach(function (f) { ext(f, true); });
+      ['efW', 'ef', 'lfW', 'lf'].forEach(function (f) { ext(f, false); });
+      var tfs = lv.map(function (v) { return g(v).tf; }).filter(function (t) { return t != null; });
+      o.tf = tfs.length ? Math.min.apply(null, tfs) : null;
+      o.critical = lv.some(function (v) { return g(v).critical; });
+      return o;
+    }
+
+    var pStart = C.bnd(startW, false), pFinish = C.bnd(finishW, true);
+    if (!acts.length) { pStart = p0; pFinish = p0; }
+    if (pFinish - pStart > MAX_SPAN) problem(null, 'start', 'The project runs over 100 years. Check the durations for a typo.');
 
     // Resources, and what each task costs.
-    var res = analyseResources(project, R, acts, problem);
-    var prog = progress(R, ol, acts, n);
+    var res = analyseResources(project, R, acts, problem, C, plan);
+    var resU = anyActual ? analyseResources(project, R, acts, function () {}, C, upd) : res;
+    var prog = progress(R, ol, acts, n, project.weightBy);
+    var evm = earnedValue(project, R, ol, acts, n, C, ddW, res.list);
 
     var critical = acts.filter(function (k) { return R[k].critical; }).length;
     var late = acts.filter(function (k) { return R[k].late > 0; });
+    var uStart = acts.length ? Math.min.apply(null, acts.map(function (k) { return R[k].u.es; })) : pStart;
+    var uFinish = acts.length ? Math.max.apply(null, acts.map(function (k) { return R[k].u.ef; })) : pFinish;
+    var flagged = acts.filter(function (k) { return R[k].problem; });
     return {
-      rows: R, outline: ol, links: elist, dropped: dropped, order: order, acts: acts,
-      start: pStart, finish: pFinish, span: pFinish - pStart, p0: p0,
-      res: res.list, conflicts: res.conflicts,
-      cost: prog.cost, weightBy: prog.by, pct: prog.pct, anyPct: prog.any,
-      counts: { activities: acts.length, critical: critical, late: late.length, lateDays: late.reduce(function (s, k) { return Math.max(s, R[k].late); }, 0), conflicts: res.conflicts.length },
+      rows: R, outline: ol, links: elist, dropped: dropped, order: order, acts: acts, cal: C,
+      start: pStart, finish: pFinish, span: pFinish - pStart, startW: startW, finishW: finishW, spanW: finishW - startW, p0: p0,
+      status: SD, statusToday: !project.status || SD === td, ddW: ddW, dd: SD + 1,
+      upd: { start: uStart, finish: uFinish, finishW: fW, vari: fW - finishW, spanW: fW - (acts.length ? Math.min.apply(null, acts.map(function (k) { return R[k].u.esW; })) : startW) },
+      res: res.list, resU: resU.list, conflicts: res.conflicts,
+      cost: prog.cost, weightBy: prog.by, weightAsked: prog.asked, pct: prog.pct, anyPct: prog.any, anyActual: anyActual,
+      evm: evm,
+      counts: {
+        activities: acts.length, critical: critical, late: late.length, lateDays: late.reduce(function (s, k) { return Math.max(s, R[k].late); }, 0), conflicts: res.conflicts.length,
+        done: acts.filter(function (k) { return R[k].st === 'done'; }).length, run: acts.filter(function (k) { return R[k].st === 'run'; }).length,
+        flagged: flagged.length, lateU: acts.filter(function (k) { return R[k].u.late > 0; }).length
+      },
       problems: problems
     };
   }
-  // The boundary a deadline caps: the end of the deadline day, or for a
-  // milestone that reads as its own day (not the end of the one before), the
-  // morning of it.
-  function deadlineBoundary(x) {
-    if (x.D === 0 && !x.endSide) return x.deadline;
-    return x.deadline + 1;
-  }
-  function startShown(x) { return x.D === 0 ? finishShown(x) : x.es; }
+  function days(n) { return n + ' day' + (n === 1 ? '' : 's'); }
+  // A finish as a working-day index: the last working day, or a milestone's own.
+  function finW(o, D) { return D === 0 && !o.endSide ? o.efW : o.efW - 1; }
+  // A phase (or one of its views) carries its own: the span of its items' shown dates.
+  function startShown(x) { return x.shS !== undefined ? x.shS : x.D === 0 ? finishShown(x) : x.es; }
   function finishShown(x) {
+    if (x.shF !== undefined) return x.shF;
     if (x.D === 0) return x.endSide ? x.es - 1 : x.es;
     return x.ef - 1;
   }
@@ -772,11 +906,13 @@
 
   /* ══ Resources ══════════════════════════════════════════════════════════
      Man and Machine: capacity is units a day, an assignment is units a day
-     while the activity runs. Over-allocated on any day the assignments add
-     up past capacity. Money: capacity is the budget, an assignment is the
-     activity's cost, spread evenly over its days; over budget when the costs
-     add up past it. Any use outside the availability window is flagged. */
-  function analyseResources(project, R, acts, problem) {
+     on each working day the activity runs. Over-allocated on any day the
+     assignments add up past capacity. Money: capacity is the budget, an
+     assignment is the activity's cost, spread evenly over its working days;
+     over budget when the costs add up past it. Any use outside the
+     availability window is flagged. pick gives the dates: the plan, or the
+     update (for the histogram drawn with actuals).                         */
+  function analyseResources(project, R, acts, problem, C, pick) {
     var list = (project.res || []).map(function (r, k) {
       var from = r.from ? parseDate(r.from) : null, to = r.to ? parseDate(r.to) : null;
       var cap = parseAmount(r.cap);
@@ -790,7 +926,10 @@
     list.forEach(function (r) { byId[r.id] = r; });
     var rows = project.rows || [];
     acts.forEach(function (k) {
-      var x = R[k], asg = rows[k].asg || [];
+      var x = R[k], o = pick(x), asg = rows[k].asg || [];
+      var workDays = [];
+      for (var d = o.es; d < o.ef; d++) if (C.isWork(d)) workDays.push(d);
+      if (o.ef > o.es && !workDays.length) workDays.push(o.es);
       asg.forEach(function (a) {
         var r = byId[a.r];
         if (!r) return;
@@ -799,33 +938,30 @@
           if (q == null) { problem(k, 'res', r.name + ' is money: put the cost in brackets, e.g. ' + r.name + '[5000].', 'warn'); q = 0; }
           r.total += q;
           r.cost += q;
-          x.cost += q;
+          if (pick(x) === x) x.cost += q;
           r.uses.push({ row: k, q: q });
-          if (x.D > 0) for (var d = x.es; d < x.ef; d++) r.load[d] = (r.load[d] || 0) + q / x.D;
-          else r.load[x.es] = (r.load[x.es] || 0) + q;
+          if (workDays.length) workDays.forEach(function (d) { r.load[d] = (r.load[d] || 0) + q / workDays.length; });
+          else r.load[o.es] = (r.load[o.es] || 0) + q;
         } else {
           if (q == null) q = 1;
           r.uses.push({ row: k, q: q });
-          for (var d2 = x.es; d2 < x.ef; d2++) r.load[d2] = (r.load[d2] || 0) + q;
+          workDays.forEach(function (d) { r.load[d] = (r.load[d] || 0) + q; });
           r.total += q * x.D;
-          // Its cost: the amount a day, for each of its days, at the resource's unit price.
-          if (r.price != null) { r.cost += q * x.D * r.price; x.cost += q * x.D * r.price; }
+          if (r.price != null) { r.cost += q * x.D * r.price; if (pick(x) === x) x.cost += q * x.D * r.price; }
         }
-        var first = x.es, last = x.D > 0 ? x.ef - 1 : x.es;
+        var first = o.es, last = o.ef > o.es ? o.ef - 1 : o.es;
         if ((r.from != null && first < r.from) || (r.to != null && last > r.to)) r.outside.push(k);
       });
     });
     var conflicts = [];
     list.forEach(function (r) {
-      var days = Object.keys(r.load).map(Number).sort(function (a, b) { return a - b; });
-      r.days = days;
-      days.forEach(function (d) { if (r.load[d] > r.peak) r.peak = r.load[d]; });
+      var ds = Object.keys(r.load).map(Number).sort(function (a, b) { return a - b; });
+      r.days = ds;
+      ds.forEach(function (d) { if (r.load[d] > r.peak) r.peak = r.load[d]; });
       if (r.type === 'money') {
-        if (r.cap != null && r.total > r.cap + 1e-9) {
-          r.issues.push({ kind: 'budget', msg: r.name + ' is over budget by ' + roundNice(r.total - r.cap) + '.' });
-        }
+        if (r.cap != null && r.total > r.cap + 1e-9) r.issues.push({ kind: 'budget', msg: r.name + ' is over budget by ' + roundNice(r.total - r.cap) + '.' });
       } else if (r.cap != null) {
-        var over = days.filter(function (d) { return r.load[d] > r.cap + 1e-9; });
+        var over = ds.filter(function (d) { return r.load[d] > r.cap + 1e-9; });
         r.overDays = over.length;
         r.overSet = {};
         over.forEach(function (d) { r.overSet[d] = 1; });
@@ -834,37 +970,42 @@
           r.issues.push({ kind: 'over', msg: r.name + ' is needed beyond its capacity of ' + roundNice(r.cap) + ' on ' + over.length + ' day' + (over.length === 1 ? '' : 's') + ', first on ' + fmt(over[0]) + '.' });
         }
       }
-      if (r.outside.length) {
-        r.issues.push({ kind: 'window', msg: r.name + ' is used outside its availability by ' + r.outside.map(function (k) { return R[k].code; }).join(', ') + '.' });
-      }
+      if (r.outside.length) r.issues.push({ kind: 'window', msg: r.name + ' is used outside its availability by ' + r.outside.map(function (k) { return R[k].code; }).join(', ') + '.' });
       r.issues.forEach(function (is) { conflicts.push({ res: r.k, kind: is.kind, msg: is.msg }); });
-      // Mark the activities that meet each issue.
       r.uses.forEach(function (u) {
-        var x = R[u.row], why = [];
+        var x = R[u.row], o = pick(x), why = [];
         if (r.type !== 'money' && r.overSet) {
-          for (var d = x.es; d < x.ef; d++) if (r.overSet[d]) { why.push('over capacity'); break; }
+          for (var d = o.es; d < o.ef; d++) if (r.overSet[d]) { why.push('over capacity'); break; }
         }
         if (r.type === 'money' && r.cap != null && r.total > r.cap + 1e-9) why.push('over budget');
         if (r.outside.indexOf(u.row) >= 0) why.push('outside its availability');
-        if (why.length) x.over.push({ res: r.k, name: r.name, why: why });
+        if (why.length && o === x) x.over.push({ res: r.k, name: r.name, why: why });
       });
     });
     return { list: list, conflicts: conflicts };
   }
+
   /* ══ Progress ═══════════════════════════════════════════════════════════
-     A task's weight is its share of the cost of every task: its Money
-     amounts, plus each Man or Machine amount a day times its days times the
-     resource's unit price. With no cost anywhere, the weight is its share of
-     the days of every task instead. A task's % complete is what was typed
-     (blank is 0); a phase's, and the project's, is the weighted average of
-     the tasks under it: sum(weight x %) / sum(weight), or the plain average
-     when none of them carries any weight (only milestones, say). */
-  function progress(R, ol, acts, n) {
-    var cost = 0, days = 0, any = false;
-    acts.forEach(function (k) { cost += R[k].cost; days += R[k].D > 0 ? R[k].D : 0; if (R[k].pctIn != null) any = true; });
-    var by = cost > 1e-9 ? 'cost' : 'days', tot = by === 'cost' ? cost : days;
+     A task's weight is its share of the whole, by Cost or by Duration, as
+     the project asks (weightBy). By Cost: its Money amounts, plus each Man or
+     Machine amount a day times its days times the resource's unit price;
+     with no cost anywhere it falls back to Duration. By Duration: its share
+     of the working days of every task (a milestone weighs nothing). A task's
+     % complete is what was typed (blank is 0, done is 100); a phase's, and
+     the project's, is the weighted average of the tasks under it:
+     sum(weight x %) / sum(weight), or the plain average when none of them
+     carries any weight (only milestones, say).                              */
+  function progress(R, ol, acts, n, asked) {
+    var cost = 0, dsum = 0, any = false;
+    acts.forEach(function (k) { cost += R[k].cost; dsum += R[k].D > 0 ? R[k].D : 0; if (R[k].pctIn != null || R[k].st !== 'todo') any = true; });
+    asked = asked === 'duration' ? 'duration' : 'cost';
+    var by = asked === 'cost' && cost > 1e-9 ? 'cost' : 'days', tot = by === 'cost' ? cost : dsum;
     function wOf(x) { return by === 'cost' ? x.cost : (x.D > 0 ? x.D : 0); }
-    acts.forEach(function (k) { var x = R[k]; x.weight = tot > 0 ? wOf(x) / tot : 0; x.pct = x.pctIn == null ? 0 : x.pctIn; });
+    acts.forEach(function (k) {
+      var x = R[k];
+      x.weight = tot > 0 ? wOf(x) / tot : 0;
+      x.pct = x.st === 'done' ? 100 : x.pctIn == null ? 0 : x.pctIn;
+    });
     function avg(list) {
       var sw = 0, sp = 0, sa = 0;
       list.forEach(function (x) { sw += x.weight; sp += x.weight * x.pct; sa += x.pct; });
@@ -877,9 +1018,74 @@
       z.cost = lv.reduce(function (s, v) { return s + v.cost; }, 0);
       z.weight = lv.reduce(function (s, v) { return s + v.weight; }, 0);
       z.pct = avg(lv);
-      z.pctIn = lv.some(function (v) { return v.pctIn != null; }) ? z.pct : null;
+      z.pctIn = lv.some(function (v) { return v.pctIn != null || v.st !== 'todo'; }) ? z.pct : null;
     }
-    return { cost: cost, by: by, pct: avg(acts.map(function (k) { return R[k]; })), any: any };
+    return { cost: cost, by: by, asked: asked, pct: avg(acts.map(function (k) { return R[k]; })), any: any };
+  }
+
+  /* ══ Earned value ═══════════════════════════════════════════════════════
+     In the money the Resources give, per task and summed up the outline:
+       BAC  budget at completion: the task's planned cost.
+       PV   planned value: the share of BAC the plan had done by the end of
+            the status date (its planned working days so far over its days).
+       EV   earned value: BAC x % complete.
+       AC   actual cost: what was really spent, from the Actual resources.
+            Money: the amount spent so far. Man and Machine: units a day x
+            the working days it has run so far x the unit price. A resource
+            the Actual resources leave out is taken as planned: a Money
+            amount in step with % complete, Man and Machine at the planned
+            units a day; a task not started has spent nothing.
+       ETC  estimate to complete: BAC - EV, the work left at its planned
+            cost.
+       EAC  estimate at completion: AC + ETC.
+     No performance index scales the work left: what is left is costed as
+     planned, so EAC moves by what has really been spent.                     */
+  function earnedValue(project, R, ol, acts, n, C, ddW, resList) {
+    var byId = {};
+    resList.forEach(function (r) { byId[r.id] = r; });
+    var rows = project.rows || [];
+    acts.forEach(function (k) {
+      var x = R[k], r = rows[k], u = x.u;
+      x.bac = x.cost;
+      var doneW = x.D > 0 ? Math.max(0, Math.min(x.D, ddW - x.esW)) : (finW(x, 0) < ddW ? 1 : 0);
+      x.pv = x.D > 0 ? x.bac * doneW / x.D : x.bac * doneW;
+      x.ev = x.bac * x.pct / 100;
+      var ranW = x.st === 'todo' ? 0 : x.st === 'done' ? u.dW : Math.max(0, ddW - u.esW);
+      var explicit = [], seen = {}, list = [];
+      (r.aAsg || []).forEach(function (a) { if (a && byId[a.r]) explicit.push(a); });
+      function given(id) { for (var j = 0; j < explicit.length; j++) if (String(explicit[j].r) === String(id)) return explicit[j]; return null; }
+      (r.asg || []).forEach(function (a) { if (a && byId[a.r] && !seen[a.r]) { seen[a.r] = 1; list.push({ r: a.r, plan: a.q }); } });
+      explicit.forEach(function (a) { if (!seen[a.r]) { seen[a.r] = 1; list.push({ r: a.r, plan: null, extra: true }); } });
+      var ac = 0;
+      x.acRes = list.map(function (it) {
+        var res = byId[it.r], ex = given(it.r), has = !!ex, cost = 0;
+        if (res.type === 'money') {
+          var amt = has ? (ex.q == null ? 0 : ex.q) : x.st === 'todo' ? 0 : (it.plan || 0) * x.pct / 100;
+          cost = amt;
+          it.q = amt;
+        } else {
+          var rate = has ? (ex.q == null ? 1 : ex.q) : (it.plan == null ? 1 : it.plan);
+          it.q = rate;
+          cost = res.price != null ? rate * ranW * res.price : 0;
+          it.units = rate * ranW;
+        }
+        ac += cost;
+        return { r: res.id, name: res.name, type: res.type, plan: it.plan, q: it.q, units: it.units, given: has, extra: !!it.extra, cost: cost };
+      });
+      x.ac = ac;
+      x.etc = Math.max(0, x.bac - x.ev);
+      x.eac = x.ac + x.etc;
+    });
+    for (var pi = n - 1; pi >= 0; pi--) {
+      var z = R[pi];
+      if (!z.isParent) continue;
+      var lv = ol.leaves[pi].map(function (k) { return R[k]; });
+      ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (f) { z[f] = lv.reduce(function (s, v) { return s + v[f]; }, 0); });
+    }
+    var tot = { bac: 0, pv: 0, ev: 0, ac: 0, etc: 0, eac: 0 };
+    acts.forEach(function (k) { ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (f) { tot[f] += R[k][f]; }); });
+    tot.vac = tot.bac - tot.eac;
+    return tot;
   }
   function roundNice(v) {
     var a = Math.abs(v);
@@ -896,8 +1102,10 @@
      finish-to-start (SS, FF, SF, or any lag) is drawn as a labelled dummy
      between the events it ties: a start for S, a finish for F.
 
-     Event times come from the schedule above, in days from the project
-     start: earliest event time (EET) and latest event time (LET).           */
+     Event times come from the schedule above, in working days from the
+     project start: earliest event time (EET) and latest event time (LET),
+     for the plan (eet, let) and for the update with the actuals (eetU, letU),
+     on the same events and arrows: the logic does not change with progress. */
   function aoa(sched) {
     var R = sched.rows, acts = sched.acts;
     if (!acts.length) return { nodes: [], arrows: [] };
@@ -914,7 +1122,7 @@
       var seen = {};
       plainPred[k] = plainPred[k].filter(function (a) { if (seen[a]) return false; seen[a] = 1; return true; }).sort(function (a, b) { return a - b; });
     });
-    var p0 = sched.start;
+    var p0 = sched.startW;
     // Start events.
     var startKey = {}, keys = {}, keyOrder = [];
     function addKey(key, req, own) {
@@ -924,8 +1132,8 @@
     addKey('START', [], false);
     acts.forEach(function (k) {
       var x = R[k], pp = plainPred[k];
-      var bind = pp.length ? Math.max.apply(null, pp.map(function (a) { return R[a].ef; })) : p0;
-      var own = other[k].length > 0 || x.es > bind;
+      var bind = pp.length ? Math.max.apply(null, pp.map(function (a) { return R[a].efW; })) : p0;
+      var own = other[k].length > 0 || x.esW > bind;
       var key = own ? 'own:' + k : pp.length ? 'grp:' + pp.join(',') : 'START';
       addKey(key, pp, own);
       startKey[k] = key;
@@ -993,7 +1201,7 @@
       var key = startKey[k];
       if (key === 'START') return;
       var fed = arrows.some(function (a) { return a.to === key; });
-      if (!fed) arrow({ kind: 'dummy', from: 'START', to: key, delay: R[k].es - p0 });
+      if (!fed) arrow({ kind: 'dummy', from: 'START', to: key, delay: R[k].esW - p0 });
     });
     // Two activities between the same two events: the second gets its own finish.
     var pairSeen = {};
@@ -1059,46 +1267,57 @@
       if (lim > W.rank) W.rank = lim;
     }
 
-    // Event times from the schedule, in days from the start.
-    topo.forEach(function (N) {
-      var leave = N.out.filter(function (a) { return a.kind === 'act'; });
-      if (N.key === 'START') N.eet = 0;
-      else if (leave.length) N.eet = Math.min.apply(null, leave.map(function (a) { return R[a.row].es - p0; }));
-      else {
-        var t = 0;
-        N.inn.forEach(function (a) {
-          if (a.kind === 'act') t = Math.max(t, R[a.row].ef - p0);
-          else if (a.kind === 'dummy') t = Math.max(t, byKey[a.from].eet + (a.delay || 0));
-        });
-        N.eet = t;
-      }
-      if (N.key === 'END') N.eet = sched.finish - p0;
-    });
-    for (var ti = topo.length - 1; ti >= 0; ti--) {
-      var M = topo[ti], let_ = M.key === 'END' ? sched.finish - p0 : Infinity;
-      M.out.forEach(function (a) {
-        if (a.kind === 'act') let_ = Math.min(let_, R[a.row].ls - p0);
-        else if (a.kind === 'dummy') let_ = Math.min(let_, byKey[a.to].let - (a.delay || 0));
-        else if (a.kind === 'link') let_ = Math.min(let_, byKey[a.to].let - (a.lag || 0));
+    // Event times, in working days from the start: the plan, then the update.
+    function times(pick, finW0, eetK, letK, critK) {
+      topo.forEach(function (N) {
+        var leave = N.out.filter(function (a) { return a.kind === 'act'; });
+        if (N.key === 'START') N[eetK] = 0;
+        else if (leave.length) N[eetK] = Math.min.apply(null, leave.map(function (a) { return pick(R[a.row]).esW - p0; }));
+        else {
+          var t = 0;
+          N.inn.forEach(function (a) {
+            if (a.kind === 'act') t = Math.max(t, pick(R[a.row]).efW - p0);
+            else if (a.kind === 'dummy') t = Math.max(t, byKey[a.from][eetK] + (a.delay || 0));
+          });
+          N[eetK] = t;
+        }
+        if (N.key === 'END') N[eetK] = finW0 - p0;
       });
-      // Of what arrives, only a deadline binds the event. An activity's own
-      // late finish can be held back by a link on its start (SS, SF), which
-      // is no limit on the event at its end.
-      M.inn.forEach(function (a) { if (a.kind === 'act' && R[a.row].deadline != null) let_ = Math.min(let_, deadlineBoundary(R[a.row]) - p0); });
-      if (!isFinite(let_)) let_ = M.eet;
-      M.let = let_;
-      M.critical = M.let - M.eet <= 0;
+      for (var ti = topo.length - 1; ti >= 0; ti--) {
+        var M = topo[ti], let_ = M.key === 'END' ? finW0 - p0 : Infinity;
+        M.out.forEach(function (a) {
+          if (a.kind === 'act') { var o = pick(R[a.row]); let_ = Math.min(let_, (o.lsW == null ? o.esW : o.lsW) - p0); }
+          else if (a.kind === 'dummy') let_ = Math.min(let_, byKey[a.to][letK] - (a.delay || 0));
+          else if (a.kind === 'link') let_ = Math.min(let_, byKey[a.to][letK] - (a.lag || 0));
+        });
+        // Of what arrives, only a deadline binds the event. An activity's own
+        // late finish can be held back by a link on its start (SS, SF), which
+        // is no limit on the event at its end.
+        M.inn.forEach(function (a) {
+          var x = R[a.row];
+          if (a.kind === 'act' && x.deadline != null) {
+            var o = pick(x), c = sched.cal.idx(x.deadline + 1) - (x.D === 0 && !o.endSide ? 1 : 0);
+            let_ = Math.min(let_, c - p0);
+          }
+        });
+        if (!isFinite(let_)) let_ = M[eetK];
+        M[letK] = let_;
+        M[critK] = M[letK] - M[eetK] <= 0;
+      }
     }
+    times(function (x) { return x; }, sched.finishW, 'eet', 'let', 'critical');
+    times(function (x) { return x.u; }, sched.upd.finishW, 'eetU', 'letU', 'criticalU');
     arrows.forEach(function (a) {
-      if (a.kind === 'act') { a.critical = R[a.row].critical; a.dur = R[a.row].D; return; }
-      if (a.kind === 'link') { a.critical = !!a.link.critical; return; }
+      if (a.kind === 'act') { var x = R[a.row]; a.critical = x.critical; a.dur = x.D; a.criticalU = !!x.u.critical; a.durU = x.u.dW; return; }
+      if (a.kind === 'link') { a.critical = !!a.link.critical; a.criticalU = !!a.link.criticalU; return; }
       var T = byKey[a.from], H = byKey[a.to];
       a.critical = T.critical && H.critical && T.eet + (a.delay || 0) === H.eet;
+      a.criticalU = T.criticalU && H.criticalU && T.eetU + (a.delay || 0) === H.eetU;
     });
     // Number the events in order: by column, then time.
     var numbered = topo.slice().sort(function (a, b) { return a.rank - b.rank || a.eet - b.eet || topo.indexOf(a) - topo.indexOf(b); });
     numbered.forEach(function (N, i) { N.num = i + 1; });
-    return { nodes: numbered, arrows: arrows, byKey: byKey };
+    return { nodes: numbered, arrows: arrows, byKey: byKey, nW: sched.cal.nW };
   }
   /* ══ The node diagram (activity on node, AON) ═══════════════════════════
      Each activity is a node and each link an arrow between two of them, as
@@ -1109,11 +1328,11 @@
     var R = sched.rows, rank = {};
     sched.acts.forEach(function (k) { rank[k] = 0; });
     sched.order.forEach(function (k) { R[k].succs.forEach(function (e) { rank[e.b] = Math.max(rank[e.b], rank[k] + 1); }); });
-    var nodes = sched.acts.map(function (k) { return { key: 'a' + k, row: k, rank: rank[k], critical: R[k].critical }; });
+    var nodes = sched.acts.map(function (k) { return { key: 'a' + k, row: k, rank: rank[k], critical: R[k].critical, criticalU: !!R[k].u.critical }; });
     var arrows = sched.links.map(function (e) {
-      return { kind: 'link', from: 'a' + e.a, to: 'a' + e.b, type: e.type, lag: e.lag, src: e.src, critical: !!e.critical };
+      return { kind: 'link', from: 'a' + e.a, to: 'a' + e.b, type: e.type, lag: e.lag, src: e.src, critical: !!e.critical, criticalU: !!e.criticalU };
     });
-    return { nodes: nodes, arrows: arrows };
+    return { nodes: nodes, arrows: arrows, nW: sched.cal.nW };
   }
 
   // Drop a plain dummy a->b when b can be reached from a another way.
@@ -1142,13 +1361,13 @@
   }
 
   var api = {
-    TYPES: TYPES, RES_TYPES: RES_TYPES, MONTHS: MONTHS,
+    TYPES: TYPES, RES_TYPES: RES_TYPES, MONTHS: MONTHS, DOW: DOW, WEEKEND_OK: WEEKEND_OK,
     dayOf: dayOf, ymd: ymd, iso: iso, fmt: fmt, today: today, parseDate: parseDate, fromExcelSerial: fromExcelSerial,
-    parseDays: parseDays, parseAmount: parseAmount, parsePct: parsePct,
+    parseDays: parseDays, parseAmount: parseAmount, parsePct: parsePct, dow: dow, normCal: normCal, calendar: calendar,
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,
-    agreeRow: agreeRow, agreeProgress: agreeProgress, startShown: startShown, finishShown: finishShown, msDate: msDate, roundNice: roundNice, migrateDeadline: migrateDeadline
+    agreeProgress: agreeProgress, startShown: startShown, finishShown: finishShown, finW: finW, msDate: msDate, roundNice: roundNice
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.PSched = api;

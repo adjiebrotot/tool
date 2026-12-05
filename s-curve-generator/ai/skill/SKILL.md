@@ -1,6 +1,6 @@
 ---
 name: brotools-s-curve-generator
-description: "Opens Adjie Brotools' S-Curve Generator (https://tool.adjiebrotots.com/s-curve-generator/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about project S-curves: cumulative planned against actual progress or cost over time, from a schedule with costs and percent complete or from figures per period (monthly cost, weekly percent, weighted workstreams), with the gap in value and in time to a status date (earned value, progress reports). Also use when they mention tool.adjiebrotots.com/s-curve-generator."
+description: "Opens Adjie Brotools' S-Curve Generator (https://tool.adjiebrotots.com/s-curve-generator/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about project S-curves and earned value: planned value, earned value and actual cost over time, from a schedule with costs, percent complete and actual resources, to a status date, with the estimate to complete (ETC), the estimate at completion (EAC) and the forecast finish, by cost or by percent complete (each task weighed by its cost or duration), for progress reports. Also use when they mention tool.adjiebrotots.com/s-curve-generator."
 ---
 
 # S-Curve Generator on tool.adjiebrotots.com
@@ -9,14 +9,14 @@ S-Curve Generator is a free calculator that runs in the user's browser. This ski
 
 ## What it decides
 
-- **S-Curve Generator** (`s-curve-generator`): How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure the overall percent complete: each task's % complete weighted by its cost (or its days). It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.
+- **S-Curve Generator** (`s-curve-generator`): How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC = BAC - EV is the work left at its planned cost, with no performance index). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.
 
 ## Workflow
 
 1. **Pick the page.** Read the user's request and choose the page above that answers it. Open its reference (`references/<page>.md`, listed under Files) and read the LINK FORMAT, the most important keys and the Quick Starts. The reference is long: read the parts you need.
 2. **Separate what the user said from what you must choose.** Every figure the user gave goes in as they gave it (convert units or periods only to match the field, and say so).
 3. **Fill every other input that matters with a researched assumption.**
-   - If you can search the web, do it for figures that change over time or by place. For this tool that usually means the budget, planned dates and progress (percent complete, actual dates, work done to date) only as the user gives them; never invent progress. Prefer official and primary sources and note each source and its date.
+   - If you can search the web, do it for figures that change over time or by place. For this tool that usually means the budget, durations, dependencies and progress (percent complete, actual dates, what was really spent) only as the user gives them; never invent progress. Prefer official and primary sources and note each source and its date.
    - If you cannot search, use your own knowledge and say it is an estimate as of your knowledge date.
    - Start from the nearest Quick Start (`qs`) for the user's place and case, and keep its figures unless you have a better one for this user. Send only what differs from it.
    - Prefer what the user said earlier in the conversation over general figures. Never invent a figure the user gave differently.
@@ -57,7 +57,7 @@ https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&qs=<quick start>&<key>
 
 ## Worked example
 
-**User:** we have a 10-week office refurbishment starting 1 March 2027, budget $200,000. Demolition (2 weeks, $20,000) is done. Electrical (3 weeks, $50,000, after demolition) is half done. Joinery (4 weeks, $90,000, after electrical) and painting (2 weeks, $40,000, after joinery) have not started. Where are we as of 26 March 2027?
+**User:** we have an office refurbishment starting Monday 1 March 2027, working weekdays, budget $200,000. Demolition (10 working days, $20,000) finished on 12 March but cost $23,500. Electrical (15 days, $50,000, after demolition) started on 15 March and is half done. Joinery (20 days, $90,000, after electrical) and painting (10 days, $40,000, after joinery) have not started. Where are we as of 26 March 2027?
 
 **Spec** (`s-curve-generator`):
 
@@ -67,16 +67,18 @@ https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&qs=<quick start>&<key>
   "set": {
     "name": "Office refurbishment",
     "start": "2027-03-01",
-    "tasks": "1:Strip-out;1.1:Demolition:14::::Budget[20000]:100::2027-03-01:2027-03-14;2:Fit-out;2.1:Electrical:21:1.1:::Budget[50000]:50::2027-03-15;2.2:Joinery:28:2.1:::Budget[90000];2.3:Painting:14:2.2:::Budget[40000];2.4:Handover:0:2.3",
-    "resources": "Budget:Money:200000",
-    "statusDate": "2027-03-26"
+    "days": "business",
+    "status": "2027-03-26",
+    "tasks": "1:Strip-out;1.1:Demolition:10::Budget[20000]::2027-03-01:2027-03-12:100:Budget[23500];2:Fit-out;2.1:Electrical:15:1.1:Budget[50000]::2027-03-15::50;2.2:Joinery:20:2.1:Budget[90000];2.3:Painting:10:2.2:Budget[40000];2.4:Handover:0:2.3",
+    "resources": "Budget:Money:200000"
   },
   "why": {
-    "tasks": "The four trades in the order given, in two phases, each with its cost as its planned value, demolition finished and electrical half done since 15 March",
-    "resources": "The $200,000 budget the user gave, as one Money resource the tasks draw their costs from",
-    "statusDate": "The date the user asked about, the progress being as of then"
+    "days": "The user works weekdays, so durations count working days",
+    "status": "The date the user asked about, the progress being as of then",
+    "tasks": "The four trades in the order given, in two phases, each with its budget, demolition finished at its real cost and electrical half done since 15 March",
+    "resources": "The $200,000 budget the user gave, as one Money resource the tasks draw their costs from"
   },
-  "note": "Office refurbishment S-curve, 26 March 2027"
+  "note": "Office refurbishment, as of 26 March 2027"
 }
 ```
 
@@ -88,15 +90,15 @@ https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&qs=<quick start>&<key>
 
 **Assumptions**
 
-1. Planned value: each task's cost, spread over its days (calendar days, weekends counted) as a bell, slow at its start and end, so the plan totals $200,000.
-2. Work done: demolition at 100% and electrical at 50% of its cost, as you said; the rest at 0.
-3. Dates: demolition began on 1 March and finished on 14 March; electrical began on 15 March when demolition ended. Give the real dates if they differ.
-4. Status date: 26 March 2027, where the actual line stops and the gap is measured.
+1. Planned value: each task's budget spread evenly over its working days, Saturday and Sunday off with no public holidays, so the plan totals $200,000.
+2. Earned value: demolition at 100% and electrical at 50% of its budget, as you said; the rest at 0.
+3. Actual cost: demolition at the $23,500 it really cost; electrical, with no figure given, in step with its % complete, half of its $50,000. Give its real spend in its Actual resources when you know it.
+4. Status date: 26 March 2027, where the actual lines stop and the forecast of the work left begins.
 
-[Open S-Curve Generator on this scenario](https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&name=Office%20refurbishment&start=2027-03-01&tasks=1:Strip-out%3B1.1:Demolition:14::::Budget%5B20000%5D:100::2027-03-01:2027-03-14%3B2:Fit-out%3B2.1:Electrical:21:1.1:::Budget%5B50000%5D:50::2027-03-15%3B2.2:Joinery:28:2.1:::Budget%5B90000%5D%3B2.3:Painting:14:2.2:::Budget%5B40000%5D%3B2.4:Handover:0:2.3&why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20cost%20as%20its%20planned%20value,%20demolition%20finished%20and%20electrical%20half%20done%20since%2015%20March&resources=Budget:Money:200000&why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&statusDate=2027-03-26&why.statusDate=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&note=Office%20refurbishment%20S-curve,%2026%20March%202027)
+[Open S-Curve Generator on this scenario](https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&name=Office%20refurbishment&start=2027-03-01&days=business&why.days=The%20user%20works%20weekdays,%20so%20durations%20count%20working%20days&status=2027-03-26&why.status=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&tasks=1:Strip-out%3B1.1:Demolition:10::Budget%5B20000%5D::2027-03-01:2027-03-12:100:Budget%5B23500%5D%3B2:Fit-out%3B2.1:Electrical:15:1.1:Budget%5B50000%5D::2027-03-15::50%3B2.2:Joinery:20:2.1:Budget%5B90000%5D%3B2.3:Painting:10:2.2:Budget%5B40000%5D%3B2.4:Handover:0:2.3&why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20budget,%20demolition%20finished%20at%20its%20real%20cost%20and%20electrical%20half%20done%20since%2015%20March&resources=Budget:Money:200000&why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&note=Office%20refurbishment,%20as%20of%2026%20March%202027)
 
 ```
-https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&name=Office%20refurbishment&start=2027-03-01&tasks=1:Strip-out%3B1.1:Demolition:14::::Budget%5B20000%5D:100::2027-03-01:2027-03-14%3B2:Fit-out%3B2.1:Electrical:21:1.1:::Budget%5B50000%5D:50::2027-03-15%3B2.2:Joinery:28:2.1:::Budget%5B90000%5D%3B2.3:Painting:14:2.2:::Budget%5B40000%5D%3B2.4:Handover:0:2.3&why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20cost%20as%20its%20planned%20value,%20demolition%20finished%20and%20electrical%20half%20done%20since%2015%20March&resources=Budget:Money:200000&why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&statusDate=2027-03-26&why.statusDate=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&note=Office%20refurbishment%20S-curve,%2026%20March%202027
+https://tool.adjiebrotots.com/s-curve-generator/#load&v=1&name=Office%20refurbishment&start=2027-03-01&days=business&why.days=The%20user%20works%20weekdays,%20so%20durations%20count%20working%20days&status=2027-03-26&why.status=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&tasks=1:Strip-out%3B1.1:Demolition:10::Budget%5B20000%5D::2027-03-01:2027-03-12:100:Budget%5B23500%5D%3B2:Fit-out%3B2.1:Electrical:15:1.1:Budget%5B50000%5D::2027-03-15::50%3B2.2:Joinery:20:2.1:Budget%5B90000%5D%3B2.3:Painting:10:2.2:Budget%5B40000%5D%3B2.4:Handover:0:2.3&why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20budget,%20demolition%20finished%20at%20its%20real%20cost%20and%20electrical%20half%20done%20since%2015%20March&resources=Budget:Money:200000&why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&note=Office%20refurbishment,%20as%20of%2026%20March%202027
 ```
 
 Open the link to see the result.

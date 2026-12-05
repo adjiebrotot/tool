@@ -27,7 +27,7 @@
 
   /* ── Colours: the theme's tokens, read when a drawing is made ── */
   var TOKENS = ['text', 'muted', 'border', 'panel', 'bg', 'card-bg', 'input-bg', 'line-a', 'gold', 'negative',
-    'negative-em', 'warning-text', 'warning-bg', 'chart-grid', 'chart-text', 'accent', 'accent-strong', 'text-inv', 'bg-subtle'];
+    'negative-em', 'positive-em', 'warning-text', 'warning-bg', 'chart-grid', 'chart-text', 'accent', 'accent-strong', 'text-inv', 'bg-subtle'];
   function palette() {
     var cs = global.getComputedStyle(document.body), C = {};
     TOKENS.forEach(function (t) { C[t] = (cs.getPropertyValue('--' + t) || '').trim() || '#888'; });
@@ -255,32 +255,91 @@
     return out;
   }
 
-  /* The span of days the chart covers, padded and squared to its units. */
-  function chartRange(S, project, gran) {
+  /* The span of days the chart covers, padded and squared to its units. With
+     Actual on (actual) it holds the schedule as it stands too; the status
+     date is held in when it is near the work (within 60 days of it). */
+  function chartRange(S, project, gran, actual) {
     var lo = S.start, hi = S.finish;
     S.acts.forEach(function (k) {
       var x = S.rows[k];
-      if (x.tf > 0) hi = Math.max(hi, x.ef + x.tf);
+      if (x.tf > 0 && x.lf != null) hi = Math.max(hi, x.lf);
       if (x.deadline != null) { hi = Math.max(hi, x.deadline + 2); lo = Math.min(lo, x.deadline); }
+      if (actual && x.u) {
+        if (x.u.es != null) lo = Math.min(lo, x.u.es);
+        if (x.u.ef != null) hi = Math.max(hi, x.u.ef);
+        if (x.u.tf > 0 && x.u.lf != null) hi = Math.max(hi, x.u.lf);
+      }
     });
+    if (S.dd != null && S.dd >= lo - 60 && S.dd <= hi + 60) { lo = Math.min(lo, S.dd - 1); hi = Math.max(hi, S.dd + 1); }
     if (gran === 'day') { lo = monday(lo - 1); hi = monday(hi + 6) + 7; }
     else if (gran === 'week') { lo = monday(lo - 7); hi = monday(hi + 13) + 7; }
     else { lo = monthStart(lo - 1); hi = nextMonth(nextMonth(hi)); }
     if (hi - lo < 14) hi = lo + 14;
     return { t0: lo, t1: hi };
   }
+  /* Diagonal stripes (/) over the box x, y, w, h, gap px apart, as one path
+     of segments cut to the box: the same in the SVG and on a canvas. */
+  function stripePath(x, y, w, h, gap) {
+    var d = '';
+    if (w <= 0 || h <= 0) return d;
+    for (var c = gap / 2; c < w + h; c += gap) {
+      var u1 = Math.max(0, c - h), u2 = Math.min(w, c);
+      if (u2 <= u1) continue;
+      d += 'M' + r2(x + u1) + ' ' + r2(y + c - u1) + 'L' + r2(x + u2) + ' ' + r2(y + c - u2);
+    }
+    return d;
+  }
+  // Text struck through: a line across it at the height of its middle.
+  function struck(sc, x, y, s, size, anchor, fill, mono, weight, extra) {
+    var w = measure(s, size, weight || 500, mono), x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    var o = { t: 'text', x: x, y: y, s: s, size: size, anchor: anchor, fill: fill, mono: mono, weight: weight || 500 };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    sc.add(o);
+    sc.add({ t: 'line', x1: x0 - 1, y1: y - size * 0.32, x2: x0 + w + 1, y2: y - size * 0.32, stroke: fill, sw: 1.1 });
+    return w;
+  }
+  /* A planned figure and the one it now is, side by side, centred on x: the
+     plan struck through and muted, the new one after it in col. Equal, the
+     one figure alone. */
+  function pairText(sc, x, y, p, u, size, col, C, mono, weight, max) {
+    weight = weight || 500;
+    if (u == null || u === p) {
+      sc.add({ t: 'text', x: x, y: y, s: max ? fit(p, max, size, weight, mono) : p, size: size, anchor: 'middle', fill: C.text, mono: mono, weight: weight });
+      return;
+    }
+    var wp = measure(p, size, weight, mono), wu = measure(u, size, 700, mono), gap = 3, tot = wp + gap + wu;
+    if (max && tot > max) {
+      // No room for both: the new figure alone, in its colour.
+      sc.add({ t: 'text', x: x, y: y, s: fit(u, max, size, 700, mono), size: size, anchor: 'middle', fill: col, mono: mono, weight: 700 });
+      return;
+    }
+    var x0 = x - tot / 2;
+    struck(sc, x0, y, p, size, 'start', C.muted, mono, weight);
+    sc.add({ t: 'text', x: x0 + wp + gap, y: y, s: u, size: size, fill: col, mono: mono, weight: 700 });
+  }
+  function pairWidth(p, u, size, mono, weight) {
+    if (u == null || u === p) return measure(p, size, weight || 500, mono);
+    return measure(p, size, weight || 500, mono) + 3 + measure(u, size, 700, mono);
+  }
 
   /* ══ The Gantt chart ════════════════════════════════════════════════════
-     view: { gran, ppd, labelW, links, float, res, actual, page, today, tags }
+     view: { gran, ppd, labelW, links, float, res, actual, page, tags }
      res: false leaves out what the resources add (their names beside the
      bars come in tags; a conflict's dashed ring is drawn unless res is false).
-     actual: each bar (a phase's, a milestone's diamond) is drawn hollow, the
-     plan, and filled from its start as far as its % complete. */
+     actual: the chart as it stands on the status date. Each bar is drawn
+     where the task really ran or now will (its updated dates), hollow, and
+     solid from its start as far as its % complete. Past its planned finish
+     it is striped (late); short of it, the rest of the plan is drawn faint
+     (early). A thin line under it is the plan, when the two differ, and the
+     links leave from the updated ends, so the work after a late task moves
+     right and after an early one left. A task that needs a look carries a
+     mark beside its name. The status date is a line on every chart; with
+     Business days, the days off are shaded.                               */
   function gantt(S, project, view, C) {
-    var gran = view.gran || 'day', G = GRAN[gran];
+    var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
     var vis = visibleRows(S, project);
     var R = S.rows, rowH = 26, headH = 46, labelW = view.labelW || 290;
-    var rg = chartRange(S, project, gran), t0 = rg.t0, t1 = rg.t1;
+    var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
     // On the page the plot always reaches the stage's right edge: more days, never blank space.
     if (view.fillW && (t1 - t0) * ppd < view.fillW) t1 = t0 + Math.ceil(view.fillW / ppd);
@@ -291,18 +350,22 @@
     var yOf = {};
     vis.forEach(function (k, i) { yOf[k] = headH + i * rowH; });
     var bodyBottom = headH + vis.length * rowH;
+    var Cal = S.cal || { biz: false, isWork: function () { return true; } };
+    // What a bar shows: the plan, or with Actual on the schedule as it stands.
+    function shown(x) { return act && x.u ? x.u : x; }
+    function crit(x) { return act ? !!(x.u && x.u.critical) : x.critical; }
 
-    // The plot's ground: stripes, weekends, unit lines.
+    // The plot's ground: stripes, days off, unit lines.
     sc.add({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: C.panel, layer: 'body' });
     vis.forEach(function (k, i) {
       if (R[k].isParent) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: rowH, fill: C['input-bg'], layer: 'body' });
       else if (i % 2) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: rowH, fill: C['bg-subtle'], op: 0.55, layer: 'body' });
     });
     var d;
+    function dayOff(d0) { var w = ymd(d0).w; return Cal.biz ? !Cal.isWork(d0) : (w === 0 || w === 6); }
     if (gran === 'day' && ppd >= 6) {
       for (d = t0; d < t1; d++) {
-        var w = ymd(d).w;
-        if (w === 0 || w === 6) sc.add({ t: 'rect', x: X(d), y: headH, w: ppd, h: bodyBottom - headH, fill: C['input-bg'], layer: 'body' });
+        if (dayOff(d)) sc.add({ t: 'rect', x: X(d), y: headH, w: ppd, h: bodyBottom - headH, fill: C['input-bg'], layer: 'body' });
       }
     }
     // Ticks: the lower tier (days, weeks or months) and the upper (months or years).
@@ -327,28 +390,28 @@
       if (d0 <= t0) return;
       sc.add({ t: 'line', x1: X(d0), y1: headH, x2: X(d0), y2: bodyBottom, stroke: C['chart-text'], sw: 1, op: 0.35, layer: 'body' });
     });
-    // Today, when it falls on the chart.
-    var td = view.today != null ? view.today : PS.today();
-    if (td >= t0 && td <= t1) {
-      sc.add({ t: 'line', x1: X(td), y1: headH, x2: X(td), y2: bodyBottom, stroke: C.accent, sw: 1.5, dash: '4 3', layer: 'body' });
-    }
+    // The status date: a line at its end, when it falls on the chart.
+    var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = dd >= t0 && dd <= t1;
+    if (sdOn) sc.add({ t: 'line', x1: X(dd), y1: headH, x2: X(dd), y2: bodyBottom, stroke: C.accent, sw: 1.6, dash: '5 3', layer: 'body' });
 
     // Links, under the bars. On the page each also gets a wide, unseen line to
     // point at, laid over the rows' own hit areas so a link can be picked.
+    // With Actual on they leave from where the work really ends (or now will).
     var linkHits = [];
     if (view.links) {
       S.links.forEach(function (e) {
         var a = e.a, b = e.b;
         var ya = yOf[topVisible(S, project, a, yOf)], yb = yOf[topVisible(S, project, b, yOf)];
         if (ya == null || yb == null) return;
-        var P = R[a], Q = R[b];
+        var P = shown(R[a]), Q = shown(R[b]);
         var fromEnd = e.type === 'FS' || e.type === 'FF', toEnd = e.type === 'FF' || e.type === 'SF';
         var xa = X(fromEnd ? P.ef : P.es), xb = X(toEnd ? Q.ef : Q.es);
-        if (P.D === 0) xa = X(P.es) + (fromEnd ? 6 : -6);
-        if (Q.D === 0) xb = X(Q.es) + (toEnd ? 6 : -6);
+        if (R[a].D === 0) xa = X(P.es) + (fromEnd ? 6 : -6);
+        if (R[b].D === 0) xb = X(Q.es) + (toEnd ? 6 : -6);
         var ca = ya + rowH / 2, cb = yb + rowH / 2;
         if (ya === yb) return;
-        var col = e.critical ? C.gold : C['chart-text'], op = e.critical ? 0.95 : 0.55;
+        var ec = act ? e.criticalU : e.critical;
+        var col = ec ? C.gold : C['chart-text'], op = ec ? 0.95 : 0.55;
         var dir = cb > ca ? 1 : -1, pts;
         var out = fromEnd ? xa + 8 : xa - 8;
         if (!toEnd) {
@@ -365,80 +428,109 @@
           else pts = [[xa, ca], [rx, ca], [rx, cb], [xb + 1, cb]];
         }
         var dPath = 'M' + pts.map(function (p) { return r2(p[0]) + ' ' + r2(p[1]); }).join('L');
-        sc.add({ t: 'path', d: dPath, stroke: col, sw: e.critical ? 1.6 : 1.1, op: op, join: 'round', layer: 'body' });
+        sc.add({ t: 'path', d: dPath, stroke: col, sw: ec ? 1.6 : 1.1, op: op, join: 'round', layer: 'body' });
         if (view.page) linkHits.push({ t: 'path', d: dPath, stroke: 'transparent', sw: 8, hit: true, cls: 'g-lhit', k: 'l' + e.src, layer: 'body' });
         var hx = pts[pts.length - 1][0], left = toEnd;
         sc.add({ t: 'poly', pts: left ? [[hx, cb], [hx + 6, cb - 3.5], [hx + 6, cb + 3.5]] : [[hx, cb], [hx - 6, cb - 3.5], [hx - 6, cb + 3.5]], fill: col, op: op, layer: 'body' });
       });
     }
 
+    // The late part of a bar, striped; and the plan's rest past an early one, faint.
+    function lateStripes(a, b, cy, hh, rx) {
+      if (b - a < 0.5) return;
+      sc.add({ t: 'rect', x: a, y: cy - hh, w: b - a, h: 2 * hh, rx: rx, fill: C.negative, op: 0.16, layer: 'body' });
+      sc.add({ t: 'path', d: stripePath(a, cy - hh, b - a, 2 * hh, 4.5), stroke: C.negative, sw: 1.3, op: 0.9, layer: 'body' });
+    }
+    function earlyRest(a, b, cy, hh, rx, col) {
+      if (b - a < 0.5) return;
+      sc.add({ t: 'rect', x: a, y: cy - hh, w: b - a, h: 2 * hh, rx: rx, fill: col, op: 0.22, layer: 'body' });
+    }
+    function baseline(x, cy, down) {
+      if (x.es === shown(x).es && x.ef === shown(x).ef) return;
+      var a = X(x.es), b = X(x.ef);
+      if (x.D === 0) { sc.add({ t: 'poly', pts: [[a, cy - 5], [a + 5, cy], [a, cy + 5], [a - 5, cy]], fill: 'none', stroke: C['chart-text'], sw: 1.2, op: 0.6, layer: 'body' }); return; }
+      sc.add({ t: 'rect', x: a, y: cy + down, w: Math.max(b - a, 1.5), h: 2.5, rx: 1.2, fill: C['chart-text'], op: 0.5, layer: 'body' });
+    }
+
     // Bars.
     vis.forEach(function (k) {
       var x = R[k], y = yOf[k], cy = y + rowH / 2;
       if (x.es == null) return;
+      var o = shown(x), cr = crit(x);
       var done = Math.max(0, Math.min(1, (x.pct || 0) / 100));
       if (x.isParent) {
-        var x0 = X(x.es), x1 = X(x.ef), col = x.critical ? C.gold : C.text;
-        if (view.actual) {
+        var x0 = X(o.es), x1 = X(o.ef), col = cr ? C.gold : C.text;
+        if (act) {
+          if (o.ef < x.ef) earlyRest(x1, X(x.ef), cy - 1, 3, 1, col);
           sc.add({ t: 'rect', x: x0 + 0.6, y: cy - 3.4, w: Math.max(x1 - x0 - 1.2, 1), h: 4.8, fill: C.panel, stroke: col, sw: 1.2, op: 0.9, layer: 'body', k: k });
           if (done > 0) sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max((x1 - x0) * done, 1.5), h: 6, fill: col, op: 0.85, layer: 'body' });
+          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), x0), x1, cy - 1, 3.6, 1);
         } else
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         sc.add({ t: 'poly', pts: [[x1, cy + 2], [x1 - 6, cy + 2], [x1, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         return;
       }
-      var fill = x.critical ? C.gold : C['line-a'];
+      var fill = cr ? C.gold : C['line-a'];
+      var lateD = act ? (o.late || 0) : x.late;
       if (x.D === 0) {
-        var mx = X(x.es), r = 7, mcol = x.late ? C.negative : fill;
-        if (view.actual) {
+        var mx = X(o.es), r = 7, mcol = lateD ? C.negative : fill;
+        if (act) {
+          // Moved: the plan's diamond faint where it was, a line to where it is now.
+          if (o.es !== x.es) {
+            var px = X(x.es), later = o.es > x.es;
+            sc.add({ t: 'line', x1: Math.min(px, mx) + (later ? 5 : 7), y1: cy, x2: Math.max(px, mx) - (later ? 7 : 5), y2: cy, stroke: later ? C.negative : C['chart-text'], sw: 1.4, dash: later ? null : '2 2', op: 0.8, layer: 'body' });
+            baseline(x, cy, 0);
+          }
           // Hollow, filled from the left as far as its % complete: whole once it is reached.
           sc.add({ t: 'poly', pts: [[mx, cy - r + 1], [mx + r - 1, cy], [mx, cy + r - 1], [mx - r + 1, cy]], fill: C.panel, stroke: mcol, sw: 1.6, layer: 'body', k: k });
           if (done > 0) sc.add({ t: 'poly', pts: diamondPart(mx, cy, r, done), fill: mcol, layer: 'body' });
         } else
         sc.add({ t: 'poly', pts: [[mx, cy - r], [mx + r, cy], [mx, cy + r], [mx - r, cy]], fill: mcol, stroke: C.panel, sw: 1, layer: 'body', k: k });
       } else {
-        var bx0 = X(x.es), bx1 = X(x.ef), bw = Math.max(bx1 - bx0, 2);
-        if (view.actual) {
-          // The plan hollow; % complete the solid part from its start.
+        var bx0 = X(o.es), bx1 = X(o.ef), bw = Math.max(bx1 - bx0, 2);
+        if (act) {
+          // Early: the rest of the plan, faint, after the bar.
+          if (o.ef < x.ef) earlyRest(bx1 - 3, X(x.ef), cy, 7, 3, fill);
+          // The bar hollow; % complete the solid part from its start.
           sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, fill: C.panel, layer: 'body', k: k });
-          if (x.late > 0 && x.deadline != null) {
-            var lx0 = X(x.deadline + 1);
-            sc.add({ t: 'rect', x: lx0, y: cy - 7, w: Math.max(bx1 - lx0, 1), h: 14, rx: 2, fill: C.negative, op: 0.22, layer: 'body' });
-          }
           if (done > 0) sc.add({ t: 'path', d: barPart(bx0, cy - 7, bw, 14, 3, done), fill: fill, layer: 'body' });
+          // Late: past the planned finish, striped.
+          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), bx0), bx1, cy, 7, 2);
           sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, stroke: fill, sw: 1.5, layer: 'body' });
-          if (x.late > 0 && x.deadline != null) {
-            var lx1 = X(x.deadline + 1);
+          if (lateD > 0 && x.deadline != null) {
+            var lx1 = Math.max(X(x.deadline + 1), bx0);
             sc.add({ t: 'rect', x: lx1, y: cy - 6.25, w: Math.max(bx1 - lx1 - 0.75, 0.5), h: 12.5, rx: 2, stroke: C.negative, sw: 1.5, layer: 'body' });
           }
+          baseline(x, cy, 8.5);
         } else {
-        sc.add({ t: 'rect', x: bx0, y: cy - 7, w: bw, h: 14, rx: 3, fill: fill, layer: 'body', k: k });
-        if (x.late > 0 && x.deadline != null) {
-          var lx = X(x.deadline + 1);
-          sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.negative, layer: 'body', k: k });
-        }
+          sc.add({ t: 'rect', x: bx0, y: cy - 7, w: bw, h: 14, rx: 3, fill: fill, layer: 'body', k: k });
+          if (x.late > 0 && x.deadline != null) {
+            var lx = X(x.deadline + 1);
+            sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.negative, layer: 'body', k: k });
+          }
         }
         if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.negative, sw: 1.4, dash: '3 2', layer: 'body' });
       }
-      // Total float: how far it can slip.
-      if (view.float && x.tf > 0) {
-        var fx0 = X(x.ef), fx1 = X(x.ef + x.tf);
+      // Total float: how far it can slip (with Actual on, the float left).
+      var tf = o.tf;
+      if (view.float && tf > 0 && o.lf != null) {
+        var fx0 = X(o.ef), fx1 = X(o.lf);
         sc.add({ t: 'line', x1: fx0 + (x.D === 0 ? 7 : 0), y1: cy, x2: fx1, y2: cy, stroke: C['chart-text'], sw: 1.2, op: 0.7, layer: 'body' });
         sc.add({ t: 'line', x1: fx1, y1: cy - 4, x2: fx1, y2: cy + 4, stroke: C['chart-text'], sw: 1.2, op: 0.7, layer: 'body' });
       }
       // The task's Deadline, the target its bar is measured against.
       if (x.deadline != null) {
-        var dx = x.D === 0 && !x.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
-        var dc = x.late ? C.negative : C.text;
+        var dx = x.D === 0 && !o.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
+        var dc = lateD ? C.negative : C.text;
         sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rowH - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
         sc.add({ t: 'poly', pts: [[dx - 4.5, y + 1], [dx + 4.5, y + 1], [dx, y + 7]], fill: dc, layer: 'body' });
       }
       // Who does it, beside the bar.
       var tag = view.tags && view.tags[k];
       if (tag) {
-        var tx = Math.max(X(x.ef), view.float && x.tf > 0 ? X(x.ef + x.tf) : 0) + (x.D === 0 ? 12 : 6);
-        if (x.late > 0) tx = Math.max(tx, X(x.ef) + 6);
+        var end = act ? Math.max(o.ef, x.ef) : o.ef;
+        var tx = Math.max(X(end), view.float && tf > 0 && o.lf != null ? X(o.lf) : 0) + (x.D === 0 ? 12 : 6);
         sc.add({ t: 'text', x: tx, y: cy + 4, s: fit(tag, 180, 10.5, 400), size: 10.5, fill: C['chart-text'], layer: 'body' });
       }
     });
@@ -470,8 +562,15 @@
       if (span < 12) return;
       var cx = gran === 'day' && lowerStep === 1 ? X(d0) + ppd / 2 : X(d0) + Math.min(span, 30) / 2;
       sc.add({ t: 'text', x: gran === 'day' && lowerStep === 1 ? cx : X(d0) + 4, y: 38, s: lab, size: 10.5, anchor: gran === 'day' && lowerStep === 1 ? 'middle' : 'start',
-               fill: gran === 'day' && (p.w === 0 || p.w === 6) ? C.muted : C['chart-text'], mono: true, layer: 'scale' });
+               fill: gran === 'day' && dayOff(d0) ? C.muted : C['chart-text'], mono: true, layer: 'scale' });
     });
+    // The status date's tag, over the line, in the upper tier.
+    if (sdOn) {
+      var sl = 'Status ' + PS.fmt(dd - 1, true), sw0 = measure(sl, 10, 700) + 12, sx = Math.min(Math.max(X(dd) - sw0 / 2, labelW + 2), W - sw0 - 2);
+      // In the lower tier, over the days next to it (the tag says the date), clear of the month's name.
+      sc.add({ t: 'rect', x: sx, y: 26, w: sw0, h: 16, rx: 8, fill: C.accent, layer: 'scale' });
+      sc.add({ t: 'text', x: sx + sw0 / 2, y: 37.5, s: sl, size: 10, weight: 700, anchor: 'middle', fill: C['text-inv'], layer: 'scale' });
+    }
 
     // The names (held at the left as the chart scrolls).
     sc.add({ t: 'rect', x: 0, y: headH, w: labelW, h: H - headH, fill: C.panel, layer: 'labels' });
@@ -480,15 +579,22 @@
       if (x.isParent) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['input-bg'], layer: 'labels' });
       else if (i % 2) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['bg-subtle'], op: 0.55, layer: 'labels' });
       var codeW = 46, ind = Math.min(x.level, 6) * 12;
+      // With Actual on, a task that needs a look has a mark at the end of its name's room.
+      var flag = act && !x.isParent && x.problem, flagW = flag ? 18 : 0;
       sc.add({ t: 'text', x: 10, y: y + 17, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
       var nm = x.name || '(no name)';
       var mark = x.isParent && project.rows[k].col ? '▸ ' : '';
       // A name too long for the row's one line takes two, a size smaller, before anything is cut.
-      var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
+      var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
       if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + 17, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
       else wrapLines(mark + nm, room, 10.5, nw, 2).forEach(function (ln, j, all) {
         sc.add({ t: 'text', x: nx, y: y + (all.length > 1 ? 11.5 + j * 11 : 16.5), s: ln, size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
       });
+      if (flag) {
+        var fx = labelW - 14, fy = y + rowH / 2;
+        sc.add({ t: 'circle', cx: fx, cy: fy, r: 6.5, fill: C.negative, layer: 'labels', k: k });
+        sc.add({ t: 'text', x: fx, y: fy + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: '#fff', layer: 'labels', k: k });
+      }
     });
     sc.add({ t: 'line', x1: labelW - 0.5, y1: headH, x2: labelW - 0.5, y2: H, stroke: C.border, sw: 1, layer: 'labels' });
     // The corner over the names.
@@ -527,8 +633,8 @@
     return i < 0 ? k : i;
   }
   // The day width that fits the plot into w pixels, kept readable.
-  function fitPpd(S, project, gran, w) {
-    var rg = chartRange(S, project, gran);
+  function fitPpd(S, project, gran, w, actual) {
+    var rg = chartRange(S, project, gran, actual);
     var p = w / Math.max(1, rg.t1 - rg.t0);
     var G = GRAN[gran];
     return Math.max(G.min, Math.min(G.ppd * 2.2, p));
@@ -670,17 +776,33 @@
      sits in its half of the ring's lower part, inside the rim, at TF px. The
      same size for every event of a diagram, so they read as one set. */
   var TF = 9;
+  /* Working days as the scale reads them: as they are in days, and in weeks
+     or months as the calendar time they span (5 working days of a 5-day
+     week are a week). A diagram from PSched.aoa or aon carries nW. */
+  function wScale(A, gran) { return gran === 'day' || !A || !A.nW || A.nW === 7 ? 1 : 7 / A.nW; }
+  function wTag(A, w, gran) { return dayTag(w * wScale(A, gran), gran); }
+  function wDur(A, w, gran) { return durTag(w * wScale(A, gran), gran); }
+  // An event's times as tags: the plan, and as it stands on the status date when that differs.
+  function evTags(A, N, gran) {
+    var e = wTag(A, N.eet, gran), l = wTag(A, N.let, gran);
+    var eu = N.eetU != null ? wTag(A, N.eetU, gran) : e, lu = N.letU != null ? wTag(A, N.letU, gran) : l;
+    return { e: e, l: l, eu: eu, lu: lu };
+  }
+  /* The ring is sized for both the plan and the update, so it keeps its size
+     (and the layout its places) as Actual is turned on and off. */
   function eventRadius(A, gran) {
     var tw = 0;
     A.nodes.forEach(function (N) {
-      tw = Math.max(tw, measure(dayTag(N.eet, gran), TF, 500, true), measure(dayTag(N.let, gran), TF, 500, true));
+      var t = evTags(A, N, gran);
+      tw = Math.max(tw, pairWidth(t.e, t.eu, TF, true), pairWidth(t.l, t.lu, TF, true));
     });
     // The half chord at the text's baseline (13 px below the centre) holds the text and 2 px either side.
     return Math.max(22, Math.ceil(Math.sqrt(Math.pow(tw + 4, 2) + 13 * 13)));
   }
   function arrowGeom(A, gran) {
     var NR = eventRadius(A, gran);
-    return { NR: NR, colW: 170 + 2 * (NR - 22), pad: NR + 2 };
+    // Rows far enough apart that two events in a column keep 16 px between their rings.
+    return { NR: NR, colW: 170 + 2 * (NR - 22), gapY: Math.max(92, 2 * NR + 16), pad: NR + 2 };
   }
   /* A path through points q (a chain's ends at the nodes' rims): each step a
      curve that leaves and arrives level, as the columns read. In a layout made
@@ -756,8 +878,9 @@
     if (s) sc.add({ t: 'text', x: cx, y: cy + 3.2, s: s, size: s.length > 3 ? 8 : 9, weight: 700, anchor: 'middle', fill: C.text });
   }
   function arrow(A, S, project, view, C) {
-    var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR;
-    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
+    var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR, act = !!view.actual;
+    function aCrit(a) { return act ? !!a.criticalU : a.critical; }
+    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
     var sc = new Scene(Math.max(L.W, 320), Math.max(L.H, 200));
     sc.add({ t: 'rect', x: 0, y: 0, w: sc.w, h: sc.h, fill: C.panel });
     // How many arrows join the same two events, so they bow apart.
@@ -774,8 +897,9 @@
       // Leave each event at its rim.
       var p0 = pts[0], p1 = pts[1], pn = pts[pts.length - 1], pm = pts[pts.length - 2];
       var st = rim(p0, p1, NR), en = rim(pn, pm, NR + 2);
-      var col = a.critical ? C.gold : a.kind === 'act' ? C['line-a'] : C['chart-text'];
-      var sw = a.critical ? 2.4 : a.kind === 'act' ? 1.6 : 1.2;
+      var ac = aCrit(a);
+      var col = ac ? C.gold : a.kind === 'act' ? C['line-a'] : C['chart-text'];
+      var sw = ac ? 2.4 : a.kind === 'act' ? 1.6 : 1.2;
       var dash = a.kind === 'act' ? null : '5 4';
       var d;
       if (pts.length === 2) {
@@ -848,16 +972,19 @@
     }
     function labelAt(a, at) {
       var top = '', bot = '';
+      var botU = null;
       if (a.kind === 'act') {
         var x = R[a.row];
         top = (view.codes ? x.code + ' ' : '') + (x.name || '(no name)');
-        bot = durTag(x.D, gran);
+        bot = wDur(A, x.D, gran);
+        // With Actuals, its length as it now stands beside the plan's, when the two differ.
+        if (act && a.durU != null && a.durU !== x.D) botU = wDur(A, a.durU, gran);
       } else if (a.kind === 'link') {
-        top = linkTag(a.type, a.lag, gran);
+        top = linkTag(a.type, a.lag * wScale(A, gran), gran);
       } else if (a.delay) {
-        top = 'wait ' + durTag(a.delay, gran);
+        top = 'wait ' + wDur(A, a.delay, gran);
       }
-      var lb = { a: a, x: at[0], y: at[1], top: top, bot: bot };
+      var lb = { a: a, x: at[0], y: at[1], top: top, bot: bot, botU: botU, ac: aCrit(a) };
       // With Actuals, an activity's % complete sits on its arrow, its name and length a little further off.
       if (view.actual && a.kind === 'act') { lb.pct = R[a.row].pct || 0; lb.pill = pctBadge(lb.pct); }
       return lb;
@@ -877,14 +1004,14 @@
       });
       return s;
     }
-    function rank(lb) { return lb.a.kind === 'act' ? (lb.a.critical ? 0 : 1) : 2; }
+    function rank(lb) { return lb.a.kind === 'act' ? (lb.ac ? 0 : 1) : 2; }
     labels.slice().sort(function (p, q) { return rank(p) - rank(q) || p.len - q.len; }).forEach(function (lb) {
       var big = lb.a.kind === 'act', fs = big ? 11.5 : 10.5, fw = big ? 600 : 500;
       // A name too long for one line takes two over the arrow, never an ellipsis while two lines hold it.
       lb.lines = lb.top ? wrapLines(lb.top, maxLab, fs, fw, big ? 2 : 1) : [];
       var w = 0;
       lb.lines.forEach(function (s) { w = Math.max(w, measure(s, fs, fw)); });
-      w = Math.max(w, lb.bot ? measure(lb.bot, 10.5, 500, true) : 0, lb.pill ? lb.pill.w : 0) + 6;
+      w = Math.max(w, lb.bot ? pairWidth(lb.bot, lb.botU, 10.5, true) : 0, lb.pill ? lb.pill.w : 0) + 6;
       lb.gap = lb.pill ? 3 : 0;
       var above = lb.lines.length ? 6 + lb.gap + 13.5 * lb.lines.length : lb.pill ? 7 : 0;
       var below = lb.bot ? 19 + lb.gap : lb.pill ? 7 : 0;
@@ -898,29 +1025,42 @@
       if (bestB) taken.push(bestB);
     });
     labels.forEach(function (lb) {
-      var a = lb.a, crit = a.critical, colT = a.kind === 'act' ? C.text : C['chart-text'];
+      var a = lb.a, crit = lb.ac, colT = a.kind === 'act' ? C.text : C['chart-text'];
       var halo = C.panel;
       var gap = lb.gap || 0;
       (lb.lines || []).forEach(function (s, j, all) {
         sc.add({ t: 'text', x: lb.x, y: lb.y - 6 - gap - (all.length - 1 - j) * 13.5, s: s, size: a.kind === 'act' ? 11.5 : 10.5,
                  weight: a.kind === 'act' ? 600 : 500, anchor: 'middle', fill: crit && a.kind === 'act' ? C.text : colT, halo: halo, k: a.kind === 'act' ? a.row : null });
       });
-      if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
+      if (lb.bot && lb.botU) {
+        var wp = measure(lb.bot, 10.5, 500, true), wu = measure(lb.botU, 10.5, 700, true), bx = lb.x - (wp + 3 + wu) / 2;
+        struck(sc, bx, lb.y + 15 + gap, lb.bot, 10.5, 'start', C.muted, true, 500, { halo: halo });
+        sc.add({ t: 'text', x: bx + wp + 3, y: lb.y + 15 + gap, s: lb.botU, size: 10.5, fill: a.durU > R[a.row].D ? C['negative-em'] : C['positive-em'], mono: true, halo: halo, weight: 700 });
+      } else if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
       if (lb.pill) drawBadge(sc, lb.x, lb.y, lb.pill, crit ? C.gold : C['line-a'], C, a.row);
     });
-    // The events.
+    // The events. One the work has reached by the status date is tinted.
+    var now = S.ddW != null ? S.ddW - S.startW : null;
     A.nodes.forEach(function (N) {
-      var v = V[N.key], crit = N.critical;
+      var v = V[N.key], crit = act ? !!N.criticalU : N.critical;
       var ring = crit ? C.gold : C['chart-text'];
       sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR, fill: C.panel, stroke: ring, sw: crit ? 2.4 : 1.4, k: 'n' + N.num, cls: 'a-node' });
+      var tt = act && N.eetU != null ? N.eetU : N.eet;
+      if (now != null && tt <= now) sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR - 1.5, fill: C.accent, op: 0.16 });
       sc.add({ t: 'line', x1: v.x - NR + 2, y1: v.y + 1, x2: v.x + NR - 2, y2: v.y + 1, stroke: ring, sw: 1, op: 0.7 });
       sc.add({ t: 'line', x1: v.x, y1: v.y + 1, x2: v.x, y2: v.y + NR - 1, stroke: ring, sw: 1, op: 0.7 });
       sc.add({ t: 'text', x: v.x, y: v.y - 6, s: String(N.num), size: 12, weight: 700, anchor: 'middle', fill: C.text });
       // Its earliest and latest time: a point in time, so D4 (day 4), never 4d.
       // Each is centred between the divider and the rim at its baseline, so neither crosses either.
-      var eet = dayTag(N.eet, gran), let_ = dayTag(N.let, gran), hc = Math.sqrt(NR * NR - 169), cx = (2 + hc) / 2;
-      sc.add({ t: 'text', x: v.x - cx, y: v.y + 13, s: eet, size: TF, anchor: 'middle', fill: C.text, mono: true, weight: 500 });
-      sc.add({ t: 'text', x: v.x + cx, y: v.y + 13, s: let_, size: TF, anchor: 'middle', fill: crit ? C.gold : C.muted, mono: true, weight: 500 });
+      // With Actuals, a time that moved is struck through, the time it now is beside it.
+      var tg = evTags(A, N, gran), hc = Math.sqrt(NR * NR - 169), cx = (2 + hc) / 2;
+      if (act) {
+        pairText(sc, v.x - cx, v.y + 13, tg.e, tg.eu, TF, N.eetU > N.eet ? C['negative-em'] : C['positive-em'], C, true);
+        pairText(sc, v.x + cx, v.y + 13, tg.l, tg.lu, TF, N.letU > N.let ? C['negative-em'] : C['positive-em'], C, true);
+      } else {
+        sc.add({ t: 'text', x: v.x - cx, y: v.y + 13, s: tg.e, size: TF, anchor: 'middle', fill: C.text, mono: true, weight: 500 });
+        sc.add({ t: 'text', x: v.x + cx, y: v.y + 13, s: tg.l, size: TF, anchor: 'middle', fill: crit ? C.gold : C.muted, mono: true, weight: 500 });
+      }
       // On the page the whole ring is one thing to point at, its numbers included.
       if (view.page) sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR + 2, fill: 'transparent', hit: true, cls: 'a-nhit', k: 'n' + N.num });
     });
@@ -972,8 +1112,18 @@
       sc.add({ t: 'line', x1: x, y1: y0, x2: x, y2: y0 + b, stroke: st.ring, sw: 1, op: 0.45 });
       sc.add({ t: 'line', x1: x, y1: y0 + h - b, x2: x, y2: y0 + h, stroke: st.ring, sw: 1, op: 0.45 });
     });
+    // Under way on the status date: tinted.
+    if (st.tint) sc.add({ t: 'rect', x: x0 + 1, y: y0 + b, w: w - 2, h: h - 2 * b, fill: C.accent, op: 0.13 });
     var fs = st.key ? 9 : 10, ty = y0 + 13.2, by = y0 + h - 5.8;
-    function cellText(x, y, s, fill, weight) { sc.add({ t: 'text', x: x, y: y, s: fit(s, w / 3 - 6, fs, weight || 500, !st.key), size: fs, anchor: 'middle', fill: fill, mono: !st.key, weight: weight || 500 }); }
+    /* A cell holds a figure, or { p, u, col }: the plan's struck through and
+       the one it now is beside it, in col, when the two differ. */
+    function cellText(x, y, s, fill, weight) {
+      if (s && typeof s === 'object') {
+        if (s.u == null || s.u === s.p) s = s.p;
+        else { pairText(sc, x, y, s.p, s.u, 9, s.col, C, true, weight || 500, w / 3 - 4); return; }
+      }
+      sc.add({ t: 'text', x: x, y: y, s: fit(s, w / 3 - 6, fs, weight || 500, !st.key), size: fs, anchor: 'middle', fill: fill, mono: !st.key, weight: weight || 500 });
+    }
     cellText(x0 + w / 6, ty, cell.es, C.text);
     cellText(x0 + w / 2, ty, cell.dur, st.key ? C.muted : C['chart-text'], 600);
     cellText(x0 + 5 * w / 6, ty, cell.ef, C.text);
@@ -1034,7 +1184,7 @@
     return best;
   }
   function nodeDiagram(A, S, project, view, C) {
-    var R = S.rows, gran = view.gran || 'day', o0 = S.start, M = 40;
+    var R = S.rows, gran = view.gran || 'day', o0 = S.start, M = 40, act = !!view.actual;
     var L = view.layout || aoaLayout(A, S, { colW: NB.w + 86, gapY: NB.h + 34, padX: NB.w / 2 + 8, padY: NB.h / 2 + 8 });
     var keyH = NB.h + 30;
     var W = Math.max(L.W, 600), H = L.H + keyH;
@@ -1045,15 +1195,28 @@
 
     // The key: a box with what each place in it holds, and what D0 is.
     nodeBox(sc, M, 18, { es: 'ES', dur: 'Duration', ef: 'EF', code: 'WBS', name: 'Task name', ls: 'LS', tf: 'Total float', lf: 'LF',
-      pct: view.actual ? 60 : null, pctLabel: '%' },
+      pct: act ? 60 : null, pctLabel: '%' },
       { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted, pctCol: C['line-a'] }, null);
-    var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1;
-    var keyLines = [['ES, EF', 'earliest start and finish'], ['LS, LF', 'latest start and finish, without delaying the project'],
-     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unitWord(gran, 1) + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitWord(gran, per) + ' later']];
-    if (view.actual) keyLines.push(['%', 'complete, the ring filling clockwise; whole with a tick when done']);
+    var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
+    var unit1 = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, 1), unitN = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, per);
+    var now = S.ddW != null ? S.ddW - S.startW : null;
+    var keyLines = [['ES, EF', 'earliest start and finish; LS, LF the latest, without delaying the project'],
+     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unit1 + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitN + ' later']];
+    if (now != null) keyLines.push(['Status', PS.fmt(S.status) + (now >= 0 ? ' (' + wTag(A, now, gran) + '): a tinted box is under way then' : ', before the first ' + unitWord(gran, 1))]);
+    if (act) keyLines.push(['%', 'complete, the ring filling clockwise; whole with a tick when done'],
+      [{ p: dayTag(4, gran), u: dayTag(6, gran) }, 'struck through is the plan; beside it, the time as it stands now']);
     keyLines
       .forEach(function (ln, i) {
-        var y = 18 + 20 + i * (keyLines.length > 3 ? 17 : 19), kw = measure(ln[0], 10.5, 600, true) + 8;
+        var y = 18 + 18 + i * (keyLines.length > 4 ? 14.5 : keyLines.length > 3 ? 17 : 19);
+        if (typeof ln[0] === 'object') {
+          var wp = measure(ln[0].p, 10.5, 500, true);
+          struck(sc, kx, y, ln[0].p, 10.5, 'start', C.muted, true, 500);
+          sc.add({ t: 'text', x: kx + wp + 3, y: y, s: ln[0].u, size: 10.5, weight: 700, fill: C['negative-em'], mono: true });
+          var kw2 = wp + 3 + measure(ln[0].u, 10.5, 700, true) + 8;
+          sc.add({ t: 'text', x: kx + kw2, y: y, s: fit(ln[1], W - kx - kw2 - 16, 11, 400), size: 11, fill: C['chart-text'] });
+          return;
+        }
+        var kw = measure(ln[0], 10.5, 600, true) + 8;
         sc.add({ t: 'text', x: kx, y: y, s: ln[0], size: 10.5, weight: 600, fill: C.text, mono: true });
         sc.add({ t: 'text', x: kx + kw, y: y, s: fit(ln[1], W - kx - kw - 16, 11, 400), size: 11, fill: C['chart-text'] });
       });
@@ -1077,28 +1240,40 @@
         if (r) { q = r; ch = q.map(function (p, i) { return i && i < q.length - 1 ? { lane: true } : {}; }); }
       }
       var rt = route(q, ch, !L.manual), d = rt.d;
-      var col = a.critical ? C.gold : C['chart-text'];
-      sc.add({ t: 'path', d: d, stroke: col, sw: a.critical ? 2.2 : 1.3, op: a.critical ? 1 : 0.8, cap: 'round', k: 'l' + a.src, cls: 'n-link' });
+      var ac = act ? !!a.criticalU : a.critical, col = ac ? C.gold : C['chart-text'];
+      sc.add({ t: 'path', d: d, stroke: col, sw: ac ? 2.2 : 1.3, op: ac ? 1 : 0.8, cap: 'round', k: 'l' + a.src, cls: 'n-link' });
       head(sc, en, [1, 0], col);
       if (view.page) sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 11, hit: true, cls: 'n-lhit', k: 'l' + a.src });
-      var tag = linkTag(a.type, a.lag, gran);
-      if (tag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: a.critical ? C.gold : C['chart-text'] });
+      var tag = linkTag(a.type, a.lag * wScale(A, gran), gran);
+      if (tag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: ac ? C.gold : C['chart-text'] });
     });
     tags.forEach(function (t) { sc.add({ t: 'text', x: t.x, y: t.y - 5, s: t.s, size: 10.5, weight: 600, anchor: 'middle', fill: t.col, mono: true, halo: C.panel }); });
 
     // The boxes.
     var boxes = {};
-    function T(days) { return dayTag(days - o0, gran); }
+    // Times in working days from the first (in calendar days, the same thing).
+    function T(w) { return wTag(A, w - S.startW, gran); }
+    // A plan figure and its update as a cell: later (or less float) in red, earlier in blue.
+    function pair(p, u, pv, uv, less) {
+      if (!act || u == null || u === p) return p;
+      var worse = less ? uv < pv : uv > pv;
+      return { p: p, u: u, col: worse ? C['negative-em'] : C['positive-em'] };
+    }
     A.nodes.forEach(function (N) {
-      var k = N.row, x = R[k], c = at(L.V[N.key]);
+      var k = N.row, x = R[k], c = at(L.V[N.key]), u = x.u || x;
       var x0 = c[0] - NB.w / 2, y0 = c[1] - NB.h / 2;
       boxes[k] = { x0: x0, y0: y0, x1: x0 + NB.w, y1: y0 + NB.h, cx: c[0], cy: c[1] };
-      var crit = x.critical, bad = x.late > 0 || (x.over && x.over.length);
+      // With Actuals, the critical path as it stands, and a task that needs a look ringed.
+      var crit = act ? !!u.critical : x.critical, bad = act ? x.problem : x.late > 0 || (x.over && x.over.length);
+      var o = act ? u : x, tint = x.D > 0 && S.status != null && o.es <= S.status && o.ef > S.status;
       if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.negative, sw: 1.4, dash: '3 2' });
-      nodeBox(sc, x0, y0, { es: T(x.es), dur: durTag(x.D, gran), ef: T(x.ef), code: x.code, name: x.name || '(no name)',
-        ls: T(x.ls), tf: durTag(x.tf, gran), lf: T(x.lf), ms: x.D === 0, pct: view.actual ? x.pct || 0 : null },
-        { C: C, ring: crit ? C.gold : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: x.tf < 0 ? C['negative-em'] : crit ? C.gold : C['chart-text'],
-          nameCol: x.name ? C.text : C.muted }, k);
+      var esW = x.esW, uTf = x.st === 'done' ? 'done' : u.tf == null ? null : wDur(A, u.tf, gran);
+      nodeBox(sc, x0, y0, { es: pair(T(esW), T(u.esW), esW, u.esW), dur: pair(wDur(A, x.D, gran), wDur(A, u.dW != null ? u.dW : x.D, gran), x.D, u.dW),
+        ef: pair(T(x.efW), T(u.efW), x.efW, u.efW), code: x.code, name: x.name || '(no name)',
+        ls: pair(T(x.lsW), u.lsW != null ? T(u.lsW) : null, x.lsW, u.lsW), tf: pair(wDur(A, x.tf, gran), uTf, x.tf, u.tf == null ? x.tf : u.tf, true),
+        lf: pair(T(x.lfW), u.lfW != null ? T(u.lfW) : null, x.lfW, u.lfW), ms: x.D === 0, pct: act ? x.pct || 0 : null },
+        { C: C, ring: crit ? C.gold : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: (act ? u.tf : x.tf) < 0 ? C['negative-em'] : crit ? C.gold : C['chart-text'],
+          nameCol: x.name ? C.text : C.muted, tint: tint }, k);
       if (view.page) sc.add({ t: 'rect', x: x0, y: y0, w: NB.w, h: NB.h, fill: 'transparent', hit: true, cls: 'n-hit', k: k });
     });
     return { scene: sc, layout: L, boxes: boxes };
@@ -1142,6 +1317,22 @@
       sc.add({ t: 'rect', x: x + 0.7, y: y - 4.3, w: 18.6, h: 8.6, rx: 2, fill: 'none', stroke: it.color, sw: 1.4 });
     }
     else if (it.kind === 'pill') drawBadge(sc, x + 10, y, { done: false, s: '45%', w: 26, h: 13 }, it.color, C);
+    else if (it.kind === 'stripe') {
+      sc.add({ t: 'rect', x: x, y: y - 5, w: 20, h: 10, rx: 2, fill: it.color, op: 0.16 });
+      sc.add({ t: 'path', d: stripePath(x, y - 5, 20, 10, 4.5), stroke: it.color, sw: 1.3 });
+    }
+    else if (it.kind === 'fade') sc.add({ t: 'rect', x: x, y: y - 5, w: 20, h: 10, rx: 2.5, fill: it.color, op: 0.22 });
+    else if (it.kind === 'base') sc.add({ t: 'rect', x: x, y: y - 1.25, w: 20, h: 2.5, rx: 1.2, fill: it.color, op: 0.5 });
+    else if (it.kind === 'mark') { sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6.5, fill: it.color }); sc.add({ t: 'text', x: x + 10, y: y + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: '#fff' }); }
+    else if (it.kind === 'status') sc.add({ t: 'line', x1: x + 10, y1: y - 7, x2: x + 10, y2: y + 7, stroke: it.color, sw: 1.6, dash: '5 3' });
+    else if (it.kind === 'tint') {
+      if (it.box) sc.add({ t: 'rect', x: x + 1, y: y - 5, w: 18, h: 10, rx: 2, fill: it.color, op: 0.16, stroke: C['chart-text'], sw: 1.2 });
+      else sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6.5, fill: it.color, op: 0.16, stroke: C['chart-text'], sw: 1.2 });
+    }
+    else if (it.kind === 'strike') {
+      struck(sc, x, y + 3.5, 'D4', 9, 'start', C.muted, true, 500);
+      sc.add({ t: 'text', x: x + measure('D4', 9, 500, true) + 2, y: y + 3.5, s: 'D6', size: 9, weight: 700, fill: it.color, mono: true });
+    }
     else if (it.kind === 'progress') progressRing(sc, x + 10, y, 7, 60, it.color, C, '');
   }
   function shift(o, dx, dy) {

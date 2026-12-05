@@ -197,7 +197,7 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Four worked projects: the textbook exercise <strong>A to G</strong>, a <strong>House build</strong>, an <strong>App release</strong> and a <strong>Conference</strong>. One click replaces the whole project.</p>
+      <p class="gd-sub">Five worked projects: the textbook exercise <strong>A to G</strong>, a <strong>House build</strong>, an <strong>Office fit-out</strong>, an <strong>App release</strong> and a <strong>Conference</strong>. A to G starts next Monday; the others are dated from today and under way, with their progress so far. One click replaces the whole project.</p>
       <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The textbook exercise, and the Excel buttons</span></figure>
@@ -211,19 +211,20 @@
     <!-- The activities -->
     <section class="gd-sec card" id="table" aria-labelledby="table-h">
       <h2 id="table-h">The activities</h2>
-      <p class="gd-sub">Every activity is a row. The diagrams are drawn from it, so a change here moves them at once.</p>
+      <p class="gd-sub">Every activity is a row in the <strong>Plan</strong>; <strong>Actuals</strong>, the other side of the switch, holds what really happened on the same rows. The diagrams are drawn from it, so a change here moves them at once.</p>
       <div class="gd-demo" data-demo="table" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">C made longer, E&rsquo;s predecessors, back to the arrows</span></figure>
         <ol class="gd-steps">
           <li><h3>Open the table</h3><p><strong>Table</strong> in the toolbar. The forward and backward passes fill in its early, late and float columns.</p></li>
-          <li><h3>Durations</h3><p>In days. <strong>0</strong> makes a milestone, an event on its own.</p></li>
+          <li><h3>Durations</h3><p>In days, or working days with <strong>Business days</strong>, whose weekend and holidays <strong>Holidays</strong> sets. <strong>0</strong> makes a milestone, an event on its own.</p></li>
           <li><h3>Predecessors</h3><p>What an activity waits for, by code: <span class="mono">1, 2</span>. Add <span class="mono">SS</span>, <span class="mono">FF</span> or <span class="mono">SF</span> and a lag, <span class="mono">3SS+2</span>, for the precedence diagramming method&rsquo;s other links.</p></li>
           <li><h3>Back to the diagram</h3><p><strong>Arrow (AOA)</strong> or <strong>Node (AON)</strong>: the same activities, drawn two ways.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Columns.</strong> Grouped under titles: the activity, then <strong>Actual</strong> (what happened), <strong>Plan</strong>, <strong>Links</strong>, <strong>Resources</strong> and the <strong>Calculated</strong> passes. The Excel file keeps the same order.</li>
-        <li><strong>Phases.</strong> Indent rows under a phase; a predecessor may name a whole phase.</li>
+        <li><strong>Columns.</strong> The Plan: the activity, its Duration and Deadline, its links and resources, and the passes worked out. The Actuals: Scheduled against Actual start and finish, % complete, and planned against Actual resources. The Excel file has a Plan and an Actuals sheet in the same order.</li>
+        <li><strong>Phases.</strong> Indent rows in the Plan under a phase; a predecessor may name a whole phase.</li>
+          <li><strong>Status date.</strong> In the toolbar, today unless you set one: the day the actuals are true to.</li>
       </ul>
     </section>
 
@@ -257,12 +258,12 @@
       <h2 id="node-h">Activity on node (AON)</h2>
       <p class="gd-sub">The precedence diagramming method (PDM): a box per activity, joined by its links.</p>
       <div class="gd-demo" data-demo="node" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">A box read, an activity edited, progress rings</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">A box read, an activity edited, the Actuals</span></figure>
         <ol class="gd-steps">
           <li><h3>Switch to nodes</h3><p><strong>Node (AON)</strong> in the toolbar.</p></li>
           <li><h3>A box per activity</h3><p>Early start, duration and early finish on top, its code and name in the middle, late start, total float and late finish under.</p></li>
           <li><h3>Edit on the diagram</h3><p>Click a box to change its activity right there; drag from its right end onto another box to link them.</p></li>
-          <li><h3>Progress</h3><p><strong>Actuals</strong> rings each box as far as it is done, with a tick when it is.</p></li>
+          <li><h3>Progress</h3><p><strong>Actuals</strong> rings each box as far as it is done, and strikes through the planned times that moved, the updated ones beside them.</p></li>
         </ol>
       </div>
     </section>

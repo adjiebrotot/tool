@@ -67,7 +67,7 @@ half-typed year from reaching the tool, and reads an old typed value (`4 Jan 202
 (`2D/MM/YYYY` … `25/05/2027`; `DD/MM/YYYY hh:mm` for a `datetime-local`), never as free text
 the tool parses: SharedDate gives every field that box, and a text cell the tool draws itself
 is marked `data-date-mask inputmode="numeric"`. On a phone a tap opens the phone's own picker. See "Dates: one picker" in the design reference and run
-`node _ref/date-check.mjs`.
+`node _ref/date-check.mjs <tool>`.
 
 ### A finance tool: the seven-rule checklist
 
@@ -249,12 +249,14 @@ Scale the rigor to the risk:
   page headless and checks the engine against an independent replay of the documented maths,
   plus edge cases). Follow the pattern in `financingvscash/_audit/`, `costofliving-comparator/_audit/`,
   etc. Verify calculation/formula/code integrity, not just that the page renders.
+- **Run every check below for the new tool only** (`ONLY=<tool>`, or the tool as the argument;
+  see "Check only what you touched" in `CLAUDE.md`): the other tools have not changed.
 - **Every finance tool** also passes `node _ref/form-check.mjs` (units, bounds, slider ends,
   axis units, no em-dash, no red option, answer and caveats) alongside `_ref/quickstart-check.mjs`,
   `_ref/scenario-check.mjs`, `_ref/chart-check.mjs`, `_ref/tip-check.mjs` and `_ref/abbr-check.mjs`.
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
   reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
-  and opens the shared list) and `node _ref/date-check.mjs` (every date is a dressed date
+  and opens the shared list) and `node _ref/date-check.mjs <tool>` (every date is a dressed date
   picker, never a text field).
 - **Every chart** gets the Share menu for free: write the usual `⬇ SVG`, `⬇ PNG`, `⧉`, `⟳`
   cluster (see Chart Card Scaffold and Share Menu in the design reference), export through

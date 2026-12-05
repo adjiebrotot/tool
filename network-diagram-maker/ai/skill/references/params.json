@@ -12,13 +12,13 @@
    "lang": "en",
    "title": "Project Schedule Network Diagram Maker",
    "reference": "references/network-diagram-maker.md",
-   "decides": "What depends on what, and which chain sets the finish: from a list of activities with durations and predecessors, the forward and backward passes of the critical path method (CPM), each activity's earliest and latest start and finish, its total float, and the critical path. It draws the project two ways: as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), where each activity is an arrow between numbered events (the circles where activities meet, with their earliest and latest event times) and dummy activities carry dependencies an arrow cannot; and as an activity on node (AON) diagram, the precedence diagramming method (PDM), a box per activity with its ES, EF, LS, LF and float, joined by finish-to-start, start-to-start, finish-to-finish and start-to-finish links with lags. It flags missed deadlines and over-used resources, shows progress on both diagrams (Actuals), arranges a large network to a slide's shape, and keeps the project as an Excel workbook. The same project opens as a Gantt chart in the Gantt Chart Maker and as an S-curve in the S-Curve Generator (See as).",
+   "decides": "What depends on what, and which chain sets the finish: from a list of activities with durations and predecessors, in calendar days or in business days with a weekend and public holidays, the forward and backward passes of the critical path method (CPM), each activity's earliest and latest start and finish, its total float, and the critical path. It draws the project two ways: as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), where each activity is an arrow between numbered events (the circles where activities meet, with their earliest and latest event times) and dummy activities carry dependencies an arrow cannot; and as an activity on node (AON) diagram, the precedence diagramming method (PDM), a box per activity with its ES, EF, LS, LF and float, joined by finish-to-start, start-to-start, finish-to-finish and start-to-finish links with lags. With actuals to a status date, it reschedules the work left and shows on both diagrams each task's progress and the times that moved, the planned ones struck through with the new ones beside, and flags the tasks that started late, overran or are behind. It flags missed deadlines and over-used resources, arranges a large network to a slide's shape, and keeps the project as an Excel workbook with Plan and Actuals sheets. The same project opens as a Gantt chart in the Gantt Chart Maker and as an S-curve in the S-Curve Generator (See as).",
    "important": [
     "name",
-    "start",
     "tasks",
-    "resources",
     "viewSel",
+    "start",
+    "status",
     "layout"
    ],
    "fields": [
@@ -108,6 +108,12 @@
    "lists": [
     "name",
     "start",
+    "status",
+    "days",
+    "weekend",
+    "holidays",
+    "lieu",
+    "weight",
     "tasks",
     "resources",
     "layout"
@@ -121,6 +127,10 @@
     {
      "key": "house",
      "title": "House build"
+    },
+    {
+     "key": "fitout",
+     "title": "Office fit-out"
     },
     {
      "key": "software",

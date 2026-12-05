@@ -1,30 +1,33 @@
-/* Project workspace: the page the Gantt Chart Maker, the Network Diagram
-   Maker and the S-Curve Generator share (it was the Project Scheduler's).
+/* Project workspace: the page the Gantt Chart Maker, the Project Schedule
+   Network Diagram Maker and the S-Curve Generator share.
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
-     { v, name, start, rows:[{ id, lvl, name, start, finish, deadline, dur, ms, asg:[{r, q}], col, pct }],
+     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy,
+       rows:[{ id, lvl, name, dur, ms, deadline, asg:[{r, q}], col, pct, aStart, aFinish, aAsg:[{r, q}] }],
        links:[{ from, to, type, lag }], res:[{ id, name, type, cap, price, from, to }], nextId,
        lay: { arrow, node, fit } }
-   Finish is the day a task finishes, and agrees with its Duration;
-   deadline is the target, apart from it (engine.js). A project saved before
-   v 2 kept a deadline as a Finish beside a Duration: clean() reads it so
-   (PSched.migrateDeadline), whether it comes from the cache, a file or a link.
-   pct (a task's % complete, 0 to 100) and price (a Man or Machine
-   resource's unit price) are there only once entered: a project saved
-   before them has neither, and reads as nothing done and nothing priced.
+   The plan is its logic only: a Duration on every task and the links
+   between them, so a task starts where its predecessors let it, and one
+   with none starts on the project start. Deadline is a target beside it
+   (engine.js). The actuals (aStart, aFinish, pct, aAsg) say what really
+   happened, true at the end of the status date (status, blank is today).
+   cal says what a day is: every day (calendar) or the working days
+   (business), and durations and lags count those.
    lay is there only once the reader has moved a node of the arrow or the
-   node diagram, or pressed Compact: where each node stands (arrange.js). A
-   project without it draws its diagrams as they always were drawn.
+   node diagram, or pressed Compact: where each node stands (arrange.js).
    Rows, links and resources refer to each other by id, never by WBS code, so
    a code can change (a row indented, moved, deleted) and every link still
    points where it did. Dates are kept as YYYY-MM-DD, durations in days.
 
-   Every edit goes: P changes, the engine schedules it (PSched.schedule), and
-   the table, the summary and the open view are drawn from that schedule. A
-   link drawn by dragging on a chart, a bar moved or stretched on the Gantt
-   chart, a task edited in the box a click on a chart opens, and the whole
-   schedule moved from the toolbar's Start, are edits like any other: they
-   change P, so the four views always show the same project.              */
+   The table has two sides over one set of rows: the Plan, where the work
+   breakdown (rows, names, levels), durations, links and resources are
+   edited, and the Actuals, where only what happened is entered, beside the
+   dates the schedule now gives. Every edit goes: P changes, the engine
+   schedules it (PSched.schedule), and the table, the summary and the open
+   view are drawn from that schedule. A link drawn on a chart, a bar
+   stretched on the Gantt chart, a task edited in the box a click on a chart
+   opens, are edits like any other: they change P, so every view shows the
+   same project.                                                          */
 (function () {
   'use strict';
   var PS = window.PSched, D = window.PSDraw, F = window.PSFile, Q = window.PSPresets, Arr = window.PSArrange;
@@ -63,8 +66,8 @@
   var drag = null;     // a drag on a chart: panning, drawing a link, moving or stretching a bar
   var NSVG = 'http://www.w3.org/2000/svg';
 
-  function blank() { return { v: 2, name: '', start: '', rows: [], links: [], res: [], nextId: 1 }; }
-  function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', start: '', finish: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
+  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', rows: [], links: [], res: [], nextId: 1 }; }
+  function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   /* ── Dates the reader types or picks ──
      A date cell is a text box that shows the date the way the page writes it
@@ -130,6 +133,12 @@
     if (!o || typeof o !== 'object') return p;
     p.name = typeof o.name === 'string' ? o.name.slice(0, 120) : '';
     p.start = typeof o.start === 'string' ? o.start : '';
+    p.status = typeof o.status === 'string' ? o.status : '';
+    p.cal = PS.normCal(o.cal);
+    p.weightBy = o.weightBy === 'duration' ? 'duration' : 'cost';
+    function asgOf(list) {
+      return Array.isArray(list) ? list.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [];
+    }
     var ids = {}, max = 0;
     (Array.isArray(o.rows) ? o.rows : []).forEach(function (r) {
       if (!r || typeof r !== 'object') return;
@@ -140,27 +149,42 @@
       if (dur != null && dur !== '' && typeof dur !== 'number') dur = String(dur);
       if (dur === '') dur = null;
       p.rows.push({ id: id, lvl: Math.max(0, Math.min(12, Math.floor(+r.lvl || 0))), name: String(r.name == null ? '' : r.name),
-        start: r.start ? String(r.start) : '', finish: r.finish ? String(r.finish) : '', deadline: r.deadline ? String(r.deadline) : '', dur: dur == null ? null : dur,
-        ms: !!r.ms, asg: Array.isArray(r.asg) ? r.asg.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [],
-        col: !!r.col });
+        deadline: r.deadline ? String(r.deadline) : '', dur: dur == null ? null : dur,
+        ms: !!r.ms, asg: asgOf(r.asg), col: !!r.col });
       var pc = PS.parsePct(r.pct), last = p.rows[p.rows.length - 1];
       if (pc != null && !isNaN(pc)) last.pct = Math.max(0, Math.min(100, pc));
-      // Actual start and finish are there only once entered: a project saved before them has neither.
+      // The actuals are there only once entered.
       if (r.aStart) last.aStart = String(r.aStart);
       if (r.aFinish) last.aFinish = String(r.aFinish);
+      var aa = asgOf(r.aAsg);
+      if (aa.length) last.aAsg = aa;
     });
-    var rids = {};
+    var rids = {}, seenR = {}, rlist = [], remap = {};
     (Array.isArray(o.res) ? o.res : []).forEach(function (r) {
       if (!r || typeof r !== 'object') return;
       var id = +r.id;
-      if (!isFinite(id) || ids[id] || rids[id]) return;
-      rids[id] = 1; max = Math.max(max, id);
+      if (!isFinite(id) || seenR[id]) return;
+      seenR[id] = 1;
+      if (!ids[id]) max = Math.max(max, id);
+      rlist.push({ r: r, id: id });
+    });
+    // Rows and resources share the numbers: a resource numbered like a row (a project written by hand
+    // or by an AI, each list from 1) takes a number of its own, and the tasks' assignments follow it.
+    rlist.forEach(function (it) {
+      var r = it.r, id = it.id;
+      if (ids[id]) { id = ++max; remap[it.id] = id; }
+      rids[id] = 1;
       p.res.push({ id: id, name: String(r.name == null ? '' : r.name), type: PS.RES_TYPES[r.type] ? r.type : 'man',
         cap: r.cap == null || r.cap === '' || !isFinite(+r.cap) ? null : +r.cap, from: r.from ? String(r.from) : '', to: r.to ? String(r.to) : '' });
       var pr = PS.parseAmount(r.price);
       if (pr != null && !isNaN(pr) && pr >= 0) p.res[p.res.length - 1].price = pr;
     });
-    p.rows.forEach(function (r) { r.asg = r.asg.filter(function (a) { return rids[a.r]; }); });
+    function own(a) { if (remap[a.r] != null) a.r = remap[a.r]; return rids[a.r]; }
+    // Actual resources name only resources the plan has: a type is defined once, in the plan.
+    p.rows.forEach(function (r) {
+      r.asg = r.asg.filter(own);
+      if (r.aAsg) { r.aAsg = r.aAsg.filter(own); if (!r.aAsg.length) delete r.aAsg; }
+    });
     var seen = {};
     (Array.isArray(o.links) ? o.links : []).forEach(function (L) {
       if (!L || !ids[+L.from] || !ids[+L.to] || +L.from === +L.to) return;
@@ -174,9 +198,6 @@
     p.nextId = Math.max(+o.nextId || 0, max + 1);
     var lay = cleanLay(o.lay);
     if (lay) p.lay = lay;
-    // Saved before Deadline: a Finish beside a Duration was the deadline, and reads as one.
-    if (!(+o.v >= 2)) p = PS.migrateDeadline(p);
-    freshLoad = true;
     return p;
   }
   /* Where the reader put the diagrams' nodes: whatever cannot be read is left
@@ -207,158 +228,15 @@
 
   /* ── Schedule and draw everything ── */
   function schedNow() {
-    S = PS.schedule(P, { projectStart: P.start ? PS.parseDate(P.start) : null });
+    S = PS.schedule(P);
     AOA = null; AON = null;
   }
-  function compute() {
-    schedNow();
-    if (freshLoad) markSaved();
-    if (settleLinked()) schedNow();
-  }
-
-  /* ══ Links set a linked task's dates ════════════════════════════════════
-     A task with predecessors starts where its links put it, never on a date
-     of its own: its links, their lags and its Duration are the whole of it.
-     So a Start typed on it (or picked, or set by dragging its bar) becomes
-     the lag of the link that sets it: 1.2 typed to start 2 days after 1.1
-     finishes is the link 1.1 → 1.2 with a lag of +2 d, and both cells say
-     so (1.1 +2d, 1.2 +2d). A Start typed earlier than the links allow is a
-     lead (a minus lag). A Finish typed on it sets its Duration, from the
-     start the links give; one before that start moves the task, keeping its
-     days. A link added to a task that had a Start of its own keeps that day
-     as a lag when it is later than the link's, and moves the task to the
-     link's otherwise. A project opened from anywhere (the cache, a file, a
-     link, Undo) keeps a Start or Finish saved beside predecessors as it was
-     (markSaved) until the reader changes that row. The engine still reads a Start
-     beside predecessors as "no earlier than", so nothing saved means
-     anything else. Only lags change, and only on links into the task;
-     where a phase's link sets it, a link of the task's own is added, from
-     the same task, so its siblings stay put. */
-  function hasPreds(k) { return !!(S && S.rows[k] && !S.rows[k].isParent && S.rows[k].preds.length); }
-  // Where each link into row k would start it (a day boundary, as es), by the link's index in P.links.
-  function impliedStarts(k) {
-    var x = S.rows[k], by = {};
-    S.links.forEach(function (e) {
-      if (e.b !== k) return;
-      var a = S.rows[e.a], t = e.type === 'FS' ? a.ef + e.lag : e.type === 'SS' ? a.es + e.lag : e.type === 'FF' ? a.ef + e.lag - x.D : a.es + e.lag - x.D;
-      if (by[e.src] == null || t > by[e.src]) by[e.src] = t;
-    });
-    return by;
-  }
-  /* Row k (with predecessors, and no Start of its own) to start on day want,
-     as shown: the lags of its links move it. Returns the day it starts on,
-     which falls short of want only where the project start or a phase's
-     link holds it. Records each link it changed in changed (from, to, was). */
-  function relinkTo(k, want, changed) {
-    var id = P.rows[k].id;
-    function mark(L) { if (changed && !changed.some(function (c) { return c.L === L; })) changed.push({ L: L, was: L.lag }); }
-    for (var g = 0; g < 6; g++) {
-      schedNow();
-      var x = S.rows[k], diff = want - PS.startShown(x);
-      if (!diff) break;
-      var by = impliedStarts(k), target = x.es + diff;
-      var direct = Object.keys(by).map(Number).filter(function (i) { return P.links[i] && P.links[i].to === id; });
-      if (diff > 0) {
-        var best = null;
-        direct.forEach(function (i) { if (best == null || by[i] > by[best]) best = i; });
-        if (best == null) {
-          // Only a phase's link sets it: a link of its own, from the same task, takes the lag.
-          var inh = null;
-          Object.keys(by).map(Number).forEach(function (i) { if (inh == null || by[i] > by[inh]) inh = i; });
-          if (inh == null) break;
-          var L0 = P.links[inh], nl = { from: L0.from, to: id, type: L0.type, lag: L0.lag };
-          P.links.push(nl);
-          if (changed) changed.push({ L: nl, was: null });
-          continue;
-        }
-        mark(P.links[best]);
-        P.links[best].lag += target - by[best];
-      } else {
-        var any = false;
-        direct.forEach(function (i) { if (by[i] > target) { mark(P.links[i]); P.links[i].lag -= by[i] - target; any = true; } });
-        if (!any) break;
-      }
-    }
-    schedNow();
-    // A lead that something else (the project start, a phase's link) keeps from taking effect is given back.
-    var short = PS.startShown(S.rows[k]) - want;
-    if (short > 0 && changed) {
-      var back = false;
-      changed.forEach(function (c) { if (c.was != null && c.L.lag < c.was) { c.L.lag = Math.min(c.was, c.L.lag + short); back = true; } });
-      if (back) schedNow();
-    }
-    return PS.startShown(S.rows[k]);
-  }
-  /* A Start or Finish typed or picked (day, a day number) on row k, a task
-     with predecessors: the lag of a link, or its Duration, instead. */
-  function linkDate(k, f, day) {
-    var r = P.rows[k];
-    schedNow();
-    var x = S.rows[k], s0 = PS.startShown(x), len = x.ms ? 0 : Math.max(1, x.D || 1), want = null;
-    if (!x.ms && typeof r.dur !== 'number') r.dur = len;
-    r.start = ''; r.finish = '';
-    var longer = false;
-    if (f === 'start' || x.ms) want = day;
-    else if (day >= s0) { r.dur = day - s0 + 1; want = s0; longer = true; }   // a Finish on or after its start: its days, the start kept
-    else want = day - len + 1;                                                   // one before its start: it moves, keeping its days
-    var changed = [], got = relinkTo(k, want, changed);
-    var said = changed.filter(function (c) { return c.L.lag !== c.was; }).map(function (c) { return capital(linkSay(c.L)) + '.'; });
-    var y = S.rows[k];
-    if (longer && got === want) said.push(y.code + ' now takes ' + y.D + ' day' + (y.D === 1 ? '' : 's') + ', to ' + PS.fmt(day) + '.');
-    else if (got !== want) said.push(y.code + ' cannot start before ' + PS.fmt(got) + (S.p0 != null && y.es <= S.p0 ? ', the project start.' : '.'));
-    else if (!said.length) said.push(y.code + ' already starts on ' + PS.fmt(got) + '.');
-    editNote = said.join(' ') + ' Undo (Ctrl+Z) takes it back.';
-    note(editNote, 'info');
-  }
-  /* Rows with a Start or Finish beside predecessors that the reader made so
-     (a paste, a dragged bar, a link just added): each becomes
-     its Duration and the lag of the link that sets it, so every date in the
-     schedule stays where it was. A date that is no date at all is left for
-     the reader to fix (its cell says so). Returns true when it changed P. */
-  /* A project opened from anywhere (the cache, a file, a Share or AI link, Undo) keeps what it says: a
-     Start or Finish saved beside predecessors still reads as before ("no earlier than", a Finish that
-     sets the Duration) until the reader changes that row. Only what is done here becomes a lag. */
-  var settling = false, freshLoad = false, asSaved = new WeakMap();
-  function rowSig(r) { return r.start + '|' + r.finish + '|' + r.dur + '|' + r.ms; }
-  function markSaved() {
-    freshLoad = false;
-    asSaved = new WeakMap();
-    P.rows.forEach(function (r, k) { if ((r.start || r.finish) && hasPreds(k)) asSaved.set(r, rowSig(r)); });
-  }
-  function settleLinked() {
-    if (settling || !S) return false;
-    var list = [];
-    S.order.forEach(function (k) {
-      var r = P.rows[k], x = S.rows[k];
-      if (!r || x.isParent || !x.preds.length || !(r.start || r.finish) || x.es == null) return;
-      if (asSaved.get(r) === rowSig(r)) return;
-      if ((r.start && PS.parseDate(r.start) == null) || (r.finish && PS.parseDate(r.finish) == null)) return;
-      if (!x.ms && r.dur != null && typeof r.dur !== 'number') return;
-      list.push({ r: r, want: PS.startShown(x), D: x.D, ms: x.ms });
-    });
-    if (!list.length) return false;
-    settling = true;
-    var any = false;
-    try {
-      // One row at a time, in schedule order. A milestone typed on the morning of a day that only a link
-      // ending the day before could reach (its successors would move a day) keeps its date: nothing else can.
-      list.forEach(function (o) {
-        var k = P.rows.indexOf(o.r);
-        if (k < 0) return;
-        var keep = { start: o.r.start, finish: o.r.finish, dur: o.r.dur }, nLinks = P.links.length, lags = P.links.map(function (L) { return L.lag; });
-        var es0 = S.rows[k].es, ef0 = S.rows[k].ef;
-        if (!o.ms) o.r.dur = Math.max(1, o.D);
-        o.r.start = ''; o.r.finish = '';
-        relinkTo(k, o.want, null);
-        if (S.rows[k].es === es0 && S.rows[k].ef === ef0) { any = true; return; }
-        o.r.start = keep.start; o.r.finish = keep.finish; o.r.dur = keep.dur;
-        P.links.length = nLinks;
-        P.links.forEach(function (L, i) { L.lag = lags[i]; });
-        schedNow();
-      });
-    } finally { settling = false; }
-    return any;
-  }
+  function compute() { schedNow(); }
+  // The working-day calendar of the schedule in hand (every day in Calendar days).
+  function cal() { return S ? S.cal : PS.calendar(P.cal); }
+  function biz() { return !!(S && S.cal.biz); }
+  // A number of the project's days: "3 days", or "3 working days" when only working days count.
+  function dayWord(n, short) { return n + (biz() && !short ? ' working' : '') + ' day' + (Math.abs(n) === 1 ? '' : 's'); }
   /* A link in words, from the tasks' codes: "1.2 starts 2 days after 1.1
      finishes", "3.1 finishes when 2.3 finishes". */
   function linkSay(L) {
@@ -367,35 +245,15 @@
     var x = S.rows[a].code, y = S.rows[b].code, n = Math.abs(L.lag || 0);
     var verb = L.type.charAt(1) === 'S' ? 'starts' : 'finishes', ref = L.type.charAt(0) === 'F' ? 'finishes' : 'starts';
     if (!n) return y + ' ' + verb + (L.type === 'FS' ? ' after ' : ' when ') + x + ' ' + ref;
-    return y + ' ' + verb + ' ' + n + ' day' + (n === 1 ? '' : 's') + (L.lag > 0 ? ' after ' : ' before ') + x + ' ' + ref;
+    return y + ' ' + verb + ' ' + dayWord(n) + (L.lag > 0 ? ' after ' : ' before ') + x + ' ' + ref;
   }
   var refreshTimer = null;
   function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(function () { refresh(false); }, 140); }
-  /* The typed dates the links override (the engine's 'held' problems), by
-     row id and field. After an edit, one that was not overridden before is
-     said in a note, beside whatever the edit itself said: its cell is marked
-     too, but over a chart the table is out of sight. */
-  var heldSeen = null;
-  function heldNow() {
-    var o = {};
-    S.problems.forEach(function (p) { if (p.kind === 'held' && p.row != null && P.rows[p.row]) o[P.rows[p.row].id + ':' + p.col] = p; });
-    return o;
-  }
-  function sayHeld(full) {
-    var now = heldNow(), was = heldSeen;
-    heldSeen = now;
-    if (full || !was) return;
-    var fresh = Object.keys(now).filter(function (k) { return !was[k]; });
-    if (!fresh.length) return;
-    var p = now[fresh[0]], x = S.rows[p.row];
-    note('Row ' + x.code + (x.name ? ' (' + x.name + ')' : '') + ': ' + p.msg + (fresh.length > 1 ? ' ' + (fresh.length - 1) + ' more under Checks.' : ''), 'info', true);
-  }
   function refresh(full) {
     clearTimeout(refreshTimer);
     compute();
-    sayHeld(full);
     editNote = '';
-    syncStart();
+    syncProj();
     if (full) renderSheet(); else updateSheet();
     renderRes();
     renderChecks();
@@ -408,19 +266,24 @@
   }
 
   /* ══ The sheet ══════════════════════════════════════════════════════════
-     Its columns, left to right, in groups under a heading row of their own
-     (the page's HTML): the task (#, WBS, name), what really happened
-     (Actual: start, finish, % complete, first, as that is what a plan under
-     way is mostly looked at for), the Plan (start, finish, duration,
-     milestone, deadline: the two of start, finish and duration typed set
-     the third), the Links (predecessors and successors, two sides of one
-     thing), the Resources, then what the schedule works out. The workbook
-     has the same columns in the same order (template.js). */
-  // The fields a reader types, in the order the sheet shows them: a paste fills them left to right.
-  var FIELDS = ['name', 'aStart', 'aFinish', 'pct', 'start', 'finish', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res'];
-  // The date fields a reader types that never move the plan.
-  function noPlanDate(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
-  function isDateF(f) { return f === 'start' || f === 'finish' || noPlanDate(f); }
+     One set of rows, two sides, switched above the table (Plan | Actuals):
+       Plan     the work breakdown (rows, names, levels), Duration,
+                Milestone, Deadline, the Links, the Resources, then what the
+                schedule works out from them (critical path method). Rows are
+                added, moved and deleted here only, so the two sides always
+                hold the same rows.
+       Actuals  what really happened: Actual start and finish, each beside
+                the date the schedule now gives it, % complete, and the
+                resources really used beside the planned ones, then earned
+                value (BAC, EV, AC, ETC, EAC) and the finish variance.
+     The workbook has the same two sheets, in the same column order
+     (template.js). The page's table has an empty head: it is written here,
+     for the side shown. */
+  // The fields a reader types on each side, in the order the sheet shows them: a paste fills them left to right.
+  // On the Actuals side the worked-out columns between them hold places, so a block copied from the workbook's Actuals sheet lands where it was.
+  var FIELDS = { plan: ['name', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res'], act: ['-ss', 'aStart', '-sf', 'aFinish', 'pct', '-pres', 'ares'] };
+  function isDateF(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
+  function side() { return $('sideSel').value === 'act' ? 'act' : 'plan'; }
   function codeMap() {
     var m = {};
     P.rows.forEach(function (r, i) { m[r.id] = S.rows[i].code; });
@@ -432,8 +295,8 @@
       .map(function (L) { var other = dir === 'pred' ? L.from : L.to; return PS.linkText(codes[other], L.type, L.lag); })
       .join(', ');
   }
-  function resTextFor(r) {
-    return (r.asg || []).map(function (a) {
+  function resTextFor(r, key) {
+    return (r[key || 'asg'] || []).map(function (a) {
       var res = resById(a.r);
       return res ? res.name + (a.q != null ? '[' + a.q + ']' : '') : '';
     }).filter(Boolean).join(', ');
@@ -457,109 +320,219 @@
   }
   // A cell of the sheet: c-g starts a group; data-c names the field its problems are shown on.
   function sheetCell(cls, c, inner) { return '<td class="' + cls + '"' + (c ? ' data-c="' + c + '"' : '') + '>' + inner + '</td>'; }
-  var SHEET_COLS = 19;
+  function tip(text) { return ' <span class="tip-icon" data-tip="' + esc(text) + '">?</span>'; }
+  function th(cls, label, t, extra) { return '<th class="' + cls + '" scope="col"' + (extra || '') + '><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
+  function thg(cls, label, n, t) { return '<th class="g-head ' + cls + '" scope="colgroup" colspan="' + n + '"><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
+  var R2 = ' rowspan="2"';
+  // The table's head for the side shown, and how many columns it has.
+  function sheetHead(sd) {
+    var dayU = biz() ? 'working days' : 'days';
+    var lead = th('c-num', '#', '', R2) +
+      th('c-wbs', 'WBS', 'Work breakdown structure code, set by the row\'s place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.', R2) +
+      th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.' : 'Rows are added, named and moved in the Plan, so both sides always hold the same rows.', R2);
+    if (sd === 'plan') {
+      return { n: 15, html: '<tr class="th-groups">' + lead +
+        thg('c-g', 'Plan', 3, 'How long each task takes. Its dates come from the links and the project start.') +
+        thg('c-g', 'Links', 2, 'What each task waits for, and what waits for it.') +
+        th('c-res c-g', 'Resources', 'Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money. Resources are defined below, in the Plan only.', R2) +
+        thg('g-out c-g', 'Calculated', 6, 'Worked out from the plan and the links (critical path method), as if no work had been done.') +
+        '</tr><tr class="th-cols">' +
+        th('c-dur c-g', 'Duration', biz() ? 'Working days: weekends and holidays are not counted. 0 is a milestone.' : 'Calendar days, weekends included. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
+        th('c-ms', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
+        th('c-date', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') +
+        th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).') +
+        th('c-link', 'Successors', 'What waits for this: the same links as Predecessors, from the other end.') +
+        th('c-out c-g', 'Scheduled start', 'The earliest start the links allow, from the project start.') +
+        th('c-out', 'Scheduled finish', '') +
+        th('c-out c-float', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
+        th('c-out c-money', 'Cost', 'Its planned cost (budget at completion, BAC): Money amounts, plus Man and Machine days times their unit price.') +
+        th('c-out c-wt', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost. Hover a figure for its numbers.' : 'Its share of the project\'s task days. Hover a figure for its numbers.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>') +
+        th('c-status', 'Status', '') + '</tr>' };
+    }
+    return { n: 17, html: '<tr class="th-groups">' + lead +
+      thg('c-act c-g', 'Start', 2, 'The Scheduled start is when the task could start, given when its predecessors really finished. Type the Actual start beside it.') +
+      thg('c-act c-g', 'Finish', 2, 'The Scheduled finish is when it should finish now: for a task under way, from its Actual start and the work left after the status date.') +
+      th('c-pct c-act c-g', '% complete', '0 to 100, true at the end of the status date. A phase\'s comes from its tasks, by their Weight.', R2) +
+      thg('c-g', 'Resources', 2, 'The planned resources beside what was really used.') +
+      thg('g-out c-g', 'Earned value', 5, 'In the money the Resources give. BAC: the planned cost. EV: BAC × % complete. AC: what was really spent. ETC: BAC − EV, the work left at its planned cost. EAC: AC + ETC.') +
+      th('c-out c-var c-g', 'Variance', 'Finish now against the planned finish: + is later, − is earlier.', R2).replace('</span></th>', '</span> <span class="th-unit">' + (biz() ? 'w. days' : 'days') + '</span></th>') +
+      th('c-status', 'Status', '', R2) +
+      '</tr><tr class="th-cols">' +
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out: it moves as the actuals before it change.') +
+      th('c-date c-act', 'Actual', 'The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.') +
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out: the finish the task is heading for.') +
+      th('c-date c-act', 'Actual', 'The day the task really finished: it is then 100% complete.') +
+      th('c-res c-plan-res c-g', 'Planned', 'As set in the Plan.') +
+      th('c-res c-act', 'Actual', 'What was really used: a Money amount spent so far, or Man and Machine units a day. Blank is as planned. Only resources the Plan defines can be added.') +
+      th('c-out c-money c-g', 'BAC', 'Budget at completion: the planned cost.') +
+      th('c-out c-money', 'EV', 'Earned value: BAC × % complete.') +
+      th('c-out c-money', 'AC', 'Actual cost: what was really spent, from the Actual resources. Hover for its parts.') +
+      th('c-out c-money', 'ETC', 'Estimate to complete: BAC − EV.') +
+      th('c-out c-money', 'EAC', 'Estimate at completion: AC + ETC.') + '</tr>' };
+  }
+  var SHEET_COLS = 15, sheetSide = null;
+  function nameCell(r, x, i, n, sd) {
+    var par = x.isParent;
+    var fold = par ? '<button type="button" class="fold' + (r.col ? ' is-closed' : '') + '" data-act="fold" aria-expanded="' + (!r.col) + '" title="' + (r.col ? 'Show' : 'Hide') + ' the rows under it" aria-label="' + (r.col ? 'Show' : 'Hide') + ' the rows under ' + esc(x.code) + '">▾</button>' : '<span class="fold-gap"></span>';
+    var inner = sd === 'plan' ? '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name' + n + '" autocomplete="off" spellcheck="false">'
+      : '<span class="ro name-ro" data-o="nm">' + esc(r.name || '(no name)') + '</span>';
+    return sheetCell('c-name', 'name', '<div class="name-cell" style="--lvl:' + x.level + '">' + fold + inner + '</div>');
+  }
   function renderSheet() {
-    var hide = hiddenRows(), html = '';
+    var sd = side(), hide = hiddenRows(), html = '';
+    var head = sheetHead(sd);
+    SHEET_COLS = head.n;
+    var thead = $('sheetHead');
+    if (thead._h !== head.html) { thead._h = head.html; thead.innerHTML = head.html; }
+    $('sheet').setAttribute('data-side', sd);
+    $('tableCard').setAttribute('data-side', sd);
+    sheetSide = sd;
     P.rows.forEach(function (r, i) {
       if (hide[i]) return;
       var x = S.rows[i], par = x.isParent, n = ', row ' + (i + 1);
       html += '<tr data-k="' + i + '" data-id="' + r.id + '">' +
         '<td class="c-num">' + (i + 1) + '</td>' +
-        '<td class="c-wbs">' + esc(x.code) + '</td>' +
-        sheetCell('c-name', 'name', '<div class="name-cell" style="--lvl:' + x.level + '">' +
-          (par ? '<button type="button" class="fold' + (r.col ? ' is-closed' : '') + '" data-act="fold" aria-expanded="' + (!r.col) + '" title="' + (r.col ? 'Show' : 'Hide') + ' the rows under it" aria-label="' + (r.col ? 'Show' : 'Hide') + ' the rows under ' + esc(x.code) + '">▾</button>' : '<span class="fold-gap"></span>') +
-          '<input class="cell" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Task name' + n + '" autocomplete="off" spellcheck="false"></div>');
-      // Actual: typed on a task; on a phase, worked out from the tasks under it.
-      if (par) {
-        html += sheetCell('c-date c-act c-g', 'aStart', '<span class="ro" data-o="pas"></span>') + sheetCell('c-date c-act', 'aFinish', '<span class="ro" data-o="paf"></span>') +
-          sheetCell('c-pct c-act', 'pct', '<span class="ro num" data-o="pp"></span>');
+        '<td class="c-wbs">' + esc(x.code) + '</td>' + nameCell(r, x, i, n, sd);
+      if (sd === 'plan') {
+        if (par) {
+          html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms', '', '<span class="ro">–</span>') + sheetCell('c-date', 'deadline', '<span class="ro">–</span>');
+        } else {
+          html += sheetCell('c-dur c-g', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in ' + (biz() ? 'working days' : 'days') + n + '" autocomplete="off">') +
+            sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
+            sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
+        }
+        html += sheetCell('c-link c-g', 'pred', pickerField('pred', i, 'Predecessors' + n + ': search a task to add')) +
+          sheetCell('c-link', 'succ', pickerField('succ', i, 'Successors' + n + ': search a task to add')) +
+          (par ? sheetCell('c-res c-g', 'res', '<span class="ro">–</span>') : sheetCell('c-res c-g', 'res', pickerField('res', i, 'Resources' + n + ': search a resource to add'))) +
+          '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-money" data-o="bac"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>';
       } else {
-        html += sheetCell('c-date c-act c-g', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
-          sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
-          sheetCell('c-pct c-act', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>');
+        if (par) {
+          html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', '<span class="ro" data-o="pas"></span>') +
+            '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', '<span class="ro" data-o="paf"></span>') +
+            sheetCell('c-pct c-act c-g', 'pct', '<span class="ro num" data-o="pp"></span>') +
+            '<td class="c-res c-plan-res c-g"><span class="ro">–</span></td>' + sheetCell('c-res c-act', 'ares', '<span class="ro">–</span>');
+        } else {
+          html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
+            '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
+            sheetCell('c-pct c-act c-g', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
+            '<td class="c-res c-plan-res c-g" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
+        }
+        html += '<td class="c-out c-money c-g" data-o="bac"></td><td class="c-out c-money" data-o="ev"></td><td class="c-out c-money" data-o="ac"></td><td class="c-out c-money" data-o="etc"></td><td class="c-out c-money" data-o="eac"></td>' +
+          '<td class="c-out c-var c-g" data-o="var"></td><td class="c-status" data-o="st"></td>';
       }
-      // Plan.
-      if (par) {
-        html += sheetCell('c-date c-g', 'start', '<span class="ro" data-o="ps"></span>') + sheetCell('c-date', 'finish', '<span class="ro" data-o="pf"></span>') +
-          sheetCell('c-dur', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms', '', '<span class="ro">–</span>') + sheetCell('c-date', 'deadline', '<span class="ro">–</span>');
-      } else {
-        html += sheetCell('c-date c-g', 'start', dateField('data-f="start"', r.start, 'Start' + n)) +
-          sheetCell('c-date', 'finish', dateField('data-f="finish"', r.finish, 'Finish' + n)) +
-          sheetCell('c-dur', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in days' + n + '" autocomplete="off">') +
-          sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
-          sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
-      }
-      // Links, then Resources.
-      html += sheetCell('c-link c-g', 'pred', pickerField('pred', i, 'Predecessors' + n + ': search a task to add')) +
-        sheetCell('c-link', 'succ', pickerField('succ', i, 'Successors' + n + ': search a task to add')) +
-        (par ? sheetCell('c-res c-g', 'res', '<span class="ro">–</span>') : sheetCell('c-res c-g', 'res', pickerField('res', i, 'Resources' + n + ': search a resource to add'))) +
-        // What the schedule works out.
-        '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>' +
-        '</tr>';
+      html += '</tr>';
     });
-    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="' + SHEET_COLS + '" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>.</td></tr>';
+    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="' + SHEET_COLS + '" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>' + (sd === 'act' ? ' in the Plan' : '') + '.</td></tr>';
     $('sheetBody').innerHTML = html;
+    syncSide();
     updateSheet();
   }
-  /* A phase's Actual dates, from the tasks under it: it started when the
-     first of them did, and finished when the last did, once every one has. */
-  function phaseActual(i) {
-    var ol = S.outline, lv = ol && ol.leaves ? ol.leaves[i] : null, a = null, f = null, all = true;
-    if (!lv || !lv.length) return { a: null, f: null };
-    lv.forEach(function (k) {
-      var y = S.rows[k];
-      if (y.aStart != null && (a == null || y.aStart < a)) a = y.aStart;
-      if (y.aFinish != null) { if (f == null || y.aFinish > f) f = y.aFinish; } else all = false;
-    });
-    return { a: a, f: all ? f : null };
+  // What only the Plan may do (add, move, delete rows) is put away on the Actuals side.
+  function syncSide() {
+    var act = side() === 'act';
+    ['addRowBtn', 'outdentBtn', 'indentBtn', 'upBtn', 'downBtn', 'dupBtn', 'delBtn', 'addRowEnd'].forEach(function (id) { $(id).hidden = act; });
+    Array.prototype.forEach.call(document.querySelectorAll('#rowTools .rt-sep'), function (s, i) { if (i === 0) s.hidden = act; });
+    $('resSection').hidden = act;
+    $('evmBar').hidden = !act;
+  }
+  // Show a side of the table (Plan or Actuals), as its switch does.
+  function setSide(sd) {
+    var el = $('sideSel');
+    if (el.value === sd) return;
+    el.value = sd;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // A phase's Actual dates come from the tasks under it (engine.js).
+  function phaseActual(i) { var x = S.rows[i]; return { a: x.aStart, f: x.aFinish }; }
+  function money(v) { return v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'); }
+  function anyCost() { return S && S.evm && S.evm.bac > 1e-9; }
+  // The dates the Actuals side shows as Scheduled: where it could start, and the finish it is heading for.
+  // A phase spans its items' shown dates (engine.js), each item done or not on its own.
+  function schedStart(x) { var o = x.s || x; return o.es == null ? null : PS.startShown(Object.assign({ D: x.D }, o)); }
+  function schedFinish(x) {
+    if (x.isParent) return x.sched ? x.sched.shF : null;
+    var o = x.st === 'done' ? (x.s || x) : (x.u || x);
+    return o.es == null ? null : PS.finishShown(Object.assign({ D: x.D }, o));
   }
   // Everything the schedule decides, written into the rows already drawn.
   function updateSheet() {
-    var codes = codeMap(), g = gran(), active = document.activeElement;
+    if (sheetSide !== side()) { renderSheet(); return; }
+    var codes = codeMap(), g = gran(), active = document.activeElement, sd = side(), cost = anyCost();
     var probs = {};
     S.problems.forEach(function (p) {
       if (p.row == null) return;
       var key = p.row + ':' + p.col;
       if (!probs[key] || p.level === 'error') probs[key] = { level: probs[key] && probs[key].level === 'error' ? 'error' : p.level, msg: (probs[key] ? probs[key].msg + ' ' : '') + p.msg };
     });
-    $('floatUnit').textContent = D.unitWord(g, 2);
+    var fu = document.getElementById('floatUnit');
+    if (fu) fu.textContent = D.unitWord(g, 2);
     var trs = $('sheetBody').querySelectorAll('tr[data-k]');
     Array.prototype.forEach.call(trs, function (tr) {
       var i = +tr.getAttribute('data-k'), r = P.rows[i], x = S.rows[i];
       if (!r || !x) return;
-      tr.className = (x.isParent ? 'is-parent ' : '') + (x.critical ? 'is-crit ' : '') + (x.late ? 'is-late ' : '') + (r.id === sel ? 'is-sel' : '');
+      var crit = sd === 'act' ? !!(x.u && x.u.critical) : x.critical, late = sd === 'act' ? x.u && x.u.late > 0 : x.late > 0;
+      tr.className = (x.isParent ? 'is-parent ' : '') + (crit ? 'is-crit ' : '') + (late ? 'is-late ' : '') + (sd === 'act' && x.problem ? 'is-flag ' : '') + (r.id === sel ? 'is-sel' : '');
       var wbs = tr.querySelector('.c-wbs');
       if (wbs.textContent !== x.code) wbs.textContent = x.code;
-      var showStart = x.es == null ? null : (x.isParent ? x.es : PS.startShown(x));
-      var showFin = x.es == null ? null : (x.isParent ? x.ef - 1 : PS.finishShown(x));
-      if (x.isParent) {
-        setText(tr, 'ps', PS.fmt(showStart)); setText(tr, 'pf', PS.fmt(showFin)); setText(tr, 'pd', num(x.D));
-        setText(tr, 'pp', pctText(x.pct) + '%');
-        var pa = phaseActual(i);
-        setText(tr, 'pas', pa.a == null ? '' : PS.fmt(pa.a)); setText(tr, 'paf', pa.f == null ? '' : PS.fmt(pa.f));
+      var showStart = x.es == null ? null : PS.startShown(x);
+      var showFin = x.es == null ? null : PS.finishShown(x);
+      if (sd === 'plan') {
+        if (x.isParent) setText(tr, 'pd', num(x.D));
+        else {
+          var di = tr.querySelector('[data-f="dur"]'), dli = tr.querySelector('[data-f="deadline"]');
+          paintDate(dli, r.deadline, 'None');
+          di.placeholder = x.D == null ? 'days' : num(x.D);
+          if (di !== active) { var dv = num(r.dur); if (di.value !== dv) di.value = dv; }
+          paintFlag(dli.parentNode, x);
+          var ms = tr.querySelector('[data-f="ms"]');
+          if (ms) ms.checked = !!x.ms;
+        }
+        fillPickers(tr, i, codes);
+        setText(tr, 'es', showStart == null ? '' : PS.fmt(showStart));
+        setText(tr, 'ef', showFin == null ? '' : PS.fmt(showFin));
+        setText(tr, 'tf', x.tf == null ? '' : D.inUnit(x.tf, g));
+        setText(tr, 'bac', cost ? money(x.bac) : '');
+        var wc = tr.querySelector('[data-o="wt"]');
+        if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
+        tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       } else {
-        var si = tr.querySelector('[data-f="start"]'), fi = tr.querySelector('[data-f="finish"]'), di = tr.querySelector('[data-f="dur"]'), dli = tr.querySelector('[data-f="deadline"]');
-        paintDate(si, r.start, showStart == null ? 'Start' : PS.fmt(showStart));
-        paintDate(fi, r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
-        paintDate(dli, r.deadline, 'None');
-        di.placeholder = x.D == null ? 'days' : num(x.D);
-        // A Duration cleared or set by a date typed beside it (agree()) shows so at once.
-        if (di !== active) { var dv = num(r.dur); if (di.value !== dv) di.value = dv; }
-        paintFlag(dli.parentNode, x);
-        var ms = tr.querySelector('[data-f="ms"]');
-        if (ms) ms.checked = !!x.ms;
-        var pi = tr.querySelector('[data-f="pct"]');
-        if (pi && pi !== active) { var pv = num(r.pct); if (pi.value !== pv) pi.value = pv; }
-        paintDate(tr.querySelector('[data-f="aStart"]'), r.aStart, (r.pct > 0 || r.aFinish) && showStart != null ? PS.fmt(showStart) : 'Not started');
-        paintDate(tr.querySelector('[data-f="aFinish"]'), r.aFinish, r.pct >= 100 && showFin != null ? PS.fmt(showFin) : r.aStart || r.pct > 0 ? 'Running' : '–');
+        var nm = tr.querySelector('[data-o="nm"]');
+        if (nm) { var nv = r.name || '(no name)'; if (nm.textContent !== nv) nm.textContent = nv; }
+        var ss = schedStart(x), sf = schedFinish(x);
+        setText(tr, 'ss', ss == null ? '' : PS.fmt(ss));
+        setText(tr, 'sf', sf == null ? '' : PS.fmt(sf));
+        var ssc = tr.querySelector('[data-o="ss"]'), sfc = tr.querySelector('[data-o="sf"]');
+        // A scheduled date the actuals moved off the plan is marked, so the change shows at a glance.
+        if (ssc) { var ds = ss != null && showStart != null ? ss - showStart : 0; ssc.classList.toggle('is-moved', !!ds); ssc.classList.toggle('is-early', ds < 0); ssc.setAttribute('data-tip', ds ? 'Planned ' + PS.fmt(showStart) + ' (' + (ds > 0 ? '+' : '') + ds + ' d)' : 'As planned'); }
+        if (sfc) { var df = sf != null && showFin != null ? sf - showFin : 0; sfc.classList.toggle('is-moved', !!df); sfc.classList.toggle('is-early', df < 0); sfc.setAttribute('data-tip', df ? 'Planned ' + PS.fmt(showFin) + ' (' + (df > 0 ? '+' : '') + df + ' d)' : 'As planned'); }
+        if (x.isParent) {
+          setText(tr, 'pp', pctText(x.pct) + '%');
+          var pa = phaseActual(i);
+          setText(tr, 'pas', pa.a == null ? '' : PS.fmt(pa.a)); setText(tr, 'paf', pa.f == null ? '' : PS.fmt(pa.f));
+        } else {
+          var pi = tr.querySelector('[data-f="pct"]');
+          if (pi && pi !== active) { var pv = num(r.pct); if (pi.value !== pv) pi.value = pv; }
+          if (pi) pi.placeholder = x.st === 'done' ? '100' : '0';
+          paintDate(tr.querySelector('[data-f="aStart"]'), r.aStart, x.st === 'todo' ? 'Not started' : ss != null ? PS.fmt(ss) : '');
+          paintDate(tr.querySelector('[data-f="aFinish"]'), r.aFinish, x.st === 'done' && sf != null ? PS.fmt(sf) : x.st === 'run' ? 'Under way' : '–');
+          var pr = tr.querySelector('[data-o="pres"]');
+          if (pr) { var ph = planResHtml(r); if (pr._h !== ph) { pr._h = ph; pr.innerHTML = ph; } }
+          fillPickers(tr, i, codes);
+        }
+        setText(tr, 'bac', cost ? money(x.bac) : '');
+        setText(tr, 'ev', cost ? money(x.ev) : '');
+        setText(tr, 'ac', cost ? money(x.ac) : '');
+        setText(tr, 'etc', cost ? money(x.etc) : '');
+        setText(tr, 'eac', cost ? money(x.eac) : '');
+        var acc = tr.querySelector('[data-o="ac"]');
+        if (acc) { if (cost && x.acRes && x.acRes.length) acc.setAttribute('data-tip', acTip(x)); else acc.removeAttribute('data-tip'); }
+        var eac = tr.querySelector('[data-o="eac"]');
+        if (eac) eac.classList.toggle('is-over', cost && x.eac > x.bac + 0.5);
+        var vc = tr.querySelector('[data-o="var"]');
+        setText(tr, 'var', x.vari == null ? '' : x.vari > 0 ? '+' + x.vari : String(x.vari));
+        if (vc) { vc.classList.toggle('is-late', x.vari > 0); vc.classList.toggle('is-early', x.vari < 0); }
+        tr.querySelector('[data-o="st"]').innerHTML = actChips(x);
       }
-      fillPickers(tr, i, codes);
-      setText(tr, 'es', showStart == null ? '' : PS.fmt(showStart));
-      setText(tr, 'ef', showFin == null ? '' : PS.fmt(showFin));
-      setText(tr, 'tf', x.tf == null ? '' : D.inUnit(x.tf, g));
-      var wc = tr.querySelector('[data-o="wt"]');
-      if (wc) { setText(tr, 'wt', S.acts.length ? pctText(x.weight * 100) : ''); wc.setAttribute('data-tip', weightTip(x)); }
-      tr.querySelector('[data-o="st"]').innerHTML = chipsFor(x);
       // Problems on their cells.
       Array.prototype.forEach.call(tr.querySelectorAll('td[data-c]'), function (cell) {
         var p = probs[i + ':' + cell.getAttribute('data-c')];
@@ -568,6 +541,39 @@
         if (p) cell.setAttribute('data-tip', p.msg); else cell.removeAttribute('data-tip');
       });
     });
+    paintEvm();
+  }
+  // The planned resources, read only, as the Plan gives them.
+  function planResHtml(r) {
+    var parts = (r.asg || []).map(function (a) {
+      var res = resById(a.r);
+      if (!res) return '';
+      var money = res.type === 'money';
+      return '<span class="pk-chip pk-res pk-ro"><span class="pk-code">' + esc(res.name || '(no name)') + '</span><span class="pk-qro">' + esc(a.q == null ? (money ? '–' : '1') : num(a.q)) + (money ? '' : '<span class="pk-u">/day</span>') + '</span></span>';
+    }).filter(Boolean);
+    return parts.length ? '<div class="pk-chips">' + parts.join('') + '</div>' : '<span class="ro">–</span>';
+  }
+  // What the actual cost is made of.
+  function acTip(x) {
+    return x.acRes.map(function (a) {
+      var how = a.type === 'money' ? 'spent' : num(a.q) + ' a day × ' + num(a.units / (a.q || 1)) + ' days';
+      return a.name + ': ' + money(a.cost) + ' (' + how + (a.given ? '' : ', as planned') + ')';
+    }).join('; ');
+  }
+  // The project's earned value over the Actuals table.
+  function paintEvm() {
+    var bar = $('evmBar');
+    if (bar.__ghost || bar.hidden) return;
+    var e = S.evm, has = anyCost();
+    var items = [
+      ['Status date', PS.fmt(S.status) + (S.statusToday ? ' (today)' : ''), ''],
+      ['% complete', pctText(S.pct) + '%', 'by ' + (S.weightBy === 'cost' ? 'cost' : 'duration')],
+      ['Forecast finish', PS.fmt(S.upd.finish - 1), S.upd.vari ? (S.upd.vari > 0 ? '+' : '') + dayWord(S.upd.vari) + ' on plan' : 'on plan']
+    ];
+    if (has) items.push(['BAC', money(e.bac), 'planned cost'], ['PV', money(e.pv), 'planned by now'], ['EV', money(e.ev), 'earned'], ['AC', money(e.ac), 'spent'], ['ETC', money(e.etc), 'to complete'], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
+    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
+    if (!has) h += '<p class="evm-none">Give tasks a cost (a Money amount, or Man and Machine with a Unit price) for earned value.</p>';
+    if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
   // The Deadline field's ⚑, red with its date when the task runs past it.
   function paintFlag(wrap, x) {
@@ -576,44 +582,14 @@
     wrap.classList.toggle('is-late', x.late > 0);
     var flag = wrap.querySelector('.dl-flag');
     if (flag) flag.textContent = x.deadline != null ? '⚑' : '';
-    wrap.title = x.deadline == null ? '' : x.late > 0 ? 'Missed by ' + x.late + ' day' + (x.late === 1 ? '' : 's') + ': the task finishes on ' + PS.fmt(PS.finishShown(x)) + '.' : 'Met: the task finishes on ' + PS.fmt(PS.finishShown(x)) + '.';
-  }
-  /* Finish always agrees with Duration. Of Start, Finish and Duration, the
-     two typed last set the third: a date typed beside a Start (or a Finish)
-     and a Duration clears the Duration, which then runs from Start to
-     Finish; a Duration typed beside both dates clears the Finish, which then
-     follows it. A Finish and a Duration with no Start stay together: the
-     task is planned back from that Finish. A milestone is one day, so with
-     both dates its Finish goes. A Finish before the Start cannot be: the
-     task keeps its length (len0, its days before the edit, when no Duration
-     is typed) and the other date moves with the one typed. A Duration that
-     is not yet a number (half typed) clears nothing. Returns what it did, a
-     key of AGREE_NOTE, or ''. */
-  function agree(r, f, len0) {
-    var len = r.ms || (r.dur != null && r.dur !== '');
-    if ((f === 'start' || f === 'finish') && !r.ms && r.start && r.finish) {
-      var s0 = PS.parseDate(r.start), f0 = PS.parseDate(r.finish);
-      if (s0 != null && f0 != null && f0 < s0) {
-        var L = typeof r.dur === 'number' && r.dur > 0 ? Math.round(r.dur) : len0 > 0 ? len0 : 1;
-        if (f === 'finish') r.start = PS.iso(f0 - L + 1); else r.finish = PS.iso(s0 + L - 1);
-        r.dur = null;
-        return f === 'finish' ? 'startMoved' : 'finishMoved';
-      }
-    }
-    if ((f === 'start' || f === 'finish') && r.start && r.finish && len) {
-      if (r.ms) { if (f === 'start') { r.finish = ''; return 'finish'; } r.start = ''; return 'start'; }
-      r.dur = null; return 'dur';
-    }
-    if (f === 'dur' && !(typeof r.dur === 'number' && r.dur >= 0)) return '';
-    if ((f === 'dur' || f === 'ms') && r.start && r.finish && len) { r.finish = ''; return 'finish'; }
-    return '';
+    wrap.title = x.deadline == null ? '' : x.late > 0 ? 'Missed by ' + dayWord(x.late) + ': the task finishes on ' + PS.fmt(PS.finishShown(x)) + '.' : 'Met: the task finishes on ' + PS.fmt(PS.finishShown(x)) + '.';
   }
   // The fields that say how far a task has got, which agree with one another (PS.agreeProgress).
   function isProgF(f) { return f === 'pct' || f === 'aStart' || f === 'aFinish'; }
   function settleProgress(k, f) {
     if (k < 0 || !P.rows[k]) return;
     compute();
-    var said = PS.agreeProgress(P.rows[k], S.rows[k], f);
+    var said = PS.agreeProgress(P.rows[k], S.rows[k], f, S.status);
     if (!said.length) return;
     refresh(false);
     note(progressWords(said) + ' Undo (Ctrl+Z) takes it back.', 'info');
@@ -631,23 +607,15 @@
     pctCleared: function () { return 'No Actual finish: % complete cleared.'; },
     reset: function () { return 'Not started: % complete and Actual finish cleared.'; }
   };
-  var AGREE_NOTE = {
-    dur: function (r) { return 'Duration is now ' + daysText(r) + ', ' + PS.fmt(PS.parseDate(r.start)) + ' to ' + PS.fmt(PS.parseDate(r.finish)) + '.'; },
-    finish: function () { return 'Finish now follows the Start and Duration.'; },
-    start: function () { return 'Start now follows the Finish.'; },
-    startMoved: function (r) { return 'Start moved to ' + PS.fmt(PS.parseDate(r.start)) + ', keeping its ' + daysText(r) + '.'; },
-    finishMoved: function (r) { return 'Finish moved to ' + PS.fmt(PS.parseDate(r.finish)) + ', keeping its ' + daysText(r) + '.'; }
-  };
-  function daysText(r) { var d = PS.parseDate(r.finish) - PS.parseDate(r.start) + 1; return d + ' day' + (d === 1 ? '' : 's'); }
   // A percent as the table shows it: 45, 44.4, 0.5 (one decimal, none when whole).
   function pctText(v) { v = +v || 0; var r = Math.round(v * 10) / 10; return String(Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r) : r.toFixed(1)); }
-  // What a task's weight is made of: its cost of the whole, or its days of the whole when nothing costs anything.
+  // What a task's weight is made of: its cost of the whole, or its days of the whole.
   function weightTip(x) {
     var who = x.isParent ? 'phase' : 'task';
-    if (S.weightBy === 'cost') return num(x.cost) + ' (' + who + ' cost) out of ' + num(S.cost) + ' (project cost)';
+    if (S.weightBy === 'cost') return num(Math.round(x.cost)) + ' (' + who + ' cost) out of ' + num(Math.round(S.cost)) + ' (project cost)';
     var days = S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D || 0); }, 0);
     var mine = x.isParent ? Math.round(x.weight * days) : Math.max(0, x.D || 0);
-    return num(mine) + ' (' + who + ' days) out of ' + num(days) + ' (project task days); no costs yet';
+    return num(mine) + ' (' + who + ' days) out of ' + num(days) + ' (project task days)' + (S.weightAsked === 'cost' ? '; no costs yet' : '');
   }
   // A figure as the table writes it: thousands grouped, at most 2 decimals (12,000, 2.5).
   function num(v) {
@@ -668,6 +636,17 @@
     if (!out.length && x.tf != null) out.push('<span class="chip ok">' + (x.isParent ? 'Phase' : 'Has float') + '</span>');
     return '<div class="chips">' + out.join('') + '</div>';
   }
+  // The Actuals side's status: where the task stands, then what needs a look (engine.js, its flags).
+  var FLAG_CHIP = { future: 'Future date', lateStart: 'Started late', notStarted: 'Not started', overrun: 'Overrun', deadline: 'Past deadline', seq: 'Out of sequence' };
+  function actChips(x) {
+    var out = [], st = x.st === 'done' ? ['done', 'Done'] : x.st === 'run' ? ['run', 'Under way'] : ['todo', 'Not started'];
+    if (!(x.st === 'todo' && x.flags.some(function (f) { return f.k === 'notStarted'; }))) out.push('<span class="chip st-' + st[0] + '">' + st[1] + '</span>');
+    if (!x.isParent) x.flags.forEach(function (f) { out.push('<span class="chip flag" data-tip="' + esc(f.msg) + '">' + esc(FLAG_CHIP[f.k] || 'Check') + '</span>'); });
+    else if (x.problem) out.push('<span class="chip flag" data-tip="A task under it needs a look">Has flags</span>');
+    if (x.u && x.u.critical && x.st !== 'done') out.push('<span class="chip crit">Critical</span>');
+    if (x.errors.length) out.push('<span class="chip err">Check</span>');
+    return '<div class="chips">' + out.join('') + '</div>';
+  }
 
   /* ── Editing a cell ── */
   var focusSnap = null, focusVal = null;
@@ -678,7 +657,7 @@
     return pop && el.closest('#taskPop') ? rowIndex(pop.id) : -1;
   }
   function projYear() {
-    var d = P.start ? PS.parseDate(P.start) : (S && S.start != null ? S.start : null);
+    var d = S && S.status != null ? S.status : P.start ? PS.parseDate(P.start) : null;
     return d == null ? undefined : PS.ymd(d).y;
   }
   // A date as a reader types it, day first: 17032027, 17/3/2027, 17 3, 17 Mar, 2027-03-17.
@@ -690,14 +669,16 @@
     var d = PS.parseDate(v, { year: projYear() });
     return d == null ? v : PS.iso(d);
   }
+  // The list a resource chip's amount edits: the plan's, or the actuals'.
+  function asgKey(f) { return f === 'ares' || f === 'aq' ? 'aAsg' : 'asg'; }
   function onSheetInput(e) {
     var t = e.target, f = t.getAttribute('data-f'), k = rowOf(t);
     if (k < 0 || !f) return;
     var r = P.rows[k];
-    if (f === 'q') {
+    if (f === 'q' || f === 'aq') {
       var chip = t.closest('[data-rid]'), rid = chip ? +chip.getAttribute('data-rid') : null, v0 = t.value.trim(), n = PS.parseAmount(v0);
       t.style.width = Math.max(2.4, (t.value || t.placeholder).length + 1.8) + 'ch';
-      (r.asg || []).forEach(function (a) { if (a.r === rid) a.q = !v0 ? null : n == null || isNaN(n) ? a.q : n; });
+      (r[asgKey(f)] || []).forEach(function (a) { if (a.r === rid) a.q = !v0 ? null : n == null || isNaN(n) ? a.q : n; });
       refreshSoon();
       return;
     }
@@ -715,16 +696,8 @@
       else { var d = PS.parseDays(v); r.dur = d == null || isNaN(d) ? v : d; }
       if (r.dur === 0) r.ms = true;
       else if (typeof r.dur === 'number' && r.dur > 0 && r.ms) r.ms = false;
-      agreed(r, f, v);
       refreshSoon();
     }
-  }
-  // A Start, Finish or Duration typed: the third of them follows (agree), and the reader is told what moved.
-  function agreed(r, f, v) {
-    if (!v || noPlanDate(f)) return;
-    var i = P.rows.indexOf(r), x = S && i >= 0 ? S.rows[i] : null;
-    var gone = agree(r, f, x && x.id === r.id ? x.D : null);
-    if (gone) { editNote = AGREE_NOTE[gone](r) + ' Undo (Ctrl+Z) takes it back.'; note(editNote, 'info'); }
   }
   function onSheetChange(e) {
     var t = e.target, f = t.getAttribute('data-f'), k = rowOf(t);
@@ -732,16 +705,15 @@
     var r = P.rows[k];
     if (f === 'ms') {
       r.ms = t.checked;
-      if (t.checked) { r.dur = 0; agreed(r, 'ms', 'on'); }
-      else if (r.start && r.finish) { r.dur = null; agreed(r, 'finish', r.finish); }   // both dates: it runs from one to the other
+      if (t.checked) r.dur = 0;
       else if (r.dur === 0 || r.dur == null) r.dur = 1;
       var di = t.closest('tr, #taskPop').querySelector('[data-f="dur"]');
       if (di) di.value = num(r.dur);
       refresh(false);
       return;
     }
-    if (f === 'pred' || f === 'succ' || f === 'res') { pkCommit(t, true); return; }
-    if (f === 'q') return;
+    if (f === 'pred' || f === 'succ' || f === 'res' || f === 'ares') { pkCommit(t, true); return; }
+    if (f === 'q' || f === 'aq') return;
     if (f === 'pct') {
       var pv = t.value.trim(), pn = PS.parsePct(pv);
       if (pv && (pn == null || isNaN(pn))) note('% complete is a number from 0 to 100, such as 45.');
@@ -759,21 +731,15 @@
       }
       t.value = dateShown(v);
       if (v === dateVal(r[f]) && (v || !r[f])) return;
-      // On a linked task the cell shows the date its links give: that day again is no change.
-      if (!r[f] && v && hasPreds(k) && v === dateVal(t.placeholder)) { t.value = ''; return; }
       setDate(k, f, v);
       refresh(false);
     }
   }
-  /* A date typed or picked into row k's field f (YYYY-MM-DD, or '' cleared).
-     On a task with predecessors a planned Start or Finish never stands as a
-     date of its own: it becomes the lag on the link that sets it (linkDate). */
+  // A date typed or picked into row k's field f (YYYY-MM-DD, or '' cleared).
   function setDate(k, f, v) {
     var r = P.rows[k];
-    if ((f === 'start' || f === 'finish') && v && hasPreds(k)) { linkDate(k, f, PS.parseDate(v)); return; }
     r[f] = v;
     if (!v && (f === 'aStart' || f === 'aFinish')) delete r[f];
-    agreed(r, f, v);
   }
   var noteTimer = null;
   // A note shows over the view that is open: the table's or the chart's.
@@ -816,19 +782,28 @@
         SharedIcon.button('trash', 'Remove the link with ' + code, 'pk-x sm', 'data-act="lk-del" tabindex="-1"') + '</span>';
     }).join('');
   }
-  function resChips(r, k) {
-    return (r.asg || []).map(function (a) {
+  function isResF(f) { return f === 'res' || f === 'ares'; }
+  /* A resource chip: its name and its amount. In the Plan the amount is the
+     task's cost (Money) or units a day (Man, Machine); in the Actuals it is
+     what was really spent so far, or the units a day really used, and a
+     blank amount is as planned. */
+  function resChips(r, k, f) {
+    var act = f === 'ares', planQ = {};
+    (r.asg || []).forEach(function (a) { planQ[a.r] = a.q; });
+    return (r[asgKey(f)] || []).map(function (a) {
       var res = resById(a.r);
       if (!res) return '';
       var money = res.type === 'money', v = num(a.q);
+      var ph = act ? (money ? 'spent' : planQ[a.r] != null ? num(planQ[a.r]) : '1') : (money ? 'cost' : '1');
+      var lab = act ? (money ? ': spent so far on this task (blank is in step with % complete)' : ': how many a day were really used (blank is as planned)') : (money ? ': cost of this task' : ': how many a day');
       return '<span class="pk-chip pk-res" data-rid="' + res.id + '"><span class="pk-code" title="' + esc(res.name + ' (' + PS.RES_TYPES[res.type] + ')') + '">' + esc(res.name || '(no name)') + '</span>' +
-        '<input class="pk-q" data-f="q" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + (money ? 'cost' : '1') + '" style="width:' + Math.max(2.4, (v || (money ? 'cost' : '1')).length + 1.8) + 'ch" aria-label="' + esc(res.name + (money ? ': cost of this task' : ': how many a day')) + '" title="' + (money ? 'The cost of this task' : 'How many at once, each day it runs (blank is 1)') + '">' +
+        '<input class="pk-q" data-f="' + (act ? 'aq' : 'q') + '" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + ph + '" style="width:' + Math.max(2.4, (v || ph).length + 1.8) + 'ch" aria-label="' + esc(res.name + lab) + '" title="' + esc(lab.slice(2).replace(/^./, function (c) { return c.toUpperCase(); })) + '">' +
         (money ? '' : '<span class="pk-u">/day</span>') +
         SharedIcon.button('trash', 'Remove ' + res.name + ' from this task', 'pk-x sm', 'data-act="rs-del" tabindex="-1"') + '</span>';
     }).join('');
   }
   function pickerField(f, k, label, inPop) {
-    var ph = f === 'res' ? 'Add a resource…' : 'Add a task…';
+    var ph = f === 'res' ? 'Add a resource…' : f === 'ares' ? 'As planned' : 'Add a task…';
     return '<div class="pk' + (inPop ? ' pop-ctl' : '') + '" data-pk="' + f + '"><span class="pk-chips"></span>' +
       '<input class="cell pk-in" data-f="' + f + '" placeholder="' + ph + '" aria-label="' + esc(label) + '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="psPick"></div>';
   }
@@ -841,7 +816,7 @@
       var ae = document.activeElement;
       if (ae && ae.classList.contains('pk-q') && box.contains(ae)) return;    // an amount being typed stays put
       var refocus = ae && box.contains(ae) && ae.closest('.pk-chip') ? ae.closest('.pk-chip').getAttribute('data-lk') : null;
-      var h = f === 'res' ? resChips(r, k) : linkChips(r.id, f, codes);
+      var h = isResF(f) ? resChips(r, k, f) : linkChips(r.id, f, codes);
       if (box._h !== h) {
         box._h = h; box.innerHTML = h;
         // The chip that had the focus (its menu just closed) keeps it.
@@ -888,22 +863,27 @@
     note(bad.length ? 'Not linked: ' + bad.join('; ') + '.' : '');
     return added;
   }
-  function assignRes(k, list) {
-    var r = P.rows[k], made = [], last = null;
+  // Resources onto row k: the plan's (f 'res'), where a new name becomes a resource, or the actuals' ('ares'), only of those the plan defines.
+  function assignRes(k, list, f) {
+    var r = P.rows[k], made = [], unknown = [], last = null, key = asgKey(f);
     if (!r || S.rows[k].isParent) return;
     pkEdit();
     list.forEach(function (it) {
       var res = it.id != null ? resById(it.id) : null;
       if (!res) P.res.forEach(function (x) { if (!res && x.name.toLowerCase() === String(it.name).toLowerCase()) res = x; });
+      if (!res && key === 'aAsg') { unknown.push(it.name); return; }
       if (!res) { res = { id: P.nextId++, name: it.name, type: 'man', cap: null, from: '', to: '' }; P.res.push(res); made.push(it.name); }
-      var have = r.asg.filter(function (a) { return a.r === res.id; })[0];
+      var to = r[key] || (r[key] = []);
+      var have = to.filter(function (a) { return a.r === res.id; })[0];
       if (have) { if (it.q != null) have.q = it.q; }
-      else r.asg.push({ r: res.id, q: it.q == null ? null : it.q });
+      else to.push({ r: res.id, q: it.q == null ? null : it.q });
       last = res;
     });
+    if (!last && !made.length) hist.pop();
     refresh(false);
     pkRebase();
-    if (made.length) note('Added to Resources as Man: ' + made.join(', ') + '.', 'info');
+    if (unknown.length) note('Not in the plan\'s Resources: ' + unknown.join(', ') + '. Add a resource in the Plan first.');
+    else if (made.length) note('Added to Resources as Man: ' + made.join(', ') + '.', 'info');
     else note('');
     return last;
   }
@@ -912,11 +892,11 @@
   function pkCommit(t, quiet) {
     var f = t.getAttribute('data-f'), k = rowOf(t), text = t.value.trim();
     if (k < 0 || !text) return false;
-    if (f === 'res') {
+    if (isResF(f)) {
       var pa = PS.parseAssignText(text);
       if (quiet && !/[\[,;]/.test(text)) return false;
       if (pa.errors.length || !pa.items.length) { if (!quiet) note('Row ' + S.rows[k].code + ': ' + (pa.errors.join(' ') || 'pick a resource from the list.')); return false; }
-      assignRes(k, pa.items);
+      assignRes(k, pa.items, f);
     } else {
       var pl = PS.parseLinkText(text), byCode = {}, list = [], bad = pl.errors.slice();
       S.rows.forEach(function (x, i) { byCode[x.code] = i; });
@@ -973,16 +953,19 @@
   // The rows that match the search, the closest first: a code typed in full, then one it starts, then the rest in order.
   function pkSearch() {
     var f = pk.f, k = pk.k, q = pk.input.value.trim(), terms = words(q), opts = [];
-    if (f === 'res') {
-      var r = P.rows[k], on = {};
-      (r.asg || []).forEach(function (a) { on[a.r] = 1; });
+    if (isResF(f)) {
+      var r = P.rows[k], on = {}, planned = {};
+      (r[asgKey(f)] || []).forEach(function (a) { on[a.r] = 1; });
+      (r.asg || []).forEach(function (a) { planned[a.r] = 1; });
       P.res.forEach(function (x) {
         var hay = (x.name + ' ' + PS.RES_TYPES[x.type]).toLowerCase();
-        if (terms.every(function (t) { return hay.indexOf(t) >= 0; })) opts.push({ id: x.id, name: x.name, type: x.type, off: on[x.id] ? 'added' : '' });
+        if (terms.every(function (t) { return hay.indexOf(t) >= 0; })) opts.push({ id: x.id, name: x.name, type: x.type, off: on[x.id] ? 'added' : '', planned: f === 'ares' && planned[x.id] });
       });
+      // In the Actuals, the task's planned resources first.
+      if (f === 'ares') opts.sort(function (a, b) { return (b.planned ? 1 : 0) - (a.planned ? 1 : 0); });
       var typedOld = /[\[,;]/.test(q) && !PS.parseAssignText(q).errors.length;
       if (typedOld) opts.unshift({ raw: q, label: 'Add ' + q });
-      else if (q && !P.res.some(function (x) { return x.name.toLowerCase() === q.toLowerCase(); })) opts.push({ create: q.slice(0, 80) });
+      else if (f === 'res' && q && !P.res.some(function (x) { return x.name.toLowerCase() === q.toLowerCase(); })) opts.push({ create: q.slice(0, 80) });
     } else {
       S.rows.forEach(function (x, i) {
         if (i === k) return;
@@ -1006,20 +989,20 @@
     var first = -1;
     opts.forEach(function (o, i) { if (first < 0 && !o.off) first = i; });
     // A new resource is never the default when one already named so is on the list (added or not): Enter must not make a twin.
-    if (f === 'res' && first >= 0 && opts[first].create != null && opts.some(function (o) { return o.id != null; })) first = -1;
+    if (isResF(f) && first >= 0 && opts[first].create != null && opts.some(function (o) { return o.id != null; })) first = -1;
     if (pk.at == null || pk.at >= opts.length || (opts[pk.at] && opts[pk.at].off)) pk.at = pk.input.value.trim() ? first : -1;
     var h = opts.map(function (o, i) {
       var cls = 'combo-opt' + (o.off ? ' disabled' : '') + (i === pk.at ? ' focused' : '');
       if (o.raw != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main mono">' + esc(o.label) + '</span></div>';
       if (o.create != null) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">Add “' + esc(o.create) + '”</span><span class="combo-sub">new resource (Man)</span></span></div>';
-      if (f === 'res') return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main">' + esc(o.name || '(no name)') + '</span><span class="combo-chip">' + (o.off || PS.RES_TYPES[o.type]) + '</span></div>';
+      if (isResF(f)) return '<div class="' + cls + '" role="option" data-i="' + i + '"><span class="combo-main">' + esc(o.name || '(no name)') + '</span><span class="combo-chip">' + (o.off || (o.planned ? 'planned' : PS.RES_TYPES[o.type])) + '</span></div>';
       return '<div class="' + cls + '" role="option" data-i="' + i + '" style="--lvl:' + Math.min(o.lvl, 4) + '"><span class="combo-main"><span class="pk-oc">' + esc(o.code) + '</span><span class="' + (o.par ? 'pk-par' : '') + '">' + esc(o.name) + '</span></span>' +
         (o.off ? '<span class="combo-chip">' + o.off + '</span>' : '<button type="button" class="pk-ss" data-ss="' + i + '" tabindex="-1" title="' + esc(f === 'pred' ? S.rows[pk.k].code + ' starts when ' + o.code + ' starts' : o.code + ' starts when ' + S.rows[pk.k].code + ' starts') + '">SS</button>') + '</div>';
     }).join('');
-    if (!opts.length) h = '<div class="combo-empty">' + (f === 'res' ? 'No resource matches. Add one in the Resources table below.' : 'No task matches') + '</div>';
-    else if (f !== 'res') h += '<div class="pk-hint">Enter: finish to start · <strong>SS</strong> or Shift+Enter: start to start · Click a chip to set a lag</div>';
+    if (!opts.length) h = '<div class="combo-empty">' + (f === 'res' ? 'No resource matches. Add one in the Resources table below.' : f === 'ares' ? 'No resource matches. Resources are defined in the Plan.' : 'No task matches') + '</div>';
+    else if (!isResF(f)) h += '<div class="pk-hint">Enter: finish to start · <strong>SS</strong> or Shift+Enter: start to start · Click a chip to set a lag</div>';
     el.innerHTML = h;
-    el.setAttribute('aria-label', f === 'res' ? 'Resources' : f === 'pred' ? 'Tasks this one can wait for' : 'Tasks that can wait for this one');
+    el.setAttribute('aria-label', f === 'res' ? 'Resources' : f === 'ares' ? 'Resources really used' : f === 'pred' ? 'Tasks this one can wait for' : 'Tasks that can wait for this one');
     el.hidden = false;
     pk.input.setAttribute('aria-expanded', 'true');
     pkPlace();
@@ -1039,8 +1022,8 @@
     if (!o || o.off) return;
     var input = pk.input, k = pk.k;
     if (o.raw != null) { input.value = o.raw; pkCommit(input); return; }
-    if (pk.f === 'res') {
-      var res = assignRes(k, [o.create != null ? { name: o.create, q: null } : { id: o.id, name: o.name, q: null }]);
+    if (isResF(pk.f)) {
+      var res = assignRes(k, [o.create != null ? { name: o.create, q: null } : { id: o.id, name: o.name, q: null }], pk.f);
       input.value = '';
       // A cost has no default: its amount field is the next thing to fill.
       if (res && res.type === 'money') {
@@ -1086,7 +1069,7 @@
       if (pk.at != null && pk.at >= 0 && pk.opts[pk.at]) { e.preventDefault(); e.stopPropagation(); pkPick(pk.at, e.shiftKey); return true; }
       if (t.value.trim()) {
         e.preventDefault(); e.stopPropagation();
-        if (pk.f === 'res' && !/[\[,;]/.test(t.value)) note('Pick a resource from the list, or its Add line to make a new one.', 'info');
+        if (isResF(pk.f) && !/[\[,;]/.test(t.value)) note('Pick a resource from the list, or its Add line to make a new one.', 'info');
         else pkCommit(t);
         return true;
       }
@@ -1105,8 +1088,9 @@
       var ft = chip.getAttribute('data-lk').split('>');
       P.links = P.links.filter(function (L) { return !(L.from === +ft[0] && L.to === +ft[1]); });
     } else {
-      var rid = +chip.getAttribute('data-rid');
-      P.rows[k].asg = P.rows[k].asg.filter(function (a) { return a.r !== rid; });
+      var rid = +chip.getAttribute('data-rid'), pkf = chip.closest('.pk'), key = asgKey(pkf ? pkf.getAttribute('data-pk') : 'res');
+      P.rows[k][key] = (P.rows[k][key] || []).filter(function (a) { return a.r !== rid; });
+      if (key === 'aAsg' && !P.rows[k].aAsg.length) delete P.rows[k].aAsg;
     }
     if (pk && pk.menu) pkClose();
     refresh(false);
@@ -1340,7 +1324,7 @@
     if (onPickKey(e)) return;
     var tr = t.closest('tr[data-k]'), id = +tr.getAttribute('data-id');
     if (e.altKey && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); commitFocused(t); shiftLevel(e.key === 'ArrowRight' ? 1 : -1); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitFocused(t); addRow('below'); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commitFocused(t); if (side() === 'plan') addRow('below'); return; }
     if (e.key === 'Escape') { if (focusVal != null && t.type !== 'checkbox') { t.value = focusVal; t.dispatchEvent(new Event('input', { bubbles: true })); } t.blur(); return; }
     if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1350,7 +1334,7 @@
       e.preventDefault();
       commitFocused(t);
       if (sib) { var nid = +sib.getAttribute('data-id'); focusCell(nid, f); }
-      else if (down && e.key === 'Enter') { sel = id; addRow('below'); var nr = P.rows[rowIndex(sel)]; if (nr && f !== 'name') focusCell(nr.id, f); }
+      else if (down && e.key === 'Enter' && side() === 'plan') { sel = id; addRow('below'); var nr = P.rows[rowIndex(sel)]; if (nr && f !== 'name') focusCell(nr.id, f); }
       return;
     }
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t.type !== 'checkbox') {
@@ -1368,7 +1352,7 @@
     var was = focusVal;
     if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
     focusSnap = null; focusVal = null;
-    if (f === 'q') { var kq = rowOf(t); if (kq >= 0) fillPickers(t.closest('tr[data-k]') || $('taskPop'), kq, codeMap()); }
+    if (f === 'q' || f === 'aq') { var kq = rowOf(t); if (kq >= 0) fillPickers(t.closest('tr[data-k]') || $('taskPop'), kq, codeMap()); }
     if (f === 'dur' && S) {
       var k = rowOf(t);
       if (k >= 0) { var r = P.rows[k]; if (typeof r.dur === 'number') t.value = num(r.dur); }
@@ -1384,8 +1368,8 @@
   }
   // Moving off a link or resource cell by keyboard commits it first.
   function commitFocused(t) {
-    if (/^(pred|succ|res)$/.test(t.getAttribute('data-f'))) { if (t.value.trim()) pkCommit(t); pkClose(); return; }
-    if (focusVal != null && t.value !== focusVal && /^(start|finish|deadline|aStart|aFinish)$/.test(t.getAttribute('data-f'))) {
+    if (/^(pred|succ|res|ares)$/.test(t.getAttribute('data-f'))) { if (t.value.trim()) pkCommit(t); pkClose(); return; }
+    if (focusVal != null && t.value !== focusVal && /^(deadline|aStart|aFinish)$/.test(t.getAttribute('data-f'))) {
       t.dispatchEvent(new Event('change', { bubbles: true }));
       focusVal = t.value;
     }
@@ -1413,42 +1397,44 @@
     }
     e.preventDefault();
     var grid = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (l) { return l.split('\t'); });
-    var k = rowOf(t), c0 = FIELDS.indexOf(f);
+    var sd = side(), list = FIELDS[sd], k = rowOf(t), c0 = list.indexOf(f);
     if (k < 0 || c0 < 0) return;
     pushHist();
-    var lvl = S.rows[k].level, linkJobs = [], progJobs = [];
+    var lvl = S.rows[k].level, linkJobs = [], progJobs = [], unknown = {}, cut = 0;
     grid.forEach(function (cells, ri) {
       var i = k + ri;
-      if (i >= P.rows.length) { P.rows.push(newRow(lvl)); P.rows[P.rows.length - 1].dur = null; }
+      // Only the Plan adds rows: on the Actuals side what runs past the last row is left out.
+      if (i >= P.rows.length) {
+        if (sd === 'act') { cut++; return; }
+        P.rows.push(newRow(lvl)); P.rows[P.rows.length - 1].dur = null;
+      }
       var r = P.rows[i], prog = {};
+      if (S.rows[i] && S.rows[i].isParent && sd === 'act') return;
       progJobs.push({ r: r, prog: prog });
       cells.forEach(function (v, ci) {
-        var fld = FIELDS[c0 + ci];
-        if (!fld) return;
+        var fld = list[c0 + ci];
+        if (!fld || fld.charAt(0) === '-') return;
         v = String(v).trim();
         if (isProgF(fld)) prog[fld] = v;
         if (fld === 'name') r.name = v;
-        else if (isDateF(fld)) { r[fld] = readDateInput(v); if (!r[fld] && noPlanDate(fld) && fld !== 'deadline') delete r[fld]; }
+        else if (isDateF(fld)) { r[fld] = readDateInput(v); if (!r[fld] && fld !== 'deadline') delete r[fld]; }
         else if (fld === 'dur') { var d = PS.parseDays(v); r.dur = !v ? null : d == null || isNaN(d) ? v : d; if (r.dur === 0) r.ms = true; }
         else if (fld === 'ms') { r.ms = /^(yes|y|true|1|x|✓)$/i.test(v); if (r.ms) r.dur = 0; }
         else if (fld === 'pred' || fld === 'succ') linkJobs.push({ id: r.id, dir: fld, text: v });
         else if (fld === 'pct') { var pn = PS.parsePct(v); if (!v) delete r.pct; else if (pn != null && !isNaN(pn)) r.pct = Math.max(0, Math.min(100, pn)); }
-        else if (fld === 'res') {
-          var pa = PS.parseAssignText(v);
-          r.asg = pa.items.map(function (it) {
+        else if (fld === 'res' || fld === 'ares') {
+          var pa = PS.parseAssignText(v), out = [];
+          pa.items.forEach(function (it) {
             var res = null;
             P.res.forEach(function (x) { if (!res && x.name.toLowerCase() === it.name.toLowerCase()) res = x; });
+            if (!res && fld === 'ares') { unknown[it.name] = 1; return; }
             if (!res) { res = { id: P.nextId++, name: it.name, type: 'man', cap: null, from: '', to: '' }; P.res.push(res); }
-            return { r: res.id, q: it.q };
+            out.push({ r: res.id, q: it.q });
           });
+          if (fld === 'res') r.asg = out;
+          else if (out.length) r.aAsg = out; else delete r.aAsg;
         }
       });
-    });
-    // A row pasted with Start, Finish and Duration that disagree keeps Start and Duration, as the schedule reads it.
-    var settled = [];
-    grid.forEach(function (cells, ri) {
-      var r2 = P.rows[k + ri];
-      if (r2 && PS.agreeRow(r2)) settled.push(r2);
     });
     compute();
     var skipped = 0;
@@ -1474,13 +1460,14 @@
       var o = j.prog, f = o.aFinish ? 'aFinish' : o.pct != null ? 'pct' : o.aStart != null ? 'aStart' : o.aFinish != null ? 'aFinish' : null;
       var i3 = P.rows.indexOf(j.r);
       if (!f || i3 < 0 || S.rows[i3].isParent) return;
-      if (PS.agreeProgress(j.r, S.rows[i3], f).length) progRows.push(S.rows[i3].code);
+      if (PS.agreeProgress(j.r, S.rows[i3], f, S.status).length) progRows.push(S.rows[i3].code);
     });
     refresh(true);
-    var settledCodes = settled.map(function (r2) { var i2 = P.rows.indexOf(r2); return i2 >= 0 ? S.rows[i2].code : ''; }).filter(Boolean);
-    note('Pasted ' + grid.length + ' row' + (grid.length > 1 ? 's' : '') + '.' + (skipped ? ' ' + skipped + ' link' + (skipped > 1 ? 's' : '') + ' could not be read or would loop, so ' + (skipped > 1 ? 'they were' : 'it was') + ' left out.' : '') +
-      (settledCodes.length ? ' The Finish on row' + (settledCodes.length > 1 ? 's ' : ' ') + settledCodes.join(', ') + ' did not agree with the Start and Duration, so it was cleared and now follows them.' : '') +
-      (progRows.length ? ' On row' + (progRows.length > 1 ? 's ' : ' ') + progRows.join(', ') + ', % complete and the Actual dates were made to agree: an Actual finish is 100%, and a task under way has an Actual start.' : ''), skipped ? 'bad' : 'info');
+    var unk = Object.keys(unknown), n0 = grid.length - cut;
+    note('Pasted ' + n0 + ' row' + (n0 !== 1 ? 's' : '') + '.' + (skipped ? ' ' + skipped + ' link' + (skipped > 1 ? 's' : '') + ' could not be read or would loop, so ' + (skipped > 1 ? 'they were' : 'it was') + ' left out.' : '') +
+      (cut ? ' ' + cut + ' row' + (cut > 1 ? 's' : '') + ' past the last task ' + (cut > 1 ? 'were' : 'was') + ' left out: add tasks in the Plan.' : '') +
+      (unk.length ? ' Not in the plan\'s Resources, so left out: ' + unk.join(', ') + '.' : '') +
+      (progRows.length ? ' On row' + (progRows.length > 1 ? 's ' : ' ') + progRows.join(', ') + ', % complete and the Actual dates were made to agree: an Actual finish is 100%, and a task under way has an Actual start.' : ''), skipped || cut || unk.length ? 'bad' : 'info');
   }
 
   /* ══ Resources ══════════════════════════════════════════════════════════ */
@@ -1560,7 +1547,10 @@
     pushHist();
     var r = resById(id);
     P.res = P.res.filter(function (x) { return x.id !== id; });
-    P.rows.forEach(function (row) { row.asg = (row.asg || []).filter(function (a) { return a.r !== id; }); });
+    P.rows.forEach(function (row) {
+      row.asg = (row.asg || []).filter(function (a) { return a.r !== id; });
+      if (row.aAsg) { row.aAsg = row.aAsg.filter(function (a) { return a.r !== id; }); if (!row.aAsg.length) delete row.aAsg; }
+    });
     refresh(false);
     refreshResNames();
     note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task. Undo (Ctrl+Z) puts it back.', 'info');
@@ -1590,40 +1580,54 @@
     var p = S.rows[it.row].parent, opened = false;
     while (p >= 0) { if (P.rows[p].col) { P.rows[p].col = false; opened = true; } p = S.rows[p].parent; }
     if (opened) refresh(true);
-    var f = { name: 'name', start: 'start', finish: 'finish', dur: 'dur', deadline: 'deadline', pred: 'pred', res: 'res', pct: 'pct', aStart: 'aStart', aFinish: 'aFinish' }[it.col] || 'name';
+    var f = { name: 'name', dur: 'dur', deadline: 'deadline', pred: 'pred', res: 'res', pct: 'pct', aStart: 'aStart', aFinish: 'aFinish', ares: 'ares' }[it.col] || 'name';
+    // A field of the other side opens that side first.
+    var want = FIELDS.act.indexOf(f) >= 0 ? 'act' : f === 'name' ? side() : 'plan';
+    if (want !== side()) setSide(want);
     focusCell(P.rows[it.row].id, f);
   }
   function spanText(days, g) {
     var v = D.inUnit(days, g);
     return v + ' ' + D.unitWord(g, +v === 1 ? 1 : 2);
   }
+  // The project's length: working days in Business days (with the calendar days beside), else in the Scale's unit.
+  function spanSay(g) { return biz() ? dayWord(S.spanW) : spanText(S.span, g); }
+  // The forecast against the plan, once anything has been done: "+4 working days", "on plan".
+  function foreSay() { var v = S.upd.vari; return v ? (v > 0 ? '+' : '−') + dayWord(Math.abs(v)) : 'on plan'; }
   // The line in the toolbar: the finish, the length and what needs a look.
   function renderTbSummary() {
     var g = gran();
     if (!S.acts.length) { $('tbSummary').innerHTML = ''; return; }
-    var fin = S.finish - 1;
-    $('tbSummary').innerHTML = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanText(S.span, g)) + '</strong> · ' + S.counts.critical + ' critical' +
-      (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '');
+    var fin = S.finish - 1, h = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanSay(g)) + '</strong> · ' + S.counts.critical + ' critical';
+    if (S.anyActual) h += ' · Forecast <strong>' + esc(PS.fmt(S.upd.finish - 1)) + '</strong> <span class="' + (S.upd.vari > 0 ? 'bad' : '') + '">(' + esc(foreSay()) + ')</span>';
+    h += (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '') +
+      (S.counts.flagged ? ' · <span class="bad">' + S.counts.flagged + ' flagged</span>' : '');
+    $('tbSummary').innerHTML = h;
   }
   /* The answer under the workspace. The Gantt Chart Maker asks when: the
      finish and the dates. The Project Schedule Network Diagram Maker asks what waits for
-     what: the critical path, its events and dummies, and the float. */
+     what: the critical path, its events and dummies, and the float. Once
+     work is under way, both say where it stands on the status date. */
   function renderSummary() {
     var g = gran(), has0 = S.acts.length > 0, net = PAGE.summary === 'network';
     function set(id, v, sub) { $(id).textContent = v; if (sub != null) $(id + 'Sub').textContent = sub; }
     renderTbSummary();
     if (!has0) {
-      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes', 'mEvents', 'mFloat'].forEach(function (id) { set(id, '–', ''); if ($(id).parentNode) $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
+      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes', 'mEvents', 'mFloat', 'mFore'].forEach(function (id) { set(id, '–', ''); if ($(id).parentNode) $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
       SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the ' + (net ? 'network and its critical path.' : 'schedule.'), body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
       return;
     }
-    var fin = S.finish - 1;
+    var fin = S.finish - 1, ufin = S.upd.finish - 1;
     set('mStart', PS.fmt(S.start), PS.ymd(S.start) ? weekday(S.start) : '');
     set('mFinish', PS.fmt(fin), weekday(fin));
-    set('mSpan', spanText(S.span, g), g === 'day' ? 'calendar days' : S.span + ' calendar days');
+    set('mSpan', spanSay(g), biz() ? S.span + ' calendar days' : g === 'day' ? 'calendar days' : S.span + ' calendar days');
     set('mCrit', S.counts.critical + ' of ' + S.counts.activities, critNames());
-    set('mLate', String(S.counts.late), S.counts.late ? 'worst ' + S.counts.lateDays + ' day' + (S.counts.lateDays === 1 ? '' : 's') + ' late' : deadlineCount() ? 'all deadlines met' : 'no deadlines set');
+    set('mLate', String(S.counts.late), S.counts.late ? 'worst ' + dayWord(S.counts.lateDays) + ' late' : deadlineCount() ? 'all deadlines met' : 'no deadlines set');
     set('mRes', String(S.counts.conflicts), S.res.length ? S.res.length + ' resource' + (S.res.length === 1 ? '' : 's') : 'no resources');
+    if (has('mFore')) {
+      set('mFore', S.anyActual ? PS.fmt(ufin) : '–', S.anyActual ? foreSay() + ' · status ' + PS.fmt(S.status) : 'no actuals yet');
+      if ($('mFore').parentNode) $('mFore').parentNode.classList.toggle('is-bad', S.anyActual && S.upd.vari > 0);
+    }
     if (has('mEvents')) {
       var A = netA('arrow'), ev = A.nodes.length, dm = A.arrows.filter(function (e) { return e.kind === 'dummy'; }).length;
       set('mEvents', ev + ' · ' + dm, ev + ' event' + (ev === 1 ? '' : 's') + ', ' + dm + ' dumm' + (dm === 1 ? 'y' : 'ies') + ' in the arrow diagram');
@@ -1632,21 +1636,26 @@
       var most = null;
       S.acts.forEach(function (k) { var x = S.rows[k]; if (x.tf != null && (most == null || x.tf > S.rows[most].tf)) most = k; });
       var mx = most == null ? null : S.rows[most];
-      set('mFloat', mx ? spanText(Math.max(0, mx.tf), g) : '–', mx ? mx.code + ' ' + mx.name : '');
+      set('mFloat', mx ? (biz() ? dayWord(Math.max(0, mx.tf)) : spanText(Math.max(0, mx.tf), g)) : '–', mx ? mx.code + ' ' + mx.name : '');
     }
     $('mCrit').parentNode && $('mCrit').parentNode.classList.toggle('is-crit', S.counts.critical > 0);
     $('mLate').parentNode && $('mLate').parentNode.classList.toggle('is-bad', S.counts.late > 0);
     $('mRes').parentNode && $('mRes').parentNode.classList.toggle('is-bad', S.counts.conflicts > 0);
     var errs = S.problems.filter(function (p) { return p.level === 'error'; }).length;
     var path = critPath();
-    var title = net ? 'The critical path takes ' + spanText(S.span, g) + ': ' + S.counts.critical + ' of ' + S.counts.activities + ' activities have no float.'
-      : 'Finishes on ' + PS.fmt(fin) + ', ' + spanText(S.span, g) + ' after it starts.';
+    var title = net ? 'The critical path takes ' + spanSay(g) + ': ' + S.counts.critical + ' of ' + S.counts.activities + ' activities have no float.'
+      : 'Finishes on ' + PS.fmt(fin) + ', ' + spanSay(g) + ' after it starts.';
+    if (S.anyActual) title = (net ? 'As of ' + PS.fmt(S.status) + ', the project is forecast to finish on ' : 'As of ' + PS.fmt(S.status) + ', forecast to finish on ') + PS.fmt(ufin) + (S.upd.vari ? ', ' + dayWord(Math.abs(S.upd.vari)) + (S.upd.vari > 0 ? ' late.' : ' early.') : ', as planned.');
     var bits = [];
-    if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed, by up to ' + S.counts.lateDays + ' day' + (S.counts.lateDays === 1 ? '' : 's'));
+    if (S.anyActual) bits.push(pctText(S.pct) + '% complete' + (S.counts.flagged ? ', ' + S.counts.flagged + ' task' + (S.counts.flagged === 1 ? '' : 's') + ' flagged in the Actuals' : ''));
+    if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed in the plan, by up to ' + dayWord(S.counts.lateDays));
+    if (S.anyActual && S.counts.lateU) bits.push(S.counts.lateU + ' task' + (S.counts.lateU === 1 ? ' is' : 's are') + ' forecast past a deadline');
     if (S.counts.conflicts) bits.push(S.counts.conflicts + ' resource conflict' + (S.counts.conflicts === 1 ? '' : 's'));
     if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks above the table)');
-    var body = (path ? 'Critical path: ' + path + (net ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') + (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
-    SharedVerdict.set('verdict', { tone: bits.length ? 'warn' : 'good', title: title, body: body });
+    var bad = S.counts.late || S.counts.conflicts || errs || (S.anyActual && (S.counts.flagged || S.upd.vari > 0 || S.counts.lateU));
+    var body = (path ? (S.anyActual ? 'Planned critical path: ' : 'Critical path: ') + path + (net && !S.anyActual ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') +
+      (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
+    SharedVerdict.set('verdict', { tone: bad ? 'warn' : 'good', title: title, body: body });
   }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function weekday(d) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][PS.ymd(d).w]; }
@@ -1664,25 +1673,28 @@
     return codes.join(' → ');
   }
   function renderAssumes() {
-    var L = [], g = gran();
-    L.push('Durations are <strong>calendar days</strong>, weekends and holidays included. A task of 5 days that starts on a Monday finishes on the Friday.');
-    if (S.acts.length) {
-      var p0 = P.start && PS.parseDate(P.start) != null;
-      L.push('A task with no Start and no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (p0 ? ', as set above.' : ', the earliest Start in the table.'));
-    }
+    var L = [], g = gran(), C = cal();
+    if (C.biz) {
+      var we = C.cal.weekend.map(function (w) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w]; });
+      L.push('Durations, lags and float are <strong>working days</strong>: ' + esc(we.join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' are the weekend' +
+        (C.cal.hol.length ? ', and the ' + C.cal.hol.length + ' holiday' + (C.cal.hol.length === 1 ? '' : 's') + ' in the calendar are days off' : '') +
+        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '') + '. A task of 5 days that starts on a Monday finishes on the Friday when nothing falls in between.');
+    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included. A task of 5 days that starts on a Monday finishes on the Friday.');
+    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? ', as set above.' : ', today, until one is set above.'));
     var types = {};
     S.links.forEach(function (e) { types[e.type] = 1; });
     var lag = S.links.some(function (e) { return e.lag; });
-    L.push('Links are drawn ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with the lags and leads entered counted in calendar days.' : '.'));
+    L.push('Links are drawn ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with the lags and leads entered counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
     L.push('The critical path comes from the <strong>critical path method (CPM)</strong>: a forward pass for the earliest dates, a backward pass from the project finish for the latest. An activity is critical when its total float is 0 or less.');
-    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, never a date a task is planned on: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as days late and negative float. A Finish is where the task ends, and always agrees with its Duration.');
-    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
-    // How tasks weigh in a phase's % complete: by cost when anything costs something, else by days.
+    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, never a date a task is planned on: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as days late and negative float.');
+    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves; a done task sits where it really ran. Its successors move with it, and that is the forecast.');
+    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each ' + (C.biz ? 'working ' : '') + 'day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
     if (S.acts.length) L.push(S.weightBy === 'cost'
       ? 'Each task is <strong>weighted by its cost</strong>: its Money amounts, plus each Man or Machine amount a day times its days times the Unit price. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
-      : 'Nothing has a cost yet, so each task is <strong>weighted by its days</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0. A Unit price on Man and Machine, or a Money amount on a task, weighs them by cost instead.');
+      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so each task is <strong>weighted by its duration</strong>.' : 'Each task is <strong>weighted by its duration</strong>, as chosen above.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
+    if (anyCost()) L.push('Earned value is kept simple: <strong>EV</strong> is the planned cost times % complete, <strong>AC</strong> is what the Actual resources say was spent (as planned where they are blank), <strong>ETC</strong> is the work left at its planned cost and <strong>EAC</strong> is AC plus ETC. No performance index scales the work left.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
-    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>: a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
+    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + ': a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
     L.push('Nothing leaves your browser: the project is kept in this browser’s storage and in the files you download.');
     $('assumptions').innerHTML = L.map(function (s) { return '<li>' + s + '</li>'; }).join('');
   }
@@ -1719,7 +1731,8 @@
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
       ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
-      ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) : '');
+      ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
+      ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c');
   }
   var lastG = null;
   function drawGantt() {
@@ -1746,8 +1759,8 @@
      just fills the stage. Zooming out further would only add blank space. */
   function ganttZoom() {
     var g = gran(), w = $('ganttScroll').clientWidth || 900, labelW = w < 640 ? 170 : 290;
-    var avail = Math.max(200, w - labelW - 4), base = D.fitPpd(S, P, g, avail);
-    var rg = D.chartRange(S, P, g), days = Math.max(1, rg.t1 - rg.t0);
+    var avail = Math.max(200, w - labelW - 4), on = $('gActual').checked, base = D.fitPpd(S, P, g, avail, on);
+    var rg = D.chartRange(S, P, g, on), days = Math.max(1, rg.t1 - rg.t0);
     return { labelW: labelW, avail: avail, base: base, min: Math.min(1, avail / (days * base)) };
   }
   /* The least zoom of a network diagram: the whole of it in view. */
@@ -1778,17 +1791,25 @@
     if (cor) cor.setAttribute('transform', x || y ? 'translate(' + x + ' ' + y + ')' : '');
   }
   function ganttKey(C, exp) {
-    // With Actuals, a bar is the plan, hollow, and solid as far as its % complete.
-    var k = $('gActual').checked
-      ? [{ kind: 'box', color: C['line-a'], label: 'Planned' }, { kind: 'part', color: C['line-a'], label: 'Solid to % complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
+    // With Actuals, a bar is where the work really ran (or now will), solid as far as its % complete.
+    var on = $('gActual').checked, acts = S.acts.map(function (a) { return S.rows[a]; });
+    var k = on
+      ? [{ kind: 'part', color: C['line-a'], label: 'Solid to % complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
       : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
-    if ($('gFloat').checked && S.acts.some(function (a) { return S.rows[a].tf > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: 'Total float' });
+    if (on) {
+      if (acts.some(function (x) { return x.u.ef > x.ef; })) k.push({ kind: 'stripe', color: C.negative, label: 'Later than planned' });
+      if (acts.some(function (x) { return x.u.ef < x.ef; })) k.push({ kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
+      if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) k.push({ kind: 'base', color: C['chart-text'], label: 'Plan' });
+      if (S.counts.flagged) k.push({ kind: 'mark', color: C.negative, label: 'Needs a look' });
+    }
+    if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
     if (deadlineCount()) k.push({ kind: 'flag', color: C.text, label: 'Deadline' });
-    if (S.counts.late) k.push({ kind: 'bar', color: C.negative, label: 'Past deadline' });
-    if ($('gRes').checked && S.acts.some(function (a) { return S.rows[a].over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    if (on ? S.counts.lateU : S.counts.late) k.push({ kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
+    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    k.push({ kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
   // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
@@ -1798,14 +1819,23 @@
             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
     // The export says what an event holds in its subtitle.
     if (!exp) k.push({ kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() });
-    if ($('aActual').checked) k.push({ kind: 'pill', color: C['line-a'], label: '% complete, ✓ when done' });
+    if ($('aActual').checked) {
+      k.push({ kind: 'pill', color: C['line-a'], label: '% complete, ✓ when done' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+    }
+    k.push({ kind: 'tint', color: C.accent, label: 'Reached by the status date' });
     return k;
   }
   function nodeKey(C) {
     var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
-    if (S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: 'Late or over a resource' });
-    if ($('nActual').checked) k.push({ kind: 'progress', color: C['line-a'], label: '% complete, ✓ when done' });
+    var on = $('nActual').checked;
+    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource' });
+    if (on) {
+      k.push({ kind: 'progress', color: C['line-a'], label: '% complete, ✓ when done' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+    }
+    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way on the status date' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
@@ -1821,6 +1851,14 @@
       else if (it.kind === 'part') s = '<path d="M3.5 2H12V12H3.5Q1 12 1 9.5V4.5Q1 2 3.5 2Z" fill="' + it.color + '"/><rect x="1.7" y="2.7" width="18.6" height="8.6" rx="2" fill="none" stroke="' + it.color + '" stroke-width="1.4"/>';
       else if (it.kind === 'pill') s = '<rect x="1" y="1.5" width="20" height="11" rx="5.5" fill="' + it.color + '"/><path d="M6.8 7.1L9.6 9.8L15.2 4.4" fill="none" stroke="var(--panel)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
       else if (it.kind === 'progress') s = '<circle cx="11" cy="7" r="5.3" fill="none" stroke="var(--border)" stroke-width="2.4"/><path d="M11 1.7A5.3 5.3 0 1 1 7.88 11.29" fill="none" stroke="' + it.color + '" stroke-width="2.4" stroke-linecap="round"/>';
+      else if (it.kind === 'stripe') s = '<rect x="1" y="2" width="20" height="10" rx="2" fill="' + it.color + '" opacity="0.16"/><path d="M1 4.25L3.25 2M1 8.75L7.75 2M1.75 12.5L12.25 2M6.25 12.5L16.75 2M10.75 12.5L21 2.25M15.25 12.5L21 6.75M19.75 12.5L21 11.25" stroke="' + it.color + '" stroke-width="1.3"/>';
+      else if (it.kind === 'fade') s = '<rect x="1" y="2" width="20" height="10" rx="2.5" fill="' + it.color + '" opacity="0.22"/>';
+      else if (it.kind === 'base') s = '<rect x="1" y="5.75" width="20" height="2.5" rx="1.2" fill="' + it.color + '" opacity="0.5"/>';
+      else if (it.kind === 'mark') s = '<circle cx="11" cy="7" r="6.5" fill="' + it.color + '"/><text x="11" y="10.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">!</text>';
+      else if (it.kind === 'status') s = '<line x1="11" y1="0" x2="11" y2="14" stroke="' + it.color + '" stroke-width="1.6" stroke-dasharray="5 3"/>';
+      else if (it.kind === 'tint') s = it.box ? '<rect x="2" y="2" width="18" height="10" rx="2" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>'
+        : '<circle cx="11" cy="7" r="6" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>';
+      else if (it.kind === 'strike') s = '<text x="0" y="10.5" font-size="8.5" font-family="DM Mono, monospace" fill="var(--muted)">D4</text><line x1="0" y1="7.6" x2="10.5" y2="7.6" stroke="var(--muted)" stroke-width="1"/><text x="12" y="10.5" font-size="8.5" font-weight="700" font-family="DM Mono, monospace" fill="' + it.color + '">D6</text>';
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
     }).join('');
   }
@@ -1889,9 +1927,12 @@
   function eventBox(num) {
     var N = evNode(num), g = gran();
     if (!N) return '';
-    function when(t) { return '<span class="mono">' + esc(D.dayTag(t, g)) + '</span> (start of ' + esc(PS.fmt(S.start + t)) + ')'; }
-    return '<strong>' + esc(eventName(N)) + '</strong> <span class="hv-ev">event ' + num + '</span> · earliest ' + when(N.eet) + ' · latest ' + when(N.let) +
+    // An event's time counts the project's days from the first, so its date is that day's morning.
+    function when(t) { return '<span class="mono">' + esc(D.dayTag(t, g)) + '</span> (start of ' + esc(PS.fmt(cal().day(S.startW + t))) + ')'; }
+    var s = '<strong>' + esc(eventName(N)) + '</strong> <span class="hv-ev">event ' + num + '</span> · earliest ' + when(N.eet) + ' · latest ' + when(N.let) +
       (N.critical ? ' · <span class="crit">critical</span>' : ' · slack <span class="mono">' + esc(D.durTag(N.let - N.eet, g)) + '</span>');
+    if ($('aActual').checked && S.anyActual && N.eetU != null && (N.eetU !== N.eet || N.letU !== N.let)) s += ' · now earliest ' + when(N.eetU) + ', latest ' + when(N.letU);
+    return s;
   }
   // The pinned link or event, or the hint, in the open chart's box, and its mark on the chart.
   function renderPin() {
@@ -1915,15 +1956,23 @@
   }
   function describeBody(k) {
     var x = S.rows[k], g = gran();
-    var st = x.isParent ? x.es : PS.startShown(x), fn = x.isParent ? x.ef - 1 : PS.finishShown(x), s;
+    var st = PS.startShown(x), fn = PS.finishShown(x), s;
     if (x.D === 0 && !x.isParent) s = 'milestone on <span class="mono">' + esc(PS.fmt(st)) + '</span>';
-    else s = '<span class="mono">' + esc(PS.fmt(st)) + '</span> to <span class="mono">' + esc(PS.fmt(fn)) + '</span> · ' + esc(spanText(x.D, g));
+    else s = '<span class="mono">' + esc(PS.fmt(st)) + '</span> to <span class="mono">' + esc(PS.fmt(fn)) + '</span> · ' + esc(biz() ? dayWord(x.D) : spanText(x.D, g));
+    // With actuals: where it stands now, and how far that is from the plan.
+    if (S.anyActual && x.u) {
+      var us = PS.startShown(Object.assign({ D: x.D }, x.u)), uf = PS.finishShown(Object.assign({ D: x.D }, x.u));
+      var st0 = x.st === 'done' ? 'done' : x.st === 'run' ? 'under way' : 'not started';
+      s += ' · <strong>' + st0 + '</strong>' + (x.st === 'todo' && x.D === 0 ? '' : ', now <span class="mono">' + esc(PS.fmt(x.st === 'todo' ? us : x.aStart != null ? x.aStart : us)) + '</span> to <span class="mono">' + esc(PS.fmt(uf)) + '</span>');
+      if (x.vari) s += ' <span class="' + (x.vari > 0 ? 'bad' : 'good') + '">(' + (x.vari > 0 ? '+' : '−') + esc(dayWord(Math.abs(x.vari))) + ')</span>';
+      if (!x.isParent && x.flags.length) s += ' · <span class="bad">' + esc(x.flags.map(function (f) { return f.msg; }).join('; ')) + '</span>';
+    }
     s += ' · total float <span class="mono">' + esc(D.durTag(x.tf, g)) + '</span>';
     if (!x.isParent && x.ff != null) s += ', free float <span class="mono">' + esc(D.durTag(x.ff, g)) + '</span>';
     if (x.critical) s += ' · <span class="crit">critical</span>';
     // Progress, once any task has some: its % complete (a phase's from its tasks), and its weight in the project.
     if (S.anyPct) s += ' · <span class="mono">' + esc(pctText(x.pct)) + '%</span> complete' + (S.acts.length > 1 ? ', weight <span class="mono">' + esc(pctText(x.weight * 100)) + '%</span>' : '');
-    if (x.deadline != null) s += ' · deadline <span class="mono">' + esc(PS.fmt(x.deadline)) + '</span>' + (x.late ? ' <span class="bad">(' + x.late + ' d late)</span>' : ' (met)');
+    if (x.deadline != null) s += ' · deadline <span class="mono">' + esc(PS.fmt(x.deadline)) + '</span>' + (x.late ? ' <span class="bad">(' + dayWord(x.late) + ' late)</span>' : ' (met)');
     if (x.over && x.over.length) s += ' · <span class="bad">' + esc(x.over.map(function (o) { return o.name + ' ' + o.why.join(', '); }).join('; ')) + '</span>';
     return s;
   }
@@ -2179,7 +2228,7 @@
      fields in the editor over the chart, the same fields as its table row.
 
      Each chart is worked the way it is drawn:
-     - Gantt: a bar dragged moves the task (it gets that Start), its right end
+     - Gantt: a bar dragged moves the task (the lags of its links hold it there), its right end
        dragged makes it longer or shorter, both snapping to the scale's lines
        (a day, a Monday, the 1st of a month; Shift for single days). A link is
        drawn from the dot at either end of a bar onto another bar: from the
@@ -2228,22 +2277,26 @@
 
   /* ── Gantt: bars, their ends and the days under them ── */
   var DOT = 8;     // how far a link dot stands off the end of a bar
+  // With Actuals on, the chart draws the schedule as it now stands (x.u), and a bar is where that puts it.
+  function gActualOn() { return $('gActual').checked && S && S.anyActual; }
   function gBar(k) {
     var G = lastG, x = S.rows[k];
     if (!G || !x || x.es == null) return null;
     var i = G.vis.indexOf(k);
     if (i < 0) return null;
+    var o = gActualOn() && x.u ? x.u : x;
     var cy = G.headH + i * G.rowH + G.rowH / 2, ms = !x.isParent && x.D === 0;
-    if (ms) { var m = G.X(x.es); return { x0: m - 7, x1: m + 7, cy: cy, ms: true }; }
-    var x0 = G.X(x.es);
-    return { x0: x0, x1: Math.max(G.X(x.ef), x0 + 2), cy: cy, par: x.isParent };
+    if (ms) { var m = G.X(o.es); return { x0: m - 7, x1: m + 7, cy: cy, ms: true }; }
+    var x0 = G.X(o.es);
+    return { x0: x0, x1: Math.max(G.X(o.ef), x0 + 2), cy: cy, par: x.isParent };
   }
   function dayAt(x) { var G = lastG; return G.t0 + (x - G.labelW) / G.ppd; }
   // What a press on a bar does there: link from a dot, stretch at the right end, move from the rest.
   function gZone(b, p) {
     if (p.x < b.x0 - 2) return 'linkS';
     if (p.x > b.x1 + 2) return 'linkF';
-    if (b.par) return 'pick';
+    // The plan is moved and stretched; with Actuals on, a bar is where the actuals put it, so a press opens its task.
+    if (b.par || gActualOn()) return 'pick';
     if (!b.ms) { var rz = Math.min(7, (b.x1 - b.x0) * 0.35); if (p.x >= b.x1 - rz) return 'resize'; }
     return 'move';
   }
@@ -2260,15 +2313,60 @@
     var on = p.x >= b.x0 - DOT - 6 && p.x <= b.x1 + DOT + 6 && Math.abs(p.y - b.cy) <= 10;
     return { p: p, k: k, on: on, zone: on ? gZone(b, p) : null, end: endAt(p.x, b.x0, b.x1) };
   }
-  // The earliest day the links let a task start: a Start typed before it is overruled by them.
-  function minStart(k) {
-    var x = S.rows[k], m = -Infinity;
-    x.preds.forEach(function (e) {
-      var y = S.rows[e.a];
-      var t = e.type === 'FS' ? y.ef + e.lag : e.type === 'SS' ? y.es + e.lag : e.type === 'FF' ? y.ef + e.lag - x.D : y.es + e.lag - x.D;
-      if (t > m) m = t;
+  /* Where each link into row k would start it, in working days, by the link's
+     index in P.links (as the engine's forward pass reads them). */
+  function impliedW(k) {
+    var x = S.rows[k], by = {};
+    S.links.forEach(function (e) {
+      if (e.b !== k) return;
+      var a = S.rows[e.a], t = e.type === 'FS' ? a.efW + e.lag : e.type === 'SS' ? a.esW + e.lag : e.type === 'FF' ? a.efW + e.lag - x.D : a.esW + e.lag - x.D;
+      if (by[e.src] == null || t > by[e.src]) by[e.src] = t;
     });
+    return by;
+  }
+  // The earliest a task can start, in working days: its links, or the project start.
+  function minStartW(k) {
+    var by = impliedW(k), m = cal().idx(S.p0);
+    Object.keys(by).forEach(function (i) { if (by[i] > m) m = by[i]; });
     return m;
+  }
+  function minStart(k) { return cal().bnd(minStartW(k), false); }
+  /* A task moved to start on working day want: the plan has no dates of its
+     own, so the lags of the links into it move it. Later: the link that sets
+     it takes the days (a phase's link that sets it is copied onto the task,
+     so its siblings stay put). Earlier: every link that holds it back gives
+     them up, down to a lead. Records each link changed in changed. */
+  function relinkTo(k, want, changed) {
+    var id = P.rows[k].id;
+    function mark(L) { if (!changed.some(function (c) { return c.L === L; })) changed.push({ L: L, was: L.lag }); }
+    for (var g = 0; g < 6; g++) {
+      schedNow();
+      var x = S.rows[k], diff = want - x.esW;
+      if (!diff) break;
+      var by = impliedW(k);
+      var direct = Object.keys(by).map(Number).filter(function (i) { return P.links[i] && P.links[i].to === id; });
+      if (diff > 0) {
+        var best = null;
+        direct.forEach(function (i) { if (best == null || by[i] > by[best]) best = i; });
+        if (best == null) {
+          var inh = null;
+          Object.keys(by).map(Number).forEach(function (i) { if (inh == null || by[i] > by[inh]) inh = i; });
+          if (inh == null) break;
+          var L0 = P.links[inh], nl = { from: L0.from, to: id, type: L0.type, lag: L0.lag };
+          P.links.push(nl);
+          changed.push({ L: nl, was: null });
+          continue;
+        }
+        mark(P.links[best]);
+        P.links[best].lag += want - by[best];
+      } else {
+        var any = false;
+        direct.forEach(function (i) { if (by[i] > want) { mark(P.links[i]); P.links[i].lag -= by[i] - want; any = true; } });
+        if (!any) break;
+      }
+    }
+    schedNow();
+    return S.rows[k].esW;
   }
   // A bar being moved or stretched follows the pointer, a line of the scale at a time.
   function trackShift() {
@@ -2288,39 +2386,29 @@
     }
     paintOv('gantt');
   }
-  // A task moved to start on day t (the start of that day).
+  // A task moved to start on day t (the start of that day): the lags of its links say so.
   function applyMove(k, t, held) {
-    var r = P.rows[k], x = S.rows[k], by = t - x.es;
-    if (!by) { if (held) note(x.code + ' cannot start earlier: ' + (held === 'start' ? 'the project starts on ' + PS.fmt(S.p0) + ' (change Project start to go earlier)' : 'its predecessors hold it to ' + PS.fmt(minStart(k))) + '.', 'info'); return; }
+    var x = S.rows[k], C = cal(), want = C.idx(t);
+    if (want === x.esW) { if (held) note(x.code + ' cannot start earlier: ' + (held === 'start' ? 'the project starts on ' + PS.fmt(S.p0) + ' (change Project start to go earlier)' : 'its predecessors hold it to ' + PS.fmt(minStart(k))) + '.', 'info'); return; }
     pushHist();
-    var was = P.links.filter(function (L) { return L.to === r.id; }).map(function (L) { return { L: L, lag: L.lag }; });
-    // Planned back from its Finish: the Finish moves to where the task now ends (from the bar, not the
-    // Finish typed, which a predecessor may already have held later).
-    if (x.finAt) r.finish = PS.iso(x.ms ? t - 1 : t + x.D - 1);
-    else if (x.dur == null && !x.ms) { r.start = PS.iso(t); r.finish = PS.iso(t + x.D - 1); }   // from Start to Finish: both move
-    else { r.start = PS.iso(t); if (r.finish) r.finish = PS.iso(t + x.D - (x.D ? 1 : 0)); }    // a Finish beside them moves with it
-    // The Deadline stays where it is: it is the target the move is measured against.
+    var changed = [];
+    relinkTo(k, want, changed);
     refresh(false);
     var y = S.rows[k], when = y.D === 0 ? 'is now on ' + PS.fmt(PS.startShown(y)) : 'now starts on ' + PS.fmt(y.es);
-    // A linked task moved: its links' lags moved it (settleLinked), and say so.
-    var how = P.links.filter(function (L) { return L.to === r.id && !was.some(function (w) { return w.L === L && w.lag === L.lag; }); }).map(function (L) { return ' (' + linkSay(L) + ')'; }).join('');
+    var how = changed.filter(function (c) { return c.L.lag !== c.was; }).map(function (c) { return ' (' + linkSay(c.L) + ')'; }).join('');
     note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + how + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
-      (y.deadline != null && y.late ? ', ' + y.late + ' d past its deadline' : '') + '. Undo (Ctrl+Z) takes it back.', 'info');
+      (y.deadline != null && y.late ? ', ' + dayWord(y.late) + ' past its deadline' : '') + '. Undo (Ctrl+Z) takes it back.', 'info');
   }
-  // A task stretched to finish at the boundary ef (the start of the day after its last).
+  // A task stretched to finish at the boundary ef (the start of the day after its last): its Duration, in the project's days.
   function applyResize(k, ef) {
-    var r = P.rows[k], x = S.rows[k], d = ef - x.es;
-    if (d === x.D || d < 1) return;
+    var r = P.rows[k], x = S.rows[k], d = Math.max(1, cal().idx(ef) - x.esW);
+    if (d === x.D) return;
     pushHist();
-    if (x.dur != null) { r.dur = d; if (r.finish) r.finish = PS.iso(x.es + d - 1); }
-    // From a Start to a Finish, the Start held later by a predecessor: the Finish alone would give it the
-    // days from the Start typed, so it takes a Duration instead and keeps its Start as the earliest.
-    else if (x.start != null && x.start !== x.es) { r.dur = d; r.finish = ''; }
-    else r.finish = PS.iso(x.es + d - 1);
+    r.dur = d;
     if (r.ms) r.ms = false;
     refresh(false);
     var y = S.rows[k];
-    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + spanText(y.D, gran()) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (Ctrl+Z) takes it back.', 'info');
+    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + (biz() ? dayWord(y.D) : spanText(y.D, gran())) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (Ctrl+Z) takes it back.', 'info');
   }
 
   /* ── Arrow: events and activity arrows ── */
@@ -2575,13 +2663,13 @@
     if (drag && drag.view === v && (drag.kind === 'move' || drag.kind === 'resize') && drag.moved && drag.t != null) {
       var G = lastG, k = drag.k, b = gBar(k);
       if (!b || !G) return;
-      var es = drag.kind === 'move' ? drag.t : drag.es0, ef = drag.kind === 'move' ? drag.t + drag.d : drag.t;
+      var C0 = cal(), es = drag.kind === 'move' ? drag.t : drag.es0, ef = drag.kind === 'move' ? (drag.d ? C0.bnd(C0.idx(drag.t) + drag.d, true) : drag.t) : drag.t;
       var gx0 = G.X(es), gx1 = drag.ms ? gx0 : G.X(ef);
       add('line', { 'class': 'ov-guide', x1: drag.kind === 'move' ? gx0 : gx1, y1: G.headH, x2: drag.kind === 'move' ? gx0 : gx1, y2: +svg.getAttribute('height') });
       if (drag.ms) add('polygon', { 'class': 'ov-ghost', points: [gx0, b.cy - 8, gx0 + 8, b.cy, gx0, b.cy + 8, gx0 - 8, b.cy].join(' ') });
       else add('rect', { 'class': 'ov-ghost', x: gx0, y: b.cy - 8, width: Math.max(2, gx1 - gx0), height: 16, rx: 3 });
       var lab = drag.kind === 'move' ? (drag.ms ? 'On ' + PS.fmt(es) : 'Start ' + PS.fmt(es) + ' to ' + PS.fmt(ef - 1)) + (drag.held ? (drag.why === 'start' ? ' (the project starts here)' : ' (its links hold it here)') : '')
-        : 'Finish ' + PS.fmt(ef - 1) + ' · ' + spanText(ef - es, gran());
+        : 'Finish ' + PS.fmt(ef - 1) + ' · ' + (biz() ? dayWord(Math.max(1, C0.idx(ef) - C0.idx(es))) : spanText(ef - es, gran()));
       ovLabel(add, { x: drag.kind === 'move' ? gx0 : gx1, y: b.cy - 6 }, 1, lab, drag.held);
       return;
     }
@@ -2726,10 +2814,12 @@
       if (ae && ae !== document.body && !sc.contains(ae) && ae.blur) ae.blur();
       try { sc.setPointerCapture(e.pointerId); } catch (x) {}
       var base = { view: v, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, p: h.p, moved: false };
-      if (v === 'gantt' && h.on && (h.zone === 'move' || h.zone === 'resize')) {
-        var x = S.rows[h.k];
-        var lm = minStart(h.k), pm = P.start ? S.p0 : -Infinity;
-        drag = Object.assign(base, { kind: h.zone, k: h.k, px: h.p.x, es0: x.es, ef0: x.ef, d: x.D, ms: x.D === 0, min: Math.max(lm, pm), why: pm > lm ? 'start' : 'links', shift: e.shiftKey });
+      if (v === 'gantt' && h.on && h.zone === 'move' && !S.rows[h.k].preds.length) {
+        // A task with nothing before it starts on the project start: there is no link to carry a move.
+        drag = Object.assign(base, { kind: 'pan', sl: sc.scrollLeft, st: sc.scrollTop, key: String(h.k), still: true });
+      } else if (v === 'gantt' && h.on && (h.zone === 'move' || h.zone === 'resize')) {
+        var x = S.rows[h.k], pw = cal().idx(S.p0), lw = minStartW(h.k);
+        drag = Object.assign(base, { kind: h.zone, k: h.k, px: h.p.x, es0: x.es, ef0: x.ef, d: x.D, ms: x.D === 0, min: minStart(h.k), why: lw <= pw ? 'start' : 'links', shift: e.shiftKey });
       } else if (v === 'gantt' && h.on && (h.zone === 'linkS' || h.zone === 'linkF')) {
         drag = Object.assign(base, { kind: 'link', from: h.k, a: h.zone === 'linkS' ? 'S' : 'F' });
       } else if (v === 'node' && h.on && h.handle) {
@@ -2797,6 +2887,7 @@
           else if (d.plan && d.plan.bad) note('Not linked: ' + d.plan.bad + '.');
           else if (d.plan && d.plan.same) note(nameList(d.plan.after) + ' already wait' + (d.plan.after.length > 1 ? '' : 's') + ' for ' + nameList(d.plan.before) + '.', 'info');
         } else if (!d.moved) clickKey(v, d.key, d.x, d.y);
+        else if (d.still) { var sx = S.rows[+d.key]; if (sx) note(sx.code + ' has no predecessor, so it starts on the project start. Link it to a task to move it.', 'info'); }
       }
       paintOv(v);
     }
@@ -2860,22 +2951,23 @@
       SharedIcon.button('close', 'Close the editor', 'pop-x', 'data-act="pop-close"') + '</div>';
     h += popField('Name', '<input class="cell pop-ctl" data-f="name" value="' + esc(r.name) + '" placeholder="' + (par ? 'Phase name' : 'Task name') + '" aria-label="Name" autocomplete="off" spellcheck="false">', true);
     if (!par) {
-      // The same groups as the table: what really happened, then the plan.
-      h += '<div class="pop-sec">Actual</div><div class="pop-grid pop-3">' +
-        popField('Start', '<div class="pop-ctl">' + dateField('data-f="aStart"', r.aStart, 'Actual start') + '</div>') +
-        popField('Finish', '<div class="pop-ctl">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish') + '</div>') +
-        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
-        '</div><div class="pop-sec">Plan</div><div class="pop-grid pop-3">' +
-        popField('Start', '<div class="pop-ctl">' + dateField('data-f="start"', r.start, 'Start') + '</div>') +
-        popField('Finish', '<div class="pop-ctl">' + dateField('data-f="finish"', r.finish, 'Finish') + '</div>') +
-        popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in days" autocomplete="off"><span class="cell-unit" aria-hidden="true">days</span></div>') +
+      // The same two sides as the table: the plan, then what really happened.
+      h += '<div class="pop-sec">Plan</div><div class="pop-grid pop-3">' +
+        popField('Duration', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in ' + (biz() ? 'working days' : 'days') + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">' + (biz() ? 'w. days' : 'days') + '</span></div>') +
         '<label class="pop-f pop-ms"><input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + '> Milestone</label>' +
         popField('Deadline', '<div class="pop-ctl">' + dateField('data-f="deadline"', r.deadline, 'Deadline', 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>') + '</div>') +
         '</div>';
     }
-    h += '<div class="pop-sec">Links</div>' + popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
+    h += popField('Predecessors', pickerField('pred', k, 'Predecessors: search a task to add', true), true);
     h += popField('Successors', pickerField('succ', k, 'Successors: search a task to add', true), true);
     if (!par) h += popField('Resources', pickerField('res', k, 'Resources: search a resource to add', true), true);
+    if (!par) {
+      h += '<div class="pop-sec">Actuals <span class="pop-sd" data-o="sd"></span></div><div class="pop-grid pop-3">' +
+        popField('Actual start', '<div class="pop-ctl">' + dateField('data-f="aStart"', r.aStart, 'Actual start') + '</div>') +
+        popField('Actual finish', '<div class="pop-ctl">' + dateField('data-f="aFinish"', r.aFinish, 'Actual finish') + '</div>') +
+        popField('% complete', '<div class="pop-ctl unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
+        '</div>' + popField('Actual resources', pickerField('ares', k, 'Actual resources: search a resource of the plan', true), true);
+    }
     h += '<div class="pop-sched" data-o="sched"></div>';
     h += '<div class="pop-foot"><span class="pop-note">Changes apply as you type; Ctrl+Z undoes them.</span>' +
       '<button type="button" class="btn-bare pop-del" data-icon="trash" data-act="pop-del" title="Delete this ' + (par ? 'phase and the rows under it' : 'task') + '" aria-label="Delete this ' + (par ? 'phase' : 'task') + '">Delete</button></div>';
@@ -2899,16 +2991,16 @@
     put('name', r.name || '');
     fillPickers(el, k, codes);
     if (!x.isParent) {
-      var showStart = x.es == null ? null : PS.startShown(x), showFin = x.es == null ? null : PS.finishShown(x);
-      paintDate(el.querySelector('[data-f="start"]'), r.start, showStart == null ? 'Start' : PS.fmt(showStart));
-      paintDate(el.querySelector('[data-f="finish"]'), r.finish, showFin == null ? 'Finish' : PS.fmt(showFin));
+      var ss = schedStart(x), sf = schedFinish(x);
       paintDate(el.querySelector('[data-f="deadline"]'), r.deadline, 'None');
+      var sdl = el.querySelector('[data-o="sd"]');
+      if (sdl) sdl.textContent = 'to ' + PS.fmt(S.status);
       var di = el.querySelector('[data-f="dur"]');
       di.placeholder = x.D == null ? 'days' : num(x.D);
       put('dur', num(r.dur));
       put('pct', num(r.pct));
-      paintDate(el.querySelector('[data-f="aStart"]'), r.aStart, 'Not started');
-      paintDate(el.querySelector('[data-f="aFinish"]'), r.aFinish, r.aStart || r.pct > 0 ? 'Running' : '–');
+      paintDate(el.querySelector('[data-f="aStart"]'), r.aStart, x.st === 'todo' ? 'Not started' : ss != null ? PS.fmt(ss) : '');
+      paintDate(el.querySelector('[data-f="aFinish"]'), r.aFinish, x.st === 'done' && sf != null ? PS.fmt(sf) : x.st === 'run' ? 'Under way' : '–');
       var ms = el.querySelector('[data-f="ms"]');
       if (ms) ms.checked = !!x.ms;
       paintFlag(el.querySelector('.date-wrap'), x);
@@ -2995,10 +3087,12 @@
   /* ── Exports ── */
   function exportScene(kind) {
     var C = D.palette(), g = gran(), title, sub, body, key;
-    var span = spanText(S.span, g);
-    sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
+    var span = spanSay(g), act = { gantt: 'gActual', node: 'nActual', arrow: 'aActual' }[kind], withAct = $(act).checked && S.anyActual;
+    // With Actuals on, the subtitle says where the project stands on the status date.
+    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : ' · critical path in gold';
+    sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
-      var ppd = D.fitPpd(S, P, g, 940 - 290 - 44);
+      var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
       var withRes = $('gRes').checked;
       body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, actual: $('gActual').checked, page: false, tags: withRes ? tags() : null }, C).scene;
       title = (P.name || 'Project') + ': Gantt chart';
@@ -3007,13 +3101,13 @@
       if (!AON) AON = PS.aon(S);
       body = D.node(AON, S, P, { gran: g, page: false, actual: $('nActual').checked, layout: layoutFor('node', AON) }, C).scene;
       title = (P.name || 'Project') + ': node diagram';
-      sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + ' · critical path in gold';
+      sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
       body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
-      sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + ' · critical path in gold';
+      sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + (biz() ? ', in working days' : '') + tail;
       key = arrowKey(C, true);
     }
     return D.framed(body, title, sub, key, C);
@@ -3043,7 +3137,7 @@
     var btn = template ? $('templateBtn') : $('downloadBtn');
     var proj = template ? F.template() : P;
     if (!template && !P.rows.length) { report({ kind: 'warn', title: 'There is nothing to download yet.', lines: ['Add a task, or pick a Quick Start, first. The Template button gives you a workbook to fill in.'] }); return; }
-    var Sx = template ? PS.schedule(proj, { projectStart: PS.parseDate(proj.start) }) : S;
+    var Sx = template ? PS.schedule(proj) : S;
     var base = template ? 'project-schedule-template' : fileBase();
     busy(btn, true);
     F.writeXlsx(proj, Sx).then(function (blob) { saveBlob(blob, base + '.xlsx'); }, function (e) {
@@ -3083,42 +3177,221 @@
     el.hidden = false;
   }
 
-  /* ── Project name and start ── */
+  /* ── The project's own fields: name, start, status date, days, weight ── */
   function syncProj() {
     if (document.activeElement !== $('projName')) $('projName').value = P.name || '';
-    paintDate($('projStart'), P.start, 'Earliest Start');
+    paintDate($('projStart'), P.start, 'Today');
+    paintDate($('tbStatus'), P.status, 'Today');
+    var C = P.cal || {}, mode = C.mode === 'business' ? 'business' : 'calendar';
+    setSel('projCal', mode);
+    setSel('projWeight', P.weightBy === 'duration' ? 'duration' : 'cost');
+    var cb = $('calBtn');
+    cb.hidden = mode !== 'business';
+    var we = (C.weekend || [6, 0]).map(function (w) { return PS.DOW[w]; }).join(', '), n = (C.hol || []).length;
+    var lab = cb.querySelector && cb.querySelector('.cal-sum');
+    if (lab) lab.textContent = we + ' off · ' + n + ' holiday' + (n === 1 ? '' : 's') + (C.lieu ? ' · in lieu' : '');
+    if (calOpen) paintCal();
+  }
+  // A switch's select set from the project, its buttons with it (SharedSeg listens for change).
+  function setSel(id, v) {
+    var el = $(id);
+    if (el.value === v) return;
+    el.value = v;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  /* ── The toolbar's Start: the day the schedule starts, and a way to move it ──
-     It always shows the schedule's own start (the earliest scheduled start in
-     the table, the Gantt chart's first bar, the arrow diagram's first event).
-     Picking another day moves the whole schedule there: every date the
-     project holds (each Start, Finish and Deadline, the project start
-     and the resources' available dates) moves by the same number of days, so
-     the plan is the same plan, only later or earlier. */
-  function syncStart() {
-    var el = $('tbStart');
-    if (!el) return;
-    var has = !!(S && S.acts.length);
-    el.disabled = !has;
-    paintDate(el, has ? PS.iso(S.start) : '', 'No tasks yet');
+  /* ══ Business days: the weekend and the holidays ════════════════════════
+     A dialog the Holidays button opens (Business days only): the weekend as
+     three toggles (Friday, Saturday, Sunday: one, two or all three), the
+     holidays as a list of dates and names with Quick Starts for six regions'
+     2027 public holidays (holidays.js), and whether a holiday on the weekend
+     is taken on the next working day (in lieu). Each change is an edit like
+     any other: P.cal changes, the schedule follows, Undo takes it back. The
+     workbook's Holidays sheet holds the same. An ad sits at the foot of the
+     dialog, below its content and clear of its buttons. */
+  var calOpen = false, calAd = false, calLast = null;
+  var CAL_AD = { client: 'ca-pub-8730116101825381', slot: '4447514374' };
+  function calEl() {
+    var el = document.getElementById('calDialog');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'calDialog';
+    el.className = 'cal-overlay';
+    el.setAttribute('data-no-abbr', '');
+    el.setAttribute('data-no-persist', '');
+    var qs = (window.PSHolidays ? PSHolidays.LIST : []).map(function (L) {
+      return '<button type="button" class="quick-start-btn cal-qs" data-hol="' + L.key + '" data-tip="' + esc(L.region + ': its ' + L.days.length + ' public holidays for 2027, with the extra days it gives when one falls on a weekend already in the list.') + '">' + esc(L.label) + '</button>';
+    }).join('');
+    el.innerHTML = '<div class="cal-box card" role="dialog" aria-modal="true" aria-labelledby="calTitle">' +
+      '<div class="cal-head"><h2 id="calTitle">Business days</h2><button type="button" class="btn-secondary btn-sm" data-act="cal-close">Done</button></div>' +
+      '<p class="cal-lead">Durations, lags and float count working days only: the weekend and these holidays are days off.</p>' +
+      '<div class="cal-sec"><span class="cal-label" id="calWeLabel">Weekend</span><div class="cal-we" role="group" aria-labelledby="calWeLabel">' +
+        [5, 6, 0].map(function (w) { return '<button type="button" class="cal-day" data-we="' + w + '" aria-pressed="false">' + ['Sunday', '', '', '', '', 'Friday', 'Saturday'][w] + '</button>'; }).join('') +
+      '</div></div>' +
+      '<div class="cal-sec"><span class="cal-label">Holidays</span><div class="quick-start-row cal-qs-row"><span class="quick-start-label">Quick Start</span><div class="quick-start-btns">' + qs + '</div></div>' +
+        '<div class="cal-list-wrap"><table class="dt sheet cal-list"><thead><tr><th class="h-date" scope="col">Date</th><th class="h-day" scope="col">Day</th><th class="h-name" scope="col">Holiday</th><th class="h-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead><tbody id="calHolBody"></tbody></table></div>' +
+        '<div class="cal-list-tools"><button type="button" class="btn-add" data-act="hol-add">+ Add holiday</button><button type="button" class="btn-bare btn-clear" data-act="hol-clear" data-icon="trash">Clear all</button></div></div>' +
+      '<div class="cal-sec cal-lieu"><label class="chk-opt cal-lieu-opt"><input type="checkbox" id="calLieu"><span>Enforce in-lieu holiday</span></label>' +
+        '<p class="cal-hint" id="calLieuNote">A holiday that falls on the weekend is taken on the next working day that is not already a holiday.</p></div>' +
+      '<div class="cal-ad"><span class="cal-ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="' + CAL_AD.client + '" data-ad-slot="' + CAL_AD.slot + '" data-ad-format="auto" data-full-width-responsive="true"></ins></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(el);
+    el.addEventListener('click', onCalClick);
+    el.addEventListener('change', onCalChange);
+    el.addEventListener('input', function (e) {
+      var t = e.target, i = t.getAttribute('data-hi');
+      if (t.getAttribute('data-hf') !== 'name' || i == null) return;
+      var h = P.cal.hol[+i];
+      if (h) { h.name = t.value; calSoon(); }
+    });
+    el.addEventListener('focusin', function (e) { if (e.target.getAttribute('data-hf')) focusSnap = snap(); });
+    el.addEventListener('focusout', function (e) {
+      if (!e.target.getAttribute('data-hf')) return;
+      if (focusSnap && snap() !== focusSnap) pushHist(focusSnap);
+      focusSnap = null;
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHolidays(); return; }
+      if (e.key !== 'Tab') return;
+      // The keyboard stays in the dialog while it is open.
+      var f = Array.prototype.filter.call(el.querySelectorAll('button, input, [tabindex="0"]'), function (n) { return !n.disabled && n.offsetParent !== null && n.tabIndex >= 0; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    return el;
   }
-  function shiftIso(v, by) { if (!v) return v; var d = PS.parseDate(v); return d == null ? v : PS.iso(d + by); }
-  function pushStart(day) {
-    if (!S || !S.acts.length || day == null) return;
-    var by = day - S.start, p0 = S.p0;
-    if (!by) return;
-    P.rows.forEach(function (r) { r.start = shiftIso(r.start, by); r.finish = shiftIso(r.finish, by); r.deadline = shiftIso(r.deadline, by); if (r.aStart) r.aStart = shiftIso(r.aStart, by); if (r.aFinish) r.aFinish = shiftIso(r.aFinish, by); });
-    P.res.forEach(function (r) { r.from = shiftIso(r.from, by); r.to = shiftIso(r.to, by); });
-    if (P.start) P.start = shiftIso(P.start, by);
-    compute();
-    // No date in the project said where it starts (it began today): the project start now does.
-    if (S.start !== day && !P.start) P.start = PS.iso(p0 + by);
-    syncProj();
-    refresh(true);
-    var n = Math.abs(by);
-    note('Moved the schedule ' + n + ' day' + (n === 1 ? '' : 's') + (by > 0 ? ' later' : ' earlier') + ': it now starts on ' + PS.fmt(S.start) +
-      ', every date with it. Undo (Ctrl+Z) puts it back.', 'info');
+  var calTimer = null;
+  function calSoon() { clearTimeout(calTimer); calTimer = setTimeout(function () { refresh(false); }, 160); }
+  function openHolidays() {
+    var el = calEl();
+    calLast = document.activeElement;
+    calOpen = true;
+    el.classList.add('is-open');
+    paintCal(true);
+    var b = el.querySelector('[data-act="cal-close"]');
+    if (b) b.focus();
+    if (!calAd) {
+      calAd = true;
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (err) {}
+      // No ad (a blocker, or none to fill): the dialog stands alone, no empty box.
+      setTimeout(function () { var ins = el.querySelector('.cal-ad ins'); if (ins && !ins.hasAttribute('data-adsbygoogle-status')) el.querySelector('.cal-ad').hidden = true; }, 2500);
+    }
+  }
+  function closeHolidays() {
+    var el = document.getElementById('calDialog');
+    if (!el || !calOpen) return;
+    var ae = document.activeElement;
+    if (ae && el.contains(ae) && ae.blur) ae.blur();
+    calOpen = false;
+    el.classList.remove('is-open');
+    if (calLast && calLast.focus) try { calLast.focus(); } catch (e) {}
+    calLast = null;
+  }
+  // The dialog drawn from P.cal: the weekend toggles, the list (left alone while a field in it is typed in), in lieu.
+  function paintCal(full) {
+    var el = document.getElementById('calDialog');
+    if (!el) return;
+    var c = P.cal, C = cal(), active = document.activeElement;
+    Array.prototype.forEach.call(el.querySelectorAll('[data-we]'), function (b) {
+      var on = c.weekend.indexOf(+b.getAttribute('data-we')) >= 0;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('is-on', on);
+    });
+    var lieu = el.querySelector('#calLieu');
+    if (lieu) lieu.checked = !!c.lieu;
+    var body = el.querySelector('#calHolBody'), typing = active && body.contains(active);
+    var sig = JSON.stringify(c.hol.map(function (h) { return h.date; })) + c.weekend.join();
+    if (full || (!typing && body._sig !== sig)) {
+      body._sig = sig;
+      body.innerHTML = c.hol.length ? c.hol.map(function (h, i) {
+        var d = PS.parseDate(h.date), we = d != null && c.weekend.indexOf(PS.dow(d)) >= 0;
+        return '<tr data-hi="' + i + '"' + (we ? ' class="is-we"' : '') + '><td class="h-date">' + dateField('data-hf="date" data-hi="' + i + '"', h.date, 'Holiday ' + (i + 1) + ' date') + '</td>' +
+          '<td class="h-day">' + (d == null ? '' : PS.DOW[PS.dow(d)]) + '</td>' +
+          '<td class="h-name"><input class="cell" data-hf="name" data-hi="' + i + '" value="' + esc(h.name) + '" placeholder="Holiday" aria-label="Holiday ' + (i + 1) + ' name" autocomplete="off" spellcheck="false"></td>' +
+          '<td class="h-del">' + SharedIcon.button('trash', 'Delete this holiday', 'sm', 'data-act="hol-del" data-hi="' + i + '"') + '</td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="4" class="stage-empty">No holidays yet. Pick a Quick Start or add one.</td></tr>';
+    }
+    // In lieu: the days it adds, in words.
+    var note0 = el.querySelector('#calLieuNote');
+    if (note0) {
+      var base = 'A holiday that falls on the weekend is taken on the next working day that is not already a holiday.';
+      var adds = C.biz && C.lieu ? C.lieu : [];
+      note0.textContent = c.lieu ? (adds.length ? base + ' Adds ' + adds.map(function (l) { return PS.DOW[PS.dow(l.day)] + ' ' + PS.fmt(l.day) + ' (' + (l.name || 'Holiday') + ')'; }).join(', ') + '.' : base + ' None falls on the weekend.') :
+        base + (c.hol.some(function (h) { var d = PS.parseDate(h.date); return d != null && c.weekend.indexOf(PS.dow(d)) >= 0; }) ? ' Leave it off with a Quick Start list: each already holds the extra days its region gives.' : '');
+    }
+  }
+  function onCalClick(e) {
+    var t = e.target, el = calEl();
+    if (t === el) { closeHolidays(); return; }
+    var b = t.closest('[data-act],[data-we],[data-hol]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'cal-close') { closeHolidays(); return; }
+    if (b.hasAttribute('data-we')) {
+      var w = +b.getAttribute('data-we'), we = P.cal.weekend.slice(), at = we.indexOf(w);
+      if (at >= 0 && we.length === 1) { note('The weekend keeps at least one day.', 'info'); return; }
+      pushHist();
+      if (at >= 0) we.splice(at, 1); else we.push(w);
+      P.cal = PS.normCal(Object.assign({}, P.cal, { weekend: we }));
+      refresh(false);
+      return;
+    }
+    if (b.hasAttribute('data-hol')) {
+      var key = b.getAttribute('data-hol'), list = PSHolidays.hol(key), L = PSHolidays.get(key);
+      if (!list) return;
+      pushHist();
+      P.cal = PS.normCal(Object.assign({}, P.cal, { hol: list, lieu: false }));
+      refresh(false);
+      paintCal(true);
+      note('Holidays set to ' + L.label + ' (' + list.length + ' days). In lieu is off, as the list already holds the extra days ' + L.region + ' gives. Undo (Ctrl+Z) takes it back.', 'info');
+      return;
+    }
+    if (act === 'hol-add') {
+      pushHist();
+      var last = P.cal.hol.length ? PS.parseDate(P.cal.hol[P.cal.hol.length - 1].date) : null;
+      var d = last != null ? last + 1 : S ? S.status : PS.today();
+      P.cal.hol.push({ date: PS.iso(d), name: '' });
+      refresh(false);
+      paintCal(true);
+      var rows = el.querySelectorAll('#calHolBody [data-hf="name"]'), inp = rows[rows.length - 1];
+      if (inp) inp.focus();
+      return;
+    }
+    if (act === 'hol-clear') {
+      if (!P.cal.hol.length) return;
+      pushHist();
+      P.cal.hol = [];
+      refresh(false);
+      paintCal(true);
+      note('Holidays cleared. Undo (Ctrl+Z) puts them back.', 'info');
+      return;
+    }
+    if (act === 'hol-del') {
+      var i = +b.getAttribute('data-hi');
+      if (!P.cal.hol[i]) return;
+      pushHist();
+      P.cal.hol.splice(i, 1);
+      refresh(false);
+      paintCal(true);
+    }
+  }
+  function onCalChange(e) {
+    var t = e.target;
+    if (t.id === 'calLieu') { pushHist(); P.cal.lieu = t.checked; refresh(false); return; }
+    if (t.getAttribute('data-hf') !== 'date') return;
+    var i = +t.getAttribute('data-hi'), h = P.cal.hol[i];
+    if (!h) return;
+    var raw = t.value.trim(), v = raw ? readDateInput(raw) : '';
+    if (!raw || !plausible(v)) { if (raw) note('"' + raw.slice(0, 40) + '" is not a date. Type it as DD/MM/YYYY, such as 25/12/2027, or pick it on the calendar.'); t.value = dateShown(h.date); return; }
+    if (v === h.date) { t.value = dateShown(v); return; }
+    if (focusSnap == null) pushHist();
+    h.date = v;
+    // Kept in date order, as the engine reads it.
+    P.cal = PS.normCal(P.cal);
+    refresh(false);
+    paintCal(true);
   }
 
   /* ── Quick Start ── */
@@ -3185,7 +3458,8 @@
   function wire() {
     document.addEventListener('input', groupTyped, true);
     // The toolbar's switches keep their compact size (SharedSegFit would stretch one alone in its group).
-    [['viewSel', 'View'], ['scaleSel', 'Time scale']].forEach(function (p) {
+    [['viewSel', 'View'], ['scaleSel', 'Time scale'], ['sideSel', 'Table side'], ['projCal', 'Days counted'], ['projWeight', 'Weight by']].forEach(function (p) {
+      if (!has(p[0])) return;
       var seg = SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.textContent; }, ariaLabel: p[1], className: 'ps-seg' });
       if (seg) seg.group.setAttribute('data-seg-fit', 'off');
     });
@@ -3227,7 +3501,7 @@
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
       var t = e.target;
       // The toolbar's Start keeps its move as it loses focus, so let go of it first and undo that.
-      if (t && t.id === 'tbStart') { t.blur(); t = document.body; }
+      if (t && t.id === 'tbStatus') { t.blur(); t = document.body; }
       if (t && (t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       e.preventDefault();
       if (e.shiftKey) redo(); else undo();
@@ -3253,18 +3527,35 @@
     $('projName').addEventListener('input', function () { P.name = $('projName').value; if (persist) persist.schedule(); });
     $('projName').addEventListener('focus', function () { focusSnap = snap(); });
     $('projName').addEventListener('blur', function () { if (focusSnap && snap() !== focusSnap) pushHist(focusSnap); focusSnap = null; drawView(); });
-    // Project start and the toolbar's Start (SharedDate's typed dates) report a day once typed or picked: one step of history each.
+    // Project start and the status date (SharedDate's typed dates) report a day once typed or picked: one step of history each.
     var ps = $('projStart');
     ps.addEventListener('change', function () {
       var v = ps.value;
       if ((v && !plausible(v)) || v === (P.start || '')) return;
-      pushHist(); P.start = v; refresh(false); syncProj();
+      pushHist(); P.start = v; refresh(false);
     });
-    var tb = $('tbStart');
+    var tb = $('tbStatus');
     tb.addEventListener('change', function () {
-      if (!plausible(tb.value) || !S || PS.parseDate(tb.value) === S.start) { syncStart(); return; }
-      pushHist(); pushStart(PS.parseDate(tb.value));
+      var v = tb.value;
+      if ((v && !plausible(v)) || v === (P.status || '')) return;
+      pushHist(); P.status = v; refresh(false);
     });
+    // Calendar or Business days, and what a task weighs by: switches over the project's own fields.
+    $('projCal').addEventListener('change', function () {
+      var m = $('projCal').value === 'business' ? 'business' : 'calendar';
+      if (m === P.cal.mode) return;
+      pushHist();
+      P.cal = PS.normCal(Object.assign({}, P.cal, { mode: m }));
+      refresh(true);
+      if (m === 'business') note('Business days: durations, lags and float now count working days. Set the weekend and holidays with the Holidays button.', 'info');
+    });
+    $('calBtn').addEventListener('click', openHolidays);
+    $('projWeight').addEventListener('change', function () {
+      var w = $('projWeight').value === 'duration' ? 'duration' : 'cost';
+      if (w === P.weightBy) return;
+      pushHist(); P.weightBy = w; refresh(true);
+    });
+    $('sideSel').addEventListener('change', function () { closePop(); pkClose(); renderSheet(); syncTools(); });
     // A date cell's calendar button, in the table and in the editor over a chart.
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.dpick .dcal')) e.preventDefault(); });
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.dpick .dcal'); if (b) openCal(b); });
@@ -3403,29 +3694,35 @@
      A link an AI assistant wrote (SharedAgent, shared.js) opens the tool on a
      project. The view and the chart options are form fields like any tool's;
      the project is JS state (P, saved in the mini cache's extra slot), so the
-     adapter reads five keys for it, written out for the assistant in
+     adapter reads these keys for it, written out for the assistant in
      agent-notes.md:
 
        name       the project name
-       start      the project start
-       tasks      the task table, a row each   WBS:Task name:Duration:Predecessors:Start:Finish:Resources:% complete:Deadline;...
+       start      the project start (YYYY-MM-DD)
+       status     the status date the actuals are true to (blank: today)
+       days       calendar or business: what a Duration counts
+       weekend    the days off in business days: sat,sun (any of fri, sat, sun)
+       holidays   a Quick Start (wa-2027, nsw-2027, vic-2027, qld-2027, id-2027,
+                  sg-2027) or a list: 2027-01-01:New Year;2027-12-25:Christmas
+       lieu       yes or no: a holiday on the weekend is taken on the next working day
+       weight     cost or duration: what weighs a task in % complete
+       tasks      the task table, a row each
+                  WBS:Task name:Duration:Predecessors:Resources:Deadline:Actual start:Actual finish:% complete:Actual resources;...
        resources  the resources table          Name:Type:Capacity:Available from:Available to:Unit price;...
        json       the whole project, as the tool saves it (P)
        dur.<WBS>  one task's duration in days, over the tasks in hand    dur.1.2=42
+       layout     both diagrams compacted to a shape (1:1, 4:3, 16:9, 21:9, auto)
 
      tasks and resources are read the way an opened workbook is (PSFile.fromTables),
      so a link and an Excel file take the same rules and report the same problems.
-     tasks replaces the rows whole; resources replaces the resources list.
-     Deadline came last, after links were written with a Finish beside a
-     Duration as the deadline: a row of tasks with no Deadline is still read
-     that way (fromTables' legacyFinish), so every link means what it did. A
-     value that cannot be read is reported and marked in the table, as an opened
-     file's is, and nothing here throws. The keys only record what they were
-     given and patch() applies them together, so their order does not matter. */
-  var AGENT_MAX = { tasks: 400, resources: 60, dur: 3650 };
-  // Each list's fields in order, as headings the workbook reader knows. % complete, Deadline and Unit price
-  // came last, so a link written before them, with fewer fields, reads as it did.
-  var ACT_HEAD = ['WBS', 'Task name', 'Duration (days)', 'Predecessors', 'Start', 'Finish', 'Resources', 'Milestone', '% complete', 'Deadline', 'Actual start', 'Actual finish'];
+     tasks replaces the rows whole; resources replaces the resources list. A
+     value that cannot be read is reported and marked in the table, as an
+     opened file's is, and nothing here throws. The keys only record what they
+     were given and patch() applies them together, so their order does not
+     matter. */
+  var AGENT_MAX = { tasks: 400, resources: 60, dur: 3650, holidays: 200 };
+  // Each list's fields in order, as headings the workbook reader knows.
+  var ACT_HEAD = ['WBS', 'Task name', 'Duration', 'Predecessors', 'Resources', 'Deadline', 'Actual start', 'Actual finish', '% complete', 'Actual resources'];
   var RES_HEAD = ['Resource', 'Type', 'Capacity', 'Available from', 'Available to', 'Unit price'];
   var agentJob = null;
   function agentOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -3457,7 +3754,7 @@
   // A workbook message as the link's own words: its rows counted from 1, with no heading row.
   function agentMsg(m) {
     return String(m).replace(/^Resources row (\d+)/, function (x, n) { return 'resources row ' + (n - 1); })
-      .replace(/^Row (\d+)/, function (x, n) { return 'tasks row ' + (n - 1); })
+      .replace(/^(?:Plan|Actuals) row (\d+)/, function (x, n) { return 'tasks row ' + (n - 1); })
       .replace(/ in the file\b/g, '').replace(/ Check the Predecessors of those rows\./, '');
   }
   // The project as the two tables a workbook holds, so a link that sends only one keeps the other.
@@ -3465,12 +3762,11 @@
     var ol = PS.outline(p.rows), byId = {}, names = {};
     p.rows.forEach(function (r, i) { byId[r.id] = ol.code[i]; });
     p.res.forEach(function (r) { names[r.id] = r.name; });
+    function asg(list) { return (list || []).filter(function (a) { return names[a.r] != null; }).map(function (a) { return names[a.r] + (a.q != null ? '[' + a.q + ']' : ''); }).join(', '); }
     return p.rows.map(function (r, i) {
       var pred = p.links.filter(function (L) { return L.to === r.id && byId[L.from]; })
         .map(function (L) { return PS.linkText(byId[L.from], L.type, L.lag); }).join(', ');
-      var asg = r.asg.filter(function (a) { return names[a.r] != null; })
-        .map(function (a) { return names[a.r] + (a.q != null ? '[' + a.q + ']' : ''); }).join(', ');
-      return [ol.code[i], r.name, r.dur == null ? '' : r.dur, pred, r.start, r.finish, asg, r.ms ? 'Yes' : '', r.pct == null ? '' : r.pct, r.deadline || '', r.aStart || '', r.aFinish || ''];
+      return [ol.code[i], r.name, r.ms ? 0 : r.dur == null ? '' : r.dur, pred, asg(r.asg), r.deadline || '', r.aStart || '', r.aFinish || '', r.pct == null ? '' : r.pct, asg(r.aAsg)];
     });
   }
   function agentResOf(list) {
@@ -3493,9 +3789,9 @@
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function agentTasksText(p) {
-    var ol = PS.outline(p.rows), phases = 0, ms = 0;
-    p.rows.forEach(function (r, i) { if (ol.isParent[i]) phases++; else if (r.ms || r.dur === 0) ms++; });
-    return plural(p.rows.length, 'row') + ' (' + plural(phases, 'phase') + ', ' + plural(ms, 'milestone') + '), ' + plural(p.links.length, 'link');
+    var ol = PS.outline(p.rows), phases = 0, ms = 0, act = 0;
+    p.rows.forEach(function (r, i) { if (ol.isParent[i]) phases++; else { if (r.ms || r.dur === 0) ms++; if (r.aStart || r.aFinish || r.pct != null) act++; } });
+    return plural(p.rows.length, 'row') + ' (' + plural(phases, 'phase') + ', ' + plural(ms, 'milestone') + '), ' + plural(p.links.length, 'link') + (act ? ', actuals on ' + plural(act, 'task') : '');
   }
   function agentResText(p) {
     if (!p.res.length) return 'none';
@@ -3503,10 +3799,10 @@
     return all.length > 8 ? all.slice(0, 8).join(', ') + ' and ' + (all.length - 8) + ' more' : all.join(', ');
   }
 
-  // The project into the saved state, its diagram layout with it (or none, so an old one does not linger).
   /* Where the project sits in the saved extra: the extra itself, unless the page
-     keeps it inside something of its own (the S-Curve Generator: { v: 2, project, ... }). */
+     keeps it inside something of its own. */
   function agentBox(extra) { return typeof PAGE.agentBox === 'function' ? PAGE.agentBox(extra) : extra; }
+  // The project into the saved state, its diagram layout with it (or none, so an old one does not linger).
   function agentKeep(p, extra) {
     Object.keys(blank()).forEach(function (k) { extra[k] = p[k]; });
     if (p.lay) extra.lay = p.lay; else delete extra.lay;
@@ -3516,7 +3812,7 @@
     var t = agentDecode(j.raw).toLowerCase().replace(/\s+/g, '').replace(/[x\/×]/g, ':');
     if (/^auto(matic)?$/.test(t)) { delete p.lay; j.res.value = 'automatic: each diagram draws itself'; return; }
     if (!FITS[t]) { api.error('layout "' + agentLine(j.raw, 30) + '" is not a shape. Use 1:1, 4:3, 16:9, 21:9 or auto'); j.res.value = 'not applied'; return; }
-    var sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
+    var sx = PS.schedule(p);
     if (!sx.acts.length) { api.error('layout: there are no tasks to arrange'); j.res.value = 'not applied'; return; }
     var g = String(api.field('scaleSel') || gran()), done = [];
     p.lay = { fit: t };
@@ -3536,23 +3832,75 @@
       return false;
     }
     var p = clean(obj);
-    var lost = { rows: obj.rows.length - p.rows.length, links: (Array.isArray(obj.links) ? obj.links.length : 0) - p.links.length };
+    var lost = { rows: obj.rows.length - p.rows.length, links: (Array.isArray(obj.links) ? obj.links.length : 0) - p.links.length,
+      res: (Array.isArray(obj.res) ? obj.res.length : 0) - p.res.length };
     if (lost.rows > 0) api.error('json: ' + plural(lost.rows, 'row') + ' without a number id of its own (or with one used twice) left out');
     if (lost.links > 0) api.error('json: ' + plural(lost.links, 'link') + ' to a missing row, repeated or closing a circle left out');
+    if (lost.res > 0) api.error('json: ' + plural(lost.res, 'resource') + ' without a number id of its own (or with one used twice) left out');
     if (p.rows.length > AGENT_MAX.tasks) { api.error('json: only the first ' + AGENT_MAX.tasks + ' rows were used'); p = clean(Object.assign({}, p, { rows: p.rows.slice(0, AGENT_MAX.tasks) })); }
     agentKeep(p, agentBox(extra));
     return { value: agentTasksText(p) + '; resources: ' + agentResText(p) };
   }
+  // A date key (start, status): YYYY-MM-DD, or blank for its default.
+  function agentDate(job, key, label, blankSay, api, p) {
+    var s = agentDecode(job.raw), d = s ? PS.parseDate(s) : null;
+    if (s && d == null) { api.error(key + ' "' + agentLine(s, 30) + '" is not a date. Write it as 2027-03-04'); job.res.value = p[key] ? PS.fmt(PS.parseDate(p[key])) + ' (kept)' : blankSay; return; }
+    p[key] = d == null ? '' : PS.iso(d);
+    job.res.value = d == null ? blankSay : PS.fmt(d);
+  }
+  // The calendar keys: days, weekend, holidays and lieu, over the calendar in hand.
+  function agentCal(job, p, api) {
+    var c = Object.assign({}, p.cal);
+    if (job.days) {
+      var m = agentDecode(job.days.raw).toLowerCase();
+      if (/^(business|work|working)/.test(m)) c.mode = 'business';
+      else if (/^(calendar|all|every)/.test(m)) c.mode = 'calendar';
+      else api.error('days "' + agentLine(job.days.raw, 30) + '" is calendar or business');
+      job.days.res.value = c.mode === 'business' ? 'Business days' : 'Calendar days';
+    }
+    if (job.weekend) {
+      var NAMES = { fri: 5, friday: 5, sat: 6, saturday: 6, sun: 0, sunday: 0 }, we = [], bad = [];
+      agentDecode(job.weekend.raw).toLowerCase().split(/[\s,;+&]+/).filter(Boolean).forEach(function (w) { if (NAMES[w] != null) { if (we.indexOf(NAMES[w]) < 0) we.push(NAMES[w]); } else bad.push(w); });
+      if (bad.length) api.error('weekend: ' + agentLine(bad.join(', '), 40) + ' is not Fri, Sat or Sun');
+      if (we.length) c.weekend = we;
+      job.weekend.res.value = (we.length ? we : c.weekend).map(function (w) { return PS.DOW[w]; }).join(', ');
+      if (!job.days) c.mode = 'business';
+    }
+    if (job.holidays) {
+      var raw = agentDecode(job.holidays.raw), key = raw.toLowerCase().replace(/\s+/g, '-');
+      var L = window.PSHolidays && (PSHolidays.get(key) || PSHolidays.get(key + '-2027'));
+      if (L) { c.hol = PSHolidays.hol(L.key); c.lieu = false; job.holidays.res.value = L.label + ' (' + plural(c.hol.length, 'day') + ')'; }
+      else if (/^(none|no|clear)$/i.test(raw)) { c.hol = []; job.holidays.res.value = 'none'; }
+      else {
+        var list = [];
+        agentCapped(agentList(job.holidays.raw), AGENT_MAX.holidays, api, 'holidays').forEach(function (parts, i) {
+          var d = PS.parseDate(parts[0]);
+          if (d == null) { api.error('holidays item ' + (i + 1) + ' "' + agentLine(parts[0], 30) + '" is not a date. Write it as 2027-12-25:Christmas Day, or name a Quick Start such as wa-2027'); return; }
+          list.push({ date: PS.iso(d), name: agentLine(parts.slice(1).join(':'), 80) });
+        });
+        if (list.length) c.hol = list;
+        job.holidays.res.value = list.length ? plural(list.length, 'holiday') : 'not applied';
+      }
+      if (!job.days) c.mode = 'business';
+    }
+    if (job.lieu) {
+      var v = agentDecode(job.lieu.raw).toLowerCase();
+      c.lieu = /^(1|yes|y|on|true)$/.test(v);
+      if (!/^(1|yes|y|on|true|0|no|n|off|false)$/.test(v)) api.error('lieu "' + agentLine(job.lieu.raw, 20) + '" is yes or no');
+      job.lieu.res.value = c.lieu ? 'on' : 'off';
+    }
+    p.cal = PS.normCal(c);
+  }
 
-  // Last, once json is in: the tables, then the name and the start over them.
+  // Last, once json is in: the tables, then the project's own fields over them.
   function agentPatch(extra, api) {
     var job = agentJob;
     agentJob = null;
     if (!job) return;
     var box = agentBox(extra), p = clean(box);
-    // Without a Quick Start or json the project in hand is only the page's default (the house build): new tasks
-    // start a project of their own, with no name, start or resources from it.
-    if (job.tasks && !api.given('qs') && !api.given('json')) { p.name = ''; p.start = ''; p.res = []; p.rows.forEach(function (r) { r.asg = []; }); }
+    // Without a Quick Start or json the project in hand is only the page's default (a Quick Start): new tasks
+    // start a project of their own, with no name, start, calendar or resources from it.
+    if (job.tasks && !api.given('qs') && !api.given('json')) { var b0 = blank(); b0.nextId = p.nextId; p = b0; }
     if (job.tasks || job.resources) {
       var resIn = job.resources ? agentCapped(agentList(job.resources.raw), AGENT_MAX.resources, api, 'resources') : null;
       var actIn = job.tasks ? agentCapped(agentList(job.tasks.raw, 3), AGENT_MAX.tasks, api, 'tasks') : null;
@@ -3560,9 +3908,9 @@
       if (actIn) {
         act = [];
         actIn.forEach(function (parts, i) {
-          if (parts.length > 11) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most 11 (WBS, Task name, Duration, Predecessors, Start, Finish, Resources, % complete, Deadline, Actual start, Actual finish), so it was skipped. A name may not hold : or ;'); return; }
-          var c = parts.concat(['', '', '', '', '', '', '', '', '', '', '']);
-          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], '', c[7], c[8], c[9], c[10]]);
+          if (parts.length > ACT_HEAD.length) { api.error('tasks row ' + (i + 1) + ' has ' + parts.length + ' fields and a row has at most ' + ACT_HEAD.length + ' (' + ACT_HEAD.join(', ') + '), so it was skipped. A name may not hold : or ;'); return; }
+          var c = parts.concat(ACT_HEAD.map(function () { return ''; }));
+          act.push([c[0], agentLine(c[1], 120), c[2], agentLinks(c[3]), c[4], c[5], c[6], c[7], c[8], c[9]]);
         });
       } else act = agentTasksOf(p);
       if (resIn) {
@@ -3575,7 +3923,7 @@
       } else {
         // The resources the new tasks name keep their type and capacity; the others go with the old rows.
         var used = {};
-        act.forEach(function (row) { PS.parseAssignText(String(row[6] || '')).items.forEach(function (it) { used[it.name.toLowerCase()] = 1; }); });
+        act.forEach(function (row) { PS.parseAssignText(String(row[4] || '') + ',' + String(row[9] || '')).items.forEach(function (it) { used[it.name.toLowerCase()] = 1; }); });
         res = agentResOf(p.res.filter(function (r) { return !actIn || used[r.name.toLowerCase()]; }));
       }
       var listed = {};
@@ -3584,7 +3932,7 @@
       if (!act.length) {
         if (job.tasks) job.tasks.res.value = 'no row could be read, so the table keeps its rows';
       } else {
-        try { out = F.fromTables([ACT_HEAD].concat(act), [RES_HEAD].concat(res), null, '', { legacyFinish: !!actIn }); }
+        try { out = F.fromTables([ACT_HEAD].concat(act), [RES_HEAD].concat(res), { status: p.status, cal: p.cal }); }
         catch (e) { api.error('tasks: ' + agentMsg(e.message)); if (job.tasks) job.tasks.res.value = 'nothing could be read, so the table keeps its rows'; }
       }
       if (out) {
@@ -3593,7 +3941,7 @@
         var q = clean(out.project);
         if (!actIn) q.rows.forEach(function (r, i) { r.col = !!(p.rows[i] && p.rows[i].col); });
         var added = q.res.filter(function (r) { return !listed[r.name.toLowerCase()]; }).map(function (r) { return r.name; });
-        q.name = p.name; q.start = p.start;
+        ['name', 'start', 'status', 'cal', 'weightBy'].forEach(function (k) { q[k] = p[k]; });
         p = q;
         if (job.tasks) job.tasks.res.value = agentTasksText(p) + (actIn.length > act.length ? ', ' + plural(actIn.length - act.length, 'row') + ' skipped' : '') +
           (r0.errors.length ? '; ' + plural(r0.errors.length, 'entry', 'entries') + ' could not be read and ' + (r0.errors.length === 1 ? 'is' : 'are') + ' marked in the table' : '');
@@ -3611,11 +3959,10 @@
       if (ol.isParent[i]) { api.error(j.key + ': ' + j.code + ' is a phase, whose dates roll up from the rows under it'); j.res.value = 'not applied'; return; }
       var n = PS.parseDays(text);
       if (n == null || isNaN(n)) { api.error(j.key + ' "' + agentLine(text, 30) + '" is not a number of days'); j.res.value = 'not applied'; return; }
-      var used = Math.min(AGENT_MAX.dur, Math.max(0, n));
+      var used = Math.min(AGENT_MAX.dur, Math.max(0, Math.round(n)));
       if (used !== n) api.clamp(j.key, n, used);
       r.dur = used;
       if (used === 0) r.ms = true; else if (r.ms) r.ms = false;
-      if (r.start && r.finish) r.finish = '';     // as in the table: a Duration beside both dates and the Finish follows it
       j.res.value = used === 0 ? '0 days (a milestone)' : plural(used, 'day');
     });
     if (job.name) {
@@ -3623,23 +3970,30 @@
       job.name.res.value = p.name || '(none)';
       if (typeof PAGE.agentName === 'function') PAGE.agentName(extra, p.name);
     }
-    if (job.start) {
-      var s = agentDecode(job.start.raw), d = s ? PS.parseDate(s) : null;
-      if (s && d == null) { api.error('start "' + agentLine(s, 30) + '" is not a date. Write it as 2027-03-04'); job.start.res.value = p.start ? PS.fmt(PS.parseDate(p.start)) + ' (kept)' : 'blank: the earliest Start in the table'; }
-      else { p.start = d == null ? '' : PS.iso(d); job.start.res.value = d == null ? 'blank: the earliest Start in the table' : PS.fmt(d); }
+    if (job.start) agentDate(job.start, 'start', 'Project start', 'blank: today', api, p);
+    if (job.status) agentDate(job.status, 'status', 'Status date', 'blank: today', api, p);
+    if (job.days || job.weekend || job.holidays || job.lieu) agentCal(job, p, api);
+    if (job.weight) {
+      var w = agentDecode(job.weight.raw).toLowerCase();
+      if (/^(cost|money|budget)/.test(w)) p.weightBy = 'cost';
+      else if (/^(dur|days|time)/.test(w)) p.weightBy = 'duration';
+      else api.error('weight "' + agentLine(job.weight.raw, 20) + '" is cost or duration');
+      job.weight.res.value = p.weightBy === 'duration' ? 'Duration' : 'Cost';
     }
     // Last, so the shape is fitted to the project as everything above left it.
     if (job.layout) agentLayout(p, job.layout, api);
     agentKeep(p, box);
   }
   function agentDescribe(key) {
-    var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], tasks: ['Tasks', 'sheetBody'],
+    var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], status: ['Status date', 'tbStatus'], tasks: ['Tasks', 'sheetBody'],
+      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'],
       resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
     if (!agentOwn(d, key)) return null;
-    var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : 'sheetBody';
+    var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : has('projCal') && /^(weekend|holidays|lieu)$/.test(key) ? 'projCal' : 'sheetBody';
     return { label: d[key][0], el: $(id) };
   }
-  var agentCompact = { name: agentDefer('name'), start: agentDefer('start'), tasks: agentDefer('tasks'), resources: agentDefer('resources'), layout: agentDefer('layout') };
+  var agentCompact = {};
+  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
   // A page's own list keys (the S-curve's periods), each given the saved extra as it stands.
   if (PAGE.agentCompact) Object.keys(PAGE.agentCompact).forEach(function (k) { if (!agentOwn(agentCompact, k)) agentCompact[k] = PAGE.agentCompact[k]; });
   if (window.SharedAgent) SharedAgent.register({
@@ -3659,6 +4013,7 @@
     row: function (key) { var ol = PS.outline(P.rows); return ol.code.indexOf(String(key).slice(4)); },
     get: function (key) { var i = this.row(key); return i < 0 || P.rows[i].dur == null ? '' : String(P.rows[i].dur); },
     set: function (key, value) {
+      setSide('plan');
       var el = document.querySelector('#sheetBody tr[data-k="' + this.row(key) + '"] [data-f="dur"]');
       if (!el) return;
       el.value = String(value);
@@ -3677,11 +4032,13 @@
     // Any project, as the docs print it: its tables in the link's syntax.
     of: function (p0) {
       if (!p0) return null;
-      var p = clean(p0), sx = PS.schedule(p, { projectStart: p.start ? PS.parseDate(p.start) : null });
+      var p = clean(p0), sx = PS.schedule(p);
       var cell = function (v) { return String(v == null ? '' : v); };
-      var tasks = agentTasksOf(p).map(function (r) { return [r[0], r[1], cell(r[2]), r[3], r[4], r[5], r[6], cell(r[8]), r[9], r[10], r[11]].join(':').replace(/:+$/, ''); }).join(';');
+      var tasks = agentTasksOf(p).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
       var resources = agentResOf(p.res).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
-      return { name: p.name, start: p.start, tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
+      return { name: p.name, start: p.start, status: p.status, days: p.cal.mode, weekend: p.cal.weekend.map(function (w) { return PS.DOW[w].toLowerCase(); }).join(','),
+        holidays: p.cal.hol.length, lieu: p.cal.lieu ? 'yes' : 'no', weight: p.weightBy,
+        tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
         finish: sx.acts.length ? PS.iso(sx.finish - 1) : '' };
     }
   };
@@ -3695,10 +4052,8 @@
      another, by See as or by any link, finds the work they left. When the
      project a page had of its own differs, it goes into Undo with a note.
      A Share link, an AI assistant's link, an embed and a guide's demo open
-     on what they carry, never on the shared project. Before the split the
-     Project Scheduler's cache held the project: a page with nothing else
-     reads it from there once. */
-  var SHARED = 'abt:project:v1', LEGACY = 'abt:save:project-scheduler:v1', sharedT = 0;
+     on what they carry, never on the shared project. */
+  var SHARED = 'abt:project:v3', sharedT = 0;
   function linkOpen() {
     var h = location.hash || '';
     return document.documentElement.classList.contains('abt-embed') || /^#load(?:[&=?\/]|$)/.test(h) || /(?:^#|&)(?:open|embed|s)=/.test(h) ||
@@ -3844,12 +4199,7 @@
     sel = P.rows.length ? P.rows[0].id : null;
     syncProj();
     refresh(true);
-    if (!linkOpen()) {
-      if (!takeShared(own ? 'open' : 'first') && !own) {
-        // Nothing of this page's own and nothing shared yet: the Project Scheduler's project, from before the split.
-        try { var old = JSON.parse(localStorage.getItem(LEGACY) || 'null'); if (old && old.__extra && Array.isArray(old.__extra.rows)) { P = clean(old.__extra); syncProj(); refresh(true); if (qs0) qs0.classList.remove('active'); } } catch (e) {}
-      }
-    }
+    if (!linkOpen()) takeShared(own ? 'open' : 'first');
     // ?view= (See as, or a link from another tool) opens that view; the address keeps no trace of it.
     var want = /[?&]view=([a-z]+)/.exec(location.search);
     if (want && hasView(want[1])) {

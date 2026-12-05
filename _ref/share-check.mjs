@@ -323,9 +323,9 @@ const PAGES = [
     async prep(page) { await page.click('.quick-start-btn[data-preset="couple"]'); },
   },
   {
-    // The office fit-out: a schedule spread as bells, actual stopping at the status date, per-period bars on.
+    // The office fit-out: planned value, earned value and actual cost to the status date, and the forecast after it.
     name: 's-curve-generator', url: '/s-curve-generator/', charts: ['chartCanvas'],
-    async prep(page) { await page.click('.quick-start-btn[data-sc="fitout"]'); },
+    async prep(page) { await page.click('.quick-start-btn[data-preset="fitout"]'); },
   },
   {
     name: 'global-income-tax-calculator', url: '/global-income-tax-calculator/', charts: ['chartCanvas'],
@@ -1161,7 +1161,13 @@ const DICT_SHA256 = { a: '4d72827e85280530d51be554f9df8295152278423b8e8d1ab53225
   // the planner went on the home page. /global-salary-calculator/ forwards to
   // the Global Income Tax Calculator from the site's 404 page.)
   const MOVED = { '/capacityexpansion-planner/': '/capacity-expansion-planner/', '/global-salary-calculator/': '/global-income-tax-calculator/' };
-  for (const kept0 of kept) {
+  // The project tools were rebuilt in December 2026, before they had readers, on a new project model (a Plan and
+  // its Actuals, durations with no plan dates, a status date, earned value): their owner chose a clean break over
+  // reading the old state. Their links kept before it (the first 34 in the file) stay in the file, frozen as ever,
+  // and are not opened; the ones kept since are. The same in agent-check.mjs.
+  const REBUILT = { pages: ['/gantt-chart-maker/', '/network-diagram-maker/', '/s-curve-generator/'], before: 34 };
+  for (const [ki, kept0] of kept.entries()) {
+    if (REBUILT.pages.includes(kept0.page) && ki < REBUILT.before) continue;
     const k = { ...kept0, page: MOVED[kept0.page] || kept0.page };
     if (ONLY && !k.page.includes(ONLY) && ONLY !== "kept") continue;
     const tag = `${k.page} [${k.chart}] ${k.s.charAt(0)}-link`;

@@ -15,7 +15,7 @@ mask: each digit fills the next place (`DD/MM/YYYY`, `2D/MM/YYYY`, … `25/05/20
 free-text box that parses whatever is typed, and never the browser's own segments (their order
 follows the browser's language, and a click that opens the calendar leaves nothing to type in).
 The calendar opens from its button; on a phone a tap opens the phone's own picker. See "Dates:
-one picker" in the design reference; check with `node _ref/date-check.mjs`.
+one picker" in the design reference; check with `node _ref/date-check.mjs <tool>`.
 
 ## Indonesian pages
 
@@ -82,9 +82,11 @@ write each change as that.
   is a key an AI link can name: describe it in `<tool>/agent-notes.md`, regenerate the AI docs
   and add a kept link that uses it. A link or saved state without the new key opens as before.
 
-Before shipping a change to a tool's inputs, run `node _ref/share-check.mjs` (its kept-links
-checks, F1 and F2, fail when a field an old link names is gone), `node _ref/scenario-check.mjs`
-and `node _ref/agent-check.mjs` (its A2 fails the same way for a kept AI link), and regenerate
+Before shipping a change to a tool's inputs, run `ONLY=<tool> node _ref/share-check.mjs` (its
+kept-links checks, F1 and F2, fail when a field an old link names is gone),
+`node _ref/scenario-check.mjs <tool>` and `node _ref/agent-check.mjs <tool>` (its A2 fails the
+same way for a kept AI link), each for the tools you changed only (see "Check only what you
+touched" below), and regenerate
 the AI docs (each tool's skill and AI page under `<tool>/ai/`) with `node _ref/agent-doc.mjs`. When a field does fail F2 or A2, fix the tool so
 the old name still loads. Don't edit the kept link.
 
@@ -113,3 +115,28 @@ when a step it plays has moved.
 After changing an optimiser tool's solver (`capacity-expansion-planner/cx-core.js`, `ed-uc-simulator/ed-core.js`,
 their workers or `ed-uc-simulator/engine/`), run `node _ref/presolve.mjs` so its pre-solved Quick Starts
 match again (`--check` says whether they do; until then the tool just solves as before).
+
+## Check only what you touched
+
+A check tells you about the code it reads, nothing more. Code the change did not touch cannot have
+changed, so checking it costs many minutes and finds nothing new. Before running anything, read
+`git diff --name-only` and work out which tools those paths reach: a tool's own folder reaches
+that tool; a shared folder reaches the tools that load it (`project-kit/` reaches
+`gantt-chart-maker`, `network-diagram-maker` and `s-curve-generator`). Then:
+
+- **Narrow every check to those tools.** `ONLY=<tool> node _ref/share-check.mjs`,
+  `node _ref/scenario-check.mjs <tool>`, `node _ref/date-check.mjs <tool>`,
+  `node _ref/guide-check.mjs <tool>`, `node _ref/agent-check.mjs <tool>` and the tool's own
+  `<tool>/_audit/run.mjs` (only the sections the change can reach, where it takes section names).
+  The other `_ref/*-check.mjs` take `ONLY=<tool>` (`tip-check.mjs` takes the tool as its argument).
+  Never run a check across the whole site "to be safe".
+- **Skip a check the change cannot reach.** No date field changed: no date-check. No input, link or
+  Quick Start changed: no share-check or scenario-check. No guide or the parts a guide names
+  changed: no guide-check. The quick ones (`agent-doc.mjs --check`, `hreflang.mjs --check`) run
+  only when you changed what they read (AI-docs wording, a paired page or the sitemap).
+- **Site-wide only for site-wide code.** Run a check across every tool only when the change is in
+  code every page loads (`shared.js`, `shared.css`, `chart-kit.js`, `embed/`) or in the check
+  script itself, and even then prefer a few pages that use the changed piece.
+- **A failure in a tool you did not touch is not yours.** Say so in one line (in the summary or
+  the PR), and do not rerun it, investigate it or wait on it. The work is done when the checks for
+  the tools you touched pass.

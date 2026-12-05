@@ -85,7 +85,14 @@ const MOVED = {
   '/project-scheduler/': k => /(?:^#|&)(?:viewSel=(?:arrow|node)\b|layout=)/.test(k.link) ? '/network-diagram-maker/' : '/gantt-chart-maker/'
 };
 const pageOf = k => { const m = MOVED[k.page]; return typeof m === 'function' ? m(k) : m || k.page; };
-const keptFor = P => KEPT.links.filter(k => pageOf(k) === P.url);
+// The project tools (the Gantt Chart Maker, the Project Schedule Network Diagram Maker and the S-Curve Generator) were
+// rebuilt in December 2026, before they had readers, on a new project model: a Plan and its Actuals, durations with no
+// plan dates, business days, a status date and earned value. Their owner chose a clean break over reading the old
+// links. Those kept before it (the first 195 in the file) stay in the file, frozen as ever, and are not opened; the
+// ones kept since are, as every tool's are.
+const REBUILT = { pages: ['/gantt-chart-maker/', '/network-diagram-maker/', '/s-curve-generator/'], before: 195 };
+const retired = k => REBUILT.pages.includes(pageOf(k)) && KEPT.links.indexOf(k) < REBUILT.before;
+const keptFor = P => KEPT.links.filter(k => pageOf(k) === P.url && !retired(k));
 
 const IDS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'H', 'N'];
 const tally = Object.fromEntries(IDS.map(id => [id, { pass: 0, fail: 0 }]));

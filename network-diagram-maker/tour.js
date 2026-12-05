@@ -44,7 +44,8 @@ window.__TOUR = {
       title: '② The activities and their predecessors',
       body: '<ul><li>One row per activity, with its Duration</li>' +
             '<li>Predecessors by WBS code: <span class="mono">2</span> waits for 2 to finish</li>' +
-            '<li><span class="mono">2SS+3</span>, <span class="mono">2FF</span>: the other link types, with a lag</li></ul>'
+            '<li><span class="mono">2SS+3</span>, <span class="mono">2FF</span>: the other link types, with a lag</li>' +
+            '<li>Switch to <strong>Actuals</strong> for what really happened, to the status date</li></ul>'
     },
     {
       target: '#toolbar',
@@ -71,7 +72,8 @@ window.__TOUR = {
       body: '<ul><li>Each activity is a box: earliest start, duration, earliest finish on top</li>' +
             '<li>Latest start, total float, latest finish below</li>' +
             '<li>Click a box to edit it, drag it to move it</li>' +
-            '<li>Drag from the dot on a box’s side onto another box to link them</li></ul>'
+            '<li>Drag from the dot on a box’s side onto another box to link them</li>' +
+            '<li>Tick <strong>Actuals</strong>: planned times struck through, the updated ones beside</li></ul>'
     },
     {
       target: '#nodeCard .see-as',

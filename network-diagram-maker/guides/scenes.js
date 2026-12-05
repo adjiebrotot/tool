@@ -108,6 +108,7 @@ export const SCENES = [
       S.mark('Switch to nodes');
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'node', 1200);
+      await S.scrollTo('#nodeCard', 12, 600);
       await S.focus('#nodeStage', { pad: 20 });
       S.mark('A box per activity');
       await S.moveTo('#nodeStage .n-hit[data-k="3"]', { ms: 800 });

@@ -1,33 +1,39 @@
 {
   "en": [
     {
-      "q": "How is the planned S-curve built from a schedule?",
+      "q": "What are planned value, earned value and actual cost?",
       "a": [
-        "Each task's planned value is spread over its calendar days, Start to Finish inclusive, by the profile you pick: even, front-loaded, back-loaded or bell. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. In the office fit-out, the $507,000 of tasks spread as bells give $133,312 planned by the 23 Apr 2027 status date, against $116,500 of work done."
+        "Planned value (PV) is the budget of the work the plan has done by a date. Earned value (EV) is the budget of the work really done: each task's budget times its % complete. Actual cost (AC) is what the work done really cost, from the Actual resources; a resource left blank there is taken as planned. In the office refurbishment example, as of 26 March 2027, demolition is done ($20,000 budget, $23,500 spent) and electrical is half done ($50,000 budget): PV is $53,333, EV $45,000 and AC $48,500, so less work is done than planned and it cost more than it earned."
       ]
     },
     {
-      "q": "How does Overall % turn task progress into project progress?",
+      "q": "How are ETC and EAC worked out?",
       "a": [
-        "Each task's percent complete is multiplied by its weight, its planned cost, and the sum is divided by the total, so weights need not add to 100. In the weighted workstreams example after week 6, Design is 100% done, Backend 65%, Frontend 30% and Testing 0%, with weights 15, 35, 30 and 20. That is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%, against 51.5% planned."
+        "The estimate to complete (ETC) is the work left at its planned cost, BAC minus EV, where the budget at completion (BAC) is the cost of every task. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. No performance index scales the work left, so the EAC moves by what has really been spent. In the office refurbishment, BAC $200,000 less EV $45,000 leaves an ETC of $155,000, and with AC $48,500 the EAC is $203,500, $3,500 over budget."
       ]
     },
     {
-      "q": "Is this the same project as my Gantt chart?",
+      "q": "How is the planned S-curve built from the schedule?",
       "a": [
-        "Yes. The Table here is the project schedule template the Gantt Chart Maker and the Project Schedule Network Diagram Maker use, and See as moves between them on the same project. Each task's cost is its planned value: its Money amounts, plus its Man and Machine amounts a day times their days times the Unit price. Its % complete of that cost is the work done, spread from its Actual start to its Actual finish, or to the status date while it runs. With no costs anywhere, tasks weigh their days."
+        "Each task's planned value, its cost, is spread evenly over its days in the plan, working days with Business days: a $20,000 task of 10 working days adds $2,000 a working day. The days are added up period by period and run into a total, so many overlapping tasks make the S shape. Earned value is spread the same way from each task's Actual start to its Actual finish, or to the status date while it runs. The Table is the same Plan and Actuals as in the Gantt Chart Maker, and See as moves between them."
       ]
     },
     {
-      "q": "What does schedule variance in time mean?",
+      "q": "How does % complete turn task progress into project progress?",
       "a": [
-        "It is the earned schedule (ES): the moment the plan reached the progress made so far, minus the time actually gone. It turns a gap in value into weeks or months. In the building example, $1,380,000 is done after 7 months, and the plan reached that figure at about 6.5 months, so the work is about half a month behind, while the gap in value is $150,000."
+        "Each task's % complete is multiplied by its weight, and the sum is divided by the total weight, so weights need not add to 100. Weight by chooses the weight: the task's cost, or its duration. With four tasks weighing 15, 35, 30 and 20, at 100%, 65%, 30% and 0% done, that is (15 × 100 + 35 × 65 + 30 × 30) ÷ 100 = 46.75%. Choose % complete as the measure to draw the curves in percent: planned, earned and the forecast to 100%."
       ]
     },
     {
-      "q": "Why does the actual line stop before the end of the chart?",
+      "q": "Why do the earned value and actual cost lines stop at the status date?",
       "a": [
-        "The actual curve only runs to the status date, the date progress is reported to. Later periods have not been reported yet, so drawing them as zero would make progress look as if it had stopped. The table shows a dash for them, and the variance cards and the answer are read at that last reported point."
+        "Because the status date is the day progress is reported to, today unless you set one. Later periods have not happened yet, so the dashed forecast line takes over from there: the actual cost to date plus the work left at its planned cost, ending at the EAC, over the dates the schedule now gives. The table shows a dash for the periods after it, and the cards are read at the status date."
+      ]
+    },
+    {
+      "q": "Can I keep the project in Excel?",
+      "a": [
+        "Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator."
       ]
     }
   ]

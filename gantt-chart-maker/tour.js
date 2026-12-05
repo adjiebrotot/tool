@@ -43,9 +43,9 @@ window.__TOUR = {
       onEnter: function () { psTourHouse('table'); },
       title: '② Type it in like a spreadsheet',
       body: '<ul><li>Indent a row to put it under a phase</li>' +
-            '<li>Give a Duration or a Finish, the other is worked out</li>' +
+            '<li>Give each task a Duration; its links place it</li>' +
             '<li>Predecessors by WBS code: <span class="mono">2.1</span>, <span class="mono">2.1SS+3</span></li>' +
-            '<li>% complete, Actual start and Actual finish track progress</li></ul>'
+            '<li>Switch to <strong>Actuals</strong> for Actual start, Actual finish, % complete and Actual resources, beside the schedule</li></ul>'
     },
     {
       target: '#toolbar',
@@ -53,7 +53,7 @@ window.__TOUR = {
       title: '③ Switch the view and the scale',
       body: '<ul><li><strong>Table | Gantt</strong>: type in one, see it in the other</li>' +
             '<li>Daily, Weekly or Monthly changes only how time is shown</li>' +
-            '<li><strong>Start</strong> moves the whole schedule to another day</li>' +
+            '<li><strong>Status date</strong>: the day progress is counted to, today when blank</li>' +
             '<li>⤢ fills the screen</li></ul>'
     },
     {
@@ -64,7 +64,7 @@ window.__TOUR = {
             '<li>Click a bar to edit its task right there</li>' +
             '<li>Drag a bar to move it, its right end to stretch it</li>' +
             '<li>Drag from the dot at a bar’s end onto another bar to link them</li>' +
-            '<li>Tick <strong>Actuals</strong> to fill each bar as far as it is done</li></ul>'
+            '<li>Tick <strong>Actuals</strong>: bars where the work really ran, days late striped</li></ul>'
     },
     {
       target: '#ganttCard .see-as',
@@ -77,7 +77,7 @@ window.__TOUR = {
     {
       target: '#metrics',
       title: '⑥ Read the summary',
-      body: '<ul><li>Start, finish, length and the critical count</li>' +
+      body: '<ul><li>Start, finish, the forecast finish and the critical count</li>' +
             '<li>Missed deadlines and resource conflicts in red</li>' +
             '<li>The Checks list above the table jumps to each cell</li></ul>'
     },

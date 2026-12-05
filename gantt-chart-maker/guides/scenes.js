@@ -37,11 +37,13 @@ export const SCENES = [
       await S.moveTo('.quick-start-btn[data-preset="software"]', { ms: 700 });
       await S.wait(1800);
       await S.click('.quick-start-btn[data-preset="software"]', { after: 1200 });
-      S.mark('Name and start');
-      await S.focus(['#projName', '#projStart'], { pad: 80 });
+      S.mark('Name, start and days');
+      await S.focus(['#projName', '#projStart', '#calBtn'], { pad: 80 });
       await S.moveTo('#projName', { ms: 600 });
       await S.wait(900);
       await S.moveTo('#projStart', { ms: 600 });
+      await S.wait(1000);
+      await S.moveTo('#calBtn', { ms: 600 });
       await S.wait(1200);
       S.mark('Or your own file');
       await S.focus(['#templateBtn', '#uploadBtn', '#downloadBtn'], { pad: 80 });
@@ -52,26 +54,27 @@ export const SCENES = [
     },
   },
   {
-    // The table: a duration, a dependency, the progress columns.
+    // The table: a duration and a dependency in the Plan, then the Actuals beside the schedule.
     name: 'table',
     async run(S) {
       await view(S, 'table', 300);
       S.begin();
       S.mark('Durations');
-      await S.focus(cell(2, 'dur'), { pad: 160 });
-      await S.fill(cell(2, 'dur'), '28', { delay: 180 });
+      await S.focus(cell(10, 'dur'), { pad: 160 });
+      await S.fill(cell(10, 'dur'), '10', { delay: 180 });
       await S.wait(900);
       S.mark('Predecessors');
       await S.focus(`#sheetBody tr[data-k="5"] td.c-link`, { pad: 160 });
       await S.moveTo(`#sheetBody tr[data-k="5"] td.c-link`, { ms: 700 });
       await S.wait(1600);
-      S.mark('Progress');
-      await S.reveal(cell(6, 'pct'), 0.5, 500);
-      await S.focus([cell(6, 'name'), cell(6, 'pct')], { pad: 90 });
-      await S.fill(cell(6, 'pct'), '60', { delay: 180 });
-      await S.reveal(cell(6, 'aFinish'), 0.5, 500);
-      await S.focus([cell(6, 'aStart'), cell(6, 'aFinish')], { pad: 90 });
-      await S.moveTo(cell(6, 'aStart'), { ms: 600 });
+      S.mark('Actuals');
+      await S.focus('.side-switch', { pad: 90 });
+      await S.click('.side-switch .seg-btn[data-val="act"]', { after: 900 });
+      await S.reveal(cell(9, 'pct'), 0.5, 500);
+      await S.focus([`#sheetBody tr[data-k="9"] td.c-sched`, cell(9, 'pct')], { pad: 90 });
+      await S.moveTo(`#sheetBody tr[data-k="9"] td.c-sched`, { ms: 600 });
+      await S.wait(1200);
+      await S.fill(cell(9, 'pct'), '40', { delay: 180 });
       await S.wait(1400);
       await S.focus();
       await park(S);
@@ -97,6 +100,10 @@ export const SCENES = [
       await S.click((S) => S.doc.getElementById('gActual').closest('label'), { after: 1400 });
       await S.focus('#ganttStage', { pad: 30 });
       await S.wait(1600);
+      S.mark('Status date');
+      await S.focus('#tbStatus', { pad: 120 });
+      await S.moveTo('#tbStatus', { ms: 600 });
+      await S.wait(1500);
       S.mark('Time scale');
       await S.focus('#toolbar', { pad: 60 });
       await S.click('#toolbar .seg-btn[data-val="week"]', { after: 1300 });

@@ -25,14 +25,14 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)</title>
-<meta name="description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tool.adjiebrotots.com/network-diagram-maker/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
-<meta property="og:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta property="og:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/network-diagram-maker/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
@@ -42,7 +42,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
-<meta name="twitter:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="twitter:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
 
 <script type="application/ld+json">
@@ -51,7 +51,7 @@
   "@type": "WebApplication",
   "name": "Project Schedule Network Diagram Maker",
   "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
-  "description": "A free project network diagram maker. Draw the same project as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), with events, dummy activities and earliest and latest event times, or as an activity on node (AON) diagram, the precedence diagramming method (PDM), with each activity's earliest and latest start and finish, total float and finish-to-start, start-to-start, finish-to-finish and start-to-finish links. The critical path method (CPM) finds the critical path, and the diagram exports to SVG and PNG.",
+  "description": "A free project network diagram maker. Draw the same project as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), with events, dummy activities and earliest and latest event times, or as an activity on node (AON) diagram, the precedence diagramming method (PDM), with each activity's earliest and latest start and finish, total float and finish-to-start, start-to-start, finish-to-finish and start-to-finish links. The critical path method (CPM) finds the critical path, in calendar days or business days with holidays; with actuals to a status date, the planned times are struck through beside the updated ones; and the diagram exports to SVG and PNG.",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
@@ -108,15 +108,7 @@
       "name": "How are the critical path and total float worked out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How are FS, SS, FF and SF links and lags counted?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
       }
     },
     {
@@ -124,15 +116,23 @@
       "name": "What do D4 and 4d mean, and what is an event's slack?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
+        "text": "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. With Business days both count working days. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I see the same project as a Gantt chart or an S-curve?",
+      "name": "What does Actuals show on the diagrams?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+        "text": "The network as it stands on the status date, today unless you set one. On the node diagram each box keeps its planned earliest and latest start and finish struck through, with the updated ones beside them. On the arrow diagram the events' times, and an activity's length when it changed, are shown the same way, with each task's % complete. The updated times come from the actual dates and the work left after the status date, so the float left and the critical path can change. A task that needs a look is flagged in the Actuals table."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep the project in Excel?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator."
       }
     }
   ]
@@ -181,18 +181,24 @@
   <div class="quick-start-row">
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
     <div class="quick-start-btns">
-      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house: permits, groundworks, structure, services and finishes. One deadline is missed, so you can see how it is flagged.">House build</button>
-      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, with design and build overlapping (start-to-start links) and a launch date to meet.">App release</button>
-      <button class="quick-start-btn" data-preset="event" data-tip="A conference with two organisers who are needed in three places at once, and a budget that runs over.">Conference</button>
-      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise. Open Arrow to see the dummy activities it needs.">Textbook A to G</button>
+      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house on business days with Western Australia's public holidays, about halfway built today: the foundations started late, the framing is overrunning, and the work after it has moved right.">House build</button>
+      <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out on business days with New South Wales public holidays, halfway through today, its cost tracked as earned value: one trade started late and the electrical work is overrunning.">Office fit-out</button>
+      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, a little past halfway today: two tasks finished early, the backend is overrunning, and design and build overlap (start-to-start links).">App release</button>
+      <button class="quick-start-btn" data-preset="event" data-tip="A conference counted in calendar days and weighted by duration, under way today: two organisers are needed in three places at once and the venue cost more than planned.">Conference</button>
+      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise, starting next Monday. Open Arrow to see the dummy activities it needs.">Textbook A to G</button>
     </div>
     <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the project and start a blank one" aria-label="Clear the project and start a blank one">Clear</button>
   </div>
   <div class="project-fields">
     <label class="pf-field pf-name"><span class="pf-label">Project name</span>
       <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
-    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
-      <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Earliest Start"></span></label>
+    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="The day the work begins: every task with no predecessor starts on it. Blank is today.">?</span></span>
+      <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today"></span></label>
+    <div class="pf-field pf-cal"><span class="pf-label" id="calLabel">Days <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Calendar days:&lt;/strong&gt; every day counts, weekends included.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Business days:&lt;/strong&gt; durations, lags and float count working days only. Holidays sets the weekend and the days off.&lt;/li&gt;&lt;/ul&gt;">?</span></span>
+      <span class="pf-row"><select id="projCal" aria-labelledby="calLabel" data-no-persist><option value="calendar">Calendar days</option><option value="business">Business days</option></select>
+      <button type="button" class="btn-theme pf-hol" id="calBtn" hidden title="Set the weekend and the holidays"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Holidays <span class="cal-sum"></span></button></span></div>
+    <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="What each task's share of the project is, for a phase's and the project's % complete (and the S-curve): its cost (Money amounts, plus Man and Machine days times their unit price), or its duration in days.">?</span></span>
+      <select id="projWeight" aria-labelledby="weightLabel" data-no-persist><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
     <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
@@ -216,9 +222,9 @@
         <option value="month">Monthly</option>
       </select>
     </div>
-    <div class="tb-group tb-start">
-      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
-      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed title="Type or pick another day to move the whole schedule there" aria-label="Schedule start: type or pick another day to move the whole schedule"></span>
+    <div class="tb-group tb-status">
+      <label class="tb-label" for="tbStatus" title="The day the actuals are true to the end of: every chart marks it, and the Actuals measure against it. Blank is today.">Status date</label>
+      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStatus" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today" title="The day the actuals are true to the end of. Blank is today" aria-label="Status date: the day the actuals are true to the end of. Blank is today"></span>
     </div>
     <div class="tb-group tb-files">
       <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
@@ -235,6 +241,7 @@
   <section class="card view-card table-card" id="tableCard" data-view="table">
     <div class="detail-head">
       <h2>Activities</h2>
+      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option></select></span>
       <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
         <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
         <span class="rt-sep" aria-hidden="true"></span>
@@ -254,44 +261,17 @@
       <ul class="check-list" id="checkList" data-no-abbr></ul>
     </div>
     <div class="sheet-note" id="sheetNote" role="status" hidden></div>
+    <div class="evm-bar" id="evmBar" hidden></div>
     <div class="sheet-wrap" id="sheetWrap">
       <table class="dt sheet" id="sheet">
-        <thead>
-          <!-- The columns in their groups: the task, what really happened, the plan, the links, the resources, what the schedule works out (workspace.js, renderSheet). -->
-          <tr class="th-groups">
-            <th class="c-num" scope="col" rowspan="2">#</th>
-            <th class="c-wbs" scope="col" rowspan="2"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
-            <th class="c-name" scope="col" rowspan="2"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
-            <th class="g-head c-act c-g" scope="colgroup" colspan="3"><span class="tip-wrap">Actual <span class="tip-icon" data-tip="What really happened. It never moves the plan.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Plan <span class="tip-icon" data-tip="When the work should happen. Give two of Start, Finish and Duration; the third follows.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="2"><span class="tip-wrap">Links <span class="tip-icon" data-tip="What each task waits for, and what waits for it.">?</span></span></th>
-            <th class="c-res c-g" scope="col" rowspan="2"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money.">?</span></span></th>
-            <th class="g-head g-out c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Calculated <span class="tip-icon" data-tip="Worked out from the plan and the links (critical path method).">?</span></span></th>
-          </tr>
-          <tr class="th-cols">
-            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.">?</span></span></th>
-            <th class="c-date c-act" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Finish <span class="tip-icon" data-tip="The day the task really finished: it is then 100% complete.">?</span></span></th>
-            <th class="c-pct c-act" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="0 to 100. A phase's comes from its tasks, by their Weight.">?</span></span></th>
-            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Type it as DD/MM/YYYY (17/03/2027) or pick it. On a task with predecessors it sets the link's lag: 1.1 +2d.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. On a task with predecessors it sets the Duration.">?</span></span></th>
-            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. 0 is a milestone.">?</span></span> <span class="th-unit">days</span></th>
-            <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional target (⚑). It never moves the task; past it, the task is flagged late.">?</span></span></th>
-            <th class="c-link c-g" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).">?</span></span></th>
-            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this: the same links as Predecessors, from the other end.">?</span></span></th>
-            <th class="c-out c-g" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links allow.">?</span></span></th>
-            <th class="c-out" scope="col">Scheduled finish</th>
-            <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
-            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of the project cost (of the task days while nothing costs anything). Hover a figure for its numbers.">?</span></span> <span class="th-unit">%</span></th>
-            <th class="c-status" scope="col">Status</th>
-          </tr>
-        </thead>
+        <!-- The columns, in their groups, for the side shown: the Plan or the Actuals (workspace.js, sheetHead). -->
+        <thead id="sheetHead"></thead>
         <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
       </table>
     </div>
     <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
 
-    <div class="res-section">
+    <div class="res-section" id="resSection">
       <div class="detail-head">
         <h3><span class="tip-wrap">Resources <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man:&lt;/strong&gt; people, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Machine:&lt;/strong&gt; equipment, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; a budget, the total to spend.&lt;/li&gt;&lt;/ul&gt;">?</span></span></h3>
       </div>
@@ -334,7 +314,7 @@
     </div>
     <div class="chart-opts">
       <label class="opt chk-opt"><input type="checkbox" id="aCodes" data-embed-mode><span>WBS codes</span></label>
-      <label class="opt chk-opt" title="Show each task's % complete on its arrow, ✓ when it is done"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
+      <label class="opt chk-opt" title="The network as it stands on the status date: each task's % complete on its arrow, and the times that moved struck through with the new one beside"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="arrowNote" role="status" hidden></div>
@@ -359,7 +339,7 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt chk-opt" title="Show each task's % complete as a ring in its box, ✓ when it is done"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
+      <label class="opt chk-opt" title="The network as it stands on the status date: each task's % complete as a ring, and the figures that moved struck through with the new one beside"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="nodeLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="nodeNote" role="status" hidden></div>
@@ -380,9 +360,9 @@
   <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Events · dummies <span class="tip-icon" data-tip="In the arrow diagram: the events, the moments tasks finish or may start, and the dummy arrows of zero length that carry a link no task can.">?</span></span></div><div class="value" id="mEvents">–</div><div class="sub" id="mEventsSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Most float <span class="tip-icon" data-tip="The activity that can slip the longest without delaying the project finish or a deadline.">?</span></span></div><div class="value" id="mFloat">–</div><div class="sub" id="mFloatSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Forecast finish <span class="tip-icon" data-tip="When the project now finishes, from the actuals to the status date and the plan for the rest.">?</span></span></div><div class="value" id="mFore">–</div><div class="sub" id="mForeSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="The tasks whose scheduled finish runs past their Deadline.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
-  <div class="metric card"><div class="label">Project finish</div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Planned finish <span class="tip-icon" data-tip="When the plan finishes, from Duration and links alone, as if no work had been done.">?</span></span></div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
 </div>
 
 <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
@@ -410,19 +390,19 @@
       </div>
       <div class="faq-item">
         <h3>How are the critical path and total float worked out?</h3>
-        <p>By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
-      </div>
-      <div class="faq-item">
-        <h3>How are FS, SS, FF and SF links and lags counted?</h3>
-        <p>Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April.</p>
+        <p>By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
       </div>
       <div class="faq-item">
         <h3>What do D4 and 4d mean, and what is an event's slack?</h3>
-        <p>A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal.</p>
+        <p>A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. With Business days both count working days. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal.</p>
       </div>
       <div class="faq-item">
-        <h3>Can I see the same project as a Gantt chart or an S-curve?</h3>
-        <p>Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser.</p>
+        <h3>What does Actuals show on the diagrams?</h3>
+        <p>The network as it stands on the status date, today unless you set one. On the node diagram each box keeps its planned earliest and latest start and finish struck through, with the updated ones beside them. On the arrow diagram the events' times, and an activity's length when it changed, are shown the same way, with each task's % complete. The updated times come from the actual dates and the work left after the status date, so the float left and the critical path can change. A task that needs a look is flagged in the Actuals table.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I keep the project in Excel?</h3>
+        <p>Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator.</p>
       </div>
     </div>
   </section>
@@ -457,6 +437,7 @@
 <script src="../project-kit/arrange.js"></script>
 <script src="../project-kit/template.js"></script>
 <script src="../project-kit/fileio.js"></script>
+<script src="../project-kit/holidays.js"></script>
 <script src="../project-kit/presets.js"></script>
 <script src="../project-kit/workspace.js"></script>
 <script src="tour.js"></script>
