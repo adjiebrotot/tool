@@ -177,18 +177,24 @@
   <div class="quick-start-row">
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
     <div class="quick-start-btns">
-      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house: permits, groundworks, structure, services and finishes. One deadline is missed, so you can see how it is flagged.">House build</button>
-      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, with design and build overlapping (start-to-start links) and a launch date to meet.">App release</button>
-      <button class="quick-start-btn" data-preset="event" data-tip="A conference with two organisers who are needed in three places at once, and a budget that runs over.">Conference</button>
-      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise. See it as an arrow diagram for the dummy activities it needs.">Textbook A to G</button>
+      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house on business days with Western Australia's public holidays, about halfway built today: the foundations started late, the framing is overrunning, and the work after it has moved right.">House build</button>
+      <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out on business days with New South Wales public holidays, halfway through today, its cost tracked as earned value: one trade started late and the electrical work is overrunning.">Office fit-out</button>
+      <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, a little past halfway today: two tasks finished early, the backend is overrunning, and design and build overlap (start-to-start links).">App release</button>
+      <button class="quick-start-btn" data-preset="event" data-tip="A conference counted in calendar days and weighted by duration, under way today: two organisers are needed in three places at once and the venue cost more than planned.">Conference</button>
+      <button class="quick-start-btn" data-preset="textbook" data-tip="Seven activities, A to G, as in a textbook critical path exercise, starting next Monday. See it as a network diagram for the dummy activities it needs.">Textbook A to G</button>
     </div>
     <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the project and start a blank one" aria-label="Clear the project and start a blank one">Clear</button>
   </div>
   <div class="project-fields">
     <label class="pf-field pf-name"><span class="pf-label">Project name</span>
       <input class="txt-input" id="projName" type="text" maxlength="80" placeholder="e.g. Office fit-out" autocomplete="off" data-no-persist></label>
-    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="Where a task with no Start and no predecessor begins. Leave it blank to use the earliest Start in the table.">?</span></span>
-      <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Earliest Start"></span></label>
+    <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="The day the work begins: every task with no predecessor starts on it. Blank is today.">?</span></span>
+      <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today"></span></label>
+    <div class="pf-field pf-cal"><span class="pf-label" id="calLabel">Days <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Calendar days:&lt;/strong&gt; every day counts, weekends included.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Business days:&lt;/strong&gt; durations, lags and float count working days only. Holidays sets the weekend and the days off.&lt;/li&gt;&lt;/ul&gt;">?</span></span>
+      <span class="pf-row"><select id="projCal" aria-labelledby="calLabel"><option value="calendar">Calendar days</option><option value="business">Business days</option></select>
+      <button type="button" class="btn-theme pf-hol" id="calBtn" hidden title="Set the weekend and the holidays"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Holidays <span class="cal-sum"></span></button></span></div>
+    <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="What each task's share of the project is, for a phase's and the project's % complete (and the S-curve): its cost (Money amounts, plus Man and Machine days times their unit price), or its duration in days.">?</span></span>
+      <select id="projWeight" aria-labelledby="weightLabel"><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
     <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
@@ -211,9 +217,9 @@
         <option value="month">Monthly</option>
       </select>
     </div>
-    <div class="tb-group tb-start">
-      <label class="tb-label" for="tbStart" title="The day the schedule starts, as the table and every chart show it. Pick another day to move the whole schedule there: every date in it moves by the same number of days.">Start</label>
-      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed title="Type or pick another day to move the whole schedule there" aria-label="Schedule start: type or pick another day to move the whole schedule"></span>
+    <div class="tb-group tb-status">
+      <label class="tb-label" for="tbStatus" title="The day the actuals are true to the end of: every chart marks it, and the Actuals measure against it. Blank is today.">Status date</label>
+      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStatus" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today" title="The day the actuals are true to the end of. Blank is today" aria-label="Status date: the day the actuals are true to the end of. Blank is today"></span>
     </div>
     <div class="tb-group tb-files">
       <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
@@ -230,6 +236,7 @@
   <section class="card view-card table-card" id="tableCard" data-view="table">
     <div class="detail-head">
       <h2>Activities</h2>
+      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option></select></span>
       <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
         <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
         <span class="rt-sep" aria-hidden="true"></span>
@@ -249,44 +256,17 @@
       <ul class="check-list" id="checkList" data-no-abbr></ul>
     </div>
     <div class="sheet-note" id="sheetNote" role="status" hidden></div>
+    <div class="evm-bar" id="evmBar" hidden></div>
     <div class="sheet-wrap" id="sheetWrap">
       <table class="dt sheet" id="sheet">
-        <thead>
-          <!-- The columns in their groups: the task, what really happened, the plan, the links, the resources, what the schedule works out (workspace.js, renderSheet). -->
-          <tr class="th-groups">
-            <th class="c-num" scope="col" rowspan="2">#</th>
-            <th class="c-wbs" scope="col" rowspan="2"><span class="tip-wrap">WBS <span class="tip-icon" data-tip="Work breakdown structure code, set by the row's place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.">?</span></span></th>
-            <th class="c-name" scope="col" rowspan="2"><span class="tip-wrap">Task name <span class="tip-icon" data-tip="A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.">?</span></span></th>
-            <th class="g-head c-act c-g" scope="colgroup" colspan="3"><span class="tip-wrap">Actual <span class="tip-icon" data-tip="What really happened. It never moves the plan.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Plan <span class="tip-icon" data-tip="When the work should happen. Give two of Start, Finish and Duration; the third follows.">?</span></span></th>
-            <th class="g-head c-g" scope="colgroup" colspan="2"><span class="tip-wrap">Links <span class="tip-icon" data-tip="What each task waits for, and what waits for it.">?</span></span></th>
-            <th class="c-res c-g" scope="col" rowspan="2"><span class="tip-wrap">Resources <span class="tip-icon" data-tip="Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money.">?</span></span></th>
-            <th class="g-head g-out c-g" scope="colgroup" colspan="5"><span class="tip-wrap">Calculated <span class="tip-icon" data-tip="Worked out from the plan and the links (critical path method).">?</span></span></th>
-          </tr>
-          <tr class="th-cols">
-            <th class="c-date c-act c-g" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Start <span class="tip-icon" data-tip="The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.">?</span></span></th>
-            <th class="c-date c-act" scope="col"><span class="tip-wrap"><span class="sr-only">Actual </span>Finish <span class="tip-icon" data-tip="The day the task really finished: it is then 100% complete.">?</span></span></th>
-            <th class="c-pct c-act" scope="col"><span class="tip-wrap">% complete <span class="tip-icon" data-tip="0 to 100. A phase's comes from its tasks, by their Weight.">?</span></span></th>
-            <th class="c-date c-g" scope="col"><span class="tip-wrap">Start <span class="tip-icon" data-tip="Type it as DD/MM/YYYY (17/03/2027) or pick it. On a task with predecessors it sets the link's lag: 1.1 +2d.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Finish <span class="tip-icon" data-tip="The day the task finishes. On a task with predecessors it sets the Duration.">?</span></span></th>
-            <th class="c-dur" scope="col"><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Calendar days, weekends included. 0 is a milestone.">?</span></span> <span class="th-unit">days</span></th>
-            <th class="c-ms" scope="col"><span class="tip-wrap">Milestone <span class="tip-icon" data-tip="A milestone or deliverable: a point in time with no duration, drawn as a diamond.">?</span></span></th>
-            <th class="c-date" scope="col"><span class="tip-wrap">Deadline <span class="tip-icon" data-tip="Optional target (⚑). It never moves the task; past it, the task is flagged late.">?</span></span></th>
-            <th class="c-link c-g" scope="col"><span class="tip-wrap">Predecessors <span class="tip-icon" data-tip="What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).">?</span></span></th>
-            <th class="c-link" scope="col"><span class="tip-wrap">Successors <span class="tip-icon" data-tip="What waits for this: the same links as Predecessors, from the other end.">?</span></span></th>
-            <th class="c-out c-g" scope="col"><span class="tip-wrap">Scheduled start <span class="tip-icon" data-tip="The earliest start the links allow.">?</span></span></th>
-            <th class="c-out" scope="col">Scheduled finish</th>
-            <th class="c-out c-float" scope="col"><span class="tip-wrap">Total float <span class="tip-icon" data-tip="How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.">?</span></span> <span class="th-unit" id="floatUnit">days</span></th>
-            <th class="c-out c-wt" scope="col"><span class="tip-wrap">Weight <span class="tip-icon" data-tip="Its share of the project cost (of the task days while nothing costs anything). Hover a figure for its numbers.">?</span></span> <span class="th-unit">%</span></th>
-            <th class="c-status" scope="col">Status</th>
-          </tr>
-        </thead>
+        <!-- The columns, in their groups, for the side shown: the Plan or the Actuals (workspace.js, sheetHead). -->
+        <thead id="sheetHead"></thead>
         <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
       </table>
     </div>
     <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
 
-    <div class="res-section">
+    <div class="res-section" id="resSection">
       <div class="detail-head">
         <h3><span class="tip-wrap">Resources <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Man:&lt;/strong&gt; people, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Machine:&lt;/strong&gt; equipment, capacity a day.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Money:&lt;/strong&gt; a budget, the total to spend.&lt;/li&gt;&lt;/ul&gt;">?</span></span></h3>
       </div>
@@ -329,7 +309,7 @@
       <label class="opt chk-opt"><input type="checkbox" id="gLinks" checked data-embed-mode><span>Links</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="gFloat" checked data-embed-mode><span>Float</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="gRes" checked data-embed-mode><span>Resources</span></label>
-      <label class="opt chk-opt" title="Draw each bar hollow, filled as far as its % complete"><input type="checkbox" id="gActual" data-embed-mode><span>Actuals</span></label>
+      <label class="opt chk-opt" title="The schedule as it stands on the status date: each bar where the work really ran or now will, solid to its % complete, striped where it runs later than planned"><input type="checkbox" id="gActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="ganttLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="ganttNote" role="status" hidden></div>
@@ -349,8 +329,8 @@
 <!-- THE ANSWER: below the workspace, one sentence, then the summary -->
 <div class="verdict" id="verdict" aria-live="polite"></div>
 <div class="metrics" id="metrics">
-  <div class="metric card"><div class="label">Project start</div><div class="value" id="mStart">–</div><div class="sub" id="mStartSub"></div></div>
-  <div class="metric card"><div class="label">Project finish</div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Planned finish <span class="tip-icon" data-tip="When the plan finishes, from Duration and links alone, as if no work had been done.">?</span></span></div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">Forecast finish <span class="tip-icon" data-tip="When the project now finishes, from the actuals to the status date and the plan for the rest.">?</span></span></div><div class="value" id="mFore">–</div><div class="sub" id="mForeSub"></div></div>
   <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="The tasks whose scheduled finish runs past their Deadline.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
@@ -429,6 +409,7 @@
 <script src="../project-kit/arrange.js"></script>
 <script src="../project-kit/template.js"></script>
 <script src="../project-kit/fileio.js"></script>
+<script src="../project-kit/holidays.js"></script>
 <script src="../project-kit/presets.js"></script>
 <script src="../project-kit/workspace.js"></script>
 <script src="tour.js"></script>
