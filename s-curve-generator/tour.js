@@ -87,8 +87,8 @@ window.__TOUR = {
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>Save and open a scenario with the buttons in the Quick Start row</li>' +
-            '<li>Download keeps the project in Excel</li>' +
+      body: '<ul><li>Clear starts a blank project</li>' +
+            '<li>Download keeps the project in Excel, with live formulas</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

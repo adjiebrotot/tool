@@ -15,25 +15,25 @@
     {
       "q": "How are the critical path and total float worked out?",
       "a": [
-        "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
-      ]
-    },
-    {
-      "q": "How are FS, SS, FF and SF links and lags counted?",
-      "a": [
-        "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+        "By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
       ]
     },
     {
       "q": "What do D4 and 4d mean, and what is an event's slack?",
       "a": [
-        "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
+        "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. With Business days both count working days. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
       ]
     },
     {
-      "q": "Can I see the same project as a Gantt chart or an S-curve?",
+      "q": "What does Actuals show on the diagrams?",
       "a": [
-        "Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+        "The network as it stands on the status date, today unless you set one. On the node diagram each box keeps its planned earliest and latest start and finish struck through, with the updated ones beside them. On the arrow diagram the events' times, and an activity's length when it changed, are shown the same way, with each task's % complete. The updated times come from the actual dates and the work left after the status date, so the float left and the critical path can change. A task that needs a look is flagged in the Actuals table."
+      ]
+    },
+    {
+      "q": "Can I keep the project in Excel?",
+      "a": [
+        "Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator."
       ]
     }
   ]

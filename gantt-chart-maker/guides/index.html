@@ -139,7 +139,7 @@
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Track and keep</h3>
-          <p>Add <strong>% complete</strong> and actual dates as work goes, then share a chart or download the project to Excel.</p>
+          <p>Switch the table to <strong>Actuals</strong> and add % complete and actual dates as work goes, to the status date; then share a chart or download the project to Excel.</p>
         </li>
       </ol>
       <p class="gd-note"><strong>Nothing is uploaded.</strong> The schedule is worked out in your browser. <strong>Download</strong> keeps the project as an Excel workbook with live formulas, and <strong>Upload</strong> opens it again, in any of the three project tools.</p>
@@ -196,13 +196,13 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Four worked projects: a <strong>House build</strong>, an <strong>App release</strong>, a <strong>Conference</strong> and the textbook exercise <strong>A to G</strong>. One click replaces the whole project.</p>
+      <p class="gd-sub">Five worked projects: a <strong>House build</strong>, an <strong>Office fit-out</strong>, an <strong>App release</strong>, a <strong>Conference</strong> and the textbook exercise <strong>A to G</strong>. Each is dated from today and under way, with its progress so far (A to G starts next Monday). One click replaces the whole project.</p>
       <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The app release, its name and start, the Excel buttons</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The app release, its name, start and days, the Excel buttons</span></figure>
         <ol class="gd-steps">
           <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it.</p></li>
-          <li><h3>Name and start</h3><p>The project&rsquo;s name heads the charts and the file. The start is the day a task with nothing before it begins.</p></li>
+          <li><h3>Name, start and days</h3><p>The project&rsquo;s name heads the charts and the file. The start is the day a task with nothing before it begins. <strong>Business days</strong> skips the weekend and holidays, which <strong>Holidays</strong> sets.</p></li>
           <li><h3>Or your own file</h3><p><strong>Template</strong> gives an Excel file to fill in; <strong>Upload</strong> opens it, or one you downloaded; <strong>Download</strong> keeps this one.</p></li>
         </ol>
       </div>
@@ -214,18 +214,18 @@
     <!-- The table -->
     <section class="gd-sec card" id="table" aria-labelledby="table-h">
       <h2 id="table-h">The table</h2>
-      <p class="gd-sub">Every task is a row, typed in like a spreadsheet. The scheduled dates, float and status fill in as you type.</p>
+      <p class="gd-sub">Every task is a row, typed in like a spreadsheet. The <strong>Plan</strong> holds the work and <strong>Actuals</strong>, the other side of the switch, what really happened, on the same rows.</p>
       <div class="gd-demo" data-demo="table" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">A duration typed, a predecessor, progress on a task</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">A duration typed, a predecessor, then progress on a task in the Actuals</span></figure>
         <ol class="gd-steps">
-          <li><h3>Durations</h3><p>Days, weekends included. <strong>0</strong> makes a milestone. Give a Finish instead and the duration is worked out.</p></li>
+          <li><h3>Durations</h3><p>Days, or working days with Business days. <strong>0</strong> makes a milestone. The Scheduled start and finish follow from the links, so there is no date to type.</p></li>
           <li><h3>Predecessors</h3><p>What a task waits for, by WBS code: <span class="mono">2.1</span>, or <span class="mono">2.1SS+3</span> to start 3 days after 2.1 starts. Search a task to add it.</p></li>
-          <li><h3>Progress</h3><p><strong>% complete</strong>, <strong>Actual start</strong> and <strong>Actual finish</strong>, which keep to one another: progress fills the Actual start, an Actual finish makes a task 100%. A phase&rsquo;s progress rolls up from its tasks, weighted by cost.</p></li>
+          <li><h3>Actuals</h3><p>Each task&rsquo;s <strong>Actual start</strong> and <strong>Actual finish</strong> sit beside its Scheduled ones, which move as you type, then its <strong>% complete</strong> and its Actual resources beside the planned. Progress fills the Actual start; an Actual finish makes a task 100%.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Columns.</strong> Grouped under titles: the task, then <strong>Actual</strong> (what happened), <strong>Plan</strong>, <strong>Links</strong>, <strong>Resources</strong> and the <strong>Calculated</strong> schedule. The Excel file keeps the same order.</li>
-        <li><strong>Phases.</strong> Indent a row with the arrows above the table to put it under the one above.</li>
+        <li><strong>Columns.</strong> The Plan: the task, its Duration and Deadline, its links and resources, and the schedule worked out. The Actuals: Scheduled against Actual dates, % complete, planned against Actual resources, and what each task costs and earns. The Excel file has a Plan and an Actuals sheet in the same order.</li>
+        <li><strong>Phases.</strong> Indent a row in the Plan with the arrows above the table to put it under the one above; the Actuals follow. A phase&rsquo;s progress rolls up from its tasks, weighted by cost or duration.</li>
         <li><strong>Resources.</strong> People, machines and money under the table; a task uses them as <span class="mono">Crew[2]</span>, and over-use is flagged by day.</li>
         <li><strong>Deadline.</strong> A target date that never moves a task; a task past it is flagged late.</li>
       </ul>
@@ -242,11 +242,12 @@
       <h2 id="gantt-h">The Gantt chart</h2>
       <p class="gd-sub">When each task happens, on a calendar. Gold bars are the critical path: any delay to them moves the finish.</p>
       <div class="gd-demo" data-demo="gantt" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The house build: a bar opened, Actuals, by week</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The house build: a bar opened, Actuals, the status date, by week</span></figure>
         <ol class="gd-steps">
           <li><h3>Read the bars</h3><p>Each task is a bar from its start to its finish, a phase a bracket over its tasks, a milestone a diamond. The thin tail is its float.</p></li>
-          <li><h3>Edit on the chart</h3><p>Click a bar to change its task right there. Drag a bar to move it, its end to stretch it, or from its dot onto another bar to link them.</p></li>
-          <li><h3>Actuals</h3><p>Fills each bar as far as it is done, from its actual start.</p></li>
+          <li><h3>Edit on the chart</h3><p>Click a bar to change its task right there. Drag a bar to move it (its links&rsquo; lags hold it there), its end to stretch it, or from its dot onto another bar to link them.</p></li>
+          <li><h3>Actuals</h3><p>Each bar where the task really ran or now will, solid as far as it is done. Days late are striped; a task done early shows the rest of its plan faint, and the work after it moves with it.</p></li>
+          <li><h3>Status date</h3><p>The day the actuals are true to, today unless you set one: a line on every chart. Once a task has an actual, work not done by then is scheduled after it.</p></li>
           <li><h3>Time scale</h3><p>Daily, Weekly or Monthly changes the grid and the units in the summary, never a date.</p></li>
         </ol>
       </div>
@@ -265,7 +266,7 @@
         <ol class="gd-steps">
           <li><h3>See as</h3><p><strong>S-curve</strong> opens the S-Curve Generator, for how much is done over time; <strong>Activity on Node</strong> and <strong>Activity on Arrow</strong> open the Project Schedule Network Diagram Maker, for what depends on what. Each opens in a new tab.</p></li>
           <li><h3>Share a chart</h3><p>SVG or PNG, a copy to the clipboard, a link that opens your project, or an embed for a web page.</p></li>
-          <li><h3>Keep it in Excel</h3><p><strong>Download</strong> writes the project as a workbook whose schedule columns are live formulas; <strong>Upload</strong> opens it again.</p></li>
+          <li><h3>Keep it in Excel</h3><p><strong>Download</strong> writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, its schedule and earned value live formulas; <strong>Upload</strong> opens it again.</p></li>
         </ol>
       </div>
     </section>

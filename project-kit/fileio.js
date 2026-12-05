@@ -237,6 +237,7 @@
     ['weekend', 'Weekend pattern, Monday to Sunday (calculated)', 'Weekend'],
     ['anchor', 'First working day, working day 0 (calculated)', 'Anchor'],
     ['dd', 'The day after the status date, as a working day (calculated)', 'DataIdx'],
+    ['anyAct', 'Any task has an actual, so tasks not started move past the status date (calculated)', 'AnyActual'],
     ['pend', 'The day after the planned finish, as a working day (calculated)', 'PlanEnd'],
     ['wby', 'Tasks weighted by (calculated)', 'WeightBy']
   ];
@@ -540,8 +541,8 @@
         });
         put('should', x.should - P0W, fn('MAX', t0));
         put('shEnd', !!x.shouldEnd, 'AND(' + Dn + '=0,' + fn('MAX', tE) + '=' + SH + ')');
-        // A task not started cannot start before the status date is over.
-        var push = 'AND(' + ST + '="todo",OR(' + SH + '<DataIdx,AND(' + SH + '=DataIdx,' + SHE + ')))';
+        // Once any task has an actual, a task not started cannot start before the status date is over.
+        var push = 'AND(AnyActual,' + ST + '="todo",OR(' + SH + '<DataIdx,AND(' + SH + '=DataIdx,' + SHE + ')))';
         put('sES', s.esW - P0W, 'IF(' + push + ',DataIdx,' + SH + ')');
         put('sEnd', !!s.endSide, 'IF(' + push + ',FALSE,' + SHE + ')');
         put('sEF', s.efW - P0W, SES + '+' + Dn);
@@ -585,7 +586,7 @@
         var parts = [
           'IF(OR(AND(ISNUMBER(' + As + '),' + As + '>StatusUsed),AND(ISNUMBER(' + Af + '),' + Af + '>StatusUsed)),"; Actual date after the status date","")',
           'IF(AND(' + ST + '<>"todo",' + UES + '>' + SH + '),"; Started "&' + dayText(UES + '-' + SH) + '&" after it could","")',
-          'IF(AND(' + ST + '="todo",IF(AND(' + Dn + '=0,' + SHE + '),' + SH + '<=DataIdx,' + SH + '<DataIdx)),IF(' + Dn + '=0,"; Should have happened by ","; Should have started by ")&' + dateText(shouldDay) + ',"")',
+          'IF(AND(AnyActual,' + ST + '="todo",IF(AND(' + Dn + '=0,' + SHE + '),' + SH + '<=DataIdx,' + SH + '<DataIdx)),IF(' + Dn + '=0,"; Should have happened by ","; Should have started by ")&' + dateText(shouldDay) + ',"")',
           'IF(AND(' + Dn + '>0,' + ST + '<>"todo",' + dW + '>' + Dn + '),IF(' + ST + '="done","; Took ","; Forecast to take ")&' + dayText(dW + '-' + Dn) + '&" more than its "&' + dayText(Dn) + ',"")',
           'IF(' + LU + '>0,IF(' + ST + '="done","; Finished ","; Forecast to finish ")&' + dayText(LU) + '&" past its deadline","")'
         ];
@@ -744,6 +745,7 @@
         f: 'IF(Biz,IF(AND(' + B('fri') + '<>"Yes",' + B('sat') + '<>"Yes",' + B('sun') + '<>"Yes"),"0000011","0000"&IF(' + B('fri') + '="Yes","1","0")&IF(' + B('sat') + '="Yes","1","0")&IF(' + B('sun') + '="Yes","1","0")),"0000000")' },
       anchor: { v: serial(C.day(P0W)), s: cd, f: 'WORKDAY.INTL(StartUsed-1,1,Weekend,OffDays)' },
       dd: { v: S.ddW - P0W, s: ci, f: d2i('StatusUsed+1') },
+      anyAct: { v: !!S.anyActual, s: cx, f: 'SUMPRODUCT((' + leafP + '=1)*(ISNUMBER(' + A('aStart') + ')+ISNUMBER(' + A('aFinish') + ')+ISNUMBER(' + A('pct') + ')))>0' },
       pend: { v: S.finishW - P0W, s: ci, f: 'IF(COUNT(' + P('ef') + ')=0,0,MAX(' + P('ef') + '))' },
       wby: { v: S.weightBy === 'cost' ? 'Cost' : 'Duration', s: cx, f: 'IF(AND(' + B('weightBy') + '<>"Duration",TaskCost>0),"Cost","Duration")' }
     };
@@ -819,7 +821,7 @@
     ['', ''],
     [T.sheet('actuals').name + ' sheet', ''],
     ['Rows', 'The same rows as the Plan, in the same order: its WBS and Task name show the Plan\'s.'],
-    [AH('sStart'), 'When the task could start, given when its predecessors really ran (or now will). A task not started cannot start before the status date is over. Red: later than planned; blue: earlier.'],
+    [AH('sStart'), 'When the task could start, given when its predecessors really ran (or now will). Once any task has an actual, a task not started cannot start before the status date is over. Red: later than planned; blue: earlier.'],
     [AH('aStart'), 'The day work on the task really began. Leave it blank for a task not started.'],
     [AH('sFinish'), 'When the task finishes now: for a task under way, its Actual start and the work left after the status date; for one done, when it could have finished.'],
     [AH('aFinish'), 'The day the task was really done, which makes it 100% complete. Leave it blank while it runs.'],

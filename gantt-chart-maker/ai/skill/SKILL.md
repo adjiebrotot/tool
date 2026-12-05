@@ -1,6 +1,6 @@
 ---
 name: brotools-gantt-chart-maker
-description: "Opens Adjie Brotools' Gantt Chart Maker (https://tool.adjiebrotots.com/gantt-chart-maker/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about making a Gantt chart and scheduling a project: when each task happens on a calendar, what overlaps, the critical path (CPM), total float, missed deadlines, resource conflicts and progress, for tasks with durations, dependencies (finish-to-start, start-to-start and the others, with lags), milestones, a WBS and resources, opened in the browser and kept as an Excel workbook. Formerly the Project Scheduler. Also use when they mention tool.adjiebrotots.com/gantt-chart-maker."
+description: "Opens Adjie Brotools' Gantt Chart Maker (https://tool.adjiebrotots.com/gantt-chart-maker/) on the user's own scenario with one link, and the tool computes the answer. Use when the user asks about making a Gantt chart and scheduling a project: when each task happens on a calendar, what overlaps, the critical path (CPM), total float, missed deadlines, resource conflicts and progress against the plan to a status date (actual dates, the forecast finish, earned value), for tasks with durations, dependencies (finish-to-start, start-to-start and the others, with lags), milestones, a WBS and resources, on calendar or business days with public holidays, opened in the browser and kept as an Excel workbook. Formerly the Project Scheduler. Also use when they mention tool.adjiebrotots.com/gantt-chart-maker."
 ---
 
 # Gantt Chart Maker on tool.adjiebrotots.com
@@ -9,14 +9,14 @@ Gantt Chart Maker is a free calculator that runs in the user's browser. This ski
 
 ## What it decides
 
-- **Gantt Chart Maker** (`gantt-chart-maker`): When each task happens and when the project finishes: the earliest start and finish of every task from its durations, dependencies and dates (the critical path method, CPM), drawn as bars on a calendar so what runs at the same time and what overlaps is plain, the critical path, how much each task can slip (total float), which deadlines (a target date on a task, kept apart from its Finish) are missed and by how much, and which resources are over their limit on which days. It also works out what each task costs (its Money amounts, plus its Man and Machine at their unit prices), each task's weight as its share of that cost, and from the % complete, Actual start and Actual finish typed on the tasks, each phase's and the whole project's progress. It shows the plan as a table and a Gantt chart (the bars filled as far as each task is done with Actuals), and the user can download it as an Excel workbook whose schedule, cost and weight columns are live formulas. The same project opens as an arrow or node diagram in the Project Schedule Network Diagram Maker and as an S-curve in the S-Curve Generator (See as).
+- **Gantt Chart Maker** (`gantt-chart-maker`): When each task happens and when the project finishes, in calendar days or in business days with a weekend and public holidays: the earliest start and finish of every task from its duration and dependencies (the critical path method, CPM), drawn as bars on a calendar so what runs at the same time is plain, the critical path, how much each task can slip (total float), which deadlines are missed and by how much, and which resources are over their limit on which days. With actuals to a status date (the Actual start, Actual finish, % complete and Actual resources of each task), it reschedules the work left: each task's new scheduled start and finish beside its actual dates, the forecast finish against the plan, the tasks that started late, overran or are behind, and earned value (planned value, earned value, actual cost, the estimate to complete and the estimate at completion). The Gantt chart marks the status date, and with Actuals shows each bar where it really ran or now will, striped where it runs later than planned and with its links following. The user can download it all as an Excel workbook, its Plan and Actuals sheets worked out by live formulas. The same project opens as an arrow or node diagram in the Project Schedule Network Diagram Maker and as an S-curve in the S-Curve Generator (See as).
 
 ## Workflow
 
 1. **Pick the page.** Read the user's request and choose the page above that answers it. Open its reference (`references/<page>.md`, listed under Files) and read the LINK FORMAT, the most important keys and the Quick Starts. The reference is long: read the parts you need.
 2. **Separate what the user said from what you must choose.** Every figure the user gave goes in as they gave it (convert units or periods only to match the field, and say so).
 3. **Fill every other input that matters with a researched assumption.**
-   - If you can search the web, do it for figures that change over time or by place. For this tool that usually means the tasks, durations, dependencies, dates and resources only as the user gives them; where they leave a duration out, a typical one for that kind of work, said in the assumptions. Prefer official and primary sources and note each source and its date.
+   - If you can search the web, do it for figures that change over time or by place. For this tool that usually means the tasks, durations, dependencies, resources, working days and holidays only as the user gives them; where they leave a duration out, a typical one for that kind of work, said in the assumptions; progress (actual dates, % complete, what was spent) only as the user gives it, never invented. Prefer official and primary sources and note each source and its date.
    - If you cannot search, use your own knowledge and say it is an estimate as of your knowledge date.
    - Start from the nearest Quick Start (`qs`) for the user's place and case, and keep its figures unless you have a better one for this user. Send only what differs from it.
    - Prefer what the user said earlier in the conversation over general figures. Never invent a figure the user gave differently.
@@ -57,7 +57,7 @@ https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&qs=<quick start>&<key>
 
 ## Worked example
 
-**User:** plan our kitchen renovation starting 1 March 2027. Strip-out takes 3 days with both builders. Then the plumber (4 days) and the electrician (3 days) do their rough-in at the same time. Plasterboard follows both, 5 days, then cabinets 4 days. The benchtops take 2 days and can start 2 days after the cabinets start. Tiling 3 days after the benchtops, then a final clean of 1 day. We need it done by 2 April. Budget $30,000.
+**User:** plan our kitchen renovation starting Monday 1 March 2027, working weekdays only. Strip-out takes 3 days with both builders. Then the plumber (4 days) and the electrician (3 days) do their rough-in at the same time. Plasterboard follows both, 5 days, then cabinets 4 days. The benchtops take 2 days and can start 2 days after the cabinets start. Tiling 3 days after the benchtops, then a final clean of 1 day. We need it done by 2 April. Builders cost $480 a day each.
 
 **Spec** (`gantt-chart-maker`):
 
@@ -67,12 +67,14 @@ https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&qs=<quick start>&<key>
   "set": {
     "name": "Kitchen renovation",
     "start": "2027-03-01",
-    "tasks": "1:Preparation;1.1:Strip-out:3::::Builders[2];2:Rough-in;2.1:Plumbing rough-in:4:1.1:::Plumber;2.2:Electrical rough-in:3:1.1:::Electrician;3:Fit-out;3.1:Plasterboard:5:2.1,2.2:::Builders[2];3.2:Cabinets:4:3.1:::Builders[2];3.3:Benchtops:2:3.2SS+2;3.4:Tiling:3:3.3:::Builders;3.5:Final clean:1:3.4;3.6:Handover:0:3.5:::::2027-04-02",
-    "resources": "Builders:Man:2;Plumber:Man:1;Electrician:Man:1;Budget:Money:30000"
+    "days": "business",
+    "tasks": "1:Preparation;1.1:Strip-out:3::Builders[2];2:Rough-in;2.1:Plumbing rough-in:4:1.1:Plumber;2.2:Electrical rough-in:3:1.1:Electrician;3:Fit-out;3.1:Plasterboard:5:2.1,2.2:Builders[2];3.2:Cabinets:4:3.1:Builders[2];3.3:Benchtops:2:3.2SS+2;3.4:Tiling:3:3.3:Builders;3.5:Final clean:1:3.4;3.6:Handover:0:3.5::2027-04-02",
+    "resources": "Builders:Man:2:::480;Plumber:Man:1;Electrician:Man:1"
   },
   "why": {
+    "days": "The user works weekdays only, so durations count working days",
     "tasks": "The steps, durations and order the user gave, with the two rough-ins side by side after the strip-out and the benchtops starting 2 days into the cabinets",
-    "resources": "The two builders, the plumber and the electrician the user named, and their budget of $30,000 with no costs assigned yet"
+    "resources": "The two builders at $480 a day each, and the plumber and electrician the user named, with no rate given"
   },
   "note": "Kitchen renovation, March 2027"
 }
@@ -87,15 +89,15 @@ https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&qs=<quick start>&<key>
 **Assumptions**
 
 1. Tasks: the eight steps you gave, with your durations, grouped into three phases (Preparation, Rough-in, Fit-out) and closed by a Handover milestone.
-2. Calendar days: every duration counts weekends, as the tool does, so the plan runs seven days a week.
+2. Business days: Saturday and Sunday off, with no public holidays; add yours with holidays if any fall in March (or pick a region's list, such as nsw-2027).
 3. Order: the plumbing and electrical rough-ins both wait for the strip-out and run side by side; plasterboard waits for both; the benchtops start 2 days after the cabinets start (start-to-start, lag 2).
 4. Deadline: Handover is a milestone with a Deadline of 2 April 2027, and the tool flags it if the plan runs past it.
-5. Budget: $30,000 is listed as the budget, but no task carries a cost yet, so the tool cannot say whether it is enough until costs are added (for example Budget[4500] on a task).
+5. Cost: only the builders have a rate, so the plumber's and electrician's work shows no cost until you give theirs.
 
-[Open Gantt Chart Maker on this scenario](https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&name=Kitchen%20renovation&start=2027-03-01&tasks=1:Preparation%3B1.1:Strip-out:3::::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:::Plumber%3B2.2:Electrical%20rough-in:3:1.1:::Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:::Builders%5B2%5D%3B3.2:Cabinets:4:3.1:::Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:::Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5:::::2027-04-02&why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&resources=Builders:Man:2%3BPlumber:Man:1%3BElectrician:Man:1%3BBudget:Money:30000&why.resources=The%20two%20builders,%20the%20plumber%20and%20the%20electrician%20the%20user%20named,%20and%20their%20budget%20of%20$30,000%20with%20no%20costs%20assigned%20yet&note=Kitchen%20renovation,%20March%202027)
+[Open Gantt Chart Maker on this scenario](https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&name=Kitchen%20renovation&start=2027-03-01&days=business&why.days=The%20user%20works%20weekdays%20only,%20so%20durations%20count%20working%20days&tasks=1:Preparation%3B1.1:Strip-out:3::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:Plumber%3B2.2:Electrical%20rough-in:3:1.1:Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:Builders%5B2%5D%3B3.2:Cabinets:4:3.1:Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5::2027-04-02&why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&resources=Builders:Man:2:::480%3BPlumber:Man:1%3BElectrician:Man:1&why.resources=The%20two%20builders%20at%20$480%20a%20day%20each,%20and%20the%20plumber%20and%20electrician%20the%20user%20named,%20with%20no%20rate%20given&note=Kitchen%20renovation,%20March%202027)
 
 ```
-https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&name=Kitchen%20renovation&start=2027-03-01&tasks=1:Preparation%3B1.1:Strip-out:3::::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:::Plumber%3B2.2:Electrical%20rough-in:3:1.1:::Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:::Builders%5B2%5D%3B3.2:Cabinets:4:3.1:::Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:::Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5:::::2027-04-02&why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&resources=Builders:Man:2%3BPlumber:Man:1%3BElectrician:Man:1%3BBudget:Money:30000&why.resources=The%20two%20builders,%20the%20plumber%20and%20the%20electrician%20the%20user%20named,%20and%20their%20budget%20of%20$30,000%20with%20no%20costs%20assigned%20yet&note=Kitchen%20renovation,%20March%202027
+https://tool.adjiebrotots.com/gantt-chart-maker/#load&v=1&name=Kitchen%20renovation&start=2027-03-01&days=business&why.days=The%20user%20works%20weekdays%20only,%20so%20durations%20count%20working%20days&tasks=1:Preparation%3B1.1:Strip-out:3::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:Plumber%3B2.2:Electrical%20rough-in:3:1.1:Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:Builders%5B2%5D%3B3.2:Cabinets:4:3.1:Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5::2027-04-02&why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&resources=Builders:Man:2:::480%3BPlumber:Man:1%3BElectrician:Man:1&why.resources=The%20two%20builders%20at%20$480%20a%20day%20each,%20and%20the%20plumber%20and%20electrician%20the%20user%20named,%20with%20no%20rate%20given&note=Kitchen%20renovation,%20March%202027
 ```
 
 Open the link to see the result.

@@ -12,13 +12,14 @@
    "lang": "en",
    "title": "S-Curve Generator",
    "reference": "references/s-curve-generator.md",
-   "decides": "How much of a project is done, cumulatively, over time, against the plan: the planned running total (the S-curve) and the actual one to a status date, the gap between them in value and in time (how many days or periods ahead or behind the work is), and each period's planned and actual amounts. From a schedule (the project in the same template as the Gantt Chart Maker), each task's cost is its planned value, spread over its days evenly, front-loaded, back-loaded or as a bell; its % complete of that cost is the work done (earned value), from its Actual start to its Actual finish or the status date. Without costs it weighs each task by its days. It can also measure the overall percent complete: each task's % complete weighted by its cost (or its days). It draws the curves with each period's bars, lists the periods in a table, and downloads the chart and a CSV.",
+   "decides": "How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC = BAC - EV is the work left at its planned cost, with no performance index). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.",
    "important": [
     "tasks",
     "resources",
+    "status",
     "vtype",
-    "statusDate",
-    "viewSel"
+    "start",
+    "days"
    ],
    "fields": [
     {
@@ -36,8 +37,7 @@
        "label": "S-curve"
       }
      ],
-     "default": "scurve",
-     "important": true
+     "default": "scurve"
     },
     {
      "key": "scaleSel",
@@ -62,17 +62,17 @@
     },
     {
      "key": "vtype",
-     "label": "vtype",
+     "label": "Measure",
      "group": "",
      "kind": "choice",
      "options": [
       {
        "value": "nominal",
-       "label": "Value"
+       "label": "Cost"
       },
       {
        "value": "weighted",
-       "label": "Overall"
+       "label": "% complete"
       }
      ],
      "default": "nominal",
@@ -80,13 +80,21 @@
     },
     {
      "key": "unit",
-     "label": "unit",
+     "label": "Currency",
      "group": "",
      "kind": "choice",
      "options": [
       {
        "value": "$",
        "label": "$"
+      },
+      {
+       "value": "A$",
+       "label": "A$"
+      },
+      {
+       "value": "S$",
+       "label": "S$"
       },
       {
        "value": "€",
@@ -113,30 +121,6 @@
        "label": "RM"
       },
       {
-       "value": "hours",
-       "label": "hours"
-      },
-      {
-       "value": "man-hours",
-       "label": "man-hours"
-      },
-      {
-       "value": "days",
-       "label": "days"
-      },
-      {
-       "value": "m³",
-       "label": "m³"
-      },
-      {
-       "value": "tonnes",
-       "label": "tonnes"
-      },
-      {
-       "value": "units",
-       "label": "units"
-      },
-      {
        "value": "other",
        "label": "Other…"
       }
@@ -145,50 +129,10 @@
     },
     {
      "key": "unitOther",
-     "label": "Your unit",
+     "label": "Your currency",
      "group": "",
      "kind": "text",
      "default": ""
-    },
-    {
-     "key": "spread",
-     "label": "spread",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "even",
-       "label": "Even"
-      },
-      {
-       "value": "front",
-       "label": "Front-loaded"
-      },
-      {
-       "value": "back",
-       "label": "Back-loaded"
-      },
-      {
-       "value": "bell",
-       "label": "Bell (S)"
-      }
-     ],
-     "default": "bell"
-    },
-    {
-     "key": "statusDate",
-     "label": "Status date",
-     "group": "",
-     "kind": "date",
-     "default": "set from today",
-     "important": true
-    },
-    {
-     "key": "showBars",
-     "label": "Per period bars",
-     "group": "",
-     "kind": "checkbox",
-     "default": true
     },
     {
      "key": "dur.1.1",
@@ -197,7 +141,7 @@
      "kind": "number",
      "min": 0,
      "max": 3650,
-     "default": ""
+     "default": "3"
     },
     {
      "key": "dur.1.2",
@@ -206,12 +150,18 @@
      "kind": "number",
      "min": 0,
      "max": 3650,
-     "default": ""
+     "default": "10"
     }
    ],
    "lists": [
     "name",
     "start",
+    "status",
+    "days",
+    "weekend",
+    "holidays",
+    "lieu",
+    "weight",
     "tasks",
     "resources"
    ],
@@ -222,24 +172,24 @@
    "run": false,
    "quickStarts": [
     {
-     "key": "fitout",
-     "title": "Office fit-out"
-    },
-    {
      "key": "house",
      "title": "House build"
     },
     {
-     "key": "building",
-     "title": "Building cost by month"
+     "key": "fitout",
+     "title": "Office fit-out"
     },
     {
      "key": "software",
-     "title": "Weighted workstreams"
+     "title": "App release"
     },
     {
-     "key": "report",
-     "title": "Weekly % report"
+     "key": "event",
+     "title": "Conference"
+    },
+    {
+     "key": "textbook",
+     "title": "Textbook A to G"
     }
    ]
   }

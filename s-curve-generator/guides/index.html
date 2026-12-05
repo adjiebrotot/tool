@@ -131,15 +131,15 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Bring the project</h3>
-          <p>The same <strong>schedule</strong> as your Gantt chart, each task&rsquo;s cost its plan.</p>
+          <p>The same <strong>Plan and Actuals</strong> as your Gantt chart: each task&rsquo;s cost is its plan, its % complete and spend what really happened.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Say how it is measured</h3>
-          <p>A value such as cost, or the overall <strong>% complete</strong>, and the <strong>status date</strong> it is reported to.</p>
+          <p><strong>Cost</strong> or <strong>% complete</strong>, and the <strong>status date</strong> the progress is reported to.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Read the curves</h3>
-          <p><strong>How much, cumulatively, over time</strong>: planned against actual, and the gap in value and in days.</p>
+          <p><strong>Planned value, earned value and actual cost</strong> to the status date, and the forecast to the estimate at completion after it.</p>
         </li>
       </ol>
       <p class="gd-note"><strong>Nothing is uploaded.</strong> The schedule is worked out in your browser. <strong>Download</strong> keeps the project as an Excel workbook with live formulas, and <strong>Upload</strong> opens it again, in any of the three project tools.</p>
@@ -149,7 +149,7 @@
         <a href="#schedule">From a schedule</a>
         <a href="#setup">How progress is measured</a>
         <a href="#curve">Read the S-curve</a>
-        <a href="#periods">Figures by period, and see as</a>
+        <a href="#share">See as and keep</a>
       </nav>
     </section>
 
@@ -169,19 +169,19 @@
         <ol class="gd-key" style="--n:4">
           <li data-b="1">
             <h3>Project</h3>
-            <p><strong>Quick Start</strong> examples, save and open a scenario, and the project&rsquo;s name and start.</p>
+            <p><strong>Quick Start</strong> examples, and the project&rsquo;s name, start, days counted and what each task weighs.</p>
           </li>
           <li data-b="2">
             <h3>Toolbar</h3>
-            <p><strong>Table | S-curve</strong>, the periods of the curve (Scale), the Excel template, <strong>Upload</strong> and <strong>Download</strong>.</p>
+            <p><strong>Table | S-curve</strong>, the periods of the curve (Scale), the <strong>Status date</strong>, the Excel template, <strong>Upload</strong> and <strong>Download</strong>.</p>
           </li>
           <li data-b="3">
             <h3>The S-curve</h3>
-            <p>How progress is measured, the curves and their bars, <strong>See as</strong> and <strong>Share</strong>, then the period table. In Table view the project&rsquo;s task table is here instead.</p>
+            <p>The measure, the curves, <strong>See as</strong> and <strong>Share</strong>, then the period table. In Table view the project&rsquo;s Plan and Actuals are here instead.</p>
           </li>
           <li data-b="4">
             <h3>The answer</h3>
-            <p>Planned and actual to date, the gap between them in value and in time, and the total.</p>
+            <p>Planned value, earned value and actual cost to the status date, the estimate to complete and at completion, and the forecast finish.</p>
           </li>
         </ol>
       </div>
@@ -197,12 +197,12 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Five examples. Each is a project in the Table, the curve&rsquo;s only input.</p>
+      <p class="gd-sub">Five examples, the same as in the Gantt Chart Maker. Each is a project in the Table, the curve&rsquo;s only input, dated from today and under way (A to G starts next Monday).</p>
       <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The house build, and the Excel buttons</span></figure>
         <ol class="gd-steps">
-          <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it, its settings and all.</p></li>
+          <li><h3>Pick an example</h3><p>Hover a button to read what it holds; a click loads it.</p></li>
           <li><h3>The same file as the Gantt chart</h3><p><strong>Upload</strong> opens a workbook from the Gantt Chart Maker or the Project Schedule Network Diagram Maker as it is; <strong>Download</strong> keeps this project.</p></li>
         </ol>
       </div>
@@ -214,14 +214,14 @@
     <!-- From a schedule -->
     <section class="gd-sec card" id="schedule" aria-labelledby="schedule-h">
       <h2 id="schedule-h">From a schedule</h2>
-      <p class="gd-sub">The project&rsquo;s own table, the same template as the Gantt chart. Each task adds its cost to the plan over its dates.</p>
+      <p class="gd-sub">The project&rsquo;s own table, the same Plan and Actuals as the Gantt chart. Each task adds its cost to the plan over its days.</p>
       <div class="gd-demo" data-demo="schedule" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The office fit-out: costs, progress, actual dates</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The office fit-out: a cost, then progress and spend in the Actuals</span></figure>
         <ol class="gd-steps">
           <li><h3>Open the table</h3><p><strong>Table</strong> in the toolbar.</p></li>
           <li><h3>Cost is the plan</h3><p>A task&rsquo;s cost, from its <strong>Resources</strong> (a budget amount, or people and machines at a unit price), is its planned value. With no costs, each task weighs its days.</p></li>
-          <li><h3>% complete</h3><p>How much of a task is done. That share of its cost is the value of the work done, the actual line.</p></li>
-          <li><h3>Actual dates</h3><p><strong>Actual start</strong> is where its actual line begins; <strong>Actual finish</strong> makes it whole.</p></li>
+          <li><h3>% complete</h3><p>In the <strong>Actuals</strong>, beside the Scheduled dates: how much of a task is done. That share of its cost is its earned value, spread from its Actual start.</p></li>
+          <li><h3>Actual cost</h3><p><strong>Actual resources</strong>, beside the planned: what was really spent or used, the actual cost line. Blank is as planned.</p></li>
           <li><h3>Back to the curve</h3><p><strong>S-curve</strong> in the toolbar.</p></li>
         </ol>
       </div>
@@ -238,28 +238,29 @@
       <h2 id="setup-h">How progress is measured</h2>
       <p class="gd-sub">The settings above the chart say what the curve counts, and to when.</p>
       <div class="gd-demo" data-demo="setup" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Measure, spread and status date</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">Measure, weight and status date</span></figure>
         <ol class="gd-steps">
-          <li><h3>Measure</h3><p><strong>Value</strong> counts an amount such as cost or hours; <strong>Overall %</strong> is the project&rsquo;s % complete, each task weighed by its cost.</p></li>
-          <li><h3>Planned spread</h3><p>How a task&rsquo;s value falls over its days: even, front-loaded, back-loaded, or a bell, slow at both ends.</p></li>
-          <li><h3>Status date</h3><p>The date the progress is reported to. The actual line stops there, and the gap is measured there.</p></li>
+          <li><h3>Measure</h3><p><strong>Cost</strong> draws money: planned value, earned value and actual cost. <strong>% complete</strong> draws the project&rsquo;s progress, each task weighed as the project says.</p></li>
+          <li><h3>Weight by</h3><p>What a task weighs in the % complete: its <strong>Cost</strong>, or its <strong>Duration</strong>.</p></li>
+          <li><h3>Status date</h3><p>The date the progress is reported to, today unless you set one. The earned value and actual cost stop there, and the forecast starts.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
         <li><strong>Scale.</strong> Daily, Weekly or Monthly in the toolbar sets the periods of the curve.</li>
+        <li><strong>Business days.</strong> The project&rsquo;s days and holidays decide which days a task&rsquo;s cost is spread over.</li>
       </ul>
     </section>
 
     <!-- Read the S-curve -->
     <section class="gd-sec card" id="curve" aria-labelledby="curve-h">
       <h2 id="curve-h">Read the S-curve</h2>
-      <p class="gd-sub">Two running totals: blue is planned, gold is actual. The gap between them is how far ahead or behind the work is.</p>
+      <p class="gd-sub">Running totals: planned value, earned value and, for cost, actual cost to the status date, then a dashed forecast to the estimate at completion.</p>
       <div class="gd-demo" data-demo="curve" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The curves, the bars, the gap, the table</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The curves, the forecast, the cards, the table</span></figure>
         <ol class="gd-steps">
-          <li><h3>Planned and actual</h3><p>Hover to read a period: what was planned and what was done, each to date.</p></li>
-          <li><h3>Each period</h3><p>The bars under the curves are what each period adds. Untick to hide them.</p></li>
-          <li><h3>Read the gap</h3><p>Planned and actual to date, the gap in value, and in time: how many days of the plan the work is behind or ahead.</p></li>
+          <li><h3>Planned, earned and actual</h3><p>Hover to read a period, each to date. Earned below planned is behind; actual above earned is over cost.</p></li>
+          <li><h3>The forecast</h3><p>After the status date: what has been spent plus the work left at its planned cost, over the dates the schedule now gives, ending at the EAC.</p></li>
+          <li><h3>Read the cards</h3><p>PV, EV and AC to the status date, ETC (the work left, BAC &minus; EV), EAC (AC + ETC) and the forecast finish.</p></li>
           <li><h3>Period by period</h3><p>The table under the chart, with <strong>&#11015; CSV</strong> to keep it.</p></li>
         </ol>
       </div>
@@ -268,21 +269,17 @@
       </ul>
     </section>
 
-    <!-- Figures by period, and see as -->
-    <section class="gd-sec card" id="periods" aria-labelledby="periods-h">
-      <h2 id="periods-h">Figures by period, and see as</h2>
-      <p class="gd-sub">Only have a progress report, planned and done per period? Make each period a task in the Table.</p>
-      <div class="gd-demo" data-demo="periods" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Building cost by month, then the other views</span></figure>
+    <!-- See as and keep -->
+    <section class="gd-sec card" id="share" aria-labelledby="share-h">
+      <h2 id="share-h">See as and keep</h2>
+      <p class="gd-sub">The same project is also a Gantt chart, an arrow diagram and a node diagram, each in its own tool. Your project goes with you.</p>
+      <div class="gd-demo" data-demo="share" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">See as, then the Excel buttons</span></figure>
         <ol class="gd-steps">
-          <li><h3>One task a period</h3><p>A task over the period&rsquo;s dates, its planned amount as its cost.</p></li>
-          <li><h3>Work done</h3><p><strong>% complete</strong>, beside the name, says how much of it is done. Work done in a later period is its own task, finished there.</p></li>
           <li><h3>See as</h3><p><strong>Gantt Chart</strong>, <strong>Activity on Node</strong> or <strong>Activity on Arrow</strong> open the same project in a new tab.</p></li>
+          <li><h3>Keep it in Excel</h3><p><strong>Download</strong> writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, its schedule and earned value live formulas; <strong>Upload</strong> opens it again.</p></li>
         </ol>
       </div>
-      <ul class="gd-facts">
-        <li><strong>Old links.</strong> A link or file saved with figures by period opens as these tasks, on the same curve.</li>
-      </ul>
     </section>
 
     <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->

@@ -168,9 +168,9 @@ export const PAGES = [
   { page: 'gantt-chart-maker', url: '/gantt-chart-maker/', lang: 'en', notes: 'gantt-chart-maker/agent-notes.md',
     insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: psQuickStarts, probe: psProbe,
     // One task's duration by its WBS code (dur.<WBS>, a family), two of which stand in as number boxes for the
-    // checks' hand edits (virtual, see agent-check.mjs): on the default house build, 1.1 is 14 days and 1.2 is 21.
+    // checks' hand edits (virtual, see agent-check.mjs): on the default house build, 1.1 is 10 days and 1.2 is 15.
     families: ['dur.'],
-    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '14' }, { key: 'dur.1.2', min: 0, max: 3650, value: '21' }],
+    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '10' }, { key: 'dur.1.2', min: 0, max: 3650, value: '15' }],
     virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
   // Its default is the textbook exercise A to G, whose A is 4 days and B is 3.
   { page: 'network-diagram-maker', url: '/network-diagram-maker/', lang: 'en', notes: 'network-diagram-maker/agent-notes.md',
@@ -181,11 +181,10 @@ export const PAGES = [
   // The S-Curve Generator is the same workspace with an S-curve view: the project in the same keys (its only input),
   // and the curve's own fields as ordinary fields.
   { page: 's-curve-generator', url: '/s-curve-generator/', lang: 'en', notes: 's-curve-generator/agent-notes.md',
-    insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: scQuickStarts, get probe() { return scProbe; },
+    insertBefore: '<!-- THE PROJECT: a sample to start from, its name and start -->', quickStarts: psQuickStarts, get probe() { return scProbe; },
     families: ['dur.'],
-    // On the default office fit-out, 1.1 (Survey and brief) and 1.2 (Layout and approvals) are set by their Start and
-    // Finish, so their Duration is blank until a link or the reader types one.
-    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '' }, { key: 'dur.1.2', min: 0, max: 3650, value: '' }],
+    // On the default office fit-out, 1.1 takes 3 working days and 1.2 takes 10.
+    virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '3' }, { key: 'dur.1.2', min: 0, max: 3650, value: '10' }],
     virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
   // The workflow builder has no form fields: the workflow is one saved blob. A Quick Start (a worked example) is patched block by
   // block (blk.<id>.<setting>), restyled (graph.<key>) or replaced whole in json; it writes its Python as soon as the workflow is in.
@@ -420,22 +419,31 @@ export function veProbe() {
   };
 }
 
-// Project Scheduler: the four Quick Start projects (window.PS_QS, project-scheduler/script.js), each one's
-// tables in the tasks= and resources= syntax, so a link can start from one and change what it needs.
+// Project tools: the Quick Start projects (window.PS_QS, project-kit/workspace.js), each one's plan in the
+// tasks= and resources= syntax, so a link can start from one and change what it needs. A Quick Start is dated
+// from the day it is opened (project-kit/presets.js), so only what never moves is printed: its calendar and
+// its plan without the dated fields (Deadline and the actuals), and no start or finish date.
 export function psQuickStarts() {
-  const Q = window.PS_QS;
-  if (!Q) return null;
+  const Q = window.PS_QS, L = window.PSPresets, H = window.PSHolidays;
+  if (!Q || !L) return null;
   const names = {};
   document.querySelectorAll('.quick-start-btn[data-preset]').forEach(b => {
     names[b.getAttribute('data-preset')] = (b.textContent || '').replace(/\s+/g, ' ').trim();
   });
   const keys = Q.keys();
+  const DAY = { 5: 'Friday', 6: 'Saturday', 0: 'Sunday' };
   const items = keys.map(key => {
-    const p = Q.preset(key);
+    const p = Q.preset(key), spec = L.list[key] || {}, cal = spec.cal || {};
+    const plan = p.tasks.split(';').map(row => row.split(':').slice(0, 5).join(':').replace(/:+$/, '')).join(';');
+    const hol = cal.hol && H && H.get(cal.hol);
+    const days = cal.mode === 'business'
+      ? 'business days, ' + (cal.weekend || [6, 0]).map(w => DAY[w]).join(' and ') + ' off' + (hol ? ', with the ' + hol.label + ' public holidays (holidays=' + hol.key + ')' : '')
+      : 'calendar days';
+    const now = key === 'textbook' ? 'It starts next Monday, with no progress yet.' : 'It is dated so that today falls part way through, with actuals to today as its status date.';
     return {
       key, title: names[key] || key, values: {},
-      extra: p.name + ', starting ' + p.start + ' and finishing ' + p.finish + ': ' + p.rows + ' rows, ' + p.links + ' links, ' + p.res + ' resources. ' +
-        'tasks=' + p.tasks + (p.resources ? ' resources=' + p.resources : ' (no resources)'),
+      extra: p.name + ': ' + p.rows + ' rows, ' + p.links + ' links, ' + p.res + ' resources, counted in ' + days + ', weighted by ' + p.weight + '. ' + now + ' ' +
+        'Its plan: tasks=' + plan + (p.resources ? ' resources=' + p.resources : ' (no resources)'),
       extraLabel: 'Project'
     };
   });
@@ -447,76 +455,47 @@ export function psQuickStarts() {
 // Project Scheduler: a dur.<WBS> key as the project holds it, and typed into its row's Duration cell.
 export function psVirtualRead(key) { return window.PS_AGENT ? window.PS_AGENT.get(key) : ''; }
 export function psVirtualWrite([key, value]) { window.PS_AGENT.set(key, value); }
-// Project Scheduler: the project as loaded (name, start, every row with its code, the links, the resources)
-// and what the schedule makes of it, from the page's own state (window.PSApp).
+// Project tools: the project as loaded (name, start, status date, calendar, every row with its plan and actuals,
+// the links, the resources) and what the schedule makes of it, from the page's own state (window.PSApp).
 export function psProbe() {
   const A = window.PSApp, PS = window.PSched;
   if (!A || !PS) return null;
   const p = A.project(), S = A.schedule(), ol = PS.outline(p.rows), code = {}, res = {};
   p.rows.forEach((r, i) => { code[r.id] = ol.code[i]; });
   p.res.forEach(r => { res[r.id] = r.name; });
+  const asg = list => (list || []).map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', ');
+  const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
+  const cal = PS.normCal(p.cal);
   return {
-    name: p.name, start: p.start, rowCount: p.rows.length,
-    // finish is the row's Finish as links wrote it before Deadline, when a Finish beside a Duration was the
-    // deadline: so a kept link's probe still checks the fact it set. finishDate and deadline are the two
-    // fields as the tool now holds them (engine.js, migrateDeadline).
-    rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, start: r.start,
-      finish: r.finish || (r.deadline && (r.ms || (r.dur != null && r.dur !== '')) ? r.deadline : ''), finishDate: r.finish || '', deadline: r.deadline || '', ms: r.ms, phase: ol.isParent[i],
-      res: r.asg.map(a => res[a.r] + (a.q != null ? '[' + a.q + ']' : '')).join(', '), pct: r.pct == null ? null : r.pct })),
+    name: p.name, start: p.start, status: p.status || '', rowCount: p.rows.length,
+    days: cal.mode, weekend: cal.weekend.slice().sort().join(','), holidays: cal.hol.length, lieu: cal.lieu, weightBy: p.weightBy,
+    rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, ms: r.ms, phase: ol.isParent[i], deadline: r.deadline || '',
+      res: asg(r.asg), pct: r.pct == null ? null : r.pct, aStart: r.aStart || '', aFinish: r.aFinish || '', ares: asg(r.aAsg) })),
     links: p.links.map(L => code[L.from] + ' ' + L.type + (L.lag ? (L.lag > 0 ? '+' : '') + L.lag : '') + ' ' + code[L.to]),
     res: p.res.map(r => ({ name: r.name, type: r.type, cap: r.cap, from: r.from, to: r.to, price: r.price == null ? null : r.price })),
+    // The plan's finish and the forecast one, with actuals to the status date.
     finish: S && S.acts.length ? PS.iso(S.finish - 1) : '',
-    // What the work costs (Money amounts, Man and Machine at their unit prices) and how much of it is done, weighted by it.
-    cost: S ? S.cost : 0, weightBy: S ? S.weightBy : '', pct: S ? Math.round(S.pct * 100) / 100 : 0,
+    forecast: S && S.acts.length ? PS.iso(S.upd.finish - 1) : '',
+    // What the work costs and how much of it is done, weighted as the project says, and its earned value.
+    cost: S ? S.cost : 0, pct: S ? r2(S.pct) : 0,
+    evm: S ? { bac: r2(S.evm.bac), pv: r2(S.evm.pv), ev: r2(S.evm.ev), ac: r2(S.evm.ac), etc: r2(S.evm.etc), eac: r2(S.evm.eac) } : null,
     critical: S ? S.counts.critical : 0, late: S ? S.counts.late : 0, conflicts: S ? S.counts.conflicts : 0,
+    flagged: S ? S.counts.flagged : 0, lateU: S ? S.counts.lateU : 0,
     // Where the diagrams' nodes are: the shape they were arranged to and which diagram holds a layout of its own.
     layout: p.lay ? { fit: p.lay.fit || '', arrow: !!p.lay.arrow, node: !!p.lay.node } : null,
     shown: { rows: document.querySelectorAll('#sheetBody tr[data-k]').length }
   };
 }
-// S-Curve Generator: its five Quick Starts (data-sc buttons, s-curve-generator/presets.js), each with the curve's fields it
-// sets and the project in the tasks= and resources= syntax (the three once typed in by period are projects now too).
-export function scQuickStarts() {
-  const Q = window.SCPresets, W = window.PS_QS;
-  if (!Q || !W) return null;
-  const items = [];
-  document.querySelectorAll('.quick-start-btn[data-sc]').forEach(btn => {
-    const key = btn.getAttribute('data-sc'), b = Q.build(key);
-    if (!b) return;
-    const values = {};
-    Object.keys(b.fields).forEach(k => { if (b.fields[k] !== '' && b.fields[k] !== Q.DEFAULTS[k]) values[k] = String(b.fields[k]); });
-    let extra;
-    if (b.project) {
-      const p = W.of(b.project);
-      extra = p.name + ', starting ' + p.start + ' and finishing ' + p.finish + ': ' + p.rows + ' rows, ' + p.links + ' links, ' + p.res + ' resources. ' +
-        'tasks=' + p.tasks + (p.resources ? ' resources=' + p.resources : ' (no resources)');
-    } else {
-      const s = b.simple, cell = v => v == null ? '' : String(v);
-      const per = s.items.length
-        ? s.grid.map(g => g.p.map(cell).join(',') + ':' + g.a.map(cell).join(',')).join(';')
-        : s.rows.map(r => cell(r.p) + (cell(r.a) ? ':' + cell(r.a) : '')).join(';');
-      extra = b.name + ': ' + (s.items.length ? s.items.length + ' work items, ' + s.grid.length : s.rows.length) + ' periods. ' +
-        (s.items.length ? 'items=' + s.items.map(it => it.name + ':' + it.w).join(';') + ' ' : '') + 'periods=' + per;
-    }
-    items.push({ key, title: (btn.textContent || '').replace(/\s+/g, ' ').trim(), values, extra, extraLabel: b.project ? 'Project' : 'Periods' });
-  });
-  return {
-    groups: [{ title: '', items }],
-    short: ['qs takes one of: ' + items.map(i => i.key).join(', ') + '. Each is a project in the Table, the curve\'s only input.']
-  };
-}
-// S-Curve Generator: the project as psProbe reads it, with what the curve makes of it.
-// A probe runs in the page on its own, so psProbe comes with it, written into the function.
+// S-Curve Generator: the project as psProbe reads it, with what the curve makes of it (window.SCApp.result(),
+// s-curve-generator/sc-engine.js). A probe runs in the page on its own, so psProbe comes with it, written into the function.
 export const scProbe = new Function(`const psProbe = ${psProbe.toString()};
   const base = psProbe() || {}, A = window.SCApp;
   if (!A) return base;
-  const d = A.data(), R = A.result() || {};
+  const R = A.result() || {}, T = R.toDate || {};
   const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
   return Object.assign(base, {
-    curve: {
-      name: d.name,
-      rows: (R.rows || []).length, total: r2(R.total), planToDate: r2(R.planToDate), actToDate: r2(R.actToDate)
-    }
+    curve: { measure: R.measure, period: R.period, periods: (R.periods || []).length, total: r2(R.total),
+      pv: r2(T.pv), ev: r2(T.ev), ac: r2(T.ac), etc: r2(T.etc), eac: r2(T.eac) }
   });`);
 
 // Pisah vs Gabung: each Quick Start button is pressed and the form read, so the docs print what

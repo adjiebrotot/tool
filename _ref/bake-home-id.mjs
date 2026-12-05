@@ -90,9 +90,9 @@ const CARDS = {
   'worldclock': { desc: 'Cek jam di kota mana pun di dunia langsung dari peta.' },
   'eggprice': { desc: 'Telur kemasan mana yang paling murah kalau dihitung per gram?' },
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
-  'gantt-chart-maker': { desc: 'Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, tenggat waktu, dan progresnya. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
-  'network-diagram-maker': { desc: 'Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya.' },
-  's-curve-generator': { desc: 'Buat kurva S gratis: progres atau biaya kumulatif rencana vs realisasi dari jadwal proyekmu atau dari angka per periode, lengkap dengan deviasinya dalam nilai dan waktu.' },
+  'gantt-chart-maker': { desc: 'Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, hari kerja dan hari libur, tenggat waktu, serta progres terhadap rencana. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
+  'network-diagram-maker': { desc: 'Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya. Dengan realisasi sampai tanggal status, waktu terbarunya tampil di samping rencananya.' },
+  's-curve-generator': { desc: 'Buat kurva S gratis dari jadwal proyekmu: <em>planned value</em>, <em>earned value</em>, dan biaya aktual dari waktu ke waktu sampai tanggal status, lengkap dengan perkiraan sisa biaya (ETC) dan biaya akhir (EAC).' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },
 };

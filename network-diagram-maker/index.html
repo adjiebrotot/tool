@@ -25,14 +25,14 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)</title>
-<meta name="description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tool.adjiebrotots.com/network-diagram-maker/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
-<meta property="og:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta property="og:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/network-diagram-maker/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
@@ -42,7 +42,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON)">
-<meta name="twitter:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float and dummies.">
+<meta name="twitter:description" content="Free project network diagram maker. Draw activity on arrow (AOA, arrow diagramming method) and activity on node (AON, precedence diagramming method) diagrams, with the critical path, float, dummies and progress to date.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
 
 <script type="application/ld+json">
@@ -51,7 +51,7 @@
   "@type": "WebApplication",
   "name": "Project Schedule Network Diagram Maker",
   "url": "https://tool.adjiebrotots.com/network-diagram-maker/",
-  "description": "A free project network diagram maker. Draw the same project as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), with events, dummy activities and earliest and latest event times, or as an activity on node (AON) diagram, the precedence diagramming method (PDM), with each activity's earliest and latest start and finish, total float and finish-to-start, start-to-start, finish-to-finish and start-to-finish links. The critical path method (CPM) finds the critical path, and the diagram exports to SVG and PNG.",
+  "description": "A free project network diagram maker. Draw the same project as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), with events, dummy activities and earliest and latest event times, or as an activity on node (AON) diagram, the precedence diagramming method (PDM), with each activity's earliest and latest start and finish, total float and finish-to-start, start-to-start, finish-to-finish and start-to-finish links. The critical path method (CPM) finds the critical path, in calendar days or business days with holidays; with actuals to a status date, the planned times are struck through beside the updated ones; and the diagram exports to SVG and PNG.",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
@@ -108,15 +108,7 @@
       "name": "How are the critical path and total float worked out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How are FS, SS, FF and SF links and lags counted?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April."
+        "text": "By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days."
       }
     },
     {
@@ -124,15 +116,23 @@
       "name": "What do D4 and 4d mean, and what is an event's slack?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
+        "text": "A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. With Business days both count working days. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I see the same project as a Gantt chart or an S-curve?",
+      "name": "What does Actuals show on the diagrams?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser."
+        "text": "The network as it stands on the status date, today unless you set one. On the node diagram each box keeps its planned earliest and latest start and finish struck through, with the updated ones beside them. On the arrow diagram the events' times, and an activity's length when it changed, are shown the same way, with each task's % complete. The updated times come from the actual dates and the work left after the status date, so the float left and the critical path can change. A task that needs a look is flagged in the Actuals table."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep the project in Excel?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator."
       }
     }
   ]
@@ -195,10 +195,10 @@
     <label class="pf-field pf-start"><span class="pf-label">Project start <span class="tip-icon" data-tip="The day the work begins: every task with no predecessor starts on it. Blank is today.">?</span></span>
       <span class="pf-date"><input class="txt-input" id="projStart" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today"></span></label>
     <div class="pf-field pf-cal"><span class="pf-label" id="calLabel">Days <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Calendar days:&lt;/strong&gt; every day counts, weekends included.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Business days:&lt;/strong&gt; durations, lags and float count working days only. Holidays sets the weekend and the days off.&lt;/li&gt;&lt;/ul&gt;">?</span></span>
-      <span class="pf-row"><select id="projCal" aria-labelledby="calLabel"><option value="calendar">Calendar days</option><option value="business">Business days</option></select>
+      <span class="pf-row"><select id="projCal" aria-labelledby="calLabel" data-no-persist><option value="calendar">Calendar days</option><option value="business">Business days</option></select>
       <button type="button" class="btn-theme pf-hol" id="calBtn" hidden title="Set the weekend and the holidays"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Holidays <span class="cal-sum"></span></button></span></div>
     <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="What each task's share of the project is, for a phase's and the project's % complete (and the S-curve): its cost (Money amounts, plus Man and Machine days times their unit price), or its duration in days.">?</span></span>
-      <select id="projWeight" aria-labelledby="weightLabel"><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
+      <select id="projWeight" aria-labelledby="weightLabel" data-no-persist><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
     <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
@@ -390,19 +390,19 @@
       </div>
       <div class="faq-item">
         <h3>How are the critical path and total float worked out?</h3>
-        <p>By the critical path method. A forward pass gives each task its earliest start and finish from its links and any Start you typed. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
-      </div>
-      <div class="faq-item">
-        <h3>How are FS, SS, FF and SF links and lags counted?</h3>
-        <p>Every link sets a minimum gap in calendar days. FS: the successor starts the day after the predecessor finishes, plus the lag. SS: it starts no sooner than the predecessor's start plus the lag. FF and SF limit its finish, from the predecessor's finish or start. A negative lag is a lead. In the house build, Slab pour ends on 17 April 2027 and Wall framing, linked 2.3FS+7, starts on 25 April.</p>
+        <p>By the critical path method. A forward pass gives each task its earliest start and finish from the project start and its links. A backward pass from the project finish, or from a deadline when that is earlier, gives its latest start and finish. Total float is latest start minus earliest start, and a task with 0 or less is critical. In the A to G exercise that path is A, D, F, G, 15 days.</p>
       </div>
       <div class="faq-item">
         <h3>What do D4 and 4d mean, and what is an event's slack?</h3>
-        <p>A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal.</p>
+        <p>A point in time is a D-number counted from the first day, D0 its start and D4 four days later; a length is written 4d. With Business days both count working days. An event's earliest time is when every task into it can be done, its latest the last moment it can happen without delaying the finish, and the difference is its slack: an event earliest at D4 and latest at D6 has 2d. On the critical path the two are equal.</p>
       </div>
       <div class="faq-item">
-        <h3>Can I see the same project as a Gantt chart or an S-curve?</h3>
-        <p>Yes. See as, beside Share on the diagram, opens the same project in the Gantt Chart Maker as bars on a calendar, or in the S-Curve Generator as cumulative progress over time. All three read the same project schedule template, so an Excel file from one opens in the others, and the project you are on goes with you in this browser.</p>
+        <h3>What does Actuals show on the diagrams?</h3>
+        <p>The network as it stands on the status date, today unless you set one. On the node diagram each box keeps its planned earliest and latest start and finish struck through, with the updated ones beside them. On the arrow diagram the events' times, and an activity's length when it changed, are shown the same way, with each task's % complete. The updated times come from the actual dates and the work left after the status date, so the float left and the critical path can change. A task that needs a look is flagged in the Actuals table.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I keep the project in Excel?</h3>
+        <p>Yes. Download writes a workbook with Plan, Actuals, Resources, Holidays and Project sheets, and its formulas work the schedule out in Excel: change a duration, an actual date, a % complete or the status date there, and the scheduled dates, the forecast finish, the flags and the earned value follow. Rows and links added in Excel are read when you open the file here again, as is a file from the Gantt Chart Maker, the Project Schedule Network Diagram Maker or the S-Curve Generator.</p>
       </div>
     </div>
   </section>

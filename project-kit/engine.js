@@ -498,8 +498,10 @@
                  the plan, from Duration and links alone, as if no work had
                  been done. The Plan table and the plain charts show it.
        expected  x.s: when the task could have started and finished, given
-                 when its predecessors really did (or now will). A task not
-                 started cannot start before the status date is over. The
+                 when its predecessors really did (or now will). Once any
+                 task has an actual, a task not started cannot start before
+                 the status date is over (before that the project is a plan,
+                 with nothing reported late). The
                  Actuals table shows it as Scheduled start and finish, beside
                  the Actual start and finish, so the two compare.
        updated   x.u: the schedule as it stands on the status date: a done
@@ -576,6 +578,11 @@
       if (x.ms) x.st = as != null || af != null || (x.pctIn != null && x.pctIn > 0) ? 'done' : 'todo';
       else x.st = af != null || (x.pctIn != null && x.pctIn >= 100) ? 'done' : as != null || (x.pctIn != null && x.pctIn > 0) ? 'run' : 'todo';
     });
+
+    // Until a task has an actual (a % complete or an actual date), the project is a plan: nothing has been
+    // reported yet, so no task is late to start and none is pushed past the status date.
+    var anyActual = R.some(function (x) { return !x.isParent && (x.pctIn != null || x.aStart != null || x.aFinish != null); });
+    var pushW = anyActual ? ddW : -Infinity;
 
     // Links onto activities, then any loop broken (and reported).
     var ex = expandLinks(project, ol, idx);
@@ -699,7 +706,6 @@
     });
 
     /* ── The update: what the actuals do to the schedule ─────────────────── */
-    var anyActual = acts.some(function (k) { var x = R[k]; return x.st !== 'todo' || x.pctIn != null; });
     order.forEach(function (k) {
       var x = R[k];
       // Expected: from the predecessors as they really ran (or now will).
@@ -707,7 +713,7 @@
       var s = { D: x.D, esW: best.t, endSide: x.D === 0 && best.end };
       // When it should start, before the status date pushes a task not started past it.
       x.should = s.esW; x.shouldEnd = s.endSide;
-      if (x.st === 'todo' && (s.esW < ddW || (s.esW === ddW && s.endSide))) { s.esW = ddW; s.endSide = false; }
+      if (x.st === 'todo' && (s.esW < pushW || (s.esW === pushW && s.endSide))) { s.esW = pushW; s.endSide = false; }
       s.efW = s.esW + x.D;
       x.s = dress(s, x.D);
       var u = { D: x.D, endSide: x.D === 0 };
@@ -775,7 +781,7 @@
       x.svar = x.st === 'todo' ? null : u.esW - x.s.esW;
       // What needs a look.
       if (x.st !== 'todo' && u.esW > x.should) x.flags.push({ k: 'lateStart', msg: 'Started ' + days(u.esW - x.should) + ' after it could' });
-      if (x.st === 'todo' && (x.D === 0 && x.shouldEnd ? x.should <= ddW : x.should < ddW)) x.flags.push({ k: 'notStarted', msg: (x.D === 0 ? 'Should have happened by ' + fmt(C.bnd(x.should, x.shouldEnd) - (x.shouldEnd ? 1 : 0)) : 'Should have started by ' + fmt(C.bnd(x.should, false))) });
+      if (x.st === 'todo' && (x.D === 0 && x.shouldEnd ? x.should <= pushW : x.should < pushW)) x.flags.push({ k: 'notStarted', msg: (x.D === 0 ? 'Should have happened by ' + fmt(C.bnd(x.should, x.shouldEnd) - (x.shouldEnd ? 1 : 0)) : 'Should have started by ' + fmt(C.bnd(x.should, false))) });
       if (x.D > 0 && x.st === 'done' && u.dW > x.D) x.flags.push({ k: 'overrun', msg: 'Took ' + days(u.dW - x.D) + ' more than its ' + days(x.D) });
       if (x.D > 0 && x.st === 'run' && u.dW > x.D) x.flags.push({ k: 'overrun', msg: 'Forecast to take ' + days(u.dW - x.D) + ' more than its ' + days(x.D) });
       if (u.late > 0) x.flags.push({ k: 'deadline', msg: (x.st === 'done' ? 'Finished ' : 'Forecast to finish ') + days(u.late) + ' past its deadline' });

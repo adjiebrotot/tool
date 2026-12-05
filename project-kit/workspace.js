@@ -159,21 +159,31 @@
       var aa = asgOf(r.aAsg);
       if (aa.length) last.aAsg = aa;
     });
-    var rids = {};
+    var rids = {}, seenR = {}, rlist = [], remap = {};
     (Array.isArray(o.res) ? o.res : []).forEach(function (r) {
       if (!r || typeof r !== 'object') return;
       var id = +r.id;
-      if (!isFinite(id) || ids[id] || rids[id]) return;
-      rids[id] = 1; max = Math.max(max, id);
+      if (!isFinite(id) || seenR[id]) return;
+      seenR[id] = 1;
+      if (!ids[id]) max = Math.max(max, id);
+      rlist.push({ r: r, id: id });
+    });
+    // Rows and resources share the numbers: a resource numbered like a row (a project written by hand
+    // or by an AI, each list from 1) takes a number of its own, and the tasks' assignments follow it.
+    rlist.forEach(function (it) {
+      var r = it.r, id = it.id;
+      if (ids[id]) { id = ++max; remap[it.id] = id; }
+      rids[id] = 1;
       p.res.push({ id: id, name: String(r.name == null ? '' : r.name), type: PS.RES_TYPES[r.type] ? r.type : 'man',
         cap: r.cap == null || r.cap === '' || !isFinite(+r.cap) ? null : +r.cap, from: r.from ? String(r.from) : '', to: r.to ? String(r.to) : '' });
       var pr = PS.parseAmount(r.price);
       if (pr != null && !isNaN(pr) && pr >= 0) p.res[p.res.length - 1].price = pr;
     });
+    function own(a) { if (remap[a.r] != null) a.r = remap[a.r]; return rids[a.r]; }
     // Actual resources name only resources the plan has: a type is defined once, in the plan.
     p.rows.forEach(function (r) {
-      r.asg = r.asg.filter(function (a) { return rids[a.r]; });
-      if (r.aAsg) { r.aAsg = r.aAsg.filter(function (a) { return rids[a.r]; }); if (!r.aAsg.length) delete r.aAsg; }
+      r.asg = r.asg.filter(own);
+      if (r.aAsg) { r.aAsg = r.aAsg.filter(own); if (!r.aAsg.length) delete r.aAsg; }
     });
     var seen = {};
     (Array.isArray(o.links) ? o.links : []).forEach(function (L) {
@@ -2216,7 +2226,7 @@
      fields in the editor over the chart, the same fields as its table row.
 
      Each chart is worked the way it is drawn:
-     - Gantt: a bar dragged moves the task (it gets that Start), its right end
+     - Gantt: a bar dragged moves the task (the lags of its links hold it there), its right end
        dragged makes it longer or shorter, both snapping to the scale's lines
        (a day, a Monday, the 1st of a month; Shift for single days). A link is
        drawn from the dot at either end of a bar onto another bar: from the
@@ -3820,9 +3830,11 @@
       return false;
     }
     var p = clean(obj);
-    var lost = { rows: obj.rows.length - p.rows.length, links: (Array.isArray(obj.links) ? obj.links.length : 0) - p.links.length };
+    var lost = { rows: obj.rows.length - p.rows.length, links: (Array.isArray(obj.links) ? obj.links.length : 0) - p.links.length,
+      res: (Array.isArray(obj.res) ? obj.res.length : 0) - p.res.length };
     if (lost.rows > 0) api.error('json: ' + plural(lost.rows, 'row') + ' without a number id of its own (or with one used twice) left out');
     if (lost.links > 0) api.error('json: ' + plural(lost.links, 'link') + ' to a missing row, repeated or closing a circle left out');
+    if (lost.res > 0) api.error('json: ' + plural(lost.res, 'resource') + ' without a number id of its own (or with one used twice) left out');
     if (p.rows.length > AGENT_MAX.tasks) { api.error('json: only the first ' + AGENT_MAX.tasks + ' rows were used'); p = clean(Object.assign({}, p, { rows: p.rows.slice(0, AGENT_MAX.tasks) })); }
     agentKeep(p, agentBox(extra));
     return { value: agentTasksText(p) + '; resources: ' + agentResText(p) };
