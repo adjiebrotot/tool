@@ -85,12 +85,12 @@
       var M = m;
       setKpi('mAc', act ? fmtV(E.ac, M) : fmtV(0, M), act ? (Math.abs(E.ac - E.ev) < 0.5 ? 'as much as the value earned' : fmtV(Math.abs(E.ac - E.ev), M) + (E.ac > E.ev ? ' more' : ' less') + ' than the value earned') : 'nothing spent yet',
         act && E.ac > E.ev + 0.5 ? 'is-bad' : '');
-      setKpi('mEtc', fmtV(E.etc, M), 'the work left, at its planned cost');
+      setKpi('mEtc', fmtV(E.etc, M), '');
       var over = E.eac - E.bac;
       setKpi('mEac', fmtV(E.eac, M), 'against a budget (BAC) of ' + fmtV(E.bac, M) + (Math.abs(over) >= 0.5 ? ': ' + fmtVar(over, M) : ''), over >= 0.5 ? 'is-bad' : '');
     } else {
-      setKpi('mAc', '–', 'Nothing has a cost: give the tasks resources with a cost');
-      setKpi('mEtc', has ? fmtV(t.etc, u) : '–', has ? 'of the work left' : '');
+      setKpi('mAc', '–', 'Needs costs in the Resources');
+      setKpi('mEtc', has ? fmtV(t.etc, u) : '–', '');
       setKpi('mEac', '–', 'Needs costs in the Resources');
     }
     if (has) {
@@ -112,13 +112,13 @@
   }
   function cols() {
     var u = unit(), uu = u.pct ? '%' : u.sym, c = [
-      { k: 'pv', h: 'Planned', tip: 'Planned value (PV) in the period: what the plan does in it.' },
-      { k: 'ev', h: 'Earned', tip: 'Earned value (EV) in the period: the planned value of the work really done in it, to the status date.' }
+      { k: 'pv', h: 'Planned', tip: 'PV in the period: the plan\'s cost of the work scheduled in it.' },
+      { k: 'ev', h: 'Earned', tip: 'EV in the period: the budget of the work done in it.' }
     ];
-    if (R.measure === 'cost') c.push({ k: 'ac', h: 'Actual cost', tip: 'Actual cost (AC) in the period, from the Actual resources, to the status date.' });
-    c.push({ k: 'cumPv', h: 'PV to date', tip: 'Planned value, cumulative, at the end of the period.' });
-    c.push({ k: 'cumEv', h: 'EV to date', tip: 'Earned value, cumulative: at the end of the period, or at the status date in its period.' });
-    if (R.measure === 'cost') c.push({ k: 'cumAc', h: 'AC to date', tip: 'Actual cost, cumulative: at the end of the period, or at the status date in its period.' });
+    if (R.measure === 'cost') c.push({ k: 'ac', h: 'Actual cost', tip: 'AC in the period: what the work done in it cost.' });
+    c.push({ k: 'cumPv', h: 'PV to date', tip: 'PV added up to the end of the period.' });
+    c.push({ k: 'cumEv', h: 'EV to date', tip: 'EV added up to the end of the period (to the status date in its period).' });
+    if (R.measure === 'cost') c.push({ k: 'cumAc', h: 'AC to date', tip: 'AC added up to the end of the period (to the status date in its period).' });
     c.push({ k: 'cumFc', h: 'Forecast', tip: R.measure === 'cost' ? 'After the status date: actual cost to date plus the work left at its planned cost, cumulative, at the end of the period. It ends at the EAC.' : 'After the status date: the work done plus the work left as the updated schedule runs it, cumulative, at the end of the period. It ends at 100%.' });
     c.forEach(function (x) { x.u = uu; });
     return c;
@@ -136,13 +136,13 @@
     var el = $('assumptions'), S = app.schedule(), items = [];
     if (!S.acts.length) { el.innerHTML = '<li>Enter a plan to see what the curve rests on.</li>'; return; }
     items.push(R.measure === 'cost'
-      ? '<strong>A task\'s budget is its cost</strong>: its Money amounts, plus each Man or Machine amount a day times its days times the unit price. The budgets add up to the budget at completion (BAC).'
-      : '<strong>Percent complete weighs each task by its ' + (S.weightBy === 'cost' ? 'cost' : 'duration') + '</strong>, as the project\'s Weight by says' + (S.weightAsked === 'cost' && S.weightBy !== 'cost' ? ' (nothing has a cost, so by duration)' : '') + ', so the tasks add up to 100%.');
-    items.push('<strong>Planned value is spread evenly over each task\'s planned ' + (S.cal.biz ? 'working days' : 'days') + '</strong>, from its Duration and its links, as the Plan works it out.');
-    items.push('<strong>Earned value is a task\'s ' + (R.measure === 'cost' ? 'budget' : 'weight') + ' times its % complete</strong>, spread evenly from its Actual start to its Actual finish, or to the status date while it runs.');
-    if (R.measure === 'cost') items.push('<strong>Actual cost comes from the Actual resources</strong>: a resource left blank there is taken as planned, Money in step with % complete and Man or Machine at its planned amount a day for the days it has run.');
-    items.push('<strong>The forecast costs the work left as planned</strong> (ETC = BAC − EV) and spreads it over the dates the updated schedule gives it' + (R.measure === 'cost' ? ', so EAC = AC + ETC. No performance index scales it.' : '.'));
-    items.push('<strong>Everything is counted to the end of the status date, ' + PS.fmt(S.status) + '</strong>' + (S.statusToday ? ' (today)' : '') + '. In the table, the status date\'s period counts earned value and actual cost to that day, and the plan to the period\'s end.');
+      ? '<strong>A task\'s budget is its cost</strong>, and the budgets add up to the BAC.'
+      : '<strong>Percent complete weighs each task by its ' + (S.weightBy === 'cost' ? 'cost' : 'duration') + '</strong>, as the project\'s Weight by says' + (S.weightAsked === 'cost' && S.weightBy !== 'cost' ? ' (nothing has a cost, so by duration)' : '') + '.');
+    items.push('<strong>Planned value is spread evenly over each task\'s planned ' + (S.cal.biz ? 'working days' : 'days') + '</strong>.');
+    items.push('<strong>Earned value is a task\'s ' + (R.measure === 'cost' ? 'budget' : 'weight') + ' × its % complete</strong>, spread evenly from its Actual start to its Actual finish, or to the status date while it runs.');
+    if (R.measure === 'cost') items.push('<strong>Actual cost comes from the Actual resources</strong>: a blank one is taken as planned.');
+    items.push('<strong>The forecast costs the work left as planned</strong> (ETC = BAC − EV) and spreads it over the dates the updated schedule gives it' + (R.measure === 'cost' ? ', no performance index.' : '.'));
+    items.push('<strong>Everything is counted to the end of the status date, ' + PS.fmt(S.status) + '</strong>' + (S.statusToday ? ' (today)' : '') + '.');
     el.innerHTML = items.map(function (t) { return '<li>' + t + '</li>'; }).join('');
   }
 
@@ -393,12 +393,11 @@
   }
 
   /* ══ The fields ═══════════════════════════════════════════════════════ */
-  var VTYPE_TIP = '<ul><li><strong>Cost:</strong> money, from the Resources: planned value, earned value and actual cost, and the forecast to the estimate at completion (EAC).</li>' +
-    '<li><strong>% complete:</strong> the project\'s percent complete, each task weighed as Weight by (in the project card) says: planned, earned and the forecast to 100%.</li></ul>';
+  var VTYPE_TIP = { nominal: 'Money from the Resources, forecast to the EAC.', weighted: 'Progress, each task weighed by Weight by, forecast to 100%.' };
   function syncUI() {
     $('unitField').hidden = measureAsked() !== 'cost';
     $('unitOther').hidden = val('unit') !== 'other';
-    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP);
+    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[measureAsked() === 'cost' ? 'nominal' : 'weighted']);
   }
   function save() { if (app) app.save(); }
 
@@ -407,17 +406,9 @@
     R = SC.build(S, { measure: measureAsked(), period: scale() });
     renderKpis();
     renderChecks();
-    placeMetrics();
     renderTable();
     renderAssumptions();
     $('chartTitle').textContent = chartTitle();
-  }
-  // The cards (planned value to forecast finish) are at the top of whichever view is open: the Table or the S-curve.
-  function placeMetrics() {
-    var m = $('metrics'), card = document.getElementById(app && app.view() === 'table' ? 'tableCard' : 'scurveCard');
-    if (!m || !card) return;
-    if (card.id === 'tableCard') { var ev = $('evmBar'); if (ev && m.nextElementSibling !== ev) card.insertBefore(m, ev); }
-    else { var res = $('resultCard'); if (res && m.nextElementSibling !== res) card.insertBefore(m, res); }
   }
   // A change of this view's own: the project is as it was.
   function recompute() {
@@ -437,7 +428,7 @@
     $('copyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return chartPng(); }, b); });
     $('resetZoomBtn').addEventListener('click', function () { if (chart) chart.resetZoom(); });
     $('csvBtn').addEventListener('click', exportCsv);
-    $('chartCanvas').addEventListener('mouseleave', function () { $('hoverBox').textContent = 'Hover the chart to read each period.'; });
+    $('chartCanvas').addEventListener('mouseleave', function () { $('hoverBox').textContent = ''; });
     new MutationObserver(function () { if (R && app && app.view() === 'scurve') drawChart(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -446,7 +437,7 @@
     tool: 's-curve-generator', ns: 's-curve-generator', summary: false, preset: 'fitout',
     views: { scurve: { draw: function (P, S, api) { app = api; if (!R) compute(); drawChart(); } } },
     // The project changed (or was opened): the answer again.
-    onView: function (v, api) { app = api; placeMetrics(); },
+    onView: function (v, api) { app = api; },
     onRefresh: function (P, S, api) { app = api; syncUI(); compute(); },
     // State saved by the page before this version held the project inside { v: 2, project }.
     extraRestore: function (o) { return o && typeof o === 'object' && o.project && !Array.isArray(o.rows) ? o.project : o; },

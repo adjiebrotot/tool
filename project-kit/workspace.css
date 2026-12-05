@@ -26,15 +26,12 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .pf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pf-cal .seg-group.ps-seg .seg-btn,.pf-weight .seg-group.ps-seg .seg-btn{padding:6px 12px;font-size:.8rem;}
 .pf-hol{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:.8rem;white-space:nowrap;}
-.pf-hol[hidden]{display:none;}
+body .btn-theme.pf-hol[hidden]{display:none;}
 .pf-hol .tico{width:15px;height:15px;}
 .pf-hol .cal-sum{font-weight:500;color:var(--muted);font-size:.74rem;}
 .pf-field{display:flex;flex-direction:column;gap:5px;min-width:0;}
 .pf-label{font-size:.78rem;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:4px;}
 .pf-field .txt-input{width:100%;}
-.privacy-note{margin:0;display:flex;align-items:flex-start;gap:7px;color:var(--muted);font-size:.8rem;line-height:1.45;padding:8px 10px;border-radius:var(--radius-md);background:var(--bg-subtle);border:1px solid var(--border);}
-.privacy-note .tico{width:15px;height:15px;flex-shrink:0;margin-top:1px;color:var(--accent);}
-.privacy-note strong{color:var(--text);}
 
 /* ── The summary ── */
 .metrics{grid-template-columns:repeat(6,minmax(0,1fr));}
@@ -150,8 +147,8 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .sheet .c-out{min-width:100px;padding:0 8px;font-family:'DM Mono',monospace;font-size:.78rem;white-space:nowrap;color:var(--text);text-align:right;}
 .sheet td.c-out{--bg:var(--bg-subtle);}
 .sheet .c-float{min-width:78px;}
-.sheet .c-status{min-width:100px;padding:0 6px;text-align:left;}
-.sheet .c-status .chips{max-width:112px;}
+.sheet .c-status{min-width:150px;padding:0 6px;text-align:left;}
+.sheet .c-status .chips{max-width:100%;}
 .sheet thead .c-status{text-align:center;}
 
 /* A cell's input fills it, as a spreadsheet cell does. */
@@ -445,7 +442,6 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .pop-sched .bad,.pop-warn{color:var(--negative-em);}
 .pop-warn{margin-top:4px;font-weight:600;}
 .pop-foot{display:flex;align-items:center;gap:10px;margin-top:10px;}
-.pop-note{font-size:.74rem;color:var(--muted);}
 .pop-foot .pop-del{margin-left:auto;padding:0 8px;font-size:.8rem;}
 .ps-pop.is-sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;}
 
@@ -453,12 +449,11 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 @media (max-width:1180px){
   .metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
   .project-fields{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;}
-  .project-fields .privacy-note{grid-column:1/-1;}
 }
 @media (max-width:760px){
   h1{font-size:1.45rem;}
   .project-fields{grid-template-columns:1fr 1fr;}
-  .pf-name,.privacy-note{grid-column:1/-1;}
+  .pf-name{grid-column:1/-1;}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .metric .value{font-size:1.08rem;}
   /* A grid: the view with full screen beside it, the scale, then the files. */
@@ -597,3 +592,4 @@ table.cal-list{width:100%;min-width:0;}
   .sheet .c-out{min-width:88px;}
   .sheet{--frozen:260px;}
 }
+.cal-lieu-row{display:inline-flex;align-items:center;gap:6px;}

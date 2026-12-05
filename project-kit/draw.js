@@ -1098,12 +1098,9 @@
     // The key, in the corner above the events: one event, and what each part of it says.
     (function () {
       var cx0 = M + geo.pad, cy0 = 12 + NR, kx = cx0 + NR + 18, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
-      var unit1 = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, 1), unitN = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, per);
       var pair = act && geo.stack, t4 = dayTag(4, gran), t6 = dayTag(6, gran), t9 = dayTag(9, gran);
       event(cx0, cy0, { crit: false, num: '5', act: pair, e: t4, eu: t6, l: t9, lu: t9, ecol: C['negative-em'], lcol: C['positive-em'] });
-      var lines = [['Top', 'event number'], ['Left, right', 'earliest and latest time, without delaying the project'],
-        [dayTag(0, gran), 'is ' + PS.fmt(S.start) + ', the first ' + unit1 + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitN + ' later']];
-      if (pair) lines.push([{ p: t4, u: t6 }, 'struck through is the plan; below it, the time as it stands now']);
+      var lines = [['Top', 'Event no.'], ['Left, right', 'Earliest, latest'], [dayTag(0, gran), PS.fmt(S.start)]];
       var pitch = 15, y0 = cy0 - (lines.length - 1) * pitch / 2 + 3.5;
       lines.forEach(function (ln, i) {
         var y = y0 + i * pitch;
@@ -1273,13 +1270,10 @@
       pct: act ? 60 : null, pctLabel: '%' },
       { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted, pctCol: C['line-a'] }, null);
     var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
-    var unit1 = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, 1), unitN = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, per);
     var now = S.ddW != null ? S.ddW - S.startW : null;
-    var keyLines = [['ES, EF', 'earliest start and finish; LS, LF the latest, without delaying the project'],
-     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unit1 + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitN + ' later']];
-    if (now != null) keyLines.push(['Status', PS.fmt(S.status) + (now >= 0 ? ' (' + wTag(A, now, gran) + '): a tinted box is under way then' : ', before the first ' + unitWord(gran, 1))]);
-    if (act) keyLines.push(['%', 'complete, the ring filling clockwise; whole with a tick when done'],
-      [{ p: dayTag(4, gran), u: dayTag(6, gran) }, 'struck through is the plan; beside it, the time as it stands now']);
+    var keyLines = [['ES, EF', 'Earliest start, finish'], ['LS, LF', 'Latest start, finish'], [dayTag(0, gran), PS.fmt(o0)]];
+    if (now != null) keyLines.push(['Status', PS.fmt(S.status)]);
+    if (act) keyLines.push(['%', 'Complete']);
     keyLines
       .forEach(function (ln, i) {
         var y = 18 + 18 + i * (keyLines.length > 4 ? 14.5 : keyLines.length > 3 ? 17 : 19);

@@ -181,7 +181,7 @@
   <div class="quick-start-row">
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
     <div class="quick-start-btns">
-      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house on business days with Western Australia's public holidays, about halfway built today: the foundations started late, the framing is overrunning, and the work after it has moved right.">House build</button>
+      <button class="quick-start-btn" data-preset="house" data-tip="A two-storey house on business days with Western Australia's public holidays, about halfway built: the foundations started late and the framing is overrunning.">House build</button>
       <button class="quick-start-btn" data-preset="fitout" data-tip="An office fit-out on business days with New South Wales public holidays, halfway through today, its cost tracked as earned value: one trade started late and the electrical work is overrunning.">Office fit-out</button>
       <button class="quick-start-btn" data-preset="software" data-tip="A mobile app from requirements to launch, a little past halfway today: two tasks finished early, the backend is overrunning, and design and build overlap (start-to-start links).">App release</button>
       <button class="quick-start-btn" data-preset="event" data-tip="A conference counted in calendar days and weighted by duration, under way today: two organisers are needed in three places at once and the venue cost more than planned.">Conference</button>
@@ -197,9 +197,8 @@
     <div class="pf-field pf-cal"><span class="pf-label" id="calLabel">Days <span class="tip-icon" data-tip="&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Calendar days:&lt;/strong&gt; every day counts, weekends included.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Business days:&lt;/strong&gt; durations, lags and float count working days only. Holidays sets the weekend and the days off.&lt;/li&gt;&lt;/ul&gt;">?</span></span>
       <span class="pf-row"><select id="projCal" aria-labelledby="calLabel" data-no-persist><option value="calendar">Calendar days</option><option value="business">Business days</option></select>
       <button type="button" class="btn-theme pf-hol" id="calBtn" hidden title="Set the weekend and the holidays"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Holidays <span class="cal-sum"></span></button></span></div>
-    <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="What each task's share of the project is, for a phase's and the project's % complete (and the S-curve): its cost (Money amounts, plus Man and Machine days times their unit price), or its duration in days.">?</span></span>
+    <div class="pf-field pf-weight"><span class="pf-label" id="weightLabel">Weight by <span class="tip-icon" data-tip="Each task's share of the project, for % complete and the S-curve: its cost, or its duration in days.">?</span></span>
       <select id="projWeight" aria-labelledby="weightLabel" data-no-persist><option value="cost">Cost</option><option value="duration">Duration</option></select></div>
-    <p class="privacy-note"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg><span>Your project stays in this browser. Nothing is stored on a server, so use <strong>Download</strong> to keep a copy.</span></p>
   </div>
 </section>
 
@@ -215,7 +214,7 @@
       </select>
     </div>
     <div class="tb-group tb-scale">
-      <span class="tb-label" id="scaleLabel" title="How time is drawn and counted on screen. Dates and durations are always stored in days.">Scale</span>
+      <span class="tb-label" id="scaleLabel" title="Dates and durations are always kept in days.">Scale</span>
       <select id="scaleSel" aria-labelledby="scaleLabel" aria-label="Time scale">
         <option value="day">Daily</option>
         <option value="week">Weekly</option>
@@ -223,14 +222,14 @@
       </select>
     </div>
     <div class="tb-group tb-status">
-      <label class="tb-label" for="tbStatus" title="The day the actuals are true to the end of: every chart marks it, and the Actuals measure against it. Blank is today.">Status date</label>
-      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStatus" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today" title="The day the actuals are true to the end of. Blank is today" aria-label="Status date: the day the actuals are true to the end of. Blank is today"></span>
+      <label class="tb-label" for="tbStatus" title="The day the actuals are true to the end of. Blank is today.">Status date</label>
+      <span class="tb-dpick"><input class="txt-input tb-date" id="tbStatus" type="date" min="1900-01-01" max="2199-12-31" autocomplete="off" data-no-persist data-date-typed placeholder="Today" aria-label="Status date: the day the actuals are true to the end of. Blank is today"></span>
     </div>
     <div class="tb-group tb-files">
-      <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in: sample rows, notes on each column, and formulas that work the schedule out as you type">⬇ Template</button>
+      <button type="button" class="btn-theme" id="templateBtn" title="Download an Excel template to fill in">⬇ Template</button>
       <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden data-no-persist>
-      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel project file from this device. It is read here and not uploaded anywhere">Upload</button>
-      <button type="button" class="btn-theme" id="downloadBtn" title="Download this project as an Excel workbook whose schedule columns are live formulas, to edit in Excel or open here again">⬇ Download</button>
+      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel project file. It is read here, not uploaded">Upload</button>
+      <button type="button" class="btn-theme" id="downloadBtn" title="Download as an Excel workbook with live formulas">⬇ Download</button>
     </div>
     <div class="tb-summary" id="tbSummary" aria-hidden="true"></div>
     <button type="button" class="tb-full" id="fullBtn" title="Fill the screen with the workspace" aria-label="Fill the screen with the workspace" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
@@ -316,7 +315,7 @@
     <div class="chart-opts">
       <!-- Codes are always on the arrows now. Kept, hidden and ticked, so a link or saved state that names aCodes still loads. -->
       <input type="checkbox" id="aCodes" checked hidden aria-label="WBS codes (always on)">
-      <label class="opt chk-opt" title="The network as it stands on the status date: each task's % complete on its arrow, and the times that moved struck through with the new one beside"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
+      <label class="opt chk-opt" title="Show progress at the status date"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="arrowNote" role="status" hidden></div>
@@ -341,7 +340,7 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt chk-opt" title="The network as it stands on the status date: each task's % complete as a ring, and the figures that moved struck through with the new one beside"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
+      <label class="opt chk-opt" title="Show progress at the status date"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
       <div class="legend" id="nodeLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="nodeNote" role="status" hidden></div>

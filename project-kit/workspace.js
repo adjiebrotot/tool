@@ -330,6 +330,9 @@
   // A cell of the sheet: c-g starts a group; data-c names the field its problems are shown on.
   function sheetCell(cls, c, inner) { return '<td class="' + cls + '"' + (c ? ' data-c="' + c + '"' : '') + '>' + inner + '</td>'; }
   function tip(text) { return ' <span class="tip-icon" data-tip="' + esc(text) + '">?</span>'; }
+  // Earned value terms: the abbreviation is the label (SharedAbbr gives it its expansion), the tip says what it is and how it is got.
+  var EVM_TIP = { BAC: 'Total planned cost of all tasks.', PV: 'Planned cost of the work scheduled by the status date.', EV: 'Budget of the work done: each task\'s cost × its % complete.',
+    AC: 'What the work done actually cost, from the Actual resources.', ETC: 'Cost of the work left: BAC − EV.', EAC: 'Expected total cost: AC + ETC.' };
   function th(cls, label, t, extra) { return '<th class="' + cls + '" scope="col"' + (extra || '') + '><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   function thg(cls, label, n, t) { return '<th class="g-head ' + cls + '" scope="colgroup" colspan="' + n + '"><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   var R2 = ' rowspan="2"';
@@ -344,47 +347,47 @@
   function sheetHead(sd) {
     var dayU = biz() ? 'working days' : 'days';
     var lead = th('c-num', '#', '', R2) +
-      th('c-wbs', 'WBS', 'Work breakdown structure code, set by the row\'s place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.', R2) +
-      th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.' : 'Rows are added, named and moved in the Plan, so both sides always hold the same rows.', R2);
+      th('c-wbs', 'WBS', '', R2) +
+      th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase.' : 'Rows are edited in the Plan.', R2);
     if (sd === 'plan') {
       return { n: 10 + (MORE ? 5 : 0), html: '<tr class="th-groups">' + lead +
-        thg('c-g', 'Plan', MORE ? 3 : 1, 'How long each task takes. Its dates come from the links and the project start.') +
-        thg('c-g', 'Links', 2, 'What each task waits for, and what waits for it.') +
-        th('c-res c-g', 'Resources', 'Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money. Resources are defined below, in the Plan only.', R2) +
-        thg('g-out c-g', 'Calculated', MORE ? 6 : 3, 'Worked out from the plan and the links (critical path method), as if no work had been done.') +
+        thg('c-g', 'Plan', MORE ? 3 : 1, '') +
+        thg('c-g', 'Links', 2, '') +
+        th('c-res c-g', 'Resources', 'The amount is a day for Man and Machine, a cost for Money.', R2) +
+        thg('g-out c-g', 'Calculated', MORE ? 6 : 3, 'Worked out from the plan, as if no work had been done.') +
         '</tr><tr class="th-cols">' +
-        th('c-dur c-g', 'Duration', biz() ? 'Working days: weekends and holidays are not counted. 0 is a milestone.' : 'Calendar days, weekends included. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
+        th('c-dur c-g', 'Duration', biz() ? 'Working days. 0 is a milestone.' : 'Calendar days. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
         mo(th('c-ms x-more', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
         th('c-date x-more', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') ) +
-        th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).') +
-        th('c-link', 'Successors', 'What waits for this: the same links as Predecessors, from the other end.') +
-        th('c-out c-g', 'Scheduled start', 'The earliest start the links allow, from the project start.') +
+        th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag.') +
+        th('c-link', 'Successors', '') +
+        th('c-out c-g', 'Scheduled start', '') +
         th('c-out', 'Scheduled finish', '') +
         mo(th('c-out c-float x-more', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
-        mo(th('c-out c-money x-more', 'Cost', 'Its planned cost (budget at completion, BAC): Money amounts, plus Man and Machine days times their unit price.') +
-        mo(th('c-out c-wt x-more', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost. Hover a figure for its numbers.' : 'Its share of the project\'s task days. Hover a figure for its numbers.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>')))) +
+        mo(th('c-out c-money x-more', 'Cost', 'Planned cost: Money amounts, plus Man and Machine days × unit price.') +
+        mo(th('c-out c-wt x-more', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost.' : 'Its share of the project\'s task days.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>')))) +
         th('c-status', 'Status', '') + '</tr>' };
     }
     return { n: 11 + (MORE ? 6 : 0), html: '<tr class="th-groups">' + lead +
-      thg('c-act c-g', 'Start', 2, 'The Scheduled start is when the task could start, given when its predecessors really finished. Type the Actual start beside it.') +
-      thg('c-act c-g', 'Finish', 2, 'The Scheduled finish is when it should finish now: for a task under way, from its Actual start and the work left after the status date.') +
-      th('c-pct c-act c-g', '% complete', '0 to 100, true at the end of the status date. A phase\'s comes from its tasks, by their Weight.', R2) +
-      thg('c-g', 'Resources', MORE ? 2 : 1, 'The planned resources beside what was really used.') +
-      mo(thg('g-out c-g', 'Earned value', 5, 'In the money the Resources give. BAC: the planned cost. EV: BAC × % complete. AC: what was really spent. ETC: BAC − EV, the work left at its planned cost. EAC: AC + ETC.') ) +
+      thg('c-act c-g', 'Start', 2, '') +
+      thg('c-act c-g', 'Finish', 2, '') +
+      th('c-pct c-act c-g', '% complete', 'A phase\'s comes from its tasks, by Weight.', R2) +
+      thg('c-g', 'Resources', MORE ? 2 : 1, '') +
+      mo(thg('g-out c-g', 'Earned value', 5, '')) +
       th('c-out c-var c-g', 'Variance', 'Finish now against the planned finish: + is later, − is earlier.', R2).replace('</span></th>', '</span> <span class="th-unit">' + (biz() ? 'w. days' : 'days') + '</span></th>') +
       th('c-status', 'Status', '', R2) +
       '</tr><tr class="th-cols">' +
-      th('c-date c-sched c-g', 'Scheduled', 'Worked out: it moves as the actuals before it change.') +
-      th('c-date c-act', 'Actual', 'The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.') +
-      th('c-date c-sched c-g', 'Scheduled', 'Worked out: the finish the task is heading for.') +
-      th('c-date c-act', 'Actual', 'The day the task really finished: it is then 100% complete.') +
-      mo(th('c-res c-plan-res c-g x-more', 'Planned', 'As set in the Plan.') ) +
-      th('c-res c-act', 'Actual', 'What was really used: a Money amount spent so far, or Man and Machine units a day. Blank is as planned. Only resources the Plan defines can be added.') +
-      mo(th('c-out c-money c-g x-more', 'BAC', 'Budget at completion: the planned cost.') ) +
-      mo(th('c-out c-money x-more', 'EV', 'Earned value: BAC × % complete.') ) +
-      mo(th('c-out c-money x-more', 'AC', 'Actual cost: what was really spent, from the Actual resources. Hover for its parts.') ) +
-      mo(th('c-out c-money x-more', 'ETC', 'Estimate to complete: BAC − EV.') ) +
-      mo(th('c-out c-money x-more', 'EAC', 'Estimate at completion: AC + ETC.') ) + '</tr>' };
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out, so it moves with the actuals before it.') +
+      th('c-date c-act', 'Actual', '') +
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out, so it moves with the actuals before it.') +
+      th('c-date c-act', 'Actual', 'Setting it makes the task 100% complete.') +
+      mo(th('c-res c-plan-res c-g x-more', 'Planned', '') ) +
+      th('c-res c-act', 'Actual', 'A Money amount spent so far, or Man and Machine units a day. Blank is as planned.') +
+      mo(th('c-out c-money c-g x-more', 'BAC', EVM_TIP.BAC) ) +
+      mo(th('c-out c-money x-more', 'EV', EVM_TIP.EV) ) +
+      mo(th('c-out c-money x-more', 'AC', EVM_TIP.AC) ) +
+      mo(th('c-out c-money x-more', 'ETC', EVM_TIP.ETC) ) +
+      mo(th('c-out c-money x-more', 'EAC', EVM_TIP.EAC) ) + '</tr>' };
   }
   var SHEET_COLS = 15, sheetSide = null;
   function nameCell(r, x, i, n, sd) {
@@ -602,9 +605,9 @@
       ['% complete', pctText(S.pct) + '%', 'by ' + (S.weightBy === 'cost' ? 'cost' : 'duration')],
       ['Forecast finish', PS.fmt(S.upd.finish - 1), S.upd.vari ? (S.upd.vari > 0 ? '+' : '') + dayWord(S.upd.vari) + ' on plan' : 'on plan']
     ];
-    if (has) items.push(['BAC', money(e.bac), 'planned cost'], ['PV', money(e.pv), 'planned by now'], ['EV', money(e.ev), 'earned'], ['AC', money(e.ac), 'spent'], ['ETC', money(e.etc), 'to complete'], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
-    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
-    if (!has) h += '<p class="evm-none">Give tasks a cost (a Money amount, or Man and Machine with a Unit price) for earned value.</p>';
+    if (has) items.push(['BAC', money(e.bac), ''], ['PV', money(e.pv), ''], ['EV', money(e.ev), ''], ['AC', money(e.ac), ''], ['ETC', money(e.etc), ''], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
+    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + (EVM_TIP[it[0]] ? tip(EVM_TIP[it[0]]) : '') + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
+    if (!has) h += '<p class="evm-none">Give tasks a cost to see earned value.</p>';
     if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
   // The Deadline field's ⚑, red with its date when the task runs past it.
@@ -624,7 +627,7 @@
     var said = PS.agreeProgress(P.rows[k], S.rows[k], f, S.status);
     if (!said.length) return;
     refresh(false);
-    note(progressWords(said) + ' Undo (Ctrl+Z) takes it back.', 'info');
+    note(progressWords(said), 'info');
   }
   function progressWords(said) {
     return said.map(function (o) { return PROGRESS_NOTE[o.key](o.day == null ? '' : PS.fmt(o.day), o.sched); }).join(' ');
@@ -1269,7 +1272,7 @@
     sel = next ? next.id : null;
     refresh(true);
     if (next) focusCell(next.id, 'name');
-    note(end - k > 1 ? 'Deleted the row and the ' + (end - k - 1) + ' under it. Undo (↶) puts them back.' : 'Deleted. Undo (↶) puts it back.', 'info');
+    note(end - k > 1 ? 'Deleted the row and the ' + (end - k - 1) + ' under it.' : 'Deleted.', 'info');
   }
   function shiftLevel(by) {
     var k = sel == null ? -1 : rowIndex(sel);
@@ -1593,7 +1596,7 @@
     });
     refresh(false);
     refreshResNames();
-    note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task. Undo (Ctrl+Z) puts it back.', 'info');
+    note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task.', 'info');
   }
 
   /* ══ Checks, summary, verdict, assumptions ═════════════════════════════ */
@@ -1670,24 +1673,24 @@
       var we = C.cal.weekend.map(function (w) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w]; });
       L.push('Durations, lags and float are <strong>working days</strong>: ' + esc(we.join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' are the weekend' +
         (C.cal.hol.length ? ', and the ' + C.cal.hol.length + ' holiday' + (C.cal.hol.length === 1 ? '' : 's') + ' in the calendar are days off' : '') +
-        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '') + '. A task of 5 days that starts on a Monday finishes on the Friday when nothing falls in between.');
-    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included. A task of 5 days that starts on a Monday finishes on the Friday.');
-    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? ', as set above.' : ', today, until one is set above.'));
+        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '')+ '.');
+    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included.');
+    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? '.' : ' (today).'));
     var types = {};
     S.links.forEach(function (e) { types[e.type] = 1; });
     var lag = S.links.some(function (e) { return e.lag; });
-    L.push('Links are drawn ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with the lags and leads entered counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
-    L.push('The critical path comes from the <strong>critical path method (CPM)</strong>: a forward pass for the earliest dates, a backward pass from the project finish for the latest. An activity is critical when its total float is 0 or less.');
-    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, never a date a task is planned on: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as days late and negative float.');
-    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves; a done task sits where it really ran. Its successors move with it, and that is the forecast.');
-    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each ' + (C.biz ? 'working ' : '') + 'day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
+    L.push('Links are ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with lags and leads counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
+    L.push('The critical path is found with the <strong>CPM</strong>: a forward pass for the earliest dates, a backward pass for the latest. A task is critical when its total float is 0 or less.');
+    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, not a planned date: a missed one shows as days late and negative float.');
+    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves. Successors move with it: that is the forecast.');
+    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free one up. Man and Machine count units per ' + (C.biz ? 'working ' : '') + 'day against their capacity; Money spreads each cost evenly over its task.');
     if (S.acts.length) L.push(S.weightBy === 'cost'
-      ? 'Each task is <strong>weighted by its cost</strong>: its Money amounts, plus each Man or Machine amount a day times its days times the Unit price. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
-      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so each task is <strong>weighted by its duration</strong>.' : 'Each task is <strong>weighted by its duration</strong>, as chosen above.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
-    if (anyCost()) L.push('Earned value is kept simple: <strong>EV</strong> is the planned cost times % complete, <strong>AC</strong> is what the Actual resources say was spent (as planned where they are blank), <strong>ETC</strong> is the work left at its planned cost and <strong>EAC</strong> is AC plus ETC. No performance index scales the work left.');
+      ? 'Tasks are <strong>weighted by cost</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
+      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so tasks are <strong>weighted by duration</strong>.' : 'Tasks are <strong>weighted by duration</strong>.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
+    if (anyCost()) L.push('The work left is costed as planned: ETC = BAC − EV, no performance index. Blank Actual resources count as planned.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
-    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + ': a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
-    L.push('Nothing leaves your browser: the project is kept in this browser’s storage and in the files you download.');
+    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + '.');
+    L.push('Nothing leaves your browser.');
     $('assumptions').innerHTML = L.map(function (s) { return '<li>' + s + '</li>'; }).join('');
   }
 
@@ -1797,7 +1800,7 @@
     // With Actuals, a bar is where the work really ran (or now will), solid as far as its % complete.
     var on = $('gActual').checked, acts = S.acts.map(function (a) { return S.rows[a]; });
     var k = on
-      ? [{ kind: 'part', color: C['line-a'], label: 'Solid to % complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
+      ? [{ kind: 'part', color: C['line-a'], label: '% complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
       : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
@@ -1828,7 +1831,7 @@
       k.push({ kind: 'pill', color: C['line-a'], label: '% complete', group: 'Actuals' });
       if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', color: C.accent, label: 'Reached by the status date', group: 'Time' });
+    k.push({ kind: 'tint', color: C.accent, label: 'Reached', group: 'Time' });
     return k;
   }
   function nodeKey(C) {
@@ -1841,7 +1844,7 @@
       k.push({ kind: 'progress', color: C['line-a'], label: '% complete', group: 'Actuals' });
       if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way on the status date', group: 'Time' });
+    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way', group: 'Time' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
@@ -2002,27 +2005,22 @@
      and the gestures as a list in its tip. What the key and What this
      assumes already say (an event's numbers, the D0 date) is not repeated. */
   function hintTip(items) {
-    return ' <span class="tip-icon" data-tip="' + esc('<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>') + '">?</span>';
+    return '<span class="tip-icon" data-tip="' + esc('<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>') + '">?</span>';
   }
   function defaultHover(v) {
     if (!S.acts.length) return '';
     var pan = 'Drag the background to pan, scroll to zoom.';
-    if (v === 'gantt') return 'Click a bar to edit its task, or drag it.' + hintTip([
-      'Drag a bar to move it.',
-      'Drag its right end to make it longer or shorter. It snaps to the ' + timeWord() + (gran() === 'day' ? '.' : ' (hold Shift for single days).'),
+    if (v === 'gantt') return hintTip([
+      'Drag a bar to move it, or its right end to change its length' + (gran() === 'day' ? '.' : ' (Shift for single days).'),
       'Drag from the dot at a bar’s end onto another bar to link them.',
       pan]);
-    if (v === 'arrow') return 'Click an arrow to edit its task, or drag an event.' + hintTip([
-      'Drag an event (circle) to move it. Its arrows follow.',
-      'Drag a label along its arrow to clear an overlap.',
-      'Drag from the dot by an event onto another event, or onto a task’s arrow, to link them.',
-      'Compact arranges the whole diagram to a shape.',
+    if (v === 'arrow') return hintTip([
+      'Drag an event to move it, a label along its arrow to clear an overlap.',
+      'Drag from the dot by an event onto another event or a task’s arrow to link them.',
       pan]);
-    return 'Click a box to edit its task, or drag it.' + hintTip([
-      'A box shows earliest start, duration and earliest finish on top, and latest start, total float and latest finish below.',
+    return hintTip([
       'Drag a box to move it. Its links follow.',
-      'Drag from the dot on a box’s right side onto another box to link them (finish to start). The left dot links from its start.',
-      'Compact arranges the whole diagram to a shape.',
+      'Drag from the dot on a box’s right side onto another box to link them (finish to start).',
       pan]);
   }
 
@@ -2174,7 +2172,7 @@
     paintOv(v);
     followPop();
     if (persist) persist.schedule();
-    if (d.first) note('Moved. Compact ▾ puts the whole diagram in order, or back to the automatic layout. Undo (Ctrl+Z) takes a move back.', 'info');
+    if (d.first) note('Moved. Compact ▾ puts the diagram in order again.', 'info');
   }
   function compactNet(v, fit) {
     if (!S.acts.length || !FITS[fit]) return;
@@ -2191,7 +2189,7 @@
     sc.scrollLeft = 0; sc.scrollTop = 0;
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '. Drag a node to move it; Undo (Ctrl+Z) takes this back.', 'info');
+    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '.', 'info');
   }
   function autoNet(v) {
     if (!layOf(v)) return;
@@ -2203,7 +2201,7 @@
     if (v === 'arrow') drawArrow(); else drawNode();
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Back to the automatic layout. Undo (Ctrl+Z) puts your layout back.', 'info');
+    note('Back to the automatic layout.', 'info');
   }
   function syncCompact() {
     ['arrow', 'node'].forEach(function (v) {
@@ -2440,7 +2438,7 @@
     var y = S.rows[k], when = y.D === 0 ? 'is now on ' + PS.fmt(PS.startShown(y)) : 'now starts on ' + PS.fmt(y.es);
     var how = changed.filter(function (c) { return c.L.lag !== c.was; }).map(function (c) { return ' (' + linkSay(c.L) + ')'; }).join('');
     note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + how + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
-      (y.deadline != null && y.late ? ', ' + dayWord(y.late) + ' past its deadline' : '') + '. Undo (Ctrl+Z) takes it back.', 'info');
+      (y.deadline != null && y.late ? ', ' + dayWord(y.late) + ' past its deadline' : '') + '.', 'info');
   }
   // A task stretched to finish at the boundary ef (the start of the day after its last): its Duration, in the project's days.
   function applyResize(k, ef) {
@@ -2451,7 +2449,7 @@
     if (r.ms) r.ms = false;
     refresh(false);
     var y = S.rows[k];
-    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + (biz() ? dayWord(y.D) : spanText(y.D, gran())) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (Ctrl+Z) takes it back.', 'info');
+    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + (biz() ? dayWord(y.D) : spanText(y.D, gran())) + ', to ' + PS.fmt(y.ef - 1) + '.', 'info');
   }
 
   /* ── Arrow: events and activity arrows ── */
@@ -2575,7 +2573,7 @@
     P.links = plan.cand;
     refresh(false);
     note('Linked: ' + nameList(plan.after) + (plan.after.length > 1 ? ' now wait' : ' now waits') + ' for ' + nameList(plan.before) + ', finish to start (' +
-      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + '). Undo (Ctrl+Z) takes ' + (plan.add.length === 1 ? 'it' : 'them') + ' back.', 'info');
+      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + ').', 'info');
   }
 
   /* ── Node: boxes ── */
@@ -2635,7 +2633,7 @@
     P.links = cand;
     refresh(false);
     var nl = linkOf({ from: from, to: to });
-    note((at >= 0 ? 'Changed: ' : 'Linked: ') + (nl ? linkSay(nl) : y.code + ' waits for ' + x.code) + '. Undo (Ctrl+Z) takes it back.', 'info');
+    note((at >= 0 ? 'Changed: ' : 'Linked: ') + (nl ? linkSay(nl) : y.code + ' waits for ' + x.code) + '.', 'info');
   }
   function removeLink(from, to) {
     var L = linkOf({ from: from, to: to });
@@ -2644,7 +2642,7 @@
     pushHist();
     P.links = P.links.filter(function (x) { return x !== L; });
     refresh(false);
-    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (Ctrl+Z) puts it back.', 'info');
+    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '.', 'info');
   }
 
   // The layer's marks: what is open or pinned, the drag, the handles under the pointer.
@@ -3033,7 +3031,7 @@
         '</div>' + popField('Actual resources', pickerField('ares', k, 'Actual resources: search a resource of the plan', true), true);
     }
     h += '<div class="pop-sched" data-o="sched"></div>';
-    h += '<div class="pop-foot"><span class="pop-note">Changes apply as you type; Ctrl+Z undoes them.</span>' +
+    h += '<div class="pop-foot">' +
       '<button type="button" class="btn-bare pop-del" data-icon="trash" data-act="pop-del" title="Delete this ' + (par ? 'phase and the rows under it' : 'task') + '" aria-label="Delete this ' + (par ? 'phase' : 'task') + '">Delete</button></div>';
     el.innerHTML = h;
     el.setAttribute('aria-label', 'Edit ' + (par ? 'phase ' : 'task ') + x.code);
@@ -3153,7 +3151,7 @@
     var C = D.palette(), g = gran(), title, sub, body, key;
     var span = spanSay(g), act = { gantt: 'gActual', node: 'nActual', arrow: 'aActual' }[kind], withAct = $(act).checked && S.anyActual;
     // With Actuals on, the subtitle says where the project stands on the status date.
-    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : ' · critical path in gold';
+    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : '';
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
@@ -3284,19 +3282,18 @@
     el.setAttribute('data-no-abbr', '');
     el.setAttribute('data-no-persist', '');
     var qs = (window.PSHolidays ? PSHolidays.LIST : []).map(function (L) {
-      return '<button type="button" class="quick-start-btn cal-qs" data-hol="' + L.key + '" data-tip="' + esc(L.region + ': its ' + L.days.length + ' public holidays for 2027, with the extra days it gives when one falls on a weekend already in the list.') + '">' + esc(L.label) + '</button>';
+      return '<button type="button" class="quick-start-btn cal-qs" data-hol="' + L.key + '" data-tip="' + esc(L.region + ': ' + L.days.length + ' public holidays for 2027.') + '">' + esc(L.label) + '</button>';
     }).join('');
     el.innerHTML = '<div class="cal-box card" role="dialog" aria-modal="true" aria-labelledby="calTitle">' +
       '<div class="cal-head"><h2 id="calTitle">Business days</h2><button type="button" class="btn-secondary btn-sm" data-act="cal-close">Done</button></div>' +
-      '<p class="cal-lead">Durations, lags and float count working days only: the weekend and these holidays are days off.</p>' +
       '<div class="cal-sec"><span class="cal-label" id="calWeLabel">Weekend</span><div class="cal-we" role="group" aria-labelledby="calWeLabel">' +
         [5, 6, 0].map(function (w) { return '<button type="button" class="cal-day" data-we="' + w + '" aria-pressed="false">' + ['Sunday', '', '', '', '', 'Friday', 'Saturday'][w] + '</button>'; }).join('') +
       '</div></div>' +
       '<div class="cal-sec"><span class="cal-label">Holidays</span><div class="quick-start-row cal-qs-row"><span class="quick-start-label">Quick Start</span><div class="quick-start-btns">' + qs + '</div></div>' +
         '<div class="cal-list-wrap"><table class="dt sheet cal-list"><thead><tr><th class="h-date" scope="col">Date</th><th class="h-day" scope="col">Day</th><th class="h-name" scope="col">Holiday</th><th class="h-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead><tbody id="calHolBody"></tbody></table></div>' +
         '<div class="cal-list-tools"><button type="button" class="btn-add" data-act="hol-add">+ Add holiday</button><button type="button" class="btn-bare btn-clear" data-act="hol-clear" data-icon="trash">Clear all</button></div></div>' +
-      '<div class="cal-sec cal-lieu"><label class="chk-opt cal-lieu-opt"><input type="checkbox" id="calLieu"><span>Enforce in-lieu holiday</span></label>' +
-        '<p class="cal-hint" id="calLieuNote">A holiday that falls on the weekend is taken on the next working day that is not already a holiday.</p></div>' +
+      '<div class="cal-sec cal-lieu"><span class="cal-lieu-row"><label class="chk-opt cal-lieu-opt"><input type="checkbox" id="calLieu"><span>Enforce in-lieu holiday</span></label>' + tip('A holiday that falls on the weekend is taken on the next working day that is not already a holiday.') + '</span>' +
+        '<p class="cal-hint" id="calLieuNote" hidden></p></div>' +
       '<div class="cal-ad"><span class="cal-ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="' + CAL_AD.client + '" data-ad-slot="' + CAL_AD.slot + '" data-ad-format="auto" data-full-width-responsive="true"></ins></div>' +
       '</div>';
     document.body.appendChild(el);
@@ -3375,15 +3372,14 @@
           '<td class="h-day">' + (d == null ? '' : PS.DOW[PS.dow(d)]) + '</td>' +
           '<td class="h-name"><input class="cell" data-hf="name" data-hi="' + i + '" value="' + esc(h.name) + '" placeholder="Holiday" aria-label="Holiday ' + (i + 1) + ' name" autocomplete="off" spellcheck="false"></td>' +
           '<td class="h-del">' + SharedIcon.button('trash', 'Delete this holiday', 'sm', 'data-act="hol-del" data-hi="' + i + '"') + '</td></tr>';
-      }).join('') : '<tr class="empty-row"><td colspan="4" class="stage-empty">No holidays yet. Pick a Quick Start or add one.</td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="4" class="stage-empty">No holidays yet.</td></tr>';
     }
     // In lieu: the days it adds, in words.
     var note0 = el.querySelector('#calLieuNote');
     if (note0) {
-      var base = 'A holiday that falls on the weekend is taken on the next working day that is not already a holiday.';
       var adds = C.biz && C.lieu ? C.lieu : [];
-      note0.textContent = c.lieu ? (adds.length ? base + ' Adds ' + adds.map(function (l) { return PS.DOW[PS.dow(l.day)] + ' ' + PS.fmt(l.day) + ' (' + (l.name || 'Holiday') + ')'; }).join(', ') + '.' : base + ' None falls on the weekend.') :
-        base + (c.hol.some(function (h) { var d = PS.parseDate(h.date); return d != null && c.weekend.indexOf(PS.dow(d)) >= 0; }) ? ' Leave it off with a Quick Start list: each already holds the extra days its region gives.' : '');
+      note0.hidden = !(c.lieu && adds.length);
+      note0.textContent = note0.hidden ? '' : 'Adds ' + adds.map(function (l) { return PS.DOW[PS.dow(l.day)] + ' ' + PS.fmt(l.day) + ' (' + (l.name || 'Holiday') + ')'; }).join(', ') + '.';
     }
   }
   function onCalClick(e) {
@@ -3409,7 +3405,7 @@
       P.cal = PS.normCal(Object.assign({}, P.cal, { hol: list, lieu: false }));
       refresh(false);
       paintCal(true);
-      note('Holidays set to ' + L.label + ' (' + list.length + ' days). In lieu is off, as the list already holds the extra days ' + L.region + ' gives. Undo (Ctrl+Z) takes it back.', 'info');
+      note('Holidays set to ' + L.label + ' (' + list.length + ' days). In lieu is off: the list already holds the extra days.', 'info');
       return;
     }
     if (act === 'hol-add') {
@@ -3429,7 +3425,7 @@
       P.cal.hol = [];
       refresh(false);
       paintCal(true);
-      note('Holidays cleared. Undo (Ctrl+Z) puts them back.', 'info');
+      note('Holidays cleared.', 'info');
       return;
     }
     if (act === 'hol-del') {
@@ -3480,7 +3476,7 @@
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     syncProj();
     refresh(true);
-    note('Cleared. Undo (↶) brings the project back.', 'info');
+    note('Cleared.', 'info');
     if (view() !== 'table') setView('table');
     focusCell(sel, 'name');
   }
@@ -3611,7 +3607,7 @@
       pushHist();
       P.cal = PS.normCal(Object.assign({}, P.cal, { mode: m }));
       refresh(true);
-      if (m === 'business') note('Business days: durations, lags and float now count working days. Set the weekend and holidays with the Holidays button.', 'info');
+      if (m === 'business') note('Business days: durations, lags and float now count working days.', 'info');
     });
     $('calBtn').addEventListener('click', openHolidays);
     $('projWeight').addEventListener('change', function () {
@@ -4145,7 +4141,7 @@
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     syncProj();
     refresh(true);
-    if (why === 'open' && hist.length && o.from && o.from !== TOOL) note('Opened the project you last worked on in ' + (TOOL_NAME[o.from] || 'another tool') + '. Undo (↶) brings back the one this page had.', 'info');
+    if (why === 'open' && hist.length && o.from && o.from !== TOOL) note('Opened the project you last worked on in ' + (TOOL_NAME[o.from] || 'another tool') + '.', 'info');
     return true;
   }
 
