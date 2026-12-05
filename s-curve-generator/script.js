@@ -95,8 +95,13 @@
     } else setKpi('mFore', '–', '');
   }
   function renderChecks() {
-    var list = R.notes.slice();
+    // Only what needs mending is a check; what merely explains the chart sits under them as a plain note.
+    var list = R.notes.filter(function (n) { return n.level !== 'info'; });
+    var info = R.notes.filter(function (n) { return n.level === 'info'; });
     var S = app.schedule();
+    var nt = $('scurveNote');
+    nt.hidden = !info.length;
+    nt.textContent = info.map(function (n) { return n.msg; }).join(' ');
     if (S.counts.flagged) list.push({ level: 'warn', msg: S.counts.flagged + ' task' + (S.counts.flagged === 1 ? ' needs' : 's need') + ' a look: see the flags on the Table\'s Actuals side.' });
     $('scChecks').hidden = !list.length;
     // The Checks' own pills: Fix for what needs mending, Note for the rest.
@@ -107,7 +112,7 @@
       (unitText ? ' <span class="th-unit">' + esc(unitText) + '</span>' : '') + '</th>';
   }
   function cols() {
-    var u = unit(), uu = u.pct ? '%' : u.sym, c = [
+    var c = [
       { k: 'pv', h: 'Planned', tip: 'PV in the period: the plan\'s cost of the work scheduled in it.' },
       { k: 'ev', h: 'Earned', tip: 'EV in the period: the budget of the work done in it.' }
     ];
@@ -116,7 +121,7 @@
     c.push({ k: 'cumEv', h: 'EV to date', tip: 'EV added up to the end of the period (to the status date in its period).' });
     if (R.measure === 'cost') c.push({ k: 'cumAc', h: 'AC to date', tip: 'AC added up to the end of the period (to the status date in its period).' });
     c.push({ k: 'cumFc', h: 'Forecast', tip: R.measure === 'cost' ? 'After the status date: actual cost to date plus the work left at its planned cost, cumulative, at the end of the period. It ends at the EAC.' : 'After the status date: the work done plus the work left as the updated schedule runs it, cumulative, at the end of the period. It ends at 100%.' });
-    c.forEach(function (x) { x.u = uu; });
+    // Every cell carries its own symbol or %, so the header needs no unit line.
     return c;
   }
   function renderTable() {
