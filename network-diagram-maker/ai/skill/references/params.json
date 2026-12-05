@@ -1,6 +1,6 @@
 {
  "skill": "brotools-network-diagram-maker",
- "tool": "PM Network Diagram Maker",
+ "tool": "Project Schedule Network Diagram Maker",
  "site": "https://tool.adjiebrotots.com",
  "format": "load link version 1",
  "whyMax": 200,
@@ -10,7 +10,7 @@
    "url": "/network-diagram-maker/",
    "base": "https://tool.adjiebrotots.com/network-diagram-maker/",
    "lang": "en",
-   "title": "PM Network Diagram Maker",
+   "title": "Project Schedule Network Diagram Maker",
    "reference": "references/network-diagram-maker.md",
    "decides": "What depends on what, and which chain sets the finish: from a list of activities with durations and predecessors, the forward and backward passes of the critical path method (CPM), each activity's earliest and latest start and finish, its total float, and the critical path. It draws the project two ways: as an activity on arrow (AOA) diagram, the arrow diagramming method (ADM), where each activity is an arrow between numbered events (the circles where activities meet, with their earliest and latest event times) and dummy activities carry dependencies an arrow cannot; and as an activity on node (AON) diagram, the precedence diagramming method (PDM), a box per activity with its ES, EF, LS, LF and float, joined by finish-to-start, start-to-start, finish-to-finish and start-to-finish links with lags. It flags missed deadlines and over-used resources, shows progress on both diagrams (Actuals), arranges a large network to a slide's shape, and keeps the project as an Excel workbook. The same project opens as a Gantt chart in the Gantt Chart Maker and as an S-curve in the S-Curve Generator (See as).",
    "important": [

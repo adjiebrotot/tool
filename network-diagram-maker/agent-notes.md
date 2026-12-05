@@ -1,4 +1,4 @@
-# PM Network Diagram Maker: notes for the AI section
+# Project Schedule Network Diagram Maker: notes for the AI section
 
 Hand-written. `node _ref/agent-doc.mjs` merges these notes with the fields it reads from the
 page and writes the skill reference (`ai/skill/references/`), the AI section in `index.html` and the line in

@@ -1,4 +1,4 @@
-PM Network Diagram Maker: use this tool with an AI assistant
+Project Schedule Network Diagram Maker: use this tool with an AI assistant
 https://tool.adjiebrotots.com/network-diagram-maker/
 
 This is the full reference for one page of the skill brotools-network-diagram-maker: read SKILL.md first.

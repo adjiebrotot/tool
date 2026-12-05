@@ -1606,7 +1606,7 @@
       (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '');
   }
   /* The answer under the workspace. The Gantt Chart Maker asks when: the
-     finish and the dates. The PM Network Diagram Maker asks what waits for
+     finish and the dates. The Project Schedule Network Diagram Maker asks what waits for
      what: the critical path, its events and dummies, and the float. */
   function renderSummary() {
     var g = gran(), has0 = S.acts.length > 0, net = PAGE.summary === 'network';
@@ -3687,7 +3687,7 @@
   };
 
   /* ══ One project across the tools ══════════════════════════════════════
-     The Gantt Chart Maker, the PM Network Diagram Maker and the S-Curve
+     The Gantt Chart Maker, the Project Schedule Network Diagram Maker and the S-Curve
      Generator show the same project: each keeps its own mini cache (its
      views and chart options), and the project itself is also written to one
      shared place in this browser (SHARED) every time any of them saves. A
@@ -3712,7 +3712,7 @@
     sharedT = Date.now();
     try { localStorage.setItem(SHARED, JSON.stringify({ t: sharedT, from: TOOL, p: P })); } catch (e) {}
   }
-  var TOOL_NAME = { 'gantt-chart-maker': 'the Gantt Chart Maker', 'network-diagram-maker': 'the PM Network Diagram Maker', 's-curve-generator': 'the S-Curve Generator', 'project-scheduler': 'the Project Scheduler' };
+  var TOOL_NAME = { 'gantt-chart-maker': 'the Gantt Chart Maker', 'network-diagram-maker': 'the Project Schedule Network Diagram Maker', 's-curve-generator': 'the S-Curve Generator', 'project-scheduler': 'the Project Scheduler' };
   // The shared project, when it is newer than the one on this page.
   function takeShared(why) {
     var o = readShared();
