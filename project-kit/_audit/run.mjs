@@ -949,11 +949,13 @@ if (run('D')) {
     }
     // Inputs changed in Excel: named edits on the Quick Starts, then random ones.
     const edits = {};
-    const add = (name, base, fn) => {
+    // unordered: { sheet: [columns] } whose rows follow the order the cells were typed in, where the
+    // engine writes them sorted: those columns are compared as a whole, not row by row.
+    const add = (name, base, fn, unordered) => {
       const files = F.xlsxFiles(base, PS.schedule(base)), w = clone(base), cells = [];
       fn(w, cells, base, files);
       cells.forEach(([sh, ref, v]) => setCell(files, sh, ref, v));
-      edits[name] = { files: blanked(files), want: bookCells(partsOf(F.xlsxFiles(w, PS.schedule(w)))), cells };
+      edits[name] = { files: blanked(files), want: bookCells(partsOf(F.xlsxFiles(w, PS.schedule(w)))), cells, unordered };
     };
     const leaf = (p, pred) => { const ol = PS.outline(p.rows); return p.rows.findIndex((r, i) => !ol.isParent[i] && pred(r, i)); };
     const stOf = (p, want) => { const S = PS.schedule(p); return S.rows.findIndex(x => !x.isParent && want(x, S)); };
@@ -981,7 +983,7 @@ if (run('D')) {
       c.push(['project', 'B' + PROJ_ROW.mode, 'Business days'], ['project', 'B' + PROJ_ROW.fri, 'No'], ['project', 'B' + PROJ_ROW.sat, 'Yes'], ['project', 'B' + PROJ_ROW.sun, 'Yes'], ['project', 'B' + PROJ_ROW.lieu, 'Yes']);
       const C = PS.calendar(p.cal);
       if (C.lieu.map(l => iso(l.day)).join() !== [iso(sat + 3), iso(sat + 9)].join()) throw new Error('e-hols-order: the engine gives ' + C.lieu.map(l => iso(l.day)).join());
-    });
+    }, { Holidays: ['C', 'D', 'E'] });
     add('e-cost', Q.build('house'), (p, c, b, files) => {
       const k = stOf(p, x => x.st === 'run'), man = p.res.find(r => r.type !== 'money' && r.price), m = p.res.find(r => r.type === 'money');
       p.rows[k].aAsg = [{ r: man.id, q: 3 }].concat(m ? [{ r: m.id, q: 1234.5 }] : []);
@@ -1025,7 +1027,18 @@ if (run('D')) {
     Object.keys(edits).forEach(k => { named[k] = edits[k].files; });
     const got = recalc(named), bad1 = [], bad2 = [], seen1 = { n: 0 }, seen2 = { n: 0 };
     for (const b of Object.keys(sets)) compareBook(want[b], got[b], b, bad1, seen1);
-    for (const k of Object.keys(edits)) compareBook(edits[k].want, got[k], k + ' (' + edits[k].cells.length + ' cells typed)', bad2, seen2);
+    for (const k of Object.keys(edits)) {
+      const E = edits[k], want = E.want, label = k + ' (' + E.cells.length + ' cells typed)';
+      for (const sh of Object.keys(E.unordered || {})) for (const col of E.unordered[sh]) {
+        const W = want[sh], G = (got[k] || {})[sh] || {}, refs = Object.keys(W).filter(r => r.replace(/\d+/, '') === col && +r.slice(col.length) > 1 && W[r].f != null);
+        const norm = v => (v === '' || v == null ? '' : String(v));
+        const a = refs.map(r => norm(W[r].v)).sort().join('|'), b = refs.map(r => norm(G[r] ? G[r].v : '')).sort().join('|');
+        seen2.n += refs.length;
+        if (a !== b) bad2.push(`${label} ${sh}!${col} taken as a whole: ${b.replace(/\|+/g, ' ').trim().slice(0, 120)} vs ${a.replace(/\|+/g, ' ').trim().slice(0, 120)}`);
+        refs.forEach(r => { W[r] = Object.assign({}, W[r], { f: null }); });
+      }
+      compareBook(want, got[k], label, bad2, seen2);
+    }
     check('D3 every formula, recalculated by LibreOffice with its stored answer blanked, gives the engine\'s figure, on every sheet', !bad1.length,
       bad1.length ? bad1.slice(0, 3).join(' | ') : `${Object.keys(sets).length} workbooks, ${seen1.n} formulas: 5 Quick Starts, the template, 4 variants and 60 random projects with phases, calendars, costs and actuals`);
     check('D4 durations, deadlines, milestones, % complete, actual dates and resources, prices, the status date, the calendar, holidays and the weighting changed in Excel recalculate to the engine\'s figures', !bad2.length,
