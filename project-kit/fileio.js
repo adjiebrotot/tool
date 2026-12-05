@@ -326,7 +326,7 @@
   var DATE_KEYS = /^(deadline|aStart|aFinish|sStart|sFinish|as|af|fstd)$/;
   var INT_KEYS = /^(dU|tf|late|es|ef|endT|cap|lf|ls|vari|should|sES|sEF|uES|uEF|ranW|lateU|dS|dF)$/;
   var MONEY_KEYS = /^(cost|bac|ev|ac|etc|eac|pv)$/;
-  var CENTER_KEYS = /^(ms|crit|dur|dU|tf|late|pct|wt|vari|isMs|endSide|leaf|st|p|shEnd|sEnd|uEnd|stx)$/;
+  var CENTER_KEYS = /^(ms|crit|dur|dU|tf|late|pct|wt|vari|isMs|endSide|leaf|st|p|shEnd|sEnd|uEnd|stx|has)$/;
   function look(st, kind, key, bold) {
     var o = { b: !!bold };
     if (kind !== 'in') o.fill = kind === 'calc' ? CALC : null;
@@ -522,6 +522,7 @@
         put('fstd', serial(u.shF), 'MAX(' + span('fstd', a, b) + ')');
         put('dS', c.sStart.v - serial(PS.startShown(x)), at('sStart', i) + '-' + pat('sStart', i));
         put('dF', c.sFinish.v - serial(PS.finishShown(x)), at('sFinish', i) + '-' + pat('sFinish', i));
+        put('has', false);
       } else {
         var Dn = pat('dU', i), PES = pat('es', i), PEF = pat('ef', i), PEnd = pat('endSide', i), PCap = pat('cap', i), Dl = pat('deadline', i);
         var As = at('aStart', i), Af = at('aFinish', i), Pc = at('pct', i);
@@ -606,6 +607,9 @@
         put('flags', x.flags.map(function (f) { return f.msg; }).join('; '), 'MID(' + parts.join('&') + ',3,500)');
         put('dS', c.sStart.v - serial(PS.startShown(x)), at('sStart', i) + '-' + pat('sStart', i));
         put('dF', c.sFinish.v - serial(PS.finishShown(x)), at('sFinish', i) + '-' + pat('sFinish', i));
+        // Whether the task has an actual typed: what Any task has an actual reads, so it never reads a phase's
+        // Actual start or finish (worked out from the schedule, which hangs on it).
+        put('has', x.pctIn != null || x.aStart != null || x.aFinish != null, 'OR(ISNUMBER(' + As + '),ISNUMBER(' + Af + '),ISNUMBER(' + Pc + '))');
       }
       rows.push({ lvl: Math.min(7, x.level), cells: ACT.map(function (o) { return c[o[0]] || null; }) });
     });
@@ -761,7 +765,7 @@
         f: 'IF(Biz,IF(AND(' + B('fri') + '<>"Yes",' + B('sat') + '<>"Yes",' + B('sun') + '<>"Yes"),"0000011","0000"&IF(' + B('fri') + '="Yes","1","0")&IF(' + B('sat') + '="Yes","1","0")&IF(' + B('sun') + '="Yes","1","0")),"0000000")' },
       anchor: { v: serial(C.day(P0W)), s: cd, f: 'WORKDAY.INTL(StartUsed-1,1,Weekend,OffDays)' },
       dd: { v: S.ddW - P0W, s: ci, f: d2i('StatusUsed+1') },
-      anyAct: { v: !!S.anyActual, s: cx, f: 'SUMPRODUCT((' + leafP + '=1)*(ISNUMBER(' + A('aStart') + ')+ISNUMBER(' + A('aFinish') + ')+ISNUMBER(' + A('pct') + ')))>0' },
+      anyAct: { v: !!S.anyActual, s: cx, f: 'COUNTIF(' + A('has') + ',TRUE)>0' },
       pend: { v: S.finishW - P0W, s: ci, f: 'IF(COUNT(' + P('ef') + ')=0,0,MAX(' + P('ef') + '))' },
       wby: { v: S.weightBy === 'cost' ? 'Cost' : 'Duration', s: cx, f: 'IF(AND(' + B('weightBy') + '<>"Duration",TaskCost>0),"Cost","Duration")' }
     };

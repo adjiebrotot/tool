@@ -745,6 +745,64 @@ function bookCells(parts) {
   return out;
 }
 const partsOf = files => Object.fromEntries(files.map(f => [f.name, f.text]));
+// Circular references, read from the formulas as written (as Excel does: it follows every reference,
+// taken branch or not; LibreOffice only the branches it takes, so it misses some). Returns the cells
+// of the first loop found, or null.
+function circular(files) {
+  const parts = partsOf(files), book = bookCells(parts), names = {};
+  for (const m of parts['xl/workbook.xml'].matchAll(/<definedName name="([^"]+)"[^>]*>([^<]*)<\/definedName>/g)) names[m[1]] = xmlUnesc(m[2]);
+  const colN = c => c.split('').reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0);
+  const byCol = {};                                   // sheet!col → [rows with a formula]
+  for (const sh of Object.keys(book)) for (const ref of Object.keys(book[sh])) if (book[sh][ref].f) {
+    const k = sh + '!' + ref.replace(/\d+/, '');
+    (byCol[k] = byCol[k] || []).push(+ref.replace(/[A-Z]+/, ''));
+  }
+  const RE = /(?:'([^']+)'!|([A-Za-z][A-Za-z0-9_]*)!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?/g;
+  function refs(sheet, f, out) {
+    let g = f.replace(/"[^"]*"/g, '""');
+    for (const nm of Object.keys(names)) {
+      const re = new RegExp('(?<![A-Za-z0-9_!.])' + nm + '(?![A-Za-z0-9_(])', 'g');
+      if (re.test(g)) { refs(sheet, names[nm], out); g = g.replace(re, '0'); }
+    }
+    for (const m of g.matchAll(RE)) {
+      const sh = m[1] || m[2] || sheet, c1 = colN(m[3]), r1 = +m[4], c2 = m[5] ? colN(m[5]) : c1, r2 = m[6] ? +m[6] : r1;
+      for (let c = c1; c <= c2; c++) {
+        let L = ''; for (let n = c; n; n = Math.floor((n - 1) / 26)) L = String.fromCharCode(65 + (n - 1) % 26) + L;
+        for (const r of byCol[sh + '!' + L] || []) if (r >= r1 && r <= r2) out.add(sh + '!' + L + r);
+      }
+    }
+    return out;
+  }
+  const G = {};
+  for (const sh of Object.keys(book)) for (const ref of Object.keys(book[sh])) if (book[sh][ref].f) G[sh + '!' + ref] = [...refs(sh, book[sh][ref].f, new Set())];
+  // Tarjan's strongly connected components, without recursion.
+  const idx = {}, low = {}, on = new Set(), stack = [];
+  let n = 0;
+  for (const v0 of Object.keys(G)) {
+    if (idx[v0] != null) continue;
+    const work = [[v0, 0]];
+    idx[v0] = low[v0] = n++; stack.push(v0); on.add(v0);
+    while (work.length) {
+      const top = work[work.length - 1], v = top[0], ws = G[v];
+      if (top[1] < ws.length) {
+        const w = ws[top[1]++];
+        if (w === v) return [v];
+        if (idx[w] == null) { idx[w] = low[w] = n++; stack.push(w); on.add(w); work.push([w, 0]); }
+        else if (on.has(w)) low[v] = Math.min(low[v], idx[w]);
+      } else {
+        work.pop();
+        if (work.length) { const u = work[work.length - 1][0]; low[u] = Math.min(low[u], low[v]); }
+        if (low[v] === idx[v]) {
+          const comp = [];
+          let w;
+          do { w = stack.pop(); on.delete(w); comp.push(w); } while (w !== v);
+          if (comp.length > 1) return comp;
+        }
+      }
+    }
+  }
+  return null;
+}
 function blanked(files) {
   return files.map(f => (/worksheets/.test(f.name)
     ? { name: f.name, text: f.text.replace(/(<f(?: [^>]*)?>[^<]*<\/f>)<v>[^<]*<\/v>/g, '$1').replace(/ t="(str|b)"(><f[ >])/g, '$2') } : f));
@@ -973,6 +1031,10 @@ if (run('D')) {
     check('D4 durations, deadlines, milestones, % complete, actual dates and resources, prices, the status date, the calendar, holidays and the weighting changed in Excel recalculate to the engine\'s figures', !bad2.length,
       bad2.length ? bad2.slice(0, 3).join(' | ') : `${Object.keys(edits).length} edited workbooks, ${seen2.n} formulas`);
   }
+  // No formula leans on itself, through any branch: Excel would warn of a circular reference on opening.
+  const loops = [];
+  for (const b of Object.keys(sets)) { const c = circular(F.xlsxFiles(sets[b], PS.schedule(sets[b]))); if (c) loops.push(`${b}: ${c.length} cells, ${c.slice(0, 4).join(' ')}`); }
+  check('D5 no circular reference anywhere, reading every branch of every formula as Excel does', !loops.length, loops.slice(0, 3).join(' | ') || `${Object.keys(sets).length} workbooks`);
 }
 
 /* ══ E. The pages ════════════════════════════════════════════════════════ */

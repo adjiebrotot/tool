@@ -120,7 +120,8 @@
         { key: 'lateU', heading: 'Days past the deadline now (calculated)', width: 11, kind: 'help' },
         { key: 'fstd', heading: 'Forecast finish (calculated)', width: 12, kind: 'help' },
         { key: 'dS', heading: 'Start moved, days (calculated)', width: 9, kind: 'help' },
-        { key: 'dF', heading: 'Finish moved, days (calculated)', width: 9, kind: 'help' }
+        { key: 'dF', heading: 'Finish moved, days (calculated)', width: 9, kind: 'help' },
+        { key: 'has', heading: 'Has an actual (calculated)', width: 9, kind: 'help' }
       ]
     },
     resources: {
