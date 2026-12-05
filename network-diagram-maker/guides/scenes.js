@@ -25,7 +25,6 @@ export const SCENES = [
         project: '#projectCard',
         toolbar: '#toolbar',
         chart: '#arrowCard',
-        answer: ['#verdict', '#metrics'],
       } };
     },
   },
@@ -92,8 +91,8 @@ export const SCENES = [
       await S.moveTo('#arrowStage path[stroke-dasharray]', { ms: 700 });
       await S.wait(1600);
       S.mark('The critical path');
-      await S.focus(['#arrowCard .chart-opts', '#metrics'], { pad: 40 });
-      await S.moveTo('#mCrit', { ms: 700 });
+      await S.focus(['#arrowCard .chart-opts', '#arrowStage'], { pad: 40 });
+      await S.moveTo('#arrowStage path[stroke-dasharray]', { ms: 700 });
       await S.wait(1600);
       await S.focus();
       await park(S);

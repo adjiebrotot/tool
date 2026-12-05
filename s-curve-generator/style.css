@@ -65,3 +65,4 @@
 /* ── Quick Start: the five shared examples, then Clear and the scenario file buttons ── */
 .project-card .quick-start-btns{flex:1 1 0;min-width:0;}
 .project-card .quick-start-row .btn-clear{margin-left:0;}
+.sc-card .metrics.sc-metrics{margin:14px 0 0;}

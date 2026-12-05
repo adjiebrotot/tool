@@ -24,7 +24,6 @@ export const SCENES = [
         project: '#projectCard',
         toolbar: '#toolbar',
         chart: '#ganttCard',
-        answer: ['#verdict', '#metrics'],
       } };
     },
   },

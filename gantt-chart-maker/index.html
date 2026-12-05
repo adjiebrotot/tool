@@ -237,6 +237,7 @@
     <div class="detail-head">
       <h2>Activities</h2>
       <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option></select></span>
+      <button type="button" class="btn-secondary btn-sm more-btn" id="moreBtn" aria-pressed="false" title="Show or hide the less used columns" data-no-persist>See more columns</button>
       <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
         <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
         <span class="rt-sep" aria-hidden="true"></span>
@@ -324,17 +325,6 @@
 
   <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
   <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
-</div>
-
-<!-- THE ANSWER: below the workspace, one sentence, then the summary -->
-<div class="verdict" id="verdict" aria-live="polite"></div>
-<div class="metrics" id="metrics">
-  <div class="metric card"><div class="label"><span class="tip-wrap">Planned finish <span class="tip-icon" data-tip="When the plan finishes, from Duration and links alone, as if no work had been done.">?</span></span></div><div class="value" id="mFinish">–</div><div class="sub" id="mFinishSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Forecast finish <span class="tip-icon" data-tip="When the project now finishes, from the actuals to the status date and the plan for the rest.">?</span></span></div><div class="value" id="mFore">–</div><div class="sub" id="mForeSub"></div></div>
-  <div class="metric card"><div class="label">Total duration</div><div class="value" id="mSpan">–</div><div class="sub" id="mSpanSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Critical activities <span class="tip-icon" data-tip="Activities with no total float: a day's delay to any of them delays the project finish or a deadline.">?</span></span></div><div class="value" id="mCrit">–</div><div class="sub" id="mCritSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Deadlines missed <span class="tip-icon" data-tip="The tasks whose scheduled finish runs past their Deadline.">?</span></span></div><div class="value" id="mLate">–</div><div class="sub" id="mLateSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">Resource conflicts <span class="tip-icon" data-tip="A resource needed beyond its capacity, over its budget, or outside the dates it is available.">?</span></span></div><div class="value" id="mRes">–</div><div class="sub" id="mResSub"></div></div>
 </div>
 
 <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->

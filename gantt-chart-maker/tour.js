@@ -75,11 +75,11 @@ window.__TOUR = {
             '<li>Your project goes with you, and comes back when you return</li></ul>'
     },
     {
-      target: '#metrics',
+      target: '#fullBtn',
       title: '⑥ Read the summary',
-      body: '<ul><li>Start, finish, the forecast finish and the critical count</li>' +
+      body: '<ul><li>Fill the screen and the toolbar shows the finish, the forecast finish and the critical count</li>' +
             '<li>Missed deadlines and resource conflicts in red</li>' +
-            '<li>The Checks list above the table jumps to each cell</li></ul>'
+            '<li>The Checks list at the top of each view jumps to each cell</li></ul>'
     },
     {
       target: null,

@@ -65,39 +65,7 @@
   function days(n) { n = Math.abs(n); return n + (n === 1 ? ' day' : ' days'); }
   function wdays(n) { var S = app && app.schedule(); return days(n).replace('day', S && S.cal.biz ? 'working day' : 'day'); }
 
-  /* ══ The answer ═══════════════════════════════════════════════════════ */
-  function renderVerdict() {
-    var S = app.schedule(), u = unit(), t = R.toDate;
-    if (!S.acts.length) {
-      SharedVerdict.set('verdict', { tone: '', title: 'Add a task with a Duration to draw the S-curve.', body: 'Pick a Quick Start, or type the tasks into the Table.' });
-      return;
-    }
-    if (R.total <= 0) {
-      SharedVerdict.set('verdict', { tone: '', title: 'The plan has nothing to measure yet.', body: 'Give the tasks a cost in the Resources, or a Duration, to draw the planned curve.' });
-      return;
-    }
-    var sd = PS.fmt(S.status);
-    if (!S.anyActual) {
-      SharedVerdict.set('verdict', { tone: '', title: 'By the status date, ' + sd + ', the plan has <span class="v-num">' + fmtV(t.pv, u) + '</span> done' + (u.pct ? '' : ' (' + nf(R.pctPlan, 1) + '%)') + '.',
-        body: 'Fill in the Actuals (the Table\'s Actuals side) with % complete and the Actual start and finish to see the work earned against it, and the forecast.' });
-      return;
-    }
-    var gap = t.ev - t.pv, tol = u.pct ? 0.05 : Math.max(1e-9, R.total * 0.0005);
-    var how = Math.abs(gap) <= tol ? 'on plan' : gap < 0 ? 'behind' : 'ahead';
-    var title = 'By ' + sd + ', the work earned is <span class="v-num">' + fmtV(t.ev, u) + '</span> against <span class="v-num">' + fmtV(t.pv, u) + '</span> planned' +
-      (how === 'on plan' ? ', on plan.' : ': <span class="v-num">' + fmtV(Math.abs(gap), u) + '</span> ' + how + '.');
-    var body = [];
-    var fv = S.upd.vari;
-    body.push(fv > 0 ? 'The schedule now finishes on ' + PS.fmt(S.upd.finish - 1) + ', ' + wdays(fv) + ' later than planned.' :
-      fv < 0 ? 'The schedule now finishes on ' + PS.fmt(S.upd.finish - 1) + ', ' + wdays(-fv) + ' earlier than planned.' : 'The schedule still finishes on ' + PS.fmt(S.upd.finish - 1) + ', as planned.');
-    if (R.measure === 'cost') {
-      var over = t.eac - t.bac;
-      body.push('Spent so far ' + fmtV(t.ac, u) + (Math.abs(t.ac - t.ev) > tol ? ', ' + fmtV(Math.abs(t.ac - t.ev), u) + (t.ac > t.ev ? ' more' : ' less') + ' than the value earned' : '') +
-        '; at completion ' + fmtV(t.eac, u) + (Math.abs(over) > tol ? ', ' + fmtV(Math.abs(over), u) + (over > 0 ? ' over' : ' under') + ' the ' + fmtV(t.bac, u) + ' budget.' : ', on budget.'));
-    }
-    var bad = how === 'behind' || fv > 0 || (R.measure === 'cost' && t.eac - t.bac > tol);
-    SharedVerdict.set('verdict', { tone: bad ? 'warn' : 'good', title: title, body: body.join(' ') });
-  }
+  /* ══ The answer: the cards ═══════════════════════════════════════════════ */
   function setKpi(id, value, sub, cls) {
     $(id).textContent = value;
     $(id + 'Sub').innerHTML = sub || '';
@@ -135,7 +103,8 @@
     var S = app.schedule();
     if (S.counts.flagged) list.push({ level: 'warn', msg: S.counts.flagged + ' task' + (S.counts.flagged === 1 ? ' needs' : 's need') + ' a look: see the flags on the Table\'s Actuals side.' });
     $('scChecks').hidden = !list.length;
-    $('scCheckList').innerHTML = list.map(function (p) { return '<li class="ck-' + p.level + '">' + esc(p.msg) + '</li>'; }).join('');
+    // The Checks' own pills: Fix for what needs mending, Note for the rest.
+    $('scCheckList').innerHTML = list.map(function (p) { var bad = p.level === 'error'; return '<li><span class="ck-kind ' + (bad ? 'ck-err' : 'ck-warn') + '">' + (bad ? 'Fix' : 'Note') + '</span><span>' + esc(p.msg) + '</span></li>'; }).join('');
   }
   function th(text, unitText, cls, tip) {
     return '<th class="' + (cls || '') + '" scope="col">' + (tip ? '<span class="tip-wrap">' + text + ' <span class="tip-icon" data-tip="' + esc(tip) + '">?</span></span>' : text) +
@@ -423,12 +392,19 @@
   function compute() {
     var S = app.schedule();
     R = SC.build(S, { measure: measureAsked(), period: scale() });
-    renderVerdict();
     renderKpis();
     renderChecks();
+    placeMetrics();
     renderTable();
     renderAssumptions();
     $('chartTitle').textContent = chartTitle();
+  }
+  // The cards (planned value to forecast finish) are at the top of whichever view is open: the Table or the S-curve.
+  function placeMetrics() {
+    var m = $('metrics'), card = document.getElementById(app && app.view() === 'table' ? 'tableCard' : 'scurveCard');
+    if (!m || !card) return;
+    if (card.id === 'tableCard') { var ev = $('evmBar'); if (ev && m.nextElementSibling !== ev) card.insertBefore(m, ev); }
+    else { var res = $('resultCard'); if (res && m.nextElementSibling !== res) card.insertBefore(m, res); }
   }
   // A change of this view's own: the project is as it was.
   function recompute() {
@@ -457,6 +433,7 @@
     tool: 's-curve-generator', ns: 's-curve-generator', summary: false, preset: 'fitout',
     views: { scurve: { draw: function (P, S, api) { app = api; if (!R) compute(); drawChart(); } } },
     // The project changed (or was opened): the answer again.
+    onView: function (v, api) { app = api; placeMetrics(); },
     onRefresh: function (P, S, api) { app = api; syncUI(); compute(); },
     // State saved by the page before this version held the project inside { v: 2, project }.
     extraRestore: function (o) { return o && typeof o === 'object' && o.project && !Array.isArray(o.rows) ? o.project : o; },

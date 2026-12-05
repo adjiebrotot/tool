@@ -324,6 +324,13 @@
   function th(cls, label, t, extra) { return '<th class="' + cls + '" scope="col"' + (extra || '') + '><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   function thg(cls, label, n, t) { return '<th class="g-head ' + cls + '" scope="colgroup" colspan="' + n + '"><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   var R2 = ' rowspan="2"';
+  /* See more columns: the Plan side puts away Milestone, Deadline, Total float, Cost and Weight, the Actuals side
+     the Planned resources and the earned value (BAC to EAC), until the reader asks for them. The cells stay in the
+     rows (hidden by CSS) so their data, the keys and a paste still reach them. A kept choice of the reader, not of
+     the project: it is saved on its own, not in the scenario. */
+  var MORE = false, MORE_KEY = 'ps-sheet-more';
+  try { MORE = localStorage.getItem(MORE_KEY) === '1'; } catch (e) {}
+  function mo(h) { return MORE ? h : ''; }
   // The table's head for the side shown, and how many columns it has.
   function sheetHead(sd) {
     var dayU = biz() ? 'working days' : 'days';
@@ -331,30 +338,30 @@
       th('c-wbs', 'WBS', 'Work breakdown structure code, set by the row\'s place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.', R2) +
       th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.' : 'Rows are added, named and moved in the Plan, so both sides always hold the same rows.', R2);
     if (sd === 'plan') {
-      return { n: 15, html: '<tr class="th-groups">' + lead +
-        thg('c-g', 'Plan', 3, 'How long each task takes. Its dates come from the links and the project start.') +
+      return { n: 10 + (MORE ? 5 : 0), html: '<tr class="th-groups">' + lead +
+        thg('c-g', 'Plan', MORE ? 3 : 1, 'How long each task takes. Its dates come from the links and the project start.') +
         thg('c-g', 'Links', 2, 'What each task waits for, and what waits for it.') +
         th('c-res c-g', 'Resources', 'Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money. Resources are defined below, in the Plan only.', R2) +
-        thg('g-out c-g', 'Calculated', 6, 'Worked out from the plan and the links (critical path method), as if no work had been done.') +
+        thg('g-out c-g', 'Calculated', MORE ? 6 : 3, 'Worked out from the plan and the links (critical path method), as if no work had been done.') +
         '</tr><tr class="th-cols">' +
         th('c-dur c-g', 'Duration', biz() ? 'Working days: weekends and holidays are not counted. 0 is a milestone.' : 'Calendar days, weekends included. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
-        th('c-ms', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
-        th('c-date', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') +
+        mo(th('c-ms x-more', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
+        th('c-date x-more', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') ) +
         th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).') +
         th('c-link', 'Successors', 'What waits for this: the same links as Predecessors, from the other end.') +
         th('c-out c-g', 'Scheduled start', 'The earliest start the links allow, from the project start.') +
         th('c-out', 'Scheduled finish', '') +
-        th('c-out c-float', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
-        th('c-out c-money', 'Cost', 'Its planned cost (budget at completion, BAC): Money amounts, plus Man and Machine days times their unit price.') +
-        th('c-out c-wt', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost. Hover a figure for its numbers.' : 'Its share of the project\'s task days. Hover a figure for its numbers.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>') +
+        mo(th('c-out c-float x-more', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
+        mo(th('c-out c-money x-more', 'Cost', 'Its planned cost (budget at completion, BAC): Money amounts, plus Man and Machine days times their unit price.') +
+        mo(th('c-out c-wt x-more', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost. Hover a figure for its numbers.' : 'Its share of the project\'s task days. Hover a figure for its numbers.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>')))) +
         th('c-status', 'Status', '') + '</tr>' };
     }
-    return { n: 17, html: '<tr class="th-groups">' + lead +
+    return { n: 11 + (MORE ? 6 : 0), html: '<tr class="th-groups">' + lead +
       thg('c-act c-g', 'Start', 2, 'The Scheduled start is when the task could start, given when its predecessors really finished. Type the Actual start beside it.') +
       thg('c-act c-g', 'Finish', 2, 'The Scheduled finish is when it should finish now: for a task under way, from its Actual start and the work left after the status date.') +
       th('c-pct c-act c-g', '% complete', '0 to 100, true at the end of the status date. A phase\'s comes from its tasks, by their Weight.', R2) +
-      thg('c-g', 'Resources', 2, 'The planned resources beside what was really used.') +
-      thg('g-out c-g', 'Earned value', 5, 'In the money the Resources give. BAC: the planned cost. EV: BAC × % complete. AC: what was really spent. ETC: BAC − EV, the work left at its planned cost. EAC: AC + ETC.') +
+      thg('c-g', 'Resources', MORE ? 2 : 1, 'The planned resources beside what was really used.') +
+      mo(thg('g-out c-g', 'Earned value', 5, 'In the money the Resources give. BAC: the planned cost. EV: BAC × % complete. AC: what was really spent. ETC: BAC − EV, the work left at its planned cost. EAC: AC + ETC.') ) +
       th('c-out c-var c-g', 'Variance', 'Finish now against the planned finish: + is later, − is earlier.', R2).replace('</span></th>', '</span> <span class="th-unit">' + (biz() ? 'w. days' : 'days') + '</span></th>') +
       th('c-status', 'Status', '', R2) +
       '</tr><tr class="th-cols">' +
@@ -362,13 +369,13 @@
       th('c-date c-act', 'Actual', 'The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.') +
       th('c-date c-sched c-g', 'Scheduled', 'Worked out: the finish the task is heading for.') +
       th('c-date c-act', 'Actual', 'The day the task really finished: it is then 100% complete.') +
-      th('c-res c-plan-res c-g', 'Planned', 'As set in the Plan.') +
+      mo(th('c-res c-plan-res c-g x-more', 'Planned', 'As set in the Plan.') ) +
       th('c-res c-act', 'Actual', 'What was really used: a Money amount spent so far, or Man and Machine units a day. Blank is as planned. Only resources the Plan defines can be added.') +
-      th('c-out c-money c-g', 'BAC', 'Budget at completion: the planned cost.') +
-      th('c-out c-money', 'EV', 'Earned value: BAC × % complete.') +
-      th('c-out c-money', 'AC', 'Actual cost: what was really spent, from the Actual resources. Hover for its parts.') +
-      th('c-out c-money', 'ETC', 'Estimate to complete: BAC − EV.') +
-      th('c-out c-money', 'EAC', 'Estimate at completion: AC + ETC.') + '</tr>' };
+      mo(th('c-out c-money c-g x-more', 'BAC', 'Budget at completion: the planned cost.') ) +
+      mo(th('c-out c-money x-more', 'EV', 'Earned value: BAC × % complete.') ) +
+      mo(th('c-out c-money x-more', 'AC', 'Actual cost: what was really spent, from the Actual resources. Hover for its parts.') ) +
+      mo(th('c-out c-money x-more', 'ETC', 'Estimate to complete: BAC − EV.') ) +
+      mo(th('c-out c-money x-more', 'EAC', 'Estimate at completion: AC + ETC.') ) + '</tr>' };
   }
   var SHEET_COLS = 15, sheetSide = null;
   function nameCell(r, x, i, n, sd) {
@@ -385,6 +392,8 @@
     var thead = $('sheetHead');
     if (thead._h !== head.html) { thead._h = head.html; thead.innerHTML = head.html; }
     $('sheet').setAttribute('data-side', sd);
+    $('sheet').classList.toggle('see-more', MORE);
+    syncMore();
     $('tableCard').setAttribute('data-side', sd);
     sheetSide = sd;
     P.rows.forEach(function (r, i) {
@@ -395,29 +404,29 @@
         '<td class="c-wbs">' + esc(x.code) + '</td>' + nameCell(r, x, i, n, sd);
       if (sd === 'plan') {
         if (par) {
-          html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms', '', '<span class="ro">–</span>') + sheetCell('c-date', 'deadline', '<span class="ro">–</span>');
+          html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms x-more', '', '<span class="ro">–</span>') + sheetCell('c-date x-more', 'deadline', '<span class="ro">–</span>');
         } else {
           html += sheetCell('c-dur c-g', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in ' + (biz() ? 'working days' : 'days') + n + '" autocomplete="off">') +
-            sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
-            sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
+            sheetCell('c-ms x-more', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
+            sheetCell('c-date x-more', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
         }
         html += sheetCell('c-link c-g', 'pred', pickerField('pred', i, 'Predecessors' + n + ': search a task to add')) +
           sheetCell('c-link', 'succ', pickerField('succ', i, 'Successors' + n + ': search a task to add')) +
           (par ? sheetCell('c-res c-g', 'res', '<span class="ro">–</span>') : sheetCell('c-res c-g', 'res', pickerField('res', i, 'Resources' + n + ': search a resource to add'))) +
-          '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-money" data-o="bac"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>';
+          '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float x-more" data-o="tf"></td><td class="c-out c-money x-more" data-o="bac"></td><td class="c-out c-wt x-more" data-o="wt"></td><td class="c-status" data-o="st"></td>';
       } else {
         if (par) {
           html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', '<span class="ro" data-o="pas"></span>') +
             '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', '<span class="ro" data-o="paf"></span>') +
             sheetCell('c-pct c-act c-g', 'pct', '<span class="ro num" data-o="pp"></span>') +
-            '<td class="c-res c-plan-res c-g"><span class="ro">–</span></td>' + sheetCell('c-res c-act', 'ares', '<span class="ro">–</span>');
+            '<td class="c-res c-plan-res c-g x-more"><span class="ro">–</span></td>' + sheetCell('c-res c-act', 'ares', '<span class="ro">–</span>');
         } else {
           html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
             '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
             sheetCell('c-pct c-act c-g', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
-            '<td class="c-res c-plan-res c-g" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
+            '<td class="c-res c-plan-res c-g x-more" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
         }
-        html += '<td class="c-out c-money c-g" data-o="bac"></td><td class="c-out c-money" data-o="ev"></td><td class="c-out c-money" data-o="ac"></td><td class="c-out c-money" data-o="etc"></td><td class="c-out c-money" data-o="eac"></td>' +
+        html += '<td class="c-out c-money c-g x-more" data-o="bac"></td><td class="c-out c-money x-more" data-o="ev"></td><td class="c-out c-money x-more" data-o="ac"></td><td class="c-out c-money x-more" data-o="etc"></td><td class="c-out c-money x-more" data-o="eac"></td>' +
           '<td class="c-out c-var c-g" data-o="var"></td><td class="c-status" data-o="st"></td>';
       }
       html += '</tr>';
@@ -432,8 +441,22 @@
     var act = side() === 'act';
     ['addRowBtn', 'outdentBtn', 'indentBtn', 'upBtn', 'downBtn', 'dupBtn', 'delBtn', 'addRowEnd'].forEach(function (id) { $(id).hidden = act; });
     Array.prototype.forEach.call(document.querySelectorAll('#rowTools .rt-sep'), function (s, i) { if (i === 0) s.hidden = act; });
-    $('resSection').hidden = act;
     $('evmBar').hidden = !act;
+  }
+  // The See more button says what it will do, and what the reader is looking at.
+  function syncMore() {
+    var b = $('moreBtn');
+    b.setAttribute('aria-pressed', MORE ? 'true' : 'false');
+    b.textContent = MORE ? 'See fewer columns' : 'See more columns';
+    $('tableCard').classList.toggle('is-more', MORE);
+  }
+  function setMore(on) {
+    on = !!on;
+    if (on === MORE) return;
+    MORE = on;
+    try { localStorage.setItem(MORE_KEY, on ? '1' : '0'); } catch (e) {}
+    closePop(); pkClose();
+    renderSheet();
   }
   // Show a side of the table (Plan or Actuals), as its switch does.
   function setSide(sd) {
@@ -749,7 +772,8 @@
     var el = view() !== 'table' && has(view() + 'Note') ? $(view() + 'Note') : $('sheetNote');
     if (!el) return;
     if (join && msg && editNote) msg = editNote + ' ' + msg;
-    el.textContent = msg;
+    // The same pills as the Checks: Fix for what needs mending, Note for what is only said.
+    el.innerHTML = msg ? '<span class="ck-kind ' + ((kind || 'bad') === 'bad' ? 'ck-err' : 'ck-warn') + '">' + ((kind || 'bad') === 'bad' ? 'Fix' : 'Note') + '</span><span>' + esc(msg) + '</span>' : '';
     el.className = 'sheet-note ' + (kind || 'bad');
     el.hidden = !msg;
     clearTimeout(noteTimer);
@@ -1313,6 +1337,13 @@
     var tr = $('sheetBody').querySelector('tr[data-id="' + id + '"]');
     if (!tr) return;
     var el = tr.querySelector('[data-f="' + f + '"]') || tr.querySelector('[data-f="name"]');
+    // A field put away under See more is brought out first.
+    if (el && !MORE && el.closest('.x-more')) {
+      setMore(true);
+      tr = $('sheetBody').querySelector('tr[data-id="' + id + '"]');
+      if (!tr) return;
+      el = tr.querySelector('[data-f="' + f + '"]') || tr.querySelector('[data-f="name"]');
+    }
     if (el) { el.focus(); if (el.select && el.type !== 'checkbox') el.select(); }
     select(id);
   }
@@ -1340,7 +1371,7 @@
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t.type !== 'checkbox') {
       var atStart = t.selectionStart === 0 && t.selectionEnd === 0, atEnd = t.selectionStart === t.value.length && t.selectionEnd === t.value.length;
       if ((e.key === 'ArrowLeft' && !atStart) || (e.key === 'ArrowRight' && !atEnd)) return;
-      var cells = Array.prototype.slice.call(tr.querySelectorAll('[data-f]'));
+      var cells = Array.prototype.slice.call(tr.querySelectorAll('[data-f]')).filter(function (c) { return MORE || !c.closest('.x-more'); });
       var at = cells.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1);
       if (at >= 0 && at < cells.length) { e.preventDefault(); cells[at].focus(); if (cells[at].select && cells[at].type !== 'checkbox') cells[at].select(); }
     }
@@ -1576,6 +1607,8 @@
     if (!b) return;
     var it = $('checkList').__items[+b.getAttribute('data-go')];
     if (!it || it.row == null) return;
+    // The rows are in the table: a check shown over a chart takes the reader there.
+    if (view() !== 'table') setView('table');
     // Open any phase that hides the row.
     var p = S.rows[it.row].parent, opened = false;
     while (p >= 0) { if (P.rows[p].col) { P.rows[p].col = false; opened = true; } p = S.rows[p].parent; }
@@ -1604,59 +1637,9 @@
       (S.counts.flagged ? ' · <span class="bad">' + S.counts.flagged + ' flagged</span>' : '');
     $('tbSummary').innerHTML = h;
   }
-  /* The answer under the workspace. The Gantt Chart Maker asks when: the
-     finish and the dates. The Project Schedule Network Diagram Maker asks what waits for
-     what: the critical path, its events and dummies, and the float. Once
-     work is under way, both say where it stands on the status date. */
-  function renderSummary() {
-    var g = gran(), has0 = S.acts.length > 0, net = PAGE.summary === 'network';
-    function set(id, v, sub) { $(id).textContent = v; if (sub != null) $(id + 'Sub').textContent = sub; }
-    renderTbSummary();
-    if (!has0) {
-      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes', 'mEvents', 'mFloat', 'mFore'].forEach(function (id) { set(id, '–', ''); if ($(id).parentNode) $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
-      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the ' + (net ? 'network and its critical path.' : 'schedule.'), body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
-      return;
-    }
-    var fin = S.finish - 1, ufin = S.upd.finish - 1;
-    set('mStart', PS.fmt(S.start), PS.ymd(S.start) ? weekday(S.start) : '');
-    set('mFinish', PS.fmt(fin), weekday(fin));
-    set('mSpan', spanSay(g), biz() ? S.span + ' calendar days' : g === 'day' ? 'calendar days' : S.span + ' calendar days');
-    set('mCrit', S.counts.critical + ' of ' + S.counts.activities, critNames());
-    set('mLate', String(S.counts.late), S.counts.late ? 'worst ' + dayWord(S.counts.lateDays) + ' late' : deadlineCount() ? 'all deadlines met' : 'no deadlines set');
-    set('mRes', String(S.counts.conflicts), S.res.length ? S.res.length + ' resource' + (S.res.length === 1 ? '' : 's') : 'no resources');
-    if (has('mFore')) {
-      set('mFore', S.anyActual ? PS.fmt(ufin) : '–', S.anyActual ? foreSay() + ' · status ' + PS.fmt(S.status) : 'no actuals yet');
-      if ($('mFore').parentNode) $('mFore').parentNode.classList.toggle('is-bad', S.anyActual && S.upd.vari > 0);
-    }
-    if (has('mEvents')) {
-      var A = netA('arrow'), ev = A.nodes.length, dm = A.arrows.filter(function (e) { return e.kind === 'dummy'; }).length;
-      set('mEvents', ev + ' · ' + dm, ev + ' event' + (ev === 1 ? '' : 's') + ', ' + dm + ' dumm' + (dm === 1 ? 'y' : 'ies') + ' in the arrow diagram');
-    }
-    if (has('mFloat')) {
-      var most = null;
-      S.acts.forEach(function (k) { var x = S.rows[k]; if (x.tf != null && (most == null || x.tf > S.rows[most].tf)) most = k; });
-      var mx = most == null ? null : S.rows[most];
-      set('mFloat', mx ? (biz() ? dayWord(Math.max(0, mx.tf)) : spanText(Math.max(0, mx.tf), g)) : '–', mx ? mx.code + ' ' + mx.name : '');
-    }
-    $('mCrit').parentNode && $('mCrit').parentNode.classList.toggle('is-crit', S.counts.critical > 0);
-    $('mLate').parentNode && $('mLate').parentNode.classList.toggle('is-bad', S.counts.late > 0);
-    $('mRes').parentNode && $('mRes').parentNode.classList.toggle('is-bad', S.counts.conflicts > 0);
-    var errs = S.problems.filter(function (p) { return p.level === 'error'; }).length;
-    var path = critPath();
-    var title = net ? 'The critical path takes ' + spanSay(g) + ': ' + S.counts.critical + ' of ' + S.counts.activities + ' activities have no float.'
-      : 'Finishes on ' + PS.fmt(fin) + ', ' + spanSay(g) + ' after it starts.';
-    if (S.anyActual) title = (net ? 'As of ' + PS.fmt(S.status) + ', the project is forecast to finish on ' : 'As of ' + PS.fmt(S.status) + ', forecast to finish on ') + PS.fmt(ufin) + (S.upd.vari ? ', ' + dayWord(Math.abs(S.upd.vari)) + (S.upd.vari > 0 ? ' late.' : ' early.') : ', as planned.');
-    var bits = [];
-    if (S.anyActual) bits.push(pctText(S.pct) + '% complete' + (S.counts.flagged ? ', ' + S.counts.flagged + ' task' + (S.counts.flagged === 1 ? '' : 's') + ' flagged in the Actuals' : ''));
-    if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed in the plan, by up to ' + dayWord(S.counts.lateDays));
-    if (S.anyActual && S.counts.lateU) bits.push(S.counts.lateU + ' task' + (S.counts.lateU === 1 ? ' is' : 's are') + ' forecast past a deadline');
-    if (S.counts.conflicts) bits.push(S.counts.conflicts + ' resource conflict' + (S.counts.conflicts === 1 ? '' : 's'));
-    if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks above the table)');
-    var bad = S.counts.late || S.counts.conflicts || errs || (S.anyActual && (S.counts.flagged || S.upd.vari > 0 || S.counts.lateU));
-    var body = (path ? (S.anyActual ? 'Planned critical path: ' : 'Critical path: ') + path + (net && !S.anyActual ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') +
-      (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
-    SharedVerdict.set('verdict', { tone: bad ? 'warn' : 'good', title: title, body: body });
-  }
+  /* What the page says about the project as a whole is the toolbar's line (renderTbSummary); the
+     schedule's problems are the Checks at the top of the view. */
+  function renderSummary() { renderTbSummary(); }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function weekday(d) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][PS.ymd(d).w]; }
   function deadlineCount() { return S.acts.filter(function (k) { return S.rows[k].deadline != null; }).length; }
@@ -1710,7 +1693,16 @@
     closePop();
     pin = null; hov = null;
     VIEWS.forEach(function (k) { $(k + 'Card').hidden = k !== v; });
+    placeChecks();
+    if (typeof PAGE.onView === 'function') { try { PAGE.onView(v, API); } catch (e) { if (window.console) console.error(e); } }
     drawView();
+  }
+  // The Checks sit at the top of the view that is open: under the table's heading, or the chart's.
+  function placeChecks() {
+    var box = $('checks'), card = $(view() + 'Card');
+    if (box.__ghost || !card) return;
+    var head = view() === 'table' ? card.querySelector(':scope > .detail-head') : card.querySelector(':scope > .chart-head');
+    if (head && head.nextElementSibling !== box) head.parentNode.insertBefore(box, head.nextSibling);
   }
   function drawView() {
     var v = view();
@@ -3556,6 +3548,7 @@
       pushHist(); P.weightBy = w; refresh(true);
     });
     $('sideSel').addEventListener('change', function () { closePop(); pkClose(); renderSheet(); syncTools(); });
+    $('moreBtn').addEventListener('click', function () { setMore(!MORE); });
     // A date cell's calendar button, in the table and in the editor over a chart.
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.dpick .dcal')) e.preventDefault(); });
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.dpick .dcal'); if (b) openCal(b); });
