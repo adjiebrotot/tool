@@ -587,6 +587,12 @@
       display: none;
     }
 
+    /* The banner before Quick Utilities stays short, in step with their small cards. */
+    .tool-groups > .ad-slot.ad-banner ins.adsbygoogle {
+      max-height: 120px;
+      overflow: hidden;
+    }
+
     /* A domain group never ends on a lone card: its last row's empty cell takes
        an in-feed ad the size of a card (fillGaps below). The tile has a card's
        surface and corners but a plain border, no sticker and no lift, so it
@@ -2745,28 +2751,34 @@
           .forEach(card => grid.appendChild(card));
       });
 
-      // The in-article AdSense unit, between two groups.
-      function makeAdSlot() {
+      // The in-article AdSense unit, between two groups. The one before Quick Utilities is the
+      // banner (Display 1, horizontal): those cards are small, so a tall unit would dwarf them.
+      function makeAdSlot(banner) {
         const slot = document.createElement('div');
-        slot.className = 'ad-slot';
+        slot.className = banner ? 'ad-slot ad-banner' : 'ad-slot';
         const ins = document.createElement('ins');
         ins.className = 'adsbygoogle';
         ins.style.cssText = 'display:block; text-align:center;';
-        ins.dataset.adLayout = 'in-article';
-        ins.dataset.adFormat = 'fluid';
         ins.dataset.adClient = 'ca-pub-8730116101825381';
-        ins.dataset.adSlot = '1433722275';
+        if (banner) {
+          ins.dataset.adFormat = 'horizontal';
+          ins.dataset.adSlot = '4716600974';
+        } else {
+          ins.dataset.adLayout = 'in-article';
+          ins.dataset.adFormat = 'fluid';
+          ins.dataset.adSlot = '1433722275';
+        }
         slot.appendChild(ins);
         return slot;
       }
 
-      // The first after the first group, then one only when 8 or more cards have passed, so the
-      // directory stays a list of tools with an ad now and then, never an ad at every heading.
+      // Two ads in the directory: one after the first group, and a banner where the full-card
+      // fields end and Quick Utilities begin (the natural break), never an ad at every heading.
       const sections = Array.from(toolGrid.querySelectorAll(':scope > .tool-group'));
-      let sinceAd = -1;
       sections.forEach((section, i) => {
-        if (i > 0 && (sinceAd < 0 || sinceAd >= 8)) { toolGrid.insertBefore(makeAdSlot(), section); sinceAd = 0; }
-        if (sinceAd >= 0) sinceAd += section.querySelectorAll('.tool-card').length;
+        const utilities = section.classList.contains('tool-group-utilities');
+        if (i === 1 && !utilities) toolGrid.insertBefore(makeAdSlot(false), section);
+        if (i > 0 && utilities) toolGrid.insertBefore(makeAdSlot(true), section);
       });
       toolGrid.querySelectorAll('.ad-slot').forEach(() => {
         try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* blocked: the slot stays empty */ }
