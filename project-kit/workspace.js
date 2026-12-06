@@ -2,7 +2,7 @@
    Network Diagram Maker and the S-Curve Generator share.
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
-     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy,
+     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy, cur,
        rows:[{ id, lvl, name, dur, ms, deadline, asg:[{r, q}], col, pct, aStart, aFinish, aAsg:[{r, q}] }],
        links:[{ from, to, type, lag }], res:[{ id, name, type, cap, price, from, to }], nextId,
        lay: { arrow, node, fit } }
@@ -66,7 +66,7 @@
   var drag = null;     // a drag on a chart: panning, drawing a link, moving or stretching a bar
   var NSVG = 'http://www.w3.org/2000/svg';
 
-  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', rows: [], links: [], res: [], nextId: 1 }; }
+  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', cur: '$', rows: [], links: [], res: [], nextId: 1 }; }
   function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   /* ── Dates the reader types or picks ──
@@ -136,6 +136,8 @@
     p.status = typeof o.status === 'string' ? o.status : '';
     p.cal = PS.normCal(o.cal);
     p.weightBy = o.weightBy === 'duration' ? 'duration' : 'cost';
+    // State from before the currency was the project's own has none: costs read as plain numbers, as they did.
+    p.cur = typeof o.cur === 'string' ? PS.curText(o.cur) : '';
     function asgOf(list) {
       return Array.isArray(list) ? list.filter(function (a) { return a && a.r != null; }).map(function (a) { return { r: +a.r, q: a.q == null || a.q === '' || !isFinite(+a.q) ? null : +a.q }; }) : [];
     }
@@ -222,6 +224,15 @@
       out[v] = { n: n, w: w };
       any = true;
     });
+    // Where an activity's label stands on its arrow: a share of the way along it, by the row's id.
+    if (o.alab && typeof o.alab === 'object' && !Array.isArray(o.alab)) {
+      var al = {}, ac = 0;
+      Object.keys(o.alab).slice(0, 4000).forEach(function (k) {
+        var f = +o.alab[k];
+        if (/^\d{1,9}$/.test(k) && isFinite(f) && f >= 0 && f <= 1) { al[k] = Math.round(f * 1000) / 1000; ac++; }
+      });
+      if (ac) { out.alab = al; any = true; }
+    }
     if (FITS[o.fit]) { out.fit = o.fit; any = true; }
     return any ? out : null;
   }
@@ -321,54 +332,64 @@
   // A cell of the sheet: c-g starts a group; data-c names the field its problems are shown on.
   function sheetCell(cls, c, inner) { return '<td class="' + cls + '"' + (c ? ' data-c="' + c + '"' : '') + '>' + inner + '</td>'; }
   function tip(text) { return ' <span class="tip-icon" data-tip="' + esc(text) + '">?</span>'; }
+  // Earned value terms: the abbreviation is the label (SharedAbbr gives it its expansion), the tip says what it is and how it is got.
+  var EVM_TIP = { BAC: 'Total planned cost of all tasks.', PV: 'Planned cost of the work scheduled by the status date.', EV: 'Budget of the work done: each task\'s cost × its % complete.',
+    AC: 'What the work done actually cost, from the Actual resources.', ETC: 'Cost of the work left: BAC − EV.', EAC: 'Expected total cost: AC + ETC.' };
   function th(cls, label, t, extra) { return '<th class="' + cls + '" scope="col"' + (extra || '') + '><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   function thg(cls, label, n, t) { return '<th class="g-head ' + cls + '" scope="colgroup" colspan="' + n + '"><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   var R2 = ' rowspan="2"';
+  /* See more columns: the Plan side puts away Milestone, Deadline, Total float, Cost and Weight, the Actuals side
+     the Planned resources and the earned value (BAC to EAC), until the reader asks for them. The cells stay in the
+     rows (hidden by CSS) so their data, the keys and a paste still reach them. A kept choice of the reader, not of
+     the project: it is saved on its own, not in the scenario. */
+  var MORE = false, MORE_KEY = 'ps-sheet-more';
+  try { MORE = localStorage.getItem(MORE_KEY) === '1'; } catch (e) {}
+  function mo(h) { return MORE ? h : ''; }
   // The table's head for the side shown, and how many columns it has.
   function sheetHead(sd) {
     var dayU = biz() ? 'working days' : 'days';
     var lead = th('c-num', '#', '', R2) +
-      th('c-wbs', 'WBS', 'Work breakdown structure code, set by the row\'s place in the outline: 1 is a phase, 1.1 a row under it. Indent a row to move it under the one above.', R2) +
-      th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase: its dates roll up from them. Click ▾ to fold it.' : 'Rows are added, named and moved in the Plan, so both sides always hold the same rows.', R2);
+      th('c-wbs', 'WBS', '', R2) +
+      th('c-name', 'Task name', sd === 'plan' ? 'A row with rows indented under it is a phase.' : 'Rows are edited in the Plan.', R2);
     if (sd === 'plan') {
-      return { n: 15, html: '<tr class="th-groups">' + lead +
-        thg('c-g', 'Plan', 3, 'How long each task takes. Its dates come from the links and the project start.') +
-        thg('c-g', 'Links', 2, 'What each task waits for, and what waits for it.') +
-        th('c-res c-g', 'Resources', 'Search a resource to add, then type its amount: a day for Man and Machine, a cost for Money. Resources are defined below, in the Plan only.', R2) +
-        thg('g-out c-g', 'Calculated', 6, 'Worked out from the plan and the links (critical path method), as if no work had been done.') +
+      return { n: 10 + (MORE ? 5 : 0), html: '<tr class="th-groups">' + lead +
+        thg('c-g', 'Plan', MORE ? 3 : 1, '') +
+        thg('c-g', 'Links', 2, '') +
+        th('c-res c-g', 'Resources', 'The amount is a day for Man and Machine, a cost for Money.', R2) +
+        thg('g-out c-g', 'Calculated', MORE ? 6 : 3, 'Worked out from the plan, as if no work had been done.') +
         '</tr><tr class="th-cols">' +
-        th('c-dur c-g', 'Duration', biz() ? 'Working days: weekends and holidays are not counted. 0 is a milestone.' : 'Calendar days, weekends included. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
-        th('c-ms', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
-        th('c-date', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') +
-        th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag (+2d later, −2d sooner).') +
-        th('c-link', 'Successors', 'What waits for this: the same links as Predecessors, from the other end.') +
-        th('c-out c-g', 'Scheduled start', 'The earliest start the links allow, from the project start.') +
+        th('c-dur c-g', 'Duration', biz() ? 'Working days. 0 is a milestone.' : 'Calendar days. 0 is a milestone.', '').replace('</span></th>', '</span> <span class="th-unit">' + dayU + '</span></th>') +
+        mo(th('c-ms x-more', 'Milestone', 'A milestone or deliverable: a point in time with no duration, drawn as a diamond.') +
+        th('c-date x-more', 'Deadline', 'Optional target (⚑). It never moves the task; past it, the task is flagged late.') ) +
+        th('c-link c-g', 'Predecessors', 'What this waits for. Click a chip for its type and lag.') +
+        th('c-link', 'Successors', '') +
+        th('c-out c-g', 'Scheduled start', '') +
         th('c-out', 'Scheduled finish', '') +
-        th('c-out c-float', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
-        th('c-out c-money', 'Cost', 'Its planned cost (budget at completion, BAC): Money amounts, plus Man and Machine days times their unit price.') +
-        th('c-out c-wt', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost. Hover a figure for its numbers.' : 'Its share of the project\'s task days. Hover a figure for its numbers.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>') +
+        mo(th('c-out c-float x-more', 'Total float', 'How long it can slip without delaying the project finish or a deadline. 0 or less means it is critical.').replace('</span></th>', '</span> <span class="th-unit" id="floatUnit">' + D.unitWord(gran(), 2) + '</span></th>') +
+        mo(th('c-out c-money x-more', 'Cost', 'Planned cost: Money amounts, plus Man and Machine days × unit price.') +
+        mo(th('c-out c-wt x-more', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost.' : 'Its share of the project\'s task days.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>')))) +
         th('c-status', 'Status', '') + '</tr>' };
     }
-    return { n: 17, html: '<tr class="th-groups">' + lead +
-      thg('c-act c-g', 'Start', 2, 'The Scheduled start is when the task could start, given when its predecessors really finished. Type the Actual start beside it.') +
-      thg('c-act c-g', 'Finish', 2, 'The Scheduled finish is when it should finish now: for a task under way, from its Actual start and the work left after the status date.') +
-      th('c-pct c-act c-g', '% complete', '0 to 100, true at the end of the status date. A phase\'s comes from its tasks, by their Weight.', R2) +
-      thg('c-g', 'Resources', 2, 'The planned resources beside what was really used.') +
-      thg('g-out c-g', 'Earned value', 5, 'In the money the Resources give. BAC: the planned cost. EV: BAC × % complete. AC: what was really spent. ETC: BAC − EV, the work left at its planned cost. EAC: AC + ETC.') +
+    return { n: 11 + (MORE ? 6 : 0), html: '<tr class="th-groups">' + lead +
+      thg('c-act c-g', 'Start', 2, '') +
+      thg('c-act c-g', 'Finish', 2, '') +
+      th('c-pct c-act c-g', '% complete', 'A phase\'s comes from its tasks, by Weight.', R2) +
+      thg('c-g', 'Resources', MORE ? 2 : 1, '') +
+      mo(thg('g-out c-g', 'Earned value', 5, '')) +
       th('c-out c-var c-g', 'Variance', 'Finish now against the planned finish: + is later, − is earlier.', R2).replace('</span></th>', '</span> <span class="th-unit">' + (biz() ? 'w. days' : 'days') + '</span></th>') +
       th('c-status', 'Status', '', R2) +
       '</tr><tr class="th-cols">' +
-      th('c-date c-sched c-g', 'Scheduled', 'Worked out: it moves as the actuals before it change.') +
-      th('c-date c-act', 'Actual', 'The day the task really started. Type it as DD/MM/YYYY (17/03/2027) or pick it.') +
-      th('c-date c-sched c-g', 'Scheduled', 'Worked out: the finish the task is heading for.') +
-      th('c-date c-act', 'Actual', 'The day the task really finished: it is then 100% complete.') +
-      th('c-res c-plan-res c-g', 'Planned', 'As set in the Plan.') +
-      th('c-res c-act', 'Actual', 'What was really used: a Money amount spent so far, or Man and Machine units a day. Blank is as planned. Only resources the Plan defines can be added.') +
-      th('c-out c-money c-g', 'BAC', 'Budget at completion: the planned cost.') +
-      th('c-out c-money', 'EV', 'Earned value: BAC × % complete.') +
-      th('c-out c-money', 'AC', 'Actual cost: what was really spent, from the Actual resources. Hover for its parts.') +
-      th('c-out c-money', 'ETC', 'Estimate to complete: BAC − EV.') +
-      th('c-out c-money', 'EAC', 'Estimate at completion: AC + ETC.') + '</tr>' };
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out, so it moves with the actuals before it.') +
+      th('c-date c-act', 'Actual', '') +
+      th('c-date c-sched c-g', 'Scheduled', 'Worked out, so it moves with the actuals before it.') +
+      th('c-date c-act', 'Actual', 'Setting it makes the task 100% complete.') +
+      mo(th('c-res c-plan-res c-g x-more', 'Planned', '') ) +
+      th('c-res c-act', 'Actual', 'A Money amount spent so far, or Man and Machine units a day. Blank is as planned.') +
+      mo(th('c-out c-money c-g x-more', 'BAC', EVM_TIP.BAC) ) +
+      mo(th('c-out c-money x-more', 'EV', EVM_TIP.EV) ) +
+      mo(th('c-out c-money x-more', 'AC', EVM_TIP.AC) ) +
+      mo(th('c-out c-money x-more', 'ETC', EVM_TIP.ETC) ) +
+      mo(th('c-out c-money x-more', 'EAC', EVM_TIP.EAC) ) + '</tr>' };
   }
   var SHEET_COLS = 15, sheetSide = null;
   function nameCell(r, x, i, n, sd) {
@@ -385,6 +406,8 @@
     var thead = $('sheetHead');
     if (thead._h !== head.html) { thead._h = head.html; thead.innerHTML = head.html; }
     $('sheet').setAttribute('data-side', sd);
+    $('sheet').classList.toggle('see-more', MORE);
+    syncMore();
     $('tableCard').setAttribute('data-side', sd);
     sheetSide = sd;
     P.rows.forEach(function (r, i) {
@@ -395,29 +418,29 @@
         '<td class="c-wbs">' + esc(x.code) + '</td>' + nameCell(r, x, i, n, sd);
       if (sd === 'plan') {
         if (par) {
-          html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms', '', '<span class="ro">–</span>') + sheetCell('c-date', 'deadline', '<span class="ro">–</span>');
+          html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms x-more', '', '<span class="ro">–</span>') + sheetCell('c-date x-more', 'deadline', '<span class="ro">–</span>');
         } else {
           html += sheetCell('c-dur c-g', 'dur', '<input class="cell num" data-f="dur" inputmode="decimal" value="' + esc(num(r.dur)) + '" aria-label="Duration in ' + (biz() ? 'working days' : 'days') + n + '" autocomplete="off">') +
-            sheetCell('c-ms', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
-            sheetCell('c-date', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
+            sheetCell('c-ms x-more', '', '<input type="checkbox" data-f="ms"' + (x.ms ? ' checked' : '') + ' aria-label="Milestone' + n + '">') +
+            sheetCell('c-date x-more', 'deadline', dateField('data-f="deadline"', r.deadline, 'Deadline' + n, 'date-wrap', '<span class="dl-flag" aria-hidden="true"></span>'));
         }
         html += sheetCell('c-link c-g', 'pred', pickerField('pred', i, 'Predecessors' + n + ': search a task to add')) +
           sheetCell('c-link', 'succ', pickerField('succ', i, 'Successors' + n + ': search a task to add')) +
           (par ? sheetCell('c-res c-g', 'res', '<span class="ro">–</span>') : sheetCell('c-res c-g', 'res', pickerField('res', i, 'Resources' + n + ': search a resource to add'))) +
-          '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float" data-o="tf"></td><td class="c-out c-money" data-o="bac"></td><td class="c-out c-wt" data-o="wt"></td><td class="c-status" data-o="st"></td>';
+          '<td class="c-out c-g" data-o="es"></td><td class="c-out" data-o="ef"></td><td class="c-out c-float x-more" data-o="tf"></td><td class="c-out c-money x-more" data-o="bac"></td><td class="c-out c-wt x-more" data-o="wt"></td><td class="c-status" data-o="st"></td>';
       } else {
         if (par) {
           html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', '<span class="ro" data-o="pas"></span>') +
             '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', '<span class="ro" data-o="paf"></span>') +
             sheetCell('c-pct c-act c-g', 'pct', '<span class="ro num" data-o="pp"></span>') +
-            '<td class="c-res c-plan-res c-g"><span class="ro">–</span></td>' + sheetCell('c-res c-act', 'ares', '<span class="ro">–</span>');
+            '<td class="c-res c-plan-res c-g x-more"><span class="ro">–</span></td>' + sheetCell('c-res c-act', 'ares', '<span class="ro">–</span>');
         } else {
           html += '<td class="c-date c-sched c-g" data-o="ss"></td>' + sheetCell('c-date c-act', 'aStart', dateField('data-f="aStart"', r.aStart, 'Actual start' + n)) +
             '<td class="c-date c-sched c-g" data-o="sf"></td>' + sheetCell('c-date c-act', 'aFinish', dateField('data-f="aFinish"', r.aFinish, 'Actual finish' + n)) +
             sheetCell('c-pct c-act c-g', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
-            '<td class="c-res c-plan-res c-g" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
+            '<td class="c-res c-plan-res c-g x-more" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
         }
-        html += '<td class="c-out c-money c-g" data-o="bac"></td><td class="c-out c-money" data-o="ev"></td><td class="c-out c-money" data-o="ac"></td><td class="c-out c-money" data-o="etc"></td><td class="c-out c-money" data-o="eac"></td>' +
+        html += '<td class="c-out c-money c-g x-more" data-o="bac"></td><td class="c-out c-money x-more" data-o="ev"></td><td class="c-out c-money x-more" data-o="ac"></td><td class="c-out c-money x-more" data-o="etc"></td><td class="c-out c-money x-more" data-o="eac"></td>' +
           '<td class="c-out c-var c-g" data-o="var"></td><td class="c-status" data-o="st"></td>';
       }
       html += '</tr>';
@@ -432,8 +455,22 @@
     var act = side() === 'act';
     ['addRowBtn', 'outdentBtn', 'indentBtn', 'upBtn', 'downBtn', 'dupBtn', 'delBtn', 'addRowEnd'].forEach(function (id) { $(id).hidden = act; });
     Array.prototype.forEach.call(document.querySelectorAll('#rowTools .rt-sep'), function (s, i) { if (i === 0) s.hidden = act; });
-    $('resSection').hidden = act;
     $('evmBar').hidden = !act;
+  }
+  // The See more button says what it will do, and what the reader is looking at.
+  function syncMore() {
+    var b = $('moreBtn');
+    b.setAttribute('aria-pressed', MORE ? 'true' : 'false');
+    b.textContent = MORE ? 'See fewer columns' : 'See more columns';
+    $('tableCard').classList.toggle('is-more', MORE);
+  }
+  function setMore(on) {
+    on = !!on;
+    if (on === MORE) return;
+    MORE = on;
+    try { localStorage.setItem(MORE_KEY, on ? '1' : '0'); } catch (e) {}
+    closePop(); pkClose();
+    renderSheet();
   }
   // Show a side of the table (Plan or Actuals), as its switch does.
   function setSide(sd) {
@@ -444,7 +481,12 @@
   }
   // A phase's Actual dates come from the tasks under it (engine.js).
   function phaseActual(i) { var x = S.rows[i]; return { a: x.aStart, f: x.aFinish }; }
-  function money(v) { return v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'); }
+  // Every amount the page writes, in the project's currency (engine.js moneyText: A$12,000, Rp 12,000, −€1,200).
+  function money(v) { return PS.moneyText(v, P.cur); }
+  // The amount a field holds, written plain: its currency sits beside the field, never in what is typed.
+  function curTag() { return PS.curText(P.cur); }
+  // An amount with its currency, for a place a local `money` flag hides the function above.
+  function money0(v) { return PS.moneyText(+v, P.cur); }
   function anyCost() { return S && S.evm && S.evm.bac > 1e-9; }
   // The dates the Actuals side shows as Scheduled: where it could start, and the finish it is heading for.
   // A phase spans its items' shown dates (engine.js), each item done or not on its own.
@@ -549,7 +591,7 @@
       var res = resById(a.r);
       if (!res) return '';
       var money = res.type === 'money';
-      return '<span class="pk-chip pk-res pk-ro"><span class="pk-code">' + esc(res.name || '(no name)') + '</span><span class="pk-qro">' + esc(a.q == null ? (money ? '–' : '1') : num(a.q)) + (money ? '' : '<span class="pk-u">/day</span>') + '</span></span>';
+      return '<span class="pk-chip pk-res pk-ro"><span class="pk-code">' + esc(res.name || '(no name)') + '</span><span class="pk-qro">' + (money && a.q != null ? esc(money0(a.q)) : esc(a.q == null ? (money ? '–' : '1') : num(a.q))) + (money ? '' : '<span class="pk-u">/day</span>') + '</span></span>';
     }).filter(Boolean);
     return parts.length ? '<div class="pk-chips">' + parts.join('') + '</div>' : '<span class="ro">–</span>';
   }
@@ -570,9 +612,9 @@
       ['% complete', pctText(S.pct) + '%', 'by ' + (S.weightBy === 'cost' ? 'cost' : 'duration')],
       ['Forecast finish', PS.fmt(S.upd.finish - 1), S.upd.vari ? (S.upd.vari > 0 ? '+' : '') + dayWord(S.upd.vari) + ' on plan' : 'on plan']
     ];
-    if (has) items.push(['BAC', money(e.bac), 'planned cost'], ['PV', money(e.pv), 'planned by now'], ['EV', money(e.ev), 'earned'], ['AC', money(e.ac), 'spent'], ['ETC', money(e.etc), 'to complete'], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
-    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
-    if (!has) h += '<p class="evm-none">Give tasks a cost (a Money amount, or Man and Machine with a Unit price) for earned value.</p>';
+    if (has) items.push(['BAC', money(e.bac), ''], ['PV', money(e.pv), ''], ['EV', money(e.ev), ''], ['AC', money(e.ac), ''], ['ETC', money(e.etc), ''], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
+    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + (EVM_TIP[it[0]] ? tip(EVM_TIP[it[0]]) : '') + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
+    if (!has) h += '<p class="evm-none">Give tasks a cost to see earned value.</p>';
     if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
   // The Deadline field's ⚑, red with its date when the task runs past it.
@@ -592,7 +634,7 @@
     var said = PS.agreeProgress(P.rows[k], S.rows[k], f, S.status);
     if (!said.length) return;
     refresh(false);
-    note(progressWords(said) + ' Undo (Ctrl+Z) takes it back.', 'info');
+    note(progressWords(said), 'info');
   }
   function progressWords(said) {
     return said.map(function (o) { return PROGRESS_NOTE[o.key](o.day == null ? '' : PS.fmt(o.day), o.sched); }).join(' ');
@@ -612,7 +654,7 @@
   // What a task's weight is made of: its cost of the whole, or its days of the whole.
   function weightTip(x) {
     var who = x.isParent ? 'phase' : 'task';
-    if (S.weightBy === 'cost') return num(Math.round(x.cost)) + ' (' + who + ' cost) out of ' + num(Math.round(S.cost)) + ' (project cost)';
+    if (S.weightBy === 'cost') return money(x.cost) + ' (' + who + ' cost) out of ' + money(S.cost) + ' (project cost)';
     var days = S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D || 0); }, 0);
     var mine = x.isParent ? Math.round(x.weight * days) : Math.max(0, x.D || 0);
     return num(mine) + ' (' + who + ' days) out of ' + num(days) + ' (project task days)' + (S.weightAsked === 'cost' ? '; no costs yet' : '');
@@ -749,7 +791,8 @@
     var el = view() !== 'table' && has(view() + 'Note') ? $(view() + 'Note') : $('sheetNote');
     if (!el) return;
     if (join && msg && editNote) msg = editNote + ' ' + msg;
-    el.textContent = msg;
+    // The same pills as the Checks: Fix for what needs mending, Note for what is only said.
+    el.innerHTML = msg ? '<span class="ck-kind ' + ((kind || 'bad') === 'bad' ? 'ck-err' : 'ck-warn') + '">' + ((kind || 'bad') === 'bad' ? 'Fix' : 'Note') + '</span><span>' + esc(msg) + '</span>' : '';
     el.className = 'sheet-note ' + (kind || 'bad');
     el.hidden = !msg;
     clearTimeout(noteTimer);
@@ -797,6 +840,7 @@
       var ph = act ? (money ? 'spent' : planQ[a.r] != null ? num(planQ[a.r]) : '1') : (money ? 'cost' : '1');
       var lab = act ? (money ? ': spent so far on this task (blank is in step with % complete)' : ': how many a day were really used (blank is as planned)') : (money ? ': cost of this task' : ': how many a day');
       return '<span class="pk-chip pk-res" data-rid="' + res.id + '"><span class="pk-code" title="' + esc(res.name + ' (' + PS.RES_TYPES[res.type] + ')') + '">' + esc(res.name || '(no name)') + '</span>' +
+        (money && curTag() ? '<span class="pk-u pk-cur">' + esc(curTag()) + '</span>' : '') +
         '<input class="pk-q" data-f="' + (act ? 'aq' : 'q') + '" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" placeholder="' + ph + '" style="width:' + Math.max(2.4, (v || ph).length + 1.8) + 'ch" aria-label="' + esc(res.name + lab) + '" title="' + esc(lab.slice(2).replace(/^./, function (c) { return c.toUpperCase(); })) + '">' +
         (money ? '' : '<span class="pk-u">/day</span>') +
         SharedIcon.button('trash', 'Remove ' + res.name + ' from this task', 'pk-x sm', 'data-act="rs-del" tabindex="-1"') + '</span>';
@@ -1236,7 +1280,7 @@
     sel = next ? next.id : null;
     refresh(true);
     if (next) focusCell(next.id, 'name');
-    note(end - k > 1 ? 'Deleted the row and the ' + (end - k - 1) + ' under it. Undo (↶) puts them back.' : 'Deleted. Undo (↶) puts it back.', 'info');
+    note(end - k > 1 ? 'Deleted the row and the ' + (end - k - 1) + ' under it.' : 'Deleted.', 'info');
   }
   function shiftLevel(by) {
     var k = sel == null ? -1 : rowIndex(sel);
@@ -1313,6 +1357,13 @@
     var tr = $('sheetBody').querySelector('tr[data-id="' + id + '"]');
     if (!tr) return;
     var el = tr.querySelector('[data-f="' + f + '"]') || tr.querySelector('[data-f="name"]');
+    // A field put away under See more is brought out first.
+    if (el && !MORE && el.closest('.x-more')) {
+      setMore(true);
+      tr = $('sheetBody').querySelector('tr[data-id="' + id + '"]');
+      if (!tr) return;
+      el = tr.querySelector('[data-f="' + f + '"]') || tr.querySelector('[data-f="name"]');
+    }
     if (el) { el.focus(); if (el.select && el.type !== 'checkbox') el.select(); }
     select(id);
   }
@@ -1340,7 +1391,7 @@
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && t.type !== 'checkbox') {
       var atStart = t.selectionStart === 0 && t.selectionEnd === 0, atEnd = t.selectionStart === t.value.length && t.selectionEnd === t.value.length;
       if ((e.key === 'ArrowLeft' && !atStart) || (e.key === 'ArrowRight' && !atEnd)) return;
-      var cells = Array.prototype.slice.call(tr.querySelectorAll('[data-f]'));
+      var cells = Array.prototype.slice.call(tr.querySelectorAll('[data-f]')).filter(function (c) { return MORE || !c.closest('.x-more'); });
       var at = cells.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1);
       if (at >= 0 && at < cells.length) { e.preventDefault(); cells[at].focus(); if (cells[at].select && cells[at].type !== 'checkbox') cells[at].select(); }
     }
@@ -1480,7 +1531,7 @@
           '<td class="r-name"><input class="cell" data-rf="name" value="' + esc(r.name) + '" placeholder="Name" aria-label="Resource name ' + (i + 1) + '" autocomplete="off" spellcheck="false"></td>' +
           '<td class="r-type"><select data-rf="type" aria-label="Type of resource ' + (i + 1) + '"><option value="man"' + (r.type === 'man' ? ' selected' : '') + '>Man</option><option value="machine"' + (r.type === 'machine' ? ' selected' : '') + '>Machine</option><option value="money"' + (r.type === 'money' ? ' selected' : '') + '>Money</option></select></td>' +
           '<td class="r-cap"><div class="unit-wrap"><input class="cell num" data-rf="cap" inputmode="decimal" value="' + esc(num(r.cap)) + '" placeholder="No limit" aria-label="Capacity of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="capu"></span></div></td>' +
-          '<td class="r-price"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(num(r.price)) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="ro" data-o="pna">–</span></td>' +
+          '<td class="r-price"><div class="unit-wrap"><input class="cell num" data-rf="price" inputmode="decimal" value="' + esc(num(r.price)) + '" placeholder="No cost" aria-label="Unit price of resource ' + (i + 1) + '" autocomplete="off"><span class="cell-unit" data-o="pu"></span></div><span class="ro" data-o="pna">–</span></td>' +
           '<td class="r-date">' + dateField('data-rf="from"', r.from, 'Available from, resource ' + (i + 1)) + '</td>' +
           '<td class="r-date">' + dateField('data-rf="to"', r.to, 'Available to, resource ' + (i + 1)) + '</td>' +
           '<td class="r-out" data-o="peak"></td><td class="r-status" data-o="st"></td>' +
@@ -1491,15 +1542,16 @@
       if (P.res[i]) {
         paintDate(tr.querySelector('[data-rf="from"]'), P.res[i].from, 'Any time'); paintDate(tr.querySelector('[data-rf="to"]'), P.res[i].to, 'Any time');
         // Capacity's unit: people or machines at work at once on any day (the Scale never changes it), or a whole budget.
-        var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? 'total' : '/day';
+        var cu = tr.querySelector('[data-o="capu"]'), cuT = P.res[i].type === 'money' ? (curTag() || 'total') : '/day';
         if (cu && cu.textContent !== cuT) cu.textContent = cuT;
         // A unit price is for people and machines; Money's amounts are costs already.
         var pr = tr.querySelector('[data-rf="price"]'), money = P.res[i].type === 'money';
-        if (pr) { pr.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = num(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
+        var pu = tr.querySelector('[data-o="pu"]'); if (pu) { pu.hidden = money; if (pu.textContent !== curTag()) pu.textContent = curTag(); }
+        if (pr) { pr.hidden = money; pr.parentNode.hidden = money; tr.querySelector('[data-o="pna"]').hidden = !money; if (pr !== active) { var pv = num(P.res[i].price); if (pr.value !== pv) pr.value = pv; } }
       }
       var info = S.res[i];
       if (!info) return;
-      var peak = num(info.type === 'money' ? info.total : info.peak);
+      var peak = info.type === 'money' ? money0(info.total) : num(info.peak);
       tr.querySelector('[data-o="peak"]').textContent = info.uses.length ? peak + (info.type === 'money' ? ' total' : '/day') : '–';
       var st = info.issues.length ? info.issues.map(function (is) { return '<span class="chip over">' + esc(is.kind === 'over' ? 'Over capacity ' + info.overDays + ' d' : is.kind === 'budget' ? 'Over budget' : 'Outside availability') + '</span>'; }).join('')
         : info.uses.length ? '<span class="chip ok">Within limits</span>' : '<span class="chip ok">Not assigned</span>';
@@ -1553,7 +1605,7 @@
     });
     refresh(false);
     refreshResNames();
-    note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task. Undo (Ctrl+Z) puts it back.', 'info');
+    note('Deleted ' + (r && r.name ? r.name : 'the resource') + ' from every task.', 'info');
   }
 
   /* ══ Checks, summary, verdict, assumptions ═════════════════════════════ */
@@ -1576,6 +1628,8 @@
     if (!b) return;
     var it = $('checkList').__items[+b.getAttribute('data-go')];
     if (!it || it.row == null) return;
+    // The rows are in the table: a check shown over a chart takes the reader there.
+    if (view() !== 'table') setView('table');
     // Open any phase that hides the row.
     var p = S.rows[it.row].parent, opened = false;
     while (p >= 0) { if (P.rows[p].col) { P.rows[p].col = false; opened = true; } p = S.rows[p].parent; }
@@ -1604,59 +1658,9 @@
       (S.counts.flagged ? ' · <span class="bad">' + S.counts.flagged + ' flagged</span>' : '');
     $('tbSummary').innerHTML = h;
   }
-  /* The answer under the workspace. The Gantt Chart Maker asks when: the
-     finish and the dates. The Project Schedule Network Diagram Maker asks what waits for
-     what: the critical path, its events and dummies, and the float. Once
-     work is under way, both say where it stands on the status date. */
-  function renderSummary() {
-    var g = gran(), has0 = S.acts.length > 0, net = PAGE.summary === 'network';
-    function set(id, v, sub) { $(id).textContent = v; if (sub != null) $(id + 'Sub').textContent = sub; }
-    renderTbSummary();
-    if (!has0) {
-      ['mStart', 'mFinish', 'mSpan', 'mCrit', 'mLate', 'mRes', 'mEvents', 'mFloat', 'mFore'].forEach(function (id) { set(id, '–', ''); if ($(id).parentNode) $(id).parentNode.classList.remove('is-bad', 'is-crit'); });
-      SharedVerdict.set('verdict', { tone: '', title: 'Add your first task to see the ' + (net ? 'network and its critical path.' : 'schedule.'), body: 'Pick a Quick Start, open an Excel file, or type tasks into the table above.' });
-      return;
-    }
-    var fin = S.finish - 1, ufin = S.upd.finish - 1;
-    set('mStart', PS.fmt(S.start), PS.ymd(S.start) ? weekday(S.start) : '');
-    set('mFinish', PS.fmt(fin), weekday(fin));
-    set('mSpan', spanSay(g), biz() ? S.span + ' calendar days' : g === 'day' ? 'calendar days' : S.span + ' calendar days');
-    set('mCrit', S.counts.critical + ' of ' + S.counts.activities, critNames());
-    set('mLate', String(S.counts.late), S.counts.late ? 'worst ' + dayWord(S.counts.lateDays) + ' late' : deadlineCount() ? 'all deadlines met' : 'no deadlines set');
-    set('mRes', String(S.counts.conflicts), S.res.length ? S.res.length + ' resource' + (S.res.length === 1 ? '' : 's') : 'no resources');
-    if (has('mFore')) {
-      set('mFore', S.anyActual ? PS.fmt(ufin) : '–', S.anyActual ? foreSay() + ' · status ' + PS.fmt(S.status) : 'no actuals yet');
-      if ($('mFore').parentNode) $('mFore').parentNode.classList.toggle('is-bad', S.anyActual && S.upd.vari > 0);
-    }
-    if (has('mEvents')) {
-      var A = netA('arrow'), ev = A.nodes.length, dm = A.arrows.filter(function (e) { return e.kind === 'dummy'; }).length;
-      set('mEvents', ev + ' · ' + dm, ev + ' event' + (ev === 1 ? '' : 's') + ', ' + dm + ' dumm' + (dm === 1 ? 'y' : 'ies') + ' in the arrow diagram');
-    }
-    if (has('mFloat')) {
-      var most = null;
-      S.acts.forEach(function (k) { var x = S.rows[k]; if (x.tf != null && (most == null || x.tf > S.rows[most].tf)) most = k; });
-      var mx = most == null ? null : S.rows[most];
-      set('mFloat', mx ? (biz() ? dayWord(Math.max(0, mx.tf)) : spanText(Math.max(0, mx.tf), g)) : '–', mx ? mx.code + ' ' + mx.name : '');
-    }
-    $('mCrit').parentNode && $('mCrit').parentNode.classList.toggle('is-crit', S.counts.critical > 0);
-    $('mLate').parentNode && $('mLate').parentNode.classList.toggle('is-bad', S.counts.late > 0);
-    $('mRes').parentNode && $('mRes').parentNode.classList.toggle('is-bad', S.counts.conflicts > 0);
-    var errs = S.problems.filter(function (p) { return p.level === 'error'; }).length;
-    var path = critPath();
-    var title = net ? 'The critical path takes ' + spanSay(g) + ': ' + S.counts.critical + ' of ' + S.counts.activities + ' activities have no float.'
-      : 'Finishes on ' + PS.fmt(fin) + ', ' + spanSay(g) + ' after it starts.';
-    if (S.anyActual) title = (net ? 'As of ' + PS.fmt(S.status) + ', the project is forecast to finish on ' : 'As of ' + PS.fmt(S.status) + ', forecast to finish on ') + PS.fmt(ufin) + (S.upd.vari ? ', ' + dayWord(Math.abs(S.upd.vari)) + (S.upd.vari > 0 ? ' late.' : ' early.') : ', as planned.');
-    var bits = [];
-    if (S.anyActual) bits.push(pctText(S.pct) + '% complete' + (S.counts.flagged ? ', ' + S.counts.flagged + ' task' + (S.counts.flagged === 1 ? '' : 's') + ' flagged in the Actuals' : ''));
-    if (S.counts.late) bits.push(S.counts.late + ' deadline' + (S.counts.late === 1 ? ' is' : 's are') + ' missed in the plan, by up to ' + dayWord(S.counts.lateDays));
-    if (S.anyActual && S.counts.lateU) bits.push(S.counts.lateU + ' task' + (S.counts.lateU === 1 ? ' is' : 's are') + ' forecast past a deadline');
-    if (S.counts.conflicts) bits.push(S.counts.conflicts + ' resource conflict' + (S.counts.conflicts === 1 ? '' : 's'));
-    if (errs) bits.push(errs + ' entr' + (errs === 1 ? 'y needs' : 'ies need') + ' fixing (see Checks above the table)');
-    var bad = S.counts.late || S.counts.conflicts || errs || (S.anyActual && (S.counts.flagged || S.upd.vari > 0 || S.counts.lateU));
-    var body = (path ? (S.anyActual ? 'Planned critical path: ' : 'Critical path: ') + path + (net && !S.anyActual ? ', finishing on ' + PS.fmt(fin) : '') + '. ' : '') +
-      (bits.length ? capital(bits.join(', ')) + '.' : 'Every deadline is met and no resource is over its limit.');
-    SharedVerdict.set('verdict', { tone: bad ? 'warn' : 'good', title: title, body: body });
-  }
+  /* What the page says about the project as a whole is the toolbar's line (renderTbSummary); the
+     schedule's problems are the Checks at the top of the view. */
+  function renderSummary() { renderTbSummary(); }
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function weekday(d) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][PS.ymd(d).w]; }
   function deadlineCount() { return S.acts.filter(function (k) { return S.rows[k].deadline != null; }).length; }
@@ -1678,24 +1682,24 @@
       var we = C.cal.weekend.map(function (w) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w]; });
       L.push('Durations, lags and float are <strong>working days</strong>: ' + esc(we.join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' are the weekend' +
         (C.cal.hol.length ? ', and the ' + C.cal.hol.length + ' holiday' + (C.cal.hol.length === 1 ? '' : 's') + ' in the calendar are days off' : '') +
-        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '') + '. A task of 5 days that starts on a Monday finishes on the Friday when nothing falls in between.');
-    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included. A task of 5 days that starts on a Monday finishes on the Friday.');
-    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? ', as set above.' : ', today, until one is set above.'));
+        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '')+ '.');
+    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included.');
+    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? '.' : ' (today).'));
     var types = {};
     S.links.forEach(function (e) { types[e.type] = 1; });
     var lag = S.links.some(function (e) { return e.lag; });
-    L.push('Links are drawn ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with the lags and leads entered counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
-    L.push('The critical path comes from the <strong>critical path method (CPM)</strong>: a forward pass for the earliest dates, a backward pass from the project finish for the latest. An activity is critical when its total float is 0 or less.');
-    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, never a date a task is planned on: the schedule may run past it, and the backward pass counts back from it, so a missed deadline shows as days late and negative float.');
-    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves; a done task sits where it really ran. Its successors move with it, and that is the forecast.');
-    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free up a resource. Man and Machine count the units at work on each ' + (C.biz ? 'working ' : '') + 'day a task runs, against a capacity per day that the Scale does not change; Money spreads each cost evenly over its task.');
+    L.push('Links are ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with lags and leads counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
+    L.push('The critical path is found with the <strong>CPM</strong>: a forward pass for the earliest dates, a backward pass for the latest. A task is critical when its total float is 0 or less.');
+    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, not a planned date: a missed one shows as days late and negative float.');
+    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves. Successors move with it: that is the forecast.');
+    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free one up. Man and Machine count units per ' + (C.biz ? 'working ' : '') + 'day against their capacity; Money spreads each cost evenly over its task.');
     if (S.acts.length) L.push(S.weightBy === 'cost'
-      ? 'Each task is <strong>weighted by its cost</strong>: its Money amounts, plus each Man or Machine amount a day times its days times the Unit price. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
-      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so each task is <strong>weighted by its duration</strong>.' : 'Each task is <strong>weighted by its duration</strong>, as chosen above.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
-    if (anyCost()) L.push('Earned value is kept simple: <strong>EV</strong> is the planned cost times % complete, <strong>AC</strong> is what the Actual resources say was spent (as planned where they are blank), <strong>ETC</strong> is the work left at its planned cost and <strong>EAC</strong> is AC plus ETC. No performance index scales the work left.');
+      ? 'Tasks are <strong>weighted by cost</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
+      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so tasks are <strong>weighted by duration</strong>.' : 'Tasks are <strong>weighted by duration</strong>.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
+    if (anyCost()) L.push('The work left is costed as planned: ETC = BAC − EV, no performance index. Blank Actual resources count as planned.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
-    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + ': a time is written ' + esc(D.dayTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + ' (that many ' + D.unitWord(g, 2) + ' after it) and a length ' + esc(D.durTag(g === 'day' ? 4 : g === 'week' ? 7 : 30.4375, g)) + '.');
-    L.push('Nothing leaves your browser: the project is kept in this browser’s storage and in the files you download.');
+    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + '.');
+    L.push('Nothing leaves your browser.');
     $('assumptions').innerHTML = L.map(function (s) { return '<li>' + s + '</li>'; }).join('');
   }
 
@@ -1710,7 +1714,16 @@
     closePop();
     pin = null; hov = null;
     VIEWS.forEach(function (k) { $(k + 'Card').hidden = k !== v; });
+    placeChecks();
+    if (typeof PAGE.onView === 'function') { try { PAGE.onView(v, API); } catch (e) { if (window.console) console.error(e); } }
     drawView();
+  }
+  // The Checks sit at the top of the view that is open: under the table's heading, or the chart's.
+  function placeChecks() {
+    var box = $('checks'), card = $(view() + 'Card');
+    if (box.__ghost || !card) return;
+    var head = view() === 'table' ? card.querySelector(':scope > .detail-head') : card.querySelector(':scope > .chart-head');
+    if (head && head.nextElementSibling !== box) head.parentNode.insertBefore(box, head.nextSibling);
   }
   function drawView() {
     var v = view();
@@ -1730,7 +1743,7 @@
   }
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
-      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('aCodes').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
+      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
       ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
       ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c');
   }
@@ -1790,57 +1803,64 @@
     if (top) top.setAttribute('transform', y ? 'translate(0 ' + y + ')' : '');
     if (cor) cor.setAttribute('transform', x || y ? 'translate(' + x + ' ' + y + ')' : '');
   }
+  /* The keys: each entry names the group it belongs to (what it is for), so the page and the export
+     both lay them in rows, a row a group, as the other tools' charts do. */
   function ganttKey(C, exp) {
     // With Actuals, a bar is where the work really ran (or now will), solid as far as its % complete.
     var on = $('gActual').checked, acts = S.acts.map(function (a) { return S.rows[a]; });
     var k = on
-      ? [{ kind: 'part', color: C['line-a'], label: 'Solid to % complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
+      ? [{ kind: 'part', color: C['line-a'], label: '% complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
       : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
+    k.forEach(function (it) { it.group = 'Bars'; });
+    function add(g, it) { it.group = g; k.push(it); }
     if (on) {
-      if (acts.some(function (x) { return x.u.ef > x.ef; })) k.push({ kind: 'stripe', color: C.negative, label: 'Later than planned' });
-      if (acts.some(function (x) { return x.u.ef < x.ef; })) k.push({ kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
-      if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) k.push({ kind: 'base', color: C['chart-text'], label: 'Plan' });
-      if (S.counts.flagged) k.push({ kind: 'mark', color: C.negative, label: 'Needs a look' });
+      if (acts.some(function (x) { return x.u.ef > x.ef; })) add('Actuals', { kind: 'stripe', color: C.negative, label: 'Later than planned' });
+      if (acts.some(function (x) { return x.u.ef < x.ef; })) add('Actuals', { kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
+      if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) add('Actuals', { kind: 'base', color: C['chart-text'], label: 'Plan' });
+      if (S.counts.flagged) add('Actuals', { kind: 'mark', color: C.negative, label: 'Needs a look' });
     }
-    if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) k.push({ kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
-    if (deadlineCount()) k.push({ kind: 'flag', color: C.text, label: 'Deadline' });
-    if (on ? S.counts.lateU : S.counts.late) k.push({ kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
-    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) k.push({ kind: 'ring', color: C.negative, label: 'Resource conflict' });
-    k.push({ kind: 'status', color: C.accent, label: 'Status date' });
+    if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) add('Limits', { kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
+    if (deadlineCount()) add('Limits', { kind: 'flag', color: C.text, label: 'Deadline' });
+    if (on ? S.counts.lateU : S.counts.late) add('Limits', { kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
+    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) add('Limits', { kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
   // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
   function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
+  // An event's own key (its number, earliest and latest time) is drawn in the corner of the diagram itself.
   function arrowKey(C, exp) {
     var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
-    // The export says what an event holds in its subtitle.
-    if (!exp) k.push({ kind: 'ring', color: C['chart-text'], label: 'Event: number, earliest | latest ' + timeWord() });
+    k.forEach(function (it) { it.group = 'Arrows'; });
     if ($('aActual').checked) {
-      k.push({ kind: 'pill', color: C['line-a'], label: '% complete, ✓ when done' });
-      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+      k.push({ kind: 'pill', color: C['line-a'], label: '% complete', group: 'Actuals' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', color: C.accent, label: 'Reached by the status date' });
+    k.push({ kind: 'tint', color: C.accent, label: 'Reached', group: 'Time' });
     return k;
   }
   function nodeKey(C) {
     var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
     var on = $('nActual').checked;
-    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource' });
+    k.forEach(function (it) { it.group = 'Boxes'; });
+    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
     if (on) {
-      k.push({ kind: 'progress', color: C['line-a'], label: '% complete, ✓ when done' });
-      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan struck, update beside' });
+      k.push({ kind: 'progress', color: C['line-a'], label: '% complete', group: 'Actuals' });
+      if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way on the status date' });
+    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way', group: 'Time' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
   function legend(id, items) {
-    $(id).innerHTML = items.map(function (it) {
+    var grouped = items.some(function (it) { return it.group; }), groups = [], by = {};
+    $(id).classList.toggle('legend-grouped', grouped);
+    function one(it) {
       var s = '';
       if (it.kind === 'bar') s = '<rect x="1" y="2" width="20" height="10" rx="2.5" fill="' + it.color + '"/>';
       else if (it.kind === 'diamond') s = '<polygon points="11,1 17,7 11,13 5,7" fill="' + it.color + '"/>';
@@ -1860,6 +1880,16 @@
         : '<circle cx="11" cy="7" r="6" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>';
       else if (it.kind === 'strike') s = '<text x="0" y="10.5" font-size="8.5" font-family="DM Mono, monospace" fill="var(--muted)">D4</text><line x1="0" y1="7.6" x2="10.5" y2="7.6" stroke="var(--muted)" stroke-width="1"/><text x="12" y="10.5" font-size="8.5" font-weight="700" font-family="DM Mono, monospace" fill="' + it.color + '">D6</text>';
       return '<span><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">' + s + '</svg>' + esc(it.label) + '</span>';
+    }
+    if (!grouped) { $(id).innerHTML = items.map(one).join(''); return; }
+    items.forEach(function (it) {
+      var g = it.group || '';
+      if (!by[g]) { by[g] = []; groups.push(g); }
+      by[g].push(it);
+    });
+    $(id).innerHTML = groups.map(function (g) {
+      return '<div class="legend-group">' + (g ? '<span class="legend-group-label">' + esc(g) + ':</span>' : '') +
+        '<div class="legend-group-items">' + by[g].map(one).join('') + '</div></div>';
     }).join('');
   }
 
@@ -1984,26 +2014,22 @@
      and the gestures as a list in its tip. What the key and What this
      assumes already say (an event's numbers, the D0 date) is not repeated. */
   function hintTip(items) {
-    return ' <span class="tip-icon" data-tip="' + esc('<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>') + '">?</span>';
+    return '<span class="tip-icon" data-tip="' + esc('<ul>' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>') + '">?</span>';
   }
   function defaultHover(v) {
     if (!S.acts.length) return '';
     var pan = 'Drag the background to pan, scroll to zoom.';
-    if (v === 'gantt') return 'Click a bar to edit its task, or drag it.' + hintTip([
-      'Drag a bar to move it.',
-      'Drag its right end to make it longer or shorter. It snaps to the ' + timeWord() + (gran() === 'day' ? '.' : ' (hold Shift for single days).'),
+    if (v === 'gantt') return hintTip([
+      'Drag a bar to move it, or its right end to change its length' + (gran() === 'day' ? '.' : ' (Shift for single days).'),
       'Drag from the dot at a bar’s end onto another bar to link them.',
       pan]);
-    if (v === 'arrow') return 'Click an arrow to edit its task, or drag an event.' + hintTip([
-      'Drag an event (circle) to move it. Its arrows follow.',
-      'Drag from the dot by an event onto another event, or onto a task’s arrow, to link them.',
-      'Compact arranges the whole diagram to a shape.',
+    if (v === 'arrow') return hintTip([
+      'Drag an event to move it, a label along its arrow to clear an overlap.',
+      'Drag from the dot by an event onto another event or a task’s arrow to link them.',
       pan]);
-    return 'Click a box to edit its task, or drag it.' + hintTip([
-      'A box shows earliest start, duration and earliest finish on top, and latest start, total float and latest finish below.',
+    return hintTip([
       'Drag a box to move it. Its links follow.',
-      'Drag from the dot on a box’s right side onto another box to link them (finish to start). The left dot links from its start.',
-      'Compact arranges the whole diagram to a shape.',
+      'Drag from the dot on a box’s right side onto another box to link them (finish to start).',
       pan]);
   }
 
@@ -2017,7 +2043,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncCompact(); syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
-    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C);
+    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C);
     var z = nZoom.arrow == null ? netFitZoom('arrow', R) : Math.max(netZoomMin('arrow', R), nZoom.arrow);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length + laySig('arrow'));
@@ -2053,14 +2079,15 @@
      the whole diagram to a shape (1:1, 4:3, 16:9, 21:9); its menu also goes
      back to the automatic layout. Each is one step that Undo takes back. */
   function layOf(v) { return P.lay && P.lay[v] || null; }
+  function labPos() { return P.lay && P.lay.alab || null; }
   function layoutFor(v, A) {
     var lay = layOf(v);
     return lay && A && A.nodes.length ? Arr.build(A, S, v, lay, Arr.geo(v, A, gran())) : null;
   }
   function laySig(v) {
-    var lay = layOf(v);
-    if (!lay) return '';
-    var t = JSON.stringify(lay), h = 0;
+    var lay = layOf(v), al = v === 'arrow' ? labPos() : null;
+    if (!lay && !al) return '';
+    var t = JSON.stringify(lay) + (al ? JSON.stringify(al) : ''), h = 0;
     for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     return ':L' + (h >>> 0).toString(36);
   }
@@ -2101,10 +2128,31 @@
     }
     var g = drag.geo, L2 = layOf(v);
     var x = Math.max(Arr.M + g.padX, drag.c0.x + p.x - drag.p0.x);
-    var y = Math.max(Arr.M + g.padY, drag.c0.y - (v === 'node' ? KEY_H : 0) + p.y - drag.p0.y);
+    var y = Math.max(Arr.M + g.padY + (g.top || 0), drag.c0.y - (v === 'node' ? KEY_H : 0) + p.y - drag.p0.y);
     L2.n[drag.sk] = [Math.round(x), Math.round(y)];
     drag.clash = Object.keys(L2.n).some(function (k) { return k !== drag.sk && Arr.clash(g, x, y, L2.n[k][0], L2.n[k][1]); });
     redrawSoon(v);
+  }
+  /* A label dragged along its arrow: the share of the way along it nearest the pointer (kept off the
+     very ends, where the rings are), written into the layout store by the activity's id. */
+  function trackLab(v) {
+    var p = toChart(v, drag.lx, drag.ly);
+    if (!p || !drag.path) return;
+    if (!drag.started) { drag.started = true; pushHist(); }
+    var f = D.polyShare(drag.path, drag.c0.x + p.x - drag.p0.x, drag.c0.y + p.y - drag.p0.y);
+    f = Math.round(Math.max(0.1, Math.min(0.9, f)) * 1000) / 1000;
+    P.lay = P.lay || {};
+    P.lay.alab = P.lay.alab || {};
+    P.lay.alab[String(P.rows[drag.k].id)] = f;
+    redrawSoon(v);
+  }
+  function dropLab(v) {
+    if (redrawRaf) { cancelAnimationFrame(redrawRaf); redrawRaf = null; }
+    drawArrow();
+    syncOv(v);
+    paintOv(v);
+    followPop();
+    if (persist) persist.schedule();
   }
   var redrawRaf = null;
   function redrawSoon(v) {
@@ -2133,7 +2181,7 @@
     paintOv(v);
     followPop();
     if (persist) persist.schedule();
-    if (d.first) note('Moved. Compact ▾ puts the whole diagram in order, or back to the automatic layout. Undo (Ctrl+Z) takes a move back.', 'info');
+    if (d.first) note('Moved. Compact ▾ puts the diagram in order again.', 'info');
   }
   function compactNet(v, fit) {
     if (!S.acts.length || !FITS[fit]) return;
@@ -2143,24 +2191,26 @@
     P.lay = P.lay || {};
     P.lay.fit = fit;
     P.lay[v] = Arr.record(L, Arr.keys(v, A, S));
+    if (v === 'arrow') delete P.lay.alab;      // the labels go back to where they read best
     nZoom[v] = null;
     if (v === 'arrow') drawArrow(); else drawNode();
     var sc = $(v + 'Scroll');
     sc.scrollLeft = 0; sc.scrollTop = 0;
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '. Drag a node to move it; Undo (Ctrl+Z) takes this back.', 'info');
+    note('Arranged to fit ' + fit + ', in ' + L.bands + (L.bands === 1 ? ' band' : ' bands') + '.', 'info');
   }
   function autoNet(v) {
     if (!layOf(v)) return;
     pushHist();
     delete P.lay[v];
-    if (!P.lay.arrow && !P.lay.node && !P.lay.fit) delete P.lay;
+    if (v === 'arrow') delete P.lay.alab;
+    if (!P.lay.arrow && !P.lay.node && !P.lay.fit && !P.lay.alab) delete P.lay;
     nZoom[v] = null;
     if (v === 'arrow') drawArrow(); else drawNode();
     syncOv(v); paintOv(v); followPop();
     if (persist) persist.schedule();
-    note('Back to the automatic layout. Undo (Ctrl+Z) puts your layout back.', 'info');
+    note('Back to the automatic layout.', 'info');
   }
   function syncCompact() {
     ['arrow', 'node'].forEach(function (v) {
@@ -2397,7 +2447,7 @@
     var y = S.rows[k], when = y.D === 0 ? 'is now on ' + PS.fmt(PS.startShown(y)) : 'now starts on ' + PS.fmt(y.es);
     var how = changed.filter(function (c) { return c.L.lag !== c.was; }).map(function (c) { return ' (' + linkSay(c.L) + ')'; }).join('');
     note(y.code + (y.name ? ' ' + y.name : '') + ' ' + when + how + (held ? (held === 'start' ? ', the project start' : ', as early as its predecessors allow') : '') +
-      (y.deadline != null && y.late ? ', ' + dayWord(y.late) + ' past its deadline' : '') + '. Undo (Ctrl+Z) takes it back.', 'info');
+      (y.deadline != null && y.late ? ', ' + dayWord(y.late) + ' past its deadline' : '') + '.', 'info');
   }
   // A task stretched to finish at the boundary ef (the start of the day after its last): its Duration, in the project's days.
   function applyResize(k, ef) {
@@ -2408,7 +2458,7 @@
     if (r.ms) r.ms = false;
     refresh(false);
     var y = S.rows[k];
-    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + (biz() ? dayWord(y.D) : spanText(y.D, gran())) + ', to ' + PS.fmt(y.ef - 1) + '. Undo (Ctrl+Z) takes it back.', 'info');
+    note(y.code + (y.name ? ' ' + y.name : '') + ' now takes ' + (biz() ? dayWord(y.D) : spanText(y.D, gran())) + ', to ' + PS.fmt(y.ef - 1) + '.', 'info');
   }
 
   /* ── Arrow: events and activity arrows ── */
@@ -2444,6 +2494,18 @@
     });
     return best;
   }
+  // The activity whose label (name, % pill and length) is under a point, when the point is on it.
+  function labAt(p) {
+    var Ls = lastA && lastA.R.labels, best = null, bd = Infinity;
+    if (!Ls) return null;
+    Object.keys(Ls).forEach(function (k) {
+      var l = Ls[k], b = l.box, m = 3;
+      if (p.x < b[0] - m || p.x > b[2] + m || p.y < b[1] - m || p.y > b[3] + m) return;
+      var d = Math.hypot(p.x - l.x, p.y - l.y);
+      if (d < bd) { bd = d; best = +k; }
+    });
+    return best;
+  }
   function aHit(cx, cy, target) {
     var p = toChart('arrow', cx, cy);
     if (!p) return null;
@@ -2451,6 +2513,8 @@
     if (hv != null) return { p: p, ev: hv, on: true, handle: true, zone: 'link' };
     var ev = evAt(p);
     if (ev != null) return { p: p, ev: ev, on: true, zone: 'move' };
+    var lb = labAt(p);
+    if (lb != null) return { p: p, k: lb, on: true, lab: true };
     var el = target || document.elementFromPoint(cx, cy), t = el && el.closest ? el.closest('[data-k]') : null;
     var key = t && $('arrowStage').contains(t) ? t.getAttribute('data-k') : null;
     if (key && /^\d+$/.test(key)) return { p: p, k: +key, on: true };
@@ -2518,7 +2582,7 @@
     P.links = plan.cand;
     refresh(false);
     note('Linked: ' + nameList(plan.after) + (plan.after.length > 1 ? ' now wait' : ' now waits') + ' for ' + nameList(plan.before) + ', finish to start (' +
-      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + '). Undo (Ctrl+Z) takes ' + (plan.add.length === 1 ? 'it' : 'them') + ' back.', 'info');
+      plan.add.length + ' link' + (plan.add.length === 1 ? '' : 's') + ').', 'info');
   }
 
   /* ── Node: boxes ── */
@@ -2578,7 +2642,7 @@
     P.links = cand;
     refresh(false);
     var nl = linkOf({ from: from, to: to });
-    note((at >= 0 ? 'Changed: ' : 'Linked: ') + (nl ? linkSay(nl) : y.code + ' waits for ' + x.code) + '. Undo (Ctrl+Z) takes it back.', 'info');
+    note((at >= 0 ? 'Changed: ' : 'Linked: ') + (nl ? linkSay(nl) : y.code + ' waits for ' + x.code) + '.', 'info');
   }
   function removeLink(from, to) {
     var L = linkOf({ from: from, to: to });
@@ -2587,7 +2651,7 @@
     pushHist();
     P.links = P.links.filter(function (x) { return x !== L; });
     refresh(false);
-    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '. Undo (Ctrl+Z) puts it back.', 'info');
+    note('Removed the link from ' + codes[from] + ' to ' + codes[to] + '.', 'info');
   }
 
   // The layer's marks: what is open or pinned, the drag, the handles under the pointer.
@@ -2711,6 +2775,7 @@
   }
   function track(v) {
     if (drag.kind === 'nmove') trackMove(v);
+    else if (drag.kind === 'lab') trackLab(v);
     else if (drag.kind === 'link') trackLink(v);
     else if (drag.kind === 'ev') trackEv();
     else trackShift();
@@ -2792,11 +2857,11 @@
   function zoneOf(v, h) {
     if (!h || !h.on) return null;
     if (v === 'gantt') return h.zone === 'linkS' || h.zone === 'linkF' ? 'link' : h.zone;
-    if (v === 'arrow') return h.ev != null ? (h.handle ? 'link' : 'move') : 'pick';
+    if (v === 'arrow') return h.ev != null ? (h.handle ? 'link' : 'move') : h.lab ? 'lab' : 'pick';
     return h.handle ? 'link' : 'move';
   }
   function setZone(sc, z) {
-    ['link', 'move', 'resize', 'pick'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
+    ['link', 'move', 'resize', 'pick', 'lab'].forEach(function (n) { sc.classList.toggle('z-' + n, z === n); });
   }
   var lastDown = 'mouse';
   function stageEvents(v) {
@@ -2832,6 +2897,9 @@
         var EN = evNode(h.ev);
         drag = Object.assign(base, { kind: 'nmove', ev: h.ev, key: EN && EN.key, p0: h.p, c0: EN ? nodeCentre(v, EN.key) : null, first: !layOf(v) });
         if (!drag.c0) drag.kind = 'pan';
+      } else if (v === 'arrow' && h.lab && lastA.R.labels[h.k]) {
+        // A label slides along its arrow; pressed and let go without moving, it opens its task as the arrow does.
+        drag = Object.assign(base, { kind: 'lab', k: h.k, key: String(h.k), p0: h.p, c0: { x: lastA.R.labels[h.k].x, y: lastA.R.labels[h.k].y }, path: lastA.R.labels[h.k].path });
       } else {
         var key = h.k != null ? String(h.k) : h.lk || keyAt(e.target);
         drag = Object.assign(base, { kind: 'pan', sl: sc.scrollLeft, st: sc.scrollTop, key: key });
@@ -2857,7 +2925,7 @@
         sc.scrollTop = drag.st - (e.clientY - drag.y);
         return;
       }
-      sc.classList.add(drag.kind === 'move' || drag.kind === 'nmove' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
+      sc.classList.add(drag.kind === 'move' || drag.kind === 'nmove' || drag.kind === 'lab' ? 'is-moving' : drag.kind === 'resize' ? 'is-resizing' : 'is-linking');
       track(v);
       edgeScroll(v);
     });
@@ -2881,6 +2949,9 @@
           if (d.started) dropMove(v, d);
           else if (v === 'node') openPopAt(v, d.k, d.x, d.y);
           else { closePop(); setPin({ view: v, ev: d.ev }); }
+        } else if (d.kind === 'lab') {
+          if (!d.moved) clickKey(v, d.key, d.x, d.y);
+          else dropLab(v);
         } else if (d.kind === 'ev') {
           if (!d.moved) { closePop(); setPin({ view: v, ev: d.from }); }
           else if (d.plan && d.plan.cand) linkEvents(d.plan);
@@ -2969,7 +3040,7 @@
         '</div>' + popField('Actual resources', pickerField('ares', k, 'Actual resources: search a resource of the plan', true), true);
     }
     h += '<div class="pop-sched" data-o="sched"></div>';
-    h += '<div class="pop-foot"><span class="pop-note">Changes apply as you type; Ctrl+Z undoes them.</span>' +
+    h += '<div class="pop-foot">' +
       '<button type="button" class="btn-bare pop-del" data-icon="trash" data-act="pop-del" title="Delete this ' + (par ? 'phase and the rows under it' : 'task') + '" aria-label="Delete this ' + (par ? 'phase' : 'task') + '">Delete</button></div>';
     el.innerHTML = h;
     el.setAttribute('aria-label', 'Edit ' + (par ? 'phase ' : 'task ') + x.code);
@@ -3089,7 +3160,7 @@
     var C = D.palette(), g = gran(), title, sub, body, key;
     var span = spanSay(g), act = { gantt: 'gActual', node: 'nActual', arrow: 'aActual' }[kind], withAct = $(act).checked && S.anyActual;
     // With Actuals on, the subtitle says where the project stands on the status date.
-    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : ' · critical path in gold';
+    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : '';
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
@@ -3105,9 +3176,9 @@
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
-      body = D.arrow(AOA, S, P, { gran: g, page: false, codes: $('aCodes').checked, actual: $('aActual').checked, layout: layoutFor('arrow', AOA) }, C).scene;
+      body = D.arrow(AOA, S, P, { gran: g, page: false, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
-      sub = 'Events show their number, then the earliest | latest ' + timeWord() + ': ' + D.dayTag(0, g) + ' is ' + PS.fmt(S.start) + (biz() ? ', in working days' : '') + tail;
+      sub = 'Activity on arrow · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
       key = arrowKey(C, true);
     }
     return D.framed(body, title, sub, key, C);
@@ -3178,6 +3249,9 @@
   }
 
   /* ── The project's own fields: name, start, status date, days, weight ── */
+  var curSync = false;    // the select being set from the project, not by the reader
+  var curOther = false;   // Other chosen and its text not typed yet
+  var CURS = ['', '$', 'A$', 'S$', '€', '£', '¥', 'Rp', '₹', 'RM'];   // None, then the symbols the select lists
   function syncProj() {
     if (document.activeElement !== $('projName')) $('projName').value = P.name || '';
     paintDate($('projStart'), P.start, 'Today');
@@ -3185,6 +3259,13 @@
     var C = P.cal || {}, mode = C.mode === 'business' ? 'business' : 'calendar';
     setSel('projCal', mode);
     setSel('projWeight', P.weightBy === 'duration' ? 'duration' : 'cost');
+    // Currency: a listed symbol, none, or the reader's own text beside Other.
+    var cur = PS.curText(P.cur), listed = CURS.indexOf(cur) >= 0;
+    var other = !listed || (curOther && (cur === '' || document.activeElement === $('projCurOther')));
+    if (!other) curOther = false;
+    curSync = true; setSel('projCur', other ? 'other' : cur); curSync = false;
+    $('projCurOther').hidden = !other;
+    if (other && document.activeElement !== $('projCurOther')) $('projCurOther').value = cur;
     var cb = $('calBtn');
     cb.hidden = mode !== 'business';
     var we = (C.weekend || [6, 0]).map(function (w) { return PS.DOW[w]; }).join(', '), n = (C.hol || []).length;
@@ -3220,19 +3301,18 @@
     el.setAttribute('data-no-abbr', '');
     el.setAttribute('data-no-persist', '');
     var qs = (window.PSHolidays ? PSHolidays.LIST : []).map(function (L) {
-      return '<button type="button" class="quick-start-btn cal-qs" data-hol="' + L.key + '" data-tip="' + esc(L.region + ': its ' + L.days.length + ' public holidays for 2027, with the extra days it gives when one falls on a weekend already in the list.') + '">' + esc(L.label) + '</button>';
+      return '<button type="button" class="quick-start-btn cal-qs" data-hol="' + L.key + '" data-tip="' + esc(L.region + ': ' + L.days.length + ' public holidays for 2027.') + '">' + esc(L.label) + '</button>';
     }).join('');
     el.innerHTML = '<div class="cal-box card" role="dialog" aria-modal="true" aria-labelledby="calTitle">' +
       '<div class="cal-head"><h2 id="calTitle">Business days</h2><button type="button" class="btn-secondary btn-sm" data-act="cal-close">Done</button></div>' +
-      '<p class="cal-lead">Durations, lags and float count working days only: the weekend and these holidays are days off.</p>' +
       '<div class="cal-sec"><span class="cal-label" id="calWeLabel">Weekend</span><div class="cal-we" role="group" aria-labelledby="calWeLabel">' +
         [5, 6, 0].map(function (w) { return '<button type="button" class="cal-day" data-we="' + w + '" aria-pressed="false">' + ['Sunday', '', '', '', '', 'Friday', 'Saturday'][w] + '</button>'; }).join('') +
       '</div></div>' +
       '<div class="cal-sec"><span class="cal-label">Holidays</span><div class="quick-start-row cal-qs-row"><span class="quick-start-label">Quick Start</span><div class="quick-start-btns">' + qs + '</div></div>' +
         '<div class="cal-list-wrap"><table class="dt sheet cal-list"><thead><tr><th class="h-date" scope="col">Date</th><th class="h-day" scope="col">Day</th><th class="h-name" scope="col">Holiday</th><th class="h-del" scope="col"><span class="sr-only">Delete</span></th></tr></thead><tbody id="calHolBody"></tbody></table></div>' +
         '<div class="cal-list-tools"><button type="button" class="btn-add" data-act="hol-add">+ Add holiday</button><button type="button" class="btn-bare btn-clear" data-act="hol-clear" data-icon="trash">Clear all</button></div></div>' +
-      '<div class="cal-sec cal-lieu"><label class="chk-opt cal-lieu-opt"><input type="checkbox" id="calLieu"><span>Enforce in-lieu holiday</span></label>' +
-        '<p class="cal-hint" id="calLieuNote">A holiday that falls on the weekend is taken on the next working day that is not already a holiday.</p></div>' +
+      '<div class="cal-sec cal-lieu"><span class="cal-lieu-row"><label class="chk-opt cal-lieu-opt"><input type="checkbox" id="calLieu"><span>Enforce in-lieu holiday</span></label>' + tip('A holiday that falls on the weekend is taken on the next working day that is not already a holiday.') + '</span>' +
+        '<p class="cal-hint" id="calLieuNote" hidden></p></div>' +
       '<div class="cal-ad"><span class="cal-ad-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="' + CAL_AD.client + '" data-ad-slot="' + CAL_AD.slot + '" data-ad-format="auto" data-full-width-responsive="true"></ins></div>' +
       '</div>';
     document.body.appendChild(el);
@@ -3311,15 +3391,14 @@
           '<td class="h-day">' + (d == null ? '' : PS.DOW[PS.dow(d)]) + '</td>' +
           '<td class="h-name"><input class="cell" data-hf="name" data-hi="' + i + '" value="' + esc(h.name) + '" placeholder="Holiday" aria-label="Holiday ' + (i + 1) + ' name" autocomplete="off" spellcheck="false"></td>' +
           '<td class="h-del">' + SharedIcon.button('trash', 'Delete this holiday', 'sm', 'data-act="hol-del" data-hi="' + i + '"') + '</td></tr>';
-      }).join('') : '<tr class="empty-row"><td colspan="4" class="stage-empty">No holidays yet. Pick a Quick Start or add one.</td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="4" class="stage-empty">No holidays yet.</td></tr>';
     }
     // In lieu: the days it adds, in words.
     var note0 = el.querySelector('#calLieuNote');
     if (note0) {
-      var base = 'A holiday that falls on the weekend is taken on the next working day that is not already a holiday.';
       var adds = C.biz && C.lieu ? C.lieu : [];
-      note0.textContent = c.lieu ? (adds.length ? base + ' Adds ' + adds.map(function (l) { return PS.DOW[PS.dow(l.day)] + ' ' + PS.fmt(l.day) + ' (' + (l.name || 'Holiday') + ')'; }).join(', ') + '.' : base + ' None falls on the weekend.') :
-        base + (c.hol.some(function (h) { var d = PS.parseDate(h.date); return d != null && c.weekend.indexOf(PS.dow(d)) >= 0; }) ? ' Leave it off with a Quick Start list: each already holds the extra days its region gives.' : '');
+      note0.hidden = !(c.lieu && adds.length);
+      note0.textContent = note0.hidden ? '' : 'Adds ' + adds.map(function (l) { return PS.DOW[PS.dow(l.day)] + ' ' + PS.fmt(l.day) + ' (' + (l.name || 'Holiday') + ')'; }).join(', ') + '.';
     }
   }
   function onCalClick(e) {
@@ -3345,7 +3424,7 @@
       P.cal = PS.normCal(Object.assign({}, P.cal, { hol: list, lieu: false }));
       refresh(false);
       paintCal(true);
-      note('Holidays set to ' + L.label + ' (' + list.length + ' days). In lieu is off, as the list already holds the extra days ' + L.region + ' gives. Undo (Ctrl+Z) takes it back.', 'info');
+      note('Holidays set to ' + L.label + ' (' + list.length + ' days). In lieu is off: the list already holds the extra days.', 'info');
       return;
     }
     if (act === 'hol-add') {
@@ -3365,7 +3444,7 @@
       P.cal.hol = [];
       refresh(false);
       paintCal(true);
-      note('Holidays cleared. Undo (Ctrl+Z) puts them back.', 'info');
+      note('Holidays cleared.', 'info');
       return;
     }
     if (act === 'hol-del') {
@@ -3409,14 +3488,16 @@
   function clearAll() {
     if (!P.rows.length && !P.res.length) return;
     pushHist();
+    var keepCur = P.cur;
     P = blank();
+    P.cur = keepCur;
     P.rows.push(newRow(0));
     P.rows[0].dur = null;
     sel = P.rows[0].id;
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     syncProj();
     refresh(true);
-    note('Cleared. Undo (↶) brings the project back.', 'info');
+    note('Cleared.', 'info');
     if (view() !== 'table') setView('table');
     focusCell(sel, 'name');
   }
@@ -3547,7 +3628,7 @@
       pushHist();
       P.cal = PS.normCal(Object.assign({}, P.cal, { mode: m }));
       refresh(true);
-      if (m === 'business') note('Business days: durations, lags and float now count working days. Set the weekend and holidays with the Holidays button.', 'info');
+      if (m === 'business') note('Business days: durations, lags and float now count working days.', 'info');
     });
     $('calBtn').addEventListener('click', openHolidays);
     $('projWeight').addEventListener('change', function () {
@@ -3555,7 +3636,22 @@
       if (w === P.weightBy) return;
       pushHist(); P.weightBy = w; refresh(true);
     });
+    // The project's currency: a symbol from the list, none, or the reader's own text (Other).
+    function setCur(v) {
+      v = PS.curText(v);
+      if (v === PS.curText(P.cur)) return;
+      pushHist(); P.cur = v; refresh(true);
+    }
+    $('projCur').addEventListener('change', function () {
+      if (curSync) return;
+      var v = $('projCur').value;
+      curOther = v === 'other';
+      if (v === 'other') { $('projCurOther').hidden = false; $('projCurOther').focus(); setCur($('projCurOther').value); return; }
+      setCur(v);
+    });
+    $('projCurOther').addEventListener('input', function () { setCur($('projCurOther').value); });
     $('sideSel').addEventListener('change', function () { closePop(); pkClose(); renderSheet(); syncTools(); });
+    $('moreBtn').addEventListener('click', function () { setMore(!MORE); });
     // A date cell's calendar button, in the table and in the editor over a chart.
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.dpick .dcal')) e.preventDefault(); });
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.dpick .dcal'); if (b) openCal(b); });
@@ -3630,7 +3726,6 @@
     $('ganttCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('gantt')); }, b); });
 
     // Arrow.
-    $('aCodes').addEventListener('change', drawArrow);
     $('aActual').addEventListener('change', drawArrow);
     $('aZoomIn').addEventListener('click', function () { zoomNetAt('arrow', 1.25); });
     $('aZoomOut').addEventListener('click', function () { zoomNetAt('arrow', 0.8); });
@@ -3706,6 +3801,7 @@
                   sg-2027) or a list: 2027-01-01:New Year;2027-12-25:Christmas
        lieu       yes or no: a holiday on the weekend is taken on the next working day
        weight     cost or duration: what weighs a task in % complete
+       currency   the symbol shown with every cost ($, A$, S$, €, £, ¥, Rp, ₹, RM, a code such as AUD, your own, or none)
        tasks      the task table, a row each
                   WBS:Task name:Duration:Predecessors:Resources:Deadline:Actual start:Actual finish:% complete:Actual resources;...
        resources  the resources table          Name:Type:Capacity:Available from:Available to:Unit price;...
@@ -3900,7 +3996,7 @@
     var box = agentBox(extra), p = clean(box);
     // Without a Quick Start or json the project in hand is only the page's default (a Quick Start): new tasks
     // start a project of their own, with no name, start, calendar or resources from it.
-    if (job.tasks && !api.given('qs') && !api.given('json')) { var b0 = blank(); b0.nextId = p.nextId; p = b0; }
+    if (job.tasks && !api.given('qs') && !api.given('json')) { var b0 = blank(); b0.nextId = p.nextId; b0.cur = typeof PAGE.legacyCur === 'string' ? PAGE.legacyCur : ''; p = b0; }
     if (job.tasks || job.resources) {
       var resIn = job.resources ? agentCapped(agentList(job.resources.raw), AGENT_MAX.resources, api, 'resources') : null;
       var actIn = job.tasks ? agentCapped(agentList(job.tasks.raw, 3), AGENT_MAX.tasks, api, 'tasks') : null;
@@ -3941,7 +4037,7 @@
         var q = clean(out.project);
         if (!actIn) q.rows.forEach(function (r, i) { r.col = !!(p.rows[i] && p.rows[i].col); });
         var added = q.res.filter(function (r) { return !listed[r.name.toLowerCase()]; }).map(function (r) { return r.name; });
-        ['name', 'start', 'status', 'cal', 'weightBy'].forEach(function (k) { q[k] = p[k]; });
+        ['name', 'start', 'status', 'cal', 'weightBy', 'cur'].forEach(function (k) { q[k] = p[k]; });
         p = q;
         if (job.tasks) job.tasks.res.value = agentTasksText(p) + (actIn.length > act.length ? ', ' + plural(actIn.length - act.length, 'row') + ' skipped' : '') +
           (r0.errors.length ? '; ' + plural(r0.errors.length, 'entry', 'entries') + ' could not be read and ' + (r0.errors.length === 1 ? 'is' : 'are') + ' marked in the table' : '');
@@ -3980,20 +4076,26 @@
       else api.error('weight "' + agentLine(job.weight.raw, 20) + '" is cost or duration');
       job.weight.res.value = p.weightBy === 'duration' ? 'Duration' : 'Cost';
     }
+    if (job.currency) {
+      var cu = agentLine(agentDecode(job.currency.raw), 16), cl = cu.toLowerCase();
+      var CODE = { usd: '$', aud: 'A$', sgd: 'S$', eur: '€', gbp: '£', jpy: '¥', cny: '¥', idr: 'Rp', inr: '₹', myr: 'RM' };
+      p.cur = /^(none|no|off|-)$/i.test(cu) ? '' : CODE[cl] != null ? CODE[cl] : cu;
+      job.currency.res.value = p.cur || 'None';
+    }
     // Last, so the shape is fitted to the project as everything above left it.
     if (job.layout) agentLayout(p, job.layout, api);
     agentKeep(p, box);
   }
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], status: ['Status date', 'tbStatus'], tasks: ['Tasks', 'sheetBody'],
-      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'],
+      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'], currency: ['Currency', 'projCur'],
       resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
     if (!agentOwn(d, key)) return null;
     var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : has('projCal') && /^(weekend|holidays|lieu)$/.test(key) ? 'projCal' : 'sheetBody';
     return { label: d[key][0], el: $(id) };
   }
   var agentCompact = {};
-  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
+  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'currency', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
   // A page's own list keys (the S-curve's periods), each given the saved extra as it stands.
   if (PAGE.agentCompact) Object.keys(PAGE.agentCompact).forEach(function (k) { if (!agentOwn(agentCompact, k)) agentCompact[k] = PAGE.agentCompact[k]; });
   if (window.SharedAgent) SharedAgent.register({
@@ -4081,7 +4183,7 @@
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     syncProj();
     refresh(true);
-    if (why === 'open' && hist.length && o.from && o.from !== TOOL) note('Opened the project you last worked on in ' + (TOOL_NAME[o.from] || 'another tool') + '. Undo (↶) brings back the one this page had.', 'info');
+    if (why === 'open' && hist.length && o.from && o.from !== TOOL) note('Opened the project you last worked on in ' + (TOOL_NAME[o.from] || 'another tool') + '.', 'info');
     return true;
   }
 

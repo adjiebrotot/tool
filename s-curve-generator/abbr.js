@@ -3,6 +3,12 @@
 
 /* ── S-Curve Generator ── */
 SharedAbbr.glossary('s-curve-generator', {
-  WBS: ['Work Breakdown Structure', 'the project split into phases and tasks, numbered 1, 1.1, 1.1.1'],
-  ES: ['Earned Schedule', 'the time at which the plan reached the progress made so far']
+  BAC: ['Budget at Completion'],
+  PV: ['Planned Value'],
+  EV: ['Earned Value'],
+  AC: ['Actual Cost'],
+  ETC: ['Estimate to Complete'],
+  EAC: ['Estimate at Completion'],
+  WBS: ['Work Breakdown Structure'],
+  ES: ['Earned Schedule']
 });

@@ -1073,18 +1073,23 @@ else if (run('E')) {
   }
   const page = await openPage('gantt-chart-maker', 'gantt'), net = await openPage('network-diagram-maker', 'network'), sc = await openPage('s-curve-generator', 's-curve');
   const side = (pg, v) => pg.evaluate(v => { const s = document.getElementById('sideSel'); if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } }, v);
-  const money = v => (v == null || !isFinite(v) ? '' : Math.abs(v) < 0.5 ? '0' : Math.round(v).toLocaleString('en-US'));
+  let curNow = '';   // the Quick Start's own currency: the page writes each amount with it (engine.js moneyText)
+  const money = v => PS.moneyText(v, curNow);
   for (const key of Q.keys) {
+    curNow = Q.build(key).cur || '';
     const S = PS.schedule(Q.build(key)), anyCost = S.evm.bac > 1e-9;
     await page.evaluate(k => { PSApp.setView('table'); PSApp.preset(k); }, key);
     await side(page, 'plan');
     const got = await page.evaluate(() => ({
-      finish: mFinish.textContent, fore: mFore.textContent, crit: mCrit.textContent, late: mLate.textContent, res: mRes.textContent,
+      line: document.getElementById('tbSummary').textContent.replace(/\s+/g, ' '),
       plan: Array.from(document.querySelectorAll('#sheetBody tr[data-k]')).map(tr => ['es', 'ef', 'tf', 'bac'].map(o => (tr.querySelector('[data-o="' + o + '"]') || {}).textContent || '').join('|')),
     }));
-    const want = { finish: PS.fmt(S.finish - 1), fore: S.anyActual ? PS.fmt(S.upd.finish - 1) : '–', crit: S.counts.critical + ' of ' + S.counts.activities, late: String(S.counts.late), res: String(S.counts.conflicts) };
-    const kpi = Object.keys(want).every(k => got[k] === want[k]);
-    check(`E1 ${key}: the summary shows the engine's planned and forecast finish, critical count, deadlines missed and conflicts`, kpi, kpi ? `${got.finish} → ${got.fore}, ${got.crit}` : JSON.stringify([got.finish, got.fore, got.crit, got.late, got.res]) + ' vs ' + JSON.stringify(want));
+    // The toolbar's line: Finish <date> · <span> · N critical [· Forecast <date> (…)] [· N late] [· N conflict(s)]
+    const L = got.line, hasF = /Finish (\d+ \w+ \d+)/.exec(L), hasFore = /Forecast (\d+ \w+ \d+)/.exec(L), cr = /(\d+) critical/.exec(L), lt = /(\d+) late/.exec(L), cf = /(\d+) conflict/.exec(L);
+    const got2 = { finish: hasF && hasF[1], fore: hasFore ? hasFore[1] : '–', crit: cr && cr[1], late: lt ? lt[1] : '0', res: cf ? cf[1] : '0' };
+    const want = { finish: PS.fmt(S.finish - 1), fore: S.anyActual ? PS.fmt(S.upd.finish - 1) : '–', crit: String(S.counts.critical), late: String(S.counts.late), res: String(S.counts.conflicts) };
+    const kpi = Object.keys(want).every(k => got2[k] === want[k]);
+    check(`E1 ${key}: the toolbar summary shows the engine's planned and forecast finish, critical count, deadlines missed and conflicts`, kpi, kpi ? `${got2.finish} → ${got2.fore}, ${got2.crit}` : JSON.stringify([got2, want]));
     // A phase shows its items' span: the earliest shown start under it to the latest shown finish.
     const under = i => { const out = []; for (let j = i + 1; j < S.rows.length && S.rows[j].level > S.rows[i].level; j++) if (!S.rows[j].isParent) out.push(S.rows[j]); return out; };
     const leafStart = (y, o) => { const q = Object.assign({}, o, { D: y.D }); return y.D === 0 ? (q.endSide ? q.es - 1 : q.es) : q.es; };
@@ -1112,11 +1117,10 @@ else if (run('E')) {
     const nodes = await net.evaluate(() => document.querySelectorAll('svg .a-node').length);
     await net.evaluate(() => PSApp.setView('node'));
     const boxes = await net.evaluate(() => document.querySelectorAll('svg .n-box').length);
-    const ev = await net.evaluate(() => document.getElementById('mEvents').textContent);
-    const A = PS.aoa(S), dm = A.arrows.filter(e => e.kind === 'dummy').length;
+    const A = PS.aoa(S);
     check(`E4 ${key}: the Gantt chart has a row for every task and phase and marks the status date; the arrow diagram has every event, the node diagram every activity`,
-      g.rows === S.rows.length && g.text.includes(tag) && nodes === A.nodes.length && boxes >= S.counts.activities && ev === A.nodes.length + ' · ' + dm,
-      `${g.rows} rows, ${g.text.includes(tag) ? tag : 'no status tag'}, ${nodes} events, ${boxes} boxes, ${ev}`);
+      g.rows === S.rows.length && g.text.includes(tag) && nodes === A.nodes.length && boxes >= S.counts.activities,
+      `${g.rows} rows, ${g.text.includes(tag) ? tag : 'no status tag'}, ${nodes} events, ${boxes} boxes`);
     await page.evaluate(() => PSApp.setView('table'));
   }
   {
@@ -1138,7 +1142,7 @@ else if (run('E')) {
     await page.click('#calLieu');
     const cal = await page.evaluate(() => JSON.parse(JSON.stringify(PSApp.project().cal)));
     const p = await page.evaluate(() => JSON.parse(JSON.stringify(PSApp.project())));
-    const S = PS.schedule(p), fin0 = await page.evaluate(() => mFinish.textContent);
+    const S = PS.schedule(p), fin0 = await page.evaluate(() => (/Finish (\d+ \w+ \d+)/.exec(document.getElementById('tbSummary').textContent) || [])[1]);
     const hol = HOL.hol('wa-2027');
     const ok = cal.mode === 'business' && cal.weekend.slice().sort().join() === [0, 5, 6].sort().join() && cal.lieu === true && JSON.stringify(cal.hol.map(h => h.date)) === JSON.stringify(hol.map(h => h.date)) && fin0 === PS.fmt(S.finish - 1);
     await page.click('#calDialog [data-act="cal-close"]').catch(() => {});

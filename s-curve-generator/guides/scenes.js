@@ -26,7 +26,7 @@ export const SCENES = [
         project: '#projectCard',
         toolbar: '#toolbar',
         chart: '#scurveCard',
-        answer: ['#verdict', '#metrics'],
+        answer: ['#metrics'],
       } };
     },
   },
@@ -123,7 +123,7 @@ export const SCENES = [
       await S.glide(b.x + b.width * 0.8, b.y + b.height * 0.35, 800);
       await S.wait(1400);
       S.mark('Read the cards');
-      await S.focus(['#verdict', '#metrics'], { pad: 30 });
+      await S.focus(['#metrics'], { pad: 30 });
       await S.moveTo('#mEac', { ms: 700 });
       await S.wait(1800);
       S.mark('Period by period');

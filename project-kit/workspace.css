@@ -21,20 +21,17 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .quick-start-btn:hover{border-color:var(--accent);color:var(--text);}
 .quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:color-mix(in srgb,var(--accent2) 15%,transparent);}
 .btn-clear{margin-left:auto;width:auto;padding:0 8px;font-size:.8rem;font-weight:600;}
-.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
+.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
 /* Calendar or Business days, with the Holidays button beside it; what a task weighs by. */
 .pf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pf-cal .seg-group.ps-seg .seg-btn,.pf-weight .seg-group.ps-seg .seg-btn{padding:6px 12px;font-size:.8rem;}
 .pf-hol{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:.8rem;white-space:nowrap;}
-.pf-hol[hidden]{display:none;}
+body .btn-theme.pf-hol[hidden]{display:none;}
 .pf-hol .tico{width:15px;height:15px;}
 .pf-hol .cal-sum{font-weight:500;color:var(--muted);font-size:.74rem;}
 .pf-field{display:flex;flex-direction:column;gap:5px;min-width:0;}
 .pf-label{font-size:.78rem;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:4px;}
 .pf-field .txt-input{width:100%;}
-.privacy-note{margin:0;display:flex;align-items:flex-start;gap:7px;color:var(--muted);font-size:.8rem;line-height:1.45;padding:8px 10px;border-radius:var(--radius-md);background:var(--bg-subtle);border:1px solid var(--border);}
-.privacy-note .tico{width:15px;height:15px;flex-shrink:0;margin-top:1px;color:var(--accent);}
-.privacy-note strong{color:var(--text);}
 
 /* ── The summary ── */
 .metrics{grid-template-columns:repeat(6,minmax(0,1fr));}
@@ -105,6 +102,8 @@ html.ws-full-open{overflow:hidden;scrollbar-gutter:auto;}
 @supports not selector(::-webkit-scrollbar){.sheet-wrap,.stage{scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) transparent;}}
 table.dt{border-collapse:separate;border-spacing:0;font-size:.84rem;font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;}
 table.sheet{width:max-content;min-width:100%;}
+/* See more columns: the less used ones are put away, their cells kept in the rows. */
+.sheet:not(.see-more) .x-more{display:none;}
 .dt th{padding:9px 10px;background:var(--input-bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:normal;text-align:center;vertical-align:middle;font-size:.78rem;font-weight:700;color:var(--text);line-height:1.25;}
 .dt td{padding:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;height:32px;background:var(--panel);}
 /* A cell's colour is its --bg, always solid, and a row under the pointer is
@@ -126,7 +125,7 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .sheet thead tr.th-groups th.g-head{padding:0 10px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
 .sheet thead tr.th-groups th.g-head .tip-wrap{justify-content:center;}
 /* A group's name stays in sight while any of its columns is, just clear of the frozen ones. */
-.sheet{--frozen:366px;}
+.sheet{--frozen:290px;}
 .sheet thead th.g-head > .tip-wrap{position:sticky;left:calc(var(--frozen) + 10px);right:10px;}
 .sheet thead tr.th-cols th{top:var(--th-group);}
 .sheet thead th.g-out{background:color-mix(in srgb,var(--text) 6%,var(--panel));}
@@ -134,22 +133,22 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .sheet .c-g{border-left:2px solid var(--border);}
 .th-unit{display:block;font-weight:500;color:var(--muted);font-size:.72rem;margin-top:2px;}
 /* #, WBS and the name stay put as the sheet scrolls sideways. */
-.sheet .c-num{position:sticky;left:0;z-index:2;width:38px;min-width:38px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
-.sheet .c-wbs{position:sticky;left:38px;z-index:2;width:58px;min-width:58px;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);padding:0 8px;}
-.sheet .c-name{position:sticky;left:96px;z-index:2;min-width:250px;width:270px;box-shadow:inset -1px 0 0 var(--border);}
+.sheet .c-num{position:sticky;left:0;z-index:2;width:34px;min-width:34px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
+.sheet .c-wbs{position:sticky;left:34px;z-index:2;width:50px;min-width:50px;font-family:'DM Mono',monospace;font-size:.76rem;color:var(--muted);padding:0 6px;}
+.sheet .c-name{position:sticky;left:84px;z-index:2;min-width:200px;width:206px;box-shadow:inset -1px 0 0 var(--border);}
 .sheet thead .c-num,.sheet thead .c-wbs,.sheet thead .c-name{z-index:4;}
-.sheet .c-date{min-width:132px;width:136px;}
-.sheet .c-dur{min-width:82px;width:86px;}
-.sheet .c-ms{min-width:78px;width:80px;text-align:center;}
-.sheet .c-link{min-width:150px;width:170px;}
-.sheet .c-res{min-width:200px;width:230px;}
-.sheet .c-pct{min-width:92px;width:96px;}
-.sheet .c-pct .unit-wrap .cell{padding-right:26px;}
-.sheet .c-wt{min-width:78px;}
-.sheet .c-out{min-width:112px;padding:0 10px;font-family:'DM Mono',monospace;font-size:.78rem;white-space:nowrap;color:var(--text);text-align:right;}
+.sheet .c-date{min-width:120px;width:124px;}
+.sheet .c-dur{min-width:78px;width:80px;}
+.sheet .c-ms{min-width:70px;width:72px;text-align:center;}
+.sheet .c-link{min-width:118px;width:132px;}
+.sheet .c-res{min-width:170px;width:190px;}
+.sheet .c-pct{min-width:84px;width:88px;}
+.sheet .c-wt{min-width:72px;}
+.sheet .c-out{min-width:100px;padding:0 8px;font-family:'DM Mono',monospace;font-size:.78rem;white-space:nowrap;color:var(--text);text-align:right;}
 .sheet td.c-out{--bg:var(--bg-subtle);}
-.sheet .c-float{min-width:86px;}
-.sheet .c-status{min-width:150px;padding:0 8px;text-align:left;}
+.sheet .c-float{min-width:78px;}
+.sheet .c-status{min-width:150px;padding:0 6px;text-align:left;}
+.sheet .c-status .chips{max-width:100%;}
 .sheet thead .c-status{text-align:center;}
 
 /* A cell's input fills it, as a spreadsheet cell does. */
@@ -305,6 +304,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 /* A short message about the last edit: a loop that was refused, a name added. */
 .sheet-note{margin:0 0 10px;padding:8px 12px;border-radius:var(--radius-sm);font-size:.82rem;line-height:1.45;border:1px solid var(--border);background:var(--bg-subtle);color:var(--text);}
 .sheet-note[hidden]{display:none;}
+.sheet-note:not([hidden]){display:flex;gap:8px;align-items:baseline;}
 .sheet-note.bad{border-color:var(--negative-border);background:var(--negative-bg);color:var(--negative-em);}
 
 /* A file dragged over the workspace. */
@@ -316,9 +316,9 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .checks h3{margin:0 0 8px;font-size:.95rem;}
 .check-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;}
 .check-list li{font-size:.82rem;line-height:1.45;color:var(--text);display:flex;gap:8px;align-items:baseline;}
-.check-list .ck-kind{flex:0 0 auto;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;}
-.check-list .ck-err{color:var(--negative-em);background:var(--negative-bg);}
-.check-list .ck-warn{color:var(--warning-text);background:var(--warning-bg);}
+.ck-kind{flex:0 0 auto;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;}
+.ck-kind.ck-err{color:var(--negative-em);background:var(--negative-bg);}
+.ck-kind.ck-warn{color:var(--warning-text);background:var(--warning-bg);}
 .check-list button{border:0;background:none;padding:0;color:var(--accent-strong);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
 
 /* What a file brought in, or why it could not. */
@@ -340,6 +340,13 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-left:auto;font-size:.76rem;color:var(--muted);}
 .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .legend svg{flex-shrink:0;}
+.legend .abbr-run{display:inline;gap:0;white-space:inherit;}
+/* A key grouped by use (bars, actuals, limits, time): a row a group, led by its name, the names in one
+   column so the rows' entries start in line. The same look as the other tools' grouped keys. */
+.legend.legend-grouped{flex-direction:column;flex-wrap:nowrap;gap:6px;margin-left:0;flex-basis:100%;}
+.legend-group{display:flex;gap:14px;align-items:flex-start;}
+.legend-group-label{color:var(--muted);font-weight:600;flex:0 0 5.4em;line-height:14px;}
+.legend-group-items{display:flex;gap:6px 14px;flex-wrap:wrap;flex:1 1 auto;min-width:0;}
 .stage-wrap{position:relative;}
 .stage{position:relative;overflow:auto;max-height:min(74vh,820px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain;}
 .stage svg{display:block;}
@@ -354,6 +361,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .stage.z-move,.stage.is-moving{cursor:move;}
 .stage.z-resize,.stage.is-resizing{cursor:ew-resize;}
 .stage.z-pick{cursor:pointer;}
+.stage.z-lab{cursor:grab;}
 .stage.is-panning{cursor:grabbing;}
 .stage.is-panning,.stage.is-linking,.stage.is-moving,.stage.is-resizing{user-select:none;-webkit-user-select:none;}
 /* The layer over a chart: what a drag draws and what is picked (never exported). */
@@ -403,9 +411,9 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .hv-btn{margin-left:6px;border:1px solid var(--negative-border);background:var(--negative-bg);color:var(--negative-em);font:inherit;font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;}
 
 /* A number with its unit written after it, inside the cell (Capacity: /day, total). */
-.unit-wrap{position:relative;}
-.unit-wrap .cell{padding-right:46px;}
-.cell-unit{position:absolute;right:9px;top:0;bottom:0;display:flex;align-items:center;font-size:.74rem;color:var(--muted);pointer-events:none;white-space:nowrap;}
+.unit-wrap{display:flex;align-items:center;gap:6px;min-width:0;}
+.unit-wrap .cell{flex:1 1 0;min-width:0;width:0;padding-right:0;}
+.cell-unit{flex:0 0 auto;display:flex;align-items:center;padding-right:9px;font-size:.74rem;color:var(--muted);pointer-events:none;white-space:nowrap;}
 
 /* The editor over a chart: a task's fields, the same as its table row. */
 .ps-pop{position:fixed;z-index:1100;left:8px;top:8px;width:min(430px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:10px 14px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg,0 12px 32px rgba(0,0,0,.22));}
@@ -435,7 +443,6 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .pop-sched .bad,.pop-warn{color:var(--negative-em);}
 .pop-warn{margin-top:4px;font-weight:600;}
 .pop-foot{display:flex;align-items:center;gap:10px;margin-top:10px;}
-.pop-note{font-size:.74rem;color:var(--muted);}
 .pop-foot .pop-del{margin-left:auto;padding:0 8px;font-size:.8rem;}
 .ps-pop.is-sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;}
 
@@ -443,12 +450,11 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 @media (max-width:1180px){
   .metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
   .project-fields{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto;}
-  .project-fields .privacy-note{grid-column:1/-1;}
 }
 @media (max-width:760px){
   h1{font-size:1.45rem;}
   .project-fields{grid-template-columns:1fr 1fr;}
-  .pf-name,.privacy-note{grid-column:1/-1;}
+  .pf-name{grid-column:1/-1;}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .metric .value{font-size:1.08rem;}
   /* A grid: the view with full screen beside it, the scale, then the files. */
@@ -517,16 +523,16 @@ html.abt-embed .see-as{display:none !important;}
 .detail-head h2 + .side-switch{margin-left:4px;}
 .name-ro{color:var(--text);font-size:.84rem;overflow:hidden;text-overflow:ellipsis;padding-left:4px;}
 .sheet tr.is-parent .name-ro{font-weight:700;}
-.sheet td.c-sched{--bg:var(--bg-subtle);padding:0 9px;font-size:.82rem;white-space:nowrap;color:var(--text);font-variant-numeric:tabular-nums;}
+.sheet td.c-sched{--bg:var(--bg-subtle);padding:0 8px;font-size:.82rem;white-space:nowrap;color:var(--text);font-variant-numeric:tabular-nums;}
 .sheet td.c-sched.is-moved{color:var(--negative-em);font-weight:600;}
 .sheet td.c-sched.is-moved.is-early{color:var(--positive-em);}
 .sheet td.c-plan-res{--bg:var(--bg-subtle);}
 .sheet td.c-plan-res .pk-chips{display:flex;flex-wrap:wrap;gap:3px;padding:4px;}
 .pk-ro{padding-right:8px;cursor:default;}
 .pk-qro{margin-left:6px;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);}
-.sheet .c-money{min-width:96px;}
+.sheet .c-money{min-width:88px;}
 .sheet td.c-money.is-over{color:var(--negative-em);font-weight:600;}
-.sheet .c-var{min-width:84px;}
+.sheet .c-var{min-width:76px;}
 .sheet td.c-var.is-late{color:var(--negative-em);font-weight:600;}
 .sheet td.c-var.is-early{color:var(--positive-em);font-weight:600;}
 .chip.st-done{color:var(--accent2);border-color:color-mix(in srgb,var(--accent2) 45%,transparent);background:color-mix(in srgb,var(--accent2) 10%,transparent);}
@@ -534,9 +540,9 @@ html.abt-embed .see-as{display:none !important;}
 .chip.st-todo{color:var(--muted);border-color:var(--border);}
 .chip.flag{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);cursor:help;}
 /* Earned value over the Actuals: the status date, % complete, the forecast, then the money. */
-.evm-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+.evm-bar{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:0 0 12px;}
 .evm-bar[hidden]{display:none;}
-.evm-it{display:flex;flex-direction:column;gap:1px;min-width:104px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
+.evm-it{flex:1 1 0;display:flex;flex-direction:column;gap:1px;min-width:104px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
 .evm-k{font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
 .evm-v{font-family:'DM Mono',monospace;font-size:.95rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
 .evm-s{font-size:.72rem;color:var(--muted);}
@@ -574,3 +580,17 @@ table.cal-list{width:100%;min-width:0;}
   .cal-box{padding:14px;}
   .cal-list .h-date{width:128px;min-width:120px;}
 }
+
+/* See more columns: beside the Plan | Actuals switch. */
+.more-btn{white-space:nowrap;}
+.detail-head .side-switch{margin-right:0;}
+.detail-head .more-btn{margin-right:auto;margin-left:6px;}
+.table-card .metrics.sc-metrics{width:100%;margin:0 0 12px;}
+@media (max-width:1180px){
+  .sheet .c-name{min-width:170px;width:176px;}
+  .sheet .c-link{min-width:100px;width:112px;}
+  .sheet .c-res{min-width:150px;width:160px;}
+  .sheet .c-out{min-width:88px;}
+  .sheet{--frozen:260px;}
+}
+.cal-lieu-row{display:inline-flex;align-items:center;gap:6px;}

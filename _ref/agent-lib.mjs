@@ -468,7 +468,7 @@ export function psProbe() {
   const cal = PS.normCal(p.cal);
   return {
     name: p.name, start: p.start, status: p.status || '', rowCount: p.rows.length,
-    days: cal.mode, weekend: cal.weekend.slice().sort().join(','), holidays: cal.hol.length, lieu: cal.lieu, weightBy: p.weightBy,
+    days: cal.mode, weekend: cal.weekend.slice().sort().join(','), holidays: cal.hol.length, lieu: cal.lieu, weightBy: p.weightBy, cur: p.cur || '',
     rows: p.rows.map((r, i) => ({ code: ol.code[i], name: r.name, dur: r.dur, ms: r.ms, phase: ol.isParent[i], deadline: r.deadline || '',
       res: asg(r.asg), pct: r.pct == null ? null : r.pct, aStart: r.aStart || '', aFinish: r.aFinish || '', ares: asg(r.aAsg) })),
     links: p.links.map(L => code[L.from] + ' ' + L.type + (L.lag ? (L.lag > 0 ? '+' : '') + L.lag : '') + ' ' + code[L.to]),

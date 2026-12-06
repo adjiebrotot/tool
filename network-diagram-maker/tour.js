@@ -83,11 +83,11 @@ window.__TOUR = {
             '<li>Or as an S-curve, for how much is done over time</li></ul>'
     },
     {
-      target: '#metrics',
+      target: '#fullBtn',
       title: '⑦ Read the summary',
-      body: '<ul><li>The critical path’s length and how many activities are on it</li>' +
-            '<li>Events and dummies, and the activity with the most float</li>' +
-            '<li>The Checks list above the table jumps to each cell</li></ul>'
+      body: '<ul><li>Fill the screen and the toolbar shows the finish, the critical path’s length and how many activities are on it</li>' +
+            '<li>Missed deadlines and resource conflicts in red</li>' +
+            '<li>The Checks list at the top of each view jumps to each cell</li></ul>'
     },
     {
       target: null,

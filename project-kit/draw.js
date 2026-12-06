@@ -338,11 +338,13 @@
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
     var vis = visibleRows(S, project);
-    var R = S.rows, rowH = 26, headH = 46, labelW = view.labelW || 290;
+    var R = S.rows, rowH = 26, labelW = view.labelW || 290;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
     // On the page the plot always reaches the stage's right edge: more days, never blank space.
     if (view.fillW && (t1 - t0) * ppd < view.fillW) t1 = t0 + Math.ceil(view.fillW / ppd);
+    // The status date, when it falls on the chart, has a band of its own above the scale, so its tag never covers a day.
+    var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = dd >= t0 && dd <= t1, SB = sdOn ? 19 : 0, headH = 46 + SB;
     var plotW = (t1 - t0) * ppd;
     var W = labelW + plotW + 1, H = headH + Math.max(vis.length, 1) * rowH + 8;
     var sc = new Scene(W, H);
@@ -391,7 +393,6 @@
       sc.add({ t: 'line', x1: X(d0), y1: headH, x2: X(d0), y2: bodyBottom, stroke: C['chart-text'], sw: 1, op: 0.35, layer: 'body' });
     });
     // The status date: a line at its end, when it falls on the chart.
-    var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = dd >= t0 && dd <= t1;
     if (sdOn) sc.add({ t: 'line', x1: X(dd), y1: headH, x2: X(dd), y2: bodyBottom, stroke: C.accent, sw: 1.6, dash: '5 3', layer: 'body' });
 
     // Links, under the bars. On the page each also gets a wide, unseen line to
@@ -542,14 +543,14 @@
     // The timescale (held at the top as the chart scrolls).
     sc.add({ t: 'rect', x: labelW, y: 0, w: plotW + 1, h: headH, fill: C.panel, layer: 'scale' });
     sc.add({ t: 'line', x1: labelW, y1: headH - 0.5, x2: W, y2: headH - 0.5, stroke: C.border, sw: 1, layer: 'scale' });
-    sc.add({ t: 'line', x1: labelW, y1: 22.5, x2: W, y2: 22.5, stroke: C.border, sw: 1, layer: 'scale' });
+    sc.add({ t: 'line', x1: labelW, y1: SB + 22.5, x2: W, y2: SB + 22.5, stroke: C.border, sw: 1, layer: 'scale' });
     upper.forEach(function (d0, i) {
       var a0 = Math.max(d0, t0), a1 = Math.min(i + 1 < upper.length ? upper[i + 1] : (gran === 'month' ? PS.dayOf(ymd(d0).y + 1, 1, 1) : nextMonth(d0)), t1);
       if (a1 <= a0) return;
       var p = ymd(d0), lab = gran === 'month' ? String(p.y) : PS.MONTHS[p.m - 1] + ' ' + p.y;
       var room = (a1 - a0) * ppd - 8;
-      if (d0 > t0) sc.add({ t: 'line', x1: X(d0), y1: 0, x2: X(d0), y2: headH, stroke: C.border, sw: 1, layer: 'scale' });
-      if (room > 14) sc.add({ t: 'text', x: X(a0) + 6, y: 16, s: fit(lab, room, 11, 600), size: 11, weight: 600, fill: C.text, layer: 'scale' });
+      if (d0 > t0) sc.add({ t: 'line', x1: X(d0), y1: SB, x2: X(d0), y2: headH, stroke: C.border, sw: 1, layer: 'scale' });
+      if (room > 14) sc.add({ t: 'text', x: X(a0) + 6, y: SB + 16, s: fit(lab, room, 11, 600), size: 11, weight: 600, fill: C.text, layer: 'scale' });
     });
     lower.forEach(function (d0, i) {
       if (d0 < t0) return;
@@ -561,15 +562,14 @@
       else { span = (nextMonth(d0) - d0) * ppd; lab = span >= 26 ? PS.MONTHS[p.m - 1] : PS.MONTHS[p.m - 1].charAt(0); }
       if (span < 12) return;
       var cx = gran === 'day' && lowerStep === 1 ? X(d0) + ppd / 2 : X(d0) + Math.min(span, 30) / 2;
-      sc.add({ t: 'text', x: gran === 'day' && lowerStep === 1 ? cx : X(d0) + 4, y: 38, s: lab, size: 10.5, anchor: gran === 'day' && lowerStep === 1 ? 'middle' : 'start',
+      sc.add({ t: 'text', x: gran === 'day' && lowerStep === 1 ? cx : X(d0) + 4, y: SB + 38, s: lab, size: 10.5, anchor: gran === 'day' && lowerStep === 1 ? 'middle' : 'start',
                fill: gran === 'day' && dayOff(d0) ? C.muted : C['chart-text'], mono: true, layer: 'scale' });
     });
-    // The status date's tag, over the line, in the upper tier.
+    // The status date's tag, in its own band over the scale (the tag says the date), over the line.
     if (sdOn) {
       var sl = 'Status ' + PS.fmt(dd - 1, true), sw0 = measure(sl, 10, 700) + 12, sx = Math.min(Math.max(X(dd) - sw0 / 2, labelW + 2), W - sw0 - 2);
-      // In the lower tier, over the days next to it (the tag says the date), clear of the month's name.
-      sc.add({ t: 'rect', x: sx, y: 26, w: sw0, h: 16, rx: 8, fill: C.accent, layer: 'scale' });
-      sc.add({ t: 'text', x: sx + sw0 / 2, y: 37.5, s: sl, size: 10, weight: 700, anchor: 'middle', fill: C['text-inv'], layer: 'scale' });
+      sc.add({ t: 'rect', x: sx, y: 2, w: sw0, h: 15, rx: 7.5, fill: C.accent, layer: 'scale' });
+      sc.add({ t: 'text', x: sx + sw0 / 2, y: 12.8, s: sl, size: 10, weight: 700, anchor: 'middle', fill: C['text-inv'], layer: 'scale' });
     }
 
     // The names (held at the left as the chart scrolls).
@@ -599,8 +599,8 @@
     sc.add({ t: 'line', x1: labelW - 0.5, y1: headH, x2: labelW - 0.5, y2: H, stroke: C.border, sw: 1, layer: 'labels' });
     // The corner over the names.
     sc.add({ t: 'rect', x: 0, y: 0, w: labelW, h: headH, fill: C.panel, layer: 'corner' });
-    sc.add({ t: 'text', x: 10, y: 38, s: 'WBS', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
-    sc.add({ t: 'text', x: 56, y: 38, s: 'Task', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
+    sc.add({ t: 'text', x: 10, y: SB + 38, s: 'WBS', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
+    sc.add({ t: 'text', x: 56, y: SB + 38, s: 'Task', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
     sc.add({ t: 'line', x1: 0, y1: headH - 0.5, x2: labelW, y2: headH - 0.5, stroke: C.border, sw: 1, layer: 'corner' });
     sc.add({ t: 'line', x1: labelW - 0.5, y1: 0, x2: labelW - 0.5, y2: headH, stroke: C.border, sw: 1, layer: 'corner' });
 
@@ -649,7 +649,7 @@
     var nodes = A.nodes, arrows = A.arrows, R = S.rows;
     var colW = view.colW || 170, gapY = view.gapY || 92, M = 40;
     // Room beside and above the outermost centres: an event's ring, or half a node's box.
-    var padX = view.padX != null ? view.padX : 24, padY = view.padY != null ? view.padY : 24;
+    var padX = view.padX != null ? view.padX : 24, padY = view.padY != null ? view.padY : 24, top = view.top || 0;
     var V = {}, layers = [];
     nodes.forEach(function (N) { V[N.key] = { key: N.key, rank: N.rank, real: N, ins: [], outs: [] }; });
     var maxRank = 0;
@@ -753,8 +753,8 @@
     var minY = Infinity, maxY = -Infinity;
     Object.keys(V).forEach(function (k) { var v = V[k]; if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y; });
     if (!isFinite(minY)) { minY = 0; maxY = 0; }
-    Object.keys(V).forEach(function (k) { var v = V[k]; v.y = v.y - minY + M + padY; v.x = M + padX + v.rank * colW; });
-    return { V: V, chains: chains, W: M * 2 + padX * 2 + maxRank * colW, H: maxY - minY + M * 2 + padY * 2 + 16, colW: colW };
+    Object.keys(V).forEach(function (k) { var v = V[k]; v.y = v.y - minY + M + padY + top; v.x = M + padX + v.rank * colW; });
+    return { V: V, chains: chains, W: M * 2 + padX * 2 + maxRank * colW, H: maxY - minY + M * 2 + padY * 2 + 16 + top, colW: colW };
   }
   // Least squares under the order constraint (pool adjacent violators).
   function isotonic(z) {
@@ -771,10 +771,12 @@
     return out;
   }
 
-  /* view: { gran, page, codes: show WBS codes in labels } */
+  /* view: { gran, page, actual, layout, labPos }. labPos: where an activity's label stands on its arrow, a share of the way along it, by the row's id. */
   /* An event's ring is as big as its earliest and latest times need: each
      sits in its half of the ring's lower part, inside the rim, at TF px. The
-     same size for every event of a diagram, so they read as one set. */
+     same size for every event of a diagram, so they read as one set. A time
+     that moved with the Actuals is two rows in its half, the plan struck
+     through over the time it now is, so the ring is as wide as one time. */
   var TF = 9;
   /* Working days as the scale reads them: as they are in days, and in weeks
      or months as the calendar time they span (5 working days of a 5-day
@@ -789,20 +791,30 @@
     return { e: e, l: l, eu: eu, lu: lu };
   }
   /* The ring is sized for both the plan and the update, so it keeps its size
-     (and the layout its places) as Actual is turned on and off. */
-  function eventRadius(A, gran) {
-    var tw = 0;
+     (and the layout its places) as Actual is turned on and off. Stacked, a
+     diagram where some time moves: two rows in each half, the deeper at 19.5 px
+     below the centre, else one row at 13. */
+  var STACK_ROWS = [10.5, 19.5];
+  function eventStack(A, gran) {
+    var tw = 0, stack = false;
     A.nodes.forEach(function (N) {
       var t = evTags(A, N, gran);
-      tw = Math.max(tw, pairWidth(t.e, t.eu, TF, true), pairWidth(t.l, t.lu, TF, true));
+      tw = Math.max(tw, measure(t.e, TF, 500, true), measure(t.l, TF, 500, true), measure(t.eu, TF, 700, true), measure(t.lu, TF, 700, true));
+      if (t.eu !== t.e || t.lu !== t.l) stack = true;
     });
-    // The half chord at the text's baseline (13 px below the centre) holds the text and 2 px either side.
-    return Math.max(22, Math.ceil(Math.sqrt(Math.pow(tw + 4, 2) + 13 * 13)));
+    return { tw: tw, stack: stack };
   }
+  function eventRadius(A, gran) {
+    var st = eventStack(A, gran), d = st.stack ? STACK_ROWS[1] + 1.5 : 13;
+    // The half chord at the deepest baseline holds the text and 2 px either side.
+    return Math.max(22, Math.ceil(Math.sqrt(Math.pow(st.tw + 4, 2) + d * d)));
+  }
+  /* The key at the top left of the arrow diagram (an event, drawn at its size,
+     and what each part of it says) takes a band above the events: top. */
   function arrowGeom(A, gran) {
-    var NR = eventRadius(A, gran);
+    var NR = eventRadius(A, gran), st = eventStack(A, gran);
     // Rows far enough apart that two events in a column keep 16 px between their rings.
-    return { NR: NR, colW: 170 + 2 * (NR - 22), gapY: Math.max(92, 2 * NR + 16), pad: NR + 2 };
+    return { NR: NR, stack: st.stack, top: 2 * NR + 6, colW: 170 + 2 * (NR - 22), gapY: Math.max(92, 2 * NR + 16), pad: NR + 2 };
   }
   /* A path through points q (a chain's ends at the nodes' rims): each step a
      curve that leaves and arrives level, as the columns read. In a layout made
@@ -819,18 +831,18 @@
       var l1 = Math.hypot(p[0] - a[0], p[1] - a[1]), l2 = Math.hypot(b[0] - p[0], b[1] - p[1]), r = Math.min(9, l1 / 2, l2 / 2);
       cut[i] = { inn: [p[0] - (p[0] - a[0]) / l1 * r, p[1] - (p[1] - a[1]) / l1 * r], out: [p[0] + (b[0] - p[0]) / l2 * r, p[1] + (b[1] - p[1]) / l2 * r] };
     }
-    var runs = [[q[0]]], pen = q[0], best = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], bl = -1;
+    var all = [q[0]], runs = [[q[0]]], pen = q[0], best = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], bl = -1;
     for (var j = 1; j < n; j++) {
       var A0 = pen, B0 = cut[j] ? cut[j].inn : q[j], lane = !plain && chain[j].lane && chain[j - 1].lane, run = lane ? [] : runs[runs.length - 1];
       if (!plain && axis(q[j - 1], q[j])) {
         d += 'L' + r2(B0[0]) + ' ' + r2(B0[1]);
-        for (var li = 1; li <= 8; li++) run.push([A0[0] + (B0[0] - A0[0]) * li / 8, A0[1] + (B0[1] - A0[1]) * li / 8]);
+        for (var li = 1; li <= 8; li++) { var lp = [A0[0] + (B0[0] - A0[0]) * li / 8, A0[1] + (B0[1] - A0[1]) * li / 8]; run.push(lp); all.push(lp); }
       } else {
         var c1x = A0[0] + (B0[0] - A0[0]) * 0.5;
         d += 'C' + r2(c1x) + ' ' + r2(A0[1]) + ' ' + r2(c1x) + ' ' + r2(B0[1]) + ' ' + r2(B0[0]) + ' ' + r2(B0[1]);
         for (var ci = 1; ci <= 8; ci++) {
           var t2 = ci / 8, u2 = 1 - t2, b0 = u2 * u2 * u2, b1 = 3 * u2 * u2 * t2, b2 = 3 * u2 * t2 * t2, b3 = t2 * t2 * t2;
-          run.push([b0 * A0[0] + (b1 + b2) * c1x + b3 * B0[0], (b0 + b1) * A0[1] + (b2 + b3) * B0[1]]);
+          var cp = [b0 * A0[0] + (b1 + b2) * c1x + b3 * B0[0], (b0 + b1) * A0[1] + (b2 + b3) * B0[1]]; run.push(cp); all.push(cp);
         }
       }
       if (cut[j]) { d += 'Q' + r2(q[j][0]) + ' ' + r2(q[j][1]) + ' ' + r2(cut[j].out[0]) + ' ' + r2(cut[j].out[1]); pen = cut[j].out; }
@@ -845,7 +857,8 @@
     // The best step must lie on the run the label keeps to.
     if (best && runs.length > 1 && !long.some(function (p) { return Math.hypot(p[0] - best[0], p[1] - best[1]) < 40; })) best = null;
     if (!best && !labelsOnly) best = long[Math.floor(long.length / 2)];
-    return { d: d, run: long, best: best };
+    if (pen !== q[n - 1]) all.push(q[n - 1]);
+    return { d: d, run: long, best: best, all: all };
   }
   /* % complete on an arrow: a pill reading 45%, or a filled one with a tick
      once the work is done. */
@@ -878,11 +891,12 @@
     if (s) sc.add({ t: 'text', x: cx, y: cy + 3.2, s: s, size: s.length > 3 ? 8 : 9, weight: 700, anchor: 'middle', fill: C.text });
   }
   function arrow(A, S, project, view, C) {
-    var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR, act = !!view.actual;
+    var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR, act = !!view.actual, M = 40;
     function aCrit(a) { return act ? !!a.criticalU : a.critical; }
-    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.pad, padY: geo.pad }), V = L.V, R = S.rows;
-    var sc = new Scene(Math.max(L.W, 320), Math.max(L.H, 200));
+    var L = view.layout || aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.pad, padY: geo.pad, top: geo.top }), V = L.V, R = S.rows;
+    var sc = new Scene(Math.max(L.W, 470), Math.max(L.H, 200));
     sc.add({ t: 'rect', x: 0, y: 0, w: sc.w, h: sc.h, fill: C.panel });
+    var labOut = {};
     // How many arrows join the same two events, so they bow apart.
     var pairCount = {}, pairSeen = {};
     A.arrows.forEach(function (a) { var k = a.from + '>' + a.to; pairCount[k] = (pairCount[k] || 0) + 1; });
@@ -912,11 +926,11 @@
           head(sc, en, tang, col);
           var qs = [];
           for (var qi = 0; qi <= 16; qi++) { var t = qi / 16, u = 1 - t; qs.push([u * u * st[0] + 2 * u * t * cx + t * t * en[0], u * u * st[1] + 2 * u * t * cy + t * t * en[1]]); }
-          labels.push(labelOn(a, qs, null));
+          labels.push(labelOn(a, qs, null, qs));
         } else {
           d = 'M' + r2(st[0]) + ' ' + r2(st[1]) + 'L' + r2(en[0]) + ' ' + r2(en[1]);
           head(sc, en, [en[0] - st[0], en[1] - st[1]], col);
-          labels.push(labelOn(a, [st, en], null));
+          labels.push(labelOn(a, [st, en], null, [st, en]));
         }
       } else {
         var q = [st].concat(pts.slice(1, -1)).concat([en]);
@@ -924,7 +938,7 @@
         var rt = route(q, chain, !L.manual, true);
         d = rt.d;
         head(sc, en, [en[0] - (q[q.length - 2][0] + (en[0] - q[q.length - 2][0]) * 0.5), 0], col);
-        labels.push(labelOn(a, rt.run, rt.best));
+        labels.push(labelOn(a, rt.run, rt.best, rt.all));
       }
       // An activity is keyed by its row, a labelled link (SS, FF, SF, a lag) by 'l' and its link's place in the project.
       var key = a.kind === 'act' ? a.row : a.kind === 'link' && a.link ? 'l' + a.link.src : null;
@@ -953,7 +967,7 @@
     }
     // A label's places to stand: where it reads best first (the middle, or
     // the longest straight run), then further along the arrow either way.
-    function labelOn(a, pts, best) {
+    function labelOn(a, pts, best, path) {
       var acc = [0];
       for (var i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       var len = acc[acc.length - 1] || 1;
@@ -965,9 +979,14 @@
       }
       var cands = best ? [best] : [];
       [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78].forEach(function (f) { cands.push(at(f)); });
+      // Put by hand: a share of the way along the whole arrow, and nowhere else.
+      var fr = a.kind === 'act' && view.labPos ? view.labPos[R[a.row].id] : null;
+      if (fr != null && isFinite(+fr) && path && path.length > 1) { fr = Math.max(0, Math.min(1, +fr)); cands = [polyAt(path, fr)]; } else fr = null;
       var lb = labelAt(a, cands[0]);
       lb.cands = cands;
       lb.len = len;
+      lb.frac = fr;
+      lb.path = path;
       return lb;
     }
     function labelAt(a, at) {
@@ -975,7 +994,7 @@
       var botU = null;
       if (a.kind === 'act') {
         var x = R[a.row];
-        top = (view.codes ? x.code + ' ' : '') + (x.name || '(no name)');
+        top = x.code + ' ' + (x.name || '(no name)');
         bot = wDur(A, x.D, gran);
         // With Actuals, its length as it now stands beside the plan's, when the two differ.
         if (act && a.durU != null && a.durU !== x.D) botU = wDur(A, a.durU, gran);
@@ -1004,7 +1023,7 @@
       });
       return s;
     }
-    function rank(lb) { return lb.a.kind === 'act' ? (lb.ac ? 0 : 1) : 2; }
+    function rank(lb) { return (lb.frac != null ? -1 : 0) + (lb.a.kind === 'act' ? (lb.ac ? 0 : 1) : 2); }
     labels.slice().sort(function (p, q) { return rank(p) - rank(q) || p.len - q.len; }).forEach(function (lb) {
       var big = lb.a.kind === 'act', fs = big ? 11.5 : 10.5, fw = big ? 600 : 500;
       // A name too long for one line takes two over the arrow, never an ellipsis while two lines hold it.
@@ -1015,6 +1034,7 @@
       lb.gap = lb.pill ? 3 : 0;
       var above = lb.lines.length ? 6 + lb.gap + 13.5 * lb.lines.length : lb.pill ? 7 : 0;
       var below = lb.bot ? 19 + lb.gap : lb.pill ? 7 : 0;
+      lb.w = w; lb.above = above; lb.below = below;
       var bestB = null, bestO = Infinity;
       lb.cands.forEach(function (c) {
         if (bestO === 0) return;
@@ -1023,6 +1043,7 @@
         if (o < bestO) { bestO = o; bestB = b; lb.x = c[0]; lb.y = c[1]; }
       });
       if (bestB) taken.push(bestB);
+      lb.box = bestB;
     });
     labels.forEach(function (lb) {
       var a = lb.a, crit = lb.ac, colT = a.kind === 'act' ? C.text : C['chart-text'];
@@ -1038,33 +1059,84 @@
         sc.add({ t: 'text', x: bx + wp + 3, y: lb.y + 15 + gap, s: lb.botU, size: 10.5, fill: a.durU > R[a.row].D ? C['negative-em'] : C['positive-em'], mono: true, halo: halo, weight: 700 });
       } else if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
       if (lb.pill) drawBadge(sc, lb.x, lb.y, lb.pill, crit ? C.gold : C['line-a'], C, a.row);
+      // Where an activity's label stands, for the page to pick it up and slide it along its arrow.
+      if (a.kind === 'act' && lb.box) labOut[a.row] = { x: lb.x, y: lb.y, box: lb.box, path: lb.path, frac: lb.frac };
     });
     // The events. One the work has reached by the status date is tinted.
     var now = S.ddW != null ? S.ddW - S.startW : null;
-    A.nodes.forEach(function (N) {
-      var v = V[N.key], crit = act ? !!N.criticalU : N.critical;
-      var ring = crit ? C.gold : C['chart-text'];
-      sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR, fill: C.panel, stroke: ring, sw: crit ? 2.4 : 1.4, k: 'n' + N.num, cls: 'a-node' });
-      var tt = act && N.eetU != null ? N.eetU : N.eet;
-      if (now != null && tt <= now) sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR - 1.5, fill: C.accent, op: 0.16 });
-      sc.add({ t: 'line', x1: v.x - NR + 2, y1: v.y + 1, x2: v.x + NR - 2, y2: v.y + 1, stroke: ring, sw: 1, op: 0.7 });
-      sc.add({ t: 'line', x1: v.x, y1: v.y + 1, x2: v.x, y2: v.y + NR - 1, stroke: ring, sw: 1, op: 0.7 });
-      sc.add({ t: 'text', x: v.x, y: v.y - 6, s: String(N.num), size: 12, weight: 700, anchor: 'middle', fill: C.text });
-      // Its earliest and latest time: a point in time, so D4 (day 4), never 4d.
-      // Each is centred between the divider and the rim at its baseline, so neither crosses either.
-      // With Actuals, a time that moved is struck through, the time it now is beside it.
-      var tg = evTags(A, N, gran), hc = Math.sqrt(NR * NR - 169), cx = (2 + hc) / 2;
-      if (act) {
-        pairText(sc, v.x - cx, v.y + 13, tg.e, tg.eu, TF, N.eetU > N.eet ? C['negative-em'] : C['positive-em'], C, true);
-        pairText(sc, v.x + cx, v.y + 13, tg.l, tg.lu, TF, N.letU > N.let ? C['negative-em'] : C['positive-em'], C, true);
-      } else {
-        sc.add({ t: 'text', x: v.x - cx, y: v.y + 13, s: tg.e, size: TF, anchor: 'middle', fill: C.text, mono: true, weight: 500 });
-        sc.add({ t: 'text', x: v.x + cx, y: v.y + 13, s: tg.l, size: TF, anchor: 'middle', fill: crit ? C.gold : C.muted, mono: true, weight: 500 });
+    /* An event: its ring, its number over the divider, and in the halves below
+       the earliest time (left) and the latest (right). A time that moved with
+       the Actuals is the plan struck through over the time it now is; where the
+       diagram has any, an unmoved time stands between the two rows. */
+    function event(x, y, o) {
+      var ring = o.crit ? C.gold : C['chart-text'];
+      sc.add({ t: 'circle', cx: x, cy: y, r: NR, fill: C.panel, stroke: ring, sw: o.crit ? 2.4 : 1.4, k: o.k, cls: o.k != null ? 'a-node' : null });
+      if (o.tint) sc.add({ t: 'circle', cx: x, cy: y, r: NR - 1.5, fill: C.accent, op: 0.16 });
+      sc.add({ t: 'line', x1: x - NR + 2, y1: y + 1, x2: x + NR - 2, y2: y + 1, stroke: ring, sw: 1, op: 0.7 });
+      sc.add({ t: 'line', x1: x, y1: y + 1, x2: x, y2: y + NR - 1, stroke: ring, sw: 1, op: 0.7 });
+      sc.add({ t: 'text', x: x, y: y - 6, s: o.num, size: 12, weight: 700, anchor: 'middle', fill: C.text });
+      // Each time is centred between the divider and the rim at its deepest baseline, so neither crosses either.
+      var hc = Math.sqrt(NR * NR - Math.pow(geo.stack ? STACK_ROWS[1] + 1.5 : 13, 2)), cx = (2 + hc) / 2;
+      function time(tx, p, u, col, plain) {
+        var moved = o.act && u != null && u !== p;
+        if (!geo.stack) { sc.add({ t: 'text', x: tx, y: y + 13, s: moved ? u : p, size: TF, anchor: 'middle', fill: moved ? col : plain, mono: true, weight: moved ? 700 : 500 }); return; }
+        if (!moved) { sc.add({ t: 'text', x: tx, y: y + (STACK_ROWS[0] + STACK_ROWS[1]) / 2, s: p, size: TF, anchor: 'middle', fill: plain, mono: true, weight: 500 }); return; }
+        struck(sc, tx, y + STACK_ROWS[0], p, TF, 'middle', C.muted, true, 500);
+        sc.add({ t: 'text', x: tx, y: y + STACK_ROWS[1], s: u, size: TF, anchor: 'middle', fill: col, mono: true, weight: 700 });
       }
+      time(x - cx, o.e, o.eu, o.ecol, C.text);
+      time(x + cx, o.l, o.lu, o.lcol, o.act ? C.text : o.crit ? C.gold : C.muted);
+    }
+    A.nodes.forEach(function (N) {
+      var v = V[N.key], crit = act ? !!N.criticalU : N.critical, tg = evTags(A, N, gran);
+      var tt = act && N.eetU != null ? N.eetU : N.eet;
+      event(v.x, v.y, { crit: crit, k: 'n' + N.num, num: String(N.num), tint: now != null && tt <= now, act: act, e: tg.e, eu: tg.eu, l: tg.l, lu: tg.lu,
+        ecol: N.eetU > N.eet ? C['negative-em'] : C['positive-em'], lcol: N.letU > N.let ? C['negative-em'] : C['positive-em'] });
       // On the page the whole ring is one thing to point at, its numbers included.
       if (view.page) sc.add({ t: 'circle', cx: v.x, cy: v.y, r: NR + 2, fill: 'transparent', hit: true, cls: 'a-nhit', k: 'n' + N.num });
     });
-    return { scene: sc, layout: L, NR: NR };
+    // The key, in the corner above the events: one event, and what each part of it says.
+    (function () {
+      var cx0 = M + geo.pad, cy0 = 12 + NR, kx = cx0 + NR + 18, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
+      var pair = act && geo.stack, t4 = dayTag(4, gran), t6 = dayTag(6, gran), t9 = dayTag(9, gran);
+      event(cx0, cy0, { crit: false, num: '5', act: pair, e: t4, eu: t6, l: t9, lu: t9, ecol: C['negative-em'], lcol: C['positive-em'] });
+      var lines = [['Top', 'Event no.'], ['Left, right', 'Earliest, latest'], [dayTag(0, gran), PS.fmt(S.start)]];
+      var pitch = 15, y0 = cy0 - (lines.length - 1) * pitch / 2 + 3.5;
+      lines.forEach(function (ln, i) {
+        var y = y0 + i * pitch;
+        if (typeof ln[0] === 'object') {
+          var wp = measure(ln[0].p, 10.5, 500, true), kw2 = wp + 3 + measure(ln[0].u, 10.5, 700, true) + 8;
+          struck(sc, kx, y, ln[0].p, 10.5, 'start', C.muted, true, 500);
+          sc.add({ t: 'text', x: kx + wp + 3, y: y, s: ln[0].u, size: 10.5, weight: 700, fill: C['negative-em'], mono: true });
+          sc.add({ t: 'text', x: kx + kw2, y: y, s: fit(ln[1], sc.w - kx - kw2 - 16, 11, 400), size: 11, fill: C['chart-text'] });
+          return;
+        }
+        var kw = measure(ln[0], 10.5, 600, true) + 8;
+        sc.add({ t: 'text', x: kx, y: y, s: ln[0], size: 10.5, weight: 600, fill: C.text, mono: true });
+        sc.add({ t: 'text', x: kx + kw, y: y, s: fit(ln[1], sc.w - kx - kw - 16, 11, 400), size: 11, fill: C['chart-text'] });
+      });
+    })();
+    return { scene: sc, layout: L, NR: NR, labels: labOut };
+  }
+  // The point a share f of the way along a polyline, and the share of it nearest a point.
+  function polyAt(pts, f) {
+    var acc = [0], i;
+    for (i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    var want = f * (acc[acc.length - 1] || 1), j = 1;
+    while (j < acc.length - 1 && acc[j] < want) j++;
+    var seg = acc[j] - acc[j - 1] || 1, t = Math.max(0, Math.min(1, (want - acc[j - 1]) / seg));
+    return [pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * t, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * t];
+  }
+  function polyShare(pts, x, y) {
+    var acc = [0], i, best = Infinity, at = 0;
+    for (i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    var tot = acc[acc.length - 1] || 1;
+    for (i = 1; i < pts.length; i++) {
+      var ax = pts[i - 1][0], ay = pts[i - 1][1], dx = pts[i][0] - ax, dy = pts[i][1] - ay, l2 = dx * dx + dy * dy || 1;
+      var t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), d = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+      if (d < best) { best = d; at = acc[i - 1] + Math.sqrt(l2) * t; }
+    }
+    return at / tot;
   }
   function rim(p, toward, r) {
     var dx = toward[0] - p[0], dy = toward[1] - p[1], l = Math.hypot(dx, dy) || 1;
@@ -1198,13 +1270,10 @@
       pct: act ? 60 : null, pctLabel: '%' },
       { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted, pctCol: C['line-a'] }, null);
     var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
-    var unit1 = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, 1), unitN = (biz && gran === 'day' ? 'working ' : '') + unitWord(gran, per);
     var now = S.ddW != null ? S.ddW - S.startW : null;
-    var keyLines = [['ES, EF', 'earliest start and finish; LS, LF the latest, without delaying the project'],
-     [dayTag(0, gran), 'is ' + PS.fmt(o0) + ', the first ' + unit1 + '; ' + dayTag(per * GRAN[gran].per, gran) + ' is ' + per + ' ' + unitN + ' later']];
-    if (now != null) keyLines.push(['Status', PS.fmt(S.status) + (now >= 0 ? ' (' + wTag(A, now, gran) + '): a tinted box is under way then' : ', before the first ' + unitWord(gran, 1))]);
-    if (act) keyLines.push(['%', 'complete, the ring filling clockwise; whole with a tick when done'],
-      [{ p: dayTag(4, gran), u: dayTag(6, gran) }, 'struck through is the plan; beside it, the time as it stands now']);
+    var keyLines = [['ES, EF', 'Earliest start, finish'], ['LS, LF', 'Latest start, finish'], [dayTag(0, gran), PS.fmt(o0)]];
+    if (now != null) keyLines.push(['Status', PS.fmt(S.status)]);
+    if (act) keyLines.push(['%', 'Complete']);
     keyLines
       .forEach(function (ln, i) {
         var y = 18 + 18 + i * (keyLines.length > 4 ? 14.5 : keyLines.length > 3 ? 17 : 19);
@@ -1281,9 +1350,36 @@
 
   /* ══ An export: the drawing with a title, its key and the watermark ══ */
   var EXPORT_W = (global.SharedExport && global.SharedExport.WIDTH) || 940;
+  /* The key, as the page's: entries that name a group are laid in rows, a row a group led by
+     its name and the names in one column; else all in one centred row. */
+  function keyRows(keyItems, W, pad) {
+    var grouped = keyItems.some(function (it) { return it.group; }), rows = [];
+    function wid(it) { return 26 + measure(it.label, 11.5, 500) + 18; }
+    if (!grouped) return { rows: [{ items: keyItems, label: '' }], lead: 0, grouped: false };
+    var by = {};
+    keyItems.forEach(function (it) {
+      var g = it.group || '';
+      if (!by[g]) { by[g] = { label: g, items: [] }; rows.push(by[g]); }
+      by[g].items.push(it);
+    });
+    var lead = 0;
+    rows.forEach(function (r) { if (r.label) lead = Math.max(lead, measure(r.label + ':', 11.5, 600) + 14); });
+    // A row wider than the drawing wraps under its own first entry.
+    var out = [];
+    rows.forEach(function (r) {
+      var cur = { label: r.label, items: [] }, x = lead;
+      r.items.forEach(function (it) {
+        if (cur.items.length && x + wid(it) > W - pad * 2) { out.push(cur); cur = { label: '', items: [] }; x = lead; }
+        cur.items.push(it); x += wid(it);
+      });
+      out.push(cur);
+    });
+    return { rows: out, lead: lead, grouped: true };
+  }
   function framed(body, title, sub, keyItems, C) {
-    var pad = 22, top = 18, titleH = 24, subH = sub ? 18 : 0, keyH = keyItems.length ? 30 : 0, wmH = 30;
-    var W = Math.max(EXPORT_W, Math.ceil(body.w) + pad * 2);
+    var pad = 22, top = 18, titleH = 24, subH = sub ? 18 : 0, wmH = 30;
+    var W = Math.max(EXPORT_W, Math.ceil(body.w) + pad * 2), KR = keyRows(keyItems, W, pad);
+    var keyH = keyItems.length ? (KR.grouped ? 12 + KR.rows.length * 22 : 30) : 0;
     var H = Math.ceil(top + titleH + subH + 12 + body.h + 10 + keyH + wmH);
     var sc = new Scene(W, H);
     sc.add({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: C.panel });
@@ -1291,13 +1387,16 @@
     if (sub) sc.add({ t: 'text', x: W / 2, y: 55, s: sub, size: 11.5, anchor: 'middle', fill: C.muted });
     var ox = Math.round((W - body.w) / 2), oy = top + titleH + subH + 12;
     body.items.forEach(function (o) { if (!o.hit) sc.add(shift(o, ox, oy)); });
-    // The key, centred under the drawing.
-    var ky = oy + body.h + 22, widths = keyItems.map(function (it) { return 26 + measure(it.label, 11.5, 500) + 18; });
-    var tot = widths.reduce(function (s, w) { return s + w; }, 0), kx = (W - tot) / 2;
-    keyItems.forEach(function (it, i) {
-      swatch(sc, it, kx, ky - 4, C);
-      sc.add({ t: 'text', x: kx + 26, y: ky, s: it.label, size: 11.5, weight: 500, fill: C.text });
-      kx += widths[i];
+    // The key under the drawing: in one centred row, or grouped by use, a row a group.
+    KR.rows.forEach(function (row, ri) {
+      var ky = oy + body.h + 22 + ri * (KR.grouped ? 22 : 0), widths = row.items.map(function (it) { return 26 + measure(it.label, 11.5, 500) + 18; });
+      var tot = widths.reduce(function (s, w) { return s + w; }, 0), kx = KR.grouped ? pad + KR.lead : (W - tot) / 2;
+      if (KR.grouped && row.label) sc.add({ t: 'text', x: pad, y: ky, s: row.label + ':', size: 11.5, weight: 600, fill: C.muted });
+      row.items.forEach(function (it, i) {
+        swatch(sc, it, kx, ky - 4, C);
+        sc.add({ t: 'text', x: kx + 26, y: ky, s: it.label, size: 11.5, weight: 500, fill: C.text });
+        kx += widths[i];
+      });
     });
     var mark = wm(), wmX = W - 12 - mark.w, wmY = H - 11;
     sc.add({ t: 'path', d: mark.d, tx: wmX, ty: wmY, fill: C.text, op: 0.22 });
@@ -1375,7 +1474,7 @@
 
   global.PSDraw = {
     palette: palette, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
-    gantt: gantt, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, NB: NB, framed: framed, visibleRows: visibleRows,
+    gantt: gantt, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
     snap: snap, gridAfter: gridAfter
   };
