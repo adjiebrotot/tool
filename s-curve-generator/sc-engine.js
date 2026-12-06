@@ -30,11 +30,13 @@
      Forecast            from the status date on: the work left (ETC, the
                          value not yet earned) spread over the working days
                          the updated schedule gives it. Cost: it starts at AC
-                         and ends at EAC = AC + ETC. Percent: it starts at EV
-                         and ends at 100%.
+                         and ends at EAC = AC + ETC, ETC costed by the
+                         project's forecast method (the engine's: the work
+                         left divided by 1, CPI or CPI x SPI). Percent: it
+                         starts at EV and ends at 100%.
    Days are summed into periods (a day, a week from Monday, a calendar
    month), and the curves run through each period's end and the status date.
-   No index (CPI, SPI) scales the work left: it is costed as planned.        */
+   Percent is never scaled by an index: it is the share of the work done.   */
 (function (global) {
   'use strict';
   var PS = global.PSched || (typeof require === 'function' ? require('../project-kit/engine.js') : null);
@@ -139,7 +141,8 @@
         if (measure === 'cost') sum.ac += x.ac;
       }
       // The work left, on the days the update gives it, from the status date on.
-      var left = Math.max(0, v - earned);
+      // Cost: the engine's ETC, the work left costed by the project's forecast method. Percent: the value not yet earned.
+      var left = measure === 'cost' ? x.etc : Math.max(0, v - earned);
       if (left > EPS) {
         var rest;
         if (x.D === 0) rest = [Math.max(msDay(u), dd)];

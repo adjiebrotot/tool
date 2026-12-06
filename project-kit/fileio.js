@@ -123,7 +123,7 @@
         (o.color ? '<color rgb="FF' + o.color + '"/>' : '') + '<name val="Calibri"/><family val="2"/></font>');
       var fill = o.fill ? at(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
       var border = o.line ? at(borders, '<border><left/><right/><top/><bottom style="thin"><color rgb="FF' + o.line + '"/></bottom><diagonal/></border>') : 0;
-      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : o.fmt === 'dec1' ? 165 : o.fmt === 'money' ? (mfmt ? 166 : 3) : 0;
+      var nf = o.fmt === 'date' ? 164 : o.fmt === 'int' ? 1 : o.fmt === 'text' ? 49 : o.fmt === 'dec1' ? 165 : o.fmt === 'dec2' ? 2 : o.fmt === 'money' ? (mfmt ? 166 : 3) : 0;
       var al = (o.h || o.v || o.wrap || o.indent) ? '<alignment' + (o.h ? ' horizontal="' + o.h + '"' : '') + (o.v ? ' vertical="' + o.v + '"' : '') +
         (o.wrap ? ' wrapText="1"' : '') + (o.indent ? ' indent="' + o.indent + '"' : '') + '/>' : '';
       xfs.push('<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + border + '" xfId="0"' +
@@ -234,6 +234,8 @@
     return '<conditionalFormatting sqref="' + range + '"><cfRule type="expression" dxfId="' + dxf + '" priority="' + prio + '"><formula>' + xmlText(formula) + '</formula></cfRule></conditionalFormatting>';
   }
 
+  // The forecast method as the Project sheet writes it (project.etcBy).
+  var ETC_WORD = { budget: 'Budget rate', cpi: 'CPI', cpispi: 'CPI × SPI' };
   /* ── The Project sheet's rows: a field's row, and the names the formulas read ── */
   var PF = T.sheet('project').fields;
   var PROW = {};
@@ -249,7 +251,8 @@
     ['dd', 'The day after the status date, as a working day (calculated)', 'DataIdx'],
     ['anyAct', 'Any task has an actual, so tasks not started move past the status date (calculated)', 'AnyActual'],
     ['pend', 'The day after the planned finish, as a working day (calculated)', 'PlanEnd'],
-    ['wby', 'Tasks weighted by (calculated)', 'WeightBy']
+    ['wby', 'Tasks weighted by (calculated)', 'WeightBy'],
+    ['div', 'The work left is divided by, for ETC (calculated)', 'EtcDiv']
   ];
   var SUMMARY = [
     ['sec', 'Schedule (calculated)'],
@@ -264,13 +267,18 @@
     ['flag', 'Tasks that need a look (calculated)'],
     ['gap', ''],
     ['sec', 'Earned value (calculated)'],
-    ['bac', 'Budget at completion, BAC (calculated)', 'TaskCost'],
-    ['pv', 'Planned value to the status date, PV (calculated)'],
-    ['ev', 'Earned value, EV (calculated)'],
-    ['ac', 'Actual cost, AC (calculated)'],
-    ['etc', 'Estimate to complete, ETC = BAC - EV (calculated)'],
-    ['eac', 'Estimate at completion, EAC = AC + ETC (calculated)'],
-    ['vac', 'Variance at completion, VAC = BAC - EAC (calculated)'],
+    ['bac', 'Budget at Completion (BAC) (calculated)', 'TaskCost'],
+    ['pv', 'Planned Value (PV), to the status date (calculated)'],
+    ['ev', 'Earned Value (EV) (calculated)'],
+    ['ac', 'Actual Cost (AC) (calculated)'],
+    ['sv', 'Schedule Variance (SV) = EV - PV (calculated)'],
+    ['spi', 'Schedule Performance Index (SPI) = EV / PV (calculated)'],
+    ['cv', 'Cost Variance (CV) = EV - AC (calculated)'],
+    ['cpi', 'Cost Performance Index (CPI) = EV / AC (calculated)'],
+    ['etc', 'Estimate to Complete (ETC) = (BAC - EV) / the forecast index (calculated)'],
+    ['eac', 'Estimate at Completion (EAC) = AC + ETC (calculated)'],
+    ['vac', 'Variance at Completion (VAC) = BAC - EAC (calculated)'],
+    ['tcpi', 'To-Complete Performance Index (TCPI) = (BAC - EV) / (BAC - AC) (calculated)'],
     ['pct', '% complete (calculated)'],
     ['days', 'Task days, added up (calculated)', 'TaskDays']
   ];
@@ -593,7 +601,7 @@
         put('ev', x.ev, BAC + '*' + Pp + '/100');
         put('ac', x.ac, acFormula(at('ares', i), pat('res', i), ST, Pp, RAN));
         c.ac.arr = true;
-        put('etc', x.etc, 'MAX(0,' + BAC + '-' + at('ev', i) + ')');
+        put('etc', x.etc, 'MAX(0,' + BAC + '-' + at('ev', i) + ')/EtcDiv');
         put('eac', x.eac, at('ac', i) + '+' + at('etc', i));
         put('vari', x.vari, 'IF(AND(' + Dn + '=0,NOT(' + UEN + ')),' + UEF + ',' + UEF + '-1)-IF(AND(' + Dn + '=0,NOT(' + PEnd + ')),' + PEF + ',' + PEF + '-1)');
         put('lateU', u.late || 0, 'IF(ISNUMBER(' + Dl + '),MAX(0,' + UEF + '-(' + PCap + '+IF(AND(' + Dn + '=0,NOT(' + PEnd + ')),1,0)-IF(AND(' + Dn + '=0,NOT(' + UEN + ')),1,0))),0)');
@@ -740,7 +748,7 @@
   /* ── Project: its fields, then the schedule and earned value, worked out ── */
   function projectSheet(project, S, st, Pl, Ac) {
     var lab = st.get({ b: true }), sec = st.get({ b: true, color: 'FFFFFF', fill: NAVY }), ds = st.get({ fmt: 'date' });
-    var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC }), cm = st.get({ fmt: 'money', fill: CALC }), cx = st.get({ fill: CALC }), c1 = st.get({ fmt: 'dec1', fill: CALC });
+    var cd = st.get({ fmt: 'date', fill: CALC }), ci = st.get({ fmt: 'int', fill: CALC }), cm = st.get({ fmt: 'money', fill: CALC }), cx = st.get({ fill: CALC }), c1 = st.get({ fmt: 'dec1', fill: CALC }), c2 = st.get({ fmt: 'dec2', fill: CALC }), c3 = c2;
     var help = st.get({ i: true, color: '6B7280', wrap: true, v: 'top' });
     var cal = PS.normCal(project.cal), C = S.cal, E = S.evm, P0W = C.idx(S.p0);
     var pl = sref('plan'), ac = sref('actuals');
@@ -752,6 +760,7 @@
       mode: { v: cal.mode === 'business' ? 'Business days' : 'Calendar days' },
       fri: { v: yes(cal.weekend.indexOf(5) >= 0) }, sat: { v: yes(cal.weekend.indexOf(6) >= 0) }, sun: { v: yes(cal.weekend.indexOf(0) >= 0) },
       lieu: { v: yes(cal.lieu) }, weightBy: { v: project.weightBy === 'duration' ? 'Duration' : 'Cost' },
+      etcBy: { v: ETC_WORD[PS.etcByOf(project.etcBy)] },
       cur: { v: PS.curText(project.cur) || 'None' }
     };
     var TIP = {
@@ -761,6 +770,7 @@
       fri: 'Business days only: Yes makes Friday a weekend day.', sat: 'Business days only: Yes makes Saturday a weekend day.', sun: 'Business days only: Yes makes Sunday a weekend day. With none, Saturday and Sunday are.',
       lieu: 'Yes: a holiday on a weekend gives the next working day off instead (shown on the Holidays sheet). Leave it No with a Quick Start list: each already holds the days its region gives.',
       weightBy: 'What each task weighs in a phase\'s and the project\'s % complete: its Cost, or its Duration. With no costs anywhere, Duration.',
+      etcBy: 'How the work left is costed. Budget rate: as planned. CPI: at the cost efficiency so far (the usual forecast). CPI x SPI: being late costs too. With no index yet, Budget rate.',
       cur: 'The symbol shown with every cost: $, A$, S$, €, £, ¥, Rp, ₹, RM, your own (CHF), or None. It only labels the amounts, nothing is converted.'
     };
     var rows = PF.map(function (f) { return { cells: [{ v: f.label, s: lab }, val[f.key], { v: TIP[f.key] || '', s: help }] }; });
@@ -779,7 +789,13 @@
       dd: { v: S.ddW - P0W, s: ci, f: d2i('StatusUsed+1') },
       anyAct: { v: !!S.anyActual, s: cx, f: 'COUNTIF(' + A('has') + ',TRUE)>0' },
       pend: { v: S.finishW - P0W, s: ci, f: 'IF(COUNT(' + P('ef') + ')=0,0,MAX(' + P('ef') + '))' },
-      wby: { v: S.weightBy === 'cost' ? 'Cost' : 'Duration', s: cx, f: 'IF(AND(' + B('weightBy') + '<>"Duration",TaskCost>0),"Cost","Duration")' }
+      wby: { v: S.weightBy === 'cost' ? 'Cost' : 'Duration', s: cx, f: 'IF(AND(' + B('weightBy') + '<>"Duration",TaskCost>0),"Cost","Duration")' },
+      div: { v: E.div, s: c3, f: (function () {
+        var ev = 'SUMIF(' + leafP + ',1,' + A('ev') + ')', acc = 'SUMIF(' + leafP + ',1,' + A('ac') + ')', pv = 'SUMIF(' + leafP + ',1,' + A('pv') + ')';
+        var cpiOk = 'AND(' + ev + '>0,' + acc + '>0)';
+        return 'IF(' + B('etcBy') + '="' + ETC_WORD.budget + '",1,IF(' + B('etcBy') + '="' + ETC_WORD.cpispi + '",IF(AND(' + cpiOk + ',' + pv + '>0),(' + ev + '/' + acc + ')*(' + ev + '/' + pv + '),1),' +
+          'IF(' + cpiOk + ',' + ev + '/' + acc + ',1)))';
+      })() }
     };
     WORK.forEach(function (w) { rows.push({ cells: [{ v: w[1], s: lab }, f[w[0]]] }); });
     rows.push({ cells: [] });
@@ -801,6 +817,11 @@
       etc: { v: E.etc, s: cm, f: 'SUMIF(' + leafP + ',1,' + A('etc') + ')' },
       eac: { v: E.eac, s: cm, f: 'SUMIF(' + leafP + ',1,' + A('eac') + ')' },
       vac: { v: E.vac, s: cm, f: 'B' + WROW.bac + '-B' + WROW.eac },
+      sv: { v: E.sv, s: cm, f: 'B' + WROW.ev + '-B' + WROW.pv },
+      spi: { v: E.spi == null ? '' : E.spi, s: c2, f: 'IF(B' + WROW.pv + '>0,B' + WROW.ev + '/B' + WROW.pv + ',"")' },
+      cv: { v: E.cv, s: cm, f: 'B' + WROW.ev + '-B' + WROW.ac },
+      cpi: { v: E.cpi == null ? '' : E.cpi, s: c2, f: 'IF(B' + WROW.ac + '>0,B' + WROW.ev + '/B' + WROW.ac + ',"")' },
+      tcpi: { v: E.tcpi == null ? '' : E.tcpi, s: c2, f: 'IF(B' + WROW.bac + '-B' + WROW.ac + '>0,MAX(0,B' + WROW.bac + '-B' + WROW.ev + ')/(B' + WROW.bac + '-B' + WROW.ac + '),"")' },
       pct: { v: S.pct, s: c1, f: 'IF(SUMIF(' + leafP + ',1,' + P('wt') + ')>0,SUMPRODUCT((' + leafP + '=1)*' + A('p') + '*' + P('wt') + ')/SUMIF(' + leafP + ',1,' + P('wt') + '),SUMPRODUCT((' + leafP + '=1)*' + A('p') + ')/MAX(1,COUNTIF(' + leafP + ',1)))' },
       days: { v: S.acts.reduce(function (t, k) { return t + Math.max(0, S.rows[k].D); }, 0), s: ci, f: 'SUMIF(' + leafP + ',1,' + P('dU') + ')' }
     };
@@ -808,7 +829,8 @@
       fVar: 'Working days with Business days, days with Calendar days: + is later than planned.',
       bac: 'The planned cost of every task: Money amounts, plus Man and Machine amounts a day x the days x the unit price.',
       ac: 'From the Actual resources on the Actuals sheet. A resource left blank there is taken as planned.',
-      etc: 'The work left, at its planned cost. No performance index scales it.'
+      etc: 'The work left (BAC - EV) divided by the index Forecast ETC at names, for the whole project: 1, CPI or CPI x SPI.',
+      tcpi: 'The efficiency the work left needs to finish on budget. Above 1 is harder than so far. Blank once the budget is spent.'
     };
     SUMMARY.forEach(function (w) {
       if (w[0] === 'sec') rows.push({ cells: [{ v: w[1], s: sec }, { v: '', s: sec }] });
@@ -818,7 +840,8 @@
     rows.push({ cells: [] });
     rows.push({ cells: [{ v: CREDIT, s: st.get({ i: true, color: '6B7280' }) }] });
     var dv = [dateCheck(B('start') + ' ' + B('status')), listCheck(B('mode'), ['Calendar days', 'Business days']),
-      listCheck(B('fri') + ':' + B('lieu'), ['Yes', 'No']), listCheck(B('weightBy'), ['Cost', 'Duration'])];
+      listCheck(B('fri') + ':' + B('lieu'), ['Yes', 'No']), listCheck(B('weightBy'), ['Cost', 'Duration']),
+      listCheck(B('etcBy'), [ETC_WORD.budget, ETC_WORD.cpi, ETC_WORD.cpispi])];
     return sheetXml({ rows: rows, cols: [{ w: 60 }, { w: 22 }, { w: 90 }], fit: true, tab: '6B7280', dv: dv, footer: '&L' + CREDIT });
   }
 
@@ -859,7 +882,7 @@
     [AH('aFinish'), 'The day the task was really done, which makes it 100% complete. Leave it blank while it runs.'],
     [AH('pct'), 'How much of the task is done at the end of the status date, from 0 to 100. 100 goes with an Actual finish, anything above 0 with an Actual start. A phase\'s is worked out from its tasks, by their Weight.'],
     [AH('ares'), 'What was really used, in the same form as the Plan\'s Resources: a Money amount spent so far, Man and Machine units a day. A resource left out is taken as planned. Only resources on the Resources sheet count.'],
-    ['BAC, EV, AC, ETC, EAC', 'Earned value, in the money the Resources give. BAC: the planned cost. EV: BAC x % complete. AC: what was really spent. ETC: BAC - EV, the work left at its planned cost. EAC: AC + ETC.'],
+    ['BAC, PV, EV, AC, ETC, EAC', 'Earned value, in the money the Resources give. BAC: the planned cost. PV: the planned cost of the work due by the status date. EV: BAC x % complete. AC: what was really spent. ETC: (BAC - EV) divided by the index the Project sheet\'s Forecast ETC at names. EAC: AC + ETC. The Project sheet adds SV, SPI, CV, CPI, VAC and TCPI for the whole project.'],
     ['Finish variance', 'The finish now against the planned one: + is later, - is earlier.'],
     ['Needs a look', 'Started later than it could, should have started already, taking longer than planned, past its deadline, started before a predecessor, or an actual date after the status date.'],
     ['Amber Actual start, Actual finish or % complete', 'The three do not agree: an Actual finish with a % complete under 100, or with no Actual start (or a later one); or 100% with no Actual finish; or more than 0% with no Actual start. When the file is opened in the tool they are made to agree, an Actual finish winning, else the % complete, and a missing date is taken from the schedule.'],
@@ -1038,7 +1061,7 @@
   /* actRows: a task table, its headings first: the Plan's columns and, in
      the same rows, any of the Actuals' (an AI link's task list, or a
      workbook's Plan with its Actuals joined on). resRows likewise for the
-     resources. opts: { name, start, status, cal, weightBy, cur } the project's own
+     resources. opts: { name, start, status, cal, weightBy, etcBy, cur } the project's own
      fields; headRow, the sheet row of the headings, for the report;
      settleProgress, to make each row's actuals agree; fileName. Returns
      { project, report }, or throws an Error whose message says why nothing
@@ -1054,7 +1077,7 @@
     var unknown = H.unknown.filter(function (u) { return skip.indexOf(norm(u)) < 0; });
     if (unknown.length) report.notes.push('Column' + (unknown.length > 1 ? 's' : '') + ' ' + unknown.map(function (u) { return '"' + u + '"'; }).join(', ') + (unknown.length > 1 ? ' were' : ' was') + ' not read.');
     var nextId = 1;
-    var project = { v: 3, name: opts.name || '', start: opts.start || '', status: opts.status || '', cal: PS.normCal(opts.cal), weightBy: opts.weightBy === 'duration' ? 'duration' : 'cost',
+    var project = { v: 3, name: opts.name || '', start: opts.start || '', status: opts.status || '', cal: PS.normCal(opts.cal), weightBy: opts.weightBy === 'duration' ? 'duration' : 'cost', etcBy: PS.etcByOf(opts.etcBy),
       cur: typeof opts.cur === 'string' ? PS.curText(opts.cur) : '', rows: [], links: [], res: [], nextId: 1 };
     // Resources first, so assignments can find them.
     var resByName = {};
@@ -1254,6 +1277,7 @@
     if (!cal.weekend.length) cal.weekend = [6, 0];
     out.cal = cal;
     out.weightBy = /duration|days|time/.test(norm(by.weightBy)) ? 'duration' : 'cost';
+    if (by.etcBy != null) { var eb = norm(by.etcBy); out.etcBy = /spi/.test(eb) ? 'cpispi' : /cpi/.test(eb) ? 'cpi' : /budget|plan/.test(eb) ? 'budget' : undefined; }
     // No Currency row (a workbook from before) leaves it unset: costs read as plain numbers, as they did.
     if (by.cur != null) { var cu = String(by.cur).trim(); out.cur = /^(none|no|-|–)?$/i.test(cu) ? '' : cu.slice(0, 16); }
     return out;
@@ -1311,7 +1335,7 @@
     if (projName) proj = readProject(readSheetRows(X, wb.Sheets[projName]), report0);
     var holName = T.findSheet(names, 'holidays');
     if (proj.cal && holName) proj.cal.hol = readHolidays(readSheetRows(X, wb.Sheets[holName]), report0);
-    var out = fromTables(plan, res, { name: proj.name, start: proj.start, status: proj.status, cal: proj.cal, weightBy: proj.weightBy, cur: proj.cur,
+    var out = fromTables(plan, res, { name: proj.name, start: proj.start, status: proj.status, cal: proj.cal, weightBy: proj.weightBy, etcBy: proj.etcBy, cur: proj.cur,
       headRow: hi + 1, settleProgress: true, fileName: fileName, sheetName: T.sheet('plan').name + ' row', actualsOf: act ? actualsOf : null });
     ['errors', 'warns', 'notes'].forEach(function (k) { out.report[k] = report0[k].concat(out.report[k]); });
     return out;

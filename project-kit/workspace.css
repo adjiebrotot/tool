@@ -78,6 +78,8 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .detail-head h3{font-size:1rem;}
 .row-tools{display:flex;align-items:center;gap:2px;flex-wrap:wrap;}
 .row-tools .btn-sm{margin-right:6px;}
+/* Put away on the Actuals and Metrics sides (workspace.js, syncSide): their display rules must not bring them back. */
+.row-tools [hidden],.btn-add[hidden]{display:none!important;}
 .row-tools .btn-bare{min-width:32px;height:32px;font-size:1.05rem;}
 .row-tools .btn-bare .tico,.row-tools .btn-bare .ico{width:17px;height:17px;}
 .rt-sep{width:1px;height:20px;background:var(--border);margin:0 6px;}
@@ -91,6 +93,7 @@ html.ws-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .workspace.is-full .tb-summary{display:block;flex:1 1 200px;}
 .workspace.is-full .view-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
 .workspace.is-full .view-card[hidden]{display:none;}
+.workspace.is-full .table-card .sheet-row{flex:1 1 auto;min-height:120px;}
 .workspace.is-full .table-card .sheet-wrap:not(.res-wrap){flex:1 1 auto;max-height:none;min-height:120px;}
 .workspace.is-full .table-card{overflow:auto;}
 .workspace.is-full .stage-wrap{flex:1 1 auto;min-height:0;}
@@ -539,13 +542,56 @@ html.abt-embed .see-as{display:none !important;}
 .chip.st-run{color:var(--accent-strong);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);}
 .chip.st-todo{color:var(--muted);border-color:var(--border);}
 .chip.flag{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);cursor:help;}
-/* Earned value over the Actuals: the status date, % complete, the forecast, then the money. */
-.evm-bar{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:0 0 12px;}
-.evm-bar[hidden]{display:none;}
-.evm-it{flex:1 1 0;display:flex;flex-direction:column;gap:1px;min-width:104px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
-.evm-k{font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
-.evm-v{font-family:'DM Mono',monospace;font-size:.95rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
-.evm-s{font-size:.72rem;color:var(--muted);}
+/* Metrics side: the project's earned value over the table, in the order a PM audits it (workspace.js, paintEvm). */
+.evm-panel{display:grid;gap:10px;width:100%;margin:0 0 12px;}
+.evm-panel[hidden]{display:none;}
+.em-status{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;font-size:.84rem;color:var(--muted);}
+.em-status b{color:var(--text);font-family:'DM Mono',monospace;font-weight:600;}
+.em-status .is-bad,.em-res.is-bad .em-v,.sheet td.is-bad{color:var(--negative-em);font-weight:600;}
+.em-status .is-good,.em-res.is-good .em-v,.sheet td.is-good{color:var(--positive-em);font-weight:600;}
+.em-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.em-card{min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
+.em-card.em-wide{grid-column:1/-1;}
+.em-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:0 0 6px;}
+.em-head h3{margin:0;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.em-chip{padding:2px 9px;border:1px solid;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap;}
+.em-chip.is-bad{color:var(--negative-em);background:var(--negative-bg);border-color:var(--negative-border);}
+.em-chip.is-good{color:var(--positive-em);background:var(--positive-bg);border-color:var(--positive-border);}
+.em-k{font-size:.7rem;font-weight:700;color:var(--muted);line-height:1.3;}
+.em-v{font-family:'DM Mono',monospace;font-size:.92rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.em-ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;}
+.em-m{display:flex;flex-direction:column;gap:1px;}
+.em-m .em-k::before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;vertical-align:-1px;}
+.em-m-pv .em-k::before{width:0;height:11px;border-left:2px dashed var(--text);border-radius:0;}
+.em-m-ev .em-k::before{background:var(--accent2);}
+.em-m-ac .em-k::before{background:var(--negative-em);}
+.em-m-bac .em-k::before{background:color-mix(in srgb,var(--muted) 30%,transparent);}
+.em-gauge{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px;margin:10px 0 0;font-size:.72rem;color:var(--muted);font-weight:600;}
+.em-track{position:relative;height:10px;border-radius:3px;background:color-mix(in srgb,var(--muted) 16%,transparent);}
+.em-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;}
+.em-fill.em-ev{background:var(--accent2);}
+.em-fill.em-ac{background:var(--negative-em);opacity:.85;}
+.em-pv{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--text);}
+.em-ends{display:flex;justify-content:space-between;font-weight:500;}
+.em-eq{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 8px;padding:6px 0;}
+.em-eq+.em-eq{border-top:1px dashed var(--border);}
+.em-term{display:flex;flex-direction:column;}
+.em-op{padding-bottom:1px;font-family:'DM Mono',monospace;font-size:.95rem;color:var(--muted);}
+.em-res .em-k{color:var(--text);}
+.em-by{display:inline-flex;align-items:center;gap:8px;}
+.em-by-l{font-size:.74rem;font-weight:700;color:var(--muted);}
+.em-by .seg-group .seg-btn{padding:4px 10px;font-size:.76rem;}
+.em-rhs{display:inline-flex;align-items:flex-end;gap:8px;}
+.em-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;}
+.em-col{min-width:0;}
+.em-col h4{display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:.72rem;font-weight:700;color:var(--muted);}
+.em-eq.em-key{margin-left:-10px;padding-left:7px;border-left:3px solid var(--accent);}
+.em-note{margin:6px 0 0;font-size:.76rem;color:var(--muted);}
+.sheet .c-idx{min-width:64px;}
+@media (max-width:760px){
+  .em-grid,.em-cols{grid-template-columns:1fr;}
+  .em-ms{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 .evm-none{flex:1 1 100%;margin:2px 0 0;font-size:.78rem;color:var(--muted);}
 
 /* ── Business days: the weekend and the holidays, in a dialog ── */
@@ -581,10 +627,16 @@ table.cal-list{width:100%;min-width:0;}
   .cal-list .h-date{width:128px;min-width:120px;}
 }
 
-/* See more columns: beside the Plan | Actuals switch. */
-.more-btn{white-space:nowrap;}
-.detail-head .side-switch{margin-right:0;}
-.detail-head .more-btn{margin-right:auto;margin-left:6px;}
+/* More columns: a tab down the table's right edge, as tall as the table. */
+.sheet-row{display:flex;align-items:stretch;min-width:0;}
+.sheet-row>.sheet-wrap{flex:1 1 auto;min-width:0;border-top-right-radius:0;border-bottom-right-radius:0;}
+.more-tab{flex:0 0 auto;writing-mode:vertical-rl;padding:12px 4px;border:1px solid var(--border);border-left:0;border-radius:0 var(--radius-md) var(--radius-md) 0;
+  background:var(--input-bg);color:var(--muted);font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.04em;cursor:pointer;white-space:nowrap;}
+.more-tab:hover{color:var(--accent-strong);background:color-mix(in srgb,var(--accent) 9%,var(--input-bg));}
+.more-tab[aria-pressed="true"]{color:var(--accent-strong);}
+.more-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+.more-tab[hidden]{display:none;}
+.sheet-row:has(>.more-tab[hidden])>.sheet-wrap{border-radius:var(--radius-md);}
 .table-card .metrics.sc-metrics{width:100%;margin:0 0 12px;}
 @media (max-width:1180px){
   .sheet .c-name{min-width:170px;width:176px;}

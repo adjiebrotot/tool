@@ -9,6 +9,12 @@ SharedAbbr.glossary('s-curve-generator', {
   AC: ['Actual Cost'],
   ETC: ['Estimate to Complete'],
   EAC: ['Estimate at Completion'],
+  VAC: ['Variance at Completion'],
+  SV: ['Schedule Variance'],
+  SPI: ['Schedule Performance Index'],
+  CV: ['Cost Variance'],
+  CPI: ['Cost Performance Index'],
+  TCPI: ['To-Complete Performance Index'],
   WBS: ['Work Breakdown Structure'],
   ES: ['Earned Schedule']
 });

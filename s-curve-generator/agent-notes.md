@@ -13,7 +13,7 @@ the curve's only input.
 
 ## Decides
 
-How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC = BAC - EV is the work left at its planned cost, with no performance index). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.
+How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC is the work left, BAC - EV, divided by the cost performance index CPI, by CPI x SPI or by 1, as forecast says). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.
 
 ## Most important
 
@@ -75,6 +75,7 @@ Assumptions:
 - `holidays=<a Quick Start list, or YYYY-MM-DD:Holiday;YYYY-MM-DD:Holiday;...>`
 - `lieu=<yes or no>`
 - `weight=<cost or duration>`
+- `forecast=<budget, cpi or cpi-spi>`
 - `currency=<$, A$, S$, €, £, ¥, Rp, ₹, RM, a code such as AUD, your own text, or none>`
 - `tasks=<WBS>:<Task name>:<Duration>:<Predecessors>:<Resources>:<Deadline>:<Actual start>:<Actual finish>:<% complete>:<Actual resources>;<WBS>:<Task name>:...`
 - `resources=<Name>:<Type>:<Capacity>:<Available from>:<Available to>:<Unit price>;<Name>:...`
@@ -104,6 +105,9 @@ lieu: yes gives the next working day off for a holiday that falls on a weekend d
 
 weight: what each task weighs in its phase's and the project's % complete: cost (its share of the total cost, which the tool opens with) or duration (its share of the days). With nothing costed, duration is used. Send duration when the user weighs progress by time, or the tasks have no costs.
 `weight=duration`
+
+forecast: how the cost of the work left (the estimate to complete, ETC) is forecast from the progress to date, for the whole project: cpi (the work left runs at the cost efficiency so far, ETC = (BAC - EV) / CPI: PMBOK's usual forecast, which the tool opens with), budget (the work left costs what was planned, ETC = BAC - EV: the variance so far was a one-off) or cpi-spi (being behind schedule costs too, ETC = (BAC - EV) / (CPI x SPI)). Send budget when the user says the overrun will not happen again, cpi-spi when they say the delay will cost more. The Table's Metrics side shows it with SV, SPI, CV, CPI, EAC, VAC and TCPI.
+`forecast=budget`
 
 currency: the symbol shown with every cost, the project's own: $, A$, S$, €, £, ¥, Rp, ₹, RM, a currency code that names one of them (USD, AUD, SGD, EUR, GBP, JPY, IDR, INR, MYR), any text of up to 16 characters of the user's own (CHF, NZ$), or none for plain numbers. It only labels the amounts, which are never converted. Leave it out and the tool keeps its default ($ in a project of your own; a Quick Start brings its own, A$ for the Australian ones).
 `currency=Rp`
@@ -136,7 +140,7 @@ tasks replaces the Quick Start's rows and their links whole; resources replaces 
 
 ## Json
 
-json={"v":3,"name":"...","start":"YYYY-MM-DD","status":"YYYY-MM-DD","cal":{...},"weightBy":"cost","cur":"$","rows":[...],"links":[...],"res":[...]} is the whole project in the shape the tool saves it. Prefer the list keys above; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
+json={"v":3,"name":"...","start":"YYYY-MM-DD","status":"YYYY-MM-DD","cal":{...},"weightBy":"cost","etcBy":"cpi","cur":"$","rows":[...],"links":[...],"res":[...]} is the whole project in the shape the tool saves it. Prefer the list keys above; use json only for a project they cannot write. Write it compactly: no spaces or line breaks.
 
 v: send 3.
 start and status: "YYYY-MM-DD", or "" for today.

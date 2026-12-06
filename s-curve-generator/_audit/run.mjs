@@ -83,7 +83,19 @@ function replayCurve(p, S, measureAsked, period) {
       put('ev', ran, earned); ev += earned;
       if (measure === 'cost') { put('ac', ran, x.ac); ac += x.ac; }
     }
-    const left = Math.max(0, v - earned);
+  });
+  const upTo0 = (line, b) => { let s = 0; for (const [d, v] of lines[line]) if (d < Math.max(lo, Math.min(hi, b))) s += v; return s; };
+  // Cost: the work left divided by the project's index, as the forecast method says (budget 1, cpi EV/AC,
+  // cpispi EV/AC x EV/PV), and 1 while the index it needs is not there yet. Percent: never scaled.
+  let div = 1;
+  if (measure === 'cost') {
+    const by = ['budget', 'cpi', 'cpispi'].includes(p.etcBy) ? p.etcBy : 'cpi', pvT = upTo0('pv', dd);
+    const cpi = ac > EPS && ev > EPS ? ev / ac : null, spi = pvT > EPS && ev > EPS ? ev / pvT : null;
+    if (by === 'cpi' && cpi) div = cpi;
+    if (by === 'cpispi' && cpi && spi) div = cpi * spi;
+  }
+  acts.forEach(x => {
+    const v = value(x), u = x.u, left = Math.max(0, v - v * x.pct / 100) / div;
     if (left > EPS) {
       const a = Math.max(u.es, dd);
       put('fc', x.D === 0 ? [Math.max(ms(u), dd)] : span(a, Math.max(u.ef, a + 1), a), left);
@@ -111,7 +123,7 @@ console.log('\n── A. The curve, against a day-by-day replay ──');
   const bad = [], meet = [], shape = [];
   let curves = 0, pts = 0, cost = 0, pct = 0, coarse = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const p = randomProject(rng(4000 + seed)), S = PS.schedule(p);
+    const p = randomProject(rng(4000 + seed)); p.etcBy = ['budget', 'cpi', 'cpispi'][seed % 3]; const S = PS.schedule(p);
     if (!S.acts.length) continue;
     for (const m of ['cost', 'pct']) for (const k of ['day', 'week', 'month']) {
       const R = SC.build(S, { measure: m, period: k });
@@ -173,9 +185,10 @@ const office = () => proj([
 {
   const S = PS.schedule(office()), R = SC.build(S, { measure: 'cost', period: 'week' }), t = R.toDate, r2 = v => Math.round(v * 100) / 100;
   const last = R.periods[R.periods.length - 1], st = R.periods[R.statusIdx];
-  check('C2 the office refurbishment, weekly: 12 weeks from Monday 1 Mar; to 26 Mar PV 53,333.33, EV 45,000, AC 48,500; ETC 155,000, EAC 203,500 reached the week of 17 May',
-    R.periods.length === 12 && iso(R.periods[0].from) === '2027-03-01' && r2(t.pv) === 53333.33 && t.ev === 45000 && t.ac === 48500 && t.etc === 155000 && t.eac === 203500 &&
-    iso(last.from) === '2027-05-17' && near(last.cumFc, 203500) && near(last.cumPv, 200000) && iso(st.from) === '2027-03-22',
+  // The $155,000 left at CPI 45,000 / 48,500 is $167,055.56, so the forecast ends at $215,555.56.
+  check('C2 the office refurbishment, weekly: 12 weeks from Monday 1 Mar; to 26 Mar PV 53,333.33, EV 45,000, AC 48,500; ETC 167,055.56, EAC 215,555.56 reached the week of 17 May',
+    R.periods.length === 12 && iso(R.periods[0].from) === '2027-03-01' && r2(t.pv) === 53333.33 && t.ev === 45000 && t.ac === 48500 && r2(t.etc) === 167055.56 && r2(t.eac) === 215555.56 &&
+    iso(last.from) === '2027-05-17' && near(last.cumFc, 215555.5555555556) && near(last.cumPv, 200000) && iso(st.from) === '2027-03-22',
     `${R.periods.length} weeks, status in the week of ${st && iso(st.from)}; PV ${r2(t.pv)}, EV ${t.ev}, AC ${t.ac}, EAC ${t.eac}`);
   const P = SC.build(S, { measure: 'pct', period: 'week' });
   check('C3 the same project in % complete: 100% in all, 22.5% done (45,000 of 200,000 by cost), 26.67% planned', P.measure === 'pct' && near(P.total, 100) && near(P.toDate.ev, 22.5) && near(P.toDate.pv, 26.666666666666668) && P.toDate.ac === 0,

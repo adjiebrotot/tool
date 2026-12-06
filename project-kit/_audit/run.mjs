@@ -194,6 +194,7 @@ function withActuals(r, net, W) {
     { id: 902, name: 'Rig', type: 'machine', cap: 2, price: r() < 0.3 ? null : Math.round(r() * 2000) / 4, from: '', to: '' },
     { id: 903, name: 'Budget', type: 'money', cap: null, from: '', to: '' }];
   net.weightBy = r() < 0.3 ? 'duration' : 'cost';
+  net.etcBy = ['budget', 'cpi', 'cpispi'][Math.floor(r() * 3)];
   const noCost = r() < 0.12;
   net.acts.forEach(a => {
     a.asg = []; a.aAsg = [];
@@ -313,7 +314,7 @@ function replayUpdate(net, K, p0, SD, W) {
   // Earned value: the plan's cost, its share planned by the status date, % complete, what was spent.
   const res = {};
   (net.res || []).forEach(x => { res[x.id] = x; });
-  let tot = { bac: 0, pv: 0, ev: 0, ac: 0, etc: 0, eac: 0 }, cost = 0, dsum = 0;
+  let tot = { bac: 0, pv: 0, ev: 0, ac: 0 }, cost = 0, dsum = 0;
   rows.forEach((x, b) => {
     const a = net.acts[b], d = D[b], w = W.rows[b];
     let bac = 0;
@@ -333,10 +334,22 @@ function replayUpdate(net, K, p0, SD, W) {
       if (R.type === 'money') ac += has ? (given.get(id) == null ? 0 : given.get(id)) : x.st === 'todo' ? 0 : (plan || 0) * x.pct / 100;
       else if (R.price != null) ac += (has ? (given.get(id) == null ? 1 : given.get(id)) : (plan == null ? 1 : plan)) * ranW * R.price;
     });
-    x.ac = ac; x.etc = Math.max(0, bac - x.ev); x.eac = ac + x.etc;
+    x.ac = ac;
     for (const f of Object.keys(tot)) tot[f] += x[f];
     cost += bac; dsum += d;
   });
+  // The forecast: the work left over the whole project's index (budget 1, cpi EV/AC, cpispi EV/AC x EV/PV),
+  // 1 while that index is not there yet; then the variances and indices, each task's and the project's.
+  const ratio = (a, b) => (b > 1e-9 ? a / b : null), by0 = net.etcBy || 'cpi';
+  const cpiT = ratio(tot.ev, tot.ac), spiT = ratio(tot.ev, tot.pv);
+  let div = 1;
+  if (by0 === 'cpi' && cpiT > 1e-9) div = cpiT;
+  if (by0 === 'cpispi' && cpiT > 1e-9 && spiT > 1e-9) div = cpiT * spiT;
+  const derive = x => { x.sv = x.ev - x.pv; x.cv = x.ev - x.ac; x.spi = ratio(x.ev, x.pv); x.cpi = ratio(x.ev, x.ac); x.vac = x.bac - x.eac; };
+  tot.etc = 0; tot.eac = 0;
+  rows.forEach(x => { x.etc = Math.max(0, x.bac - x.ev) / div; x.eac = x.ac + x.etc; derive(x); tot.etc += x.etc; tot.eac += x.eac; });
+  derive(tot);
+  tot.tcpi = tot.bac - tot.ac > 1e-9 ? Math.max(0, tot.bac - tot.ev) / (tot.bac - tot.ac) : null;
   const by = net.weightBy !== 'duration' && cost > 1e-9 ? 'cost' : 'days', all = by === 'cost' ? cost : dsum;
   let sw = 0, sp = 0, sa = 0;
   rows.forEach((x, b) => { const w = all > 0 ? (by === 'cost' ? x.bac : D[b]) / all : 0; sw += w; sp += w * x.pct; sa += x.pct; });
@@ -356,7 +369,7 @@ if (run('H')) {
     if (S.anyActual !== H.anyActual) tops.push(`seed ${50000 + seed}: anyActual ${S.anyActual}`);
     if (S.upd.finish !== H.forecast) tops.push(`seed ${50000 + seed}: forecast finish ${iso(S.upd.finish - 1)} vs ${iso(H.forecast - 1)}`);
     if (S.weightBy !== H.by || !near(S.pct, H.pct, 1e-9)) tops.push(`seed ${50000 + seed}: weight ${S.weightBy} ${S.pct} vs ${H.by} ${H.pct}`);
-    for (const f of Object.keys(H.tot)) if (!near(S.evm[f], H.tot[f])) { tops.push(`seed ${50000 + seed}: project ${f} ${S.evm[f]} vs ${H.tot[f]}`); break; }
+    for (const f of Object.keys(H.tot)) if (!(S.evm[f] == null && H.tot[f] == null) && !near(S.evm[f], H.tot[f])) { tops.push(`seed ${50000 + seed}: project ${f} ${S.evm[f]} vs ${H.tot[f]}`); break; }
     H.rows.forEach((h, i) => {
       const x = S.rows[i], tag = `seed ${50000 + seed} T${i + 1} (${h.st})`;
       counts[h.st]++;
@@ -367,7 +380,7 @@ if (run('H')) {
       const fk = x.flags.map(q => q.k).sort().join(',');
       if (fk !== h.flags.join(',')) flags.push(`${tag}: ${fk || 'none'} vs ${h.flags.join(',') || 'none'}`);
       if (x.problem !== h.flags.length > 0) flags.push(`${tag}: problem ${x.problem}`);
-      for (const f of ['bac', 'pv', 'ev', 'ac', 'etc', 'eac']) if (!near(x[f], h[f])) { evm.push(`${tag} ${f}: ${x[f]} vs ${h[f]}`); break; }
+      for (const f of ['bac', 'pv', 'ev', 'ac', 'etc', 'eac', 'sv', 'cv', 'spi', 'cpi', 'vac']) if (!(x[f] == null && h[f] == null) && !near(x[f], h[f])) { evm.push(`${tag} ${f}: ${x[f]} vs ${h[f]}`); break; }
     });
   }
   check('H1 every task\'s Scheduled start and finish, its dates as they stand, float left, days late and finish variance match the replay', !sched.length,
@@ -424,7 +437,7 @@ if (run('B')) {
 const CAL = { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false };
 const BIZ = (o = {}) => Object.assign({ mode: 'business', weekend: [6, 0], hol: [], lieu: false }, o);
 const proj = (rows, links, o = {}) => ({
-  v: 3, name: 't', start: o.start || '2027-01-04', status: o.status || '', cal: o.cal || CAL, weightBy: o.weightBy || 'cost',
+  v: 3, name: 't', start: o.start || '2027-01-04', status: o.status || '', cal: o.cal || CAL, weightBy: o.weightBy || 'cost', etcBy: o.etcBy || 'cpi',
   rows: rows.map((r, i) => Object.assign({ id: i + 1, lvl: 0, name: 'T' + (i + 1), dur: null, ms: false, deadline: '', asg: [], aAsg: [], pct: null, aStart: '', aFinish: '', col: false }, r)),
   links: (links || []).map(L => ({ from: L[0], to: L[1], type: L[2] || 'FS', lag: L[3] || 0 })), res: o.res || [], nextId: 100,
 });
@@ -560,7 +573,7 @@ if (run('C')) {
       { dur: 10, pct: 40, aStart: '2027-01-04', asg: [{ r: 50, q: 2 }, { r: 51, q: 5000 }] },
       { dur: 10, pct: 40, aStart: '2027-01-04', asg: [{ r: 50, q: 2 }, { r: 51, q: 5000 }], aAsg: [{ r: 50, q: 3 }, { r: 51, q: 1234 }] },
       { dur: 4, pct: 100, aStart: '2027-01-04', aFinish: '2027-01-09', asg: [{ r: 50, q: 1 }] },
-    ], [], { status: '2027-01-08', res }));
+    ], [], { status: '2027-01-08', res, etcBy: 'budget' }));
     const [a, b, c] = S.rows;
     // a: BAC 2*10*100 + 5000 = 7000; EV 2800; AC 2*5*100 + 2000 = 3000. b: AC 3*5*100 + 1234 = 2734. c: ran 6 days at 1 a day: AC 600.
     check('C21 actual cost: a blank Money resource in step with % complete, a blank Crew at its planned rate for the days run, given figures as given',
@@ -575,9 +588,14 @@ if (run('C')) {
       { lvl: 1, name: 'Joinery', dur: 20, asg: [{ r: 90, q: 90000 }] }, { lvl: 1, name: 'Painting', dur: 10, asg: [{ r: 90, q: 40000 }] }, { lvl: 1, name: 'Handover', dur: 0, ms: true },
     ], [[2, 4], [4, 5], [5, 6], [6, 7]], { start: '2027-03-01', status: '2027-03-26', cal: BIZ(), res: [{ id: 90, name: 'Budget', type: 'money', cap: 200000 }] });
     const S = sched(p), E = S.evm, r2 = v => Math.round(v * 100) / 100;
-    check('C22 the office refurbishment: PV 53,333.33, EV 45,000, AC 48,500, ETC 155,000, EAC 203,500, planned 14 May, forecast 19 May',
-      r2(E.pv) === 53333.33 && E.ev === 45000 && E.ac === 48500 && E.etc === 155000 && E.eac === 203500 && iso(S.finish - 1) === '2027-05-14' && iso(S.upd.finish - 1) === '2027-05-19' && S.counts.flagged === 1,
-      `PV ${r2(E.pv)}, EV ${E.ev}, AC ${E.ac}, ETC ${E.etc}, EAC ${E.eac}, ${iso(S.finish - 1)} → ${iso(S.upd.finish - 1)}, ${S.counts.flagged} flagged`);
+    // CPI 45,000 / 48,500; the $155,000 left over it is $167,055.56; SPI 45,000 / 53,333.33 = 0.84375.
+    check('C22 the office refurbishment: PV 53,333.33, EV 45,000, AC 48,500, SV −8,333.33, CV −3,500, CPI 0.93, ETC 167,055.56, EAC 215,555.56, VAC −15,555.56, TCPI 1.02, planned 14 May, forecast 19 May',
+      r2(E.pv) === 53333.33 && E.ev === 45000 && E.ac === 48500 && r2(E.sv) === -8333.33 && E.cv === -3500 && r2(E.cpi) === 0.93 && r2(E.spi) === 0.84 && r2(E.etc) === 167055.56 && r2(E.eac) === 215555.56 &&
+      r2(E.vac) === -15555.56 && r2(E.tcpi) === 1.02 && iso(S.finish - 1) === '2027-05-14' && iso(S.upd.finish - 1) === '2027-05-19' && S.counts.flagged === 1,
+      `PV ${r2(E.pv)}, EV ${E.ev}, AC ${E.ac}, SV ${r2(E.sv)}, CV ${E.cv}, CPI ${r2(E.cpi)}, ETC ${r2(E.etc)}, EAC ${r2(E.eac)}, VAC ${r2(E.vac)}, TCPI ${r2(E.tcpi)}, ${iso(S.finish - 1)} → ${iso(S.upd.finish - 1)}, ${S.counts.flagged} flagged`);
+    const B = sched(Object.assign(p, { etcBy: 'budget' })).evm, X = sched(Object.assign(p, { etcBy: 'cpispi' })).evm;
+    check('C22b the same project at the budget rate (ETC 155,000, EAC 203,500) and at CPI × SPI (ETC 197,991.77, EAC 246,491.77)',
+      B.etc === 155000 && B.eac === 203500 && r2(X.etc) === 197991.77 && r2(X.eac) === 246491.77, `budget ${B.etc} / ${B.eac}, CPI × SPI ${r2(X.etc)} / ${r2(X.eac)}`);
   }
   {
     // The weighting: by Cost, or by Duration when asked (or when nothing costs anything).
@@ -890,6 +908,7 @@ function editRandom(p, r, cells) {
   });
   if (r() < 0.4) { const d = PS.parseDate(q.status) + Math.floor(r() * 15) - 5; q.status = iso(d); cells.push(['project', 'B' + PROJ_ROW.status, ser(d)]); }
   if (r() < 0.2) { q.weightBy = q.weightBy === 'duration' ? 'cost' : 'duration'; cells.push(['project', 'B' + PROJ_ROW.weightBy, q.weightBy === 'duration' ? 'Duration' : 'Cost']); }
+  if (r() < 0.3) { const k = ['budget', 'cpi', 'cpispi'][Math.floor(r() * 3)]; q.etcBy = k; cells.push(['project', 'B' + PROJ_ROW.etcBy, { budget: 'Budget rate', cpi: 'CPI', cpispi: 'CPI × SPI' }[k]]); }
   return q;
 }
 if (run('D')) {
@@ -1041,7 +1060,7 @@ if (run('D')) {
     }
     check('D3 every formula, recalculated by LibreOffice with its stored answer blanked, gives the engine\'s figure, on every sheet', !bad1.length,
       bad1.length ? bad1.slice(0, 3).join(' | ') : `${Object.keys(sets).length} workbooks, ${seen1.n} formulas: 5 Quick Starts, the template, 4 variants and 60 random projects with phases, calendars, costs and actuals`);
-    check('D4 durations, deadlines, milestones, % complete, actual dates and resources, prices, the status date, the calendar, holidays and the weighting changed in Excel recalculate to the engine\'s figures', !bad2.length,
+    check('D4 durations, deadlines, milestones, % complete, actual dates and resources, prices, the status date, the calendar, holidays, the weighting and the forecast method changed in Excel recalculate to the engine\'s figures', !bad2.length,
       bad2.length ? bad2.slice(0, 3).join(' | ') : `${Object.keys(edits).length} edited workbooks, ${seen2.n} formulas`);
   }
   // No formula leans on itself, through any branch: Excel would warn of a circular reference on opening.
@@ -1099,15 +1118,24 @@ else if (run('E')) {
     const pBad = planWant.map((w, i) => (w === got.plan[i] ? null : `row ${i + 1}: ${got.plan[i]} vs ${w}`)).filter(Boolean);
     check(`E2 ${key}: the Plan table's start, finish, float and budget match the engine row by row`, !pBad.length && got.plan.length === S.rows.length, pBad.slice(0, 2).join(' | ') || `${got.plan.length} rows`);
     await side(page, 'act');
-    const act = await page.evaluate(() => Array.from(document.querySelectorAll('#sheetBody tr[data-k]')).map(tr => ['ss', 'sf', 'ev', 'ac', 'etc', 'eac', 'var'].map(o => (tr.querySelector('[data-o="' + o + '"]') || {}).textContent || '').join('|')));
+    const act = await page.evaluate(() => Array.from(document.querySelectorAll('#sheetBody tr[data-k]')).map(tr => ['ss', 'sf', 'var'].map(o => (tr.querySelector('[data-o="' + o + '"]') || {}).textContent || '').join('|')));
     const actWant = S.rows.map(x => {
       const i = S.rows.indexOf(x), now = y => (y.st === 'done' ? y.s || y : y.u || y);
       const ss = x.isParent ? spanOf(i, y => y.s || y)[0] : leafStart(x, x.s || x);
       const sf = x.isParent ? spanOf(i, now)[1] : leafFin(x, now(x));
-      return [ss == null ? '' : PS.fmt(ss), sf == null ? '' : PS.fmt(sf), anyCost ? money(x.ev) : '', anyCost ? money(x.ac) : '', anyCost ? money(x.etc) : '', anyCost ? money(x.eac) : '', x.vari == null ? '' : x.vari > 0 ? '+' + x.vari : String(x.vari)].join('|');
+      return [ss == null ? '' : PS.fmt(ss), sf == null ? '' : PS.fmt(sf), x.vari == null ? '' : x.vari > 0 ? '+' + x.vari : String(x.vari)].join('|');
     });
     const aBad = actWant.map((w, i) => (w === act[i] ? null : `row ${i + 1}: ${act[i]} vs ${w}`)).filter(Boolean);
-    check(`E3 ${key}: the Actuals table's Scheduled start and finish, EV, AC, ETC, EAC and finish variance match the engine row by row`, !aBad.length, aBad.slice(0, 2).join(' | ') || `${act.length} rows`);
+    check(`E3 ${key}: the Actuals table's Scheduled start and finish and finish variance match the engine row by row`, !aBad.length, aBad.slice(0, 2).join(' | ') || `${act.length} rows`);
+    await side(page, 'metric');
+    const MK = ['bac', 'pv', 'ev', 'ac', 'sv', 'spi', 'cv', 'cpi', 'etc', 'eac', 'vac'];
+    const met = await page.evaluate(MK => Array.from(document.querySelectorAll('#sheetBody tr[data-k]')).map(tr => MK.map(o => (tr.querySelector('[data-o="' + o + '"]') || {}).textContent || '').join('|')), MK);
+    const idx = v => (v == null ? '–' : v.toFixed(2));
+    const metWant = S.rows.map(x => MK.map(k => (!anyCost ? '' : k === 'spi' || k === 'cpi' ? idx(x[k]) : money(x[k]))).join('|'));
+    const mBad = metWant.map((w, i) => (w === met[i] ? null : `row ${i + 1}: ${met[i]} vs ${w}`)).filter(Boolean);
+    const panel = await page.evaluate(() => { const p = document.getElementById('evmPanel'); return { shown: !p.hidden, text: p.textContent }; });
+    const E = S.evm, pOk = !anyCost || (panel.shown && [E.bac, E.pv, E.ev, E.ac, E.sv, E.cv, E.etc, E.eac, E.vac].every(v => panel.text.includes(money(v))) && (E.cpi == null || panel.text.includes(idx(E.cpi))) && (E.spi == null || panel.text.includes(idx(E.spi))));
+    check(`E3b ${key}: the Metrics table's BAC to VAC match the engine row by row, and the panel shows the project's`, !mBad.length && pOk, mBad.slice(0, 2).join(' | ') || (pOk ? `${met.length} rows` : 'the panel misses a figure'));
     await side(page, 'plan');
     await page.evaluate(() => { PSApp.setView('gantt'); const a = document.getElementById('gActual'); if (!a.checked) a.click(); });
     const g = await page.evaluate(() => ({ rows: document.querySelectorAll('#ganttStage .g-hit').length, text: Array.from(document.querySelectorAll('#ganttStage svg text')).map(t => t.textContent) }));

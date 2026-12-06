@@ -105,7 +105,7 @@
       "name": "How are ETC and EAC worked out?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The estimate to complete (ETC) is the work left at its planned cost, BAC minus EV, where the budget at completion (BAC) is the cost of every task. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. No performance index scales the work left, so the EAC moves by what has really been spent. In the office refurbishment, BAC $200,000 less EV $45,000 leaves an ETC of $155,000, and with AC $48,500 the EAC is $203,500, $3,500 over budget."
+        "text": "The estimate to complete (ETC) is the cost of the work left: the budget not yet earned, BAC minus EV, where the budget at completion (BAC) is the cost of every task, divided by the cost performance index (CPI, EV divided by AC), so the rest runs as efficiently as the work so far. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. The Table's Metrics side can cost the work left at the budget rate instead, or by CPI times SPI. In the office refurbishment, BAC $200,000 less EV $45,000 leaves $155,000 of work; with AC $48,500 the CPI is 0.93, so the ETC is $167,056 and the EAC $215,556, $15,556 over budget."
       }
     },
     {
@@ -251,8 +251,7 @@
   <section class="card view-card table-card" id="tableCard" data-view="table">
     <div class="detail-head">
       <h2>Activities</h2>
-      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option></select></span>
-      <button type="button" class="btn-secondary btn-sm more-btn" id="moreBtn" aria-pressed="false" title="Show or hide the less used columns" data-no-persist>See more columns</button>
+      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option><option value="metric">Metrics</option></select></span>
       <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
         <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
         <span class="rt-sep" aria-hidden="true"></span>
@@ -272,13 +271,17 @@
       <ul class="check-list" id="checkList" data-no-abbr></ul>
     </div>
     <div class="sheet-note" id="sheetNote" role="status" hidden></div>
-    <div class="evm-bar" id="evmBar" hidden></div>
-    <div class="sheet-wrap" id="sheetWrap">
-      <table class="dt sheet" id="sheet">
-        <!-- The columns, in their groups, for the side shown: the Plan or the Actuals (workspace.js, sheetHead). -->
-        <thead id="sheetHead"></thead>
-        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
-      </table>
+    <!-- Metrics side: the project's earned value over the table (workspace.js, paintEvm). -->
+    <div class="evm-panel" id="evmPanel" hidden></div>
+    <div class="sheet-row">
+      <div class="sheet-wrap" id="sheetWrap">
+        <table class="dt sheet" id="sheet">
+          <!-- The columns, in their groups, for the side shown: the Plan, the Actuals or the Metrics (workspace.js, sheetHead). -->
+          <thead id="sheetHead"></thead>
+          <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+        </table>
+      </div>
+      <button type="button" class="more-tab" id="moreBtn" aria-pressed="false" title="Show or hide the less used columns" data-no-persist>More columns</button>
     </div>
     <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
 
@@ -327,12 +330,12 @@
     </div>
     <div class="sheet-note" id="scurveNote" role="status" hidden></div>
 
-    <!-- The cards: at the top of the S-curve card only; the Table keeps the earned value strip -->
+    <!-- The cards: at the top of the S-curve card only; the Table's Metrics side has the full earned value -->
 <div class="metrics sc-metrics" id="metrics">
   <div class="metric card"><div class="label"><span class="tip-wrap">PV <span class="tip-icon" data-tip="Planned cost of the work scheduled by the status date.">?</span></span></div><div class="value" id="mPv">–</div><div class="sub" id="mPvSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">EV <span class="tip-icon" data-tip="Budget of the work done: each task&#39;s cost × its % complete.">?</span></span></div><div class="value" id="mEv">–</div><div class="sub" id="mEvSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">AC <span class="tip-icon" data-tip="What the work done actually cost, from the Actual resources.">?</span></span></div><div class="value" id="mAc">–</div><div class="sub" id="mAcSub"></div></div>
-  <div class="metric card"><div class="label"><span class="tip-wrap">ETC <span class="tip-icon" data-tip="Cost of the work left: BAC − EV.">?</span></span></div><div class="value" id="mEtc">–</div><div class="sub" id="mEtcSub"></div></div>
+  <div class="metric card"><div class="label"><span class="tip-wrap">ETC <span class="tip-icon" data-tip="Cost of the work left: (BAC − EV) ÷ the index the forecast method picks, on the Table's Metrics side.">?</span></span></div><div class="value" id="mEtc">–</div><div class="sub" id="mEtcSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">EAC <span class="tip-icon" data-tip="Expected total cost: AC + ETC.">?</span></span></div><div class="value" id="mEac">–</div><div class="sub" id="mEacSub"></div></div>
   <div class="metric card"><div class="label"><span class="tip-wrap">Forecast finish <span class="tip-icon" data-tip="When the project now finishes, from the actuals and the plan for the rest.">?</span></span></div><div class="value" id="mFore">–</div><div class="sub" id="mForeSub"></div></div>
 </div>
@@ -414,7 +417,7 @@
       </div>
       <div class="faq-item">
         <h3>How are ETC and EAC worked out?</h3>
-        <p>The estimate to complete (ETC) is the work left at its planned cost, BAC minus EV, where the budget at completion (BAC) is the cost of every task. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. No performance index scales the work left, so the EAC moves by what has really been spent. In the office refurbishment, BAC $200,000 less EV $45,000 leaves an ETC of $155,000, and with AC $48,500 the EAC is $203,500, $3,500 over budget.</p>
+        <p>The estimate to complete (ETC) is the cost of the work left: the budget not yet earned, BAC minus EV, where the budget at completion (BAC) is the cost of every task, divided by the cost performance index (CPI, EV divided by AC), so the rest runs as efficiently as the work so far. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. The Table's Metrics side can cost the work left at the budget rate instead, or by CPI times SPI. In the office refurbishment, BAC $200,000 less EV $45,000 leaves $155,000 of work; with AC $48,500 the CPI is 0.93, so the ETC is $167,056 and the EAC $215,556, $15,556 over budget.</p>
       </div>
       <div class="faq-item">
         <h3>How is the planned S-curve built from the schedule?</h3>

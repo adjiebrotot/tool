@@ -81,7 +81,7 @@
       var M = m;
       setKpi('mAc', act ? fmtV(E.ac, M) : fmtV(0, M), act ? (Math.abs(E.ac - E.ev) < 0.5 ? 'as much as the value earned' : fmtV(Math.abs(E.ac - E.ev), M) + (E.ac > E.ev ? ' more' : ' less') + ' than the value earned') : 'nothing spent yet',
         act && E.ac > E.ev + 0.5 ? 'is-bad' : '');
-      setKpi('mEtc', fmtV(E.etc, M), '');
+      setKpi('mEtc', fmtV(E.etc, M), E.etcBy === 'budget' || E.fallback ? 'at the budget rate' : 'at ' + (E.etcBy === 'cpi' ? 'CPI ' : 'CPI × SPI ') + E.div.toFixed(2));
       var over = E.eac - E.bac;
       setKpi('mEac', fmtV(E.eac, M), 'against a budget (BAC) of ' + fmtV(E.bac, M) + (Math.abs(over) >= 0.5 ? ': ' + fmtVar(over, M) : ''), over >= 0.5 ? 'is-bad' : '');
     } else {

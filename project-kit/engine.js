@@ -488,7 +488,8 @@
   }
 
   /* ══ The schedule ═══════════════════════════════════════════════════════
-     project: { v: 3, name, start, status, cal, weightBy, cur (the currency symbol, '' for none),
+     project: { v: 3, name, start, status, cal, weightBy, etcBy (the forecast method: budget, cpi or
+                cpispi), cur (the currency symbol, '' for none),
                 rows:[{id, lvl, name, dur, ms, deadline, asg:[{r, q}], pct, aStart, aFinish, aAsg:[{r, q}]}],
                 links:[{from, to, type, lag}], res:[{id, name, type, cap, price, from, to}] }
      opts: { today } (the status date when the project has none).
@@ -1035,11 +1036,24 @@
             the Actual resources leave out is taken as planned: a Money
             amount in step with % complete, Man and Machine at the planned
             units a day; a task not started has spent nothing.
-       ETC  estimate to complete: BAC - EV, the work left at its planned
-            cost.
-       EAC  estimate at completion: AC + ETC.
-     No performance index scales the work left: what is left is costed as
-     planned, so EAC moves by what has really been spent.                     */
+       SV   schedule variance: EV - PV.      SPI  schedule performance index: EV / PV.
+       CV   cost variance: EV - AC.          CPI  cost performance index: EV / AC.
+       ETC  estimate to complete: the work left (BAC - EV) divided by the
+            index the project's forecast method names (project.etcBy):
+              budget  1: the work left costs what was planned (the overrun
+                      so far is not repeated);
+              cpi     the project's CPI: it runs as efficiently as so far
+                      (PMBOK's usual forecast, and the default);
+              cpispi  the project's CPI x SPI: being late costs too.
+            The index is the whole project's, so the tasks' ETCs add up to
+            the project's. With no index yet (no EV, no AC or no PV), the
+            work left is costed as planned (fallback).
+       EAC  estimate at completion: AC + ETC.   VAC  BAC - EAC.
+       TCPI to-complete performance index: (BAC - EV) / (BAC - AC), the
+            efficiency the work left needs to finish on budget.        */
+  var ETC_BY = ['budget', 'cpi', 'cpispi'];
+  function etcByOf(v) { return ETC_BY.indexOf(v) >= 0 ? v : 'cpi'; }
+  function ratio(a, b) { return b > 1e-9 ? a / b : null; }
   function earnedValue(project, R, ol, acts, n, C, ddW, resList) {
     var byId = {};
     resList.forEach(function (r) { byId[r.id] = r; });
@@ -1073,18 +1087,40 @@
         return { r: res.id, name: res.name, type: res.type, plan: it.plan, q: it.q, units: it.units, given: has, extra: !!it.extra, cost: cost };
       });
       x.ac = ac;
-      x.etc = Math.max(0, x.bac - x.ev);
+    });
+    // The project's indices, then the work left costed by the forecast method.
+    var tot = { bac: 0, pv: 0, ev: 0, ac: 0 };
+    acts.forEach(function (k) { ['bac', 'pv', 'ev', 'ac'].forEach(function (f) { tot[f] += R[k][f]; }); });
+    var by = etcByOf(project.etcBy), cpi = ratio(tot.ev, tot.ac), spi = ratio(tot.ev, tot.pv);
+    var div = 1, fallback = false;
+    if (by !== 'budget') {
+      if (!(cpi > 1e-9) || (by === 'cpispi' && !(spi > 1e-9))) fallback = tot.bac > 1e-9;
+      else div = by === 'cpi' ? cpi : cpi * spi;
+    }
+    function derive(x) {
+      x.sv = x.ev - x.pv; x.cv = x.ev - x.ac;
+      x.spi = ratio(x.ev, x.pv); x.cpi = ratio(x.ev, x.ac);
+      x.vac = x.bac - x.eac;
+    }
+    acts.forEach(function (k) {
+      var x = R[k];
+      x.etc = Math.max(0, x.bac - x.ev) / div;
       x.eac = x.ac + x.etc;
+      derive(x);
     });
     for (var pi = n - 1; pi >= 0; pi--) {
       var z = R[pi];
       if (!z.isParent) continue;
       var lv = ol.leaves[pi].map(function (k) { return R[k]; });
       ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (f) { z[f] = lv.reduce(function (s, v) { return s + v[f]; }, 0); });
+      derive(z);
     }
-    var tot = { bac: 0, pv: 0, ev: 0, ac: 0, etc: 0, eac: 0 };
-    acts.forEach(function (k) { ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (f) { tot[f] += R[k][f]; }); });
-    tot.vac = tot.bac - tot.eac;
+    tot.etc = 0; tot.eac = 0;
+    acts.forEach(function (k) { tot.etc += R[k].etc; tot.eac += R[k].eac; });
+    derive(tot);
+    tot.etcBy = by; tot.div = div; tot.fallback = fallback;
+    tot.left = Math.max(0, tot.bac - tot.ev);
+    tot.tcpi = tot.bac - tot.ac > 1e-9 ? tot.left / (tot.bac - tot.ac) : null;
     return tot;
   }
   /* The project's currency (project.cur): a symbol the reader picked ($, A$, S$, €, £, ¥, Rp, ₹, RM) or
@@ -1383,7 +1419,7 @@
   var api = {
     TYPES: TYPES, RES_TYPES: RES_TYPES, MONTHS: MONTHS, DOW: DOW, WEEKEND_OK: WEEKEND_OK,
     dayOf: dayOf, ymd: ymd, iso: iso, fmt: fmt, today: today, parseDate: parseDate, fromExcelSerial: fromExcelSerial,
-    parseDays: parseDays, parseAmount: parseAmount, parsePct: parsePct, dow: dow, normCal: normCal, calendar: calendar,
+    parseDays: parseDays, parseAmount: parseAmount, parsePct: parsePct, dow: dow, normCal: normCal, calendar: calendar, etcByOf: etcByOf, ETC_BY: ETC_BY,
     outline: outline, parseLinkText: parseLinkText, linkText: linkText, linkLabel: linkLabel,
     parseAssignText: parseAssignText, resType: resType,
     findCycle: findCycle, loopWith: loopWith, schedule: schedule, aoa: aoa, aon: aon,

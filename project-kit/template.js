@@ -96,6 +96,7 @@
         { key: 'ares', heading: 'Actual resources', width: 24, kind: 'in',
           match: /^(actual resources?|resources? used|actual use|used)$/ },
         { key: 'bac', heading: 'BAC (calculated)', width: 12, kind: 'calc' },
+        { key: 'pv', heading: 'PV (calculated)', width: 12, kind: 'calc' },
         { key: 'ev', heading: 'EV (calculated)', width: 12, kind: 'calc' },
         { key: 'ac', heading: 'AC (calculated)', width: 12, kind: 'calc' },
         { key: 'etc', heading: 'ETC (calculated)', width: 12, kind: 'calc' },
@@ -116,7 +117,6 @@
         { key: 'uEF', heading: 'Now finishes, working day after (calculated)', width: 11, kind: 'help' },
         { key: 'uEnd', heading: 'Now at the end of the day (calculated)', width: 11, kind: 'help' },
         { key: 'ranW', heading: 'Working days run (calculated)', width: 11, kind: 'help' },
-        { key: 'pv', heading: 'PV (calculated)', width: 12, kind: 'help' },
         { key: 'lateU', heading: 'Days past the deadline now (calculated)', width: 11, kind: 'help' },
         { key: 'fstd', heading: 'Forecast finish (calculated)', width: 12, kind: 'help' },
         { key: 'dS', heading: 'Start moved, days (calculated)', width: 9, kind: 'help' },
@@ -161,6 +161,7 @@
         { key: 'sun', label: 'Sunday off', match: /^(sunday off|sunday)$/ },
         { key: 'lieu', label: 'Enforce in-lieu holiday', match: /^(enforce in-lieu holiday|in-lieu holiday|in lieu|enforce in lieu holiday)$/ },
         { key: 'weightBy', label: 'Weight by', match: /^(weight by|weighted by|weights?)$/ },
+        { key: 'etcBy', label: 'Forecast ETC at', match: /^(forecast etc at|etc at|forecast method|forecast by|eac method)$/ },
         { key: 'cur', label: 'Currency', match: /^(currency|currency symbol|money symbol)$/ }
       ]
     },
