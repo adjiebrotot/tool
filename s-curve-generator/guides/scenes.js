@@ -58,22 +58,24 @@ export const SCENES = [
       S.mark('Open the table');
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'table', 1000);
+      // The table's card just under the toolbar (which stays on top), its rows in the frame.
+      await S.scrollTo('#tableCard', 72, 600);
       await S.focus('#tableCard', { pad: 20 });
       await S.wait(1000);
       S.mark('Cost is the plan');
-      await S.reveal(td(6, 'c-res'), 0.5, 500);
+      await S.reveal(td(6, 'c-res'), 0.4, 500);
       await S.focus([cell(6, 'name'), td(6, 'c-res')], { pad: 100 });
       await S.moveTo(td(6, 'c-res'), { ms: 700 });
       await S.wait(1600);
       S.mark('% complete');
       await S.focus('.side-switch', { pad: 90 });
       await S.click('.side-switch .seg-btn[data-val="act"]', { after: 900 });
-      await S.reveal(cell(6, 'pct'), 0.5, 500);
+      await S.reveal(cell(6, 'pct'), 0.4, 500);
       await S.focus([td(6, 'c-sched'), cell(6, 'pct')], { pad: 100 });
       await S.fill(cell(6, 'pct'), '45', { delay: 180 });
       await S.wait(900);
       S.mark('Actual cost');
-      await S.reveal(td(6, 'c-res.c-act'), 0.5, 500);
+      await S.reveal(td(6, 'c-res.c-act'), 0.4, 500);
       await S.focus([cell(6, 'pct'), td(6, 'c-res.c-act')], { pad: 100 });
       await S.moveTo(td(6, 'c-res.c-act'), { ms: 600 });
       await S.wait(1400);
@@ -81,6 +83,7 @@ export const SCENES = [
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'scurve', 1200);
       await S.focus();
+      await S.scrollTop(600);
       await park(S);
       await S.wait(1200);
     },
@@ -91,16 +94,20 @@ export const SCENES = [
     async run(S) {
       S.begin();
       S.mark('Measure');
+      // Measure sits under the cards, below the first screen.
+      await S.scrollTo('#setupCard', 300, 800);
       await S.focus('#setupCard', { pad: 40 });
       await S.click(seg('weighted'), { after: 1600 });
       await S.click(seg('nominal'), { after: 1200 });
       S.mark('Weight by');
+      await S.focus();
+      await S.scrollTop(700);
       await S.focus('#projectCard .pf-weight', { pad: 120 });
       await S.moveTo('#projectCard .pf-weight .seg-btn[data-val="duration"]', { ms: 700 });
       await S.wait(1500);
       S.mark('Status date');
-      await S.focus('#tbStatus', { pad: 120 });
-      await S.moveTo('#tbStatus', { ms: 700 });
+      await S.focus('#toolbar .tb-status', { pad: 120 });
+      await S.moveTo('#toolbar .tb-status .sdate-face', { ms: 700 });
       await S.wait(1600);
       await S.focus();
       await park(S);
@@ -113,6 +120,8 @@ export const SCENES = [
     async run(S) {
       S.begin();
       S.mark('Planned, earned and actual');
+      // The chart sits under the cards: bring it up under the toolbar first.
+      await S.scrollTo('#chartCanvas', 150, 800);
       await S.focus('#chartCanvas', { pad: 30 });
       const b = await S.box('#chartCanvas');
       await S.glide(b.x + b.width * 0.35, b.y + b.height * 0.6, 700);
@@ -123,12 +132,14 @@ export const SCENES = [
       await S.glide(b.x + b.width * 0.8, b.y + b.height * 0.35, 800);
       await S.wait(1400);
       S.mark('Read the cards');
+      await S.focus();
+      await S.scrollTo('#metrics', 80, 800);
       await S.focus(['#metrics'], { pad: 30 });
       await S.moveTo('#mEac', { ms: 700 });
       await S.wait(1800);
       S.mark('Period by period');
       await S.focus();
-      await S.scrollTo('#resultCard', 60, 900);
+      await S.scrollTo('#resultCard', 72, 900);
       await S.focus(['#resultCard'], { pad: 20 });
       await S.moveTo('#csvBtn', { ms: 700 });
       await S.wait(1600);

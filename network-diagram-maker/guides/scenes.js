@@ -55,6 +55,7 @@ export const SCENES = [
       S.mark('Open the table');
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'table', 1000);
+      await S.scrollTo('#tableCard', 72, 600);
       await S.focus('#tableCard', { pad: 20 });
       await S.wait(800);
       S.mark('Durations');
@@ -69,6 +70,7 @@ export const SCENES = [
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'arrow', 1200);
       await S.focus();
+      await S.scrollTop(600);
       await park(S);
       await S.wait(1200);
     },
@@ -77,6 +79,8 @@ export const SCENES = [
     // Activity on arrow: events, activities, dummies, the critical path.
     name: 'arrow',
     async run(S) {
+      // The diagram's card just under the toolbar (which stays on top), so all of it is in the frame.
+      await S.scrollTo('#arrowCard', 72, 0);
       S.begin();
       S.mark('Events');
       await S.focus('#arrowStage', { pad: 20 });
@@ -107,7 +111,7 @@ export const SCENES = [
       S.mark('Switch to nodes');
       await S.focus('#toolbar', { pad: 60 });
       await view(S, 'node', 1200);
-      await S.scrollTo('#nodeCard', 12, 600);
+      await S.scrollTo('#nodeCard', 72, 600);
       await S.focus('#nodeStage', { pad: 20 });
       S.mark('A box per activity');
       await S.moveTo('#nodeStage .n-hit[data-k="3"]', { ms: 800 });
@@ -133,6 +137,7 @@ export const SCENES = [
     async run(S) {
       await S.click('.quick-start-btn[data-preset="house"]', { after: 400 });
       await view(S, 'arrow', 400);
+      await S.scrollTo('#arrowCard', 72, 0);
       S.begin();
       S.mark('Compact');
       await S.focus('#arrowCompactBtn', { pad: 120 });
