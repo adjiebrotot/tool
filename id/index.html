@@ -589,8 +589,8 @@
 
     /* The banner before Quick Utilities stays short, in step with their small cards. */
     .tool-groups > .ad-slot.ad-banner ins.adsbygoogle {
-      max-height: 120px;
-      overflow: hidden;
+      width: 100%;
+      height: 100px;
     }
 
     /* A domain group never ends on a lone card: its last row's empty cell takes
@@ -2752,7 +2752,7 @@
       });
 
       // The in-article AdSense unit, between two groups. The one before Quick Utilities is the
-      // banner (Display 1, horizontal): those cards are small, so a tall unit would dwarf them.
+      // banner (Display 1), full width but short: those cards are small, so a tall unit would dwarf them.
       function makeAdSlot(banner) {
         const slot = document.createElement('div');
         slot.className = banner ? 'ad-slot ad-banner' : 'ad-slot';
@@ -2761,7 +2761,7 @@
         ins.style.cssText = 'display:block; text-align:center;';
         ins.dataset.adClient = 'ca-pub-8730116101825381';
         if (banner) {
-          ins.dataset.adFormat = 'horizontal';
+          // No ad format: the unit takes the size the CSS gives it (.ad-banner), the row's full width.
           ins.dataset.adSlot = '4716600974';
         } else {
           ins.dataset.adLayout = 'in-article';
