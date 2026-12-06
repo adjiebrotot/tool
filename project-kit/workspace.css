@@ -130,8 +130,8 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 /* A group's name stays in sight while any of its columns is, just clear of the frozen ones. */
 .sheet{--frozen:290px;}
 .sheet thead th.g-head > .tip-wrap{position:sticky;left:calc(var(--frozen) + 10px);right:10px;}
-.sheet thead tr.th-cols th{top:var(--th-group);}
-.sheet thead th.g-out{background:color-mix(in srgb,var(--text) 6%,var(--panel));}
+/* The column names' row has room to breathe even when no unit sits under a name (Metrics: BAC, PV, ...). */
+.sheet thead tr.th-cols th{top:var(--th-group);height:38px;}
 /* A group starts at a heavier rule. */
 .sheet .c-g{border-left:2px solid var(--border);}
 .th-unit{display:block;font-weight:500;color:var(--muted);font-size:.72rem;margin-top:2px;}
@@ -492,10 +492,10 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 
 /* ── Actual: start, finish and % complete, just after the name ──
    The columns filled in as the work runs wear a green tint, % complete the
-   stronger one. A heading is painted solid (it sticks over the rows as they
-   scroll), so no row shows through it. */
-.sheet thead th.c-act{background:color-mix(in srgb,var(--accent2) 7%,color-mix(in srgb,var(--text) 4.5%,var(--panel)));}
-.sheet thead th.g-head.c-act{background:color-mix(in srgb,var(--accent2) 14%,var(--panel));color:var(--accent2);}
+   stronger one. The headings share one colour; only % complete's is tinted.
+   A heading is painted solid (it sticks over the rows as they scroll), so no
+   row shows through it. */
+.sheet thead th.c-pct{background:color-mix(in srgb,var(--accent2) 14%,var(--panel));color:var(--accent2);}
 .sheet td.c-act{--bg:color-mix(in srgb,var(--accent2) 4%,var(--panel));}
 .sheet tbody td.c-pct{--bg:color-mix(in srgb,var(--accent2) 9%,var(--panel));}
 .sheet tbody tr.is-parent td.c-act{--bg:color-mix(in srgb,var(--accent2) 4%,color-mix(in srgb,var(--text) 3%,var(--panel)));}

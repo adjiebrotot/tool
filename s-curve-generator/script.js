@@ -181,15 +181,17 @@
         if (sx >= a.left - 1 && sx <= a.right + 1) {
           var acc = cssVar('--accent');
           ctx.strokeStyle = acc; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
-          ctx.beginPath(); ctx.moveTo(sx, a.top + 18); ctx.lineTo(sx, a.bottom); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx, a.top); ctx.lineTo(sx, a.bottom); ctx.stroke();
           ctx.setLineDash([]);
+          // The tag sits in the band kept clear over the plot (layout.padding.top), not on the lines.
           var txt = 'Status ' + PS.fmt(R.status, true);
           ctx.font = '600 10.5px "DM Sans", sans-serif';
-          var w = ctx.measureText(txt).width + 12, h = 17, px = Math.max(a.left, Math.min(a.right - w, sx - w / 2));
+          var w = ctx.measureText(txt).width + 12, h = 17, ty = Math.max(0, a.top - h - 5), px = Math.max(a.left, Math.min(a.right - w, sx - w / 2));
           ctx.fillStyle = acc;
-          if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(px, a.top, w, h, 8); ctx.fill(); } else ctx.fillRect(px, a.top, w, h);
+          if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(px, ty, w, h, 8); ctx.fill(); } else ctx.fillRect(px, ty, w, h);
+          ctx.beginPath(); ctx.moveTo(sx, ty + h); ctx.lineTo(sx, a.top); ctx.strokeStyle = acc; ctx.lineWidth = 1.5; ctx.stroke();
           ctx.fillStyle = cssVar('--text-inv') || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(txt, px + w / 2, a.top + h / 2 + 0.5);
+          ctx.fillText(txt, px + w / 2, ty + h / 2 + 0.5);
         }
       }
       ctx.restore();
@@ -216,6 +218,7 @@
     var options = {
       responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
       interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: R.statusIn ? 24 : 4 } },
       plugins: {
         legend: { display: false },
         tooltip: SharedChartTip.options({
