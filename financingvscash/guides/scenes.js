@@ -194,6 +194,8 @@ export const SCENES = [
       S.mark('Rate Convention');
       await S.choose('#rateConvention', 'Nominal annual (APR)', { after: 1500 });
       S.mark('Inflation');
+      // Inflation sits under the panel's Simulate bar: bring it up first.
+      await S.reveal('#inflationRate', 0.35, 600);
       await S.fill('#inflationRate', '3', { after: 600 });
       await S.moveTo('#inflationNote', { ms: 700 });
       await S.wait(1800);

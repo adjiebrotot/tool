@@ -76,6 +76,8 @@ export const SCENES = [
       await S.focus(['#country + .combo-input'], { pad: 120, after: 200 });
       await pick(S, 'country', 'king', 'United Kingdom');
       S.mark('Type the pay');
+      // The pay sits under Where you work, below the panel's first screen: scroll it up.
+      await S.reveal('#amount', 0.5, 600);
       await S.focus(['#amount', '#period'], { pad: 90 });
       await S.fill('#amount', '85000', { after: 900 });
       S.mark('Read the take-home');
@@ -94,6 +96,7 @@ export const SCENES = [
       await S.wait(200);
       S.begin();
       S.mark('Choose take-home pay');
+      await S.reveal('#amount', 0.5, 600);
       await S.focus(['#dir + .seg-group', '#amount'], { pad: 90, after: 300 });
       await S.moveTo(seg('dir', 'net'), { ms: 700 });
       await S.wait(1400);
