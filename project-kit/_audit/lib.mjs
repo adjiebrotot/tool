@@ -77,7 +77,7 @@ export function randomNet(r, opts = {}) {
 export function netProject(net, cal, start, status) {
   return {
     v: 3, name: 'audit', start: iso(start), status: status != null ? iso(status) : '', cal: cal || { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false },
-    weightBy: net.weightBy || 'cost',
+    weightBy: net.weightBy || 'cost', etcBy: net.etcBy || 'cpi',
     rows: net.acts.map((a, i) => ({
       id: i + 1, lvl: 0, name: 'T' + (i + 1), dur: a.D, ms: !!a.ms, deadline: a.deadline != null ? iso(a.deadline) : '', col: false,
       asg: a.asg || [], aAsg: a.aAsg || [], pct: a.pct == null ? null : a.pct, aStart: a.as != null ? iso(a.as) : '', aFinish: a.af != null ? iso(a.af) : '',

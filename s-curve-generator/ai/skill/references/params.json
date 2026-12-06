@@ -12,7 +12,7 @@
    "lang": "en",
    "title": "S-Curve Generator",
    "reference": "references/s-curve-generator.md",
-   "decides": "How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC = BAC - EV is the work left at its planned cost, with no performance index). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.",
+   "decides": "How the project is going against its plan, to a status date, as earned value: the planned value (PV, the budget of the work scheduled to date), the earned value (EV, the budget of the work done, from each task's % complete), the actual cost (AC, from what each task really used) and, from the status date on, the forecast of the work left on the rescheduled dates, rising to the estimate at completion (EAC = AC + ETC, where ETC is the work left, BAC - EV, divided by the cost performance index CPI, by CPI x SPI or by 1, as forecast says). From a schedule (the project in the same Plan and Actuals as the Gantt Chart Maker), each task's cost is its budget (BAC), spread evenly over its working days; without costs, or measured as percent complete, each task is weighted by its cost or its duration. It draws the cumulative curves by day, week or month with the status date marked, lists the periods in a table with the curves' values, and downloads the chart and a CSV.",
    "important": [
     "tasks",
     "resources",
@@ -106,6 +106,7 @@
     "holidays",
     "lieu",
     "weight",
+    "forecast",
     "currency",
     "tasks",
     "resources"

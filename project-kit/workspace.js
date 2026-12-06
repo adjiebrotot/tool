@@ -2,7 +2,7 @@
    Network Diagram Maker and the S-Curve Generator share.
 
    One project, held in P and saved by the mini cache (Persist) as it changes:
-     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy, cur,
+     { v: 3, name, start, status, cal: { mode, weekend, hol, lieu }, weightBy, etcBy, cur,
        rows:[{ id, lvl, name, dur, ms, deadline, asg:[{r, q}], col, pct, aStart, aFinish, aAsg:[{r, q}] }],
        links:[{ from, to, type, lag }], res:[{ id, name, type, cap, price, from, to }], nextId,
        lay: { arrow, node, fit } }
@@ -19,10 +19,11 @@
    a code can change (a row indented, moved, deleted) and every link still
    points where it did. Dates are kept as YYYY-MM-DD, durations in days.
 
-   The table has two sides over one set of rows: the Plan, where the work
+   The table has three sides over one set of rows: the Plan, where the work
    breakdown (rows, names, levels), durations, links and resources are
-   edited, and the Actuals, where only what happened is entered, beside the
-   dates the schedule now gives. Every edit goes: P changes, the engine
+   edited, the Actuals, where only what happened is entered, beside the
+   dates the schedule now gives, and the Metrics, the earned value worked
+   out from both (read only, but for the forecast method, etcBy). Every edit goes: P changes, the engine
    schedules it (PSched.schedule), and the table, the summary and the open
    view are drawn from that schedule. A link drawn on a chart, a bar
    stretched on the Gantt chart, a task edited in the box a click on a chart
@@ -66,7 +67,7 @@
   var drag = null;     // a drag on a chart: panning, drawing a link, moving or stretching a bar
   var NSVG = 'http://www.w3.org/2000/svg';
 
-  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', cur: '$', rows: [], links: [], res: [], nextId: 1 }; }
+  function blank() { return { v: 3, name: '', start: '', status: '', cal: { mode: 'calendar', weekend: [6, 0], hol: [], lieu: false }, weightBy: 'cost', etcBy: 'cpi', cur: '$', rows: [], links: [], res: [], nextId: 1 }; }
   function newRow(lvl) { return { id: P.nextId++, lvl: lvl || 0, name: '', deadline: '', dur: 1, ms: false, asg: [], col: false }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   /* ── Dates the reader types or picks ──
@@ -136,6 +137,7 @@
     p.status = typeof o.status === 'string' ? o.status : '';
     p.cal = PS.normCal(o.cal);
     p.weightBy = o.weightBy === 'duration' ? 'duration' : 'cost';
+    p.etcBy = PS.etcByOf(o.etcBy);
     // State from before the currency was the project's own has none: costs read as plain numbers, as they did.
     p.cur = typeof o.cur === 'string' ? PS.curText(o.cur) : '';
     function asgOf(list) {
@@ -294,7 +296,7 @@
   // On the Actuals side the worked-out columns between them hold places, so a block copied from the workbook's Actuals sheet lands where it was.
   var FIELDS = { plan: ['name', 'dur', 'ms', 'deadline', 'pred', 'succ', 'res'], act: ['-ss', 'aStart', '-sf', 'aFinish', 'pct', '-pres', 'ares'] };
   function isDateF(f) { return f === 'deadline' || f === 'aStart' || f === 'aFinish'; }
-  function side() { return $('sideSel').value === 'act' ? 'act' : 'plan'; }
+  function side() { var v = $('sideSel').value; return v === 'act' || v === 'metric' ? v : 'plan'; }
   function codeMap() {
     var m = {};
     P.rows.forEach(function (r, i) { m[r.id] = S.rows[i].code; });
@@ -334,12 +336,18 @@
   function tip(text) { return ' <span class="tip-icon" data-tip="' + esc(text) + '">?</span>'; }
   // Earned value terms: the abbreviation is the label (SharedAbbr gives it its expansion), the tip says what it is and how it is got.
   var EVM_TIP = { BAC: 'Total planned cost of all tasks.', PV: 'Planned cost of the work scheduled by the status date.', EV: 'Budget of the work done: each task\'s cost × its % complete.',
-    AC: 'What the work done actually cost, from the Actual resources.', ETC: 'Cost of the work left: BAC − EV.', EAC: 'Expected total cost: AC + ETC.' };
+    AC: 'What the work done actually cost, from the Actual resources.',
+    SV: 'EV − PV. Below 0 is behind schedule.', SPI: 'EV ÷ PV. Below 1 is behind schedule.',
+    CV: 'EV − AC. Below 0 is over budget.', CPI: 'EV ÷ AC. Below 1 is over budget.',
+    ETC: 'Cost of the work left: (BAC − EV) ÷ the index the forecast method picks.', EAC: 'Expected total cost: AC + ETC.',
+    VAC: 'BAC − EAC. Below 0 is over budget at the end.', TCPI: '(BAC − EV) ÷ (BAC − AC): the efficiency the work left needs to finish on budget. Above 1 is harder than planned.' };
+  var EVM_NAME = { BAC: 'Budget at Completion', PV: 'Planned Value', EV: 'Earned Value', AC: 'Actual Cost', SV: 'Schedule Variance', SPI: 'Schedule Performance Index',
+    CV: 'Cost Variance', CPI: 'Cost Performance Index', ETC: 'Estimate to Complete', EAC: 'Estimate at Completion', VAC: 'Variance at Completion', TCPI: 'To-Complete Performance Index' };
   function th(cls, label, t, extra) { return '<th class="' + cls + '" scope="col"' + (extra || '') + '><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   function thg(cls, label, n, t) { return '<th class="g-head ' + cls + '" scope="colgroup" colspan="' + n + '"><span class="tip-wrap">' + label + (t ? tip(t) : '') + '</span></th>'; }
   var R2 = ' rowspan="2"';
-  /* See more columns: the Plan side puts away Milestone, Deadline, Total float, Cost and Weight, the Actuals side
-     the Planned resources and the earned value (BAC to EAC), until the reader asks for them. The cells stay in the
+  /* More columns: the Plan side puts away Milestone, Deadline, Total float, Cost and Weight, the Actuals side
+     the Planned resources, until the reader asks for them (the tab on the table's right edge). The cells stay in the
      rows (hidden by CSS) so their data, the keys and a paste still reach them. A kept choice of the reader, not of
      the project: it is saved on its own, not in the scenario. */
   var MORE = false, MORE_KEY = 'ps-sheet-more';
@@ -370,12 +378,21 @@
         mo(th('c-out c-wt x-more', 'Weight', S && S.weightBy === 'cost' ? 'Its share of the project cost.' : 'Its share of the project\'s task days.').replace('</span></th>', '</span> <span class="th-unit">%</span></th>')))) +
         th('c-status', 'Status', '') + '</tr>' };
     }
-    return { n: 11 + (MORE ? 6 : 0), html: '<tr class="th-groups">' + lead +
+    if (sd === 'metric') {
+      var ev = function (k, cls) { return th('c-out ' + (cls || 'c-money'), k, EVM_TIP[k]); };
+      return { n: 14, html: '<tr class="th-groups">' + lead +
+        thg('g-out c-g', 'Measures', 4, '') + thg('g-out c-g', 'Schedule', 2, '') + thg('g-out c-g', 'Cost', 2, '') + thg('g-out c-g', 'Forecast', 3, '') +
+        '</tr><tr class="th-cols">' +
+        ev('BAC', 'c-money c-g') + ev('PV') + ev('EV') + ev('AC') +
+        ev('SV', 'c-money c-g') + ev('SPI', 'c-idx') +
+        ev('CV', 'c-money c-g') + ev('CPI', 'c-idx') +
+        ev('ETC', 'c-money c-g') + ev('EAC') + ev('VAC') + '</tr>' };
+    }
+    return { n: 11 + (MORE ? 1 : 0), html: '<tr class="th-groups">' + lead +
       thg('c-act c-g', 'Start', 2, '') +
       thg('c-act c-g', 'Finish', 2, '') +
       th('c-pct c-act c-g', '% complete', 'A phase\'s comes from its tasks, by Weight.', R2) +
       thg('c-g', 'Resources', MORE ? 2 : 1, '') +
-      mo(thg('g-out c-g', 'Earned value', 5, '')) +
       th('c-out c-var c-g', 'Variance', 'Finish now against the planned finish: + is later, − is earlier.', R2).replace('</span></th>', '</span> <span class="th-unit">' + (biz() ? 'w. days' : 'days') + '</span></th>') +
       th('c-status', 'Status', '', R2) +
       '</tr><tr class="th-cols">' +
@@ -384,12 +401,7 @@
       th('c-date c-sched c-g', 'Scheduled', 'Worked out, so it moves with the actuals before it.') +
       th('c-date c-act', 'Actual', 'Setting it makes the task 100% complete.') +
       mo(th('c-res c-plan-res c-g x-more', 'Planned', '') ) +
-      th('c-res c-act', 'Actual', 'A Money amount spent so far, or Man and Machine units a day. Blank is as planned.') +
-      mo(th('c-out c-money c-g x-more', 'BAC', EVM_TIP.BAC) ) +
-      mo(th('c-out c-money x-more', 'EV', EVM_TIP.EV) ) +
-      mo(th('c-out c-money x-more', 'AC', EVM_TIP.AC) ) +
-      mo(th('c-out c-money x-more', 'ETC', EVM_TIP.ETC) ) +
-      mo(th('c-out c-money x-more', 'EAC', EVM_TIP.EAC) ) + '</tr>' };
+      th('c-res c-act', 'Actual', 'A Money amount spent so far, or Man and Machine units a day. Blank is as planned.') + '</tr>' };
   }
   var SHEET_COLS = 15, sheetSide = null;
   function nameCell(r, x, i, n, sd) {
@@ -416,7 +428,12 @@
       html += '<tr data-k="' + i + '" data-id="' + r.id + '">' +
         '<td class="c-num">' + (i + 1) + '</td>' +
         '<td class="c-wbs">' + esc(x.code) + '</td>' + nameCell(r, x, i, n, sd);
-      if (sd === 'plan') {
+      if (sd === 'metric') {
+        html += '<td class="c-out c-money c-g" data-o="bac"></td><td class="c-out c-money" data-o="pv"></td><td class="c-out c-money" data-o="ev"></td><td class="c-out c-money" data-o="ac"></td>' +
+          '<td class="c-out c-money c-g" data-o="sv"></td><td class="c-out c-idx" data-o="spi"></td>' +
+          '<td class="c-out c-money c-g" data-o="cv"></td><td class="c-out c-idx" data-o="cpi"></td>' +
+          '<td class="c-out c-money c-g" data-o="etc"></td><td class="c-out c-money" data-o="eac"></td><td class="c-out c-money" data-o="vac"></td>';
+      } else if (sd === 'plan') {
         if (par) {
           html += sheetCell('c-dur c-g', 'dur', '<span class="ro num" data-o="pd"></span>') + sheetCell('c-ms x-more', '', '<span class="ro">–</span>') + sheetCell('c-date x-more', 'deadline', '<span class="ro">–</span>');
         } else {
@@ -440,28 +457,31 @@
             sheetCell('c-pct c-act c-g', 'pct', '<div class="unit-wrap"><input class="cell num" data-f="pct" inputmode="decimal" value="' + esc(num(r.pct)) + '" placeholder="0" aria-label="% complete' + n + '" autocomplete="off"><span class="cell-unit" aria-hidden="true">%</span></div>') +
             '<td class="c-res c-plan-res c-g x-more" data-o="pres"></td>' + sheetCell('c-res c-act', 'ares', pickerField('ares', i, 'Actual resources' + n + ': search a resource of the plan'));
         }
-        html += '<td class="c-out c-money c-g x-more" data-o="bac"></td><td class="c-out c-money x-more" data-o="ev"></td><td class="c-out c-money x-more" data-o="ac"></td><td class="c-out c-money x-more" data-o="etc"></td><td class="c-out c-money x-more" data-o="eac"></td>' +
-          '<td class="c-out c-var c-g" data-o="var"></td><td class="c-status" data-o="st"></td>';
+        html += '<td class="c-out c-var c-g" data-o="var"></td><td class="c-status" data-o="st"></td>';
       }
       html += '</tr>';
     });
-    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="' + SHEET_COLS + '" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>' + (sd === 'act' ? ' in the Plan' : '') + '.</td></tr>';
+    if (!P.rows.length) html = '<tr class="empty-row"><td colspan="' + SHEET_COLS + '" class="stage-empty">No tasks yet. Pick a Quick Start above, open a file, or press <strong>+ Add task</strong>' + (sd !== 'plan' ? ' in the Plan' : '') + '.</td></tr>';
     $('sheetBody').innerHTML = html;
     syncSide();
     updateSheet();
   }
   // What only the Plan may do (add, move, delete rows) is put away on the Actuals side.
+  // What only the Plan may do (add, move, delete rows) is put away on the other sides; the Metrics side shows its
+  // panel over the table, and has no columns to put away nor resources to edit.
   function syncSide() {
-    var act = side() === 'act';
+    var sd = side(), act = sd !== 'plan', met = sd === 'metric';
     ['addRowBtn', 'outdentBtn', 'indentBtn', 'upBtn', 'downBtn', 'dupBtn', 'delBtn', 'addRowEnd'].forEach(function (id) { $(id).hidden = act; });
     Array.prototype.forEach.call(document.querySelectorAll('#rowTools .rt-sep'), function (s, i) { if (i === 0) s.hidden = act; });
-    $('evmBar').hidden = !act;
+    $('evmPanel').hidden = !met;
+    $('moreBtn').hidden = met;
+    $('resSection').hidden = met;
   }
-  // The See more button says what it will do, and what the reader is looking at.
+  // The More columns tab says what it will do.
   function syncMore() {
     var b = $('moreBtn');
     b.setAttribute('aria-pressed', MORE ? 'true' : 'false');
-    b.textContent = MORE ? 'See fewer columns' : 'See more columns';
+    b.textContent = MORE ? 'Fewer columns' : 'More columns';
     $('tableCard').classList.toggle('is-more', MORE);
   }
   function setMore(on) {
@@ -518,7 +538,9 @@
       if (wbs.textContent !== x.code) wbs.textContent = x.code;
       var showStart = x.es == null ? null : PS.startShown(x);
       var showFin = x.es == null ? null : PS.finishShown(x);
-      if (sd === 'plan') {
+      if (sd === 'metric') {
+        paintMetricRow(tr, x, cost);
+      } else if (sd === 'plan') {
         if (x.isParent) setText(tr, 'pd', num(x.D));
         else {
           var di = tr.querySelector('[data-f="dur"]'), dli = tr.querySelector('[data-f="deadline"]');
@@ -561,15 +583,6 @@
           if (pr) { var ph = planResHtml(r); if (pr._h !== ph) { pr._h = ph; pr.innerHTML = ph; } }
           fillPickers(tr, i, codes);
         }
-        setText(tr, 'bac', cost ? money(x.bac) : '');
-        setText(tr, 'ev', cost ? money(x.ev) : '');
-        setText(tr, 'ac', cost ? money(x.ac) : '');
-        setText(tr, 'etc', cost ? money(x.etc) : '');
-        setText(tr, 'eac', cost ? money(x.eac) : '');
-        var acc = tr.querySelector('[data-o="ac"]');
-        if (acc) { if (cost && x.acRes && x.acRes.length) acc.setAttribute('data-tip', acTip(x)); else acc.removeAttribute('data-tip'); }
-        var eac = tr.querySelector('[data-o="eac"]');
-        if (eac) eac.classList.toggle('is-over', cost && x.eac > x.bac + 0.5);
         var vc = tr.querySelector('[data-o="var"]');
         setText(tr, 'var', x.vari == null ? '' : x.vari > 0 ? '+' + x.vari : String(x.vari));
         if (vc) { vc.classList.toggle('is-late', x.vari > 0); vc.classList.toggle('is-early', x.vari < 0); }
@@ -602,19 +615,84 @@
       return a.name + ': ' + money(a.cost) + ' (' + how + (a.given ? '' : ', as planned') + ')';
     }).join('; ');
   }
-  // The project's earned value over the Actuals table.
+  /* ══ Metrics: the project's earned value, in the order a PM audits it ══
+     Measures (BAC, PV, EV, AC), then Schedule (EV against PV), Cost (EV against
+     AC), then the Forecast (ETC, EAC, VAC by the method picked, and TCPI). Every
+     worked-out figure is written as its sum, so it explains itself. */
+  var ETC_LABEL = { budget: 'Budget rate', cpi: 'CPI', cpispi: 'CPI × SPI' };
+  function idxText(v) { return v == null ? '–' : v.toFixed(2); }
+  // Good or bad, for a variance (0 is even) or an index (1 is even).
+  function tone(v, even) { return v == null ? '' : v < even - (even ? 0.005 : 0.5) ? ' is-bad' : v > even + (even ? 0.005 : 0.5) ? ' is-good' : ''; }
+  function paintMetricRow(tr, x, cost) {
+    ['bac', 'pv', 'ev', 'ac', 'etc', 'eac'].forEach(function (k) { setText(tr, k, cost ? money(x[k]) : ''); });
+    [['sv', 0], ['cv', 0], ['vac', 0], ['spi', 1], ['cpi', 1]].forEach(function (o) {
+      var k = o[0], c = tr.querySelector('[data-o="' + k + '"]'), v = x[k];
+      setText(tr, k, !cost ? '' : o[1] ? idxText(v) : money(v));
+      if (c) { c.classList.toggle('is-bad', cost && / is-bad/.test(tone(v, o[1]))); c.classList.toggle('is-good', cost && / is-good/.test(tone(v, o[1]))); }
+    });
+    var acc = tr.querySelector('[data-o="ac"]');
+    if (acc) { if (cost && x.acRes && x.acRes.length) acc.setAttribute('data-tip', acTip(x)); else acc.removeAttribute('data-tip'); }
+  }
+  // A term of a sum: its abbreviation over its amount. The result names itself in full: Schedule Variance (SV).
+  function emTerm(k, v, cls) { return '<span class="em-term"><span class="em-k">' + k + '</span><span class="em-v">' + esc(v) + '</span></span>'; }
+  function emRes(k, v, t) {
+    return '<span class="em-term em-res' + (t || '') + '"><span class="em-k" data-no-abbr>' + (EVM_NAME[k] ? EVM_NAME[k] + ' (' + k + ')' : k) + (EVM_TIP[k] ? tip(EVM_TIP[k]) : '') + '</span><span class="em-v">' + esc(v) + '</span></span>';
+  }
+  function emOp(o) { return '<span class="em-op" aria-hidden="true">' + o + '</span>'; }
+  // The = stays with its result, so a narrow card wraps before it, never between them.
+  function emEq(a, op, b, res, cls) { return '<div class="em-eq' + (cls || '') + '">' + a + emOp(op) + b + '<span class="em-rhs">' + emOp('=') + res + '</span></div>'; }
+  function emChip(text, bad) { return text ? '<span class="em-chip ' + (bad ? 'is-bad' : 'is-good') + '">' + esc(text) + '</span>' : ''; }
+  function emCard(title, chip, body, cls) { return '<section class="em-card' + (cls || '') + '"><div class="em-head"><h3>' + title + '</h3>' + chip + '</div>' + body + '</section>'; }
   function paintEvm() {
-    var bar = $('evmBar');
+    var bar = $('evmPanel');
     if (bar.__ghost || bar.hidden) return;
     var e = S.evm, has = anyCost();
-    var items = [
-      ['Status date', PS.fmt(S.status) + (S.statusToday ? ' (today)' : ''), ''],
-      ['% complete', pctText(S.pct) + '%', 'by ' + (S.weightBy === 'cost' ? 'cost' : 'duration')],
-      ['Forecast finish', PS.fmt(S.upd.finish - 1), S.upd.vari ? (S.upd.vari > 0 ? '+' : '') + dayWord(S.upd.vari) + ' on plan' : 'on plan']
-    ];
-    if (has) items.push(['BAC', money(e.bac), ''], ['PV', money(e.pv), ''], ['EV', money(e.ev), ''], ['AC', money(e.ac), ''], ['ETC', money(e.etc), ''], ['EAC', money(e.eac), e.vac < -0.5 ? money(-e.vac) + ' over' : e.vac > 0.5 ? money(e.vac) + ' under' : 'on budget']);
-    var h = items.map(function (it) { return '<div class="evm-it"><span class="evm-k">' + it[0] + (EVM_TIP[it[0]] ? tip(EVM_TIP[it[0]]) : '') + '</span><span class="evm-v">' + esc(it[1]) + '</span>' + (it[2] ? '<span class="evm-s">' + esc(it[2]) + '</span>' : '') + '</div>'; }).join('');
-    if (!has) h += '<p class="evm-none">Give tasks a cost to see earned value.</p>';
+    var fv = S.upd.vari;
+    var h = '<p class="em-status"><span>Status date <b>' + esc(PS.fmt(S.status)) + '</b>' + (S.statusToday ? ' (today)' : '') + '</span>' +
+      '<span><b>' + pctText(S.pct) + '%</b> complete, by ' + (S.weightBy === 'cost' ? 'cost' : 'duration') + '</span>' +
+      '<span>Forecast finish <b>' + esc(PS.fmt(S.upd.finish - 1)) + '</b>' + (fv ? ' <span class="' + (fv > 0 ? 'is-bad' : 'is-good') + '">' + dayWord(Math.abs(fv)) + (fv > 0 ? ' late' : ' early') + '</span>' : ', on plan') + '</span></p>';
+    if (!has) {
+      h += '<p class="evm-none">Give tasks a cost (Resources with a unit price, or Money) to see earned value.</p>';
+      if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
+      return;
+    }
+    var m = function (v) { return money(v); };
+    // 1. Measures, and a gauge: earned and spent against the budget, the plan marked.
+    var top = Math.max(e.bac, e.ac, 1e-9), w = function (v) { return Math.max(0, Math.min(100, v / top * 100)).toFixed(2) + '%'; };
+    var meas = ['BAC', 'PV', 'EV', 'AC'].map(function (k) {
+      return '<div class="em-m em-m-' + k.toLowerCase() + '"><span class="em-k" data-no-abbr>' + EVM_NAME[k] + ' (' + k + ')' + tip(EVM_TIP[k]) + '</span><span class="em-v">' + esc(m(e[k.toLowerCase()])) + '</span></div>';
+    }).join('');
+    var gauge = '<div class="em-gauge" aria-hidden="true">' +
+      '<span class="em-gl">Earned</span><span class="em-track"><span class="em-fill em-ev" style="width:' + w(e.ev) + '"></span><span class="em-pv" style="left:' + w(e.pv) + '"></span></span>' +
+      '<span class="em-gl">Spent</span><span class="em-track"><span class="em-fill em-ac" style="width:' + w(e.ac) + '"></span><span class="em-pv" style="left:' + w(e.pv) + '"></span></span>' +
+      '<span></span><span class="em-ends"><span>0</span><span>' + (e.ac > e.bac ? 'AC ' + esc(m(e.ac)) : 'BAC ' + esc(m(e.bac))) + '</span></span></div>';
+    h += '<div class="em-grid">' + emCard('Measures', '', '<div class="em-ms">' + meas + '</div>' + gauge, ' em-wide');
+    // 2. Schedule, 3. Cost: a difference, then a ratio.
+    var spiBad = e.spi != null && e.spi < 0.995, cpiBad = e.cpi != null && e.cpi < 0.995;
+    h += emCard('Schedule', emChip(e.spi == null ? '' : spiBad ? 'Behind schedule' : e.spi > 1.005 ? 'Ahead of schedule' : 'On schedule', spiBad),
+      emEq(emTerm('EV', m(e.ev)), '−', emTerm('PV', m(e.pv)), emRes('SV', m(e.sv), tone(e.sv, 0))) +
+      emEq(emTerm('EV', m(e.ev)), '÷', emTerm('PV', m(e.pv)), emRes('SPI', idxText(e.spi), tone(e.spi, 1))));
+    h += emCard('Cost', emChip(e.cpi == null ? '' : cpiBad ? 'Over budget' : e.cpi > 1.005 ? 'Under budget' : 'On budget', cpiBad),
+      emEq(emTerm('EV', m(e.ev)), '−', emTerm('AC', m(e.ac)), emRes('CV', m(e.cv), tone(e.cv, 0))) +
+      emEq(emTerm('EV', m(e.ev)), '÷', emTerm('AC', m(e.ac)), emRes('CPI', idxText(e.cpi), tone(e.cpi, 1))));
+    // 4. Forecast: the work left, costed by the method picked, to the total at the end.
+    var by = e.etcBy, divK = by === 'budget' || e.fallback ? '1' : by === 'cpi' ? 'CPI' : 'CPI × SPI';
+    var seg = '<span class="em-by"><span class="em-by-l" id="etcByLabel">ETC at</span><span class="seg-group ps-seg" role="group" aria-labelledby="etcByLabel">' +
+      PS.ETC_BY.map(function (k) { return '<button type="button" class="seg-btn' + (k === by ? ' active' : '') + '" data-etc-by="' + k + '" aria-pressed="' + (k === by) + '">' + ETC_LABEL[k] + '</button>'; }).join('') + '</span></span>';
+    var overEnd = e.vac < -0.5, vacText = overEnd ? m(-e.vac) + ' over budget' : e.vac > 0.5 ? m(e.vac) + ' under budget' : 'On budget';
+    var note = e.fallback ? 'No ' + (by === 'cpi' ? 'CPI' : 'CPI or SPI') + ' yet (nothing earned, spent or planned to date), so the work left is costed at the budget rate.'
+      : by === 'budget' ? 'The work left costs what was planned: the variance so far does not repeat.'
+      : by === 'cpi' ? 'The work left runs at the cost efficiency so far (PMBOK\'s usual forecast).'
+      : 'Being behind schedule adds to the cost of the work left.';
+    h += emCard('Forecast', seg,
+      '<div class="em-cols"><div class="em-col"><h4>Cost of the work left</h4>' +
+      emEq(emTerm('BAC', m(e.bac)), '−', emTerm('EV', m(e.ev)), emRes('Work left', m(e.left))) +
+      emEq(emTerm('Work left', m(e.left)), '÷', emTerm(divK, divK === '1' ? '1.00' : e.div.toFixed(3)), emRes('ETC', m(e.etc)), ' em-key') +
+      emEq(emTerm('AC', m(e.ac)), '+', emTerm('ETC', m(e.etc)), emRes('EAC', m(e.eac))) +
+      '</div><div class="em-col"><h4>Against the budget ' + emChip(vacText, overEnd) + '</h4>' +
+      emEq(emTerm('BAC', m(e.bac)), '−', emTerm('EAC', m(e.eac)), emRes('VAC', m(e.vac), tone(e.vac, 0))) +
+      emEq(emTerm('Work left', m(e.left)), '÷', emTerm('BAC − AC', m(e.bac - e.ac)), emRes('TCPI', e.tcpi == null ? 'Budget spent' : idxText(e.tcpi), e.tcpi == null || e.tcpi > 1.005 ? ' is-bad' : '')) +
+      '</div></div><p class="em-note">' + esc(note) + '</p>', ' em-wide') + '</div>';
     if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
   // The Deadline field's ⚑, red with its date when the task runs past it.
@@ -1636,7 +1714,7 @@
     if (opened) refresh(true);
     var f = { name: 'name', dur: 'dur', deadline: 'deadline', pred: 'pred', res: 'res', pct: 'pct', aStart: 'aStart', aFinish: 'aFinish', ares: 'ares' }[it.col] || 'name';
     // A field of the other side opens that side first.
-    var want = FIELDS.act.indexOf(f) >= 0 ? 'act' : f === 'name' ? side() : 'plan';
+    var want = FIELDS.act.indexOf(f) >= 0 ? 'act' : f === 'name' && side() !== 'metric' ? side() : 'plan';
     if (want !== side()) setSide(want);
     focusCell(P.rows[it.row].id, f);
   }
@@ -1696,7 +1774,7 @@
     if (S.acts.length) L.push(S.weightBy === 'cost'
       ? 'Tasks are <strong>weighted by cost</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
       : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so tasks are <strong>weighted by duration</strong>.' : 'Tasks are <strong>weighted by duration</strong>.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
-    if (anyCost()) L.push('The work left is costed as planned: ETC = BAC − EV, no performance index. Blank Actual resources count as planned.');
+    if (anyCost()) L.push('The work left is costed by the forecast method on the <strong>Metrics</strong> side: ETC = (BAC − EV) ÷ 1, CPI or CPI × SPI, the whole project\'s index. Blank Actual resources count as planned.');
     if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
     if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + '.');
     L.push('Nothing leaves your browser.');
@@ -3652,6 +3730,14 @@
     $('projCurOther').addEventListener('input', function () { setCur($('projCurOther').value); });
     $('sideSel').addEventListener('change', function () { closePop(); pkClose(); renderSheet(); syncTools(); });
     $('moreBtn').addEventListener('click', function () { setMore(!MORE); });
+    // The forecast method, on the Metrics side: part of the project, so it is saved, shared and undone with it.
+    $('evmPanel').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-etc-by]');
+      if (!b) return;
+      var by = PS.etcByOf(b.getAttribute('data-etc-by'));
+      if (by === P.etcBy) return;
+      pushHist(); P.etcBy = by; refresh(true);
+    });
     // A date cell's calendar button, in the table and in the editor over a chart.
     document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('.dpick .dcal')) e.preventDefault(); });
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.dpick .dcal'); if (b) openCal(b); });
@@ -4037,7 +4123,7 @@
         var q = clean(out.project);
         if (!actIn) q.rows.forEach(function (r, i) { r.col = !!(p.rows[i] && p.rows[i].col); });
         var added = q.res.filter(function (r) { return !listed[r.name.toLowerCase()]; }).map(function (r) { return r.name; });
-        ['name', 'start', 'status', 'cal', 'weightBy', 'cur'].forEach(function (k) { q[k] = p[k]; });
+        ['name', 'start', 'status', 'cal', 'weightBy', 'etcBy', 'cur'].forEach(function (k) { q[k] = p[k]; });
         p = q;
         if (job.tasks) job.tasks.res.value = agentTasksText(p) + (actIn.length > act.length ? ', ' + plural(actIn.length - act.length, 'row') + ' skipped' : '') +
           (r0.errors.length ? '; ' + plural(r0.errors.length, 'entry', 'entries') + ' could not be read and ' + (r0.errors.length === 1 ? 'is' : 'are') + ' marked in the table' : '');
@@ -4076,6 +4162,14 @@
       else api.error('weight "' + agentLine(job.weight.raw, 20) + '" is cost or duration');
       job.weight.res.value = p.weightBy === 'duration' ? 'Duration' : 'Cost';
     }
+    if (job.forecast) {
+      var fb = agentDecode(job.forecast.raw).toLowerCase().replace(/[\s×x*_-]+/g, '');
+      if (/^(budget|budgetrate|budgeted|budgetedrate|plan|planned|atypical)$/.test(fb)) p.etcBy = 'budget';
+      else if (/^(cpi|typical)$/.test(fb)) p.etcBy = 'cpi';
+      else if (/^(cpispi|spicpi|both)$/.test(fb)) p.etcBy = 'cpispi';
+      else api.error('forecast "' + agentLine(job.forecast.raw, 20) + '" is budget, cpi or cpi-spi');
+      job.forecast.res.value = ETC_LABEL[p.etcBy];
+    }
     if (job.currency) {
       var cu = agentLine(agentDecode(job.currency.raw), 16), cl = cu.toLowerCase();
       var CODE = { usd: '$', aud: 'A$', sgd: 'S$', eur: '€', gbp: '£', jpy: '¥', cny: '¥', idr: 'Rp', inr: '₹', myr: 'RM' };
@@ -4088,14 +4182,14 @@
   }
   function agentDescribe(key) {
     var d = { name: ['Project name', 'projName'], start: ['Project start', 'projStart'], status: ['Status date', 'tbStatus'], tasks: ['Tasks', 'sheetBody'],
-      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'], currency: ['Currency', 'projCur'],
+      days: ['Days', 'projCal'], weekend: ['Weekend', 'calBtn'], holidays: ['Holidays', 'calBtn'], lieu: ['In-lieu holidays', 'calBtn'], weight: ['Weight by', 'projWeight'], forecast: ['Forecast ETC at', 'evmPanel'], currency: ['Currency', 'projCur'],
       resources: ['Resources', 'resBody'], json: ['Project', 'sheetBody'], layout: ['Diagram layout', 'arrowCompactBtn'] };
     if (!agentOwn(d, key)) return null;
     var id = has(d[key][1]) ? d[key][1] : has('nodeCompactBtn') && key === 'layout' ? 'nodeCompactBtn' : has('projCal') && /^(weekend|holidays|lieu)$/.test(key) ? 'projCal' : 'sheetBody';
     return { label: d[key][0], el: $(id) };
   }
   var agentCompact = {};
-  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'currency', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
+  ['name', 'start', 'status', 'days', 'weekend', 'holidays', 'lieu', 'weight', 'forecast', 'currency', 'tasks', 'resources', 'layout'].forEach(function (k) { agentCompact[k] = agentDefer(k); });
   // A page's own list keys (the S-curve's periods), each given the saved extra as it stands.
   if (PAGE.agentCompact) Object.keys(PAGE.agentCompact).forEach(function (k) { if (!agentOwn(agentCompact, k)) agentCompact[k] = PAGE.agentCompact[k]; });
   if (window.SharedAgent) SharedAgent.register({
@@ -4139,7 +4233,7 @@
       var tasks = agentTasksOf(p).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
       var resources = agentResOf(p.res).map(function (r) { return r.map(cell).join(':').replace(/:+$/, ''); }).join(';');
       return { name: p.name, start: p.start, status: p.status, days: p.cal.mode, weekend: p.cal.weekend.map(function (w) { return PS.DOW[w].toLowerCase(); }).join(','),
-        holidays: p.cal.hol.length, lieu: p.cal.lieu ? 'yes' : 'no', weight: p.weightBy,
+        holidays: p.cal.hol.length, lieu: p.cal.lieu ? 'yes' : 'no', weight: p.weightBy, forecast: p.etcBy,
         tasks: tasks, resources: resources, rows: p.rows.length, links: p.links.length, res: p.res.length,
         finish: sx.acts.length ? PS.iso(sx.finish - 1) : '' };
     }

@@ -243,8 +243,7 @@
   <section class="card view-card table-card" id="tableCard" data-view="table">
     <div class="detail-head">
       <h2>Activities</h2>
-      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option></select></span>
-      <button type="button" class="btn-secondary btn-sm more-btn" id="moreBtn" aria-pressed="false" title="Show or hide the less used columns" data-no-persist>See more columns</button>
+      <span class="side-switch"><select id="sideSel" aria-label="Table side"><option value="plan">Plan</option><option value="act">Actuals</option><option value="metric">Metrics</option></select></span>
       <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
         <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a task under the selected row (Ctrl+Enter)">+ Add task</button>
         <span class="rt-sep" aria-hidden="true"></span>
@@ -264,13 +263,17 @@
       <ul class="check-list" id="checkList" data-no-abbr></ul>
     </div>
     <div class="sheet-note" id="sheetNote" role="status" hidden></div>
-    <div class="evm-bar" id="evmBar" hidden></div>
-    <div class="sheet-wrap" id="sheetWrap">
-      <table class="dt sheet" id="sheet">
-        <!-- The columns, in their groups, for the side shown: the Plan or the Actuals (workspace.js, sheetHead). -->
-        <thead id="sheetHead"></thead>
-        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
-      </table>
+    <!-- Metrics side: the project's earned value over the table (workspace.js, paintEvm). -->
+    <div class="evm-panel" id="evmPanel" hidden></div>
+    <div class="sheet-row">
+      <div class="sheet-wrap" id="sheetWrap">
+        <table class="dt sheet" id="sheet">
+          <!-- The columns, in their groups, for the side shown: the Plan, the Actuals or the Metrics (workspace.js, sheetHead). -->
+          <thead id="sheetHead"></thead>
+          <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+        </table>
+      </div>
+      <button type="button" class="more-tab" id="moreBtn" aria-pressed="false" title="Show or hide the less used columns" data-no-persist>More columns</button>
     </div>
     <button type="button" class="btn-add" id="addRowEnd">+ Add task</button>
 

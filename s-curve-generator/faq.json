@@ -9,7 +9,7 @@
     {
       "q": "How are ETC and EAC worked out?",
       "a": [
-        "The estimate to complete (ETC) is the work left at its planned cost, BAC minus EV, where the budget at completion (BAC) is the cost of every task. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. No performance index scales the work left, so the EAC moves by what has really been spent. In the office refurbishment, BAC $200,000 less EV $45,000 leaves an ETC of $155,000, and with AC $48,500 the EAC is $203,500, $3,500 over budget."
+        "The estimate to complete (ETC) is the cost of the work left: the budget not yet earned, BAC minus EV, where the budget at completion (BAC) is the cost of every task, divided by the cost performance index (CPI, EV divided by AC), so the rest runs as efficiently as the work so far. The estimate at completion (EAC) is what has been spent plus that: AC plus ETC. The Table's Metrics side can cost the work left at the budget rate instead, or by CPI times SPI. In the office refurbishment, BAC $200,000 less EV $45,000 leaves $155,000 of work; with AC $48,500 the CPI is 0.93, so the ETC is $167,056 and the EAC $215,556, $15,556 over budget."
       ]
     },
     {
