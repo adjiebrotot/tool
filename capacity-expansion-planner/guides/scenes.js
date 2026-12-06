@@ -142,6 +142,7 @@ export const SCENES = [
       await S.reveal(toggle('cxNetZero'), 0.45);
       await S.focus(toggle('cxNetZero'), { pad: 150 });
       await S.click(toggle('cxNetZero'), { after: 900 });
+      await S.reveal('#cxNzYear', 0.45, 500);     // clear of the Run plan bar at the panel's foot
       await S.moveTo('#cxNzYear', { ms: 600 });     // 2045 already; typed a digit at a time it would clamp on the way
       await S.wait(900);
       S.mark('Run the plan');

@@ -170,6 +170,7 @@ export const SCENES = [
       await S.moveTo('#edStart', { ms: 600 });
       await S.wait(900);
       S.mark('Profiles from a file');
+      await S.reveal('#tplCsvBtn', 0.45, 500);     // clear of the note at the panel's foot
       await S.focus('#tplCsvBtn', { pad: 130 });
       await S.moveTo('#tplCsvBtn', { ms: 700 });
       await S.wait(1400);

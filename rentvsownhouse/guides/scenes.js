@@ -222,6 +222,8 @@ export const SCENES = [
       await S.moveTo('#kpiBreakeven', { ms: 700 });
       await S.wait(1600);
       S.mark('The chart');
+      await S.focus();
+      await S.scrollTo('.chart-card', 60, 800);      // below the cards (further down in Indonesian)
       await S.focus('.chart-card', { pad: 16 });
       await S.click('#graphCash', { after: 1300 });
       await S.click('#graphCost', { after: 1300 });

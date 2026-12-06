@@ -269,6 +269,8 @@ export const SCENES = [
       await S.focus('#detailSec tr[data-ri="0"]', { pad: 40 });
       await S.fill(cell(0, 0), '1900', { after: 1400 });
       S.mark('Read the answer');
+      // The savings row is under the expense rows: bring both answers into the frame.
+      await S.scrollTo('#detailSec .salary-tr', 60, 700);
       await S.focus(['#detailSec .salary-tr', '#detailSec .savings-tr'], { pad: 20 });
       await S.moveTo(req(0), { ms: 700 });
       await S.wait(1500);
@@ -384,6 +386,8 @@ export const SCENES = [
       await mapQuick(S);
       S.begin();
       S.mark('Required');
+      // Compare by sits at the foot of the panel: bring it and Target up into view.
+      await S.reveal('#compareGroup', 0.3, 0);
       await S.focus('#compareGroup', { pad: 30, after: 300 });
       await S.moveTo(seg('modeGroup', 'required'), { ms: 600 });
       await S.wait(900);
@@ -394,13 +398,14 @@ export const SCENES = [
       S.mark('Global');
       await S.focus('#compareGroup', { pad: 30 });
       await S.click(seg('modeGroup', 'global'), { after: 500 });
-      await S.focus(['#mapCard', '#metrics'], { pad: 10 });
+      await S.focus('#mapCard', { pad: 10 });
       await S.wait(2600);
       S.mark('Scaled');
       await S.focus('#compareGroup', { pad: 30 });
       await S.click(seg('modeGroup', 'scaled'), { after: 900 });
+      await S.reveal('#scaleGroup', 0.5, 500);
       await S.click(seg('scaleGroup', 'median'), { after: 600 });
-      await S.focus(['#mapCard', '#metrics'], { pad: 10 });
+      await S.focus('#mapCard', { pad: 10 });
       await S.wait(2600);
       S.mark('Change the view');
       await S.focus('.chart-head', { pad: 40 });
@@ -423,6 +428,7 @@ export const SCENES = [
       await S.moveTo('#rows .exp-row:first-child .row-amt', { ms: 700 });
       await S.wait(900);
       await S.fill('#rows .exp-row:first-child .row-amt', '2000', { after: 900 });
+      await S.reveal('#rowsTotal', 0.6, 500);
       await S.moveTo('#rowsTotal', { ms: 600 });
       await S.wait(1400);
       S.mark('Simple: one figure');
@@ -431,7 +437,7 @@ export const SCENES = [
       await S.wait(1200);
       S.mark('Housing in or out');
       await S.click(seg('housingGroup', 'exclude'), { after: 700 });
-      await S.focus(['#mapCard', '#metrics'], { pad: 10 });
+      await S.focus('#mapCard', { pad: 10 });
       await S.wait(2600);
       await S.focus(null, { ms: 800 });
       await park(S);

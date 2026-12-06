@@ -242,13 +242,16 @@ export const SCENES = [
       await S.win.PXB.loadTemplate('frt', { quiet: true, ask: false });
       await S.until((w) => w.document.querySelector(node('n10')), 8000, 'the example');
       await S.wait(300);
-      S.win.PXB.app.canvas.setViewport({ x: -840, y: 150, zoom: 0.85 });
+      // The Add row block left of the middle, clear of the settings panel that opens on the right.
+      S.win.PXB.app.canvas.setViewport({ x: -1240, y: 150, zoom: 0.85 });
       await S.wait(300);
       const side = await S.box('#pxbSide');
       const top = { x: side.x, y: side.y, width: side.width, height: 300 };   // the block's name and first settings
       S.begin();
       S.mark('Add row to results table');
       await S.click(head('n9'), { after: 600 });
+      S.win.PXB.focusNode('n9');      // selecting it refits the canvas: bring it back beside the panel
+      await S.wait(900);
       await S.focus([node('n9'), top], { pad: 20 });
       await S.wait(1800);
       S.mark('Draw a graph');

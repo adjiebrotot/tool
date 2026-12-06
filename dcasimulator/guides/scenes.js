@@ -555,8 +555,10 @@ export const SCENES = [
       await S.focus('#methodList', { pad: 16 });
       await S.moveTo('#methodList [data-method="constant-allocation"]', { ms: 700 });
       await S.wait(900);
+      await S.reveal('#methodList [data-method="rule-trigger"]', 0.55, 500);
       await S.moveTo('#methodList [data-method="rule-trigger"]', { ms: 600 });
       await S.wait(900);
+      await S.reveal('#methodList [data-method="constant-weight"]', 0.4, 500);
       await S.click('#methodList [data-method="constant-weight"]', { after: 900 });
       S.mark('Rebalance Timing');
       await S.reveal('#constantWeightOpts', 0.3);

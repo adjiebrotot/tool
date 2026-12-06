@@ -239,6 +239,7 @@ export const SCENES = [
       await S.focus();
       await S.scrollTo('.detail-section', 12, 1000);
       await S.focus('.detail-section', { pad: 10 });
+      await S.reveal({ text: 'Net Benefit vs Cash', in: '#compTableWrap' }, 0.6, 700);   // the table scrolls in its own box
       await S.moveTo({ text: 'Net Benefit vs Cash', in: '#compTableWrap' }, { ms: 800 });
       await S.wait(2600);
     },

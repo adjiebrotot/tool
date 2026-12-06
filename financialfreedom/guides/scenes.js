@@ -169,6 +169,7 @@ export const SCENES = [
       await S.wait(1400);
       S.mark('Leave a Legacy');
       await S.click('#modeGroup .radio-opt:nth-child(2)', { after: 700 });
+      await S.reveal('#legacyRow', 0.45, 500);     // clear of the note at the panel's foot
       await S.focus(['#modeGroup', '#legacyRow'], { pad: 24 });
       await S.fill('#legacy', '750000', { after: 800 });
       await simulate(S, 2000);
