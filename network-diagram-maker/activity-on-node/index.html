@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by hand. The diagrams between the diagram:NAME comment marks are drawn by the tool's own code: run node network-diagram-maker/_learn/diagrams.cjs after changing them. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Activity on Node (AON) Diagram: How to Draw and Read It | Adjie Brotools</title>
+<meta name="description" content="Activity on node diagrams, the precedence diagramming method (PDM): what they are, AON vs AOA, how to draw one by hand with the forward and backward pass, and a free maker.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/network-diagram-maker/activity-on-node/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Activity on Node (AON) Diagram: How to Draw and Read It">
+<meta property="og:description" content="What an activity on node diagram is, how it differs from activity on arrow, how to draw one by hand step by step, and how to read the critical path and float from it.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/network-diagram-maker/activity-on-node/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Project Schedule Network Diagram Maker: Activity on Arrow (AOA) and Activity on Node (AON), a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Activity on Node (AON) Diagram: How to Draw and Read It">
+<meta name="twitter:description" content="What an activity on node diagram is, how it differs from activity on arrow, how to draw one by hand step by step, and how to read the critical path and float from it.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/network-diagram-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Activity on node (AON) diagram: what it is, how to draw it and how to read it",
+  "alternativeHeadline": "Precedence diagramming method (PDM) and the node diagram, explained with a worked example",
+  "description": "Activity on node diagrams, the precedence diagramming method (PDM): what they are, AON vs AOA, how to draw one by hand with the forward and backward pass, and a free maker.",
+  "url": "https://tool.adjiebrotots.com/network-diagram-maker/activity-on-node/",
+  "inLanguage": "en",
+  "datePublished": "2026-12-06",
+  "dateModified": "2026-12-06",
+  "image": "https://tool.adjiebrotots.com/og/network-diagram-maker.jpg",
+  "keywords": "activity on node, AON diagram, activity on node diagram maker, precedence diagramming method, PDM, precedence diagram, node diagram, network diagram, critical path method, forward pass, backward pass, total float, free float, PERT, PMBOK",
+  "about": [
+    { "@type": "Thing", "name": "Activity on node diagram" },
+    { "@type": "Thing", "name": "Precedence diagramming method" },
+    { "@type": "Thing", "name": "Critical path method" }
+  ],
+  "mainEntityOfPage": "https://tool.adjiebrotots.com/network-diagram-maker/activity-on-node/",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Project Schedule Network Diagram Maker",
+    "url": "https://tool.adjiebrotots.com/network-diagram-maker/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Project Schedule Network Diagram Maker", "item": "https://tool.adjiebrotots.com/network-diagram-maker/" },
+    { "@type": "ListItem", "position": 3, "name": "Activity on node (AON) diagram", "item": "https://tool.adjiebrotots.com/network-diagram-maker/activity-on-node/" }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is activity on node the same as the precedence diagramming method?",
+      "acceptedAnswer": { "@type": "Answer", "text": "In practice, yes. Activity on node (AON) says what the drawing looks like: each activity is a box and the arrows are the dependencies. The precedence diagramming method (PDM) is the name of the method that draws it, with four kinds of link (finish-to-start, start-to-start, finish-to-finish and start-to-finish) and lags. A plain AON diagram with only finish-to-start links is the simplest case of PDM." }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the numbers in an activity on node box mean?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The common layout has three cells on top and three underneath. Top: earliest start (ES), duration and earliest finish (EF). Bottom: latest start (LS), total float and latest finish (LF). The activity's code and name sit in the middle. ES and EF come from the forward pass, LS and LF from the backward pass, and total float is LS minus ES." }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I find the critical path on an activity on node diagram?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Do a forward pass to get every box's earliest start and finish, then a backward pass from the project finish to get the latest start and finish. The boxes whose total float is zero form the critical path. In a small house build that might be foundations, frame and roof, fit-out and handover, 4 + 6 + 3 + 2 = 15 days, the longest path through the network." }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between activity on node and activity on arrow?",
+      "acceptedAnswer": { "@type": "Answer", "text": "In activity on node each activity is a box and the arrows only show what waits for what, so no dummy activities are needed and all four link types and lags can be drawn. In activity on arrow each activity is an arrow between two numbered events, which needs dummy arrows for some dependencies and only shows finish-to-start links. Both give the same critical path and float." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a PERT chart activity on node or activity on arrow?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Either. PERT is a way of estimating and analysing a schedule with three time estimates per activity, not a drawing convention. Early PERT and CPM networks were mostly drawn activity on arrow, but today the name PERT chart is used loosely for any network diagram, and most software draws it activity on node." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can an activity on node diagram show a start date and calendar?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The diagram itself counts in days from the start (D0, D4 and so on). Give the project a start date and a calendar, calendar days or business days with weekends and public holidays, and those day numbers become dates. The Project Schedule Network Diagram Maker shows the dates in its table and keeps the diagram in day numbers, so it reads the same on any start date." }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261204">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="../learn.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd lx">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Project Schedule Network Diagram Maker</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../#load&amp;v=1&amp;name=Small%20house%20build&amp;tasks=1:Foundations:4%3B2:Prefab%20frames:3%3B3:Site%20services:5:1%3B4:Frame%20and%20roof:6:1,2%3B5:Driveway:3:3%3B6:Fit-out:3:3,4%3B7:Handover:2:5,6&amp;viewSel=node">Open the AON maker</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" stroke-width="1.6" opacity=".7" d="M6.5 11 10 7M6.5 13l3.5 4M14 6.5h0M14 17.5l3.5-4M14 6.5l3.5 4"/> <circle cx="4.5" cy="12" r="2.2" stroke="var(--accent)"/> <circle cx="12" cy="5.5" r="2.2" stroke="var(--accent2)"/> <circle cx="12" cy="18.5" r="2.2" stroke="var(--accent)"/> <circle cx="19.5" cy="12" r="2.2" stroke="var(--accent2)"/> </svg>Activity on node (AON) diagram: what it is, how to draw it and how to read it</h1>
+      <div class="lx-lede">
+        <p>An <strong>activity on node</strong> (AON) diagram draws a project as boxes joined by arrows: each box is an activity, each arrow says which activity has to wait for which. It is the drawing made by the <strong>precedence diagramming method</strong> (PDM), the method the PMBOK Guide describes for sequencing activities, and the network on which the critical path method (CPM) and PERT do their sums.</p>
+        <p>Each box carries its earliest and latest start and finish and its float, so one look shows how long the project takes and which activities cannot slip. In the house build used as the example on this page, foundations, frame and roof, fit-out and handover form the critical path of 15 days, while the prefabricated frames, the site services and the driveway each have a day to spare.</p>
+      </div>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../#load&amp;v=1&amp;name=Small%20house%20build&amp;tasks=1:Foundations:4%3B2:Prefab%20frames:3%3B3:Site%20services:5:1%3B4:Frame%20and%20roof:6:1,2%3B5:Driveway:3:3%3B6:Fit-out:3:3,4%3B7:Handover:2:5,6&amp;viewSel=node">Draw one in the AON maker</a>
+        <a class="gd-skip" href="#manual">Or learn to draw it by hand</a>
+      </div>
+    </header>
+
+    <nav class="gd-toc lx-toc" aria-label="On this page">
+      <a href="#what">What is activity on node?</a>
+      <a href="#vs">AON vs AOA</a>
+      <a href="#manual">Draw it by hand</a>
+      <a href="#tool">Draw it with the tool</a>
+      <a href="#analyse">How to analyse it</a>
+      <a href="#faq">Questions</a>
+    </nav>
+
+    <!-- 1. WHAT IT IS -->
+    <section class="gd-sec card" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What is an activity on node diagram?</h2>
+      <div class="lx-prose">
+        <p>A project network diagram shows the logic of a project: which activities exist and in what order they can happen. In the activity on node convention the <em>node</em> (the box) is the activity and the <em>arrow</em> is a dependency. An arrow from <em>Foundations</em> to <em>Frame and roof</em> means "the frame cannot go up until the foundations are finished". Nothing else is drawn: no events, no dummy activities, no time scale. You may also see it called a <strong>node diagram</strong>, a <strong>precedence diagram</strong>, a <strong>PDM network</strong> or, loosely, a PERT chart.</p>
+      </div>
+      <figure class="lx-fig" data-no-abbr>
+        <div class="lx-fig-scroll"><!--diagram:aon-house--><svg xmlns="http://www.w3.org/2000/svg" class="lx-svg" role="img" aria-label="Activity on node diagram of a small house build: a box per activity, critical path Foundations, Frame and roof, Fit-out, Handover in 15 days" viewBox="0 0 1066 452.12"><rect x="0" y="0" width="1066" height="452.12" style="fill:var(--panel)"/><rect x="40" y="18" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="41" y="19" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="41" y="75" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="40" y1="37" x2="218" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="40" y1="75" x2="218" y2="75" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="99.33" y1="18" x2="99.33" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="99.33" y1="75" x2="99.33" y2="94" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="158.67" y1="18" x2="158.67" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="158.67" y1="75" x2="158.67" y2="94" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><text x="69.67" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">ES</text><text x="129" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="600" style="fill:var(--muted)">Duration</text><text x="188.33" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">EF</text><text x="69.67" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">LS</text><text x="129" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="600" style="fill:var(--chart-text)">Total float</text><text x="188.33" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">LF</text><text x="47" y="60" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">WBS</text><text x="71" y="60" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--muted)">Task name</text><text x="234" y="36" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">ES, EF</text><text x="279.8" y="36" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Earliest start, finish</text><text x="234" y="55" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">LS, LF</text><text x="279.8" y="55" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Latest start, finish</text><text x="234" y="74" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">D0</text><text x="254.6" y="74" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Start of day 1</text><line x1="40" y1="102" x2="1026" y2="102" fill="none" stroke-width="1" style="stroke:var(--border)"/><path d="M226 240.12C268.5 240.12 268.5 196.12 311 196.12" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="311,196.12 302,200.32 302,191.92" style="fill:var(--chart-text)"/><path d="M226 240.12C268.5 240.12 268.5 306.12 311 306.12" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="311,306.12 302,310.32 302,301.92" style="fill:var(--gold)"/><path d="M226 350.12C268.5 350.12 268.5 306.12 311 306.12" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="311,306.12 302,310.32 302,301.92" style="fill:var(--chart-text)"/><path d="M490 196.12C532.5 196.12 532.5 192 575 192" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="575,192 566,196.2 566,187.8" style="fill:var(--chart-text)"/><path d="M490 196.12C532.5 196.12 532.5 302 575 302" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="575,302 566,306.2 566,297.8" style="fill:var(--chart-text)"/><path d="M490 306.12C532.5 306.12 532.5 302 575 302" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="575,302 566,306.2 566,297.8" style="fill:var(--gold)"/><path d="M754 192C796.5 192 796.5 267.88 839 267.88" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="839,267.88 830,272.08 830,263.68" style="fill:var(--chart-text)"/><path d="M754 302C796.5 302 796.5 267.88 839 267.88" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="839,267.88 830,272.08 830,263.68" style="fill:var(--gold)"/><rect x="48" y="202.12" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="49" y="203.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="49" y="259.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="48" y1="221.12" x2="226" y2="221.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="48" y1="259.12" x2="226" y2="259.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="107.33" y1="202.12" x2="107.33" y2="221.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="107.33" y1="259.12" x2="107.33" y2="278.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="166.67" y1="202.12" x2="166.67" y2="221.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="166.67" y1="259.12" x2="166.67" y2="278.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><rect x="49" y="221.12" width="176" height="38" opacity="0.13" style="fill:var(--accent)"/><text x="77.67" y="215.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D0</text><text x="137" y="215.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">4d</text><text x="196.33" y="215.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D4</text><text x="77.67" y="272.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D0</text><text x="137" y="272.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="196.33" y="272.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D4</text><text x="55" y="244.12" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">1</text><text x="67" y="244.12" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Foundations</text><rect x="48" y="312.12" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="49" y="313.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="49" y="369.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="48" y1="331.12" x2="226" y2="331.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="48" y1="369.12" x2="226" y2="369.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="107.33" y1="312.12" x2="107.33" y2="331.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="107.33" y1="369.12" x2="107.33" y2="388.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="166.67" y1="312.12" x2="166.67" y2="331.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="166.67" y1="369.12" x2="166.67" y2="388.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><rect x="49" y="331.12" width="176" height="38" opacity="0.13" style="fill:var(--accent)"/><text x="77.67" y="325.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D0</text><text x="137" y="325.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">3d</text><text x="196.33" y="325.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D3</text><text x="77.67" y="382.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D1</text><text x="137" y="382.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">1d</text><text x="196.33" y="382.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D4</text><text x="55" y="354.12" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">2</text><text x="67" y="354.12" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Prefab frames</text><rect x="312" y="158.12" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="313" y="159.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="313" y="215.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="312" y1="177.12" x2="490" y2="177.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="312" y1="215.12" x2="490" y2="215.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="371.33" y1="158.12" x2="371.33" y2="177.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="371.33" y1="215.12" x2="371.33" y2="234.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="430.67" y1="158.12" x2="430.67" y2="177.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="430.67" y1="215.12" x2="430.67" y2="234.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><text x="341.67" y="171.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D4</text><text x="401" y="171.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">5d</text><text x="460.33" y="171.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D9</text><text x="341.67" y="228.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D5</text><text x="401" y="228.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">1d</text><text x="460.33" y="228.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D10</text><text x="319" y="200.12" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">3</text><text x="331" y="200.12" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Site services</text><rect x="312" y="268.12" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="313" y="269.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="313" y="325.12" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="312" y1="287.12" x2="490" y2="287.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="312" y1="325.12" x2="490" y2="325.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="371.33" y1="268.12" x2="371.33" y2="287.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="371.33" y1="325.12" x2="371.33" y2="344.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="430.67" y1="268.12" x2="430.67" y2="287.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="430.67" y1="325.12" x2="430.67" y2="344.12" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><text x="341.67" y="281.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D4</text><text x="401" y="281.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">6d</text><text x="460.33" y="281.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D10</text><text x="341.67" y="338.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D4</text><text x="401" y="338.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="460.33" y="338.32" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D10</text><text x="319" y="310.12" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">4</text><text x="331" y="310.12" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Frame and roof</text><rect x="576" y="154" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="577" y="155" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="577" y="211" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="576" y1="173" x2="754" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="576" y1="211" x2="754" y2="211" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="635.33" y1="154" x2="635.33" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="635.33" y1="211" x2="635.33" y2="230" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="694.67" y1="154" x2="694.67" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="694.67" y1="211" x2="694.67" y2="230" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><text x="605.67" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D9</text><text x="665" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">3d</text><text x="724.33" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D12</text><text x="605.67" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D10</text><text x="665" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">1d</text><text x="724.33" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D13</text><text x="583" y="196" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">5</text><text x="595" y="196" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Driveway</text><rect x="576" y="264" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="577" y="265" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="577" y="321" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="576" y1="283" x2="754" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="576" y1="321" x2="754" y2="321" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="635.33" y1="264" x2="635.33" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="635.33" y1="321" x2="635.33" y2="340" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="694.67" y1="264" x2="694.67" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="694.67" y1="321" x2="694.67" y2="340" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><text x="605.67" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D10</text><text x="665" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">3d</text><text x="724.33" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D13</text><text x="605.67" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D10</text><text x="665" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="724.33" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D13</text><text x="583" y="306" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">6</text><text x="595" y="306" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Fit-out</text><rect x="840" y="229.88" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="841" y="230.88" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="841" y="286.88" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="840" y1="248.88" x2="1018" y2="248.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="840" y1="286.88" x2="1018" y2="286.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="899.33" y1="229.88" x2="899.33" y2="248.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="899.33" y1="286.88" x2="899.33" y2="305.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="958.67" y1="229.88" x2="958.67" y2="248.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="958.67" y1="286.88" x2="958.67" y2="305.88" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><text x="869.67" y="243.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D13</text><text x="929" y="243.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">2d</text><text x="988.33" y="243.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D15</text><text x="869.67" y="300.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D13</text><text x="929" y="300.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="988.33" y="300.08" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D15</text><text x="847" y="271.88" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">7</text><text x="859" y="271.88" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Handover</text></svg><!--/diagram--></div>
+        <figcaption>A small house build drawn activity on node by the Project Schedule Network Diagram Maker (the project is worked by hand <a href="#manual">below</a>). The key at the top shows what each cell of a box holds; the gold boxes and arrows are the critical path.</figcaption>
+      </figure>
+
+      <h3>What it is for</h3>
+      <div class="lx-prose">
+        <ul>
+          <li><strong>Sequencing.</strong> Writing down what waits for what forces the team to agree on the logic before anyone argues about dates.</li>
+          <li><strong>The length of the project.</strong> The longest chain of boxes from start to finish sets the shortest time the project can take.</li>
+          <li><strong>The critical path and float.</strong> It shows which activities have no room to slip and how much room the others have, so attention and resources go where a delay would move the finish.</li>
+          <li><strong>Impact of change.</strong> When an activity runs late you can follow its arrows forward and see exactly what it pushes.</li>
+          <li><strong>A base for the Gantt chart.</strong> The same dates, laid on a calendar, become the bars of a Gantt chart; the network is the logic behind them.</li>
+        </ul>
+      </div>
+
+      <h3>Pros and cons</h3>
+      <div class="lx-pc">
+        <div>
+          <h4>Strengths</h4>
+          <ul>
+            <li>No dummy activities: every dependency is just an arrow, so the network is quicker to draw correctly.</li>
+            <li>All four link types (finish-to-start, start-to-start, finish-to-finish, start-to-finish) and lags or leads can be shown.</li>
+            <li>One box per activity holds every number from the critical path method: ES, EF, LS, LF and float.</li>
+            <li>Easy to change: adding or removing an activity touches only its own box and arrows.</li>
+            <li>It is what scheduling software (Microsoft Project, Primavera P6 and most others) uses, so it matches the tools people work with.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Limitations</h4>
+          <ul>
+            <li>Moments in time (a handover, a permit granted) are not drawn on their own; you add them as zero-duration milestone boxes.</li>
+            <li>A large network gets crowded, with many arrows crossing between columns of boxes.</li>
+            <li>Like any network diagram it is not drawn to a time scale: a long box and a short box look the same size. A Gantt chart shows timing better.</li>
+            <li>Lags and the less common link types make the passes harder to do by hand and the diagram harder for newcomers to read.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>The bigger picture: CPM, PERT and the PMBOK Guide</h3>
+      <div class="lx-prose">
+        <p>The diagram is the drawing; the <strong>critical path method</strong> (CPM) and <strong>PERT</strong> are the calculations done on it. Both appeared in the late 1950s. CPM was developed by Morgan R. Walker of DuPont and James E. Kelley Jr. of Remington Rand, and uses one fixed duration per activity to find the earliest and latest times, the float and the critical path. PERT (the Program Evaluation and Review Technique) was developed in 1958 for the US Navy's Special Projects Office, with Lockheed and Booz Allen Hamilton, to plan the Polaris missile programme. It takes three estimates per activity, optimistic (o), most likely (m) and pessimistic (p), and uses their weighted mean, t<sub>e</sub> = (o + 4m + p) / 6, so the length of the project comes with a measure of its uncertainty.</p>
+        <p>The first CPM and PERT networks were mostly drawn with the activity on the arrow. Activity on node was promoted soon after as a simpler way to work a network by hand (John Fondahl of Stanford University wrote one of the best-known manual methods), and the precedence diagramming method grew from it with its four link types and lags. Today activity on node is the usual form, and activity on arrow is found mainly in textbooks and exams (see <a href="../activity-on-arrow/">activity on arrow</a>).</p>
+        <p>In the <strong>PMBOK Guide</strong> published by the Project Management Institute (PMI), the sixth edition (2017) places this work in Project Schedule Management: the Sequence Activities process uses the precedence diagramming method to produce the project schedule network diagram, and Develop Schedule applies the critical path method to it. The seventh edition (2021) is organised around principles and performance domains rather than processes, but the network, the critical path and float are still how a schedule's logic is worked out.</p>
+      </div>
+    </section>
+
+    <!-- 2. AON VS AOA -->
+    <section class="gd-sec card" id="vs" aria-labelledby="vs-h">
+      <h2 id="vs-h">Activity on node vs activity on arrow</h2>
+      <div class="lx-prose">
+        <p>Both conventions draw the same logic and give the same critical path and float. They differ in what a shape stands for. Take four activities of a build: the drains can be laid once the foundations are in, but the walls need both the foundations and the windows, which have to be ordered.</p>
+      </div>
+      <div class="lx-twin">
+        <figure class="lx-fig lx-fig-sm" data-no-abbr>
+          <h4>Activity on node</h4>
+          <div class="lx-fig-scroll"><!--diagram:aon-dummy--><svg xmlns="http://www.w3.org/2000/svg" class="lx-svg" role="img" aria-label="The same four activities on nodes: no dummy needed" viewBox="0 0 600 415"><rect x="0" y="0" width="600" height="415" style="fill:var(--panel)"/><rect x="40" y="18" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="41" y="19" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="41" y="75" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="40" y1="37" x2="218" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="40" y1="75" x2="218" y2="75" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="99.33" y1="18" x2="99.33" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="99.33" y1="75" x2="99.33" y2="94" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="158.67" y1="18" x2="158.67" y2="37" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="158.67" y1="75" x2="158.67" y2="94" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><text x="69.67" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">ES</text><text x="129" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="600" style="fill:var(--muted)">Duration</text><text x="188.33" y="31.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">EF</text><text x="69.67" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">LS</text><text x="129" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="600" style="fill:var(--chart-text)">Total float</text><text x="188.33" y="88.2" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="9" font-weight="500" style="fill:var(--text)">LF</text><text x="47" y="60" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">WBS</text><text x="71" y="60" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--muted)">Task name</text><text x="234" y="36" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">ES, EF</text><text x="279.8" y="36" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Earliest start, finish</text><text x="234" y="55" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">LS, LF</text><text x="279.8" y="55" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Latest start, finish</text><text x="234" y="74" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">D0</text><text x="254.6" y="74" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Start of day 1</text><line x1="40" y1="102" x2="560" y2="102" fill="none" stroke-width="1" style="stroke:var(--border)"/><path d="M257 203C299.5 203 299.5 192 342 192" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="342,192 333,196.2 333,187.8" style="fill:var(--gold)"/><path d="M257 203C299.5 203 299.5 302 342 302" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="342,302 333,306.2 333,297.8" style="fill:var(--chart-text)"/><path d="M257 313C299.5 313 299.5 302 342 302" fill="none" stroke-width="1.3" opacity="0.8" stroke-linecap="round" style="stroke:var(--chart-text)"/><polygon points="342,302 333,306.2 333,297.8" style="fill:var(--chart-text)"/><rect x="79" y="165" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="80" y="166" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="80" y="222" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="79" y1="184" x2="257" y2="184" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="79" y1="222" x2="257" y2="222" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="138.33" y1="165" x2="138.33" y2="184" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="138.33" y1="222" x2="138.33" y2="241" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="197.67" y1="165" x2="197.67" y2="184" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="197.67" y1="222" x2="197.67" y2="241" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><rect x="80" y="184" width="176" height="38" opacity="0.13" style="fill:var(--accent)"/><text x="108.67" y="178.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D0</text><text x="168" y="178.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">3d</text><text x="227.33" y="178.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D3</text><text x="108.67" y="235.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D0</text><text x="168" y="235.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="227.33" y="235.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D3</text><text x="86" y="207" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">1</text><text x="98" y="207" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Foundations</text><rect x="79" y="275" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="80" y="276" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="80" y="332" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="79" y1="294" x2="257" y2="294" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="79" y1="332" x2="257" y2="332" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="138.33" y1="275" x2="138.33" y2="294" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="138.33" y1="332" x2="138.33" y2="351" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="197.67" y1="275" x2="197.67" y2="294" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="197.67" y1="332" x2="197.67" y2="351" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><rect x="80" y="294" width="176" height="38" opacity="0.13" style="fill:var(--accent)"/><text x="108.67" y="288.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D0</text><text x="168" y="288.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">2d</text><text x="227.33" y="288.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D2</text><text x="108.67" y="345.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D3</text><text x="168" y="345.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">3d</text><text x="227.33" y="345.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D5</text><text x="86" y="317" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">2</text><text x="98" y="317" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Order windows</text><rect x="343" y="154" width="178" height="76" rx="5" stroke-width="2.2" style="fill:var(--panel);stroke:var(--gold)"/><rect x="344" y="155" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="344" y="211" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="343" y1="173" x2="521" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="343" y1="211" x2="521" y2="211" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="402.33" y1="154" x2="402.33" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="402.33" y1="211" x2="402.33" y2="230" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="461.67" y1="154" x2="461.67" y2="173" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><line x1="461.67" y1="211" x2="461.67" y2="230" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--gold)"/><text x="372.67" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D3</text><text x="432" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">4d</text><text x="491.33" y="167.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D7</text><text x="372.67" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D3</text><text x="432" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--gold)">0d</text><text x="491.33" y="224.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D7</text><text x="350" y="196" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">3</text><text x="362" y="196" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Lay drains</text><rect x="343" y="264" width="178" height="76" rx="5" stroke-width="1.2" style="fill:var(--panel);stroke:var(--chart-text)"/><rect x="344" y="265" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><rect x="344" y="321" width="176" height="18" rx="4" opacity="0.9" style="fill:var(--bg-subtle)"/><line x1="343" y1="283" x2="521" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="343" y1="321" x2="521" y2="321" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="402.33" y1="264" x2="402.33" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="402.33" y1="321" x2="402.33" y2="340" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="461.67" y1="264" x2="461.67" y2="283" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><line x1="461.67" y1="321" x2="461.67" y2="340" fill="none" stroke-width="1" opacity="0.45" style="stroke:var(--chart-text)"/><text x="372.67" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D3</text><text x="432" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">2d</text><text x="491.33" y="277.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--text)">D5</text><text x="372.67" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D5</text><text x="432" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="600" style="fill:var(--chart-text)">2d</text><text x="491.33" y="334.2" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">D7</text><text x="350" y="306" font-family="'DM Mono',ui-monospace,monospace" font-size="10" font-weight="500" style="fill:var(--muted)">4</text><text x="362" y="306" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" style="fill:var(--text)">Build walls</text></svg><!--/diagram--></div>
+          <figcaption>Four boxes, three arrows. Build walls simply has two arrows coming in.</figcaption>
+        </figure>
+        <figure class="lx-fig lx-fig-sm" data-no-abbr>
+          <h4>Activity on arrow</h4>
+          <div class="lx-fig-scroll"><!--diagram:aoa-dummy--><svg xmlns="http://www.w3.org/2000/svg" class="lx-svg" role="img" aria-label="A dummy activity: Lay drains waits for Foundations only, Build walls waits for Foundations and Order windows" viewBox="0 0 638 296.36"><rect x="0" y="0" width="638" height="296.36" style="fill:var(--panel)"/><polygon points="210.26,127.87 201.97,133.34 200.74,125.03" style="fill:var(--gold)"/><path d="M85.76 146.24L210.26 127.87" fill="none" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="380.04,207.46 371.04,211.66 371.04,203.26" style="fill:var(--line-a)"/><path d="M84.47 157.51C159.24 157.51 159.24 216.36 234 216.36C307.02 216.36 307.02 207.46 380.04 207.46" fill="none" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--line-a)"/><polygon points="550.52,144.86 541.52,149.06 541.52,140.66" style="fill:var(--gold)"/><path d="M255.96 123.03C329.98 123.03 329.98 114 404 114C477.26 114 477.26 144.86 550.52 144.86" fill="none" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--gold)"/><polygon points="551.21,157.34 543.99,164.15 541.35,156.18" style="fill:var(--line-a)"/><path d="M424.89 199.1L551.21 157.34" fill="none" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--line-a)"/><polygon points="382.37,195.61 372.43,195.5 376.07,187.93" style="fill:var(--chart-text)"/><path d="M253.83 133.89L382.37 195.61" fill="none" stroke-width="1.2" stroke-dasharray="5 4" stroke-linecap="round" style="stroke:var(--chart-text)"/><text x="148.01" y="131.06" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--text);stroke:var(--panel)">1 Foundations</text><text x="148.01" y="152.06" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="500" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--gold);stroke:var(--panel)">3d</text><text x="307.02" y="205.91" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--text);stroke:var(--panel)">2 Order windows</text><text x="307.02" y="226.91" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="500" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--chart-text);stroke:var(--panel)">2d</text><text x="329.98" y="112.51" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--text);stroke:var(--panel)">3 Lay drains</text><text x="329.98" y="133.51" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="500" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--gold);stroke:var(--panel)">4d</text><text x="488.05" y="172.22" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--text);stroke:var(--panel)">4 Build walls</text><text x="488.05" y="193.22" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="500" stroke-width="3" paint-order="stroke" stroke-linejoin="round" style="fill:var(--chart-text);stroke:var(--panel)">2d</text><circle cx="64" cy="149.46" r="22" stroke-width="2.4" style="fill:var(--panel);stroke:var(--gold)"/><line x1="44" y1="150.46" x2="84" y2="150.46" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><line x1="64" y1="150.46" x2="64" y2="170.46" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><text x="64" y="143.46" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" style="fill:var(--text)">1</text><text x="54.13" y="162.46" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--text)">D0</text><text x="73.87" y="162.46" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--gold)">D0</text><circle cx="234" cy="124.36" r="22" stroke-width="2.4" style="fill:var(--panel);stroke:var(--gold)"/><line x1="214" y1="125.36" x2="254" y2="125.36" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><line x1="234" y1="125.36" x2="234" y2="145.36" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><text x="234" y="118.36" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" style="fill:var(--text)">2</text><text x="224.13" y="137.36" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--text)">D3</text><text x="243.87" y="137.36" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--gold)">D3</text><circle cx="404" cy="206" r="22" stroke-width="1.4" style="fill:var(--panel);stroke:var(--chart-text)"/><line x1="384" y1="207" x2="424" y2="207" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--chart-text)"/><line x1="404" y1="207" x2="404" y2="227" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--chart-text)"/><text x="404" y="200" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" style="fill:var(--text)">3</text><text x="394.13" y="219" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--text)">D3</text><text x="413.87" y="219" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--muted)">D5</text><circle cx="574" cy="149.81" r="22" stroke-width="2.4" style="fill:var(--panel);stroke:var(--gold)"/><line x1="554" y1="150.81" x2="594" y2="150.81" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><line x1="574" y1="150.81" x2="574" y2="170.81" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--gold)"/><text x="574" y="143.81" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" style="fill:var(--text)">4</text><text x="564.13" y="162.81" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--text)">D7</text><text x="583.87" y="162.81" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--gold)">D7</text><circle cx="64" cy="34" r="22" stroke-width="1.4" style="fill:var(--panel);stroke:var(--chart-text)"/><line x1="44" y1="35" x2="84" y2="35" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--chart-text)"/><line x1="64" y1="35" x2="64" y2="55" fill="none" stroke-width="1" opacity="0.7" style="stroke:var(--chart-text)"/><text x="64" y="28" text-anchor="middle" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" style="fill:var(--text)">5</text><text x="54.13" y="47" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--text)">D4</text><text x="73.87" y="47" text-anchor="middle" font-family="'DM Mono',ui-monospace,monospace" font-size="9" font-weight="500" style="fill:var(--muted)">D9</text><text x="104" y="22.5" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">Top</text><text x="130.9" y="22.5" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Event no.</text><text x="104" y="37.5" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">Left, right</text><text x="181.3" y="37.5" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Earliest, latest</text><text x="104" y="52.5" font-family="'DM Mono',ui-monospace,monospace" font-size="10.5" font-weight="600" style="fill:var(--text)">D0</text><text x="124.6" y="52.5" font-family="'DM Sans',system-ui,-apple-system,sans-serif" font-size="11" style="fill:var(--chart-text)">Start of day 1</text></svg><!--/diagram--></div>
+          <figcaption>Four arrows between numbered events, and a dashed dummy from 2 to 3, so the walls wait for the foundations without making the drains wait for the windows.</figcaption>
+        </figure>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col"></th><th scope="col">Activity on node (AON)</th><th scope="col">Activity on arrow (AOA)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Also called</th><td data-l="AON">Precedence diagramming method (PDM), node diagram, precedence diagram</td><td data-l="AOA">Arrow diagramming method (ADM), arrow diagram, i-j network</td></tr>
+          <tr><th scope="row">An activity is</th><td data-l="AON">A box (node)</td><td data-l="AOA">An arrow between two events</td></tr>
+          <tr><th scope="row">An arrow is</th><td data-l="AON">A dependency</td><td data-l="AOA">An activity, or a dummy</td></tr>
+          <tr><th scope="row">Events</th><td data-l="AON">Not drawn; use zero-duration milestones</td><td data-l="AOA">Numbered circles, with earliest and latest event times</td></tr>
+          <tr><th scope="row">Dummy activities</th><td data-l="AON">Never needed</td><td data-l="AOA">Needed where logic cannot be drawn with the arrows alone</td></tr>
+          <tr><th scope="row">Link types</th><td data-l="AON">FS, SS, FF and SF, with lags</td><td data-l="AOA">Finish-to-start only</td></tr>
+          <tr><th scope="row">Where the times sit</th><td data-l="AON">In each box: ES, EF, LS, LF, float</td><td data-l="AOA">On the events: earliest and latest event times</td></tr>
+          <tr><th scope="row">Used by</th><td data-l="AON">Scheduling software and most practice today</td><td data-l="AOA">Textbooks, exams, older plans and some construction teams</td></tr>
+          <tr><th scope="row">Best for</th><td data-l="AON">Real projects that change, and overlapping work</td><td data-l="AOA">Showing the moments where work hands over</td></tr>
+        </tbody>
+      </table></div>
+      <div class="lx-prose">
+        <p>Choose activity on node unless a course, an exam or a client asks for arrows. The Project Schedule Network Diagram Maker draws both from the same table, so you never have to redraw one as the other. The arrow form has <a href="../activity-on-arrow/">its own page</a>.</p>
+      </div>
+    </section>
+
+    <!-- In-article 3: between the cards of a reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- 3. BY HAND -->
+    <section class="gd-sec card" id="manual" aria-labelledby="manual-h">
+      <h2 id="manual-h">How to draw an activity on node diagram by hand</h2>
+      <p class="gd-sub">All you need is paper, a pencil and the list of activities. The example is a small prefabricated house: its wall and roof frames are built in a factory while the foundations go in on site. Durations are in days.</p>
+
+      <ol class="lx-steps" data-no-abbr>
+        <li>
+          <h3>List the activities, their durations and predecessors</h3>
+          <p>A predecessor is an activity that must finish before this one can start. Ask of each activity "what has to be finished before we can begin this?", and list only the immediate answers: the fit-out waits for the frame and roof, which waits for the foundations, so the fit-out does not list the foundations as well.</p>
+          <div class="gd-table-wrap" data-no-abbr><table class="gd-table lx-table lx-num">
+            <thead><tr><th scope="col">No.</th><th scope="col">Activity</th><th scope="col">Duration (days)</th><th scope="col">Predecessors</th><th scope="col">Why it waits</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td data-l="Activity">Foundations</td><td data-l="Duration">4</td><td data-l="Predecessors">none</td><td data-l="Why">First work on site</td></tr>
+              <tr><th scope="row">2</th><td data-l="Activity">Prefab frames</td><td data-l="Duration">3</td><td data-l="Predecessors">none</td><td data-l="Why">Built in the factory, at the same time</td></tr>
+              <tr><th scope="row">3</th><td data-l="Activity">Site services</td><td data-l="Duration">5</td><td data-l="Predecessors">1</td><td data-l="Why">Water, sewer and power run to the slab</td></tr>
+              <tr><th scope="row">4</th><td data-l="Activity">Frame and roof</td><td data-l="Duration">6</td><td data-l="Predecessors">1, 2</td><td data-l="Why">Needs the slab and the frames on site</td></tr>
+              <tr><th scope="row">5</th><td data-l="Activity">Driveway</td><td data-l="Duration">3</td><td data-l="Predecessors">3</td><td data-l="Why">Laid over the filled service trenches</td></tr>
+              <tr><th scope="row">6</th><td data-l="Activity">Fit-out</td><td data-l="Duration">3</td><td data-l="Predecessors">3, 4</td><td data-l="Why">Plumbing and wiring need the roof on and the services in</td></tr>
+              <tr><th scope="row">7</th><td data-l="Activity">Handover</td><td data-l="Duration">2</td><td data-l="Predecessors">5, 6</td><td data-l="Why">Inspection once everything is done</td></tr>
+            </tbody>
+          </table></div>
+        </li>
+        <li>
+          <h3>Draw a box for each activity, left to right</h3>
+          <p>Use the same box every time: three cells on top for <strong>ES</strong> (earliest start), <strong>duration</strong> and <strong>EF</strong> (earliest finish), the activity's name in the middle, three cells underneath for <strong>LS</strong> (latest start), <strong>total float</strong> and <strong>LF</strong> (latest finish). Write the name and the duration now; leave the other cells empty.</p>
+          <p>Put the activities with no predecessors (Foundations and Prefab frames) in the first column. An activity goes one column to the right of the last of its predecessors: Site services and Frame and roof in the second, Driveway and Fit-out in the third, Handover in the fourth. A box with nothing coming in is a start; one with nothing going out is a finish. Many people add a <em>Start</em> and a <em>Finish</em> milestone box so the network has exactly one of each.</p>
+        </li>
+        <li>
+          <h3>Draw an arrow for every dependency</h3>
+          <p>From each predecessor to its successor, eight in all: Foundations → Site services, Foundations → Frame and roof, Prefab frames → Frame and roof, Site services → Driveway, Site services → Fit-out, Frame and roof → Fit-out, Driveway → Handover, Fit-out → Handover. Arrows point left to right; if one has to point backwards, look for a loop (an activity that ends up waiting for itself), which is a mistake in the list. Move boxes around to keep crossings few.</p>
+        </li>
+        <li>
+          <h3>Forward pass: earliest start and finish</h3>
+          <p>Work left to right. A box with no predecessor starts at 0. EF = ES + duration. A box's ES is the <strong>largest</strong> EF among the boxes that point into it, because it has to wait for all of them: the frame cannot go up until both the slab and the frames are ready.</p>
+          <div class="lx-calc" data-no-abbr>Foundations: ES 0, EF 0 + 4 = 4
+            Prefab frames: ES 0, EF 0 + 3 = 3
+            Site services: ES = EF Foundations = 4, EF 4 + 5 = 9
+            Frame and roof: ES = max(EF Foundations 4, EF Prefab frames 3) = 4, EF 4 + 6 = 10
+            Driveway: ES = EF Site services = 9, EF 9 + 3 = 12
+            Fit-out: ES = max(EF Site services 9, EF Frame and roof 10) = 10, EF 10 + 3 = 13
+            Handover: ES = max(EF Driveway 12, EF Fit-out 13) = 13, EF 13 + 2 = <b>15</b></div>
+          <p>The largest EF among the finishing boxes is the length of the project: the house can be handed over in <strong>15 days</strong> at the earliest.</p>
+        </li>
+        <li>
+          <h3>Backward pass: latest start and finish</h3>
+          <p>Work right to left. The finishing box's LF is the project length (15), or the contract date if there is one. LS = LF − duration. A box's LF is the <strong>smallest</strong> LS among the boxes it points to, because it must not hold up any of them: the site services have to be in before the earlier of the driveway and the fit-out needs them.</p>
+          <div class="lx-calc" data-no-abbr>Handover: LF 15, LS 15 − 2 = 13
+            Fit-out: LF = LS Handover = 13, LS 13 − 3 = 10
+            Driveway: LF = LS Handover = 13, LS 13 − 3 = 10
+            Frame and roof: LF = LS Fit-out = 10, LS 10 − 6 = 4
+            Site services: LF = min(LS Driveway 10, LS Fit-out 10) = 10, LS 10 − 5 = 5
+            Prefab frames: LF = LS Frame and roof = 4, LS 4 − 3 = 1
+            Foundations: LF = min(LS Site services 5, LS Frame and roof 4) = 4, LS 4 − 4 = <b>0</b></div>
+          <p>The first boxes should come back to 0. If one comes back negative, the project cannot meet the finish date you started the backward pass from.</p>
+        </li>
+        <li>
+          <h3>Float and the critical path</h3>
+          <p><strong>Total float</strong> = LS − ES (or LF − EF): how long an activity can slip without moving the handover. <strong>Free float</strong> = the smallest ES of its successors − its own EF: how long it can slip without delaying anything after it. Write total float in the bottom middle cell, then go over the boxes with zero float, and the arrows between them, in a bold or coloured line. That chain is the <strong>critical path</strong>.</p>
+          <div class="gd-table-wrap" data-no-abbr><table class="gd-table lx-table lx-num">
+            <thead><tr><th scope="col">Activity</th><th scope="col">ES</th><th scope="col">EF</th><th scope="col">LS</th><th scope="col">LF</th><th scope="col">Total float</th><th scope="col">Free float</th></tr></thead>
+            <tbody>
+              <tr class="lx-crit"><th scope="row">Foundations</th><td data-l="ES">0</td><td data-l="EF">4</td><td data-l="LS">0</td><td data-l="LF">4</td><td data-l="Total float">0</td><td data-l="Free float">0</td></tr>
+              <tr><th scope="row">Prefab frames</th><td data-l="ES">0</td><td data-l="EF">3</td><td data-l="LS">1</td><td data-l="LF">4</td><td data-l="Total float">1</td><td data-l="Free float">1</td></tr>
+              <tr><th scope="row">Site services</th><td data-l="ES">4</td><td data-l="EF">9</td><td data-l="LS">5</td><td data-l="LF">10</td><td data-l="Total float">1</td><td data-l="Free float">0</td></tr>
+              <tr class="lx-crit"><th scope="row">Frame and roof</th><td data-l="ES">4</td><td data-l="EF">10</td><td data-l="LS">4</td><td data-l="LF">10</td><td data-l="Total float">0</td><td data-l="Free float">0</td></tr>
+              <tr><th scope="row">Driveway</th><td data-l="ES">9</td><td data-l="EF">12</td><td data-l="LS">10</td><td data-l="LF">13</td><td data-l="Total float">1</td><td data-l="Free float">1</td></tr>
+              <tr class="lx-crit"><th scope="row">Fit-out</th><td data-l="ES">10</td><td data-l="EF">13</td><td data-l="LS">10</td><td data-l="LF">13</td><td data-l="Total float">0</td><td data-l="Free float">0</td></tr>
+              <tr class="lx-crit"><th scope="row">Handover</th><td data-l="ES">13</td><td data-l="EF">15</td><td data-l="LS">13</td><td data-l="LF">15</td><td data-l="Total float">0</td><td data-l="Free float">0</td></tr>
+            </tbody>
+          </table></div>
+          <p>The critical path is <strong>Foundations → Frame and roof → Fit-out → Handover</strong>, 4 + 6 + 3 + 2 = 15 days. Your finished drawing should match the diagram at the top of this page.</p>
+        </li>
+      </ol>
+      <p class="gd-note"><strong>Counting days.</strong> This page counts from day 0: the foundations start at 0, take 4 days and finish at 4, and the frame starts at 4 (the tool writes these points D0 and D4). Some textbooks count from day 1 instead (start on day 1, finish at the end of day 4, the next activity starts on day 5). Both give the same critical path and the same float; just keep to one.</p>
+    </section>
+
+    <!-- 4. WITH THE TOOL -->
+    <section class="gd-sec card" id="tool" aria-labelledby="tool-h">
+      <h2 id="tool-h">How to make an activity on node diagram with the tool</h2>
+      <p class="gd-sub">The <a href="../">Project Schedule Network Diagram Maker</a> does steps 2 to 6 for you. The link below opens it on the same house build. It is free, runs in your browser and needs no sign-up.</p>
+      <ol class="lx-steps">
+        <li>
+          <h3>Write the list (step 1)</h3>
+          <p>Choose <strong>Table</strong> in the View box. Type each activity's name and <strong>Duration</strong>, and its <strong>Predecessors</strong> by their WBS code (<span class="mono">1, 2</span> means it waits for rows 1 and 2). Add <span class="mono">SS</span>, <span class="mono">FF</span> or <span class="mono">SF</span> and a lag for other links, such as <span class="mono">3SS+2</span>. Or start from Excel: <strong>Template</strong> gives a file to fill in and <strong>Upload</strong> opens it.</p>
+        </li>
+        <li>
+          <h3>Switch to the node diagram (steps 2 and 3)</h3>
+          <p>Choose <strong>Node (AON)</strong> in the View box. The boxes are laid out left to right in the order the links allow, the arrows drawn for you. Click a box to edit its activity in place; drag from the right end of one box onto another to link them.</p>
+        </li>
+        <li>
+          <h3>Read the passes (steps 4 to 6)</h3>
+          <p>Every box is filled in: ES, duration and EF on top, LS, total float and LF underneath. The critical path is in gold. The Table view lists the same figures in columns, with free float, and the dates once you set a start date and calendar days or business days with holidays.</p>
+        </li>
+        <li>
+          <h3>Tidy and share it</h3>
+          <p><strong>Compact</strong> folds a wide network to 16:9 (or 1:1, 4:3, 21:9) for a slide, and any box can be dragged. Download it as SVG or PNG, copy it, send a link that opens your project, or keep the whole project as an Excel workbook with live formulas.</p>
+        </li>
+      </ol>
+      <p class="lx-open"><a href="../#load&amp;v=1&amp;name=Small%20house%20build&amp;tasks=1:Foundations:4%3B2:Prefab%20frames:3%3B3:Site%20services:5:1%3B4:Frame%20and%20roof:6:1,2%3B5:Driveway:3:3%3B6:Fit-out:3:3,4%3B7:Handover:2:5,6&amp;viewSel=node">Open the house build as an activity on node diagram →</a></p>
+      <p class="gd-note">The tool's <a href="../guides/#node">guide</a> walks through the node diagram with live demos, and <strong>Actuals</strong> shows progress on each box once work has started.</p>
+    </section>
+
+    <!-- 5. ANALYSE -->
+    <section class="gd-sec card" id="analyse" aria-labelledby="analyse-h">
+      <h2 id="analyse-h">How to analyse an activity on node diagram</h2>
+      <p class="gd-sub">A finished diagram answers most scheduling questions at a glance. Here is what the house build tells you, and where to look.</p>
+      <div class="lx-item">
+        <h3>How long will the project take?</h3>
+        <p>Read the EF of the last box: Handover finishes at D15, so <strong>15 days</strong>. That is the shortest possible length with these durations and this logic. Adding people only helps if it shortens an activity on the critical path.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Which activities cannot slip?</h3>
+        <p>The boxes with <strong>0 float</strong>, in gold: Foundations, Frame and roof, Fit-out and Handover. A day lost on any of them is a day lost at handover. These are the ones to staff first, check daily and protect from changes. A wet week during the foundations costs the whole project a week.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How much room do the others have?</h3>
+        <p>Prefab frames, Site services and Driveway each show <strong>1 day</strong> of total float. Look at free float too: Site services has 0, so if the plumber connecting the services is a day late, the driveway's spare day is gone as well. Site services and Driveway share one day between them; the factory's day on Prefab frames is its own. Float belongs to a path, not to one activity, so two activities on the same path cannot both spend it.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How risky is the schedule?</h3>
+        <p>List the paths from start to finish and add up their durations: Foundations, Frame and roof, Fit-out, Handover is 15 days, while the other three (through Site services and Driveway, through Site services and Fit-out, and through Prefab frames) are 14 each. Every other path is only one day shorter than the critical one, so a two-day slip almost anywhere, a late frame delivery or a slow service connection, makes a new critical path. A network with many near-critical paths is fragile even when its critical path looks fine.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Where do delays pile up?</h3>
+        <p>Boxes with several arrows coming in (Frame and roof, Fit-out and Handover) are <strong>merge points</strong>: they start only when the last of their predecessors is done, so they inherit the worst of several paths. The crane booked for the frame is wasted if either the slab or the frames are late. Boxes with several arrows going out (Foundations and Site services) are <strong>burst points</strong>: a slip there spreads to every branch.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How can it be shortened?</h3>
+        <p>Only by shortening the critical path. A day saved on Foundations or on Frame and roof brings handover to 14 days, but then other paths become critical too. To reach 13 days every path must lose time, and Handover is on all four: a day off the inspection (14) and a day off the Fit-out, a second electrician perhaps (13), does it. Shortening the driveway, by contrast, saves nothing at all. This reasoning is the start of <em>crashing</em> and <em>fast-tracking</em> a schedule.</p>
+      </div>
+      <div class="lx-item">
+        <h3>What if something is already late?</h3>
+        <p>Follow its arrows forward. If its delay is within its free float, nothing else moves; within its total float, the activities after it move but handover does not; beyond that, handover moves by the excess. In the tool, enter actual dates and a status date and turn on <strong>Actuals</strong>: each box shows the planned times struck through and the updated ones beside them.</p>
+      </div>
+    </section>
+
+    <!-- Multiplex 2: near the end of a long reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
+      <div class="lx-item">
+        <h3>Is activity on node the same as the precedence diagramming method?</h3>
+        <p>In practice, yes. Activity on node (AON) says what the drawing looks like: each activity is a box and the arrows are the dependencies. The precedence diagramming method (PDM) is the name of the method that draws it, with four kinds of link (finish-to-start, start-to-start, finish-to-finish and start-to-finish) and lags. A plain AON diagram with only finish-to-start links is the simplest case of PDM.</p>
+      </div>
+      <div class="lx-item">
+        <h3>What do the numbers in an activity on node box mean?</h3>
+        <p>The common layout has three cells on top and three underneath. Top: earliest start (ES), duration and earliest finish (EF). Bottom: latest start (LS), total float and latest finish (LF). The activity's code and name sit in the middle. ES and EF come from the forward pass, LS and LF from the backward pass, and total float is LS minus ES.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How do I find the critical path on an activity on node diagram?</h3>
+        <p>Do a forward pass to get every box's earliest start and finish, then a backward pass from the project finish to get the latest start and finish. The boxes whose total float is zero form the critical path. In a small house build that might be foundations, frame and roof, fit-out and handover, 4 + 6 + 3 + 2 = 15 days, the longest path through the network.</p>
+      </div>
+      <div class="lx-item">
+        <h3>What is the difference between activity on node and activity on arrow?</h3>
+        <p>In activity on node each activity is a box and the arrows only show what waits for what, so no dummy activities are needed and all four link types and lags can be drawn. In activity on arrow each activity is an arrow between two numbered events, which needs dummy arrows for some dependencies and only shows finish-to-start links. Both give the same critical path and float. See <a href="../activity-on-arrow/">activity on arrow</a>.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Is a PERT chart activity on node or activity on arrow?</h3>
+        <p>Either. PERT is a way of estimating and analysing a schedule with three time estimates per activity, not a drawing convention. Early PERT and CPM networks were mostly drawn activity on arrow, but today the name PERT chart is used loosely for any network diagram, and most software draws it activity on node.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Can an activity on node diagram show a start date and calendar?</h3>
+        <p>The diagram itself counts in days from the start (D0, D4 and so on). Give the project a start date and a calendar, calendar days or business days with weekends and public holidays, and those day numbers become dates. The Project Schedule Network Diagram Maker shows the dates in its table and keeps the diagram in day numbers, so it reads the same on any start date.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card lx-refs" id="references" aria-labelledby="references-h">
+      <h2 id="references-h">Further reading</h2>
+      <ol>
+        <li><a href="https://en.wikipedia.org/wiki/Critical_path_method" target="_blank" rel="noopener">Critical path method</a>, Wikipedia: its origin with Walker and Kelley, and the forward and backward pass.</li>
+        <li><a href="https://en.wikipedia.org/wiki/Program_evaluation_and_review_technique" target="_blank" rel="noopener">Program evaluation and review technique</a>, Wikipedia: PERT's origin and the three-point estimate.</li>
+        <li><a href="https://en.wikipedia.org/wiki/Precedence_diagram_method" target="_blank" rel="noopener">Precedence diagram method</a>, Wikipedia.</li>
+        <li><a href="https://www.pmi.org/standards/pmbok" target="_blank" rel="noopener">The PMBOK Guide</a>, Project Management Institute.</li>
+      </ol>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to draw your own?</p>
+      <a class="btn-primary gd-open" href="../#load&amp;v=1&amp;name=Small%20house%20build&amp;tasks=1:Foundations:4%3B2:Prefab%20frames:3%3B3:Site%20services:5:1%3B4:Frame%20and%20roof:6:1,2%3B5:Driveway:3:3%3B6:Fit-out:3:3,4%3B7:Handover:2:5,6&amp;viewSel=node">Open the AON maker</a>
+      <a class="gd-more" href="../activity-on-arrow/">Or learn the activity on arrow diagram</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-06">6 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (AON, PDM, CPM, PERT...) and flip the theme. -->
+<script src="../../shared.js?v=20261204" defer></script>
+<script src="../abbr.js" defer></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Zero float on my coffee break. Help keep it on the critical path!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

@@ -29,5 +29,11 @@ SharedAbbr.glossary('network-diagram-maker', {
   FF: ['Finish-to-Finish'],
   SF: ['Start-to-Finish'],
   EET: ['Earliest Event Time'],
-  LET: ['Latest Event Time']
+  LET: ['Latest Event Time'],
+  ES: ['Earliest Start'],
+  EF: ['Earliest Finish'],
+  LS: ['Latest Start'],
+  LF: ['Latest Finish'],
+  PMBOK: ['Project Management Body of Knowledge', 'The PMI\'s guide to project management practice'],
+  PMI: ['Project Management Institute']
 });
