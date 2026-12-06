@@ -83,7 +83,9 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .row-tools .btn-bare{min-width:32px;height:32px;font-size:1.05rem;}
 .row-tools .btn-bare .tico,.row-tools .btn-bare .ico{width:17px;height:17px;}
 .rt-sep{width:1px;height:20px;background:var(--border);margin:0 6px;}
-.h-sub{font-weight:500;color:var(--muted);font-size:.85em;}
+/* "Learn more" beside a diagram's title: the Network Diagram Maker's explainer pages (activity-on-arrow/, activity-on-node/). Kept out of the h2, so a chart's title (and its embed's) stays the diagram's name. */
+.chart-head .h-learn{font-size:.85rem;font-weight:600;color:var(--accent-strong,var(--accent));text-decoration:none;white-space:nowrap;}
+.chart-head .h-learn:hover{text-decoration:underline;}
 
 /* Full screen: the toolbar and the open view fill the window. */
 html.ws-full-open{overflow:hidden;scrollbar-gutter:auto;}
