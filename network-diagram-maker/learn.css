@@ -56,6 +56,12 @@
   font-family: 'DM Mono', ui-monospace, monospace; font-size: .86rem; line-height: 1.75; max-width: 62rem; overflow-x: auto; white-space: pre-line; }
 .lx-calc b { color: var(--gold); }
 
+/* A pass's rules, as chips above its drawing. */
+.lx-rule { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.lx-rule span { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--input-bg);
+  font-size: .88rem; line-height: 1.45; }
+.lx-rule b { font-family: 'DM Mono', ui-monospace, monospace; color: var(--accent-strong, var(--accent)); }
+
 .lx-item + .lx-item { border-top: 1px dashed var(--border); padding-top: 4px; }
 .lx-item { font-size: .95rem; line-height: 1.65; max-width: 62rem; }
 .lx-item p { margin: 0 0 10px; }
