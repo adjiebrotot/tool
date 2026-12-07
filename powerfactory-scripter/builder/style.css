@@ -586,7 +586,7 @@ h1.pfb-title span { text-wrap: balance; }
 .pfb-ref:hover, .pfb-ref:focus-visible { border-color: var(--accent); color: var(--accent); }
 .pfb-list-bool { flex-direction: row; align-items: center; justify-content: space-between; }
 .pfb-list-lab { font-size: .76rem; font-weight: 700; color: var(--muted); }
-.pfb-list-add { align-self: flex-start; margin-top: 4px; border-style: dashed; }
+.pfb-list-add { align-self: flex-start; margin-top: 4px; }
 
 /* The element picker */
 .pfb-elpick { display: flex; flex-direction: column; gap: 6px; }
@@ -859,7 +859,10 @@ h1.pfb-title span { text-wrap: balance; }
 .pfb-sched-head { font-size: .74rem; font-weight: 700; color: var(--muted); }
 .pfb-insp .pfb-sched-in { padding: 6px 9px; font-size: .82rem; font-variant-numeric: tabular-nums; }
 .pfb-sched-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
-.pfb-sched-add { border-style: dashed; }
+/* The dashed add buttons are plain: no sticker shadow or lift. */
+.pfb-list-add, .pfb-sched-add { background: transparent; border: 1.5px dashed var(--border); color: var(--muted); box-shadow: none; transition: border-color var(--motion-fast),color var(--motion-fast); }
+.pfb-list-add:hover, .pfb-sched-add:hover { border-color: var(--accent); color: var(--text); box-shadow: none; transform: none; }
+.pfb-list-add:active, .pfb-sched-add:active { box-shadow: none; transform: none; }
 .pfb-sched-hint { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: var(--muted); }
 
 /* The graph style (ui/graphstyle.js): its button in the settings, and the modal with the

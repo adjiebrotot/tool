@@ -76,7 +76,10 @@ body.is-stale .cx-result,body.is-stale #verdict{opacity:.45;}
 .tech-body .field-row{padding:8px 0 10px;}
 .tech-body .toggle-row{padding:8px 0;}
 .add-tech{margin-top:10px;position:relative;}
-.btn-add{width:100%;border-style:dashed;padding:9px 14px;font-size:.86rem;}
+/* A dashed add button is plain: no sticker shadow or lift. */
+.btn-add{width:100%;padding:9px 14px;font-size:.86rem;background:transparent;border:1.5px dashed var(--border);color:var(--muted);box-shadow:none;transition:border-color var(--motion-fast),color var(--motion-fast);}
+.btn-add:hover{border-color:var(--accent);color:var(--text);box-shadow:none;transform:none;}
+.btn-add:active{box-shadow:none;transform:none;}
 .add-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
 .add-menu[hidden]{display:none;}
 .add-opt{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text);font-family:inherit;font-size:.78rem;font-weight:600;text-align:left;cursor:pointer;}
