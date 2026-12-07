@@ -87,7 +87,10 @@ code{font-family:'DM Mono',monospace;background:var(--input-bg);padding:1px 5px;
 /* Slider values are click-to-edit: the field that replaces the number. */
 .slider-value{cursor:text}
 .slider-val-edit{display:none;width:4.5em;background:transparent;border:none;border-bottom:1.5px solid var(--accent);color:var(--accent);font-weight:700;font-size:.9rem;font-family:'DM Mono',monospace;text-align:right;outline:none;padding:0 1px}
-.add-row-btn{width:100%;margin-top:10px;border-style:dashed}
+/* A dashed add button is plain: no sticker shadow or lift (same as valuateeverything's "+ Add column"). */
+.add-row-btn{width:100%;margin-top:10px;background:transparent;border:1.5px dashed var(--border);color:var(--muted);box-shadow:none;transition:border-color var(--motion-fast),color var(--motion-fast)}
+.add-row-btn:hover{border-color:var(--accent);color:var(--text);box-shadow:none;transform:none}
+.add-row-btn:active{box-shadow:none;transform:none}
 .csv-drop{margin-bottom:0}
 
 .btn-export{background:var(--input-bg);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-weight:600;font-size:.79rem;cursor:pointer;font-family:inherit;white-space:nowrap}
