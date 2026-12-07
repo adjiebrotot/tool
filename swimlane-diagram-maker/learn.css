@@ -1,0 +1,99 @@
+/* Swimlane Diagram Maker: the learn pages (swimlane-diagram/, cross-functional-flowchart/,
+   rummler-brache-diagram/, deployment-flowchart/). Built on guide-shared.css, as the network
+   diagram maker's learn pages are; only what a reading page with diagrams adds. The diagrams are
+   drawn by the tool's own code (_learn/diagrams.mjs), once on the light sheet and once on the
+   dark: the page shows the one that matches its theme. */
+.lx .gd-hero { max-width: 52rem; }
+.lx-lede { margin: 0 0 20px; font-size: 1.05rem; line-height: 1.65; color: var(--text); }
+.lx-lede p { margin: 0 0 10px; }
+.lx-toc { margin: 0 0 18px; padding-top: 0; border-top: 0; }
+
+.lx-prose { font-size: .95rem; line-height: 1.65; color: var(--text); max-width: 62rem; }
+.lx-prose p { margin: 0 0 10px; }
+.lx-prose ul, .lx-prose ol { margin: 0 0 10px; padding-left: 1.3em; }
+.lx-prose li { margin: 0 0 5px; }
+.lx .gd-sec h3 { margin: 22px 0 8px; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.lx .gd-sec h2 + h3, .lx .gd-sec h2 + .gd-sub + h3 { margin-top: 12px; }
+.lx .gd-sec a:not(.btn-primary) { color: var(--accent-strong, var(--accent)); }
+.lx em { font-style: italic; font-weight: inherit; color: inherit; }
+
+/* A diagram: the tool's drawing, as wide as the card at most, scrolled sideways where its words
+   would get too small (each drawing carries its own min-width). */
+.lx-fig { margin: 12px 0 14px; }
+.lx-fig-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); }
+.lx-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.lx-sheet-dark { display: none; }
+body:not(.light) .lx-sheet-light { display: none; }
+body:not(.light) .lx-sheet-dark { display: block; }
+.lx-fig figcaption { margin-top: 6px; font-size: .84rem; line-height: 1.5; color: var(--muted); max-width: 62rem; }
+.lx-fig figcaption a { font-weight: 600; }
+.lx-twin { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.lx-twin .lx-fig { margin: 8px 0; }
+.lx-twin-hv { grid-template-columns: 991fr 510fr; }
+/* A second drawing at the scale of the one above it (its share of that one's width). */
+@media (min-width: 761px) { .lx-fig-same { max-width: var(--same); } }
+.lx-twin h4 { margin: 0 0 4px; font-size: .92rem; }
+
+/* Pros and cons: two lists side by side, ticks and crosses. */
+.lx-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; max-width: 62rem; margin: 6px 0 4px; }
+.lx-pc h4 { margin: 0 0 6px; font-size: .9rem; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.lx-pc ul { margin: 0; padding-left: 0; list-style: none; font-size: .92rem; line-height: 1.6; }
+.lx-pc li { position: relative; margin: 0 0 5px; padding-left: 1.5em; }
+.lx-pc li::before { content: '✓'; position: absolute; left: 0; font-weight: 700; color: var(--positive-em, var(--accent)); }
+.lx-pc > div + div li::before { content: '✕'; color: var(--negative-em, var(--negative)); }
+
+.lx-table tbody th { width: 24%; }
+.lx-prose + .gd-table-wrap, .gd-table-wrap + .lx-prose { margin-top: 10px; }
+
+/* The steps of drawing one. */
+.lx-steps { counter-reset: lx; list-style: none; margin: 6px 0 0; padding: 0; max-width: 62rem; }
+.lx-steps > li { counter-increment: lx; position: relative; padding: 0 0 6px 40px; font-size: .95rem; line-height: 1.65; }
+.lx-steps > li::before { content: counter(lx); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: var(--text-inv); font-weight: 700; font-size: .85rem; display: flex; align-items: center; justify-content: center; }
+.lx-steps > li > h3 { margin: 0 0 4px !important; font-size: 1rem !important; }
+.lx-steps > li p { margin: 0 0 8px; }
+
+.lx-item + .lx-item { border-top: 1px dashed var(--border); padding-top: 4px; }
+.lx-item { font-size: .95rem; line-height: 1.65; max-width: 62rem; }
+.lx-item p { margin: 0 0 10px; }
+.lx-refs ol { margin: 0; padding-left: 1.6rem; font-size: .88rem; line-height: 1.6; color: var(--muted); max-width: 62rem; }
+.lx-refs li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.lx-open { margin: 10px 0 0; font-size: .92rem; }
+.lx-open a { font-weight: 700; text-decoration: none; }
+.lx-open a:hover { text-decoration: underline; }
+
+/* The parts of a diagram, and the symbols, each drawn beside a line on what it means. */
+.lx-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 62rem; margin: 4px 0 6px; }
+.lx-term { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.lx-term svg { flex: 0 0 auto; width: 80px; height: auto; }
+.lx-term b, .lx-uses b { display: block; font-size: .92rem; margin: 0 0 2px; }
+.lx-term span, .lx-uses span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
+/* What it is for: four short tiles. */
+.lx-uses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 62rem; }
+.lx-uses > div { padding: 10px 12px; border-top: 3px solid var(--accent); border-radius: 8px; background: var(--input-bg); }
+/* Where it comes from: a timeline. */
+.lx-tl { list-style: none; margin: 6px 0 0; padding: 0; max-width: 62rem; }
+.lx-tl li { display: grid; grid-template-columns: 62px 1fr; gap: 12px; position: relative; padding: 0 0 12px; font-size: .9rem; line-height: 1.55; }
+.lx-tl li::before { content: ''; position: absolute; left: 30px; top: 24px; bottom: 0; width: 2px; background: var(--border); }
+.lx-tl li:last-child::before { display: none; }
+.lx-tl li > b { align-self: start; text-align: center; padding: 2px 0; border-radius: 999px; background: var(--accent); color: var(--text-inv); font-family: 'DM Mono', ui-monospace, monospace; font-size: .8rem; position: relative; }
+.lx-tl li:last-child > b { background: var(--gold); }
+/* A number that sums a drawing up, as the handoff counts of an is and a should map. */
+.lx-key { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--gold); color: var(--text-inv); font-size: .82rem; font-weight: 700; line-height: 1.5; }
+.lx-fig .lx-ba-h { margin: 0 0 5px; font-size: .86rem; font-weight: 700; color: var(--text); }
+/* Rummler and Brache's nine variables: a three by three grid. */
+.lx-nine { display: grid; grid-template-columns: 9rem repeat(3, 1fr); gap: 6px; max-width: 62rem; margin: 8px 0 6px; font-size: .86rem; line-height: 1.45; }
+.lx-nine > div { padding: 9px 11px; border-radius: 8px; background: var(--input-bg); color: var(--muted); }
+.lx-nine > .lx-nine-h { background: none; padding: 4px 11px; font-size: .76rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.lx-nine > .lx-nine-r { background: var(--accent); color: var(--text-inv); font-weight: 700; display: flex; align-items: center; }
+.lx-nine b { display: block; color: var(--text); font-size: .88rem; margin-bottom: 2px; }
+
+@media (max-width: 760px) {
+  .lx-twin, .lx-pc { grid-template-columns: 1fr; }
+  .lx-uses { grid-template-columns: 1fr 1fr; }
+  .lx-lede { font-size: 1rem; }
+  .lx-steps > li { padding-left: 34px; }
+  .lx-nine { grid-template-columns: 1fr; }
+  .lx-nine > .lx-nine-h { display: none; }
+  .lx-nine > div[data-l]::before { content: attr(data-l); display: block; font-size: .7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; opacity: .8; }
+}

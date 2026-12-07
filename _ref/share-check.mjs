@@ -497,6 +497,17 @@ const PAGES = [
     },
   },
   {
+    // An SVG diagram drawn from its own model (lanes, phases, shapes and
+    // connectors). The onboarding Quick Start turned to vertical lanes.
+    name: 'swimlane-diagram-maker', url: '/swimlane-diagram-maker/', charts: ['slStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="onboarding"]');
+      await page.click('#orientSeg .seg-btn[data-val="v"]');
+      await page.waitForFunction(() => /\S/.test(document.getElementById('slStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     // The project workspace's SVG views, drawn from one table: the Gantt chart
     // in the Gantt Chart Maker, the arrow and node diagrams in the Network
     // Diagram Maker. The house build: phases, links, float, a missed deadline

@@ -73,6 +73,7 @@ const CARDS = {
   'financialfreedom': { desc: 'Berapa dana yang kamu perlukan untuk berhenti bekerja, dan di usia berapa dana itu terkumpul? Hitung target <em>financial freedom</em>-mu, lalu uji rencanamu dengan ribuan simulasi kondisi pasar.' },
   'graphvisualiser': { desc: 'Ubah berkas CSV atau Excel menjadi grafik interaktif.' },
   'sankeycreator': { desc: 'Buat diagram Sankey dan simpan sebagai SVG atau PNG.' },
+  'swimlane-diagram-maker': { desc: 'Gambar diagram <em>swimlane</em> atau <em>cross-functional flowchart</em>: siapa mengerjakan langkah apa, lalu simpan sebagai SVG atau PNG.' },
   'jsonvisualiser': { desc: 'Telusuri isi JSON dalam <em>tree view</em> yang tetap lancar meski berisi jutaan <em>key</em>.' },
   'canvasbuilder': { desc: 'Tuangkan ide bisnismu ke dalam Business Model Canvas yang rapi dan siap dipresentasikan.' },
   'online-3d-viewer': { desc: 'Buka berkas STEP, STL, IFC, dan format 3D lainnya tanpa perlu lisensi CAD.' },

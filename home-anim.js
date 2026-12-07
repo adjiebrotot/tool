@@ -398,6 +398,22 @@
         '<g class="g3"><rect class="fg" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sg t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
         '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
 
+    // A process in three swimlanes: steps pop into the lanes in turn and the gold handoffs draw from lane
+    // to lane, down to the third and back up to the first. The steps and handoffs fade as one group to reset.
+    'swimlane-diagram-maker':
+      '<rect class="w" x="12" y="18" width="96" height="84" rx="6"/>' +
+      '<rect class="fb" x="13.5" y="19.5" width="13.5" height="26.5" rx="3" fill-opacity=".3"/>' +
+      '<rect class="fm" x="13.5" y="46" width="13.5" height="28" fill-opacity=".35"/>' +
+      '<rect class="fg" x="13.5" y="74" width="13.5" height="26.5" rx="3" fill-opacity=".3"/>' +
+      '<path class="sq t" d="M13.5 46H106.5M13.5 74H106.5M27 19.5V100.5"/><g class="al">' +
+        '<g class="sg t" stroke-dasharray="10 12"><path class="h1" pathLength="10" d="M50 32H59V53M56.2 49.8L59 53L61.8 49.8"/>' +
+          '<path class="h2" pathLength="10" d="M68 60H77V80M74.2 76.8L77 80L79.8 76.8"/>' +
+          '<path class="h3" pathLength="10" d="M86 88H95V39.5M92.2 42.7L95 39.5L97.8 42.7"/></g>' +
+        '<rect class="p1 oc w t" x="32" y="26" width="18" height="12" rx="2.5"/>' +
+        '<rect class="p2 oc w t" x="50" y="54" width="18" height="12" rx="2.5"/>' +
+        '<path class="p3 oc w t" d="M77 81L86 88L77 95L68 88Z"/>' +
+        '<rect class="p4 oc w t" x="86" y="26" width="18" height="12" rx="2.5"/></g>',
+
     // An activity on arrow network builds left to right: event 1 pops, its two arrows draw out to events 2
     // and 3, the dashed dummy drops between them, the last two arrows reach event 4, then the critical path
     // (1, 3, 4) turns gold and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
@@ -583,6 +599,17 @@
     // The group's fade (taNd0, taSc0, taPs0) also starts at opacity 0 and rises by 2%: its opacity runs on the
     // compositor while the dash draws run on the main thread, so at the wrap the two can land a frame apart.
     // Hidden on both sides of the wrap, the finished drawing can no longer flash for that frame.
+    'swimlane-diagram-maker': '&{--d:7s}&.al{animation-name:taSl0}&.p1{animation-name:taSl1}&.h1{animation-name:taSl2}' +
+      '&.p2{animation-name:taSl3}&.h2{animation-name:taSl4}&.p3{animation-name:taSl5}&.h3{animation-name:taSl6}&.p4{animation-name:taSl7}' +
+      '@keyframes taSl0{0%{opacity:0}3%,86%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taSl1{0%,3%{transform:scale(0)}7%{transform:scale(1.2)}10%,100%{transform:none}}' +
+      '@keyframes taSl2{0%,10%{stroke-dashoffset:11}20%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taSl3{0%,20%{transform:scale(0)}24%{transform:scale(1.2)}27%,100%{transform:none}}' +
+      '@keyframes taSl4{0%,27%{stroke-dashoffset:11}37%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taSl5{0%,37%{transform:scale(0)}41%{transform:scale(1.2)}44%,100%{transform:none}}' +
+      '@keyframes taSl6{0%,44%{stroke-dashoffset:11}56%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taSl7{0%,56%{transform:scale(0)}60%{transform:scale(1.2)}63%,70%{transform:none}73%{transform:scale(1.12)}76%,100%{transform:none}}',
+
     'network-diagram-maker': '&{--d:7.5s}&.al{animation-name:taNd0}&.e1{animation-name:taNd1}&.a1,&.a2{animation-name:taNd2}' +
       '&.e2,&.e3{animation-name:taNd3}&.dm{animation-name:taNd4}&.a3,&.a4{animation-name:taNd5}&.e4{animation-name:taNd6}' +
       '&.cr{animation-name:taNd7}&.c4{animation-name:taNd8}' +

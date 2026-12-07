@@ -58,6 +58,7 @@ export const CARDS = [
   ['rentvsownhouse-sensitivity', 'rentvsownhouse/sensitivity/'],
   ['rentvsownhouse-sensitivity-id', 'rentvsownhouse/sensitivity/id/'],
   ['sankeycreator', 'sankeycreator/'],
+  ['swimlane-diagram-maker', 'swimlane-diagram-maker/'],
   ['valuateeverything', 'valuateeverything/'],
   ['video-trimmer-captioner', 'video-trimmer-captioner/'],
   ['videotogif', 'videotogif/'],

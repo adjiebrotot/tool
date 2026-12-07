@@ -1,0 +1,40 @@
+{
+  "en": [
+    {
+      "q": "Is a swimlane diagram the same as a cross-functional flowchart?",
+      "a": [
+        "Yes. It is one chart under several names. Swimlane comes from the lanes of a pool. Cross-functional flowchart is the name Microsoft Visio uses. Rummler-Brache diagram honours Geary Rummler and Alan Brache, whose 1990 book made the layout famous in process improvement. Deployment flowchart is the quality movement's name for the version drawn in columns, one per person. Each puts every step in the lane of whoever does it."
+      ]
+    },
+    {
+      "q": "Should the lanes run across the page or down it?",
+      "a": [
+        "Horizontal lanes are rows named on the left, with the process running left to right. They suit a wide page or a slide, and they are how BPMN draws a pool. Vertical lanes are columns named along the top, with time running down the page, as a deployment flowchart is drawn, and they print well on a portrait page. The Lane direction switch turns one into the other: every shape keeps its lane and its place in the order."
+      ]
+    },
+    {
+      "q": "What goes in a lane, and when do I need a lane group or a phase?",
+      "a": [
+        "Give each person, team, department or system that does a step its own lane, named for the role rather than the person. A shape belongs to the lane its centre is in. A lane group is a band over neighbouring lanes, such as a department over its teams, or Internal and External. Phases cut across every lane to show stages, such as Order, Deliver and Bill, with a dashed line at each boundary."
+      ]
+    },
+    {
+      "q": "Which shapes should I use for the steps?",
+      "a": [
+        "The usual flowchart set works: a terminator to start and end, a rectangle for each task, a diamond for each decision with every way out labelled, a document, a parallelogram for data in or out, a cylinder for a database and an off-page connector to continue elsewhere. Keep one meaning per shape, and add a short key when the readers are new to flowcharts. Grouping steps by lane already says who does what, so the shapes only need to say what kind of step it is."
+      ]
+    },
+    {
+      "q": "Can I draw a BPMN pool with lanes?",
+      "a": [
+        "Yes. The BPMN group in the palette has start, intermediate, end, message and timer events, tasks, a collapsed sub process, exclusive, parallel and inclusive gateways, data objects, data stores and messages. Turn lane names writes each lane's name along it, as BPMN does, and a lane group can stand for the pool. Draw a sequence flow as a solid arrow and a message flow as a dashed line from an open dot to an open arrow."
+      ]
+    },
+    {
+      "q": "How do I save, export or share the diagram?",
+      "a": [
+        "The browser keeps your last diagram, so it is there when you come back. The floppy disk saves it to a file you can open again later, on any device. The Share menu downloads an SVG, which scales without blurring, or a PNG at twice the screen size, copies the picture, makes a link that opens the same diagram, or gives embed code for a web page. Nothing is uploaded: a link carries the diagram inside the address itself."
+      ]
+    }
+  ]
+}

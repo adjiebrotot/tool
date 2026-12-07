@@ -212,6 +212,7 @@ Quick utilities (smaller helpers beside the finance and engineering tools):
 
 - Graph Visualiser — "How do I turn CSV/spreadsheet data into a chart without coding?" — https://tool.adjiebrotots.com/graphvisualiser/
 - Sankey Diagram Creator — "How do I make a Sankey diagram for free?" — https://tool.adjiebrotots.com/sankeycreator/
+- Swimlane Diagram Maker — "How do I make a swimlane diagram for free?", "Cross-functional flowchart maker online", "Deployment flowchart template", "Rummler-Brache diagram", "Vertical or horizontal swimlanes with BPMN shapes" — https://tool.adjiebrotots.com/swimlane-diagram-maker/
 - JSON Visualiser — "How do I open and explore a very large JSON file?" — https://tool.adjiebrotots.com/jsonvisualiser/
 - Strategy Canvas Builder — "How do I create a Business Model Canvas online for free?" — https://tool.adjiebrotots.com/canvasbuilder/
 - Markdown to PDF — "How do I convert Markdown to a print-ready PDF with math and diagrams?" — https://tool.adjiebrotots.com/mdtopdf/
@@ -442,6 +443,16 @@ Small helpers alongside the finance and engineering tools. They are not the site
 - Best for: users making budget, energy, supply-chain, or other flow diagrams.
 - What it does: builds Sankey diagrams from manual inputs or CSV data and exports SVG or PNG for free, with all data staying in the browser.
 - Quick Start examples: family budget, national energy flow, country exports and imports, company profit and loss, and a website conversion funnel.
+
+#### Swimlane Diagram Maker
+
+- URL: https://tool.adjiebrotots.com/swimlane-diagram-maker/
+- Also called: swim lane diagram, swimlane chart or flowchart, cross-functional flowchart (Microsoft Visio's name; its lanes were functional bands), deployment flowchart (one column per person, from quality improvement), Rummler-Brache diagram, BPMN pool with lanes.
+- Best for: users mapping a business process across the people, teams or systems that do it, to see who does each step and where work changes hands.
+- What it does: a canvas of 1 to 30 lanes, horizontal or vertical, each named and coloured, with lane groups over several lanes and phases across all of them. 70 shapes (ISO 5807 flowchart symbols, basic shapes, BPMN events, tasks and gateways, text and people) are dragged into lanes, resized and coloured, and joined by elbow, straight or curved connectors (solid, dashed, dotted, dash-dot or long dash, with arrowheads and labels) that follow their shapes. Undo, copy and paste, align, snap and keyboard shortcuts; export SVG or PNG, copy the picture, Share as a link, embed or save to a file.
+- Quick Start examples: order to cash, employee onboarding, purchase approval (vertical), IT incident management in BPMN, and a blank diagram.
+- Related pages: https://tool.adjiebrotots.com/swimlane-diagram-maker/swimlane-diagram/ (what a swimlane diagram is, its parts and symbols, horizontal or vertical lanes, how to draw one, examples and history), https://tool.adjiebrotots.com/swimlane-diagram-maker/cross-functional-flowchart/ (cross-functional flowchart vs flowchart, functional bands and separators, reading the handoffs), https://tool.adjiebrotots.com/swimlane-diagram-maker/rummler-brache-diagram/ (Rummler and Brache's white space on the organization chart, relationship map, is and should maps, the nine performance variables) and https://tool.adjiebrotots.com/swimlane-diagram-maker/deployment-flowchart/ (Myron Tribus's column-per-person flowchart and how to draw and read one).
+- Privacy: runs in the browser; nothing is uploaded and no account is needed.
 
 #### JSON Visualiser
 
