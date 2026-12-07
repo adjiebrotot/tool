@@ -65,8 +65,53 @@
 .lx-open a { font-weight: 700; text-decoration: none; }
 .lx-open a:hover { text-decoration: underline; }
 
+/* What it is: the shapes a diagram uses, each drawn beside a line on what it means. */
+.lx-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; max-width: 62rem; margin: 4px 0 6px; }
+.lx-term { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.lx-term svg { flex: 0 0 auto; width: 92px; height: auto; }
+.lx-term b, .lx-uses b { display: block; font-size: .92rem; margin: 0 0 2px; }
+.lx-term span, .lx-uses span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
+/* What it is for: four short tiles. */
+.lx-uses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 62rem; }
+.lx-uses > div { padding: 10px 12px; border-top: 3px solid var(--accent); border-radius: 8px; background: var(--input-bg); }
+/* Pros and cons as ticks and crosses. */
+.lx-pc-ticks ul { list-style: none; padding-left: 0; }
+.lx-pc-ticks li { position: relative; padding-left: 1.5em; }
+.lx-pc-ticks li::before { content: '✓'; position: absolute; left: 0; font-weight: 700; color: var(--positive-em, var(--accent)); }
+.lx-pc-ticks > div + div li::before { content: '✕'; color: var(--negative-em, var(--negative)); }
+/* Where it comes from: a timeline beside the PMBOK Guide's cover. */
+.lx-story { display: grid; grid-template-columns: 1fr 170px; gap: 18px 28px; align-items: start; max-width: 62rem; margin-top: 6px; }
+.lx-tl { list-style: none; margin: 0; padding: 0; }
+.lx-tl li { display: grid; grid-template-columns: 58px 1fr; gap: 12px; position: relative; padding: 0 0 12px; font-size: .9rem; line-height: 1.55; }
+.lx-tl li::before { content: ''; position: absolute; left: 28px; top: 24px; bottom: 0; width: 2px; background: var(--border); }
+.lx-tl li:last-child::before { display: none; }
+.lx-tl li > b { align-self: start; text-align: center; padding: 2px 0; border-radius: 999px; background: var(--accent); color: var(--text-inv); font-family: 'DM Mono', ui-monospace, monospace; font-size: .8rem; position: relative; }
+.lx-tl li:last-child > b { background: var(--gold); }
+.lx-cover { margin: 0; text-align: center; }
+.lx-cover img { display: block; width: 100%; height: auto; }
+.lx-cover figcaption { margin-top: 2px; font-size: .8rem; line-height: 1.4; color: var(--muted); }
+
+/* How to analyse: path lengths as bars, the keys named in the text, and before and after. */
+.lx-bars { display: grid; gap: 6px; max-width: 62rem; margin: 4px 0 12px; }
+.lx-bar { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 40px; gap: 10px; align-items: center; font-size: .84rem; }
+.lx-bar span { color: var(--muted); font-family: 'DM Mono', ui-monospace, monospace; font-size: .8rem; line-height: 1.3; }
+.lx-bar i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-a); opacity: .75; }
+.lx-bar b { font-family: 'DM Mono', ui-monospace, monospace; }
+.lx-bar-crit span, .lx-bar-crit b { color: var(--gold); font-weight: 700; }
+.lx-bar-crit i { background: var(--gold); opacity: 1; }
+.lx-key { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--text-inv); font-size: .82rem; font-weight: 700; line-height: 1.5; }
+.lx-key-neg { background: var(--negative); }
+.lx-ba .lx-fig { margin: 6px 0 10px; }
+.lx-fig .lx-ba-h { margin: 0 0 5px; font-size: .86rem; font-weight: 700; color: var(--text); }
+.lx-fig .lx-ba-neg { color: var(--negative-em, var(--negative)); }
+
 @media (max-width: 700px) {
   .lx-twin, .lx-pc { grid-template-columns: 1fr; }
+  .lx-uses { grid-template-columns: 1fr 1fr; }
+  .lx-story { grid-template-columns: 1fr; }
+  .lx-cover { max-width: 150px; margin: 0 auto; }
+  .lx-bar { grid-template-columns: 1fr 40px; }
+  .lx-bar span { grid-column: 1 / -1; }
   .lx-lede { font-size: 1rem; }
   .lx-steps > li { padding-left: 34px; }
 }
