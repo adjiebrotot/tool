@@ -278,14 +278,41 @@
     return { t0: lo, t1: hi };
   }
   /* Diagonal stripes (/) over the box x, y, w, h, gap px apart, as one path
-     of segments cut to the box: the same in the SVG and on a canvas. */
-  function stripePath(x, y, w, h, gap) {
-    var d = '';
+     of segments cut to the box: the same in the SVG and on a canvas. With o:
+     o.sw the stripes' width, kept inside (a stripe ends half its width short
+     of the edge it meets, so its square end never pokes out); o.rl, o.rr the
+     left and right corners' radius, which cut the stripes round. */
+  function stripePath(x, y, w, h, gap, o) {
+    var d = '', s = o && o.sw ? o.sw / 2 : 0;
+    x += s; y += s; w -= 2 * s; h -= 2 * s;
     if (w <= 0 || h <= 0) return d;
+    var rl = Math.max(0, Math.min((o && o.rl || 0) - s, w / 2, h / 2)), rr = Math.max(0, Math.min((o && o.rr || 0) - s, w / 2, h / 2));
+    // Inside the box with its rounded corners (a point a hair outside counts as in).
+    function inside(px, py) {
+      var r = px < x + rl ? rl : px > x + w - rr ? rr : 0;
+      if (!r) return true;
+      var cx = px < x + rl ? x + rl : x + w - rr, cy = py < y + r ? y + r : py > y + h - r ? y + h - r : py;
+      return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r + 1e-6;
+    }
     for (var c = gap / 2; c < w + h; c += gap) {
       var u1 = Math.max(0, c - h), u2 = Math.min(w, c);
       if (u2 <= u1) continue;
-      d += 'M' + r2(x + u1) + ' ' + r2(y + c - u1) + 'L' + r2(x + u2) + ' ' + r2(y + c - u2);
+      var x1 = x + u1, y1 = y + c - u1, x2 = x + u2, y2 = y + c - u2;
+      if (rl || rr) {
+        // The part of the segment inside the rounded box is one stretch (the box is convex): find a point
+        // in it, then its two ends by halving.
+        var at = function (t) { return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]; }, tg = -1;
+        for (var k = 0; k <= 16 && tg < 0; k++) { var q = at(k / 16); if (inside(q[0], q[1])) tg = k / 16; }
+        if (tg < 0) continue;
+        var lo = 0, hi = tg, t0, t1;
+        if (inside.apply(null, at(0))) t0 = 0; else { for (var i = 0; i < 24; i++) { var m = (lo + hi) / 2; if (inside.apply(null, at(m))) hi = m; else lo = m; } t0 = hi; }
+        lo = tg; hi = 1;
+        if (inside.apply(null, at(1))) t1 = 1; else { for (var j = 0; j < 24; j++) { var n = (lo + hi) / 2; if (inside.apply(null, at(n))) lo = n; else hi = n; } t1 = lo; }
+        if ((t1 - t0) * (u2 - u1) < 0.4) continue;
+        var p = at(t0), e = at(t1);
+        x1 = p[0]; y1 = p[1]; x2 = e[0]; y2 = e[1];
+      }
+      d += 'M' + r2(x1) + ' ' + r2(y1) + 'L' + r2(x2) + ' ' + r2(y2);
     }
     return d;
   }
@@ -436,11 +463,13 @@
       });
     }
 
-    // The late part of a bar, striped; and the plan's rest past an early one, faint.
-    function lateStripes(a, b, cy, hh, rx) {
+    // The late part of a bar, striped: the box from a to b, top to bottom, inside the bar's outline, its
+    // right corners (and its left, when it starts where the bar does) rounded rr; and the plan's rest past
+    // an early one, faint.
+    function lateStripes(a, b, top, bot, rr, roundL) {
       if (b - a < 0.5) return;
-      sc.add({ t: 'rect', x: a, y: cy - hh, w: b - a, h: 2 * hh, rx: rx, fill: C.caution, op: 0.16, layer: 'body' });
-      sc.add({ t: 'path', d: stripePath(a, cy - hh, b - a, 2 * hh, 4.5), stroke: C.caution, sw: 1.3, op: 0.9, layer: 'body' });
+      sc.add({ t: 'path', d: roundBox(a, top, b - a, bot - top, roundL ? rr : 0, rr), fill: C.caution, op: 0.16, layer: 'body' });
+      sc.add({ t: 'path', d: stripePath(a, top, b - a, bot - top, 4.5, { sw: 1.3, rl: roundL ? rr : 0, rr: rr }), stroke: C.caution, sw: 1.3, op: 0.9, layer: 'body' });
     }
     function earlyRest(a, b, cy, hh, rx, col) {
       if (b - a < 0.5) return;
@@ -465,7 +494,7 @@
           if (o.ef < x.ef) earlyRest(x1, X(x.ef), cy - 1, 3, 1, col);
           sc.add({ t: 'rect', x: x0 + 0.6, y: cy - 3.4, w: Math.max(x1 - x0 - 1.2, 1), h: 4.8, fill: C.panel, stroke: col, sw: 1.2, op: 0.9, layer: 'body', k: k });
           if (done > 0) sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max((x1 - x0) * done, 1.5), h: 6, fill: col, op: 0.85, layer: 'body' });
-          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), x0), x1, cy - 1, 3.6, 1);
+          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), x0), x1, cy - 4, cy + 2, 0);
         } else
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
@@ -497,7 +526,7 @@
           sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, fill: C.panel, layer: 'body', k: k });
           if (done > 0) sc.add({ t: 'path', d: barPart(bx0, cy - 7, bw, 14, 3, done), fill: fill, layer: 'body' });
           // Late: past the planned finish, striped.
-          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), bx0), bx1, cy, 7, 2);
+          if (o.ef > x.ef) { var sa = Math.max(X(x.ef), bx0 + 1.5); lateStripes(sa, bx1 - 1.5, cy - 5.5, cy + 5.5, 1.75, sa <= bx0 + 1.5); }
           sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, stroke: fill, sw: 1.5, layer: 'body' });
           if (lateD > 0 && x.deadline != null) {
             var lx1 = Math.max(X(x.deadline + 1), bx0);
@@ -617,6 +646,14 @@
     if (fw <= rx) return 'M' + r2(x) + ' ' + r2(y + rx) + 'V' + r2(y + h - rx) + 'H' + r2(x + fw) + 'V' + r2(y + rx) + 'Z';
     return 'M' + r2(x + rx) + ' ' + r2(y) + 'H' + r2(x + fw) + 'V' + r2(y + h) + 'H' + r2(x + rx) +
       'Q' + r2(x) + ' ' + r2(y + h) + ' ' + r2(x) + ' ' + r2(y + h - rx) + 'V' + r2(y + rx) + 'Q' + r2(x) + ' ' + r2(y) + ' ' + r2(x + rx) + ' ' + r2(y) + 'Z';
+  }
+  // A box x, y, w, h with its left corners rounded rl and its right corners rr (0: square).
+  function roundBox(x, y, w, h, rl, rr) {
+    rl = Math.max(0, Math.min(rl, w / 2, h / 2)); rr = Math.max(0, Math.min(rr, w / 2, h / 2));
+    return 'M' + r2(x + rl) + ' ' + r2(y) + 'H' + r2(x + w - rr) + (rr ? 'Q' + r2(x + w) + ' ' + r2(y) + ' ' + r2(x + w) + ' ' + r2(y + rr) : '') +
+      'V' + r2(y + h - rr) + (rr ? 'Q' + r2(x + w) + ' ' + r2(y + h) + ' ' + r2(x + w - rr) + ' ' + r2(y + h) : '') + 'H' + r2(x + rl) +
+      (rl ? 'Q' + r2(x) + ' ' + r2(y + h) + ' ' + r2(x) + ' ' + r2(y + h - rl) : '') + 'V' + r2(y + rl) +
+      (rl ? 'Q' + r2(x) + ' ' + r2(y) + ' ' + r2(x + rl) + ' ' + r2(y) : '') + 'Z';
   }
   // The part of a milestone's diamond (centre mx, cy, half-width r) left of the share f of its width.
   function diamondPart(mx, cy, r, f) {
@@ -1418,7 +1455,7 @@
     else if (it.kind === 'pill') drawBadge(sc, x + 10, y, { done: false, s: '45%', w: 26, h: 13 }, it.color, C);
     else if (it.kind === 'stripe') {
       sc.add({ t: 'rect', x: x, y: y - 5, w: 20, h: 10, rx: 2, fill: it.color, op: 0.16 });
-      sc.add({ t: 'path', d: stripePath(x, y - 5, 20, 10, 4.5), stroke: it.color, sw: 1.3 });
+      sc.add({ t: 'path', d: stripePath(x, y - 5, 20, 10, 4.5, { sw: 1.3, rl: 2, rr: 2 }), stroke: it.color, sw: 1.3 });
     }
     else if (it.kind === 'fade') sc.add({ t: 'rect', x: x, y: y - 5, w: 20, h: 10, rx: 2.5, fill: it.color, op: 0.22 });
     else if (it.kind === 'base') sc.add({ t: 'rect', x: x, y: y - 1.25, w: 20, h: 2.5, rx: 1.2, fill: it.color, op: 0.5 });
@@ -1476,6 +1513,6 @@
     palette: palette, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
     gantt: gantt, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
-    snap: snap, gridAfter: gridAfter
+    snap: snap, gridAfter: gridAfter, stripePath: stripePath
   };
 })(typeof window !== 'undefined' ? window : globalThis);
