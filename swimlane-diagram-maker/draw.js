@@ -22,7 +22,9 @@
     dm: "'DM Sans', Arial, Helvetica, sans-serif",
     arial: 'Arial, Helvetica, sans-serif',
     georgia: "Georgia, 'Times New Roman', serif",
-    mono: "'DM Mono', 'Courier New', monospace"
+    mono: "'DM Mono', 'Courier New', monospace",
+    segoe: "'Segoe UI', system-ui, Arial, sans-serif",
+    times: "'Times New Roman', Times, serif"
   };
   function hex(c) {
     c = String(c || '').trim();
@@ -135,10 +137,22 @@
   function across(m, s) { return m.orient === 'v' ? s.x + s.w / 2 : s.y + s.h / 2; }
 
   /* ── The look of one shape ── */
+  // The colour of the lane a shape's centre is in.
+  function laneColour(m, s) {
+    var c = across(m, s), at = 0, ls = m.lanes || [];
+    for (var i = 0; i < ls.length; i++) { at += ls[i].size; if (c < at || i === ls.length - 1) return hex(ls[i].color); }
+    return null;
+  }
+  /* Shapes left on automatic colours are white with an ink outline, or with
+     m.tint 'lane' a pale tint of their lane's colour outlined in it. A BPMN
+     shape keeps its own colours either way. */
   function shapeLook(m, s) {
-    var def = S.get(s.type), sh = SHEET[m.sheet] || SHEET.light;
-    var fill = def.noFill ? 'none' : (hex(s.fill) || (s.fill === 'none' ? 'none' : (def.fill ? (m.sheet === 'dark' ? mix(def.fill, sh.bg, 0.28) : def.fill) : sh.fill)));
-    var stroke = def.noStroke && !s.stroke ? 'none' : (s.stroke === 'none' ? 'none' : (hex(s.stroke) || (def.stroke ? (m.sheet === 'dark' ? mix(def.stroke, '#FFFFFF', 0.55) : def.stroke) : sh.ink)));
+    var def = S.get(s.type), sh = SHEET[m.sheet] || SHEET.light, dark = m.sheet === 'dark';
+    var lc = m.tint === 'lane' && !def.fill ? laneColour(m, s) : null;
+    var autoFill = def.fill ? (dark ? mix(def.fill, sh.bg, 0.28) : def.fill) : lc ? mix(lc, sh.bg, dark ? 0.3 : 0.16) : sh.fill;
+    var autoStroke = def.stroke ? (dark ? mix(def.stroke, '#FFFFFF', 0.55) : def.stroke) : lc ? (dark ? mix(lc, '#FFFFFF', 0.45) : lc) : sh.ink;
+    var fill = def.noFill ? 'none' : (hex(s.fill) || (s.fill === 'none' ? 'none' : autoFill));
+    var stroke = def.noStroke && !s.stroke ? 'none' : (s.stroke === 'none' ? 'none' : (hex(s.stroke) || autoStroke));
     var under = fill === 'none' ? sh.bg : fill;
     var outside = def.tb && (def.tb[1] >= 1 || def.tb[3] > 1.2 || def.tb[3] <= 0);
     var tc = hex(s.tc) || (outside ? sh.ink : contrast(under));
@@ -159,7 +173,38 @@
   /* ── Connectors ── */
   var DIRS = { t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0] };
   function boxOf(s, L) { return { x: L.ox + s.x, y: L.oy + s.y, w: s.w, h: s.h }; }
-  function portPt(s, side, L) { var p = S.ports(s)[side]; return [L.ox + p[0], L.oy + p[1]]; }
+  function portPt(s, side, L, off) { var p = anchor(s, side, off); return [L.ox + p[0], L.oy + p[1]]; }
+  /* Where a connector meets a shape's side (body frame). With no offset, the
+     side's own port; with an offset (a share of the side's length, -0.5 at
+     its top or left end to 0.5 at its bottom or right), the point that far
+     along the side on the shape's outline, found by walking in from the edge
+     of its box until the walk is inside the shape. */
+  var ecache = {};
+  function anchor(s, side, off) {
+    var P = S.ports(s)[side];
+    if (!off) return P;
+    var H = side === 't' || side === 'b', len = H ? s.w : s.h;
+    var along = Math.max(1, Math.min(len - 1, (0.5 + off) * len));
+    return H ? [s.x + along, s.y + edgeIn(s, side, along)] : [s.x + edgeIn(s, side, along), s.y + along];
+  }
+  // How far in from its box's edge the outline is, at a point along a side (local units).
+  function edgeIn(s, side, along) {
+    var H = side === 't' || side === 'b', depth = H ? s.h : s.w, out = side === 't' || side === 'l' ? 0 : depth;
+    var key = s.type + '|' + r2(s.w) + '|' + r2(s.h) + '|' + side + '|' + r2(along);
+    if (ecache[key] != null) return ecache[key];
+    var def = S.get(s.type), ctx = null;
+    if (!mctx) { try { mctx = document.createElement('canvas').getContext('2d'); } catch (e) { mctx = null; } }
+    ctx = mctx;
+    if (ctx && typeof Path2D !== 'undefined' && !def.noFill) {
+      var paths = def.body(0, 0, s.w, s.h).map(function (d) { return new Path2D(d); });
+      for (var t = 0; t <= depth; t += 0.5) {
+        var v = side === 't' || side === 'l' ? t : depth - t, x = H ? along : v, y = H ? v : along;
+        if (paths.some(function (p) { return ctx.isPointInPath(p, x, y); })) { out = v; break; }
+      }
+    }
+    if (Object.keys(ecache).length > 4000) ecache = {};
+    return (ecache[key] = out);
+  }
   /* The sides a connector leaves and enters by when the reader picked none:
      along the flow when the target is ahead of or behind the source (out of
      the right side into the left in rows of lanes, out of the bottom into the
@@ -225,6 +270,25 @@
     }
     return pts;
   }
+  /* The stretch of an elbow a reader can drag sideways: the middle one of
+     those that touch neither end, as [index, axis] (axis 0 runs up and down,
+     so it moves in x; 1 runs across, so it moves in y), or null. */
+  function bendSeg(pts) {
+    var inner = [];
+    for (var i = 1; i < pts.length - 2; i++) {
+      var p = pts[i], q = pts[i + 1];
+      if (Math.abs(p[0] - q[0]) < 0.01) inner.push([i, 0]); else if (Math.abs(p[1] - q[1]) < 0.01) inner.push([i, 1]);
+    }
+    return inner.length ? inner[Math.floor((inner.length - 1) / 2)] : null;
+  }
+  // That stretch moved by mo across its own direction; the stretches either side stretch with it.
+  function bend(pts, mo) {
+    var b = bendSeg(pts);
+    if (!b || !mo) return { pts: pts, seg: b };
+    var out = pts.map(function (p) { return p.slice(); });
+    out[b[0]][b[1]] += mo; out[b[0] + 1][b[1]] += mo;
+    return { pts: out, seg: b };
+  }
   function ortho(p1, d1, p2, d2, A, B, lines) {
     var st = 18, s1 = st, s2 = st, v1 = DIRS[d1], v2 = DIRS[d2];
     // Two sides facing each other across a gap too narrow for two stubs: the stubs meet
@@ -289,7 +353,7 @@
     if (!a || !b) return null;
     var A = boxOf(a, L), B = boxOf(b, L), sides = autoSides(A, B, L.V);
     var fs = k.fs || sides[0], ts = k.ts || sides[1];
-    var p1 = portPt(a, fs, L), p2 = portPt(b, ts, L), route = k.route || 'ortho';
+    var p1 = portPt(a, fs, L, k.fs ? k.fa : 0), p2 = portPt(b, ts, L, k.ts ? k.ta : 0), route = k.route || 'ortho';
     var sw = k.sw || 1.6, hl = headLen(sw);
     var g = { p1: p1, p2: p2, fs: fs, ts: ts, route: route };
     if (route === 'curve') {
@@ -304,6 +368,7 @@
       g.pts = sampleBez(g.curve, 24);
     } else {
       var pts = route === 'straight' ? [p1, p2] : ortho(p1, fs, p2, ts, A, B, guideLines(m, L));
+      if (route === 'ortho') { var bt = bend(pts, k.mo || 0); pts = bt.pts; g.seg = bt.seg; }
       g.pts = pts;
       var n = pts.length;
       g.endDir = unit([pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]]);
@@ -625,7 +690,7 @@
 
   global.SLDraw = {
     SHEET: SHEET, FONTS: FONTS, layout: layout, laneAt: laneAt, across: across, scene: scene, toSvg: toSvg, toCanvas: toCanvas,
-    linkGeom: linkGeom, nearestT: nearestT, shapeLook: shapeLook, measure: measure, wrap: wrap, hex: hex, mix: mix, contrast: contrast,
+    linkGeom: linkGeom, anchor: anchor, nearestT: nearestT, shapeLook: shapeLook, measure: measure, wrap: wrap, hex: hex, mix: mix, contrast: contrast,
     headerThick: headerThick, BAND: BAND, PHASE_H: PHASE_H, MARGIN: M,
     // Text measured before a web font arrived is measured again after it.
     clearMeasure: function () { mcache = {}; }

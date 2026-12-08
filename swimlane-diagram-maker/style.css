@@ -94,6 +94,8 @@ main{display:flex;flex-direction:column;gap:16px}
 .tb-group>.tb-lbl{font-size:.72rem;font-weight:700;color:var(--muted)}
 .tb-format .sel-input{padding:4px 24px 4px 8px;font-size:.8rem;width:auto;max-width:170px}
 .tb-format .num-input{padding:4px 6px;font-size:.8rem;width:62px;text-align:right}
+.tb-format .num-input.tb-pct{width:54px}
+.tb-format .btn-bare.tb-text{font-weight:600;font-size:.78rem;padding:0 8px}
 .tb-format .txt-input{padding:4px 8px;font-size:.82rem;width:150px}
 .tb-format .btn-bare{min-width:30px;height:30px;font-weight:700}
 .tb-format .btn-bare.is-on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-strong)}
@@ -130,11 +132,12 @@ main{display:flex;flex-direction:column;gap:16px}
 .sl-ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .sl-ov .ov-hit{pointer-events:all;stroke:transparent;touch-action:none}
 .sl-ov .ov-hit:hover{stroke:color-mix(in srgb,var(--accent) 45%,transparent)}
-.sl-ov .ov-port,.sl-ov .ov-handle,.sl-ov .ov-end,.sl-ov .ov-label{touch-action:none}
+.sl-ov .ov-port,.sl-ov .ov-handle,.sl-ov .ov-end,.sl-ov .ov-bend,.sl-ov .ov-label{touch-action:none}
 .sl-stage [data-k^="shape:"],.sl-stage [data-k^="link:"],.sl-stage [data-k^="lanehead:"],.sl-stage [data-k^="group:"],.sl-stage [data-k^="phase:"]{touch-action:none}
 .sl-ov .ov-port{pointer-events:all;cursor:crosshair}
 .sl-ov .ov-handle{pointer-events:all}
 .sl-ov .ov-end{pointer-events:all;cursor:move}
+.sl-ov .ov-bend{pointer-events:all}
 .sl-ov .ov-label{pointer-events:all;cursor:grab}
 .sl-scroll.is-panning{cursor:grabbing}
 .sl-scroll.cur-ns{cursor:ns-resize}

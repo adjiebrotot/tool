@@ -57,7 +57,8 @@ window.__TOUR = {
       target: '#tab-style',
       onEnter: function () { slTourOrder('style'); },
       title: '④ The look',
-      body: '<ul><li>Title, sheet colour, font and lane names</li>' +
+      body: '<ul><li><strong>Templates</strong> that set the colours and font at once</li>' +
+            '<li>Title, sheet colour, lane colours, font and lane names</li>' +
             '<li>Grid and snap for tidy rows</li>' +
             '<li>How <strong>new connectors</strong> are drawn: route, line, arrowhead</li></ul>'
     },

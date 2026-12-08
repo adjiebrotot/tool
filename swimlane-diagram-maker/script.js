@@ -32,6 +32,41 @@
   var SIDE_N = { '': 'Automatic', t: 'Top', r: 'Right', b: 'Bottom', l: 'Left' };
   var LANE_COLS = [C.blue, C.teal, C.gold, C.purple, C.rose, C.cyan, C.green, C.slate];
   var GROUP_COLS = [C.slate, C.gold, C.blue, C.teal, C.purple];
+  var FONT_IDS = ['dm', 'arial', 'segoe', 'georgia', 'times', 'mono'];
+  /* Lane colours: a palette colours the lanes and the lane groups in order.
+     The first is the colours lanes always had, so a diagram saved before
+     palettes existed (no palette key) reads as it. */
+  var PALETTES = {
+    brotools: { lanes: LANE_COLS, groups: GROUP_COLS },
+    tableau: { lanes: ['#4E79A7', '#F28E2B', '#59A14F', '#B07AA1', '#E15759', '#76B7B2', '#EDC948', '#9C755F'], groups: ['#79706E', '#F28E2B', '#4E79A7', '#59A14F', '#B07AA1'] },
+    okabe: { lanes: ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#000000'], groups: ['#000000', '#E69F00', '#0072B2', '#009E73', '#CC79A7'] },
+    vivid: { lanes: ['#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C', '#0891B2', '#DB2777', '#CA8A04'], groups: ['#334155', '#EA580C', '#2563EB', '#16A34A', '#9333EA'] },
+    grey: { lanes: ['#64748B', '#94A3B8'], groups: ['#334155', '#64748B'] }
+  };
+  var PAL_IDS = Object.keys(PALETTES);
+  function lanePal() { return PALETTES[m && m.palette] || PALETTES.brotools; }
+  /* Style templates, as the Sankey Creator's and the Graph Visualiser's: each
+     sets every style key at once, and a key it leaves out takes the first
+     one's value. The picker is derived, never saved: it shows the template
+     the keys add up to, else Custom. */
+  var STYLE_DEFAULT = { sheet: 'light', palette: 'brotools', tint: 'plain', font: 'dm', laneFs: 14 };
+  var STYLE_KEYS = Object.keys(STYLE_DEFAULT);
+  var TEMPLATES = [
+    { id: 'brotools', desc: 'The site\u2019s own look: white steps on softly coloured lanes, in DM Sans.', s: {} },
+    { id: 'brotools-night', desc: 'The site at night: a dark sheet, for dark slides.', s: { sheet: 'dark' } },
+    { id: 'tinted', desc: 'Each step takes a pale tint of its lane\u2019s colour, so who does what shows at a glance.', s: { tint: 'lane' } },
+    { id: 'minimal', desc: 'Grey lanes and white steps in Arial, for a quiet page.', s: { palette: 'grey', font: 'arial', laneFs: 13 } },
+    { id: 'report', desc: 'For a printed report: Times text and colour-blind safe lanes on white.', s: { palette: 'okabe', font: 'times', laneFs: 13 } },
+    { id: 'slides', desc: 'Large lane names, vivid lanes and tinted steps, to read from the back of the room.', s: { palette: 'vivid', tint: 'lane', font: 'segoe', laneFs: 18 } }
+  ];
+  function templateStyle(t) { var o = clone(STYLE_DEFAULT); Object.keys(t.s).forEach(function (k) { o[k] = t.s[k]; }); return o; }
+  function matchTemplate() {
+    for (var i = 0; i < TEMPLATES.length; i++) {
+      var ts = templateStyle(TEMPLATES[i]);
+      if (STYLE_KEYS.every(function (k) { return ts[k] === m[k]; })) return TEMPLATES[i];
+    }
+    return null;
+  }
   var SWATCHES = [
     '#3A71C8', '#1F7F63', '#B45309', '#7B5EA7', '#C46A7E', '#0E7490', '#5E8C31', '#B91C1C',
     '#DCE8FB', '#D5F0E6', '#FDEBD0', '#E8E0F5', '#F8DDE4', '#CFF0F5', '#E3F1D4', '#FFF1A8',
@@ -79,7 +114,9 @@
     m.hdr = num(o.hdr, 140, 60, 400);
     m.rot = o.rot === true;
     m.sheet = one(o.sheet, ['light', 'dark'], 'light');
-    m.font = one(o.font, ['dm', 'arial', 'georgia', 'mono'], 'dm');
+    m.font = one(o.font, FONT_IDS, 'dm');
+    m.palette = one(o.palette, PAL_IDS, 'brotools');
+    m.tint = one(o.tint, ['plain', 'lane'], 'plain');
     m.laneFs = num(o.laneFs, 14, 8, 32);
     m.grid = o.grid !== false;
     m.snap = o.snap !== false;
@@ -128,6 +165,10 @@
       if (c) n.color = c;
       if (SIDES.indexOf(k.fs) >= 0) n.fs = k.fs;
       if (SIDES.indexOf(k.ts) >= 0) n.ts = k.ts;
+      // Where on its side each end meets the shape (from the middle, a share of the side), and an elbow's bend.
+      if (n.fs && k.fa != null && isFinite(+k.fa) && +k.fa) n.fa = num(k.fa, 0, -0.5, 0.5);
+      if (n.ts && k.ta != null && isFinite(+k.ta) && +k.ta) n.ta = num(k.ta, 0, -0.5, 0.5);
+      if (k.mo != null && isFinite(+k.mo) && +k.mo) n.mo = num(k.mo, 0, -20000, 20000);
       if (k.lp != null && isFinite(+k.lp)) n.lp = num(k.lp, 0.5, 0, 1);
       if (k.lfs != null) n.lfs = num(k.lfs, 12, 8, 32);
       m.links.push(n);
@@ -210,7 +251,7 @@
     ov.setAttribute('height', r2(sc.H * zoom));
     drawOverlay();
     // What the drawing shows, for embeds and the checks (SharedShare).
-    stage.setAttribute('data-share-sig', hash(JSON.stringify([m.title, m.showTitle, m.orient, m.len, m.hdr, m.rot, m.sheet, m.font, m.laneFs, m.lanes, m.groups, m.phases, m.shapes, m.links])));
+    stage.setAttribute('data-share-sig', hash(JSON.stringify([m.title, m.showTitle, m.orient, m.len, m.hdr, m.rot, m.sheet, m.font, m.laneFs, m.tint, m.lanes, m.groups, m.phases, m.shapes, m.links])));
     $('slName').textContent = m.title.trim() || 'Swimlane diagram';
     $('lenVal').textContent = Math.round(L.Lg) + ' px';
     if (editing) placeEdit();
@@ -248,6 +289,26 @@
     SIDES.forEach(function (sd) { var d = Math.hypot(P[sd][0] - p[0], P[sd][1] - p[1]); if (d < bd) { bd = d; best = sd; } });
     return best;
   }
+  /* The side of a shape's box nearest a point, and the place on it, as a
+     link keeps them (an offset from the middle, a share of the side): null
+     when the point is further than rad from every side, which leaves the
+     sides automatic. Near the side's own port it takes the port; with Snap
+     on, the place lines up with the grid. */
+  function anchorAt(s, p, rad, free) {
+    var b = boxOf(s), best = null, bd = rad;
+    [['t', b.x, b.y, b.x + b.w, b.y], ['b', b.x, b.y + b.h, b.x + b.w, b.y + b.h], ['l', b.x, b.y, b.x, b.y + b.h], ['r', b.x + b.w, b.y, b.x + b.w, b.y + b.h]].forEach(function (e) {
+      var d = Math.hypot(p[0] - clamp(p[0], e[1], e[3]), p[1] - clamp(p[1], e[2], e[4]));
+      if (d < bd) { bd = d; best = e[0]; }
+    });
+    if (!best) return null;
+    var H = best === 't' || best === 'b', len = H ? s.w : s.h, along = H ? clamp(p[0], b.x, b.x + b.w) : clamp(p[1], b.y, b.y + b.h);
+    if (m.snap && !free) along = snapTo(along - (H ? L.ox : L.oy)) + (H ? L.ox : L.oy);
+    along -= H ? b.x : b.y;
+    var P = S.ports(s)[best], port = H ? P[0] - s.x : P[1] - s.y;
+    if (Math.abs(along - port) < Math.max(6, 8 / zoom) || len < 1) return { side: best, off: 0 };
+    return { side: best, off: Math.round(clamp(along / len - 0.5, -0.5, 0.5) * 1000) / 1000 };
+  }
+  function anchorPage(s, side, off) { var q = D.anchor(s, side, off); return [L.ox + q[0], L.oy + q[1]]; }
   function cellOf(kind, id) {
     var V = L.V, i, x = null;
     if (kind === 'lane') {
@@ -315,7 +376,7 @@
   }
   function addLane(after) {
     if (m.lanes.length >= MAX_LANES) return null;
-    var i = m.lanes.length, l = { id: nid('L'), name: 'Lane ' + (i + 1), color: LANE_COLS[i % LANE_COLS.length], size: avgLane() };
+    var i = m.lanes.length, P = lanePal().lanes, l = { id: nid('L'), name: 'Lane ' + (i + 1), color: P[i % P.length], size: avgLane() };
     var at = after ? m.lanes.indexOf(find(m.lanes, after)) : -1;
     if (at >= 0) {
       var snap = laneSnap();
@@ -414,7 +475,7 @@
     reveal(boxOf(s));
     return s;
   }
-  function addLink(a, b, fs, ts, quiet) {
+  function addLink(a, b, fs, ts, quiet, ta) {
     var dup = null;
     m.links.forEach(function (k) { if (k.from === a.id && k.to === b.id) dup = k; });
     if (dup) { setSel('link', [dup.id]); return dup; }
@@ -422,7 +483,8 @@
     // A side is kept only where it differs from the one the line would take.
     var g = D.linkGeom(m, L, k, index());
     if (fs && g && fs !== g.fs) k.fs = fs;
-    if (ts && g && ts !== g.ts) k.ts = ts;
+    if (ts && g && (ts !== g.ts || ta)) k.ts = ts;
+    if (k.ts && ta) k.ta = ta;
     m.links.push(k);
     if (!quiet) { setSel('link', [k.id]); commit(); }
     return k;
@@ -566,6 +628,10 @@
         var d = g.route === 'curve' ? 'M' + g.curve[0].join(' ') + ' C' + g.curve[1].join(' ') + ' ' + g.curve[2].join(' ') + ' ' + g.curve[3].join(' ')
           : g.pts.map(function (p, i) { return (i ? 'L' : 'M') + r2(p[0]) + ' ' + r2(p[1]); }).join(' ');
         o.push('<path d="' + d + '" fill="none" style="' + ACC + '" stroke-width="' + r2(5 * k) + '" stroke-opacity=".3" stroke-linecap="round" stroke-linejoin="round"/>');
+        if (g.seg && g.route === 'ortho') {
+          var sa = g.pts[g.seg[0]], sb = g.pts[g.seg[0] + 1], bx = (sa[0] + sb[0]) / 2, by = (sa[1] + sb[1]) / 2, bw = (g.seg[1] ? 16 : 7) * k, bh = (g.seg[1] ? 7 : 16) * k;
+          top.push(rectSvg({ x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh }, 'class="ov-bend" data-bend="1" rx="' + r2(2.5 * k) + '" style="fill:#fff;' + ACC + ';cursor:' + (g.seg[1] ? 'ns' : 'ew') + '-resize" stroke-width="' + r2(1.6 * k) + '"'));
+        }
         [['from', g.p1], ['to', g.p2]].forEach(function (e) {
           top.push('<circle class="ov-end" data-end="' + e[0] + '" cx="' + r2(e[1][0]) + '" cy="' + r2(e[1][1]) + '" r="' + r2(6 * k) + '" style="fill:#fff;' + ACC + '" stroke-width="' + r2(2 * k) + '"/>');
         });
@@ -632,9 +698,9 @@
     if (e.button !== 0) return;
     try { scroll.focus({ preventScroll: true }); } catch (x) { scroll.focus(); }
     var p = pt(e), touch = e.pointerType === 'touch';
-    var oh = t.closest ? t.closest('[data-h],[data-port],[data-end],[data-lbl],[data-lsep],[data-psep],[data-lend]') : null;
+    var oh = t.closest ? t.closest('[data-h],[data-port],[data-end],[data-bend],[data-lbl],[data-lsep],[data-psep],[data-lend]') : null;
     var gk = !oh && t.closest ? t.closest('[data-k]') : null;
-    var key = oh ? 'ov:' + (oh.getAttribute('data-lbl') ? 'lbl' : '') : gk ? gk.getAttribute('data-k') : 'sheet';
+    var key = oh ? 'ov:' + (oh.getAttribute('data-lbl') ? 'lbl' : oh.hasAttribute('data-bend') ? 'bend' : '') : gk ? gk.getAttribute('data-k') : 'sheet';
     var dbl = isDouble(e, key);
     if (oh) {
       e.preventDefault();
@@ -644,6 +710,16 @@
         if (s) drag = { mode: 'resize', h: oh.getAttribute('data-h'), s: s, o: { x: s.x, y: s.y, w: s.w, h: s.h }, p: p };
       } else if (oh.hasAttribute('data-port')) drag = { mode: 'connect', from: oh.getAttribute('data-s'), side: oh.getAttribute('data-port'), p: p, cur: p };
       else if (oh.hasAttribute('data-end')) drag = { mode: 'end', link: sel.ids[0], which: oh.getAttribute('data-end'), p: p };
+      else if (oh.hasAttribute('data-bend')) {
+        var kb = link(sel.ids[0]);
+        if (!kb) return;
+        if (dbl) { delete kb.mo; commit(true); return; }
+        // The bend is measured from where the elbow runs on its own.
+        var k0 = clone(kb);
+        delete k0.mo;
+        var g0 = D.linkGeom(m, L, k0, index());
+        if (g0 && g0.seg) drag = { mode: 'bend', link: kb.id, p: p, axis: g0.seg[1], c0: g0.pts[g0.seg[0]][g0.seg[1]] };
+      }
       else if (oh.hasAttribute('data-lbl')) {
         if (dbl) { startEdit('link', sel.ids[0]); return; }
         drag = { mode: 'label', link: sel.ids[0], p: p };
@@ -758,11 +834,26 @@
         start = d.which === 'from' ? g.p2 : g.p1;
         from = shape(d.which === 'from' ? kl.to : kl.from);
       }
-      var tgt = shapeAt(p, 6 * k, from ? from.id : null), side = tgt ? nearPort(tgt, p, 18 * k) : null, end = side ? portsOf(tgt)[side] : p;
+      var tgt = shapeAt(p, 12 * k, from ? from.id : null), an = tgt ? anchorAt(tgt, p, 12 * k, e.altKey) : null;
+      var end = an ? anchorPage(tgt, an.side, an.off) : p;
       var ov3 = '<path d="M' + r2(start[0]) + ' ' + r2(start[1]) + ' L' + r2(end[0]) + ' ' + r2(end[1]) + '" fill="none" style="' + ACC + '" stroke-width="' + r2(2 * k) + '" stroke-dasharray="' + r2(6 * k) + ' ' + r2(4 * k) + '"/>';
-      if (tgt) ov3 += rectSvg((function (b) { return { x: b.x - 4 * k, y: b.y - 4 * k, w: b.w + 8 * k, h: b.h + 8 * k }; })(boxOf(tgt)), 'fill="none" style="' + ACC + '" stroke-width="' + r2(2 * k) + '" rx="' + r2(4 * k) + '"') + portSvg(tgt, k, side);
+      if (tgt) {
+        ov3 += rectSvg((function (b) { return { x: b.x - 4 * k, y: b.y - 4 * k, w: b.w + 8 * k, h: b.h + 8 * k }; })(boxOf(tgt)), 'fill="none" style="' + ACC + '" stroke-width="' + r2(2 * k) + '" rx="' + r2(4 * k) + '"') + portSvg(tgt, k, an && !an.off ? an.side : null);
+        if (an && an.off) ov3 += '<circle cx="' + r2(end[0]) + '" cy="' + r2(end[1]) + '" r="' + r2(5 * k) + '" style="' + ACC + ';fill:var(--accent)" stroke-width="' + r2(1.5 * k) + '"/>';
+      }
       dragOv = ov3;
       drawOverlay();
+      return;
+    }
+    if (d.mode === 'bend') {
+      var kn = link(d.link);
+      if (!kn) return;
+      edgeScroll(e);
+      var bv = p[d.axis], bo = d.axis ? L.oy : L.ox;
+      if (m.snap && !e.altKey) bv = snapTo(bv - bo) + bo;
+      kn.mo = Math.round(bv - d.c0);
+      if (!kn.mo) delete kn.mo;
+      schedDraw();
       return;
     }
     if (d.mode === 'label') {
@@ -828,7 +919,7 @@
         else if (!d.add && d.was && sel.ids.length > 1) setSel('shape', [d.id]);
         else drawOverlay();
         break;
-      case 'resize': case 'label': case 'lane': case 'phase': case 'len':
+      case 'resize': case 'label': case 'lane': case 'phase': case 'len': case 'bend':
         commit(true);
         break;
       case 'connect':
@@ -836,7 +927,7 @@
         drawOverlay();
         break;
       case 'end':
-        if (!cancel) finishEnd(d, pt(e));
+        if (!cancel) finishEnd(d, pt(e), e.altKey);
         drawOverlay();
         break;
       case 'marquee':
@@ -855,8 +946,8 @@
   function finishConnect(d, p) {
     var from = shape(d.from), k = 1 / zoom;
     if (!from) return;
-    var to = shapeAt(p, 6 * k, d.from);
-    if (to) { addLink(from, to, d.side, nearPort(to, p, 18 * k)); return; }
+    var to = shapeAt(p, 12 * k, d.from);
+    if (to) { var an = anchorAt(to, p, 12 * k); addLink(from, to, d.side, an && an.side, false, an && an.off); return; }
     if (Math.hypot(p[0] - d.p[0], p[1] - d.p[1]) * zoom < 30) return;
     // Dropped on the empty sheet: a new step there, joined to this one.
     var s = addShape(BPMN_FLOW.test(from.type) ? 'task' : 'process', p);
@@ -865,14 +956,18 @@
     commit();
     startEdit('shape', s.id);
   }
-  function finishEnd(d, p) {
+  /* An end dropped on a shape meets it where it was dropped: by the side it
+     was dropped on, that far along it. Dropped well inside, the sides are
+     automatic again. A press that did not move leaves it as it was. */
+  function finishEnd(d, p, free) {
     var kl = link(d.link), k = 1 / zoom;
-    if (!kl) return;
-    var other = d.which === 'from' ? kl.to : kl.from, t = shapeAt(p, 6 * k, other);
+    if (!kl || Math.hypot(p[0] - d.p[0], p[1] - d.p[1]) * zoom < 3) return;
+    var other = d.which === 'from' ? kl.to : kl.from, t = shapeAt(p, 12 * k, other);
     if (!t) return;
-    var side = nearPort(t, p, 18 * k);
-    if (d.which === 'from') { kl.from = t.id; if (side) kl.fs = side; else delete kl.fs; }
-    else { kl.to = t.id; if (side) kl.ts = side; else delete kl.ts; }
+    var an = anchorAt(t, p, 12 * k, free), sk = d.which === 'from' ? 'fs' : 'ts', ak = d.which === 'from' ? 'fa' : 'ta';
+    kl[d.which] = t.id;
+    if (an) kl[sk] = an.side; else delete kl[sk];
+    if (an && an.off) kl[ak] = an.off; else delete kl[ak];
     commit(true);
   }
   function addTextAt(p) {
@@ -1283,8 +1378,9 @@
   function linkBar() {
     var k = link(sel.ids[0]);
     if (!k) return;
-    var set = function (fn, done) { fn(k); if (done) commit(); else schedDraw(); };
-    tbGroup('Route').appendChild(mkSelect('Route', opts(ROUTES, ROUTE_N), k.route, function (v) { set(function (x) { x.route = v; delete x.lp; }, true); }));
+    // rebar: the change adds or takes away a control of this bar, so it is built again.
+    var set = function (fn, done, rebar) { fn(k); if (done) commit(rebar); else schedDraw(); };
+    tbGroup('Route').appendChild(mkSelect('Route', opts(ROUTES, ROUTE_N), k.route, function (v) { set(function (x) { x.route = v; delete x.lp; delete x.mo; }, true, true); }));
     var gl = tbGroup('Line');
     gl.appendChild(mkSelect('Line style', opts(DASHES, DASH_N), k.dash, function (v) { set(function (x) { x.dash = v; }, true); }));
     gl.appendChild(mkNum('Line width in px', k.sw, 0.5, 10, 0.5, function (v, done) { set(function (x) { x.sw = v; }, done); }));
@@ -1294,14 +1390,37 @@
     var gh = tbGroup('Ends');
     gh.appendChild(mkSelect('Start', opts(HEADS, HEAD_N), k.start || 'none', function (v) { set(function (x) { x.start = v; }, true); }));
     gh.appendChild(mkSelect('End', opts(HEADS, HEAD_N), k.end || 'arrow', function (v) { set(function (x) { x.end = v; }, true); }));
-    var gs = tbGroup('Sides', 'The side of each shape the line leaves and enters by. Automatic takes the sides that face each other.');
+    var gs = tbGroup('Sides', 'The side of each shape the line leaves and enters by, and where on it in % (0 is the top or left end, 50 the middle, 100 the bottom or right end). Automatic takes the middles of the sides that face each other. You can also drag an end along a shape\'s edge.');
     var so = opts(['', 't', 'r', 'b', 'l'], SIDE_N);
-    gs.appendChild(mkSelect('Leaves by', so, k.fs || '', function (v) { set(function (x) { if (v) x.fs = v; else delete x.fs; }, true); }));
-    gs.appendChild(mkSelect('Enters by', so, k.ts || '', function (v) { set(function (x) { if (v) x.ts = v; else delete x.ts; }, true); }));
+    var atNum = function (sk, ak, label) {
+      var n = mkNum(label + ', in % along the side', Math.round((0.5 + (k[ak] || 0)) * 100), 0, 100, 5, function (v, done) {
+        set(function (x) { var f = Math.round((v / 100 - 0.5) * 1000) / 1000; if (f) x[ak] = f; else delete x[ak]; }, done);
+      });
+      n.title = label + ': % along the side, 50 is the middle';
+      n.classList.add('tb-pct');
+      return n;
+    };
+    gs.appendChild(mkSelect('Leaves by', so, k.fs || '', function (v) { set(function (x) { if (v) x.fs = v; else delete x.fs; delete x.fa; }, true, true); }));
+    if (k.fs) gs.appendChild(atNum('fs', 'fa', 'Leaves at'));
+    gs.appendChild(mkSelect('Enters by', so, k.ts || '', function (v) { set(function (x) { if (v) x.ts = v; else delete x.ts; delete x.ta; }, true, true); }));
+    if (k.ts) gs.appendChild(atNum('ts', 'ta', 'Enters at'));
+    if (k.fa || k.ta || k.mo) {
+      var rb = mkBtn('Reset', 'Put both ends back at the middle of their sides, and the elbow back where it runs on its own', function () { set(function (x) { delete x.fa; delete x.ta; delete x.mo; }, true, true); });
+      rb.classList.add('tb-text');
+      gs.appendChild(rb);
+    }
     tbGroup('Label').appendChild(mkText('Label', k.label, 'e.g. Yes', 300, function (v, done) { set(function (x) { x.label = v; }, done); }));
     var gd = tbGroup('');
     gd.appendChild(mkBtn(ico('swap'), 'Reverse the direction', function () {
-      set(function (x) { var f = x.from, fs = x.fs; x.from = x.to; x.to = f; if (x.ts) x.fs = x.ts; else delete x.fs; if (fs) x.ts = fs; else delete x.ts; if (x.lp != null) x.lp = 1 - x.lp; }, true);
+      set(function (x) {
+        var f = x.from, fs = x.fs, fa = x.fa;
+        x.from = x.to; x.to = f;
+        if (x.ts) x.fs = x.ts; else delete x.fs;
+        if (fs) x.ts = fs; else delete x.ts;
+        if (x.ta) x.fa = x.ta; else delete x.fa;
+        if (fa) x.ta = fa; else delete x.ta;
+        if (x.lp != null) x.lp = 1 - x.lp;
+      }, true, true);
     }));
     gd.appendChild(mkIconBtn('trash', 'Delete this connector', delSel));
   }
@@ -1371,7 +1490,7 @@
     var k = sel.kind, n = sel.ids.length;
     if (k === 'shape' && n > 1) hint.innerHTML = n + ' shapes selected. Drag one to move them all, or line them up from the toolbar. ' + kbd('Ctrl') + '+' + kbd('D') + ' duplicates them, ' + kbd('Delete') + ' removes them.';
     else if (k === 'shape') hint.innerHTML = 'Drag to move, or a corner to resize (' + kbd('Shift') + ' keeps its shape). Drag a dot on its edge to another shape to connect them, or to an empty spot for a new step. Double-click or start typing to write in it.';
-    else if (k === 'link') hint.innerHTML = 'Drag an end to another shape or another side. Double-click the line to write a label, then drag the label along it.';
+    else if (k === 'link') hint.innerHTML = 'Drag an end along a shape\'s edge to move where it meets it, or onto another shape (drop it in the middle for automatic sides). Drag the small bar on an elbow to move that stretch aside, so lines stop running over each other; double-click the bar to put it back. ' + kbd('Alt') + ' places either freely. Double-click the line to write a label.';
     else if (k === 'lane') hint.innerHTML = 'Drag the edge between two lane names to resize a lane. Double-click a name to rename it. Reorder lanes in the Lanes list beside the diagram.';
     else if (k === 'group') hint.innerHTML = 'Pick the group\'s first and last lane in the toolbar. Double-click it to rename it.';
     else if (k === 'phase') hint.innerHTML = 'Drag the edge between two phases to resize one. Double-click a phase to rename it.';
@@ -1579,6 +1698,9 @@
     $('showTitle').checked = m.showTitle;
     setSeg('sheetSeg', m.sheet);
     setVal($('fontSel'), m.font);
+    setVal($('paletteSel'), m.palette);
+    setVal($('tintSel'), m.tint);
+    syncTemplateBox();
     setVal($('laneFs'), m.laneFs);
     $('laneFsVal').textContent = m.laneFs + ' px';
     $('rotNames').checked = m.rot;
@@ -1592,6 +1714,30 @@
     setVal($('defDash'), m.defaults.dash);
     setVal($('defEnd'), HEADS.indexOf(m.defaults.end) >= 0 && $('defEnd').querySelector('option[value="' + m.defaults.end + '"]') ? m.defaults.end : 'arrow');
   }
+  // The template box shows the template the style adds up to, else Custom.
+  function syncTemplateBox() {
+    var t = matchTemplate(), box = $('styleTemplate');
+    if (box !== document.activeElement || box.value !== (t ? t.id : 'custom')) box.value = t ? t.id : 'custom';
+    $('styleTemplateTip').setAttribute('data-tip', t ? t.desc : 'Your own mix of settings. Pick a template to set them all at once.');
+  }
+  // Every lane and lane group coloured from the palette, in order.
+  function applyPalette(id) {
+    m.palette = one(id, PAL_IDS, 'brotools');
+    var P = lanePal();
+    m.lanes.forEach(function (l, i) { l.color = P.lanes[i % P.lanes.length]; });
+    m.groups.forEach(function (g, i) { g.color = P.groups[i % P.groups.length]; });
+  }
+  $('styleTemplate').addEventListener('change', function () {
+    var t = null;
+    TEMPLATES.forEach(function (x) { if (x.id === $('styleTemplate').value) t = x; });
+    if (!t) { syncTemplateBox(); return; }
+    var st = templateStyle(t);
+    STYLE_KEYS.forEach(function (k) { m[k] = st[k]; });
+    applyPalette(st.palette);
+    commit();
+  });
+  $('paletteSel').addEventListener('change', function () { applyPalette(this.value); commit(); });
+  $('tintSel').addEventListener('change', function () { m.tint = one(this.value, ['plain', 'lane'], 'plain'); commit(); });
   function bindSeg(id, fn) {
     $(id).addEventListener('click', function (e) { var b = e.target.closest('.seg-btn'); if (b) fn(b.getAttribute('data-val')); });
   }
@@ -1603,7 +1749,7 @@
   $('addLane').addEventListener('click', function () { var l = addLane(); if (l) { setSel('lane', [l.id]); commit(); } });
   $('addGroup').addEventListener('click', function () {
     var i0 = sel.kind === 'lane' ? Math.max(0, m.lanes.indexOf(find(m.lanes, sel.ids[0]))) : 0, i1 = Math.min(m.lanes.length - 1, i0 + 1);
-    var g = { id: nid('G'), name: 'Group ' + (m.groups.length + 1), from: m.lanes[i0].id, to: m.lanes[i1].id, color: GROUP_COLS[m.groups.length % GROUP_COLS.length] };
+    var GP = lanePal().groups, g = { id: nid('G'), name: 'Group ' + (m.groups.length + 1), from: m.lanes[i0].id, to: m.lanes[i1].id, color: GP[m.groups.length % GP.length] };
     m.groups.push(g);
     setSel('group', [g.id]);
     commit();
@@ -1629,7 +1775,7 @@
   $('titleInput').addEventListener('input', function () { m.title = this.value.slice(0, 120); schedDraw(); });
   $('titleInput').addEventListener('change', function () { commit(); });
   $('showTitle').addEventListener('change', function () { m.showTitle = this.checked; commit(); });
-  $('fontSel').addEventListener('change', function () { m.font = one(this.value, ['dm', 'arial', 'georgia', 'mono'], 'dm'); commit(); });
+  $('fontSel').addEventListener('change', function () { m.font = one(this.value, FONT_IDS, 'dm'); commit(); });
   $('laneFs').addEventListener('input', function () { m.laneFs = num(this.value, 14, 8, 32); $('laneFsVal').textContent = m.laneFs + ' px'; schedDraw(); });
   $('laneFs').addEventListener('change', function () { commit(); });
   $('rotNames').addEventListener('change', function () { m.rot = this.checked; commit(); });
