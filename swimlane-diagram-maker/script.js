@@ -220,7 +220,6 @@
     syncSettings();
     buildSide();
     if (rebar || !tb.contains(document.activeElement)) buildToolbar();
-    assumptions();
     $('undoBtn').disabled = !undoStack.length;
     $('redoBtn').disabled = !redoStack.length;
   }
@@ -1356,7 +1355,7 @@
     else if (k === 'group') groupBar();
     else if (k === 'phase') phaseBar();
     else if (k === 'title') titleBar();
-    else tb.innerHTML = '<span class="tb-note">Select a shape, a connector or a lane name to change it. Shift-click, or drag a box around shapes, to select several.</span>';
+    else tb.innerHTML = '<span class="tb-note">Select anything to edit it. Shift-click or drag a box to select several.</span>';
   }
   function setSel(kind, ids) {
     sel = { kind: ids && ids.length ? kind : '', ids: ids && ids.length ? ids.slice() : [] };
@@ -1680,27 +1679,6 @@
   });
   function fitIfAuto() { if (!userView) fitView(); }
 
-  /* ── What this assumes, from the diagram as it is ── */
-  function assumptions() {
-    var V = m.orient === 'v', out = [], u = function (s) { return '<span data-no-abbr>' + esc(s) + '</span>'; };
-    var names = m.lanes.map(function (l, i) { return u(l.name.trim() || 'Lane ' + (i + 1)); });
-    out.push(plural(m.lanes.length, 'lane') + ' (' + words(names) + '), drawn as ' + (V ? 'columns, so the process runs down the page.' : 'rows, so the process runs left to right.'));
-    if (m.groups.length) {
-      out.push('Lane groups: ' + words(m.groups.map(function (g, i) {
-        var a = find(m.lanes, g.from), b = find(m.lanes, g.to), an = a ? a.name.trim() || 'a lane' : '', bn = b ? b.name.trim() || 'a lane' : '';
-        return u(g.name.trim() || 'Group ' + (i + 1)) + ' (' + (g.from === g.to ? u(an) : u(an) + ' to ' + u(bn)) + ')';
-      })) + '.');
-    }
-    if (m.phases.length) out.push(plural(m.phases.length, 'phase') + ' (' + words(m.phases.map(function (p, i) { return u(p.name.trim() || 'Phase ' + (i + 1)); })) + '). The last one runs to the end of the lanes.');
-    var dec = m.shapes.filter(function (s) { return /^(decision|gateway-)/.test(s.type); }).length;
-    out.push(plural(m.shapes.length, 'shape') + ' and ' + plural(m.links.length, 'connector') + (dec ? ', with ' + plural(dec, 'decision point') : '') +
-      '. A shape belongs to the lane its centre is in, so moving it into another lane hands that step to another role.');
-    out.push('A connector leaves and enters by the sides that face each other unless you pick a side, and an elbow line steers around the two shapes it joins, not around the others.');
-    out.push('Sizes are in pixels at 100% zoom. The PNG is drawn at twice that, and the SVG scales without blurring.');
-    out.push('The diagram stays in this browser, kept in its storage. It leaves only in a file you save, a link you share or an image you download.');
-    $('assumptions').innerHTML = out.map(function (s) { return '<li>' + s + '</li>'; }).join('');
-  }
-
   /* ── Exports ── */
   function fileBase() { return (m.title.trim() || 'swimlane-diagram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'swimlane-diagram'; }
   function exportScene() { return D.scene(m, { pad: 0, mark: MARK }); }
@@ -1822,6 +1800,13 @@
     refresh(true);
     requestAnimationFrame(fitView);
   } else requestAnimationFrame(fitView);
+  // What the tour (tour.js) reads and sets: the diagram as it is, a Quick Start, and the
+  // reader's own diagram given back when the tour ends.
+  window.SLApp = {
+    model: function () { return clone(m); },
+    preset: function (key) { return loadPreset(key); },
+    load: function (o) { var n = normalize(o); if (!n) return false; finishEdit(true); m = n; markPreset(''); afterLoad(); return true; }
+  };
   window.addEventListener('hashchange', function () {
     var h = /(?:^#|&)preset=([\w-]+)/.exec(location.hash);
     if (h && PR.PRESETS[h[1]] && !EMBED) { loadPreset(h[1]); dropPresetHash(); }

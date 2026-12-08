@@ -1,9 +1,9 @@
 /* Writes the diagrams on the learn pages (swimlane-diagram/, cross-functional-flowchart/,
-   rummler-brache-diagram/, deployment-flowchart/) with the tool's own drawing (shapes.js, draw.js,
-   presets.js), so a page shows exactly what the tool draws. They are drawn in headless Chromium,
-   where text is measured in DM Sans as the editor measures it, and each is written twice, on the
-   light sheet and the dark one: learn.css shows the one that matches the page's theme. The
-   symbols are drawn in the theme's own colours.
+   rummler-brache-diagram/, deployment-flowchart/) and the guide (guides/) with the tool's own
+   drawing (shapes.js, draw.js, presets.js), so a page shows exactly what the tool draws.
+   They are drawn in headless Chromium, where text is measured in DM Sans as the editor measures
+   it, and each is written twice, on the light sheet and the dark one: learn.css shows the one
+   that matches the page's theme. The symbols are drawn in the theme's own colours.
      node swimlane-diagram-maker/_learn/diagrams.mjs                 # rewrites every diagram block
      node swimlane-diagram-maker/_learn/diagrams.mjs --print sd-order # one diagram's light SVG
    A block runs from <!--diagram:NAME--> to <!--/diagram--> in a page's index.html. Run it after
@@ -17,7 +17,7 @@ import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.resolve(HERE, '..');
 const ROOT = path.resolve(TOOL, '..');
-const PAGES = ['swimlane-diagram', 'cross-functional-flowchart', 'rummler-brache-diagram', 'deployment-flowchart'];
+const PAGES = ['swimlane-diagram', 'cross-functional-flowchart', 'rummler-brache-diagram', 'deployment-flowchart', 'guides'];
 const require = createRequire(import.meta.url);
 require(path.join(TOOL, 'shapes.js'));
 const S = globalThis.SLShapes;

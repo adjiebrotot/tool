@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
   <script>
@@ -54,7 +56,7 @@
   "operatingSystem": "Any",
   "browserRequirements": "Requires JavaScript and a modern browser",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-07",
+  "dateModified": "2026-12-08",
   "screenshot": "https://tool.adjiebrotots.com/og/swimlane-diagram-maker.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -184,6 +186,7 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261204">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../tour-shared.css">
 </head>
 <body class="light">
 <script src="../theme.js"></script>
@@ -193,7 +196,6 @@
   <section class="header card">
     <div>
       <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect stroke="var(--accent)" x="2.5" y="3.5" width="19" height="17" rx="2"/> <path stroke="var(--accent)" opacity=".55" d="M2.5 9.2h19M2.5 14.8h19M7 3.5v17"/> <rect stroke="var(--accent2)" x="9.5" y="5" width="4" height="2.7" rx=".6"/> <path stroke="var(--accent2)" d="M13.5 6.4h2.5v10.2h1.5"/> <rect stroke="var(--accent2)" x="17.5" y="15.3" width="3" height="2.7" rx=".6"/> </svg>Swimlane Diagram Maker</h1>
-      <p class="tool-sub">Draw who does each step of a process, in lanes. Also called a cross-functional flowchart, a Rummler-Brache diagram or a deployment flowchart.</p>
     </div>
     <div class="header-right">
       <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
@@ -412,32 +414,18 @@
             </div>
           </div>
         </div>
-        <div class="hover-box" id="slHint" aria-live="polite">Drag a shape from the palette into a lane. Drag from a dot on a shape's edge to connect it. Double-click to write in a shape, a lane name or the empty sheet.</div>
+        <div class="hover-box" id="slHint" aria-live="polite"></div>
       </section>
 
-      <section class="card learn-card" aria-labelledby="learnTitle">
-        <h2 id="learnTitle">Learn about swimlane diagrams</h2>
-        <div class="learn-grid">
-          <a class="learn-link" href="swimlane-diagram/"><b>Swimlane diagram</b><span>What it is, its parts and symbols, how to draw one in seven steps, and worked examples.</span></a>
-          <a class="learn-link" href="cross-functional-flowchart/"><b>Cross-functional flowchart</b><span>The same chart under the name Visio gave it, and how it differs from a plain flowchart.</span></a>
-          <a class="learn-link" href="rummler-brache-diagram/"><b>Rummler-Brache diagram</b><span>Where the swimlane got its name: the 1990 book on the white space on the organization chart.</span></a>
-          <a class="learn-link" href="deployment-flowchart/"><b>Deployment flowchart</b><span>The quality movement's version: one column per person, time running down the page.</span></a>
-        </div>
-      </section>
     </main>
   </div>
 
-  <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+  <!-- Multiplex ad (Multiplex 1): after the diagram, before the Questions (.ad-slot in shared.css) -->
   <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
-  <!-- WHAT THIS ASSUMES: written from the diagram on every redraw (script.js) -->
-  <section class="assumes-card card">
-    <h2>What this assumes</h2>
-    <ul class="assumptions" id="assumptions"></ul>
-  </section>
   <!-- faq:start -->
   <section class="faq-card card" aria-labelledby="faqTitle">
     <h2 id="faqTitle">Questions</h2>
@@ -473,7 +461,7 @@
 
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-07">7 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-08">8 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -496,6 +484,8 @@
 <script src="draw.js"></script>
 <script src="presets.js"></script>
 <script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
 <script src="../bmc.js" defer></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Mapped who does what? The coffee lane is mine!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

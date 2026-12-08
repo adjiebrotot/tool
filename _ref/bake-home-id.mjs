@@ -39,6 +39,7 @@ const LABELS = {
   'Time Zones': 'Zona waktu', 'Meetings': 'Rapat', 'Groceries': 'Belanja bulanan', 'Pricing': 'Harga',
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
   'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres', 'Critical Path': 'Jalur Kritis',
+  'Workflow': 'Alur Kerja',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -73,7 +74,7 @@ const CARDS = {
   'financialfreedom': { desc: 'Berapa dana yang kamu perlukan untuk berhenti bekerja, dan di usia berapa dana itu terkumpul? Hitung target <em>financial freedom</em>-mu, lalu uji rencanamu dengan ribuan simulasi kondisi pasar.' },
   'graphvisualiser': { desc: 'Ubah berkas CSV atau Excel menjadi grafik interaktif.' },
   'sankeycreator': { desc: 'Buat diagram Sankey dan simpan sebagai SVG atau PNG.' },
-  'swimlane-diagram-maker': { desc: 'Gambar diagram <em>swimlane</em> atau <em>cross-functional flowchart</em>: siapa mengerjakan langkah apa, lalu simpan sebagai SVG atau PNG.' },
+  'swimlane-diagram-maker': { desc: 'Siapa mengerjakan setiap langkah? Gambar diagram <em>swimlane</em> atau <em>cross-functional flowchart</em> dengan lajur, fase, dan bentuk BPMN, lalu simpan sebagai SVG atau PNG.' },
   'jsonvisualiser': { desc: 'Telusuri isi JSON dalam <em>tree view</em> yang tetap lancar meski berisi jutaan <em>key</em>.' },
   'canvasbuilder': { desc: 'Tuangkan ide bisnismu ke dalam Business Model Canvas yang rapi dan siap dipresentasikan.' },
   'online-3d-viewer': { desc: 'Buka berkas STEP, STL, IFC, dan format 3D lainnya tanpa perlu lisensi CAD.' },
@@ -124,8 +125,8 @@ const GROUPS = [
     enLede: 'Tax, property, lending and investing, modelled year by year: take-home pay in 31 countries, renting or buying, cash or finance, and when you can stop working.',
     idLede: 'Pajak, properti, pinjaman, dan investasi yang dihitung per tahun: gaji bersih di 31 negara, sewa atau beli rumah, bayar tunai atau kredit, sampai kapan kamu bisa berhenti bekerja.' },
   { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
-    enLede: 'One project, three views from the same table you keep in Excel: a Gantt chart for when each task happens, arrow and node diagrams for what depends on what, and an S-curve for how much is done.',
-    idLede: 'Satu proyek, tiga cara melihatnya dari tabel yang sama yang bisa kamu simpan di Excel: <em>Gantt chart</em> untuk kapan setiap pekerjaan berlangsung, diagram panah dan <em>node</em> untuk apa bergantung pada apa, serta kurva S untuk seberapa banyak yang sudah selesai.' },
+    enLede: 'One project, three views from the same table you keep in Excel: a Gantt chart for when each task happens, arrow and node diagrams for what depends on what, and an S-curve for how much is done. And a swimlane diagram for who does each step.',
+    idLede: 'Satu proyek, tiga cara melihatnya dari tabel yang sama yang bisa kamu simpan di Excel: <em>Gantt chart</em> untuk kapan setiap pekerjaan berlangsung, diagram panah dan <em>node</em> untuk apa bergantung pada apa, serta kurva S untuk seberapa banyak yang sudah selesai. Juga diagram <em>swimlane</em> untuk siapa mengerjakan setiap langkah.' },
   { id: 'utilities', domain: 'Quick Utilities', en: 'Quick Utilities', idName: 'Tool Praktis' },
 ];
 const SUBGROUPS = [
