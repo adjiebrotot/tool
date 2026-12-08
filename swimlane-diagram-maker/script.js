@@ -181,7 +181,7 @@
   var persist = null, sc = null, L = null, zoom = 1, userView = false;
   var sel = { kind: '', ids: [] };
   var undoStack = [], redoStack = [], last = JSON.stringify(m);
-  var drag = null, dragOv = '', hoverId = null, spaceDown = false, active = false, lastTap = null, editing = null, clip = null;
+  var ptrs = new Map(), wheelOn = false, wheelHintT = 0, drag = null, dragOv = '', hoverId = null, spaceDown = false, active = false, lastTap = null, editing = null, clip = null;
 
   var stage = $('slStage'), ov = $('slOv'), sizer = $('slSizer'), scroll = $('slScroll'), wrap = $('slWrap'), card = $('slCard');
   var edit = $('slEdit'), tb = $('tbFormat'), hint = $('slHint'), HINT0 = hint.innerHTML;
@@ -246,6 +246,8 @@
     stage.innerHTML = D.toSvg(sc, { screen: true, size: zoom, attrs: ' role="img" aria-label="' + esc(describe()) + '"' });
     sizer.style.width = r2(sc.W * zoom) + 'px';
     sizer.style.height = r2(sc.H * zoom) + 'px';
+    // Room round the sheet, so it can be dragged past its edges like a canvas.
+    if (!EMBED) scroll.style.padding = Math.round(scroll.clientHeight * 0.4) + 'px ' + Math.round(scroll.clientWidth * 0.4) + 'px';
     ov.setAttribute('viewBox', '0 0 ' + r2(sc.W) + ' ' + r2(sc.H));
     ov.setAttribute('width', r2(sc.W * zoom));
     ov.setAttribute('height', r2(sc.H * zoom));
@@ -587,7 +589,7 @@
     if (EMBED || !L) { ov.innerHTML = ''; return; }
     // o: drawn first; top: the selection's own handles, drawn over everything so a
     // neighbour's connection dot never takes a press meant for them.
-    var k = 1 / zoom, o = [], top = [], V = L.V, busy = drag && drag.mode !== 'tap';
+    var k = 1 / zoom, o = [], top = [], V = L.V, busy = drag && drag.mode !== 'tap' && drag.mode !== 'pan' && drag.mode !== 'pinch';
     var line = function (x1, y1, x2, y2, attr, cur) {
       o.push('<path class="ov-hit" d="M' + r2(x1) + ' ' + r2(y1) + 'L' + r2(x2) + ' ' + r2(y2) + '" stroke-width="' + r2(10 * k) + '" ' + attr + ' style="cursor:' + cur + '"/>');
     };
@@ -615,7 +617,7 @@
         var b = boxOf(s);
         o.push(rectSvg({ x: b.x - 3 * k, y: b.y - 3 * k, w: b.w + 6 * k, h: b.h + 6 * k }, 'fill="none" style="' + ACC + '" stroke-width="' + r2(1.5 * k) + '" ' + dash));
       });
-      if (list.length === 1 && (!drag || drag.mode === 'resize' || drag.mode === 'tap')) {
+      if (list.length === 1 && (!drag || drag.mode === 'resize' || drag.mode === 'tap' || drag.mode === 'pan' || drag.mode === 'pinch')) {
         var b = boxOf(list[0]), hs = 9 * k;
         [['nw', 0, 0, 'nwse'], ['ne', 1, 0, 'nesw'], ['se', 1, 1, 'nwse'], ['sw', 0, 1, 'nesw']].forEach(function (h) {
           top.push(rectSvg({ x: b.x + h[1] * b.w - hs / 2, y: b.y + h[2] * b.h - hs / 2, w: hs, h: hs },
@@ -674,6 +676,11 @@
     lastTap = d ? null : { key: key, t: now, x: e.clientX, y: e.clientY };
     return d;
   }
+  function pinchOf() {
+    var a = [];
+    ptrs.forEach(function (v) { a.push(v); });
+    return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+  }
   function capture(e) { try { scroll.setPointerCapture(e.pointerId); } catch (x) { /* a pointer the page lost */ } }
   function edgeScroll(e) {
     var r = scroll.getBoundingClientRect(), mg = 26, dx = 0, dy = 0;
@@ -688,6 +695,22 @@
     if (t === edit) return;
     if (editing) finishEdit();
     closePop();
+    if (e.pointerType === 'touch') {
+      if (e.isPrimary) ptrs.clear();
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 2) {
+        // Two fingers: pinch to zoom and pan, whatever the first one started.
+        var first = null;
+        ptrs.forEach(function (v, k) { if (k !== e.pointerId) first = { id: k, x: v.x, y: v.y }; });
+        if (drag && first) onUp({ type: 'pointercancel', pointerId: first.id, clientX: first.x, clientY: first.y, target: scroll });
+        var two = pinchOf();
+        drag = { mode: 'pinch', d0: two.d, mx: two.x, my: two.y };
+        capture(e);
+        e.preventDefault();
+        return;
+      }
+      if (ptrs.size > 2) return;
+    }
     if (e.button === 1 || (e.button === 0 && spaceDown)) {
       e.preventDefault();
       drag = { mode: 'pan', x: e.clientX, y: e.clientY, sl: scroll.scrollLeft, st: scroll.scrollTop };
@@ -763,15 +786,16 @@
     }
     // A lane's body or the sheet around it
     if (dbl) { e.preventDefault(); addTextAt(p); return; }
-    if (touch) { drag = { mode: 'tap', x: e.clientX, y: e.clientY }; return; }
-    e.preventDefault();
-    capture(e);
-    // A plain drag on the empty sheet moves the view; Shift or Ctrl draws a box to select.
-    if (!(e.shiftKey || e.ctrlKey || e.metaKey)) {
+    // A plain drag on the empty sheet moves the view; Shift or Ctrl draws a box to
+    // select. On a touch screen a vertical swipe there still scrolls the page.
+    if (touch || !(e.shiftKey || e.ctrlKey || e.metaKey)) {
+      if (!touch) e.preventDefault();
+      capture(e);
       drag = { mode: 'pan', sheet: true, moved: false, x: e.clientX, y: e.clientY, sl: scroll.scrollLeft, st: scroll.scrollTop };
-      scroll.classList.add('is-panning');
       return;
     }
+    e.preventDefault();
+    capture(e);
     drag = { mode: 'marquee', p: p, add: e.shiftKey || e.ctrlKey || e.metaKey, base: sel.kind === 'shape' ? sel.ids.slice() : [], moved: false };
   }
   function guideOv(axis, v) {
@@ -781,9 +805,24 @@
   }
   function nearest(v, list, tol) { var best = null, bd = tol; list.forEach(function (c) { var d = Math.abs(c - v); if (d < bd) { bd = d; best = c; } }); return best; }
   function onMove(e) {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!drag) { hoverAt(e); return; }
     var d = drag, p, dx, dy, k = 1 / zoom;
-    if (d.mode === 'pan') { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) d.moved = true; scroll.scrollLeft = d.sl - (e.clientX - d.x); scroll.scrollTop = d.st - (e.clientY - d.y); return; }
+    if (d.mode === 'pinch') {
+      if (ptrs.size < 2) return;
+      var two = pinchOf();
+      scroll.scrollLeft -= two.x - d.mx; scroll.scrollTop -= two.y - d.my;
+      userView = true;
+      if (d.d0 > 0) zoomTo(zoom * two.d / d.d0, two.x, two.y);
+      d.d0 = two.d; d.mx = two.x; d.my = two.y;
+      return;
+    }
+    if (d.mode === 'pan') {
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 3) return;
+      if (!d.moved) { d.moved = true; scroll.classList.add('is-panning'); }
+      scroll.scrollLeft = d.sl - (e.clientX - d.x); scroll.scrollTop = d.st - (e.clientY - d.y);
+      return;
+    }
     if (d.mode === 'tap') { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) drag = null; return; }
     if (d.mode === 'pal') { palMove(e); return; }
     p = pt(e);
@@ -913,7 +952,9 @@
     if (id !== hoverId) { hoverId = id; drawOverlay(); }
   }
   function onUp(e) {
+    ptrs.delete(e.pointerId);
     if (!drag) return;
+    if (drag.mode === 'pinch') { if (ptrs.size < 2) { drag = null; scroll.classList.remove('is-panning'); } return; }
     var d = drag, cancel = e.type === 'pointercancel';
     drag = null; dragOv = '';
     scroll.classList.remove('is-panning');
@@ -1098,7 +1139,9 @@
     if (z < 0.4) z = Math.min(1, Math.max(z, Math.min(zh, 0.6)));
     zoom = clamp(EMBED ? zw : z, 0.2, 3);
     draw();
-    scroll.scrollLeft = 0; scroll.scrollTop = 0;
+    var gw = scroll.clientWidth - sc.W * zoom, gh = scroll.clientHeight - sc.H * zoom;
+    scroll.scrollLeft = EMBED ? 0 : sizer.offsetLeft - Math.max(10, gw / 2);
+    scroll.scrollTop = EMBED ? 0 : sizer.offsetTop - Math.max(10, gh / 2);
     $('zoomPct').textContent = Math.round(zoom * 100) + '%';
   }
   function toggleFull(on) {
@@ -1879,13 +1922,32 @@
   window.addEventListener('pointercancel', onUp);
   scroll.addEventListener('pointerleave', function () { if (!drag && hoverId) { hoverId = null; drawOverlay(); } });
   scroll.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  // The wheel zooms where the pointer is; a trackpad pinch arrives as a ctrl-wheel.
+  // A plain wheel scrolls the page past the diagram until the diagram is clicked
+  // (or focused), so reading down the page never gets caught in it; from then
+  // until the pointer leaves, the wheel is the diagram's and a soft blue ring
+  // round it says so. Filling the screen, there is no page, so the wheel zooms.
+  function setWheel(on) { wheelOn = on; wrap.classList.toggle('is-active', on && !EMBED); }
+  wrap.addEventListener('pointerdown', function () { setWheel(true); });
+  wrap.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') setWheel(false); });
+  scroll.addEventListener('focus', function () { setWheel(true); });
+  scroll.addEventListener('blur', function () { if (!wrap.matches(':hover')) setWheel(false); });
   scroll.addEventListener('wheel', function (e) {
-    // The wheel zooms on the point under the pointer; Shift + wheel scrolls along the lanes.
-    if (EMBED || (e.shiftKey && !(e.ctrlKey || e.metaKey))) return;
+    if (EMBED) return;
+    if (!wheelOn && !e.ctrlKey && !e.metaKey && !card.classList.contains('is-full')) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        var wh = $('slWheelHint');
+        wh.textContent = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') ? 'Click the diagram, or hold ⌘, to zoom with the wheel' : 'Click the diagram, or hold Ctrl, to zoom with the wheel';
+        wh.classList.add('visible');
+        clearTimeout(wheelHintT);
+        wheelHintT = setTimeout(function () { wh.classList.remove('visible'); }, 1600);
+      }
+      return;
+    }
     e.preventDefault();
     userView = true;
     var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-    zoomTo(zoom * Math.pow(1.0015, -clamp(dy, -300, 300)), e.clientX, e.clientY);
+    zoomTo(zoom * Math.exp(-clamp(dy, -300, 300) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
   }, { passive: false });
   document.addEventListener('pointerdown', function (e) {
     var t = e.target;
