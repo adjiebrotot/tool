@@ -60,7 +60,7 @@ window.__TOUR = {
       target: '#ganttCard',
       onEnter: function () { psTourHouse('gantt'); },
       title: '④ The Gantt chart',
-      body: '<ul><li>Gold bars are the critical path; ⚑ marks a deadline</li>' +
+      body: '<ul><li>Red bars are the critical path; ⚑ marks a deadline</li>' +
             '<li>Click a bar to edit its task right there</li>' +
             '<li>Drag a bar to move it, its right end to stretch it</li>' +
             '<li>Drag from the dot at a bar’s end onto another bar to link them</li>' +
@@ -78,7 +78,7 @@ window.__TOUR = {
       target: '#fullBtn',
       title: '⑥ Read the summary',
       body: '<ul><li>Fill the screen and the toolbar shows the finish, the forecast finish and the critical count</li>' +
-            '<li>Missed deadlines and resource conflicts in red</li>' +
+            '<li>Missed deadlines and resource conflicts in yellow</li>' +
             '<li>The Checks list at the top of each view jumps to each cell</li></ul>'
     },
     {

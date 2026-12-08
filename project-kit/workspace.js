@@ -695,7 +695,7 @@
       '</div></div><p class="em-note">' + esc(note) + '</p>', ' em-wide') + '</div>';
     if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
-  // The Deadline field's ⚑, red with its date when the task runs past it.
+  // The Deadline field's ⚑, in the caution yellow with its date when the task runs past it.
   function paintFlag(wrap, x) {
     if (!wrap) return;
     wrap.classList.toggle('has-dl', x.deadline != null);
@@ -1887,23 +1887,23 @@
     // With Actuals, a bar is where the work really ran (or now will), solid as far as its % complete.
     var on = $('gActual').checked, acts = S.acts.map(function (a) { return S.rows[a]; });
     var k = on
-      ? [{ kind: 'part', color: C['line-a'], label: '% complete' }, { kind: 'part', color: C.gold, label: 'Critical' },
+      ? [{ kind: 'part', color: C['line-a'], label: '% complete' }, { kind: 'part', color: C.negative, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
-      : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.gold, label: 'Critical' },
+      : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.negative, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
     k.forEach(function (it) { it.group = 'Bars'; });
     function add(g, it) { it.group = g; k.push(it); }
     if (on) {
-      if (acts.some(function (x) { return x.u.ef > x.ef; })) add('Actuals', { kind: 'stripe', color: C.negative, label: 'Later than planned' });
+      if (acts.some(function (x) { return x.u.ef > x.ef; })) add('Actuals', { kind: 'stripe', color: C.caution, label: 'Later than planned' });
       if (acts.some(function (x) { return x.u.ef < x.ef; })) add('Actuals', { kind: 'fade', color: C['line-a'], label: 'Earlier than planned' });
       if (acts.some(function (x) { return x.u.es !== x.es || x.u.ef !== x.ef; })) add('Actuals', { kind: 'base', color: C['chart-text'], label: 'Plan' });
-      if (S.counts.flagged) add('Actuals', { kind: 'mark', color: C.negative, label: 'Needs a look' });
+      if (S.counts.flagged) add('Actuals', { kind: 'mark', color: C.caution, label: 'Needs a look' });
     }
     if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) add('Limits', { kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
     if (deadlineCount()) add('Limits', { kind: 'flag', color: C.text, label: 'Deadline' });
-    if (on ? S.counts.lateU : S.counts.late) add('Limits', { kind: on ? 'box' : 'bar', color: C.negative, label: 'Past deadline' });
-    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) add('Limits', { kind: 'ring', color: C.negative, label: 'Resource conflict' });
+    if (on ? S.counts.lateU : S.counts.late) add('Limits', { kind: on ? 'box' : 'bar', color: C.caution, label: 'Past deadline' });
+    if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) add('Limits', { kind: 'ring', color: C.caution, label: 'Resource conflict' });
     add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
@@ -1911,7 +1911,7 @@
   function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
   // An event's own key (its number, earliest and latest time) is drawn in the corner of the diagram itself.
   function arrowKey(C, exp) {
-    var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.gold, sw: 2.4, label: 'Critical' },
+    var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.negative, sw: 2.4, label: 'Critical' },
             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
     k.forEach(function (it) { it.group = 'Arrows'; });
     if ($('aActual').checked) {
@@ -1922,11 +1922,11 @@
     return k;
   }
   function nodeKey(C) {
-    var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.gold, sw: 2.2, label: 'Critical' },
+    var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.negative, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
     var on = $('nActual').checked;
     k.forEach(function (it) { it.group = 'Boxes'; });
-    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.negative, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
+    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.caution, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
     if (on) {
       k.push({ kind: 'progress', color: C['line-a'], label: '% complete', group: 'Actuals' });
       if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
@@ -1949,10 +1949,10 @@
       else if (it.kind === 'part') s = '<path d="M3.5 2H12V12H3.5Q1 12 1 9.5V4.5Q1 2 3.5 2Z" fill="' + it.color + '"/><rect x="1.7" y="2.7" width="18.6" height="8.6" rx="2" fill="none" stroke="' + it.color + '" stroke-width="1.4"/>';
       else if (it.kind === 'pill') s = '<rect x="1" y="1.5" width="20" height="11" rx="5.5" fill="' + it.color + '"/><path d="M6.8 7.1L9.6 9.8L15.2 4.4" fill="none" stroke="var(--panel)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
       else if (it.kind === 'progress') s = '<circle cx="11" cy="7" r="5.3" fill="none" stroke="var(--border)" stroke-width="2.4"/><path d="M11 1.7A5.3 5.3 0 1 1 7.88 11.29" fill="none" stroke="' + it.color + '" stroke-width="2.4" stroke-linecap="round"/>';
-      else if (it.kind === 'stripe') s = '<rect x="1" y="2" width="20" height="10" rx="2" fill="' + it.color + '" opacity="0.16"/><path d="M1 4.25L3.25 2M1 8.75L7.75 2M1.75 12.5L12.25 2M6.25 12.5L16.75 2M10.75 12.5L21 2.25M15.25 12.5L21 6.75M19.75 12.5L21 11.25" stroke="' + it.color + '" stroke-width="1.3"/>';
+      else if (it.kind === 'stripe') s = '<rect x="1" y="2" width="20" height="10" rx="2" fill="' + it.color + '" opacity="0.16"/><path d="' + D.stripePath(1, 2, 20, 10, 4.5, { sw: 1.3, rl: 2, rr: 2 }) + '" stroke="' + it.color + '" stroke-width="1.3"/>';
       else if (it.kind === 'fade') s = '<rect x="1" y="2" width="20" height="10" rx="2.5" fill="' + it.color + '" opacity="0.22"/>';
       else if (it.kind === 'base') s = '<rect x="1" y="5.75" width="20" height="2.5" rx="1.2" fill="' + it.color + '" opacity="0.5"/>';
-      else if (it.kind === 'mark') s = '<circle cx="11" cy="7" r="6.5" fill="' + it.color + '"/><text x="11" y="10.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">!</text>';
+      else if (it.kind === 'mark') s = '<circle cx="11" cy="7" r="6.5" fill="' + it.color + '"/><text x="11" y="10.6" text-anchor="middle" font-size="10" font-weight="700" fill="var(--caution-ink)">!</text>';
       else if (it.kind === 'status') s = '<line x1="11" y1="0" x2="11" y2="14" stroke="' + it.color + '" stroke-width="1.6" stroke-dasharray="5 3"/>';
       else if (it.kind === 'tint') s = it.box ? '<rect x="2" y="2" width="18" height="10" rx="2" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>'
         : '<circle cx="11" cy="7" r="6" fill="' + it.color + '" fill-opacity="0.16" stroke="var(--chart-text)" stroke-width="1.2"/>';

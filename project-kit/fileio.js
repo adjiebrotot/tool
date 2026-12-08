@@ -149,16 +149,19 @@
   var NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   var NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   var INK = '1F2937', NAVY = '1F3A5F', ACT_HEAD = '1E5E45', CALC_HEAD = 'D9DEE7', HELP_HEAD = 'EEF0F4', CALC = 'F3F5F8', RULE = '9AA5B4';
-  // Conditional formats, by number: 0 a critical row (gold), 1 a missed deadline (red on pink),
-  // 2 a figure below zero or a late finish (red), 3 something to look at (amber),
-  // 4 a date later than planned (red), 5 a date earlier than planned (blue).
+  // Conditional formats, by number: 0 a critical row (pale red), 1 a missed deadline (bold on yellow),
+  // 2 a figure below plan or a late finish (red), 3 something to look at (yellow),
+  // 4 a date later than planned (red), 5 a date earlier than planned (blue), 6 float below zero (bold dark yellow).
+  // Critical is red and a problem yellow, as in the tool, so the two stay apart for colour-blind readers.
+  // Numbers, not meanings, are what the rules below name: a new format is added at the end.
   var DXF = [
-    '<dxf><fill><patternFill><bgColor rgb="FFFFF1CC"/></patternFill></fill></dxf>',
-    '<dxf><font><b/><color rgb="FFC00000"/></font><fill><patternFill><bgColor rgb="FFFDE2E1"/></patternFill></fill></dxf>',
+    '<dxf><fill><patternFill><bgColor rgb="FFFDE2E1"/></patternFill></fill></dxf>',
+    '<dxf><font><b/><color rgb="FF7A4A00"/></font><fill><patternFill><bgColor rgb="FFFFE680"/></patternFill></fill></dxf>',
     '<dxf><font><b/><color rgb="FFC00000"/></font></dxf>',
-    '<dxf><font><b/><color rgb="FF9C4A00"/></font><fill><patternFill><bgColor rgb="FFFFD9A8"/></patternFill></fill></dxf>',
+    '<dxf><font><b/><color rgb="FF7A4A00"/></font><fill><patternFill><bgColor rgb="FFFFE680"/></patternFill></fill></dxf>',
     '<dxf><font><color rgb="FFC00000"/></font></dxf>',
-    '<dxf><font><color rgb="FF0052CC"/></font></dxf>'
+    '<dxf><font><color rgb="FF0052CC"/></font></dxf>',
+    '<dxf><font><b/><color rgb="FF7A4A00"/></font></dxf>'
   ];
 
   /* ── A cell: { v } a value, { f, v } a formula and the value it gives,
@@ -486,7 +489,7 @@
         }),
         cf: n ? [
           cfRule(all('late'), 1, 1, PC.late + FIRST + '>0'),
-          cfRule(all('tf'), 2, 2, PC.tf + FIRST + '<0'),
+          cfRule(all('tf'), 6, 2, PC.tf + FIRST + '<0'),
           cfRule('A' + FIRST + ':' + PC[lastCalc] + lastRow, 0, 3, '$' + PC.crit + FIRST + '="Yes"')
         ] : [],
         dv: [listCheck(reach('ms'), ['Yes', 'No']), numCheck(reach('dur'), 'Duration', 'Days, 0 or more: 0 is a milestone.'), dateCheck(reach('deadline'))]
@@ -870,7 +873,7 @@
     [PH('succ'), 'The same, the other way round. Either column is enough: both are read.'],
     [PH('res'), 'Names from the Resources sheet, separated by commas, each with an amount in brackets: Crew[2] is 2 a day, Crane alone is 1 a day, Budget[5000] is a cost. Write the amount as a plain number (2.5, 12000 or 12,000).'],
     ['Scheduled start, Scheduled finish', 'The plan: the earliest dates the links allow from the project start, as if no work had been done.'],
-    ['Total float', 'How long the task can slip without delaying the finish or a deadline, in working days with Business days. 0 or less is critical: the row turns gold.'],
+    ['Total float', 'How long the task can slip without delaying the finish or a deadline, in working days with Business days. 0 or less is critical: the row turns pale red. Below 0, a deadline is missed: the float is in bold dark yellow and Days late on yellow.'],
     ['Cost', 'Its planned cost, its budget at completion (BAC): Money amounts, plus each Man or Machine amount a day, times its days, times that resource\'s Unit price. Crew[2] for 5 days at a Unit price of 400 is 4,000.'],
     ['Weight, %', 'Its share of the project, by Cost or by Duration as the Project sheet\'s Weight by says. It weighs the task in its phase\'s and the project\'s % complete.'],
     ['', ''],
@@ -885,7 +888,7 @@
     ['BAC, PV, EV, AC, ETC, EAC', 'Earned value, in the money the Resources give. BAC: the planned cost. PV: the planned cost of the work due by the status date. EV: BAC x % complete. AC: what was really spent. ETC: (BAC - EV) divided by the index the Project sheet\'s Forecast ETC at names. EAC: AC + ETC. The Project sheet adds SV, SPI, CV, CPI, VAC and TCPI for the whole project.'],
     ['Finish variance', 'The finish now against the planned one: + is later, - is earlier.'],
     ['Needs a look', 'Started later than it could, should have started already, taking longer than planned, past its deadline, started before a predecessor, or an actual date after the status date.'],
-    ['Amber Actual start, Actual finish or % complete', 'The three do not agree: an Actual finish with a % complete under 100, or with no Actual start (or a later one); or 100% with no Actual finish; or more than 0% with no Actual start. When the file is opened in the tool they are made to agree, an Actual finish winning, else the % complete, and a missing date is taken from the schedule.'],
+    ['Yellow Actual start, Actual finish or % complete', 'The three do not agree: an Actual finish with a % complete under 100, or with no Actual start (or a later one); or 100% with no Actual finish; or more than 0% with no Actual start. When the file is opened in the tool they are made to agree, an Actual finish winning, else the % complete, and a missing date is taken from the schedule.'],
     ['', ''],
     [T.sheet('resources').name + ' sheet', ''],
     [T.heading('resources', 'type'), 'Man (people), Machine (equipment) or Money (a budget). The types are set here only: the Actuals use the same resources.'],

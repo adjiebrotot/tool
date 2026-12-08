@@ -59,7 +59,7 @@ window.__TOUR = {
       target: '#scurveCard .canvas-wrap',
       onEnter: function () { scTour('fitout', 'scurve'); },
       title: '④ The S-curve',
-      body: '<ul><li>Blue is planned value, gold is earned value, red is actual cost</li>' +
+      body: '<ul><li>Blue is planned value, gold is earned value, teal is actual cost</li>' +
             '<li>The dashed line is the forecast, from the status date to the estimate at completion</li>' +
             '<li>Scroll to zoom, drag to pan, ⟳ to reset</li></ul>'
     },

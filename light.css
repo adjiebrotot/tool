@@ -30,6 +30,10 @@ body.light {
   --success-bg:#C8F7C5;--success-text:#1A4A18;
   --error-bg:#FFB3BA;--error-text:#4A1018;
   --warning-bg:#FFF0D9;--warning-text:#7A4A00;
+  /* A warning drawn as a mark (a bar, a stripe, a ring, a badge): bright enough to read apart
+     from --negative under every colour-vision deficiency. Text on it takes --caution-ink, one navy in both
+     themes and no other token, so an embed swapping themes leaves it as it is. */
+  --caution:#F5C518;--caution-ink:#101A2E;
   --info-bg:#EAF2FF;--info-text:#174A9C;--info-border:#8FB5FF;
   /* Chart tokens (light) — dedicated per spec, NOT text.secondary */
   --chart-text:#4C5B76;--chart-grid:#C8D4E8;

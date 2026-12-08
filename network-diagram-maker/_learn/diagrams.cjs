@@ -11,7 +11,7 @@ const PS = require(path.join(ROOT, 'project-kit/engine.js')); global.PSched = PS
 const PR = require(path.join(ROOT, 'project-kit/presets.js'));
 require(path.join(ROOT, 'project-kit/draw.js')); const D = globalThis.PSDraw;
 
-const TOK = ['text', 'muted', 'border', 'panel', 'bg', 'card-bg', 'input-bg', 'line-a', 'gold', 'negative', 'negative-em',
+const TOK = ['text', 'muted', 'border', 'panel', 'bg', 'card-bg', 'input-bg', 'line-a', 'negative', 'caution', 'caution-ink', 'negative-em',
   'positive-em', 'warning-text', 'warning-bg', 'chart-grid', 'chart-text', 'accent', 'accent-strong', 'text-inv', 'bg-subtle'];
 const C = {}, BACK = {};
 TOK.forEach((t, i) => { const hex = '#0000' + (i + 16).toString(16).padStart(2, '0'); C[t] = hex; BACK[hex] = t; });
@@ -106,7 +106,7 @@ function box(o) {
 
 // ── Drawing by hand, stage by stage ──
 // A figure of the hand-drawing steps shows the network as it stands at that step:
-//   plain   no gold: the critical path is not known until the last step
+//   plain   no red: the critical path is not known until the last step
 //   blank   figures not worked out yet, left empty: a box's 'es', 'ef', 'ls', 'tf', 'lf';
 //           an event's 'num', 'e' (earliest) or 'l' (latest)
 //   drop    group names, or name prefixes ending in '*', left off the drawing ('l:*' every link)
@@ -131,13 +131,13 @@ function stage(kind, g, items, hl) {
       }
     }
     if (hl.plain) {
-      const gold = C.gold, base = kind === 'arrow' && name && name.startsWith('a:') ? C['line-a'] : C['chart-text'];
-      if (o.stroke === gold) {
+      const crit = C.negative, base = kind === 'arrow' && name && name.startsWith('a:') ? C['line-a'] : C['chart-text'];
+      if (o.stroke === crit) {
         o.stroke = base;
         if (o.t === 'rect') o.sw = 1.2; else if (o.t === 'circle') o.sw = 1.4;
         else if (o.t === 'path') o.sw = kind === 'arrow' ? (o.dash ? 1.2 : 1.6) : 1.3;
       }
-      if (o.fill === gold) o.fill = o.t === 'text' ? (kind === 'arrow' && o.size === 9 ? C.muted : C['chart-text']) : base;
+      if (o.fill === crit) o.fill = o.t === 'text' ? (kind === 'arrow' && o.size === 9 ? C.muted : C['chart-text']) : base;
     }
     out.push([o, name]);
   });
@@ -187,7 +187,7 @@ function highlight(kind, A, S, proj, out, hl) {
     if (pos === 'mid') px = cx - w / 2;
     px += x.dx || 0; py += x.dy || 0;
     const col = C[x.col || 'accent'];
-    over.push({ t: 'rect', x: px, y: py, w: w, h: h, rx: 10.5, fill: col }, { t: 'text', x: px + w / 2, y: py + 14.6, s: x.s, size: 11.5, weight: 700, anchor: 'middle', fill: C['text-inv'] });
+    over.push({ t: 'rect', x: px, y: py, w: w, h: h, rx: 10.5, fill: col }, { t: 'text', x: px + w / 2, y: py + 14.6, s: x.s, size: 11.5, weight: 700, anchor: 'middle', fill: x.col === 'caution' ? C['caution-ink'] : C['text-inv'] });
   });
   // Fade what the question is not about, and drop the key.
   const keep = [];
@@ -238,11 +238,11 @@ const ALL = {
       notes: [{ g: 'e4', s: 'Window D9 to D10', pos: 'below' }, { g: 'a:Driveway', s: 'Start from D9, done by D13', pos: 'above' }] }),
   'aoa-q-float': () => draw(HOUSE, 'arrow', 'Prefab frames, Site services and Driveway each have 1 day of total float; Site services has no free float',
     { glow: ['a:Prefab frames', 'a:Site services', 'a:Driveway'], on: ['e1', 'e2', 'e3', 'e4', 'e6'],
-      notes: [{ g: 'a:Prefab frames', s: 'Total 1, free 1', pos: 'below' }, { g: 'a:Site services', s: 'Total 1, free 0', pos: 'above', col: 'negative' },
+      notes: [{ g: 'a:Prefab frames', s: 'Total 1, free 1', pos: 'below' }, { g: 'a:Site services', s: 'Total 1, free 0', pos: 'above', col: 'caution' },
         { g: 'a:Driveway', s: 'Total 1, free 1', pos: 'above' }] }),
   'aoa-q-risk': () => draw(HOUSE, 'arrow', 'Merge events 3, 5 and 6, where delays pile up, and burst events 1, 2 and 4, which spread a slip to every branch',
-    { glow: [{ g: 'e3', col: 'negative' }, { g: 'e5', col: 'negative' }, { g: 'e6', col: 'negative' }, 'e1', 'e2', 'e4'],
-      notes: [{ g: 'e3', s: 'merge', pos: 'below', col: 'negative' }, { g: 'e5', s: 'merge', pos: 'below', col: 'negative' }, { g: 'e6', s: 'merge', pos: 'above', col: 'negative' },
+    { glow: [{ g: 'e3', col: 'caution' }, { g: 'e5', col: 'caution' }, { g: 'e6', col: 'caution' }, 'e1', 'e2', 'e4'],
+      notes: [{ g: 'e3', s: 'merge', pos: 'below', col: 'caution' }, { g: 'e5', s: 'merge', pos: 'below', col: 'caution' }, { g: 'e6', s: 'merge', pos: 'above', col: 'caution' },
         { g: 'e1', s: 'burst', pos: 'below' }, { g: 'e2', s: 'burst', pos: 'above' }, { g: 'e4', s: 'burst', pos: 'above' }] }),
   'aoa-q-short-0': () => draw(HOUSE, 'arrow', 'Before: Fit-out 3 days and Handover 2 days, the project ends at D15',
     { glow: ['a:Fit-out', 'a:Handover'], on: ['e5', 'e6'], ring: [{ g: 'e7', t: 'e' }], notes: [{ g: 'e7', s: 'D15', pos: 'below' }] }),
@@ -253,8 +253,8 @@ const ALL = {
     { glow: ['a:Site services'], on: ['e2', 'e4', 'a:Driveway', 'e6'], ring: [{ g: 'e4', t: 'e' }, { g: 'e7', t: 'e' }],
       notes: [{ g: 'a:Site services', s: '1 day late', pos: 'above' }, { g: 'e7', s: 'Still D15', pos: 'below', dx: -20 }] }),
   'aoa-q-late-2': () => draw(house({ 'Site services': 7 }), 'arrow', 'Site services two days late: one day beyond its float, so the end moves to D16',
-    { glow: [{ g: 'a:Site services', col: 'negative' }], on: ['e2', 'e4', 'a:Driveway', 'e6'], ring: [{ g: 'e4', t: 'e', col: 'negative' }, { g: 'e7', t: 'e', col: 'negative' }],
-      notes: [{ g: 'a:Site services', s: '2 days late', pos: 'above', col: 'negative' }, { g: 'e7', s: 'Now D16', pos: 'below', col: 'negative', dx: -20 }] }),
+    { glow: [{ g: 'a:Site services', col: 'caution' }], on: ['e2', 'e4', 'a:Driveway', 'e6'], ring: [{ g: 'e4', t: 'e', col: 'caution' }, { g: 'e7', t: 'e', col: 'caution' }],
+      notes: [{ g: 'a:Site services', s: '2 days late', pos: 'above', col: 'caution' }, { g: 'e7', s: 'Now D16', pos: 'below', col: 'caution', dx: -20 }] }),
 
   // How to draw it by hand: the house, as it stands after each step.
   'aon-hand-boxes': () => draw(HOUSE, 'node', 'Step 2: seven empty boxes in four columns, each with its name and duration only',
@@ -266,20 +266,20 @@ const ALL = {
   'aon-hand-forward': () => draw(HOUSE, 'node', 'Step 4, the forward pass: ES and EF filled in left to right; where arrows meet, the larger EF wins',
     { plain: true, whole: true, blank: ['ls', 'tf', 'lf'],
       glow: ['l:Foundations>Frame and roof', 'l:Frame and roof>Fit-out', 'l:Fit-out>Handover'],
-      ring: [{ g: 'a:Foundations', t: 'ef' }, { g: 'a:Frame and roof', t: 'es' }, { g: 'a:Fit-out', t: 'es' }, { g: 'a:Handover', t: 'es' }, { g: 'a:Handover', t: 'ef', col: 'gold' }],
+      ring: [{ g: 'a:Foundations', t: 'ef' }, { g: 'a:Frame and roof', t: 'es' }, { g: 'a:Fit-out', t: 'es' }, { g: 'a:Handover', t: 'es' }, { g: 'a:Handover', t: 'ef', col: 'negative' }],
       notes: [{ g: 'a:Foundations', s: '0 + 4 = 4', pos: 'above' }, { g: 'a:Frame and roof', s: 'ES = max(4, 3) = 4', pos: 'below' },
         { g: 'a:Fit-out', s: 'ES = max(9, 10) = 10', pos: 'below' }, { g: 'a:Handover', s: 'ES = max(12, 13) = 13', pos: 'above' },
-        { g: 'a:Handover', s: 'EF 15: the project length', pos: 'below', col: 'gold' }] }),
+        { g: 'a:Handover', s: 'EF 15: the project length', pos: 'below', col: 'negative' }] }),
   'aon-hand-backward': () => draw(HOUSE, 'node', 'Step 5, the backward pass: LF and LS filled in right to left; where arrows split, the smaller LS wins',
     { plain: true, whole: true, blank: ['tf'],
       glow: ['l:Foundations>Frame and roof', 'l:Site services>Driveway', 'l:Site services>Fit-out'],
-      ring: [{ g: 'a:Handover', t: 'ls' }, { g: 'a:Site services', t: 'lf' }, { g: 'a:Foundations', t: 'lf' }, { g: 'a:Foundations', t: 'ls', col: 'gold' }],
+      ring: [{ g: 'a:Handover', t: 'ls' }, { g: 'a:Site services', t: 'lf' }, { g: 'a:Foundations', t: 'lf' }, { g: 'a:Foundations', t: 'ls', col: 'negative' }],
       notes: [{ g: 'a:Handover', s: '15 − 2 = 13', pos: 'below' }, { g: 'a:Site services', s: 'LF = min(10, 10) = 10', pos: 'above' },
-        { g: 'a:Foundations', s: 'LF = min(5, 4) = 4', pos: 'above' }, { g: 'a:Foundations', s: 'LS back to 0: correct', pos: 'below', col: 'gold' }] }),
-  'aon-hand-float': () => draw(HOUSE, 'node', 'Step 6: total float LS − ES in the middle of each bottom row; the boxes with 0 make the critical path, in gold',
+        { g: 'a:Foundations', s: 'LF = min(5, 4) = 4', pos: 'above' }, { g: 'a:Foundations', s: 'LS back to 0: correct', pos: 'below', col: 'negative' }] }),
+  'aon-hand-float': () => draw(HOUSE, 'node', 'Step 6: total float LS − ES in the middle of each bottom row; the boxes with 0 make the critical path, in red',
     { whole: true, ring: ['Foundations', 'Prefab frames', 'Site services', 'Frame and roof', 'Driveway', 'Fit-out', 'Handover'].map(n => ({ g: 'a:' + n, t: 'tf' })),
       notes: [{ g: 'a:Prefab frames', s: '1 − 0 = 1', pos: 'below' }, { g: 'a:Site services', s: '5 − 4 = 1', pos: 'above' },
-        { g: 'a:Driveway', s: '10 − 9 = 1', pos: 'above' }, { g: 'a:Handover', s: 'Critical: 0 float', pos: 'below', col: 'gold' }] }),
+        { g: 'a:Driveway', s: '10 − 9 = 1', pos: 'above' }, { g: 'a:Handover', s: 'Critical: 0 float', pos: 'below', col: 'negative' }] }),
 
   'aoa-hand-events': () => draw(HOUSE, 'arrow', 'Step 2: seven empty circles, one for each set of activities something waits for',
     { plain: true, whole: true, drop: ['a:*', 'd*'], blank: ['num', 'e', 'l'],
@@ -294,29 +294,29 @@ const ALL = {
     { plain: true, whole: true, keepKey: true, blank: ['e', 'l'] }),
   'aoa-hand-forward': () => draw(HOUSE, 'arrow', 'Step 5, the forward pass: earliest times in the left half, left to right; where arrows meet, the larger wins',
     { plain: true, whole: true, blank: ['l'], glow: ['d2-3', 'a:Frame and roof', 'a:Fit-out'],
-      ring: [{ g: 'e3', t: 'e' }, { g: 'e5', t: 'e' }, { g: 'e6', t: 'e' }, { g: 'e7', t: 'e', col: 'gold' }],
+      ring: [{ g: 'e3', t: 'e' }, { g: 'e5', t: 'e' }, { g: 'e6', t: 'e' }, { g: 'e7', t: 'e', col: 'negative' }],
       notes: [{ g: 'e2', s: '0 + 4 = 4', pos: 'above' }, { g: 'e3', s: 'max(0 + 3, 4 + 0) = 4', pos: 'below' },
         { g: 'e5', s: 'max(4 + 6, 9 + 0) = 10', pos: 'below', dx: 40 }, { g: 'e6', s: 'max(9 + 3, 10 + 3) = 13', pos: 'above' },
-        { g: 'e7', s: '15 days', pos: 'below', col: 'gold' }] }),
+        { g: 'e7', s: '15 days', pos: 'below', col: 'negative' }] }),
   'aoa-hand-backward': () => draw(HOUSE, 'arrow', 'Step 6, the backward pass: latest times in the right half, right to left; where arrows split, the smaller wins',
     { plain: true, whole: true, glow: ['a:Foundations', 'd2-3', 'd4-5'],
-      ring: [{ g: 'e4', t: 'l' }, { g: 'e2', t: 'l' }, { g: 'e1', t: 'l', col: 'gold' }],
+      ring: [{ g: 'e4', t: 'l' }, { g: 'e2', t: 'l' }, { g: 'e1', t: 'l', col: 'negative' }],
       notes: [{ g: 'e6', s: '15 − 2 = 13', pos: 'above' }, { g: 'e4', s: 'min(13 − 3, 10 − 0) = 10', pos: 'above' },
-        { g: 'e2', s: 'min(10 − 5, 4 − 0) = 4', pos: 'above', dx: -30 }, { g: 'e1', s: 'Back to 0: correct', pos: 'below', col: 'gold' }] }),
-  'aoa-hand-float': () => draw(HOUSE, 'arrow', 'Step 7: only event 4 has slack; the arrows with 0 float make the critical path, in gold',
+        { g: 'e2', s: 'min(10 − 5, 4 − 0) = 4', pos: 'above', dx: -30 }, { g: 'e1', s: 'Back to 0: correct', pos: 'below', col: 'negative' }] }),
+  'aoa-hand-float': () => draw(HOUSE, 'arrow', 'Step 7: only event 4 has slack; the arrows with 0 float make the critical path, in red',
     { whole: true, ring: [{ g: 'e4', t: 'e' }, { g: 'e4', t: 'l' }],
-      notes: [{ g: 'e4', s: 'Slack 10 − 9 = 1', pos: 'above' }, { g: 'e7', s: 'Critical path: 15 days', pos: 'below', col: 'gold', dx: -50 }] }),
+      notes: [{ g: 'e4', s: 'Slack 10 − 9 = 1', pos: 'above' }, { g: 'e7', s: 'Critical path: 15 days', pos: 'below', col: 'negative', dx: -50 }] }),
 
   'aon-q-length': () => draw(HOUSE, 'node', 'Handover, the last box, finishes at D15: the project takes 15 days',
     { glow: ['a:Handover'], ring: [{ g: 'a:Handover', t: 'ef' }], notes: [{ g: 'a:Handover', s: 'EF D15: 15 days', pos: 'below' }] }),
-  'aon-q-critical': () => draw(HOUSE, 'node', 'The boxes with 0 total float, in gold: Foundations, Frame and roof, Fit-out and Handover',
+  'aon-q-critical': () => draw(HOUSE, 'node', 'The boxes with 0 total float, in red: Foundations, Frame and roof, Fit-out and Handover',
     { glow: CRIT, on: ['l:Foundations>Frame and roof', 'l:Frame and roof>Fit-out', 'l:Fit-out>Handover'], ring: CRIT.map(g => ({ g, t: 'tf' })) }),
   'aon-q-float': () => draw(HOUSE, 'node', 'Prefab frames, Site services and Driveway each have 1 day of total float; Site services has no free float',
     { glow: ['a:Prefab frames', 'a:Site services', 'a:Driveway'], ring: ['a:Prefab frames', 'a:Site services', 'a:Driveway'].map(g => ({ g, t: 'tf' })),
-      notes: [{ g: 'a:Prefab frames', s: 'Free float 1', pos: 'below' }, { g: 'a:Site services', s: 'Free float 0', pos: 'below', col: 'negative' }, { g: 'a:Driveway', s: 'Free float 1', pos: 'below' }] }),
+      notes: [{ g: 'a:Prefab frames', s: 'Free float 1', pos: 'below' }, { g: 'a:Site services', s: 'Free float 0', pos: 'below', col: 'caution' }, { g: 'a:Driveway', s: 'Free float 1', pos: 'below' }] }),
   'aon-q-merge': () => draw(HOUSE, 'node', 'Merge points Frame and roof, Fit-out and Handover, where delays pile up, and burst points Foundations and Site services',
-    { glow: [{ g: 'a:Frame and roof', col: 'negative' }, { g: 'a:Fit-out', col: 'negative' }, { g: 'a:Handover', col: 'negative' }, 'a:Foundations', 'a:Site services'],
-      notes: [{ g: 'a:Frame and roof', s: 'merge', pos: 'below', col: 'negative' }, { g: 'a:Fit-out', s: 'merge', pos: 'above', col: 'negative' }, { g: 'a:Handover', s: 'merge', pos: 'above', col: 'negative' },
+    { glow: [{ g: 'a:Frame and roof', col: 'caution' }, { g: 'a:Fit-out', col: 'caution' }, { g: 'a:Handover', col: 'caution' }, 'a:Foundations', 'a:Site services'],
+      notes: [{ g: 'a:Frame and roof', s: 'merge', pos: 'below', col: 'caution' }, { g: 'a:Fit-out', s: 'merge', pos: 'above', col: 'caution' }, { g: 'a:Handover', s: 'merge', pos: 'above', col: 'caution' },
         { g: 'a:Foundations', s: 'burst', pos: 'above' }, { g: 'a:Site services', s: 'burst', pos: 'above' }] }),
   'aon-q-short-0': () => draw(HOUSE, 'node', 'Before: Fit-out 3 days and Handover 2 days, Handover finishes at D15',
     { glow: ['a:Fit-out', 'a:Handover'], ring: [{ g: 'a:Fit-out', t: 'dur' }, { g: 'a:Handover', t: 'dur' }, { g: 'a:Handover', t: 'ef' }] }),
@@ -327,9 +327,9 @@ const ALL = {
     { glow: ['a:Site services'], on: ['a:Driveway', 'l:Site services>Driveway'], ring: [{ g: 'a:Site services', t: 'ef' }, { g: 'a:Driveway', t: 'es' }, { g: 'a:Handover', t: 'ef' }],
       notes: [{ g: 'a:Site services', s: '1 day late', pos: 'below' }, { g: 'a:Handover', s: 'Still D15', pos: 'below' }] }),
   'aon-q-late-2': () => draw(house({ 'Site services': 7 }), 'node', 'Site services two days late: one day beyond its float, so Handover finishes at D16',
-    { glow: [{ g: 'a:Site services', col: 'negative' }], on: ['a:Driveway', 'l:Site services>Driveway'],
-      ring: [{ g: 'a:Site services', t: 'ef', col: 'negative' }, { g: 'a:Driveway', t: 'es', col: 'negative' }, { g: 'a:Handover', t: 'ef', col: 'negative' }],
-      notes: [{ g: 'a:Site services', s: '2 days late', pos: 'below', col: 'negative' }, { g: 'a:Handover', s: 'Now D16', pos: 'below', col: 'negative' }] }),
+    { glow: [{ g: 'a:Site services', col: 'caution' }], on: ['a:Driveway', 'l:Site services>Driveway'],
+      ring: [{ g: 'a:Site services', t: 'ef', col: 'caution' }, { g: 'a:Driveway', t: 'es', col: 'caution' }, { g: 'a:Handover', t: 'ef', col: 'caution' }],
+      notes: [{ g: 'a:Site services', s: '2 days late', pos: 'below', col: 'caution' }, { g: 'a:Handover', s: 'Now D16', pos: 'below', col: 'caution' }] }),
 };
 
 if (process.argv[2] === '--print') { console.log(ALL[process.argv[3]]()); process.exit(0); }
