@@ -119,14 +119,14 @@ const TITLE_ID = 'Adjie Brotools';
 // `id` is the section's id on the page (and the #fragment of its ItemList in the structured data).
 const GROUPS = [
   { id: 'engineering', domain: 'Engineering', en: 'Engineering', idName: 'Teknik',
-    enLede: 'Power system studies in the browser: load flow, economic dispatch and unit commitment, capacity expansion, and PowerFactory and PSCAD automation.',
-    idLede: 'Studi sistem tenaga listrik langsung di <em>browser</em>: <em>load flow</em>, <em>economic dispatch</em> dan <em>unit commitment</em>, perencanaan pengembangan pembangkit, serta otomasi PowerFactory dan PSCAD.' },
+    enLede: 'Engineering studies, simulations and automation that run in the browser, with nothing to install.',
+    idLede: 'Studi, simulasi, dan otomasi teknik yang bisa kamu jalankan langsung di <em>browser</em>, tanpa menginstal apa pun.' },
   { id: 'finance', domain: 'Finance', en: 'Finance', idName: 'Keuangan',
-    enLede: 'Tax, property, lending and investing, modelled year by year: take-home pay in 31 countries, renting or buying, cash or finance, and when you can stop working.',
-    idLede: 'Pajak, properti, pinjaman, dan investasi yang dihitung per tahun: gaji bersih di 31 negara, sewa atau beli rumah, bayar tunai atau kredit, sampai kapan kamu bisa berhenti bekerja.' },
+    enLede: 'Money decisions worked through year by year with your own numbers, so you can see where each choice leads.',
+    idLede: 'Keputusan keuangan yang dihitung dari tahun ke tahun dengan angkamu sendiri, supaya kamu melihat dampak setiap pilihan dalam jangka panjang.' },
   { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
-    enLede: 'One project, three views from the same table you keep in Excel: a Gantt chart for when each task happens, arrow and node diagrams for what depends on what, and an S-curve for how much is done. And a swimlane diagram for who does each step.',
-    idLede: 'Satu proyek, tiga cara melihatnya dari tabel yang sama yang bisa kamu simpan di Excel: <em>Gantt chart</em> untuk kapan setiap pekerjaan berlangsung, diagram panah dan <em>node</em> untuk apa bergantung pada apa, serta kurva S untuk seberapa banyak yang sudah selesai. Juga diagram <em>swimlane</em> untuk siapa mengerjakan setiap langkah.' },
+    enLede: 'Plan, schedule and track a project from one task table, and show it in the view each audience needs.',
+    idLede: 'Rencanakan, jadwalkan, dan pantau proyek dari satu tabel pekerjaan, lalu tampilkan dalam bentuk yang paling mudah dipahami pembacanya.' },
   { id: 'utilities', domain: 'Quick Utilities', en: 'Quick Utilities', idName: 'Tool Praktis' },
 ];
 const SUBGROUPS = [

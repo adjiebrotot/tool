@@ -238,7 +238,9 @@ and its `data-anim` key needs a drawing in `home-anim.js`: hand that to the `too
 agent (`.claude/agents/tool-animator.md`) rather than drawing it inline. The Indonesian home
 (`id/index.html`) is generated from `index.html`: add the card's Indonesian description (and
 any new tag) to `CARDS` and `LABELS` in `_ref/bake-home-id.mjs`, run it, then
-`node _ref/hreflang.mjs`. It stops on a card it has no Indonesian for.
+`node _ref/hreflang.mjs`. It stops on a card it has no Indonesian for. That description, like
+every Indonesian string of the tool, follows the `bahasa-indonesia` skill (`TOOL.md` first) and
+passes the `bahasa-indonesia-reviewer` agent before it is committed.
 
 ## 5. Testing
 
@@ -369,7 +371,7 @@ its English twin by `hreflang` and an EN/ID `#langToggle` in its header:
   Indonesian, links to the Indonesian tool page, guide, `/ai/id/` hub and footer pages) and lists
   the tool in Indonesian on `/ai/id/`; the `id/` page's hidden pointer sends its ✨ Use in AI
   button there. Give it an Indonesian conversation: a `## AI page example (id)` in the notes
-  (saya and kamu, per the blog's `bahasa-indonesia` skill), checked like the English one, its
+  (saya and kamu, per the `bahasa-indonesia` skill, reviewed by `bahasa-indonesia-reviewer`), checked like the English one, its
   link on the `id/` page.
 - **Guide.** `<tool>/guides/id/index.html` is the guide in Indonesian (`<html lang="id">`,
   `data-guide-live="scenes.js"`), and its `scenes.js` is a few lines that replay the English

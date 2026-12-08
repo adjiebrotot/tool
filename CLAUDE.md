@@ -30,7 +30,16 @@ guide and AI page in Indonesian: `<tool>/guides/id/` (written by hand, its demos
 `id/` page through `guides/id/scenes.js` and `guide-id.js`; change it with the English guide) and
 `<tool>/ai/id/` (written by `_ref/agent-doc.mjs`), plus the hub `ai/id/`. An Indonesian page links back to
 Indonesian pages (the home `id/`, the blog's `id/`) where one exists, and to the English tool
-where none does. Indonesian copy follows the blog's `bahasa-indonesia` skill (saya and kamu).
+where none does.
+
+**Every Indonesian word is reviewed.** Load the `bahasa-indonesia` skill
+(`.claude/skills/bahasa-indonesia/`, the blog's skill copied whole, with `TOOL.md` adapting it
+to tool pages) before writing or changing any Indonesian, even one word: an `id/` page, a card
+description or group lede in `bake-home-id.mjs`, a label, tooltip, FAQ, guide or AI page
+example. Write it from the meaning, never sentence by sentence from the English; saya and kamu.
+Before committing, it passes `python3 .claude/skills/bahasa-indonesia/scripts/cek-tool.py <file>`
+(no ERROR) and the `bahasa-indonesia-reviewer` agent (`.claude/agents/`), given the Indonesian
+alone, never the English, until it says LULUS.
 
 ## Change an existing tool with the least damage
 
