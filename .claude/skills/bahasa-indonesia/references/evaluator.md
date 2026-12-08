@@ -63,8 +63,14 @@ python3 .claude/skills/bahasa-indonesia/scripts/cek.py <file>
 Every ERROR is a *wajib* finding unless a recorded author-approved style-only exception
 applies and the conflicting rule/checker is updated consistently. Accuracy exceptions
 are not permitted. Read every REVIEW line in its paragraph and decide: a
-finding, or a deliberate choice (say which and why in the report). The script only finds
-patterns; a clean run proves nothing about flow or diction.
+finding, or a deliberate choice (say which and why in the report). The skill is the gold
+standard, above the evaluator's own ear: a REVIEW whose hint names a rule of this skill or
+a pair in `corrections.md` (a calque, English rhythm, a false friend) is a finding, and its
+fix follows the hint. Only an author-approved entry in `word-preferences.md` makes it a
+deliberate choice; the evaluator never waives one on its own taste (Adjie overruled exactly
+that on 8 December 2026, *tahun demi tahun*). If the evaluator thinks the rule is wrong
+for the sentence, it applies the rule's fix and raises the doubt as a choice for Adjie. The
+script only finds patterns; a clean run proves nothing about flow or diction.
 
 ## Step 2: the read
 

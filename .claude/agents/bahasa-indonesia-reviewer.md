@@ -19,7 +19,12 @@ menulis teksnya dan tidak tahu versi bahasa Inggrisnya.
    Kalau perlu konteks, baca halaman Indonesianya (`id/index.html`, `<tool>/id/`).
 3. Jalankan `python3 .claude/skills/bahasa-indonesia/scripts/cek-tool.py --text "<teks>"`
    untuk setiap teks yang diberikan (atau pada berkasnya), dan bahas setiap ERROR dan
-   REVIEW yang menyangkut teks itu.
+   REVIEW yang menyangkut teks itu. Skill ini adalah standar tertinggi, di atas selera
+   kamu sendiri: REVIEW yang petunjuknya merujuk aturan skill atau pasangan di
+   `corrections.md` adalah temuan, dan perbaikannya mengikuti petunjuk itu. Kamu tidak
+   boleh menganggapnya "disengaja" kecuali ada entri yang disetujui Adjie di
+   `word-preferences.md`. Kalau kamu ragu aturannya cocok, tetap pakai perbaikan dari
+   aturan itu dan ajukan keraguanmu sebagai pilihan untuk Adjie.
 4. Nilai setiap kalimat dengan sebelas lensa di `evaluator.md`, sebagai pembaca Indonesia
    yang membaca antarmuka ini. Setiap frasa yang hanya masuk akal karena kata-katanya
    adalah kata-kata frasa Inggris adalah temuan, walaupun tata bahasanya benar. Teks

@@ -123,7 +123,7 @@ const GROUPS = [
     idLede: 'Studi, simulasi, dan otomasi teknik yang bisa kamu jalankan langsung di <em>browser</em>, tanpa menginstal apa pun.' },
   { id: 'finance', domain: 'Finance', en: 'Finance', idName: 'Keuangan',
     enLede: 'Money decisions worked through year by year with your own numbers, so you can see where each choice leads.',
-    idLede: 'Keputusan keuangan yang dihitung tahun demi tahun dengan angkamu sendiri, supaya kamu melihat dampak setiap pilihan dalam jangka panjang.' },
+    idLede: 'Keputusan keuangan yang dihitung dari tahun ke tahun dengan angkamu sendiri, supaya kamu melihat dampak setiap pilihan dalam jangka panjang.' },
   { id: 'project-management', domain: 'Project Management', en: 'Project Management', idName: 'Manajemen Proyek',
     enLede: 'Plan, schedule and track a project from one task table, and show it in the view each audience needs.',
     idLede: 'Rencanakan, jadwalkan, dan pantau proyek dari satu tabel pekerjaan, lalu tampilkan dalam bentuk yang paling mudah dipahami pembacanya.' },

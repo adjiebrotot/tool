@@ -300,3 +300,13 @@ Adjie, after delivery: three terms that "seem the direct English translation, wh
 | bunga di negara jangkar | bunga di *anchor country* (negara yang mata uangnya dijadikan patokan) | A dictionary rendering of "anchor country" nobody uses; keep the English term, glossed once. |
 | pasar keuangan yang dalam; pasar lebih dalam; pasar keuangan kita lebih dangkal | pasar keuangan yang likuid; pasar lebih likuid; pasar keuangan kita kurang likuid | "Deep market" is an English metaphor; Indonesians say *likuid*. |
 | kurs *floating* bebas | kurs *free-floating* | "A hybrid, weird." Half-translating an English term makes a word nobody says; keep the whole term. |
+
+## Lede kelompok Keuangan, tool site (8 December 2026)
+
+Adjie, on a group lede the reviewer had passed after waiving `cek.py`'s flag on it as "a
+deliberate choice". The skill's checks are the gold standard: an evaluator does not waive
+a rule of this skill on its own taste, only Adjie does.
+
+| Before | After | Why |
+| --- | --- | --- |
+| Keputusan keuangan yang dihitung tahun demi tahun dengan angkamu sendiri | Keputusan keuangan yang dihitung dari tahun ke tahun dengan angkamu sendiri | *tahun demi tahun* is "year by year" in Indonesian words; Indonesians say *dari tahun ke tahun*. |
