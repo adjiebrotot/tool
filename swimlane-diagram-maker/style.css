@@ -139,7 +139,9 @@ main{display:flex;flex-direction:column;gap:16px}
 .sl-ov .ov-end{pointer-events:all;cursor:move}
 .sl-ov .ov-bend{pointer-events:all}
 .sl-ov .ov-label{pointer-events:all;cursor:grab}
-.sl-scroll.is-panning{cursor:grabbing}
+.sl-scroll{cursor:grab}
+.sl-scroll.is-panning,.sl-scroll.is-panning *{cursor:grabbing !important}
+html.abt-embed .sl-scroll{cursor:auto}
 .sl-scroll.cur-ns{cursor:ns-resize}
 .sl-scroll.cur-ew{cursor:ew-resize}
 .sl-edit{position:absolute;z-index:4;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);padding:4px 6px;font-family:'DM Sans',sans-serif;line-height:1.25;text-align:center;box-shadow:var(--shadow-lg);outline:none}

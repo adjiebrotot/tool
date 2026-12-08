@@ -766,6 +766,12 @@
     if (touch) { drag = { mode: 'tap', x: e.clientX, y: e.clientY }; return; }
     e.preventDefault();
     capture(e);
+    // A plain drag on the empty sheet moves the view; Shift or Ctrl draws a box to select.
+    if (!(e.shiftKey || e.ctrlKey || e.metaKey)) {
+      drag = { mode: 'pan', sheet: true, moved: false, x: e.clientX, y: e.clientY, sl: scroll.scrollLeft, st: scroll.scrollTop };
+      scroll.classList.add('is-panning');
+      return;
+    }
     drag = { mode: 'marquee', p: p, add: e.shiftKey || e.ctrlKey || e.metaKey, base: sel.kind === 'shape' ? sel.ids.slice() : [], moved: false };
   }
   function guideOv(axis, v) {
@@ -777,7 +783,7 @@
   function onMove(e) {
     if (!drag) { hoverAt(e); return; }
     var d = drag, p, dx, dy, k = 1 / zoom;
-    if (d.mode === 'pan') { scroll.scrollLeft = d.sl - (e.clientX - d.x); scroll.scrollTop = d.st - (e.clientY - d.y); return; }
+    if (d.mode === 'pan') { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) d.moved = true; scroll.scrollLeft = d.sl - (e.clientX - d.x); scroll.scrollTop = d.st - (e.clientY - d.y); return; }
     if (d.mode === 'tap') { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) drag = null; return; }
     if (d.mode === 'pal') { palMove(e); return; }
     p = pt(e);
@@ -932,6 +938,9 @@
         break;
       case 'marquee':
         if (!d.moved && !d.add) setSel('', []); else setSel('shape', sel.ids);
+        break;
+      case 'pan':
+        if (d.sheet && !d.moved && !cancel) setSel('', []);
         break;
       case 'tap':
         if (!cancel) setSel('', []);
@@ -1474,7 +1483,7 @@
     else if (k === 'group') groupBar();
     else if (k === 'phase') phaseBar();
     else if (k === 'title') titleBar();
-    else tb.innerHTML = '<span class="tb-note">Select anything to edit it. Shift-click or drag a box to select several.</span>';
+    else tb.innerHTML = '<span class="tb-note">Select anything to edit it. Shift-click or Shift and drag a box to select several. Drag the sheet to move around.</span>';
   }
   function setSel(kind, ids) {
     sel = { kind: ids && ids.length ? kind : '', ids: ids && ids.length ? ids.slice() : [] };
@@ -1871,10 +1880,12 @@
   scroll.addEventListener('pointerleave', function () { if (!drag && hoverId) { hoverId = null; drawOverlay(); } });
   scroll.addEventListener('dragstart', function (e) { e.preventDefault(); });
   scroll.addEventListener('wheel', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || EMBED) return;
+    // The wheel zooms on the point under the pointer; Shift + wheel scrolls along the lanes.
+    if (EMBED || (e.shiftKey && !(e.ctrlKey || e.metaKey))) return;
     e.preventDefault();
     userView = true;
-    zoomTo(zoom * Math.pow(1.0015, -e.deltaY), e.clientX, e.clientY);
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    zoomTo(zoom * Math.pow(1.0015, -clamp(dy, -300, 300)), e.clientX, e.clientY);
   }, { passive: false });
   document.addEventListener('pointerdown', function (e) {
     var t = e.target;
