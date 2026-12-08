@@ -82,7 +82,7 @@ const PAGES = [
            document.getElementById('runBtn').click();` },
   // The diagram lives in JS state (Persist extra): a Quick Start turned to
   // vertical lanes, with one lane more.
-  { path: 'swimlane-diagram-maker/',   preset: 'it-incident',  probe: '#assumptions',
+  { path: 'swimlane-diagram-maker/',   preset: 'it-incident',  probe: '#laneList',
     also: `document.querySelector('#orientSeg .seg-btn[data-val="v"]').click();
            document.getElementById('lanePlus').click();` },
   // The ED/UC network lives in JS state (Persist extra) as well: a unit's cost

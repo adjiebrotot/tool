@@ -2,7 +2,8 @@
    rummler-brache-diagram/, deployment-flowchart/). Built on guide-shared.css, as the network
    diagram maker's learn pages are; only what a reading page with diagrams adds. The diagrams are
    drawn by the tool's own code (_learn/diagrams.mjs), once on the light sheet and once on the
-   dark: the page shows the one that matches its theme. */
+   dark: the page shows the one that matches its theme. The guide's "Swimlane diagrams in brief"
+   card (.lx-basics) borrows the parts, symbols and drawings from here. */
 .lx .gd-hero { max-width: 52rem; }
 .lx-lede { margin: 0 0 20px; font-size: 1.05rem; line-height: 1.65; color: var(--text); }
 .lx-lede p { margin: 0 0 10px; }
@@ -16,6 +17,8 @@
 .lx .gd-sec h2 + h3, .lx .gd-sec h2 + .gd-sub + h3 { margin-top: 12px; }
 .lx .gd-sec a:not(.btn-primary) { color: var(--accent-strong, var(--accent)); }
 .lx em { font-style: italic; font-weight: inherit; color: inherit; }
+.lx-basics h3 { margin: 22px 0 8px; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.lx-basics a:not(.btn-primary) { color: var(--accent-strong, var(--accent)); }
 
 /* A diagram: the tool's drawing, as wide as the card at most, scrolled sideways where its words
    would get too small (each drawing carries its own min-width). */
