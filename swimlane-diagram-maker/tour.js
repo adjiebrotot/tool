@@ -76,7 +76,7 @@ window.__TOUR = {
       title: '⑥ Draw on the sheet',
       body: '<ul><li>Drag a <strong>dot</strong> on a shape’s edge to another shape to connect them, or to an empty spot for a new step</li>' +
             '<li><strong>Double-click</strong> a shape, a line, a lane name or a phase to write in it</li>' +
-            '<li>Ctrl + wheel zooms; ⤢ fills the screen</li></ul>'
+            '<li>Drag the empty sheet to move around; click the diagram, then the wheel zooms (or hold Ctrl); ⤢ fills the screen</li></ul>'
     },
     {
       target: '#slToolbar',
