@@ -285,6 +285,21 @@
         <!-- ── STYLE ── -->
         <div class="ctrl-panel" id="tab-style">
           <div class="field-group">
+            <div class="group-title">Start from a template</div>
+            <div class="field-row">
+              <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" id="styleTemplateTip" data-tip="" data-tip-options>?</i></span></div>
+              <select class="sel-input" id="styleTemplate" data-no-persist aria-label="Style template">
+                <option value="brotools">Adjie Brotools</option>
+                <option value="brotools-night">Adjie Brotools, night</option>
+                <option value="tinted">Tinted steps</option>
+                <option value="minimal">Minimal</option>
+                <option value="report">Report</option>
+                <option value="slides">Presentation</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
             <div class="group-title">Title</div>
             <div class="field-row">
               <div class="field-label">Diagram title</div>
@@ -296,7 +311,7 @@
             </div>
           </div>
           <div class="field-group">
-            <div class="group-title">Sheet</div>
+            <div class="group-title">Colours</div>
             <div class="field-row">
               <div class="field-label"><span class="tip-wrap">Background <span class="tip-icon" data-tip="The colour of the sheet, on screen and in the SVG and PNG. Shapes, lines and text left on automatic colours follow it.">?</span></span></div>
               <div class="seg-group seg-fill" id="sheetSeg" role="group" aria-label="Background">
@@ -305,11 +320,33 @@
               </div>
             </div>
             <div class="field-row">
+              <div class="field-label"><span class="tip-wrap">Lane colours <span class="tip-icon" data-tip="Picking a palette recolours every lane and lane group, and new lanes take its next colour. A lane's colour can still be changed after.">?</span></span></div>
+              <select class="sel-input" id="paletteSel" aria-label="Lane colours">
+                <option value="brotools">Adjie Brotools</option>
+                <option value="tableau">Tableau 10</option>
+                <option value="okabe">Colour-blind safe</option>
+                <option value="vivid">Vivid</option>
+                <option value="grey">Greys</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field-label"><span class="tip-wrap">Step colours <span class="tip-icon" data-tip="<ul><li><strong>White:</strong> white steps, ink outlines.</li><li><strong>Lane tint:</strong> each step in a pale tint of its lane's colour.</li></ul>A step with its own colours keeps them.">?</span></span></div>
+              <select class="sel-input" id="tintSel" aria-label="Step colours">
+                <option value="plain">White</option>
+                <option value="lane">Lane tint</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="group-title">Text and lane names</div>
+            <div class="field-row">
               <div class="field-label">Font</div>
               <select class="sel-input" id="fontSel" aria-label="Font">
                 <option value="dm">DM Sans</option>
                 <option value="arial">Arial</option>
+                <option value="segoe">Segoe UI</option>
                 <option value="georgia">Georgia</option>
+                <option value="times">Times New Roman</option>
                 <option value="mono">DM Mono</option>
               </select>
             </div>
