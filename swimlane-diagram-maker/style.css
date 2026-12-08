@@ -1,0 +1,197 @@
+@import url('../fonts.css');
+/* Swimlane Diagram Maker: page-specific only. The card, tabs, groups, rows,
+   sliders, toggles, segmented buttons and chart head are shared.css's. */
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--text);background:var(--bg);transition:background .25s,color .25s;overflow-x:hidden}
+.container{max-width:1600px;margin:0 auto;padding:20px 24px}
+h1{margin:0 0 6px;font-size:1.65rem;font-weight:800;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:1.1rem;font-weight:700}
+p,.muted{color:var(--muted);margin:0}
+
+/* ─── HEADER ─── */
+.header{padding:18px 26px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tool-sub{font-size:.92rem;max-width:62ch}
+.btn-back{text-decoration:none;display:inline-flex;align-items:center}
+
+/* ─── SIDEBAR ─── */
+.layout{grid-template-columns:340px minmax(0,1fr)}
+.quick-start-row{display:flex;align-items:center;gap:6px 10px;padding:10px 16px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.quick-start-label{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.quick-start-label .tico{width:1.05em;height:1.05em}
+.quick-start-btns{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.quick-start-btn{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--muted);padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast);white-space:nowrap;font-family:inherit}
+.quick-start-btn:hover{border-color:var(--accent);color:var(--text)}
+.quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:rgba(143,205,189,.15)}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0}
+.toggle-label{font-weight:700;font-size:.9rem;flex:1}
+.btn-row .btn-secondary{flex:1 1 0}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper .num-input{text-align:center;max-width:90px;padding:7px 8px}
+.stepper .btn-icon{min-width:34px;height:34px;font-size:1rem}
+/* A dashed add button is plain: no sticker shadow or lift (as Sankey's "+ Add Flow"). */
+.add-row-btn{width:100%;margin-top:10px;background:transparent;border:1.5px dashed var(--border);color:var(--muted);box-shadow:none;transition:border-color var(--motion-fast),color var(--motion-fast)}
+.add-row-btn:hover{border-color:var(--accent);color:var(--text);box-shadow:none;transform:none}
+.add-row-btn:active{box-shadow:none;transform:none}
+.add-row-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* A list of lanes, groups or phases: one row each */
+.item-list{display:flex;flex-direction:column;gap:6px}
+.item-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.item-row.is-sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.item-row .txt-input{padding:6px 9px;font-size:.86rem}
+.item-row .num-input{padding:6px 6px;font-size:.84rem;width:66px;text-align:right}
+.item-row .sel-input{padding:5px 22px 5px 8px;font-size:.8rem}
+.item-row .row-sub{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.item-row .row-sub .sel-input{flex:1 1 90px;min-width:0}
+.item-row .row-sub label{display:flex;align-items:center;gap:5px}
+.item-row.cols3{grid-template-columns:auto minmax(0,1fr) auto}
+.item-row.is-dragging{opacity:.6;border-style:dashed}
+.drag-handle{cursor:grab;touch-action:none;min-width:22px;height:28px;font-size:1rem;color:var(--muted);padding:0}
+.drag-handle:active{cursor:grabbing}
+.row-sub .row-count{margin-left:auto}
+.row-tools{display:flex;gap:0;align-items:center}
+.row-tools .btn-bare{min-width:24px;height:26px;font-size:.85rem}
+.unit{font-size:.76rem;color:var(--muted)}
+.empty-note{font-size:.82rem;color:var(--muted);padding:2px 0}
+
+/* A colour button and its swatch popover */
+.swatch-btn{width:30px;height:28px;padding:3px;border:1.5px solid var(--border);border-radius:7px;background:var(--input-bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.swatch-btn:hover{border-color:var(--accent)}
+.swatch-btn .sw{display:block;width:100%;height:100%;border-radius:4px;border:1px solid rgba(20,32,58,.18)}
+.swatch-btn .sw.is-none{background:linear-gradient(135deg,transparent 45%,var(--negative-em) 45%,var(--negative-em) 55%,transparent 55%),var(--panel)}
+.swatch-btn .sw.is-auto{background:conic-gradient(var(--text) 0 25%,var(--panel) 0 50%,var(--text) 0 75%,var(--panel) 0) 0 0/8px 8px}
+.swatch-btn.with-label{width:auto;gap:5px;padding:3px 7px 3px 3px;font:inherit;font-size:.74rem;font-weight:700;color:var(--muted)}
+.swatch-btn.with-label .sw{width:20px;height:20px;flex-shrink:0}
+.swatch-pop{position:fixed;z-index:1200;background:var(--panel-raised);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);padding:10px;width:228px}
+.swatch-pop[hidden]{display:none}
+.swatch-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.swatch-grid button{aspect-ratio:1;border-radius:5px;border:1px solid rgba(20,32,58,.2);cursor:pointer;padding:0}
+.swatch-grid button:hover,.swatch-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.swatch-grid button.is-on{outline:2px solid var(--text);outline-offset:1px}
+.swatch-row{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.swatch-row .btn-secondary{padding:4px 9px;font-size:.74rem}
+.swatch-row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer}
+.swatch-row label{display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted);font-weight:600}
+.swatch-pop .pop-title{font-size:.74rem;font-weight:700;color:var(--muted);margin:0 0 6px}
+
+/* ─── THE DIAGRAM CARD ─── */
+main{display:flex;flex-direction:column;gap:16px}
+.chart-card{padding:16px 18px}
+.chart-head{margin-bottom:10px}
+.hover-box{margin-top:10px;color:var(--muted);font-size:.84rem;min-height:22px;line-height:1.5}
+.hover-box kbd{font-family:'DM Mono',monospace;font-size:.74rem;background:var(--input-bg);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+
+/* The toolbar: undo and redo, then the selection's own controls */
+.sl-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:40px;padding:5px 8px;margin-bottom:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle)}
+.tb-fixed{display:flex;align-items:center;gap:2px}
+.tb-btn{font-size:1.1rem;min-width:32px;height:30px}
+.tb-sep{display:inline-block;width:1px;height:22px;background:var(--border);margin:0 6px}
+.tb-format{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;flex:1 1 0;min-width:0}
+.tb-format .tb-note{font-size:.8rem;color:var(--muted)}
+.tb-group{display:inline-flex;align-items:center;gap:4px}
+.tb-group>.tb-lbl{font-size:.72rem;font-weight:700;color:var(--muted)}
+.tb-format .sel-input{padding:4px 24px 4px 8px;font-size:.8rem;width:auto;max-width:170px}
+.tb-format .num-input{padding:4px 6px;font-size:.8rem;width:62px;text-align:right}
+.tb-format .txt-input{padding:4px 8px;font-size:.82rem;width:150px}
+.tb-format .btn-bare{min-width:30px;height:30px;font-weight:700}
+.tb-format .btn-bare.is-on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-strong)}
+.tb-format .btn-bare svg{width:17px;height:17px}
+.tb-format .btn-secondary{padding:4px 10px;font-size:.78rem}
+.tb-fixed .btn-bare:disabled{opacity:.35;cursor:default}
+
+.sl-body{display:flex;gap:10px;align-items:stretch}
+/* The palette: every shape, by kind, to drag into a lane or tap to add */
+.sl-palette{flex:0 0 152px;max-height:72vh;overflow-y:auto;overflow-x:hidden;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle);padding:6px 6px 10px}
+.pal-cat{font-size:.72rem;font-weight:700;color:var(--accent-strong);margin:8px 2px 4px;display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;background:none;border:0;padding:0;font-family:inherit;width:100%;text-align:left}
+.pal-cat:first-child{margin-top:2px}
+.pal-cat svg{width:11px;height:11px;transition:transform var(--motion-fast)}
+.pal-cat.is-shut svg{transform:rotate(-90deg)}
+.pal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pal-grid[hidden]{display:none}
+.pal-btn{display:flex;align-items:center;justify-content:center;aspect-ratio:1.15;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color var(--motion-fast),background var(--motion-fast)}
+.pal-btn svg{width:100%;height:100%;overflow:visible}
+.pal-btn{touch-action:manipulation}
+.pal-ghost{position:fixed;z-index:1300;width:48px;height:38px;margin:-19px 0 0 -24px;pointer-events:none;color:var(--accent-strong);opacity:.85}
+.pal-ghost[hidden]{display:none}
+.pal-ghost svg{width:100%;height:100%;overflow:visible}
+.pal-btn:hover,.pal-btn:focus-visible{border-color:var(--accent);background:var(--input-bg)}
+
+.sl-stage-wrap{position:relative;flex:1 1 auto;min-width:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg-subtle)}
+.sl-scroll{position:relative;height:72vh;min-height:520px;overflow:auto;outline:none;-webkit-overflow-scrolling:touch}
+.sl-scroll:focus-visible{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 65%,transparent)}
+.sl-sizer{position:relative;margin:0 auto}
+.sl-stage{position:absolute;left:0;top:0;line-height:0}
+.sl-stage svg{display:block;user-select:none;-webkit-user-select:none}
+.sl-stage [data-k^="shape:"],.sl-stage [data-k^="link:"]{cursor:move}
+.sl-stage [data-k^="link:"]{cursor:pointer}
+.sl-stage [data-k^="lanehead:"],.sl-stage [data-k^="group:"],.sl-stage [data-k^="phase:"]{cursor:default}
+.sl-ov{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.sl-ov .ov-hit{pointer-events:all;stroke:transparent;touch-action:none}
+.sl-ov .ov-hit:hover{stroke:color-mix(in srgb,var(--accent) 45%,transparent)}
+.sl-ov .ov-port,.sl-ov .ov-handle,.sl-ov .ov-end,.sl-ov .ov-label{touch-action:none}
+.sl-stage [data-k^="shape:"],.sl-stage [data-k^="link:"],.sl-stage [data-k^="lanehead:"],.sl-stage [data-k^="group:"],.sl-stage [data-k^="phase:"]{touch-action:none}
+.sl-ov .ov-port{pointer-events:all;cursor:crosshair}
+.sl-ov .ov-handle{pointer-events:all}
+.sl-ov .ov-end{pointer-events:all;cursor:move}
+.sl-ov .ov-label{pointer-events:all;cursor:grab}
+.sl-scroll.is-panning{cursor:grabbing}
+.sl-scroll.cur-ns{cursor:ns-resize}
+.sl-scroll.cur-ew{cursor:ew-resize}
+.sl-edit{position:absolute;z-index:4;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);padding:4px 6px;font-family:'DM Sans',sans-serif;line-height:1.25;text-align:center;box-shadow:var(--shadow-lg);outline:none}
+.sl-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3}
+.sl-zoom .btn-icon{min-width:32px;padding:4px 0;background:var(--panel);font-size:.95rem}
+.zoom-pct{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--muted);background:var(--panel);border-radius:5px;padding:0 4px}
+.sl-full{position:absolute;right:12px;top:12px;z-index:3;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:var(--radius-sm);border:1px solid var(--accent-strong);background:var(--accent-strong);color:var(--text-inv);font-family:inherit;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:var(--shadow-sm)}
+.sl-full:hover{background:var(--accent);border-color:var(--accent)}
+.sl-full .zf-close,.sl-card.is-full .sl-full .zf-open{display:none}
+.sl-card.is-full .sl-full .zf-close{display:block}
+
+/* Full screen: the card fills the window */
+html.sl-full-open{overflow:hidden}
+.sl-card.is-full{position:fixed;inset:0;z-index:1000;margin:0;display:flex;flex-direction:column;border:0;border-radius:0;background:var(--panel);padding:10px 12px}
+.sl-card.is-full>.chart-head{margin-bottom:6px}
+.sl-card.is-full>.hover-box{display:none}
+.sl-card.is-full .sl-body{flex:1 1 auto;min-height:0}
+.sl-card.is-full .sl-palette{max-height:none}
+.sl-card.is-full .sl-stage-wrap{display:flex}
+.sl-card.is-full .sl-scroll{height:auto;flex:1 1 auto;min-height:0}
+
+/* ─── LEARN ─── */
+.learn-card{padding:18px 20px}
+.learn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.learn-link{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle);text-decoration:none;color:var(--text);transition:border-color var(--motion-fast)}
+.learn-link:hover{border-color:var(--accent)}
+.learn-link b{color:var(--accent-strong);font-size:.95rem}
+.learn-link span{color:var(--muted);font-size:.84rem;line-height:1.45}
+
+/* ─── EMBED: the diagram alone ─── */
+html.abt-embed .sl-edit-only{display:none !important}
+html.abt-embed .sl-stage-wrap{background:transparent;border:0;border-radius:0}
+html.abt-embed .sl-body{gap:0}
+html.abt-embed .sl-scroll{height:auto;min-height:0;overflow:hidden}
+html.abt-embed .sl-card>.hover-box{display:none}
+
+/* ─── FOOTER ─── */
+.page-footer{max-width:1600px;margin:0 auto;padding:0 24px 24px}
+.page-footer-info p:last-child{margin-bottom:0}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1300px){.learn-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .sl-body{flex-direction:column}
+  .sl-palette{flex:0 0 auto;max-height:none;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px}
+  .pal-cat{display:none}
+  .pal-grid,.pal-grid[hidden]{display:flex;gap:4px;flex:0 0 auto}
+  .pal-btn{flex:0 0 48px;height:42px;aspect-ratio:auto}
+  .sl-scroll{height:62vh;min-height:340px}
+  .sl-card.is-full .sl-palette{flex:0 0 auto}
+}
+@media(max-width:600px){
+  .container{padding:10px}
+  .header{flex-direction:column;align-items:flex-start;padding:14px}
+  h1{font-size:1.25rem}
+  .learn-grid{grid-template-columns:1fr}
+  .tb-format .txt-input{width:120px}
+}

@@ -80,6 +80,11 @@ const PAGES = [
     also: `var e = window.__lf.app.model.el.filter(function(x){ return x.id === 11; })[0]; e.p_set = 300; window.__lf.app.change('elec');
            var l = document.getElementById('lb_Bus_vkv'); l.checked = true; l.dispatchEvent(new Event('change', {bubbles: true}));
            document.getElementById('runBtn').click();` },
+  // The diagram lives in JS state (Persist extra): a Quick Start turned to
+  // vertical lanes, with one lane more.
+  { path: 'swimlane-diagram-maker/',   preset: 'it-incident',  probe: '#assumptions',
+    also: `document.querySelector('#orientSeg .seg-btn[data-val="v"]').click();
+           document.getElementById('lanePlus').click();` },
   // The ED/UC network lives in JS state (Persist extra) as well: a unit's cost
   // and a load's profile edited in the model, the horizon and its start changed, then solved.
   { path: 'ed-uc-simulator/',           preset: 'uc3',          probe: '.metrics',
