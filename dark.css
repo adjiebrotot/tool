@@ -37,6 +37,9 @@
   --success-bg:#103529;--success-text:#9BE7B4;
   --error-bg:#4A1D26;--error-text:#FFB3BA;
   --warning-bg:#4A3412;--warning-text:#FFD28C;
+  /* A warning drawn as a mark (a bar, a stripe, a ring, a badge): see light.css. Not the gold
+     (#FFD28C): a value of its own, so an embed swapping themes (embed/embed.js) finds it. */
+  --caution:#FFD84D;--caution-ink:#101A2E;
   --info-bg:#132E56;--info-text:#A8C9FF;--info-border:#2D67C7;
   /* Chart tokens (dark) */
   --chart-text:#A8B6CF;--chart-grid:#2C3A52;

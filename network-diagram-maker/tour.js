@@ -86,7 +86,7 @@ window.__TOUR = {
       target: '#fullBtn',
       title: '⑦ Read the summary',
       body: '<ul><li>Fill the screen and the toolbar shows the finish, the critical path’s length and how many activities are on it</li>' +
-            '<li>Missed deadlines and resource conflicts in red</li>' +
+            '<li>Missed deadlines and resource conflicts in yellow</li>' +
             '<li>The Checks list at the top of each view jumps to each cell</li></ul>'
     },
     {

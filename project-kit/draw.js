@@ -26,7 +26,7 @@
   var WM_LOGO_SRC = 'data:image/svg+xml;base64,' + (typeof btoa === 'function' ? btoa('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 680 680"><circle cx="340" cy="340" r="300" fill="#0052cc"/><g fill="none" stroke="#fff" stroke-width="46"><path d="M242 570A250 250 0 0 1 234 113"/><path d="M234 113A250 250 0 0 1 446 113"/><path d="M446 113A250 250 0 0 1 438 570"/></g><line x1="113" y1="354" x2="567" y2="354" stroke="#fff" stroke-width="42" stroke-linecap="round"/></svg>') : '');
 
   /* ── Colours: the theme's tokens, read when a drawing is made ── */
-  var TOKENS = ['text', 'muted', 'border', 'panel', 'bg', 'card-bg', 'input-bg', 'line-a', 'gold', 'negative',
+  var TOKENS = ['text', 'muted', 'border', 'panel', 'bg', 'card-bg', 'input-bg', 'line-a', 'negative', 'caution', 'caution-ink',
     'negative-em', 'positive-em', 'warning-text', 'warning-bg', 'chart-grid', 'chart-text', 'accent', 'accent-strong', 'text-inv', 'bg-subtle'];
   function palette() {
     var cs = global.getComputedStyle(document.body), C = {};
@@ -412,7 +412,7 @@
         var ca = ya + rowH / 2, cb = yb + rowH / 2;
         if (ya === yb) return;
         var ec = act ? e.criticalU : e.critical;
-        var col = ec ? C.gold : C['chart-text'], op = ec ? 0.95 : 0.55;
+        var col = ec ? C.negative : C['chart-text'], op = ec ? 0.95 : 0.55;
         var dir = cb > ca ? 1 : -1, pts;
         var out = fromEnd ? xa + 8 : xa - 8;
         if (!toEnd) {
@@ -439,8 +439,8 @@
     // The late part of a bar, striped; and the plan's rest past an early one, faint.
     function lateStripes(a, b, cy, hh, rx) {
       if (b - a < 0.5) return;
-      sc.add({ t: 'rect', x: a, y: cy - hh, w: b - a, h: 2 * hh, rx: rx, fill: C.negative, op: 0.16, layer: 'body' });
-      sc.add({ t: 'path', d: stripePath(a, cy - hh, b - a, 2 * hh, 4.5), stroke: C.negative, sw: 1.3, op: 0.9, layer: 'body' });
+      sc.add({ t: 'rect', x: a, y: cy - hh, w: b - a, h: 2 * hh, rx: rx, fill: C.caution, op: 0.16, layer: 'body' });
+      sc.add({ t: 'path', d: stripePath(a, cy - hh, b - a, 2 * hh, 4.5), stroke: C.caution, sw: 1.3, op: 0.9, layer: 'body' });
     }
     function earlyRest(a, b, cy, hh, rx, col) {
       if (b - a < 0.5) return;
@@ -460,7 +460,7 @@
       var o = shown(x), cr = crit(x);
       var done = Math.max(0, Math.min(1, (x.pct || 0) / 100));
       if (x.isParent) {
-        var x0 = X(o.es), x1 = X(o.ef), col = cr ? C.gold : C.text;
+        var x0 = X(o.es), x1 = X(o.ef), col = cr ? C.negative : C.text;
         if (act) {
           if (o.ef < x.ef) earlyRest(x1, X(x.ef), cy - 1, 3, 1, col);
           sc.add({ t: 'rect', x: x0 + 0.6, y: cy - 3.4, w: Math.max(x1 - x0 - 1.2, 1), h: 4.8, fill: C.panel, stroke: col, sw: 1.2, op: 0.9, layer: 'body', k: k });
@@ -472,15 +472,15 @@
         sc.add({ t: 'poly', pts: [[x1, cy + 2], [x1 - 6, cy + 2], [x1, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         return;
       }
-      var fill = cr ? C.gold : C['line-a'];
+      var fill = cr ? C.negative : C['line-a'];
       var lateD = act ? (o.late || 0) : x.late;
       if (x.D === 0) {
-        var mx = X(o.es), r = 7, mcol = lateD ? C.negative : fill;
+        var mx = X(o.es), r = 7, mcol = lateD ? C.caution : fill;
         if (act) {
           // Moved: the plan's diamond faint where it was, a line to where it is now.
           if (o.es !== x.es) {
             var px = X(x.es), later = o.es > x.es;
-            sc.add({ t: 'line', x1: Math.min(px, mx) + (later ? 5 : 7), y1: cy, x2: Math.max(px, mx) - (later ? 7 : 5), y2: cy, stroke: later ? C.negative : C['chart-text'], sw: 1.4, dash: later ? null : '2 2', op: 0.8, layer: 'body' });
+            sc.add({ t: 'line', x1: Math.min(px, mx) + (later ? 5 : 7), y1: cy, x2: Math.max(px, mx) - (later ? 7 : 5), y2: cy, stroke: later ? C.caution : C['chart-text'], sw: 1.4, dash: later ? null : '2 2', op: 0.8, layer: 'body' });
             baseline(x, cy, 0);
           }
           // Hollow, filled from the left as far as its % complete: whole once it is reached.
@@ -501,17 +501,17 @@
           sc.add({ t: 'rect', x: bx0 + 0.75, y: cy - 6.25, w: Math.max(bw - 1.5, 0.5), h: 12.5, rx: 2.5, stroke: fill, sw: 1.5, layer: 'body' });
           if (lateD > 0 && x.deadline != null) {
             var lx1 = Math.max(X(x.deadline + 1), bx0);
-            sc.add({ t: 'rect', x: lx1, y: cy - 6.25, w: Math.max(bx1 - lx1 - 0.75, 0.5), h: 12.5, rx: 2, stroke: C.negative, sw: 1.5, layer: 'body' });
+            sc.add({ t: 'rect', x: lx1, y: cy - 6.25, w: Math.max(bx1 - lx1 - 0.75, 0.5), h: 12.5, rx: 2, stroke: C.caution, sw: 1.5, layer: 'body' });
           }
           baseline(x, cy, 8.5);
         } else {
           sc.add({ t: 'rect', x: bx0, y: cy - 7, w: bw, h: 14, rx: 3, fill: fill, layer: 'body', k: k });
           if (x.late > 0 && x.deadline != null) {
             var lx = X(x.deadline + 1);
-            sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.negative, layer: 'body', k: k });
+            sc.add({ t: 'rect', x: lx, y: cy - 7, w: Math.max(bx1 - lx, 1), h: 14, rx: 2, fill: C.caution, layer: 'body', k: k });
           }
         }
-        if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.negative, sw: 1.4, dash: '3 2', layer: 'body' });
+        if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.caution, sw: 1.4, dash: '3 2', layer: 'body' });
       }
       // Total float: how far it can slip (with Actual on, the float left).
       var tf = o.tf;
@@ -523,7 +523,7 @@
       // The task's Deadline, the target its bar is measured against.
       if (x.deadline != null) {
         var dx = x.D === 0 && !o.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
-        var dc = lateD ? C.negative : C.text;
+        var dc = lateD ? C.caution : C.text;
         sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rowH - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
         sc.add({ t: 'poly', pts: [[dx - 4.5, y + 1], [dx + 4.5, y + 1], [dx, y + 7]], fill: dc, layer: 'body' });
       }
@@ -592,8 +592,8 @@
       });
       if (flag) {
         var fx = labelW - 14, fy = y + rowH / 2;
-        sc.add({ t: 'circle', cx: fx, cy: fy, r: 6.5, fill: C.negative, layer: 'labels', k: k });
-        sc.add({ t: 'text', x: fx, y: fy + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: '#fff', layer: 'labels', k: k });
+        sc.add({ t: 'circle', cx: fx, cy: fy, r: 6.5, fill: C.caution, layer: 'labels', k: k });
+        sc.add({ t: 'text', x: fx, y: fy + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: C['caution-ink'], layer: 'labels', k: k });
       }
     });
     sc.add({ t: 'line', x1: labelW - 0.5, y1: headH, x2: labelW - 0.5, y2: H, stroke: C.border, sw: 1, layer: 'labels' });
@@ -912,7 +912,7 @@
       var p0 = pts[0], p1 = pts[1], pn = pts[pts.length - 1], pm = pts[pts.length - 2];
       var st = rim(p0, p1, NR), en = rim(pn, pm, NR + 2);
       var ac = aCrit(a);
-      var col = ac ? C.gold : a.kind === 'act' ? C['line-a'] : C['chart-text'];
+      var col = ac ? C.negative : a.kind === 'act' ? C['line-a'] : C['chart-text'];
       var sw = ac ? 2.4 : a.kind === 'act' ? 1.6 : 1.2;
       var dash = a.kind === 'act' ? null : '5 4';
       var d;
@@ -1057,8 +1057,8 @@
         var wp = measure(lb.bot, 10.5, 500, true), wu = measure(lb.botU, 10.5, 700, true), bx = lb.x - (wp + 3 + wu) / 2;
         struck(sc, bx, lb.y + 15 + gap, lb.bot, 10.5, 'start', C.muted, true, 500, { halo: halo });
         sc.add({ t: 'text', x: bx + wp + 3, y: lb.y + 15 + gap, s: lb.botU, size: 10.5, fill: a.durU > R[a.row].D ? C['negative-em'] : C['positive-em'], mono: true, halo: halo, weight: 700 });
-      } else if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.gold : C['chart-text'], mono: true, halo: halo, weight: 500 });
-      if (lb.pill) drawBadge(sc, lb.x, lb.y, lb.pill, crit ? C.gold : C['line-a'], C, a.row);
+      } else if (lb.bot) sc.add({ t: 'text', x: lb.x, y: lb.y + 15 + gap, s: lb.bot, size: 10.5, anchor: 'middle', fill: crit ? C.negative : C['chart-text'], mono: true, halo: halo, weight: 500 });
+      if (lb.pill) drawBadge(sc, lb.x, lb.y, lb.pill, crit ? C.negative : C['line-a'], C, a.row);
       // Where an activity's label stands, for the page to pick it up and slide it along its arrow.
       if (a.kind === 'act' && lb.box) labOut[a.row] = { x: lb.x, y: lb.y, box: lb.box, path: lb.path, frac: lb.frac };
     });
@@ -1069,7 +1069,7 @@
        the Actuals is the plan struck through over the time it now is; where the
        diagram has any, an unmoved time stands between the two rows. */
     function event(x, y, o) {
-      var ring = o.crit ? C.gold : C['chart-text'];
+      var ring = o.crit ? C.negative : C['chart-text'];
       sc.add({ t: 'circle', cx: x, cy: y, r: NR, fill: C.panel, stroke: ring, sw: o.crit ? 2.4 : 1.4, k: o.k, cls: o.k != null ? 'a-node' : null });
       if (o.tint) sc.add({ t: 'circle', cx: x, cy: y, r: NR - 1.5, fill: C.accent, op: 0.16 });
       sc.add({ t: 'line', x1: x - NR + 2, y1: y + 1, x2: x + NR - 2, y2: y + 1, stroke: ring, sw: 1, op: 0.7 });
@@ -1085,7 +1085,7 @@
         sc.add({ t: 'text', x: tx, y: y + STACK_ROWS[1], s: u, size: TF, anchor: 'middle', fill: col, mono: true, weight: 700 });
       }
       time(x - cx, o.e, o.eu, o.ecol, C.text);
-      time(x + cx, o.l, o.lu, o.lcol, o.act ? C.text : o.crit ? C.gold : C.muted);
+      time(x + cx, o.l, o.lu, o.lcol, o.act ? C.text : o.crit ? C.negative : C.muted);
     }
     A.nodes.forEach(function (N) {
       var v = V[N.key], crit = act ? !!N.criticalU : N.critical, tg = evTags(A, N, gran);
@@ -1309,12 +1309,12 @@
         if (r) { q = r; ch = q.map(function (p, i) { return i && i < q.length - 1 ? { lane: true } : {}; }); }
       }
       var rt = route(q, ch, !L.manual), d = rt.d;
-      var ac = act ? !!a.criticalU : a.critical, col = ac ? C.gold : C['chart-text'];
+      var ac = act ? !!a.criticalU : a.critical, col = ac ? C.negative : C['chart-text'];
       sc.add({ t: 'path', d: d, stroke: col, sw: ac ? 2.2 : 1.3, op: ac ? 1 : 0.8, cap: 'round', k: 'l' + a.src, cls: 'n-link' });
       head(sc, en, [1, 0], col);
       if (view.page) sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 11, hit: true, cls: 'n-lhit', k: 'l' + a.src });
       var tag = linkTag(a.type, a.lag * wScale(A, gran), gran);
-      if (tag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: ac ? C.gold : C['chart-text'] });
+      if (tag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: ac ? C.negative : C['chart-text'] });
     });
     tags.forEach(function (t) { sc.add({ t: 'text', x: t.x, y: t.y - 5, s: t.s, size: 10.5, weight: 600, anchor: 'middle', fill: t.col, mono: true, halo: C.panel }); });
 
@@ -1335,13 +1335,13 @@
       // With Actuals, the critical path as it stands, and a task that needs a look ringed.
       var crit = act ? !!u.critical : x.critical, bad = act ? x.problem : x.late > 0 || (x.over && x.over.length);
       var o = act ? u : x, tint = x.D > 0 && S.status != null && o.es <= S.status && o.ef > S.status;
-      if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.negative, sw: 1.4, dash: '3 2' });
+      if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.caution, sw: 1.4, dash: '3 2' });
       var esW = x.esW, uTf = x.st === 'done' ? 'done' : u.tf == null ? null : wDur(A, u.tf, gran);
       nodeBox(sc, x0, y0, { es: pair(T(esW), T(u.esW), esW, u.esW), dur: pair(wDur(A, x.D, gran), wDur(A, u.dW != null ? u.dW : x.D, gran), x.D, u.dW),
         ef: pair(T(x.efW), T(u.efW), x.efW, u.efW), code: x.code, name: x.name || '(no name)',
         ls: pair(T(x.lsW), u.lsW != null ? T(u.lsW) : null, x.lsW, u.lsW), tf: pair(wDur(A, x.tf, gran), uTf, x.tf, u.tf == null ? x.tf : u.tf, true),
         lf: pair(T(x.lfW), u.lfW != null ? T(u.lfW) : null, x.lfW, u.lfW), ms: x.D === 0, pct: act ? x.pct || 0 : null },
-        { C: C, ring: crit ? C.gold : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: (act ? u.tf : x.tf) < 0 ? C['negative-em'] : crit ? C.gold : C['chart-text'],
+        { C: C, ring: crit ? C.negative : C['chart-text'], sw: crit ? 2.2 : 1.2, tfCol: (act ? u.tf : x.tf) < 0 ? C['warning-text'] : crit ? C.negative : C['chart-text'],
           nameCol: x.name ? C.text : C.muted, tint: tint }, k);
       if (view.page) sc.add({ t: 'rect', x: x0, y: y0, w: NB.w, h: NB.h, fill: 'transparent', hit: true, cls: 'n-hit', k: k });
     });
@@ -1422,7 +1422,7 @@
     }
     else if (it.kind === 'fade') sc.add({ t: 'rect', x: x, y: y - 5, w: 20, h: 10, rx: 2.5, fill: it.color, op: 0.22 });
     else if (it.kind === 'base') sc.add({ t: 'rect', x: x, y: y - 1.25, w: 20, h: 2.5, rx: 1.2, fill: it.color, op: 0.5 });
-    else if (it.kind === 'mark') { sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6.5, fill: it.color }); sc.add({ t: 'text', x: x + 10, y: y + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: '#fff' }); }
+    else if (it.kind === 'mark') { sc.add({ t: 'circle', cx: x + 10, cy: y, r: 6.5, fill: it.color }); sc.add({ t: 'text', x: x + 10, y: y + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: C['caution-ink'] }); }
     else if (it.kind === 'status') sc.add({ t: 'line', x1: x + 10, y1: y - 7, x2: x + 10, y2: y + 7, stroke: it.color, sw: 1.6, dash: '5 3' });
     else if (it.kind === 'tint') {
       if (it.box) sc.add({ t: 'rect', x: x + 1, y: y - 5, w: 18, h: 10, rx: 2, fill: it.color, op: 0.16, stroke: C['chart-text'], sw: 1.2 });

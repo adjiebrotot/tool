@@ -38,7 +38,7 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .metric .value{font-size:1.25rem;}
 .metric .sub{margin-top:4px;color:var(--muted);font-size:.74rem;line-height:1.35;}
 .metric.is-bad .value{color:var(--negative-em);}
-.metric.is-crit .value{color:var(--gold);}
+.metric.is-crit .value{color:var(--negative);}
 .metric .label .tip-wrap{gap:4px;}
 
 /* ── The workspace ── */
@@ -64,7 +64,7 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .tb-files .btn-theme .ico{width:15px;height:15px;}
 .tb-summary{display:none;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .tb-summary strong{color:var(--text);font-family:'DM Mono',monospace;font-weight:500;}
-.tb-summary .bad{color:var(--negative-em);}
+.tb-summary .bad{color:var(--warning-text);font-weight:600;}
 .tb-full{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:var(--radius-sm);border:1px solid var(--accent-strong);background:var(--accent-strong);color:var(--text-inv);font-family:inherit;font-size:1.1rem;cursor:pointer;flex-shrink:0;}
 .tb-full:hover{background:var(--accent);border-color:var(--accent);}
 .tb-full:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
@@ -191,13 +191,13 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .ro.num{text-align:right;font-family:'DM Mono',monospace;font-size:.8rem;}
 .c-ms input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;margin:0;vertical-align:middle;}
 .c-ms .ro{text-align:center;}
-/* A Finish that is a deadline wears a flag; a missed one goes red. */
+/* A Finish that is a deadline wears a flag; a missed one goes the caution yellow (red is the critical path). */
 .date-wrap{position:relative;}
 .dl-flag{position:absolute;right:26px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted);pointer-events:none;}
 .date-wrap.has-dl .cell.date{padding-right:40px;}
 .date-wrap .cell.date:focus ~ .dl-flag{visibility:hidden;}
-.date-wrap.is-late .dl-flag{color:var(--negative-em);}
-.date-wrap.is-late .cell.date{color:var(--negative-em);font-weight:600;}
+.date-wrap.is-late .dl-flag{color:var(--warning-text);}
+.date-wrap.is-late .cell.date{color:var(--warning-text);font-weight:600;}
 
 /* The name: indented by its level, a phase folds. */
 .name-cell{display:flex;align-items:center;padding-left:calc(var(--lvl,0) * 16px + 4px);}
@@ -212,15 +212,17 @@ td.is-err .cell:focus,td.is-warn .cell:focus{box-shadow:inset 0 0 0 2px var(--ac
 .sheet tr.is-sel td{--bg:color-mix(in srgb,var(--accent) 7%,var(--panel));}
 .sheet tr.is-sel td.c-out{--bg:color-mix(in srgb,var(--accent) 9%,var(--bg-subtle));}
 .sheet tr.is-sel td.c-num{--bg:var(--accent-strong);color:var(--text-inv);}
-.sheet tr.is-crit td.c-wbs{box-shadow:inset 3px 0 0 var(--gold);}
-.sheet tr.is-crit td.c-float{color:var(--gold);font-weight:600;}
-.sheet tr.is-late td.c-float{color:var(--negative-em);}
+.sheet tr.is-crit td.c-wbs{box-shadow:inset 3px 0 0 var(--negative);}
+.sheet tr.is-crit td.c-float{color:var(--negative);font-weight:600;}
+.sheet tr.is-late td.c-float{color:var(--warning-text);}
 
 /* Status chips. */
 .chips{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0;}
 .chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;white-space:nowrap;border:1px solid transparent;line-height:1.35;}
-.chip.crit{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 10%,transparent);}
-.chip.late,.chip.over,.chip.err{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);}
+.chip.crit{color:var(--negative);border-color:color-mix(in srgb,var(--negative) 45%,transparent);background:color-mix(in srgb,var(--negative) 10%,transparent);}
+/* A problem (past a deadline, over a resource, a flag) wears the caution yellow, apart from the critical red. */
+.chip.late,.chip.over{color:var(--warning-text);border-color:color-mix(in srgb,var(--caution) 70%,transparent);background:var(--warning-bg);}
+.chip.err{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);}
 .chip.warn{color:var(--warning-text);background:var(--warning-bg);}
 .chip.ok{color:var(--muted);border-color:var(--border);}
 
@@ -400,8 +402,8 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .hover-box{margin-top:10px;color:var(--muted);font-size:.84rem;min-height:22px;line-height:1.5;}
 .hover-box strong{color:var(--text);}
 .hover-box .mono{font-family:'DM Mono',monospace;color:var(--text);font-size:.8rem;}
-.hover-box .bad{color:var(--negative-em);font-weight:600;}
-.hover-box .crit{color:var(--gold);font-weight:600;}
+.hover-box .bad{color:var(--warning-text);font-weight:600;}
+.hover-box .crit{color:var(--negative);font-weight:600;}
 /* A task or link clicked on the chart stays in the box, its links each with × to remove. */
 .hover-box.is-pinned{position:relative;padding:8px 36px 8px 12px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:var(--radius-md);background:var(--bg-subtle);color:var(--text);}
 .hover-box .hv-close{position:absolute;right:6px;top:6px;}
@@ -445,8 +447,8 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .pop-sched{margin-top:10px;padding:8px 10px;border-radius:var(--radius-sm,6px);background:var(--bg-subtle);font-size:.8rem;line-height:1.5;color:var(--muted);}
 .pop-sched:empty{display:none;}
 .pop-sched .mono{font-family:'DM Mono',monospace;color:var(--text);font-size:.76rem;}
-.pop-sched .crit{color:var(--gold);font-weight:600;}
-.pop-sched .bad,.pop-warn{color:var(--negative-em);}
+.pop-sched .crit{color:var(--negative);font-weight:600;}
+.pop-sched .bad,.pop-warn{color:var(--warning-text);}
 .pop-warn{margin-top:4px;font-weight:600;}
 .pop-foot{display:flex;align-items:center;gap:10px;margin-top:10px;}
 .pop-foot .pop-del{margin-left:auto;padding:0 8px;font-size:.8rem;}
@@ -544,7 +546,7 @@ html.abt-embed .see-as{display:none !important;}
 .chip.st-done{color:var(--accent2);border-color:color-mix(in srgb,var(--accent2) 45%,transparent);background:color-mix(in srgb,var(--accent2) 10%,transparent);}
 .chip.st-run{color:var(--accent-strong);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);}
 .chip.st-todo{color:var(--muted);border-color:var(--border);}
-.chip.flag{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);cursor:help;}
+.chip.flag{color:var(--warning-text);border-color:color-mix(in srgb,var(--caution) 70%,transparent);background:var(--warning-bg);cursor:help;}
 /* Metrics side: the project's earned value over the table, in the order a PM audits it (workspace.js, paintEvm). */
 .evm-panel{display:grid;gap:10px;width:100%;margin:0 0 12px;}
 .evm-panel[hidden]{display:none;}

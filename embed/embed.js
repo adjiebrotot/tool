@@ -555,7 +555,7 @@
      read from dark.css and light.css, so nothing here repeats their values. */
   var TOKENS = ['chart-text', 'chart-grid', 'line-a', 'line-b', 'line-c', 'line-d', 'line-e', 'line-rtb-rent',
     'line-rtb-own', 'text', 'muted', 'border', 'panel', 'bg', 'bg-subtle', 'accent', 'accent2', 'accent3', 'gold',
-    'positive-em', 'negative-em', 'accent-strong', 'positive-border', 'negative-border', 'positive-bg', 'negative-bg'];
+    'positive-em', 'negative-em', 'accent-strong', 'positive-border', 'negative-border', 'positive-bg', 'negative-bg', 'caution'];
   function hex2(n){ return ('0' + (+n).toString(16)).slice(-2); }
   function tokenMap(from){
     var body = doc.body, had = body.classList.contains('light'), vals = { dark: [], light: [] }, map = {};

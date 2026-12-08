@@ -195,6 +195,28 @@ purple fails deuteranopia, so they come later in the sequence. In dark mode
 gold is also the warning text colour, so a gold series never carries a warning
 meaning of its own.
 
+A warning drawn as a mark (a bar, a stripe, a ring, a badge) reads `--caution`,
+with `--caution-ink` for a glyph on it; warning text stays `--warning-text`. Both
+have values no other token has (dark `--caution` is not the gold), so an embed
+that swaps themes (`embed/embed.js`) maps them right. The
+project tools (`project-kit/`: Gantt, network diagram, S-curve) code their
+schedule this way: activity in `--line-a` blue, the **critical path in
+`--negative` red**, and every problem (past a deadline, later than planned, a
+resource conflict, needs a look) in **`--caution` yellow**. Gold is not used for
+the critical path: light gold sits beside red, and dark gold is the warning
+yellow, so either way one pair would merge. Earlier and later than plan stay
+`--positive-em` / `--negative-em`, as direction. The S-curve's PV, EV and AC are
+series: blue, gold, teal.
+
+| Pair | Theme | Normal | Protan | Deutan | Tritan |
+| --- | --- | --- | --- | --- | --- |
+| red / gold (the old critical vs late) | light | 18.1 | **8.0** | **7.2** | **9.7** |
+| red / caution | light | 48.6 | 35.5 | 21.8 | 26.8 |
+| red / caution | dark | 50.9 | 38.6 | 24.6 | 31.6 |
+| blue / caution | light | 59.3 | 59.4 | 63.0 | 45.8 |
+| blue / caution | dark | 52.2 | 53.0 | 55.4 | 39.7 |
+| blue / red | light | 46.0 | 48.4 | 53.3 | 75.8 |
+
 ### Tables and caveats
 
 A year-by-year table, or any long table of working under the answer, opens
@@ -321,6 +343,7 @@ A tour shows where things are; the page and its (i) tips explain them.
   --success-bg:#103529;--success-text:#9BE7B4;
   --error-bg:#4A1D26;--error-text:#FFB3BA;
   --warning-bg:#4A3412;--warning-text:#FFD28C;
+  --caution:#FFD84D;--caution-ink:#101A2E;
   --info-bg:#132E56;--info-text:#A8C9FF;--info-border:#2D67C7;
   /* Chart tokens (dark) */
   --chart-text:#A8B6CF;--chart-grid:#2C3A52;
@@ -364,6 +387,7 @@ body.light {
   --success-bg:#C8F7C5;--success-text:#1A4A18;
   --error-bg:#FFB3BA;--error-text:#4A1018;
   --warning-bg:#FFF0D9;--warning-text:#7A4A00;
+  --caution:#F5C518;--caution-ink:#101A2E;
   --info-bg:#EAF2FF;--info-text:#174A9C;--info-border:#8FB5FF;
   /* Chart tokens (light) — dedicated per spec, NOT text.secondary */
   --chart-text:#4C5B76;--chart-grid:#C8D4E8;

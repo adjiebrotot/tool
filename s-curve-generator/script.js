@@ -202,7 +202,7 @@
     if (typeof Chart === 'undefined') { $('hoverBox').textContent = 'The chart library could not be loaded, so the chart is unavailable. The table below is still correct.'; return; }
     var u = unit(), pts = R.points, cost = R.measure === 'cost';
     var grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
-    var cPv = cssVar('--line-a'), cEv = cssVar('--gold'), cAc = cssVar('--line-b');
+    var cPv = cssVar('--line-a'), cEv = cssVar('--gold'), cAc = cssVar('--line-c'); // blue, gold, teal: the design system's series order, apart for colour-blind readers (AC in red sat too near EV's gold)
     var few = pts.length <= 60;
     function line(label, key, color, extra) {
       var d = { label: label, data: pts.map(function (p) { return { x: p.x, y: p[key] }; }), borderColor: color, backgroundColor: color, borderWidth: 2.6,

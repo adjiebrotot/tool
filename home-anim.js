@@ -16,16 +16,17 @@
   'use strict';
 
   // Shared look for the family. Paint: .w white outlined blue; .t the thin 2.5 stroke; s* stroke, f* fill:
-  // b accent, B accent-strong, m accent2 (mint), g gold, q border-strong, w panel, r accent3 (red: brand marks only).
+  // b accent, B accent-strong, m accent2 (mint), g gold, R negative (red: a critical path), q border-strong, w panel,
+  // r accent3 (red: brand marks only).
   // Pivots (fill-box): .oc centre, .ob bottom centre, .ol left middle, .ot top centre.
   var BASE =
     '.tool-anim svg{display:block;width:100%;height:100%;overflow:visible}' +
     '.ta *{animation-duration:var(--d);animation-timing-function:ease-in-out;animation-iteration-count:infinite}' +
     '.ta .w{fill:var(--panel);stroke:var(--accent)}.ta .t{stroke-width:2.5px}' +
     '.ta .sb{stroke:var(--accent)}.ta .sB{stroke:var(--accent-strong)}.ta .sm{stroke:var(--accent2)}' +
-    '.ta .sg{stroke:var(--gold)}.ta .sq{stroke:var(--border-strong)}.ta .sw{stroke:var(--panel)}' +
+    '.ta .sR{stroke:var(--negative)}.ta .sg{stroke:var(--gold)}.ta .sq{stroke:var(--border-strong)}.ta .sw{stroke:var(--panel)}' +
     '.ta .fb{fill:var(--accent)}.ta .fB{fill:var(--accent-strong)}.ta .fm{fill:var(--accent2)}' +
-    '.ta .fg{fill:var(--gold)}.ta .fw{fill:var(--panel)}.ta .fr{fill:var(--accent3)}' +
+    '.ta .fR{fill:var(--negative)}.ta .fg{fill:var(--gold)}.ta .fw{fill:var(--panel)}.ta .fr{fill:var(--accent3)}' +
     ".ta text{stroke:none;font-family:'DM Sans',system-ui,sans-serif;font-weight:800;text-anchor:middle}" +
     ".ta .mono{font-family:'DM Mono',ui-monospace,monospace;font-weight:500}" +
     '.ta .oc,.ta .ob,.ta .ol,.ta .ot{transform-box:fill-box;transform-origin:50% 50%}' +
@@ -380,7 +381,7 @@
         '<path class="fm sb n" fill-opacity=".35" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/></g></g></g>',
 
     // A Gantt chart fills in along its chain: each bar grows, its link arrow drops onto the next bar's start,
-    // the finish milestone pops in, then the critical chain turns gold from start to finish and the milestone
+    // the finish milestone pops in, then the critical chain turns red from start to finish and the milestone
     // nods. The short task off the chain (and its link) stays blue.
     'gantt-chart-maker':
       '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
@@ -393,10 +394,10 @@
           '<rect class="p2 ol" x="42" y="39.5" width="26" height="9" rx="2.5"/>' +
           '<rect class="pn ol" x="42" y="54.5" width="12" height="9" rx="2.5"/>' +
           '<rect class="p3 ol" x="68" y="69.5" width="20" height="9" rx="2.5"/></g>' +
-        '<g class="g1"><rect class="fg" x="20" y="24.5" width="22" height="9" rx="2.5"/><path class="sg t" d="M42 29H47V38L44 35L47 38L50 35"/></g>' +
-        '<g class="g2"><rect class="fg" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sg t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
-        '<g class="g3"><rect class="fg" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sg t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
-        '<path class="ms oc fg sg t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
+        '<g class="g1"><rect class="fR" x="20" y="24.5" width="22" height="9" rx="2.5"/><path class="sR t" d="M42 29H47V38L44 35L47 38L50 35"/></g>' +
+        '<g class="g2"><rect class="fR" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sR t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
+        '<g class="g3"><rect class="fR" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sR t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
+        '<path class="ms oc fR sR t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
 
     // A process in three swimlanes: steps pop into the lanes in turn and the gold handoffs draw from lane
     // to lane, down to the third and back up to the first. The steps and handoffs fade as one group to reset.
@@ -416,7 +417,7 @@
 
     // An activity on arrow network builds left to right: event 1 pops, its two arrows draw out to events 2
     // and 3, the dashed dummy drops between them, the last two arrows reach event 4, then the critical path
-    // (1, 3, 4) turns gold and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
+    // (1, 3, 4) turns red and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
     'network-diagram-maker':
       '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
         '<g class="sB t" stroke-dasharray="10 12"><path class="a1" pathLength="10" d="M34.6 53.9L51.4 38.1M46.5 39.1L51.4 38.1L50.1 43"/>' +
@@ -424,13 +425,13 @@
           '<path class="a3" pathLength="10" d="M64.9 37.7L85.1 54.3M83.5 49.5L85.1 54.3L80.1 53.6"/>' +
           '<path class="a4" pathLength="10" d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
         '<path class="dm ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M58 41V79M60.6 74.8L58 79L55.4 74.8"/>' +
-        '<g class="cr sg t"><path d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/><path d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
+        '<g class="cr sR t"><path d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/><path d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
         '<g class="e1 oc"><circle class="w t" cx="28" cy="60" r="8"/><text class="mono fB" x="28" y="63.6" font-size="10">1</text></g>' +
         '<g class="e2 oc"><circle class="w t" cx="58" cy="32" r="8"/><text class="mono fB" x="58" y="35.6" font-size="10">2</text></g>' +
         '<g class="e3 oc"><circle class="w t" cx="58" cy="88" r="8"/><text class="mono fB" x="58" y="91.6" font-size="10">3</text></g>' +
         '<g class="e4 oc"><circle class="w t" cx="92" cy="60" r="8"/><text class="mono fB" x="92" y="63.6" font-size="10">4</text></g>' +
-        '<g class="cr"><circle class="sg t" cx="28" cy="60" r="8"/><circle class="sg t" cx="58" cy="88" r="8"/></g>' +
-        '<circle class="c4 oc sg t" cx="92" cy="60" r="8"/></g>',
+        '<g class="cr"><circle class="sR t" cx="28" cy="60" r="8"/><circle class="sR t" cx="58" cy="88" r="8"/></g>' +
+        '<circle class="c4 oc sR t" cx="92" cy="60" r="8"/></g>',
 
     // The planned S-curve draws in, then the actual curve follows it and falls short; the status date drops
     // in where Actual stops, its dot pops, and the gap to the plan opens as a bracket. The whole chart fades

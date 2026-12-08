@@ -40,7 +40,7 @@
   .lx-table.lx-num td, .lx-table.lx-num th { text-align: center; }
   .lx-table.lx-num tbody th { width: auto; text-align: left; }
 }
-.lx-table tr.lx-crit th, .lx-table tr.lx-crit td { color: var(--gold); font-weight: 700; }
+.lx-table tr.lx-crit th, .lx-table tr.lx-crit td { color: var(--negative); font-weight: 700; }
 .lx-prose + .gd-table-wrap, .gd-table-wrap + .lx-prose { margin-top: 8px; }
 
 /* The steps of drawing one by hand. */
@@ -54,7 +54,7 @@
 /* A worked sum, set apart. */
 .lx-calc { margin: 6px 0 10px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--input-bg); border-radius: 0 8px 8px 0;
   font-family: 'DM Mono', ui-monospace, monospace; font-size: .86rem; line-height: 1.75; max-width: 62rem; overflow-x: auto; white-space: pre-line; }
-.lx-calc b { color: var(--gold); }
+.lx-calc b { color: var(--negative); }
 
 /* A pass's rules, as chips above its drawing. */
 .lx-rule { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
@@ -103,13 +103,13 @@
 .lx-bar span { color: var(--muted); font-family: 'DM Mono', ui-monospace, monospace; font-size: .8rem; line-height: 1.3; }
 .lx-bar i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-a); opacity: .75; }
 .lx-bar b { font-family: 'DM Mono', ui-monospace, monospace; }
-.lx-bar-crit span, .lx-bar-crit b { color: var(--gold); font-weight: 700; }
-.lx-bar-crit i { background: var(--gold); opacity: 1; }
+.lx-bar-crit span, .lx-bar-crit b { color: var(--negative); font-weight: 700; }
+.lx-bar-crit i { background: var(--negative); opacity: 1; }
 .lx-key { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--text-inv); font-size: .82rem; font-weight: 700; line-height: 1.5; }
-.lx-key-neg { background: var(--negative); }
+.lx-key-neg { background: var(--caution); color: var(--caution-ink); }
 .lx-ba .lx-fig { margin: 6px 0 10px; }
 .lx-fig .lx-ba-h { margin: 0 0 5px; font-size: .86rem; font-weight: 700; color: var(--text); }
-.lx-fig .lx-ba-neg { color: var(--negative-em, var(--negative)); }
+.lx-fig .lx-ba-neg { color: var(--warning-text); }
 
 @media (max-width: 700px) {
   .lx-twin, .lx-pc { grid-template-columns: 1fr; }
