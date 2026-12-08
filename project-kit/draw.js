@@ -466,10 +466,11 @@
     // The late part of a bar, striped: the box from a to b, top to bottom, inside the bar's outline, its
     // right corners (and its left, when it starts where the bar does) rounded rr; and the plan's rest past
     // an early one, faint.
-    function lateStripes(a, b, top, bot, rr, roundL) {
+    function lateStripes(a, b, top, bot, rr, roundL, fine) {
       if (b - a < 0.5) return;
+      var sw = fine ? 1 : 1.3, gap = fine ? 3 : 4.5;
       sc.add({ t: 'path', d: roundBox(a, top, b - a, bot - top, roundL ? rr : 0, rr), fill: C.caution, op: 0.16, layer: 'body' });
-      sc.add({ t: 'path', d: stripePath(a, top, b - a, bot - top, 4.5, { sw: 1.3, rl: roundL ? rr : 0, rr: rr }), stroke: C.caution, sw: 1.3, op: 0.9, layer: 'body' });
+      sc.add({ t: 'path', d: stripePath(a, top, b - a, bot - top, gap, { sw: sw, rl: roundL ? rr : 0, rr: rr }), stroke: C.caution, sw: sw, op: 0.9, layer: 'body' });
     }
     function earlyRest(a, b, cy, hh, rx, col) {
       if (b - a < 0.5) return;
@@ -494,7 +495,8 @@
           if (o.ef < x.ef) earlyRest(x1, X(x.ef), cy - 1, 3, 1, col);
           sc.add({ t: 'rect', x: x0 + 0.6, y: cy - 3.4, w: Math.max(x1 - x0 - 1.2, 1), h: 4.8, fill: C.panel, stroke: col, sw: 1.2, op: 0.9, layer: 'body', k: k });
           if (done > 0) sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max((x1 - x0) * done, 1.5), h: 6, fill: col, op: 0.85, layer: 'body' });
-          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), x0), x1, cy - 4, cy + 2, 0);
+          // A phase's late part: finer stripes, inside its outline (the hollow bar's inner edge).
+          if (o.ef > x.ef) lateStripes(Math.max(X(x.ef), x0 + 1.2), x1 - 1.2, cy - 2.8, cy + 0.8, 0, false, true);
         } else
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
@@ -573,6 +575,9 @@
     sc.add({ t: 'rect', x: labelW, y: 0, w: plotW + 1, h: headH, fill: C.panel, layer: 'scale' });
     sc.add({ t: 'line', x1: labelW, y1: headH - 0.5, x2: W, y2: headH - 0.5, stroke: C.border, sw: 1, layer: 'scale' });
     sc.add({ t: 'line', x1: labelW, y1: SB + 22.5, x2: W, y2: SB + 22.5, stroke: C.border, sw: 1, layer: 'scale' });
+    // The status date's line goes on through the scale, under its words, so its tag (drawn below) hangs from
+    // it; the body's line starts at headH. 48 px is six whole dashes, so the two meet without a seam.
+    if (sdOn) sc.add({ t: 'line', x1: X(dd), y1: 17, x2: X(dd), y2: headH, stroke: C.accent, sw: 1.6, dash: '5 3', layer: 'scale' });
     upper.forEach(function (d0, i) {
       var a0 = Math.max(d0, t0), a1 = Math.min(i + 1 < upper.length ? upper[i + 1] : (gran === 'month' ? PS.dayOf(ymd(d0).y + 1, 1, 1) : nextMonth(d0)), t1);
       if (a1 <= a0) return;
