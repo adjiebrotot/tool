@@ -101,14 +101,25 @@
       // click; put the icons back and say what the next click does.
       new MutationObserver(function () { draw(btn); label(btn); }).observe(btn, { childList: true, characterData: true, subtree: true });
       new MutationObserver(function () { label(btn); }).observe(body, { attributes: true, attributeFilter: ['class'] });
-      // Save only what a reader did (a click from code, such as an embed
-      // asking for its theme, is not a choice).
-      btn.addEventListener('click', function (e) {
-        if (!e.isTrusted) return;
-        setTimeout(function () { save(current()); }, 0);
-      });
     });
   }
+  /* Every click on the toggle flips the page. A tool's own handler flips it and
+     re-draws; a page with none (a reading page, an AI page, a tool that re-draws
+     on the class change alone) is flipped here, once the click's handlers have
+     run and left the theme as it was. That covers a click from code too: a guide
+     syncing its demo frame, an embed asking for its theme. Heard in the capture
+     phase, so the theme is read before any handler has changed it. Save only
+     what a reader did (a click from code is not a choice). */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var btn = t && t.closest ? t.closest('#themeToggle, #themeBtn') : null;
+    if (!btn || btn.disabled) return;
+    var before = current(), trusted = e.isTrusted;
+    setTimeout(function () {
+      if (current() === before) apply(before === 'dark' ? 'light' : 'dark');
+      if (trusted) save(current());
+    }, 0);
+  }, true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgrade);
   else upgrade();
 })();

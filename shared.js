@@ -3056,8 +3056,11 @@
       var want = theme === 'light';
       if(want === document.body.classList.contains('light')) return;
       var b = document.getElementById('themeToggle');
-      // The tool's own toggle, so its charts re-read their colours.
-      if(b) b.click(); else document.body.classList.toggle('light', want);
+      // The tool's own toggle, so its charts re-read their colours. theme.js
+      // stands aside in an embed, so a tool with no handler of its own (it
+      // re-draws on the class change) is flipped here.
+      if(b) b.click();
+      if(want !== document.body.classList.contains('light')) document.body.classList.toggle('light', want);
     }
     /* The frame's watermark: the site's circled A and one quiet line back to
        the tool, at the card's foot. It is part of the framed page, which the
