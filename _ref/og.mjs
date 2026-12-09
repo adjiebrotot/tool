@@ -1,10 +1,25 @@
 // Draws the social preview images (1200x630) that og:image and twitter:image point at:
-// one per tool, from the tool itself as it opens, and one for the home page.
+// one per tool, from the tool itself, and one for the home page.
 //   python3 -m http.server 8412 &        # from the repository root
 //   node _ref/og.mjs                     # writes og/<name>.jpg for every entry in CARDS
 //   node _ref/og.mjs borrowingcapacity   # only the cards whose name starts with that
 // Pages without a card of their own (guides, the PowerFactory reference, sub-pages) use their
 // tool's card: `node _ref/og.mjs --tags` writes the og:image / twitter tags into every page.
+//
+// A card is read at about 400 px wide in a chat app's link preview, so it follows the rules the three sites
+// share: one subject, at most two or three elements, 2 to 4 punchy words in thick type, strong contrast, the
+// subject on a third, and nothing that matters in the bottom-left corner (X lays the domain over it). Here:
+// the brand blue, the tool's icon and name, its hook in big type (the last line in yellow), and the tool
+// itself, zoomed on a tilted card: the result it gives after a Quick Start, not its empty form.
+// Each card's look is one entry in LOOK below:
+//   hook:  2 or 3 short lines that spark curiosity (a question, the result, the transformation), never the
+//          tool's name again; in the page's language (*word* is set in italics, for a foreign word in
+//          Indonesian).
+//   click: what to press first, in order (a Quick Start, "Load a sample ..."), as Playwright selectors.
+//   shot:  what to zoom into: a CSS selector (the first match), optionally cut to `w` x `h` CSS px from its
+//          top-left; or `clip: {x, y, w, h}` on the page; or a list of two of these (shown stacked, as the
+//          Cost of Living card's From and To cities). No shot: the tool's icon, big.
+// A new tool gets a CARDS line and a LOOK entry; look at the card it draws before shipping.
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -73,65 +88,165 @@ export function cardFor(p) {
   return best;
 }
 
+// How each card looks (see the top of this file). Click and shot names come from the tool's own page.
+const QS = '.quick-start-btn';
+export const LOOK = {
+  'home': { hook: ['Free tools,', 'right in', 'your browser.'], shot: { sel: '.tool-grid, .tools, main', w: 1100, h: 760 } },
+  'home-id': { hook: ['*Tool* gratis,', 'langsung di', '*browser*-mu.'], shot: { sel: '.tool-grid, .tools, main', w: 1100, h: 760 } },
+  'borrowingcapacity': { hook: ['How much', 'will the bank', 'lend you?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'canvasbuilder': { hook: ['Your business', 'on one page.', 'Pitch-ready.'], click: ['button:has-text("Sample")'], shot: { sel: '#theCanvas', w: 760, h: 350 } },
+  'capacity-expansion-planner': { hook: ['Solar, wind', 'or gas?', 'Least cost wins.'], click: [QS], wait: 6000, shot: { sel: '#capCanvas' } },
+  'costofliving-comparator': { hook: ['Same life.', 'New city.', 'What pay?'], click: ['[data-preset="sea"]'], shot: [{ clip: { x: 254, y: 542, w: 218, h: 124 } }, { clip: { x: 696, y: 542, w: 218, h: 136 } }] },
+  'costofliving-comparator-map': { hook: ['Your lifestyle,', 'priced in', '500+ cities.'], click: [QS], shot: { sel: '#mapCanvas' } },
+  'dcasimulator': { hook: ['Buy a little', 'every month.', 'Does it pay?'], click: [QS], shot: { sel: '#equityCanvas' } },
+  'dcasimulator-portfolio': { hook: ['80/20', 'or 60/40?', 'See who wins.'], click: [QS], shot: { sel: '#valueCanvas' } },
+  'dcasimulator-ticker': { hook: ['Which', 'ticker code?', 'Look it up.'], shot: { sel: 'table', w: 720, h: 420 } },
+  'ed-uc-simulator': { hook: ['Who runs,', 'who waits,', 'at what price?'], click: [QS], wait: 6000, shot: { sel: '#dispCanvas' } },
+  'eggprice': { hook: ['Pay for', 'the egg,', 'not the shell.'], shot: { sel: '#eggCanvas', w: 620, h: 260 } },
+  'financialfreedom': { hook: ['When can', 'you stop', 'working?'], click: [QS], shot: { sel: '#ffChart' } },
+  'gantt-chart-maker': { hook: ['Plan every task.', 'See the', 'critical path.'], click: [QS], shot: { sel: '#ganttSvg', w: 900, h: 560 } },
+  'financingvscash': { hook: ['Pay cash,', 'or borrow', 'and invest?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'financingvscash-loan-types': { hook: ['Seven loans,', 'one formula', 'each.'], shot: { sel: '.shape-grid' } },
+  'global-income-tax-calculator': { hook: ['Your salary,', '31 countries.', "What's left?"], click: [QS], shot: { sel: '#chartCanvas' } },
+  'global-income-tax-calculator-id': { hook: ['Gajimu,', 'di 31 negara.', 'Sisa berapa?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'graphvisualiser': { hook: ['Data in.', 'Chart out.', 'No code.'], click: [QS], shot: { sel: '.js-plotly-plot' } },
+  'jsonvisualiser': { hook: ['Huge JSON?', 'Read it', 'as a tree.'], click: [QS], shot: { sel: '#mainPanel', w: 844, h: 420 } },
+  'loadflow-simulator': { hook: ['Draw the grid.', 'Run the', 'load flow.'], click: [QS], wait: 5000, shot: { sel: '#sldSvg' } },
+  'mdtopdf': { hook: ['Markdown in.', 'Print-ready', 'PDF out.'], click: ['button:has-text("Load a sample")'], wait: 4000, shot: { sel: '#docView', w: 820, h: 620 } },
+  'network-diagram-maker': { hook: ['Activities,', 'arrows,', 'critical path.'], click: [QS], shot: { sel: '#arrowSvg', w: 640, h: 311 } },
+  'online-3d-viewer': { hook: ['Open any', '3D file.', 'Nothing uploaded.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'canvas' } },
+  'pisahvsgabung': { hook: ['Married?', 'File jointly', 'or separately?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'pisahvsgabung-id': { hook: ['Suami istri:', 'pisah', 'atau gabung?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'powerfactory-scripter': { hook: ['PowerFactory', 'scripts', 'in minutes.'], shot: { sel: 'svg.pfl-anim' } },
+  'powerfactory-scripter-builder': { hook: ['Snap blocks.', 'Get one', 'ready .py file.'], click: ['button:has-text("Headroom study")'], wait: 3000, shot: { sel: '.react-flow', w: 760, h: 600 } },
+  'pscad-scripter': { hook: ['PSCAD', 'scripts', 'in minutes.'], shot: { sel: 'svg.pfl-anim' } },
+  'pscad-scripter-builder': { hook: ['Build EMT', 'studies', 'from blocks.'], click: ['.wf-example, button:has-text("study"), button:has-text("Fault")'], wait: 3000, shot: { sel: '.react-flow', w: 760, h: 600 } },
+  'randompicker': { hook: ["Can't decide?", 'Spin', 'the wheel.'], shot: { sel: '#wheel3dCanvas' } },
+  's-curve-generator': { hook: ['On track,', 'or behind?', 'Plot the S-curve.'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'rentvsownhouse': { hook: ['Rent', 'or buy?', 'Run the numbers.'], shot: { sel: '#chartCanvas' } },
+  'rentvsownhouse-id': { hook: ['Sewa', 'atau beli?', 'Hitung dulu.'], shot: { sel: '#chartCanvas' } },
+  'rentvsownhouse-sensitivity': { hook: ['Which', 'assumption', 'matters most?'], shot: { sel: 'table.dt', w: 760, h: 470 } },
+  'rentvsownhouse-sensitivity-id': { hook: ['Asumsi mana', 'yang paling', 'menentukan?'], shot: { sel: 'table.dt', w: 760, h: 470 } },
+  'sankeycreator': { hook: ['Where does', 'it all', 'flow?'], click: [QS], shot: { sel: '#sankeySvg' } },
+  'swimlane-diagram-maker': { hook: ['Who does', 'what,', 'in which lane?'], click: [QS], shot: { sel: '#slWrap' } },
+  'valuateeverything': { hook: ['Is that', 'price', 'fair?'], click: [QS], shot: { sel: '.js-plotly-plot' } },
+  'video-trimmer-captioner': { hook: ['Trim.', 'Caption.', 'Export.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'video, canvas' } },
+  'videotogif': { hook: ['Video', 'to GIF.', 'No upload.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'video, canvas' } },
+  'wemconstraint-checker': { hook: ['Every WEM', 'constraint,', 'checked.'] },
+  'worldclock': { hook: ['What time', 'is it', 'there?'], wait: 3000, shot: { clip: { x: 300, y: 120, w: 760, h: 560 } } },
+};
+
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// The first sentence of the description, or as much as reads well on the card.
-function tagline(d) {
-  const first = (d.match(/^.*?[.!?](\s|$)/) || [d])[0].trim();
-  return first.length > 40 ? first : d;
+// *word* in a hook is a foreign word in an Indonesian line: italic.
+const hookHtml = line => esc(line).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+// One shot of the page, as a PNG data URL (2x, so it stays sharp when zoomed).
+async function shoot(page, s) {
+  let clip = s.clip;
+  if (!clip) {
+    const el = await page.$(s.sel);
+    if (!el) return null;
+    await el.scrollIntoViewIfNeeded().catch(() => {});
+    const b = await el.boundingBox();
+    if (!b || b.width < 20 || b.height < 20) return null;
+    const sy = await page.evaluate(() => scrollY);
+    clip = { x: b.x, y: b.y + sy, w: Math.min(b.width, s.w || b.width), h: Math.min(b.height, s.h || b.height) };
+  }
+  const png = await page.screenshot({ fullPage: true, clip: { x: clip.x, y: clip.y, width: clip.w, height: clip.h } });
+  return { src: 'data:image/png;base64,' + png.toString('base64'), w: clip.w, h: clip.h };
 }
 
 async function draw(only) {
   const browser = await pw.chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', reducedMotion: 'reduce', timezoneId: 'Australia/Perth', locale: 'en-AU' });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce', timezoneId: 'Australia/Perth', locale: 'en-AU' });
   const shot = await ctx.newPage();
   const card = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
   fs.mkdirSync(path.join(ROOT, 'og'), { recursive: true });
   for (const [name, page] of CARDS) {
     if (only && !name.startsWith(only)) continue;
+    const look = LOOK[name];
+    if (!look) { console.log(`no LOOK entry for ${name}: add one`); continue; }
     await shot.goto(`${BASE}/${page}`, { waitUntil: 'load' });
-    await shot.addStyleTag({ content: '.pf-tour-backdrop,.pf-tour-spotlight,.pf-tour-tooltip,#abtConsent,.abt-consent,#globalTooltip,#bmc-note{display:none!important} *{transition:none!important;animation:none!important}' });
-    await shot.waitForTimeout(2500);
+    await shot.addStyleTag({ content: '.pf-tour-backdrop,.pf-tour-spotlight,.pf-tour-tooltip,#abtConsent,.abt-consent,#globalTooltip,#bmc-note,.bmc-btn,.bmc-float{display:none!important} *{transition:none!important;animation:none!important}' });
+    await shot.waitForTimeout(1500);
+    for (const c of look.click || []) {
+      const el = await shot.$(c);
+      if (el) await el.click({ timeout: 3000 }).catch(() => {});
+      else console.log(`  ${name}: nothing to click for ${c}`);
+      await shot.waitForTimeout(400);
+    }
+    await shot.waitForTimeout(look.wait || 2500);
     const info = await shot.evaluate(() => {
       const h1 = document.querySelector('h1');
       const glyph = document.querySelector('h1 svg') || document.querySelector('.brand-icon svg');
-      const meta = n => (document.querySelector(`meta[property="${n}"]`) || document.querySelector(`meta[name="${n}"]`) || {}).content || '';
+      const meta = n => (document.querySelector(`meta[property="${n}"]`) || {}).content || '';
       return {
         title: (h1 ? h1.textContent : meta('og:title')).replace(/\s+/g, ' ').trim() || meta('og:title'),
-        desc: meta('og:description') || meta('description'),
         glyph: glyph ? glyph.outerHTML.replace(/stroke="#fff"/g, 'stroke="var(--accent)"') : '',
         lang: document.documentElement.lang || 'en',
       };
     });
-    const png = (await shot.screenshot({ type: 'png' })).toString('base64');
+    const shots = [];
+    for (const s of [].concat(look.shot || [])) { const r = await shoot(shot, s); if (r) shots.push(r); }
+    if (look.shot && !shots.length) console.log(`  ${name}: the shot found nothing, the icon stands in`);
     const home = name === 'home' || name === 'home-id';
+    const id = info.lang === 'id';
+    const title = home ? 'Adjie Brotools' : info.title;
+    // one shot: fitted in the right-hand box; two: stacked and overlapping, the second in front
+    const BOXW = 540, BOXH = 470;
+    let visual;
+    if (shots.length === 2) {
+      visual = `<div class="c c1" style="width:400px"><img src="${shots[0].src}"></div><div class="arrow">↓</div><div class="c c2" style="width:470px"><img src="${shots[1].src}"></div>`;
+    } else if (shots.length === 1) {
+      const k = Math.min(BOXW / shots[0].w, BOXH / shots[0].h, 1.6), w = Math.round(shots[0].w * k), h = Math.round(shots[0].h * k);
+      visual = `<div class="c one" style="width:${w}px;height:${h}px;left:${640 + (BOXW - w) / 2}px;top:${80 + (BOXH - h) / 2}px"><img src="${shots[0].src}"></div>`;
+    } else {
+      visual = `<div class="c icon">${info.glyph}</div>`;
+    }
+    const lines = look.hook;
     await card.goto(`${BASE}/404.html`);
     await card.setContent(`<!DOCTYPE html><html lang="${esc(info.lang)}"><head>
 <link rel="stylesheet" href="${BASE}/fonts.css"><link rel="stylesheet" href="${BASE}/light.css">
 <style>
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; position: relative; }
-  .txt { position: absolute; left: 64px; top: 64px; width: 470px; height: 502px; display: flex; flex-direction: column; }
-  .glyph svg { width: 76px; height: 76px; margin: 0 0 26px; vertical-align: 0; }
-  h1 { font-size: ${info.title.length > 26 ? 50 : 60}px; line-height: 1.02; letter-spacing: -.035em; margin: 0 0 20px; font-weight: 800; }
-  p { font-size: 25px; line-height: 1.32; color: var(--muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-  .brand { margin-top: auto; display: flex; align-items: center; gap: 14px; font-size: 23px; font-weight: 700; }
-  .brand img { width: 44px; height: 44px; }
-  .brand span { color: var(--muted); font-weight: 500; }
-  .shot { position: absolute; left: 580px; top: 64px; width: 720px; height: 450px; border: 2px solid var(--ink-line); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink-line); overflow: hidden; background: var(--panel); }
-  .shot img { width: 100%; display: block; }
+  body { background: #0052CC; color: #fff; font-family: 'DM Sans', system-ui, sans-serif; position: relative; }
+  .txt { position: absolute; left: 60px; top: 52px; width: 560px; height: 526px; display: flex; flex-direction: column; }
+  .name { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .name svg { width: 46px; height: 46px; flex: none; background: #fff; border-radius: 50%; padding: 5px; color: #0052CC; }
+  .name img { width: 46px; height: 46px; flex: none; background: #fff; border-radius: 50%; padding: 4px; }
+  h1 { margin: auto 0; padding-bottom: 20px; font-size: 98px; line-height: .98; letter-spacing: -.04em; font-weight: 800; }
+  h1 span { display: block; white-space: nowrap; }
+  h1 span:last-child { color: #FFD28C; }
+  h1 em { font-style: italic; }
+  .brand { font-size: 24px; font-weight: 600; opacity: .8; }
+  .c { position: absolute; border: 3px solid #14203A; border-radius: 20px; box-shadow: 10px 10px 0 #14203A; overflow: hidden; background: #fff; }
+  .c img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+  .one { transform: rotate(2deg); }
+  .c1 { left: 650px; top: 62px; transform: rotate(-4deg); }
+  .c2 { left: 680px; top: 282px; transform: rotate(2deg); }
+  .arrow { position: absolute; left: 1070px; top: 170px; font-size: 110px; font-weight: 800; color: #FFD28C; transform: rotate(20deg); }
+  .icon { left: 720px; top: 120px; width: 380px; height: 380px; border-radius: 48px; transform: rotate(4deg); display: grid; place-items: center; }
+  .icon svg { width: 260px; height: 260px; color: #0052CC; }
 </style></head><body class="light">
   <div class="txt">
-    ${home ? "" : `<div class="glyph">${info.glyph}</div>`}
-    <h1>${esc(home ? 'Adjie Brotools' : info.title)}</h1>
-    <p>${esc(home ? (info.lang === 'id' ? 'Kalkulator dan tool gratis untuk keuangan, pajak, properti, dan teknik sistem tenaga listrik. Semua berjalan di browser-mu.' : 'Free calculators and tools for money, tax, property and power system engineering. Everything runs in your browser.') : tagline(info.desc))}</p>
-    <div class="brand"><img src="${BASE}/logos/logo.svg" alt="">Adjie Brotools <span>tool.adjiebrotots.com</span></div>
+    <div class="name">${home ? `<img src="${BASE}/logos/logo.svg" alt="">` : info.glyph}${esc(title)}</div>
+    <h1>${lines.map(l => `<span>${hookHtml(l)}</span>`).join('')}</h1>
+    <div class="brand">${home ? 'tool.adjiebrotots.com' : 'Adjie Brotools · ' + (id ? 'gratis' : 'free')}</div>
   </div>
-  <div class="shot"><img src="data:image/png;base64,${png}"></div>
+  ${visual}
+<script>
+  // the hook as big as fits its column, each line on one line
+  const h = document.querySelector('h1'), box = document.querySelector('.txt');
+  let size = 98;
+  const over = () => [...h.children].some(s => s.scrollWidth > 560) || box.scrollHeight > box.clientHeight;
+  while (size > 50 && over()) h.style.fontSize = (size -= 2) + 'px';
+</script>
 </body></html>`, { waitUntil: 'load' });
     await card.evaluate(() => document.fonts.ready);
+    await card.evaluate(() => { const h = document.querySelector('h1'), box = document.querySelector('.txt'); let size = parseFloat(getComputedStyle(h).fontSize); const over = () => [...h.children].some(s => s.scrollWidth > 560) || box.scrollHeight > box.clientHeight; while (size > 50 && over()) h.style.fontSize = (size -= 2) + 'px'; });
     await card.screenshot({ path: path.join(ROOT, 'og', `${name}.jpg`), type: 'jpeg', quality: 86 });
-    console.log('wrote og/' + name + '.jpg', '·', info.title);
+    console.log('wrote og/' + name + '.jpg', '·', lines.join(' ').replace(/\*/g, ''));
   }
   await browser.close();
 }
