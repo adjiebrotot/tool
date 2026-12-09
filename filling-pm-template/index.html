@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by hand. Every figure in the café fit-out example comes from the project tools' own code:
+       node filling-pm-template/_learn/example.cjs prints them and writes the two workbooks this page offers. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Fill In the Project Schedule Template: Excel and Table | Adjie Brotools</title>
+<meta name="description" content="Every column of the free project schedule template explained, in Excel and in the Table: plan, holidays, resources, actuals and earned value, with a worked example and the sums behind it.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/filling-pm-template/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Fill In the Project Schedule Template: Excel and Table">
+<meta property="og:description" content="One workbook for the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator: what each column means, where it sits in Excel and in the Table, and how to keep it as a plan and a tracker.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/filling-pm-template/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/gantt-chart-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gantt Chart Maker, a free project schedule tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Fill In the Project Schedule Template: Excel and Table">
+<meta name="twitter:description" content="One workbook for the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator: what each column means, where it sits in Excel and in the Table, and how to keep it as a plan and a tracker.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/gantt-chart-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "How to fill in the project schedule template, in Excel and in the Table",
+  "alternativeHeadline": "Plan, holidays, resources, actuals and earned value, column by column, with a worked example",
+  "description": "Every column of the free project schedule template explained, in Excel and in the Table: plan, holidays, resources, actuals and earned value, with a worked example and the sums behind it.",
+  "url": "https://tool.adjiebrotots.com/filling-pm-template/",
+  "inLanguage": "en",
+  "datePublished": "2026-12-09",
+  "dateModified": "2026-12-09",
+  "image": "https://tool.adjiebrotots.com/og/gantt-chart-maker.jpg",
+  "keywords": "project schedule template, project plan template excel, gantt chart template excel, project tracker template, baseline schedule, actuals, percent complete, earned value, PV EV AC, CPI SPI, EAC, critical path, total float, resources, holidays, WBS",
+  "about": [
+    { "@type": "Thing", "name": "Project schedule" },
+    { "@type": "Thing", "name": "Earned value management" },
+    { "@type": "Thing", "name": "Critical path method" }
+  ],
+  "mainEntityOfPage": "https://tool.adjiebrotots.com/filling-pm-template/",
+  "isPartOf": [
+    { "@type": "WebApplication", "name": "Gantt Chart Maker", "url": "https://tool.adjiebrotots.com/gantt-chart-maker/" },
+    { "@type": "WebApplication", "name": "Project Schedule Network Diagram Maker", "url": "https://tool.adjiebrotots.com/network-diagram-maker/" },
+    { "@type": "WebApplication", "name": "S-Curve Generator", "url": "https://tool.adjiebrotots.com/s-curve-generator/" }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "How to fill in the project schedule template", "item": "https://tool.adjiebrotots.com/filling-pm-template/" }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does the same workbook work in the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. The three tools write and read one template: the same sheets (Plan, Actuals, Resources, Holidays, Project) and the same columns. Download the project from one tool and Upload it in another to see it as a Gantt chart, a network diagram or an S-curve. Each tool's Table shows the same columns as the workbook." }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I use the template to track a project over time?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Save the first approved version as the Baseline and never edit it. At every evaluation period (weekly, fortnightly or monthly) copy the latest file, set the Status date and fill in the Actuals. If the plan changed, change the Plan in that copy too. You end with one file per period, named by its status date." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can the tools compare two evaluation periods?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The tools are free and run in your browser with no server, so they do not keep a history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed." }
+    },
+    {
+      "@type": "Question",
+      "name": "Which columns do I type and which are calculated?",
+      "acceptedAnswer": { "@type": "Answer", "text": "You type the white columns: on the Plan, WBS, Task name, Duration, Milestone, Deadline, Predecessors, Successors and Resources; on the Actuals, Actual start, Actual finish, % complete and Actual resources. Every grey column marked (calculated) is a formula: the scheduled dates, total float, cost, weight, critical, earned value and status." }
+    },
+    {
+      "@type": "Question",
+      "name": "Why did my change to Predecessors not move the dates in Excel?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The links are written into the formulas when the file is made. A Duration, a date, a % complete or a resource changed in Excel recalculates at once, but after changing Predecessors or Successors, or adding, moving or deleting a row, open the file in one of the tools with Upload and Download it again to rebuild the formulas." }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<link rel="stylesheet" href="../shared.css?v=20261204">
+<link rel="stylesheet" href="../guide-shared.css">
+<link rel="stylesheet" href="../network-diagram-maker/learn.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container gd lx">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Other Tools</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../gantt-chart-maker/">Open the Gantt Chart Maker</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main id="ftMain" data-medium="xl">
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2" stroke="var(--accent)"/><path stroke="var(--accent)" opacity=".6" d="M3 8.5h18M9 3.5v17"/><path stroke="var(--accent2)" stroke-width="2.4" d="M11.5 12h5M13 16h5.5"/></svg>How to fill in the project schedule template, in Excel and in the Table</h1>
+      <div class="lx-lede">
+        <p>The <a href="../gantt-chart-maker/">Gantt Chart Maker</a>, the <a href="../network-diagram-maker/">Project Schedule Network Diagram Maker</a> and the <a href="../s-curve-generator/">S-Curve Generator</a> share <strong>one template</strong>. The same columns sit in the Excel workbook (Template and Download) and in each tool's <strong>Table</strong>, sometimes in a slightly different place. This page explains every column, where to find it in both, what to type, and the sums behind each calculated figure.</p>
+        <p>It follows the order a project manager works in: decide how the file will be used, set up the project, plan it, then track it. One small project runs through it all: a <strong>café fit-out</strong> of 5 tasks over Easter 2027.</p>
+      </div>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="cafe-fit-out-0-baseline.xlsx" download>Download the example workbook</a>
+        <a class="gd-skip" href="#plan">Or skip to the Plan columns</a>
+      </div>
+    </header>
+
+    <nav class="gd-toc lx-toc" aria-label="On this page">
+      <a href="#real">1. Use it on a real project</a>
+      <a href="#setup">2. Set up the project</a>
+      <a href="#plan">3. Plan it</a>
+      <a href="#track">4. Track it</a>
+      <a href="#rules">Golden rules</a>
+      <a href="#faq">Questions</a>
+    </nav>
+
+    <!-- 1. A REAL PROJECT -->
+    <section class="gd-sec card" id="real" aria-labelledby="real-h">
+      <h2 id="real-h">1. How to use the template on a real project</h2>
+      <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
+      <p class="gd-sub">Know what the file is for before you fill it in: <strong>one workbook</strong> holds the plan and the progress, opens in <strong>all three tools</strong>, and is copied once per <strong>evaluation period</strong> to become your project's history.</p>
+
+      <h3>One file, three tools</h3>
+      <div class="ft-hub">
+        <div class="ft-file">
+          <svg viewBox="0 0 44 52" aria-hidden="true" focusable="false"><path d="M4 2h26l10 10v38H4z" fill="var(--panel)" stroke="var(--text)" stroke-width="2"/><path d="M30 2v10h10" fill="none" stroke="var(--text)" stroke-width="2"/><rect x="10" y="22" width="24" height="18" rx="1" fill="none" stroke="var(--positive)" stroke-width="2"/><path d="M10 28h24M10 34h24M18 22v18" stroke="var(--positive)" stroke-width="1.6"/></svg>
+          <b>project.xlsx</b>
+          <span>The template: Template gives a blank one, Download your project</span>
+          <div class="ft-sheets"><i>Plan</i><i>Actuals</i><i>Resources</i><i>Holidays</i><i>Project</i><i>How to use</i></div>
+        </div>
+        <div class="ft-arrows" aria-hidden="true">⇄<small>Upload<br>Download</small>⇄<small>the same<br>columns</small>⇄</div>
+        <div class="ft-tools">
+          <a class="ft-tool" href="../gantt-chart-maker/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 5.5h7M7.5 11.5h9"/><path stroke="var(--accent2)" d="M12.5 17.5h8"/><path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M3.5 2.5v19"/></svg><div><b>Gantt Chart Maker</b><span>Bars on a calendar, progress and the critical path</span></div></a>
+          <a class="ft-tool" href="../network-diagram-maker/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" stroke-width="1.6" opacity=".7" d="M6.5 11 10 7M6.5 13l3.5 4M14 17.5l3.5-4M14 6.5l3.5 4"/><circle cx="4.5" cy="12" r="2.2" stroke="var(--accent)"/><circle cx="12" cy="5.5" r="2.2" stroke="var(--accent2)"/><circle cx="12" cy="18.5" r="2.2" stroke="var(--accent)"/><circle cx="19.5" cy="12" r="2.2" stroke="var(--accent2)"/></svg><div><b>Network Diagram Maker</b><span>Activity on arrow and on node, float and the critical path</span></div></a>
+          <a class="ft-tool" href="../s-curve-generator/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20.5c7 0 7-17 18-17"/><path stroke="var(--accent2)" d="M3 20.5c6.5 0 7.5-9 11-10.5"/><path stroke="var(--accent)" stroke-width="1.4" opacity=".55" d="M2.5 2.5v19h19"/></svg><div><b>S-Curve Generator</b><span>Planned against earned and actual, in progress or cost</span></div></a>
+        </div>
+      </div>
+      <div class="lx-prose">
+        <p>Fill it in once, in Excel or in any tool's Table, and the other two read it as it is. Each tool keeps its <em>own</em> last project in your browser, so the <strong>workbook is what carries a project from one tool to another</strong>: Download in one, Upload in the next. Nothing is sent to a server; the file stays on your computer.</p>
+      </div>
+      <div class="ft-two ft-one">
+        <div class="xl-side only-xl">
+          <h4>Fill it in Excel when</h4>
+          <ul>
+            <li>the team already works in spreadsheets, or you are offline;</li>
+            <li>you paste a task list from another plan;</li>
+            <li>you want to change a figure and see the dates move by formula.</li>
+          </ul>
+        </div>
+        <div class="only-app">
+          <h4>Fill it in the Table when</h4>
+          <ul>
+            <li>you want the chart drawn as you type;</li>
+            <li>you link tasks by dragging, and indent rows into phases;</li>
+            <li>you want the Checks: loops, overbooked resources, missed deadlines.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>A planner and a tracker: one copy per evaluation period</h3>
+      <div class="lx-prose">
+        <p>The first approved version is the <strong>Baseline</strong>. Keep it untouched. Then, at every evaluation period (weekly, fortnightly, monthly or quarterly, whatever your reporting cycle is), copy the latest file and bring the copy up to date.</p>
+      </div>
+      <div class="ft-flow" role="list" aria-label="One file per evaluation period">
+        <div class="ft-period base" role="listitem"><b>Baseline</b><code>cafe-fit-out-0-baseline.xlsx</code><ul><li>Plan filled</li><li>Actuals empty</li><li class="lock">Never edited again</li></ul></div>
+        <div class="ft-step" aria-hidden="true">→</div>
+        <div class="ft-period" role="listitem"><b>Week 1</b><code>cafe-fit-out-2027-03-17.xlsx</code><ul><li>Plan as before</li><li>Status date 17 Mar</li><li>Actuals filled</li></ul></div>
+        <div class="ft-step" aria-hidden="true">→</div>
+        <div class="ft-period" role="listitem"><b>Week 2</b><code>cafe-fit-out-2027-03-24.xlsx</code><ul><li>Plan as before</li><li>Status date 24 Mar</li><li>Actuals updated</li></ul></div>
+        <div class="ft-step" aria-hidden="true">→</div>
+        <div class="ft-period changed" role="listitem"><b>Week 3, re-planned</b><code>cafe-fit-out-2027-03-31.xlsx</code><ul><li>Plan changed</li><li>Status date 31 Mar</li><li>Actuals updated</li></ul></div>
+        <div class="ft-step" aria-hidden="true">→</div>
+        <div class="ft-period" role="listitem"><b>…</b><code>one file a period</code><ul><li>to handover</li></ul></div>
+      </div>
+      <div class="ft-fork">
+        <div>
+          <span class="ft-q">The plan never changed</span>
+          <ol>
+            <li class="only-xl">Copy last period's file and rename it with the new status date.</li><li class="only-app">Upload last period's file (the tool may still hold it).</li>
+            <li>Set the <strong>Status date</strong>.</li>
+            <li>Fill the <strong>Actuals</strong>: new actual dates, % complete, what was used.</li><li class="only-app"><strong>Download</strong>, and save it under the new status date.</li>
+          </ol>
+        </div>
+        <div class="chg">
+          <span class="ft-q">The plan changed</span>
+          <ol>
+            <li class="only-xl">Copy last period's file and rename it.</li><li class="only-app">Upload last period's file.</li>
+            <li>Change the <strong>Plan</strong>: a new task, a longer duration, a new link. Note why in the Task name or your report.</li>
+            <li>Set the <strong>Status date</strong> and fill the <strong>Actuals</strong>.</li><li class="only-app"><strong>Download</strong>, and save it under the new status date.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="ft-dl">
+        <a href="cafe-fit-out-0-baseline.xlsx" download><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baseline (status 12 Mar 2027)</a>
+        <a href="cafe-fit-out-2027-03-24.xlsx" download><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Week 2 (status 24 Mar 2027, with actuals)</a>
+      </div>
+      <p class="gd-note only-app"><strong>In the tool, the file is still your record.</strong> Your browser keeps only the latest project in each tool, and Clear, a Quick Start or another Upload replaces it. Press <strong>Download</strong> at the end of every period: the workbook it gives is that period's copy.</p>
+      <p class="gd-note gd-note-warn"><strong>What the tools cannot do.</strong> They are free and run in your browser with no server, so they keep <strong>no history</strong> of your project and do not compare one period with another. Your copies are the history. To see what changed, open two of them side by side (in Excel: View, then View Side by Side), or give both files to an AI assistant and ask it:</p>
+      <p class="ft-prompt">"Compare these two project workbooks, the Plan and the Actuals sheets, row by row by WBS. List every task whose Duration, Predecessors, Resources or Deadline changed, every task that moved its Scheduled finish, and how BAC, EV, AC, CPI and SPI moved."</p>
+    </section>
+
+    <!-- 2. SET UP -->
+    <section class="gd-sec card" id="setup" aria-labelledby="setup-h">
+      <h2 id="setup-h">2. Set up the project details: Project, Holidays and Resources</h2>
+      <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
+      <p class="gd-sub">Before the first task: when the project starts, which days are worked, and who or what does the work. <span class="only-xl">In Excel these are three sheets: Project, Holidays and Resources.</span><span class="only-app">In a tool they sit in the card above the Table, behind the <strong>Holidays</strong> button, and under the Table.</span></p>
+
+      <h3>Project</h3>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <figcaption>Excel <span>· the Project sheet: a label in column A, its value in B, a hint in C</span></figcaption>
+          <div class="xl">
+            <div class="xl-title"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="#FFFFFF" stroke-width="1.5"/></svg>cafe-fit-out-2027-03-24.xlsx</div>
+            <div class="xl-scroll"><table>
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>C</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="lab">Project name</td><td>Café fit-out</td><td class="help"></td></tr>
+                <tr><td class="xl-n">2</td><td class="lab">Project start</td><td class="r">15 Mar 2027</td><td class="help">The day the work begins. Blank is today.</td></tr>
+                <tr><td class="xl-n">3</td><td class="lab">Status date</td><td class="r">24 Mar 2027</td><td class="help">The day the actuals are true to the end of.</td></tr>
+                <tr><td class="xl-n">4</td><td class="lab">Days counted</td><td>Business days</td><td class="help">Calendar days or Business days.</td></tr>
+                <tr><td class="xl-n">5</td><td class="lab">Friday off</td><td>No</td><td class="help" rowspan="3">Business days only: Yes makes it a weekend day.</td></tr>
+                <tr><td class="xl-n">6</td><td class="lab">Saturday off</td><td>Yes</td></tr>
+                <tr><td class="xl-n">7</td><td class="lab">Sunday off</td><td>Yes</td></tr>
+                <tr><td class="xl-n">8</td><td class="lab">Enforce in-lieu holiday</td><td>No</td><td class="help">A holiday on a weekend gives the next working day off.</td></tr>
+                <tr><td class="xl-n">9</td><td class="lab">Weight by</td><td>Cost</td><td class="help">Cost or Duration.</td></tr>
+                <tr><td class="xl-n">10</td><td class="lab">Forecast ETC at</td><td>CPI</td><td class="help">Budget rate, CPI or CPI × SPI.</td></tr>
+                <tr><td class="xl-n">11</td><td class="lab">Currency</td><td>$</td><td class="help">Only labels the amounts.</td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span>Actuals</span><span>Resources</span><span>Holidays</span><span class="on">Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-app">
+          <figcaption>Table <span>· the card above the workspace, and the Status date in the toolbar</span></figcaption>
+          <div class="app">
+            <div class="app-row">
+              <span class="app-f">Project name<i>Café fit-out</i></span>
+              <span class="app-f">Project start<i>15/03/2027</i></span>
+              <span class="app-f">Days<i>Business days</i></span>
+              <span class="app-f">&nbsp;<i class="btn">Holidays · 2</i></span>
+              <span class="app-f">Weight by<i>Cost</i></span>
+              <span class="app-f">Currency<i>$</i></span>
+              <span class="app-f">Status date (toolbar)<i>24/03/2027</i></span>
+            </div>
+          </div>
+        </figure>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Field</th><th scope="col" class="only-xl">Excel (Project sheet)</th><th scope="col" class="only-app">In the tool</th><th scope="col">What to enter</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Project name</th><td data-l="Excel" class="only-xl">B1</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">Any name. It names the file you download.</td></tr>
+          <tr><th scope="row">Project start</th><td data-l="Excel" class="only-xl">B2</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">The first day of work. Every task with no predecessor starts on it (its first working day). Blank is today.</td></tr>
+          <tr><th scope="row">Status date</th><td data-l="Excel" class="only-xl">B3</td><td data-l="In the tool" class="only-app">Toolbar</td><td data-l="What">The day your actuals are true <strong>to the end of</strong>, usually the last day of the period. Blank is today. Change it every period.</td></tr>
+          <tr><th scope="row">Days counted</th><td data-l="Excel" class="only-xl">B4</td><td data-l="In the tool" class="only-app">Project card: <strong>Days</strong></td><td data-l="What"><strong>Calendar days</strong>: every day counts. <strong>Business days</strong>: durations, lags and float count working days only.</td></tr>
+          <tr><th scope="row">Weekend</th><td data-l="Excel" class="only-xl">B5 to B7: Friday, Saturday, Sunday off</td><td data-l="In the tool" class="only-app">Holidays button</td><td data-l="What">Business days only. Saturday and Sunday unless you say otherwise (Friday and Saturday in some countries).</td></tr>
+          <tr><th scope="row">In-lieu holiday</th><td data-l="Excel" class="only-xl">B8</td><td data-l="In the tool" class="only-app">Holidays button</td><td data-l="What">Yes gives the next working day off when a holiday falls on a weekend. Leave it No with a ready-made holiday list: it already holds those days.</td></tr>
+          <tr><th scope="row">Weight by</th><td data-l="Excel" class="only-xl">B9</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">What a task weighs in its phase's and the project's % complete: its <strong>Cost</strong> or its <strong>Duration</strong>.</td></tr>
+          <tr><th scope="row">Forecast ETC at</th><td data-l="Excel" class="only-xl">B10</td><td data-l="In the tool" class="only-app">Metrics side: <strong>ETC at</strong></td><td data-l="What">How the work left is costed: Budget rate, CPI (the usual) or CPI × SPI. See <a href="#metrics">the metrics</a>.</td></tr>
+          <tr><th scope="row">Currency</th><td data-l="Excel" class="only-xl">B11</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">The symbol shown with every amount. Nothing is converted.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Holidays</h3>
+      <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Holidays sheet · A Date, B Holiday</span><span class="app-pill only-app"><b>Table</b>Holidays button, beside Days (shown with Business days)</span></div>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <div class="xl">
+            <div class="xl-scroll"><table>
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="h-in">Date</td><td class="h-in">Holiday</td><td class="h-calc">Falls on (calculated)</td><td class="h-calc">Day off in lieu (calculated)</td></tr>
+                <tr><td class="xl-n">2</td><td class="r">26 Mar 2027</td><td>Good Friday</td><td class="c">Friday</td><td class="c"></td></tr>
+                <tr><td class="xl-n">3</td><td class="r">29 Mar 2027</td><td>Easter Monday</td><td class="c">Monday</td><td class="c"></td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span>Actuals</span><span>Resources</span><span class="on">Holidays</span><span>Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+      </div>
+      <div class="ft-pair only-app">
+        <figure>
+          <div class="app">
+            <div class="app-head"><b>Business days</b><span class="app-more">Done</span></div>
+            <div class="app-row">
+              <span class="app-f">Weekend<span class="app-seg"><span>Friday</span><span class="on">Saturday</span><span class="on">Sunday</span></span></span>
+              <span class="app-f">Holidays · Quick Start<span class="app-seg"><span>WA</span><span>NSW</span><span>VIC</span><span>QLD</span><span>Indonesia</span><span>Singapore</span></span></span>
+            </div>
+            <div class="app-scroll"><table aria-label="The Holidays dialog for the café fit-out">
+              <thead><tr><th>Date</th><th>Day</th><th>Holiday</th></tr></thead>
+              <tbody>
+                <tr><td>26/03/2027</td><td class="o">Friday</td><td>Good Friday</td></tr>
+                <tr><td>29/03/2027</td><td class="o">Monday</td><td>Easter Monday</td></tr>
+              </tbody>
+            </table></div>
+            <div class="app-row"><span class="app-f"><i class="btn">+ Add holiday</i></span><span class="app-f"><i>☐ Enforce in-lieu holiday</i></span></div>
+          </div>
+        </figure>
+      </div>
+      <div class="lx-prose">
+        <p>Only used with <strong>Business days</strong>: each date is a day no work happens. <span class="only-xl">To the right of the sheet are ready-made 2027 lists (WA, NSW, VIC, QLD, Indonesia and Singapore) to copy into Date and Holiday.</span><span class="only-app">Set Days to Business days and press <strong>Holidays</strong>: pick the weekend, then type the days off or press a Quick Start (WA, NSW, VIC, QLD, Indonesia or Singapore, 2027).</span> In the café fit-out, Easter takes two working days away: Joinery, planned for 5 working days from Wednesday 24 March, finishes on <strong>Thursday 1 April</strong>, not Tuesday 30 March.</p>
+      </div>
+
+      <h3>Resources</h3>
+      <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Resources sheet · A to F</span><span class="app-pill only-app"><b>Table</b>Resources, under the task list</span></div>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <div class="xl">
+            <div class="xl-scroll"><table>
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="h-in">Resource</td><td class="h-in">Type</td><td class="h-in">Capacity</td><td class="h-in">Unit price</td><td class="h-in">Available from</td><td class="h-in">Available to</td></tr>
+                <tr><td class="xl-n">2</td><td>Designer</td><td>Man</td><td class="r">1</td><td class="r">600</td><td></td><td></td></tr>
+                <tr><td class="xl-n">3</td><td>Crew</td><td>Man</td><td class="r">4</td><td class="r">350</td><td></td><td></td></tr>
+                <tr><td class="xl-n">4</td><td>Electrician</td><td>Man</td><td class="r">1</td><td class="r">500</td><td></td><td></td></tr>
+                <tr><td class="xl-n">5</td><td>Fees</td><td>Money</td><td class="r">1,500</td><td></td><td></td><td></td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span>Actuals</span><span class="on">Resources</span><span>Holidays</span><span>Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-app">
+          <div class="app">
+            <div class="app-head"><b>Resources</b></div>
+            <div class="app-scroll"><table aria-label="The Resources list under the Table for the café fit-out">
+              <thead><tr><th>Resource</th><th>Type</th><th>Capacity</th><th>Unit price</th><th>Available from</th><th>Available to</th><th>Peak use</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Designer</td><td>Man</td><td class="r">1 <span class="o">/day</span></td><td class="r">$600</td><td class="o">Any time</td><td class="o">Any time</td><td class="o r">1/day</td><td><span class="chip ok">Within limits</span></td></tr>
+                <tr><td>Crew</td><td>Man</td><td class="r">4 <span class="o">/day</span></td><td class="r">$350</td><td class="o">Any time</td><td class="o">Any time</td><td class="o r">3/day</td><td><span class="chip ok">Within limits</span></td></tr>
+                <tr><td>Electrician</td><td>Man</td><td class="r">1 <span class="o">/day</span></td><td class="r">$500</td><td class="o">Any time</td><td class="o">Any time</td><td class="o r">1/day</td><td><span class="chip ok">Within limits</span></td></tr>
+                <tr><td>Fees</td><td>Money</td><td class="r">1,500 <span class="o">$</span></td><td class="o">–</td><td class="o">Any time</td><td class="o">Any time</td><td class="o r">$1,200 total</td><td><span class="chip ok">Within limits</span></td></tr>
+              </tbody>
+            </table></div>
+            <div class="app-row"><span class="app-f"><i class="btn">+ Add resource</i></span></div>
+          </div>
+        </figure>
+      </div>
+      <div class="ft-cols">
+        <div class="ft-col"><h4>Resource <span class="ft-kind in">you type</span></h4><p>A short name. Tasks use it <strong>exactly</strong> as written here, so <code>Crew</code> and <code>Crews</code> are two resources.</p></div>
+        <div class="ft-col"><h4>Type <span class="ft-kind in">you type</span></h4><p><strong>Man</strong> (people), <strong>Machine</strong> (equipment) or <strong>Money</strong> (a budget such as fees or materials).</p></div>
+        <div class="ft-col"><h4>Capacity <span class="ft-kind in">you type</span></h4><p>Man and Machine: how many can work at once on any day. Money: the whole budget. Blank is no limit.</p><p class="ex">Crew 4: two tasks needing <code>Crew[3]</code> on the same day are flagged <em>Over capacity</em> in the Table.</p></div>
+        <div class="ft-col"><h4>Unit price <span class="ft-kind in">you type</span></h4><p>Man and Machine: the price of one unit for one day (a person-day). Money has none: its amounts are costs already. Blank is no cost.</p></div>
+        <div class="ft-col"><h4>Available from, to <span class="ft-kind in">optional</span></h4><p>Dates the resource can be used. Using it outside them is flagged in the Table.</p></div>
+        <div class="ft-col calc only-app"><h4>Peak use, Status <span class="ft-kind calc">calculated</span></h4><p>The Table adds the most used on any one day (Man, Machine) or the total assigned (Money), and whether it fits its capacity.</p></div>
+      </div>
+    </section>
+
+    <!-- In-article 3: between the cards of a reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- 3. PLAN -->
+    <section class="gd-sec card" id="plan" aria-labelledby="plan-h">
+      <h2 id="plan-h">3. Plan your project: the Plan sheet, or the Table's Plan side</h2>
+      <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
+      <p class="gd-sub">One row per task. <span class="only-xl">You type the columns with navy headings; the grey ones, marked (calculated), are formulas: the critical path method at work.</span><span class="only-app">Choose <strong>Table</strong> in the View box and <strong>Plan</strong> beside Activities. You type the white cells; the grey ones are worked out by the critical path method. Milestone, Deadline, Total float, Cost and Weight stay hidden until you press <strong>More columns</strong> on the table's right edge.</span></p>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <figcaption>Excel <span>· the Plan sheet of the Baseline (columns P onwards hold hidden working)</span></figcaption>
+          <div class="xl">
+            <div class="xl-scroll"><table aria-label="The Plan sheet of the café fit-out">
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th><th>I</th><th>J</th><th>K</th><th>L</th><th>M</th><th>N</th><th>O</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="h-in">WBS</td><td class="h-in">Task name</td><td class="h-in">Duration (working days)</td><td class="h-in">Milestone</td><td class="h-in">Deadline</td><td class="h-in">Predecessors</td><td class="h-in">Successors</td><td class="h-in">Resources</td><td class="h-calc">Scheduled start (calculated)</td><td class="h-calc">Scheduled finish (calculated)</td><td class="h-calc">Total float (calculated)</td><td class="h-calc">Cost (calculated)</td><td class="h-calc">Weight, % (calculated)</td><td class="h-calc">Critical (calculated)</td><td class="h-calc">Days late (calculated)</td></tr>
+                <tr class="ph cr"><td class="xl-n">2</td><td>1</td><td>Design</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="c r">15 Mar 2027</td><td class="c r">23 Mar 2027</td><td class="c r">0</td><td class="c r">2,400</td><td class="c r">20.4</td><td class="c">Yes</td><td class="c r">0</td></tr>
+                <tr class="cr"><td class="xl-n">3</td><td>1.1</td><td>Site survey</td><td class="r">2</td><td>No</td><td></td><td></td><td>1.2, 2.1</td><td>Designer</td><td class="c r">15 Mar 2027</td><td class="c r">16 Mar 2027</td><td class="c r">0</td><td class="c r">1,200</td><td class="c r">10.2</td><td class="c">Yes</td><td class="c r">0</td></tr>
+                <tr class="cr"><td class="xl-n">4</td><td>1.2</td><td>Council approval</td><td class="r">5</td><td>No</td><td></td><td>1.1</td><td>2.2</td><td>Fees[1200]</td><td class="c r">17 Mar 2027</td><td class="c r">23 Mar 2027</td><td class="c r">0</td><td class="c r">1,200</td><td class="c r">10.2</td><td class="c">Yes</td><td class="c r">0</td></tr>
+                <tr class="ph cr"><td class="xl-n">5</td><td>2</td><td>Build</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="c r">17 Mar 2027</td><td class="c r">1 Apr 2027</td><td class="c r">0</td><td class="c r">9,350</td><td class="c r">79.6</td><td class="c">Yes</td><td class="c r">0</td></tr>
+                <tr><td class="xl-n">6</td><td>2.1</td><td>Strip-out</td><td class="r">3</td><td>No</td><td></td><td>1.1</td><td>2.2, 2.3SS+1</td><td>Crew[2]</td><td class="c r">17 Mar 2027</td><td class="c r">19 Mar 2027</td><td class="c r">2</td><td class="c r">2,100</td><td class="c r">17.9</td><td class="c">No</td><td class="c r">0</td></tr>
+                <tr class="cr"><td class="xl-n">7</td><td>2.2</td><td>Joinery</td><td class="r">5</td><td>No</td><td></td><td>1.2, 2.1</td><td>3</td><td>Crew[3]</td><td class="c r">24 Mar 2027</td><td class="c r">1 Apr 2027</td><td class="c r">0</td><td class="c r">5,250</td><td class="c r">44.7</td><td class="c">Yes</td><td class="c r">0</td></tr>
+                <tr><td class="xl-n">8</td><td>2.3</td><td>Electrical</td><td class="r">4</td><td>No</td><td></td><td>2.1SS+1</td><td>3</td><td>Electrician</td><td class="c r">18 Mar 2027</td><td class="c r">23 Mar 2027</td><td class="c r">5</td><td class="c r">2,000</td><td class="c r">17.0</td><td class="c">No</td><td class="c r">0</td></tr>
+                <tr class="cr"><td class="xl-n">9</td><td>3</td><td>Opening day</td><td class="r">0</td><td>Yes</td><td class="r">2 Apr 2027</td><td>2.2, 2.3</td><td></td><td></td><td class="c r">1 Apr 2027</td><td class="c r">1 Apr 2027</td><td class="c r">0</td><td class="c r">0</td><td class="c r">0.0</td><td class="c">Yes</td><td class="c r">0</td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span class="on">Plan</span><span>Actuals</span><span>Resources</span><span>Holidays</span><span>Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-app">
+          <figcaption>Table <span>· the Plan side, with More columns on</span></figcaption>
+          <div class="app">
+            <div class="app-head"><b>Activities</b><span class="app-seg"><span class="on">Plan</span><span>Actuals</span><span>Metrics</span></span><span class="app-more">More columns ✓</span></div>
+            <div class="app-scroll"><table aria-label="The Table's Plan side for the café fit-out">
+              <thead>
+                <tr class="g"><th rowspan="2">#</th><th rowspan="2">WBS</th><th rowspan="2">Task name</th><th colspan="3">Plan</th><th colspan="2">Links</th><th rowspan="2">Resources</th><th colspan="5" class="gc">Calculated</th><th rowspan="2">Status</th></tr>
+                <tr><th>Duration <span class="o">w. days</span></th><th>Milestone</th><th>Deadline</th><th>Predecessors</th><th>Successors</th><th>Scheduled start</th><th>Scheduled finish</th><th>Total float</th><th>Cost</th><th>Weight %</th></tr>
+              </thead>
+              <tbody>
+                <tr class="ph cr"><td class="o">1</td><td class="o">1</td><td>▾ Design</td><td class="r o">7</td><td class="o">–</td><td class="o">–</td><td></td><td></td><td></td><td class="o r">15 Mar 2027</td><td class="o r">23 Mar 2027</td><td class="o r">0</td><td class="o r">$2,400</td><td class="o r">20.4</td><td><span class="chip crit">Critical</span></td></tr>
+                <tr class="cr"><td class="o">2</td><td class="o">1.1</td><td class="ind">Site survey</td><td class="r">2</td><td>☐</td><td></td><td></td><td><span class="lk">1.2</span><span class="lk">2.1</span></td><td>Designer</td><td class="o r">15 Mar 2027</td><td class="o r">16 Mar 2027</td><td class="o r">0</td><td class="o r">$1,200</td><td class="o r">10.2</td><td><span class="chip crit">Critical</span></td></tr>
+                <tr class="cr"><td class="o">3</td><td class="o">1.2</td><td class="ind">Council approval</td><td class="r">5</td><td>☐</td><td></td><td><span class="lk">1.1</span></td><td><span class="lk">2.2</span></td><td>Fees[1200]</td><td class="o r">17 Mar 2027</td><td class="o r">23 Mar 2027</td><td class="o r">0</td><td class="o r">$1,200</td><td class="o r">10.2</td><td><span class="chip crit">Critical</span></td></tr>
+                <tr class="ph cr"><td class="o">4</td><td class="o">2</td><td>▾ Build</td><td class="r o">10</td><td class="o">–</td><td class="o">–</td><td></td><td></td><td></td><td class="o r">17 Mar 2027</td><td class="o r">1 Apr 2027</td><td class="o r">0</td><td class="o r">$9,350</td><td class="o r">79.6</td><td><span class="chip crit">Critical</span></td></tr>
+                <tr><td class="o">5</td><td class="o">2.1</td><td class="ind">Strip-out</td><td class="r">3</td><td>☐</td><td></td><td><span class="lk">1.1</span></td><td><span class="lk">2.2</span><span class="lk">2.3SS+1</span></td><td>Crew[2]</td><td class="o r">17 Mar 2027</td><td class="o r">19 Mar 2027</td><td class="o r">2</td><td class="o r">$2,100</td><td class="o r">17.9</td><td><span class="chip ok">Has float</span></td></tr>
+                <tr class="cr"><td class="o">6</td><td class="o">2.2</td><td class="ind">Joinery</td><td class="r">5</td><td>☐</td><td></td><td><span class="lk">1.2</span><span class="lk">2.1</span></td><td><span class="lk">3</span></td><td>Crew[3]</td><td class="o r">24 Mar 2027</td><td class="o r">1 Apr 2027</td><td class="o r">0</td><td class="o r">$5,250</td><td class="o r">44.7</td><td><span class="chip crit">Critical</span></td></tr>
+                <tr><td class="o">7</td><td class="o">2.3</td><td class="ind">Electrical</td><td class="r">4</td><td>☐</td><td></td><td><span class="lk">2.1SS+1</span></td><td><span class="lk">3</span></td><td>Electrician</td><td class="o r">18 Mar 2027</td><td class="o r">23 Mar 2027</td><td class="o r">5</td><td class="o r">$2,000</td><td class="o r">17.0</td><td><span class="chip ok">Has float</span></td></tr>
+                <tr class="cr"><td class="o">8</td><td class="o">3</td><td>Opening day</td><td class="r">0</td><td>☑</td><td>2 Apr 2027</td><td><span class="lk">2.2</span><span class="lk">2.3</span></td><td></td><td></td><td class="o r">1 Apr 2027</td><td class="o r">1 Apr 2027</td><td class="o r">0</td><td class="o r">$0</td><td class="o r">0.0</td><td><span class="chip crit">Critical</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </figure>
+      </div>
+
+      <h3>The columns you type</h3>
+      <div class="ft-cols">
+        <div class="ft-col">
+          <h4>WBS <span class="ft-kind in only-xl">you type</span><span class="ft-kind calc only-app">worked out</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · A</span><span class="app-pill only-app"><b>Table</b>worked out</span></div>
+          <p>The outline code. <code>1</code> is a phase, <code>1.1</code> a task under it, <code>1.1.1</code> a task under that. A phase takes its dates, cost and weight from the rows under it, so give it no duration.</p>
+          <p class="ex only-xl">Type <code>2</code> for the Build phase and <code>2.1</code>, <code>2.2</code>, <code>2.3</code> for its tasks, in that order down the sheet.</p><p class="ex only-app">You never type it: indent a row (the → button, or Alt+Shift+→) to put it under the one above, and the code follows. ▾ folds a phase.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Task name <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · B</span><span class="app-pill only-app"><b>Table</b>Task name</span></div>
+          <p>Required. Start with a verb or a deliverable: <em>Strip-out</em>, <em>Council approval</em>, <em>Opening day</em>.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Duration <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · C</span><span class="app-pill only-app"><b>Table</b>Plan › Duration</span></div>
+          <p>Working days with Business days, days with Calendar days (the heading says which). <code>0</code> makes a milestone. <span class="only-xl">Leave a phase's blank.</span><span class="only-app">A phase shows its span, greyed.</span></p>
+          <p class="ex">Joinery <code>5</code>: 24, 25, 30, 31 March and 1 April (Easter and a weekend skipped).</p>
+        </div>
+        <div class="ft-col">
+          <h4>Milestone <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · D</span><span class="app-pill only-app"><b>Table</b>More columns · a tick</span></div>
+          <p><span class="only-xl"><code>Yes</code> or <code>No</code>:</span><span class="only-app">A tick:</span> a point in time with no duration, drawn as a diamond. A Duration of 0 does the same.</p>
+          <p class="ex">Opening day: <span class="only-xl"><code>Yes</code></span><span class="only-app">ticked</span>, Duration <code>0</code>.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Deadline <span class="ft-kind in">optional</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · E</span><span class="app-pill only-app"><b>Table</b>More columns</span></div>
+          <p>A target date (⚑) the task should be done by. It never moves the task: past it, the task is flagged and its float turns negative back along its chain.</p>
+          <p class="ex">Opening day <code>2 Apr 2027</code>, a day after its planned 1 April, so it shows 0 days late in the plan.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Predecessors, Successors <span class="ft-kind in">you type one</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · F, G</span><span class="app-pill only-app"><b>Table</b>Links › chips</span></div>
+          <p>The WBS codes this task waits for (Predecessors) or that wait for it (Successors), separated by commas. <span class="only-xl">Fill <strong>either</strong> column: both are read, and both are written back.</span><span class="only-app">Type the codes, or drag from one task to another in a chart. Click a chip to change its link type or lag.</span></p>
+          <p class="ex">Joinery <code>1.2, 2.1</code>: it needs the approval and the strip-out done.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Resources <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · H</span><span class="app-pill only-app"><b>Table</b>Resources</span></div>
+          <p>Names from the Resources list, separated by commas, each with an amount in square brackets: a number a day for Man and Machine, a cost for Money.</p>
+          <p class="ex">Joinery <code>Crew[3]</code>: three of the crew every day.</p>
+        </div>
+      </div>
+      <h4>How to write a link and a resource</h4>
+      <div class="ft-syn" data-no-abbr>
+        <div><code>1.2</code>Finish-to-start: starts when 1.2 finishes. The usual link.</div>
+        <div><code>2.1SS+1</code>Start-to-start, 1 day lag: starts a day after 2.1 starts.</div>
+        <div><code>2.1FF-1</code>Finish-to-finish, 1 day lead: finishes a day before 2.1 does.</div>
+        <div><code>1.2FS+3</code>Finish-to-start with a 3 day wait, such as concrete curing.</div>
+        <div><code>Crew[3]</code>Three crew a day (Man or Machine).</div>
+        <div><code>Electrician</code>No brackets: one a day.</div>
+        <div><code>Fees[1200]</code>A Money amount: a cost of 1,200.</div>
+        <div><code>Crew[2], Crane</code>Several resources, separated by commas.</div>
+      </div>
+
+      <h3>The columns worked out for you</h3>
+      <div class="ft-cols">
+        <div class="ft-col calc">
+          <h4>Scheduled start, Scheduled finish <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · I, J</span><span class="app-pill only-app"><b>Table</b>Calculated</span></div>
+          <p>The plan: the earliest dates the links allow from the project start (the forward pass), counting working days only.</p>
+          <div class="lx-calc" data-no-abbr>Joinery start = the later of
+            approval finish 23 Mar and strip-out finish 19 Mar, + 1 working day
+            = 24 Mar; + 5 working days, skipping 26 to 29 Mar = <b>1 Apr</b></div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Total float <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · K</span><span class="app-pill only-app"><b>Table</b>More columns</span></div>
+          <p>How many working days the task can slip without moving the finish or a deadline (latest start minus earliest start, from the backward pass).</p>
+          <div class="lx-calc" data-no-abbr>Strip-out: finishes 19 Mar, Joinery needs it by 23 Mar
+            float = 22, 23 Mar = <b>2</b> working days</div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Critical <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · N, Yes or No</span><span class="app-pill only-app"><b>Table</b>Status › Critical chip</span></div>
+          <p>Yes when the total float is 0 or less: a day late on it is a day late at the end. <span class="only-xl">Excel shades its calculated cells pale red.</span><span class="only-app">The row is marked red, with a Critical chip.</span></p>
+          <p class="ex">Site survey → Council approval → Joinery → Opening day: 2 + 5 + 5 = 12 working days.</p>
+        </div>
+        <div class="ft-col calc">
+          <h4>Cost <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · L</span><span class="app-pill only-app"><b>Table</b>More columns</span></div>
+          <p>The task's planned cost, its budget at completion (BAC): Money amounts, plus each Man or Machine amount × its days × the unit price.</p>
+          <div class="lx-calc" data-no-abbr>Joinery: Crew[3] × 5 days × 350 = <b>5,250</b>
+            Project: 1,200 + 1,200 + 2,100 + 5,250 + 2,000 = <b>11,750</b></div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Weight, % <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · M</span><span class="app-pill only-app"><b>Table</b>More columns</span></div>
+          <p>The task's share of the project, by Cost or by Duration (the Project's Weight by). It weighs the task in its phase's and the project's % complete.</p>
+          <div class="lx-calc" data-no-abbr>Joinery: 5,250 ÷ 11,750 = <b>44.7%</b></div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Days late <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Plan · O</span><span class="app-pill only-app"><b>Table</b>Status › "d late" chip</span></div>
+          <p>How many working days the plan finishes past the task's Deadline. 0 when it meets it or has none.</p>
+        </div>
+      </div>
+      <p class="gd-note only-app"><strong>Every change re-plans at once.</strong> A duration, a link, a row added or moved: the dates, float, cost and the chart follow as you type, and Undo (↶) takes a change back.</p>
+      <p class="gd-note only-xl"><strong>Changed a link or a row in Excel?</strong> Durations, dates and resources recalculate at once, but the links are built into the formulas. After changing Predecessors or Successors, or adding, moving or deleting a row, Upload the file into any of the three tools and Download it again to rebuild them.</p>
+    </section>
+
+    <!-- 4. TRACK -->
+    <section class="gd-sec card" id="track" aria-labelledby="track-h">
+      <h2 id="track-h">4. Track your project: Actuals and Metrics</h2>
+      <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
+      <p class="gd-sub">Once work starts, every evaluation period: set the <strong>Status date</strong>, then record what really happened up to the end of that day. <span class="only-xl">The Actuals sheet has the Plan's rows, in the same order (its WBS and Task name show the Plan's), so add, move and delete rows on the Plan only.</span><span class="only-app">Switch the Table to <strong>Actuals</strong>: the same rows, now with the actual dates beside the scheduled ones. Rows are added and moved on the Plan side.</span></p>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <figcaption>Excel <span>· the Actuals sheet at the status date of 24 March (its earned value, J to O, is under Metrics below)</span></figcaption>
+          <div class="xl">
+            <div class="xl-scroll"><table aria-label="The Actuals sheet of the café fit-out at 24 March">
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th><th>I</th><th>P</th><th>Q</th><th>R</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="h-calc">WBS</td><td class="h-calc">Task name</td><td class="h-calc">Scheduled start (calculated)</td><td class="h-act">Actual start</td><td class="h-calc">Scheduled finish (calculated)</td><td class="h-act">Actual finish</td><td class="h-act">% complete</td><td class="h-calc">Planned resources (calculated)</td><td class="h-act">Actual resources</td><td class="h-calc">Finish variance, working days (calculated)</td><td class="h-calc">Status (calculated)</td><td class="h-calc">Needs a look (calculated)</td></tr>
+                <tr class="ph"><td class="xl-n">2</td><td class="c">1</td><td class="c">Design</td><td class="c r">15 Mar 2027</td><td class="c r">15 Mar 2027</td><td class="c r">25 Mar 2027</td><td class="c"></td><td class="c r">90</td><td class="c"></td><td class="c"></td><td class="c r">2</td><td class="c">Under way</td><td class="c">1 task needs a look</td></tr>
+                <tr><td class="xl-n">3</td><td class="c">1.1</td><td class="c">Site survey</td><td class="c r">15 Mar 2027</td><td class="r">15 Mar 2027</td><td class="c r">16 Mar 2027</td><td class="r">16 Mar 2027</td><td class="r">100</td><td class="c">Designer</td><td></td><td class="c r">0</td><td class="c">Done</td><td class="c"></td></tr>
+                <tr><td class="xl-n">4</td><td class="c">1.2</td><td class="c">Council approval</td><td class="c r">17 Mar 2027</td><td class="r">17 Mar 2027</td><td class="c r">25 Mar 2027</td><td></td><td class="r">80</td><td class="c">Fees[1200]</td><td></td><td class="c r">2</td><td class="c">Under way</td><td class="c">Forecast to take 2 days more than its 5 days</td></tr>
+                <tr class="ph"><td class="xl-n">5</td><td class="c">2</td><td class="c">Build</td><td class="c r">17 Mar 2027</td><td class="c r">18 Mar 2027</td><td class="c r">5 Apr 2027</td><td class="c"></td><td class="c r">33.2</td><td class="c"></td><td class="c"></td><td class="c r">2</td><td class="c">Under way</td><td class="c">2 tasks need a look</td></tr>
+                <tr><td class="xl-n">6</td><td class="c">2.1</td><td class="c">Strip-out</td><td class="c r">17 Mar 2027</td><td class="r">18 Mar 2027</td><td class="c r">19 Mar 2027</td><td class="r">22 Mar 2027</td><td class="r">100</td><td class="c">Crew[2]</td><td>Crew[3]</td><td class="c r">1</td><td class="c">Done</td><td class="c">Started 1 day after it could</td></tr>
+                <tr><td class="xl-n">7</td><td class="c">2.2</td><td class="c">Joinery</td><td class="c r">30 Mar 2027</td><td></td><td class="c r">5 Apr 2027</td><td></td><td></td><td class="c">Crew[3]</td><td></td><td class="c r">2</td><td class="c">Not started</td><td class="c"></td></tr>
+                <tr><td class="xl-n">8</td><td class="c">2.3</td><td class="c">Electrical</td><td class="c r">19 Mar 2027</td><td class="r">22 Mar 2027</td><td class="c r">30 Mar 2027</td><td></td><td class="r">50</td><td class="c">Electrician</td><td></td><td class="c r">3</td><td class="c">Under way</td><td class="c">Started 1 day after it could; Forecast to take 1 day more than its 4 days</td></tr>
+                <tr><td class="xl-n">9</td><td class="c">3</td><td class="c">Opening day</td><td class="c r">5 Apr 2027</td><td></td><td class="c r">5 Apr 2027</td><td></td><td></td><td class="c"></td><td></td><td class="c r">2</td><td class="c">Not started</td><td class="c">Forecast to finish 1 day past its deadline</td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span class="on">Actuals</span><span>Resources</span><span>Holidays</span><span>Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-app">
+          <figcaption>Table <span>· the Actuals side</span></figcaption>
+          <div class="app">
+            <div class="app-head"><b>Activities</b><span class="app-seg"><span>Plan</span><span class="on">Actuals</span><span>Metrics</span></span></div>
+            <div class="app-scroll"><table aria-label="The Table's Actuals side for the café fit-out">
+              <thead>
+                <tr class="g"><th rowspan="2">WBS</th><th rowspan="2">Task name</th><th colspan="2">Start</th><th colspan="2">Finish</th><th rowspan="2">% complete</th><th colspan="2">Resources</th><th rowspan="2">Variance <span class="o">w. days</span></th><th rowspan="2">Status</th></tr>
+                <tr><th>Scheduled</th><th>Actual</th><th>Scheduled</th><th>Actual</th><th>Planned</th><th>Actual</th></tr>
+              </thead>
+              <tbody>
+                <tr class="ph"><td class="o">1</td><td>▾ Design</td><td class="o r">15 Mar</td><td class="o r">15 Mar</td><td class="o r">25 Mar</td><td></td><td class="o r">90</td><td></td><td></td><td class="o r neg">+2</td><td><span class="chip run">Under way</span></td></tr>
+                <tr><td class="o">1.1</td><td class="ind">Site survey</td><td class="o r">15 Mar</td><td class="r">15 Mar</td><td class="o r">16 Mar</td><td class="r">16 Mar</td><td class="r">100</td><td class="o">Designer</td><td></td><td class="o r">0</td><td><span class="chip ok">Done</span></td></tr>
+                <tr class="cr"><td class="o">1.2</td><td class="ind">Council approval</td><td class="o r">17 Mar</td><td class="r">17 Mar</td><td class="o r">25 Mar</td><td></td><td class="r">80</td><td class="o">Fees[1200]</td><td></td><td class="o r neg">+2</td><td><span class="chip run">Under way</span><span class="chip flag">Overrun</span><span class="chip crit">Critical</span></td></tr>
+                <tr class="ph"><td class="o">2</td><td>▾ Build</td><td class="o r">17 Mar</td><td class="o r">18 Mar</td><td class="o r">5 Apr</td><td></td><td class="o r">33</td><td></td><td></td><td class="o r neg">+2</td><td><span class="chip run">Under way</span></td></tr>
+                <tr><td class="o">2.1</td><td class="ind">Strip-out</td><td class="o r">17 Mar</td><td class="r">18 Mar</td><td class="o r">19 Mar</td><td class="r">22 Mar</td><td class="r">100</td><td class="o">Crew[2]</td><td>Crew[3]</td><td class="o r neg">+1</td><td><span class="chip ok">Done</span><span class="chip flag">Started late</span></td></tr>
+                <tr class="cr"><td class="o">2.2</td><td class="ind">Joinery</td><td class="o r">30 Mar</td><td class="o">Not started</td><td class="o r">5 Apr</td><td></td><td class="r">0</td><td class="o">Crew[3]</td><td></td><td class="o r neg">+2</td><td><span class="chip">Not started</span><span class="chip crit">Critical</span></td></tr>
+                <tr><td class="o">2.3</td><td class="ind">Electrical</td><td class="o r">19 Mar</td><td class="r">22 Mar</td><td class="o r">30 Mar</td><td></td><td class="r">50</td><td class="o">Electrician</td><td></td><td class="o r neg">+3</td><td><span class="chip run">Under way</span><span class="chip flag">Started late</span><span class="chip flag">Overrun</span></td></tr>
+                <tr class="cr"><td class="o">3</td><td>Opening day</td><td class="o r">5 Apr</td><td class="o">Not started</td><td class="o r">5 Apr</td><td></td><td class="r">0</td><td></td><td></td><td class="o r neg">+2</td><td><span class="chip">Not started</span><span class="chip flag">Past deadline</span><span class="chip crit">Critical</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </figure>
+      </div>
+
+      <h3>The columns you type</h3>
+      <div class="ft-cols">
+        <div class="ft-col">
+          <h4>Status date <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Project · B3</span><span class="app-pill only-app"><b>Table</b>Toolbar</span></div>
+          <p>Everything you enter below is true <strong>to the end of</strong> this day. Work not started yet cannot be planned before it.</p>
+          <p class="ex">Wednesday <code>24 Mar 2027</code>: the end of week 2.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Actual start <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · D</span><span class="app-pill only-app"><b>Table</b>Start › Actual</span></div>
+          <p>The day work on the task really began. Blank for a task not started.</p>
+          <p class="ex">Strip-out <code>18 Mar</code>, a day after it could have (17 Mar): flagged <em>Started late</em>.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Actual finish <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · F</span><span class="app-pill only-app"><b>Table</b>Finish › Actual</span></div>
+          <p>The day the task was really done, which makes it 100% complete. Blank while it runs.</p>
+          <p class="ex">Strip-out <code>22 Mar</code>, planned 19 Mar: finish variance +1 working day (the weekend does not count).</p>
+        </div>
+        <div class="ft-col">
+          <h4>% complete <span class="ft-kind in">you type</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · G</span><span class="app-pill only-app"><b>Table</b>% complete</span></div>
+          <p>How much of the task is done at the end of the status date, 0 to 100. Type it on tasks; a phase's is worked out from its tasks by Weight.</p>
+          <p class="ex">Council approval <code>80</code> after 6 working days of a planned 5: the last 20% (1 day) puts its finish at 25 Mar.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Actual resources <span class="ft-kind in">only if different</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · I</span><span class="app-pill only-app"><b>Table</b>Resources › Actual</span></div>
+          <p>What was really used, written like the Plan's Resources: Man and Machine a day, a Money amount spent so far. <strong>Blank is as planned.</strong></p>
+          <p class="ex">Strip-out <code>Crew[3]</code> instead of the planned Crew[2]: it cost more.</p>
+        </div>
+      </div>
+      <p class="gd-note"><strong>Keep the three in step.</strong> An Actual finish goes with 100%; anything above 0% goes with an Actual start. <span class="only-xl">Excel paints the cells yellow when they disagree, and a tool sorts it out on Upload (the Actual finish wins, then the % complete).</span><span class="only-app">The Table keeps them in step as you type: an Actual finish sets 100%, a % complete fills a missing Actual start from the schedule.</span></p>
+
+      <h3>The columns worked out for you</h3>
+      <div class="ft-cols">
+        <div class="ft-col calc">
+          <h4>Scheduled start, Scheduled finish <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · C, E</span><span class="app-pill only-app"><b>Table</b>Start, Finish › Scheduled</span></div>
+          <p>Not the plan any more: when the task could start given when its predecessors really ran, and when it finishes now given the work left.</p>
+          <div class="lx-calc" data-no-abbr>Electrical: 50% of 4 days left = 2 days after 24 Mar
+            25 Mar, then 30 Mar (Easter skipped) = <b>30 Mar</b></div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Finish variance <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · P</span><span class="app-pill only-app"><b>Table</b>Variance</span></div>
+          <p>The finish now against the planned finish, in working days: + is later, − is earlier.</p>
+          <div class="lx-calc" data-no-abbr>Opening day: now 5 Apr, planned 1 Apr = <b>+2</b></div>
+        </div>
+        <div class="ft-col calc">
+          <h4>Status, Needs a look <span class="ft-kind calc">calculated</span></h4>
+          <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · Q, R</span><span class="app-pill only-app"><b>Table</b>Status › chips</span></div>
+          <p>Not started, Under way or Done, then what needs a look: started late, should have started, taking longer, past its deadline, out of sequence, or a date after the status date.</p>
+        </div>
+      </div>
+
+      <h3 id="metrics">The metrics: earned value</h3>
+      <div class="ft-loc"><span class="xl-pill only-xl"><b>Excel</b>Actuals · J to O per task, Project sheet for the whole project</span><span class="app-pill only-app"><b>Table</b>Metrics side, with the project's figures on top</span></div>
+      <div class="ft-pair">
+        <figure class="only-xl">
+          <figcaption>Excel <span>· the Actuals sheet, columns J to O, one row per task</span></figcaption>
+          <div class="xl">
+            <div class="xl-scroll"><table aria-label="Earned value on the Actuals sheet of the café fit-out">
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th><th>J</th><th>K</th><th>L</th><th>M</th><th>N</th><th>O</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n">1</td><td class="h-calc">WBS</td><td class="h-calc">Task name</td><td class="h-calc">BAC (calculated)</td><td class="h-calc">PV (calculated)</td><td class="h-calc">EV (calculated)</td><td class="h-calc">AC (calculated)</td><td class="h-calc">ETC (calculated)</td><td class="h-calc">EAC (calculated)</td></tr>
+                <tr><td class="xl-n">3</td><td class="c">1.1</td><td class="c">Site survey</td><td class="c r">1,200</td><td class="c r">1,200</td><td class="c r">1,200</td><td class="c r">1,200</td><td class="c r">0</td><td class="c r">1,200</td></tr>
+                <tr><td class="xl-n">4</td><td class="c">1.2</td><td class="c">Council approval</td><td class="c r">1,200</td><td class="c r">1,200</td><td class="c r">960</td><td class="c r">960</td><td class="c r">311</td><td class="c r">1,271</td></tr>
+                <tr><td class="xl-n">6</td><td class="c">2.1</td><td class="c">Strip-out</td><td class="c r">2,100</td><td class="c r">2,100</td><td class="c r">2,100</td><td class="c r">3,150</td><td class="c r">0</td><td class="c r">3,150</td></tr>
+                <tr><td class="xl-n">7</td><td class="c">2.2</td><td class="c">Joinery</td><td class="c r">5,250</td><td class="c r">1,050</td><td class="c r">0</td><td class="c r">0</td><td class="c r">6,797</td><td class="c r">6,797</td></tr>
+                <tr><td class="xl-n">8</td><td class="c">2.3</td><td class="c">Electrical</td><td class="c r">2,000</td><td class="c r">2,000</td><td class="c r">1,000</td><td class="c r">1,500</td><td class="c r">1,295</td><td class="c r">2,795</td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span class="on">Actuals</span><span>Resources</span><span>Holidays</span><span>Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-xl">
+          <figcaption>Excel <span>· the Project sheet, under the fields: the whole project</span></figcaption>
+          <div class="xl">
+            <div class="xl-scroll"><table aria-label="Earned value on the Project sheet of the café fit-out">
+              <thead><tr class="xl-l"><th></th><th>A</th><th>B</th></tr></thead>
+              <tbody>
+                <tr><td class="xl-n"></td><td class="h-in" colspan="2">Earned value (calculated)</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Budget at Completion (BAC)</td><td class="c r">11,750</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Planned Value (PV), to the status date</td><td class="c r">7,550</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Earned Value (EV)</td><td class="c r">5,260</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Actual Cost (AC)</td><td class="c r">6,810</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Schedule Variance (SV) = EV - PV</td><td class="c r">−2,290</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Schedule Performance Index (SPI) = EV / PV</td><td class="c r">0.70</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Cost Variance (CV) = EV - AC</td><td class="c r">−1,550</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Cost Performance Index (CPI) = EV / AC</td><td class="c r">0.77</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Estimate to Complete (ETC)</td><td class="c r">8,402</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Estimate at Completion (EAC) = AC + ETC</td><td class="c r">15,212</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">Variance at Completion (VAC) = BAC - EAC</td><td class="c r">−3,462</td></tr>
+                <tr><td class="xl-n"></td><td class="lab">To-Complete Performance Index (TCPI)</td><td class="c r">1.31</td></tr>
+              </tbody>
+            </table></div>
+            <div class="xl-tabs"><span>Plan</span><span>Actuals</span><span>Resources</span><span>Holidays</span><span class="on">Project</span><span>How to use</span></div>
+          </div>
+        </figure>
+        <figure class="only-app">
+          <figcaption>Table <span>· the Metrics side (its phase and milestone rows left out here; the project's own figures sit above the table)</span></figcaption>
+          <div class="app">
+            <div class="app-head"><b>Activities</b><span class="app-seg"><span>Plan</span><span>Actuals</span><span class="on">Metrics</span></span></div>
+            <div class="app-evm"><span>SPI <b>0.70</b></span><span>CPI <b>0.77</b></span><span>EAC <b>$15,212</b></span><span>VAC <b class="neg">−$3,462</b></span><span>ETC at: Budget rate · <strong>CPI</strong> · CPI × SPI</span></div>
+            <div class="app-scroll"><table aria-label="The Table's Metrics side for the café fit-out">
+              <thead>
+                <tr class="g"><th rowspan="2">WBS</th><th rowspan="2">Task name</th><th colspan="4">Measures</th><th colspan="2">Schedule</th><th colspan="2">Cost</th><th colspan="3">Forecast</th></tr>
+                <tr><th>BAC</th><th>PV</th><th>EV</th><th>AC</th><th>SV</th><th>SPI</th><th>CV</th><th>CPI</th><th>ETC</th><th>EAC</th><th>VAC</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="o">1.1</td><td>Site survey</td><td class="r">1,200</td><td class="r">1,200</td><td class="r">1,200</td><td class="r">1,200</td><td class="r">0</td><td class="r">1.00</td><td class="r">0</td><td class="r">1.00</td><td class="r">0</td><td class="r">1,200</td><td class="r">0</td></tr>
+                <tr><td class="o">1.2</td><td>Council approval</td><td class="r">1,200</td><td class="r">1,200</td><td class="r">960</td><td class="r">960</td><td class="r neg">−240</td><td class="r neg">0.80</td><td class="r">0</td><td class="r">1.00</td><td class="r">311</td><td class="r">1,271</td><td class="r neg">−71</td></tr>
+                <tr><td class="o">2.1</td><td>Strip-out</td><td class="r">2,100</td><td class="r">2,100</td><td class="r">2,100</td><td class="r">3,150</td><td class="r">0</td><td class="r">1.00</td><td class="r neg">−1,050</td><td class="r neg">0.67</td><td class="r">0</td><td class="r">3,150</td><td class="r neg">−1,050</td></tr>
+                <tr><td class="o">2.2</td><td>Joinery</td><td class="r">5,250</td><td class="r">1,050</td><td class="r">0</td><td class="r">0</td><td class="r neg">−1,050</td><td class="r neg">0.00</td><td class="r">0</td><td class="r">–</td><td class="r">6,797</td><td class="r">6,797</td><td class="r neg">−1,547</td></tr>
+                <tr><td class="o">2.3</td><td>Electrical</td><td class="r">2,000</td><td class="r">2,000</td><td class="r">1,000</td><td class="r">1,500</td><td class="r neg">−1,000</td><td class="r neg">0.50</td><td class="r neg">−500</td><td class="r neg">0.67</td><td class="r">1,295</td><td class="r">2,795</td><td class="r neg">−795</td></tr>
+                <tr class="ph"><td></td><td>Project (the panel)</td><td class="r">11,750</td><td class="r">7,550</td><td class="r">5,260</td><td class="r">6,810</td><td class="r neg">−2,290</td><td class="r neg">0.70</td><td class="r neg">−1,550</td><td class="r neg">0.77</td><td class="r">8,402</td><td class="r">15,212</td><td class="r neg">−3,462</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </figure>
+      </div>
+      <div class="ft-cols">
+        <div class="ft-col calc"><h4>BAC, budget at completion</h4><p>The planned cost: the Plan's Cost.</p><div class="lx-calc" data-no-abbr>Project = <b>11,750</b></div></div>
+        <div class="ft-col calc"><h4>PV, planned value</h4><p>The cost of the work the plan said would be done by the status date: BAC × the share of its planned days gone.</p><div class="lx-calc" data-no-abbr>Joinery: 5,250 × 1 of 5 days (24 Mar) = <b>1,050</b></div></div>
+        <div class="ft-col calc"><h4>EV, earned value</h4><p>The budget of the work really done: BAC × % complete.</p><div class="lx-calc" data-no-abbr>Electrical: 2,000 × 50% = <b>1,000</b></div></div>
+        <div class="ft-col calc"><h4>AC, actual cost</h4><p>What the work done cost, from the Actual resources (blank is as planned): Man and Machine a day × days run × unit price, Money as spent.</p><div class="lx-calc" data-no-abbr>Strip-out: Crew[3] × 3 days × 350 = <b>3,150</b>
+            Electrical: 1 × 3 days (22 to 24 Mar) × 500 = <b>1,500</b></div></div>
+        <div class="ft-col calc"><h4>SV and SPI: on time?</h4><p>SV = EV − PV; SPI = EV ÷ PV. Below 0, or below 1, is behind schedule.</p><div class="lx-calc" data-no-abbr>SPI = 5,260 ÷ 7,550 = <b>0.70</b></div></div>
+        <div class="ft-col calc"><h4>CV and CPI: on budget?</h4><p>CV = EV − AC; CPI = EV ÷ AC. Below 0, or below 1, is over budget.</p><div class="lx-calc" data-no-abbr>CPI = 5,260 ÷ 6,810 = <b>0.77</b></div></div>
+        <div class="ft-col calc"><h4>ETC, estimate to complete</h4><p>The cost of the work left: (BAC − EV) ÷ the index <span class="only-xl">the Project sheet's Forecast ETC at (B10)</span><span class="only-app">picked by ETC at, above the Metrics</span> names: 1, CPI or CPI × SPI.</p><div class="lx-calc" data-no-abbr>(11,750 − 5,260) ÷ 0.77 = <b>8,402</b></div></div>
+        <div class="ft-col calc"><h4>EAC and VAC: the end</h4><p>EAC = AC + ETC, the expected total. VAC = BAC − EAC: below 0 is over budget at the end.</p><div class="lx-calc" data-no-abbr>EAC = 6,810 + 8,402 = <b>15,212</b>
+            VAC = 11,750 − 15,212 = <b>−3,462</b></div></div>
+      </div>
+      <div class="ft-ev" role="img" aria-label="At 24 March: planned value 7,550, earned value 5,260, actual cost 6,810, budget 11,750 and estimate at completion 15,212">
+        <div class="bac"><span>BAC, the budget</span><i style="--w:77.2%"></i><b>11,750</b></div>
+        <div class="pv"><span>PV, should be done</span><i style="--w:49.6%"></i><b>7,550</b></div>
+        <div class="ev"><span>EV, really done</span><i style="--w:34.6%"></i><b>5,260</b></div>
+        <div class="ac"><span>AC, really spent</span><i style="--w:44.8%"></i><b>6,810</b></div>
+        <div class="eac"><span>EAC, expected total</span><i style="--w:100%"></i><b>15,212</b></div>
+      </div>
+      <div class="lx-prose">
+        <p><strong>Reading it at 24 March:</strong> the café has earned $5,260 of the $7,550 it planned (SPI 0.70) and paid $6,810 for it (CPI 0.77). At this rate it ends near <strong>$15,212</strong>, $3,462 over, and opens on <strong>Monday 5 April</strong>, a working day past its 2 April deadline. The extra crew on the strip-out and the slow electrical work are where to look. The S-Curve Generator draws the same three figures as curves over time.</p>
+      </div>
+    </section>
+
+    <!-- 5. RULES -->
+    <section class="gd-sec card" id="rules" aria-labelledby="rules-h">
+      <h2 id="rules-h">Golden rules and tips</h2>
+      <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
+      <ol class="ft-rules">
+        <li><b>Freeze the Baseline.</b>Never edit the first approved file. Every later copy is measured against it.</li>
+        <li class="only-app"><b>Download at the end of every period.</b>The tool keeps only its latest project; the workbook is your record.</li>
+        <li class="only-app"><b>Look at the Checks.</b>Loops, overbooked resources and missed deadlines are listed over the Table: clear them before you report.</li>
+        <li><b>One status date per file.</b>Name the copy by it (<code>project-2027-03-24.xlsx</code>), so the files sort in date order.</li>
+        <li class="only-xl"><b>Type only the white columns.</b>The grey ones are formulas; typing over one breaks it for every row after.</li>
+        <li><b>Work sits on tasks, not phases.</b>Give durations, links and resources to the lowest rows; a phase adds them up.</li>
+        <li><b>Rows live on the Plan.</b>Add, move and delete rows on the Plan only: the Actuals follow by WBS.</li>
+        <li class="only-xl"><b>Re-open after a link change.</b>New Predecessors or rows in Excel: Upload into a tool and Download again.</li>
+        <li><b>Names match exactly.</b>A task's <code>Crew[3]</code> needs a resource called Crew on the Resources list.</li>
+        <li><b>Leave actual resources blank if as planned.</b>Only type what was different, so AC stays honest and quick.</li>
+        <li><b>Mind the calendar.</b>With Business days, every Duration, lag and float is in working days: add the holidays first.</li>
+      </ol>
+    </section>
+
+    <!-- Multiplex 2: near the end of a long reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
+      <div class="lx-item">
+        <h3>Does the same workbook work in the Gantt Chart Maker, the Network Diagram Maker and the S-Curve Generator?</h3>
+        <p>Yes. The three tools write and read one template: the same sheets (Plan, Actuals, Resources, Holidays, Project) and the same columns. Download the project from one tool and Upload it in another to see it as a Gantt chart, a network diagram or an S-curve. Each tool's Table shows the same columns as the workbook.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How do I use the template to track a project over time?</h3>
+        <p>Save the first approved version as the Baseline and never edit it. At every evaluation period (weekly, fortnightly or monthly) copy the latest file, set the Status date and fill in the Actuals. If the plan changed, change the Plan in that copy too. You end with one file per period, named by its status date.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Can the tools compare two evaluation periods?</h3>
+        <p>No. The tools are free and run in your browser with no server, so they do not keep a history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Which columns do I type and which are calculated?</h3>
+        <p>You type the white columns: on the Plan, WBS, Task name, Duration, Milestone, Deadline, Predecessors, Successors and Resources; on the Actuals, Actual start, Actual finish, % complete and Actual resources. Every grey column marked (calculated) is a formula: the scheduled dates, total float, cost, weight, critical, earned value and status.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Why did my change to Predecessors not move the dates in Excel?</h3>
+        <p>The links are written into the formulas when the file is made. A Duration, a date, a % complete or a resource changed in Excel recalculates at once, but after changing Predecessors or Successors, or adding, moving or deleting a row, open the file in one of the tools with Upload and Download it again to rebuild the formulas.</p>
+      </div>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to fill in your own?</p>
+      <a class="btn-primary gd-open" href="../gantt-chart-maker/">Open the Gantt Chart Maker</a>
+      <a class="gd-more" href="../network-diagram-maker/">Network Diagram Maker</a>
+      <a class="gd-more" href="../s-curve-generator/">S-Curve Generator</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-09">9 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script>
+/* Excel or In-tool: every section's switch shows one medium (data-medium on <main>, read by style.css); the choice is kept for the next visit. */
+(function () {
+  var main = document.getElementById('ftMain'), KEY = 'ft-medium';
+  function set(m, from) {
+    var y = from ? from.getBoundingClientRect().top : 0;
+    main.setAttribute('data-medium', m);
+    Array.prototype.forEach.call(document.querySelectorAll('.ft-medium .seg-btn'), function (b) {
+      var on = b.getAttribute('data-medium') === m;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // The section clicked stays where it was, though the ones above it change height.
+    if (from) window.scrollBy(0, from.getBoundingClientRect().top - y);
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  set(saved === 'app' ? 'app' : 'xl');
+  document.documentElement.classList.add('ft-js');
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('.ft-medium .seg-btn');
+    if (!b) return;
+    var m = b.getAttribute('data-medium');
+    try { localStorage.setItem(KEY, m); } catch (e2) {}
+    set(m, b);
+  });
+})();
+</script>
+<!-- Deferred: the page paints without it. It flips the theme. -->
+<script src="../shared.js?v=20261204" defer></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Zero float on my coffee break. Help keep it on the critical path!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

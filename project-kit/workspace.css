@@ -83,10 +83,15 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .row-tools .btn-bare{min-width:32px;height:32px;font-size:1.05rem;}
 .row-tools .btn-bare .tico,.row-tools .btn-bare .ico{width:17px;height:17px;}
 .rt-sep{width:1px;height:20px;background:var(--border);margin:0 6px;}
-/* "Learn more" beside a diagram's title: the Network Diagram Maker's explainer pages (activity-on-arrow/, activity-on-node/). Kept out of the h2, so a chart's title (and its embed's) stays the diagram's name. */
-.chart-head .h-learn{font-size:.8rem;line-height:1.35;color:var(--muted);font-weight:400;}
-.chart-head .h-learn a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap;}
-.chart-head .h-learn a:hover{text-decoration:underline;}
+/* "Learn more" beside a diagram's title (the Network Diagram Maker's explainer pages, activity-on-arrow/ and activity-on-node/)
+   and beside the Table's side switch (filling-pm-template/, shared by the three tools). Kept out of the h2, so a chart's title
+   (and its embed's) stays the diagram's name. */
+.chart-head .h-learn,.detail-head .h-learn{font-size:.8rem;line-height:1.35;color:var(--muted);font-weight:400;}
+.chart-head .h-learn a,.detail-head .h-learn a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap;}
+.chart-head .h-learn a:hover,.detail-head .h-learn a:hover{text-decoration:underline;}
+/* In the Table's heading it follows the side switch, and the row tools keep the right edge. */
+.detail-head .side-switch:has(+ .h-learn){margin-right:0;}
+.detail-head .side-switch + .h-learn{margin-right:auto;}
 
 /* Full screen: the toolbar and the open view fill the window. */
 html.ws-full-open{overflow:hidden;scrollbar-gutter:auto;}
