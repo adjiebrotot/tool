@@ -174,3 +174,10 @@
 
 /* A worked sum's result: the answer, not a warning (learn.css draws it red for the critical path). */
 .ft-col .lx-calc b, .ft-calc b { color: var(--accent-strong, var(--accent)); }
+
+/* ── Excel or In-tool: one switch a section, all in step (the script in index.html) ── */
+.ft-medium { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 14px; }
+.ft-medium > span { font-size: .86rem; color: var(--muted); }
+html:not(.ft-js) .only-js { display: none; }
+main[data-medium="xl"] .only-app, main[data-medium="app"] .only-xl { display: none !important; }
+.ft-two.ft-one { grid-template-columns: 1fr; }
