@@ -179,7 +179,7 @@
     <div class="gd-num">2</div>
     <div class="gd-body">
       <h3>Invoke constraint sets</h3>
-      <p style="margin:0 0 6px">In the <strong>Constraint Set</strong> column, tick every
+      <p style="margin:0 0 6px">In the Constraint Set column, tick every
       set in force. Multiple sets can be invoked at once.</p>
       <ul>
         <li><span class="gd-tag">NIL</span> is the base set and is always active. It cannot be unticked.</li>
@@ -196,10 +196,10 @@
       <p style="margin:0 0 6px">Narrow the active equations by the kind of limit they
       protect. All types are selected by default.</p>
       <ul>
-        <li><strong>Thermal</strong>: conductor and plant current ratings.</li>
-        <li><strong>Transient Stability</strong>: post fault rotor angle stability.</li>
-        <li><strong>Voltage Stability</strong>: voltage collapse margins.</li>
-        <li><strong>Other</strong>: remaining limit types.</li>
+        <li>Thermal: conductor and plant current ratings.</li>
+        <li>Transient Stability: post fault rotor angle stability.</li>
+        <li>Voltage Stability: voltage collapse margins.</li>
+        <li>Other: remaining limit types.</li>
       </ul>
     </div>
   </div>
@@ -224,7 +224,7 @@
     <div class="gd-body">
       <h3>Check and read the result</h3>
       <p style="margin:0">The summary next to the heading shows how many equations the
-      current filters invoke. Press <strong>Check</strong> to evaluate them, then review
+      current filters invoke. Press Check to evaluate them, then review
       the violated and passed tables. Export the full result to CSV from the header.</p>
     </div>
   </div>
@@ -246,7 +246,7 @@
   <div class="gd-ex">
     <div class="gd-ex-h"><span class="pin">●</span> Routine check, intact network</div>
     <div class="gd-ex-b">
-      <p>Nothing is out of service, you just want to test a dispatch against the base limits.</p>
+      <p>Nothing is out of service, you want to test a dispatch against the base limits.</p>
       <dl class="gd-set">
         <dt>Constraint Set</dt><dd>Leave defaults: <span class="gd-tag">NIL</span> only.</dd>
         <dt>Constraint Type</dt><dd>All selected.</dd>
@@ -288,7 +288,7 @@
       stability limits.</p>
       <dl class="gd-set">
         <dt>Constraint Set</dt><dd>The set(s) in force, NIL stays on.</dd>
-        <dt>Constraint Type</dt><dd>Click <span class="gd-tag">None</span>, then tick only <strong>Thermal</strong>.</dd>
+        <dt>Constraint Type</dt><dd>Click <span class="gd-tag">None</span>, then tick only Thermal.</dd>
         <dt>Contingency</dt><dd>All selected.</dd>
       </dl>
     </div>
@@ -311,11 +311,11 @@
 
 <!-- DEFAULTS -->
 <section class="card gd-card">
-  <h2>Defaults at a glance</h2>
+  <h2>Defaults</h2>
   <ul style="margin:6px 0 0;padding-left:18px">
-    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px"><strong>Constraint Set:</strong> only NIL invoked.</li>
-    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px"><strong>Constraint Type:</strong> all selected.</li>
-    <li style="font-size:.88rem;line-height:1.6"><strong>Contingency:</strong> all selected.</li>
+    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px">Constraint Set: only NIL invoked.</li>
+    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px">Constraint Type: all selected.</li>
+    <li style="font-size:.88rem;line-height:1.6">Contingency: all selected.</li>
   </ul>
   <p style="margin:12px 0 0;font-size:.85rem;color:var(--muted)">Equations with no
   Constraint Set ID belong to no set and are never invoked.</p>

@@ -49,7 +49,7 @@
   "@type": "HowTo",
   "name": "How to use the ED/UC Simulator",
   "url": "https://tool.adjiebrotots.com/ed-uc-simulator/guides/",
-  "description": "Draw a network, set each unit's cost and limits and each load's profile, solve unit commitment or economic dispatch hour by hour in your browser, and read the dispatch and the nodal prices.",
+  "description": "Draw a network, set each unit's cost and limits and each load's profile, solve unit commitment or economic dispatch hour by hour, and read the dispatch and the nodal prices.",
   "inLanguage": "en",
   "isPartOf": {
     "@type": "WebApplication",
@@ -119,18 +119,18 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Draw or load a network</h3>
-          <p>Start from a worked example in <strong>Quick Start</strong>, or drag buses, lines, units, loads and storage onto the diagram.</p>
+          <p>Start from a worked example in Quick Start, or drag buses, lines, units, loads and storage onto the diagram.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Set the units and the loads</h3>
-          <p>A unit's rating, minimum, <strong>marginal cost</strong> and commitment limits; a load's peak and <strong>profile</strong>. The <strong>Dispatch</strong> tab sets the problem and the horizon.</p>
+          <p>A unit's rating, minimum, marginal cost and commitment limits; a load's peak and profile. The <strong>Dispatch</strong> tab sets the problem and the horizon.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Run and read</h3>
-          <p>Press <strong>Run dispatch</strong>. Pick an hour or play the day on the diagram, then read the dispatch, the <strong>nodal prices</strong> and the commitment below.</p>
+          <p>Press Run dispatch. Pick an hour or play the day on the diagram, then read the dispatch, the nodal prices and the commitment below.</p>
         </li>
       </ol>
-      <p class="gd-note"><strong>Nothing is uploaded.</strong> The problem is built by <a href="https://github.com/adjiebrotot/PSA.js" target="_blank" rel="noopener">PSA.js</a>, a JavaScript port of PyPSA, and solved by <a href="https://highs.dev" target="_blank" rel="noopener">HiGHS</a>, both in your browser.</p>
+      <p class="gd-note">The problem is built by <a href="https://github.com/adjiebrotot/PSA.js" target="_blank" rel="noopener">PSA.js</a>, a JavaScript port of PyPSA, and solved by <a href="https://highs.dev" target="_blank" rel="noopener">HiGHS</a>.</p>
       <nav class="gd-toc" aria-label="On this page">
         <a href="#screen">The screen</a>
         <a href="#quickstart">Quick Start</a>
@@ -161,23 +161,23 @@
         <ol class="gd-key">
           <li data-b="1">
             <h3>Inputs</h3>
-            <p><strong>Quick Start</strong>, save and open, then three tabs: <strong>Element</strong>, <strong>Dispatch</strong> and <strong>Labels</strong>. <strong>Run dispatch</strong> sits at the bottom. The chevrons fold the card to a slim <strong>Inputs</strong> rail.</p>
+            <p>Quick Start, save and open, then three tabs: Element, Dispatch and Labels. Run dispatch sits at the bottom. The chevrons fold the card to a slim Inputs rail.</p>
           </li>
           <li data-b="2">
             <h3>Parts</h3>
-            <p>Bus, node, line, transformer, generator, solar, wind, grid, load, storage and HVDC link. Under them: undo, redo and <strong>Clear</strong>.</p>
+            <p>Bus, node, line, transformer, generator, solar, wind, grid, load, storage and HVDC link. Under them: undo, redo and Clear.</p>
           </li>
           <li data-b="3">
             <h3>Diagram</h3>
-            <p>Your network, with one hour's outputs, flows and prices written on it. Above it: the <strong>Hour</strong>, ▶ to play the day, the flow animation, <strong>Colour by</strong> and <strong>Share</strong>.</p>
+            <p>Your network, with one hour's outputs, flows and prices written on it. Above it: the Hour, ▶ to play the day, the flow animation, Colour by and Share.</p>
           </li>
           <li data-b="4">
             <h3>Results</h3>
-            <p>Four figures (operating cost, average price, units running, congestion), then the charts: <strong>Dispatch</strong>, <strong>Nodal prices</strong>, commitment and storage, then the tables.</p>
+            <p>Four figures (operating cost, average price, units running, congestion), then the charts: Dispatch, Nodal prices, commitment and storage, then the tables.</p>
           </li>
         </ol>
       </div>
-      <p class="gd-sub">Top right, <strong>Tour</strong> replays a one minute walk through the tool, and <strong>Guide</strong> opens this page.</p>
+      <p class="gd-sub">Top right, Tour replays a one minute walk through the tool, and Guide opens this page.</p>
     </section>
 
     <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
@@ -189,18 +189,18 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Four worked examples: the <strong>PJM 5-bus</strong> system over a day, <strong>Three units</strong> on one bus, a <strong>Solar and battery</strong> system, and <strong>Two areas</strong> joined by an HVDC link over three days. One click replaces the network, sets how it is solved, and runs it.</p>
-      <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
+      <p class="gd-sub">Four worked examples: the PJM 5-bus system over a day, Three units on one bus, a Solar and battery system, and Two areas joined by an HVDC link over three days. Loading one replaces the network, sets how it is solved, and runs it.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Open the inputs, pick an example</span></figure>
         <ol class="gd-steps">
-          <li><h3>Open the inputs</h3><p>On a first visit the card is folded to a rail, so the results have the room. Click <strong>Inputs</strong> to open it; it stays the way you leave it.</p></li>
+          <li><h3>Open the inputs</h3><p>On a first visit the card is folded to a rail, so the results have the room. Click Inputs to open it; it stays the way you leave it.</p></li>
           <li><h3>Pick an example</h3><p>Hover a button to read what it holds. A click loads it and solves it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>The PJM 5-bus is a check.</strong> At its 18:00 peak it reproduces the nodal prices published by Li and Bo (2010).</li>
-        <li><strong>Then make it yours.</strong> Change anything over the top of an example; Undo brings the last step back.</li>
+        <li>The PJM 5-bus is a check. At its 18:00 peak it reproduces the nodal prices published by Li and Bo (2010).</li>
+        <li>Then make it yours. Change anything over the top of an example; Undo brings the last step back.</li>
       </ul>
     </section>
 
@@ -211,49 +211,49 @@
       <div class="gd-demo" data-demo="draw" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Two buses, a generator, solar, a load and a line</span></figure>
         <ol class="gd-steps">
-          <li><h3>Drop a bus</h3><p>Drag <strong>Bus</strong> (a bar) or <strong>Node</strong> (a dot) onto the diagram.</p></li>
+          <li><h3>Drop a bus</h3><p>Drag Bus (a bar) or Node (a dot) onto the diagram.</p></li>
           <li><h3>Drop units and loads</h3><p>Drag a generator, solar, wind, grid, load or storage onto a bus. It snaps to it.</p></li>
-          <li><h3>Connect two buses</h3><p>Pick <strong>Line</strong>, <strong>Transformer</strong> or <strong>HVDC link</strong>, then drag from one bus to the other. Esc stops.</p></li>
-          <li><h3>Run it</h3><p><strong>Run dispatch</strong>, or <kbd>Ctrl</kbd> <kbd>Enter</kbd>.</p></li>
+          <li><h3>Connect two buses</h3><p>Pick Line, Transformer or HVDC link, then drag from one bus to the other. Esc stops.</p></li>
+          <li><h3>Run it</h3><p>Run dispatch, or <kbd>Ctrl</kbd> <kbd>Enter</kbd>.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Solar and wind follow the weather.</strong> Their availability is a profile, so they run only as far as the sun or the wind allows; what they could have given and did not is curtailment.</li>
-        <li><strong>Move and arrange.</strong> Drag anything to move it, empty space to pan, scroll to zoom. The arrow keys nudge a selection, <kbd>R</kbd> turns a bus upright.</li>
-        <li><strong>Mistakes are cheap.</strong> Undo and redo sit under the parts. <strong>Clear</strong> empties the diagram after asking, and Undo brings it back.</li>
+        <li>Solar and wind follow the weather. Their availability is a profile, so they run only as far as the sun or the wind allows; what they could have given and did not is curtailment.</li>
+        <li>Move and arrange. Drag anything to move it, empty space to pan, scroll to zoom. The arrow keys nudge a selection, <kbd>R</kbd> turns a bus upright.</li>
+        <li>Mistakes are cheap. Undo and redo sit under the parts. Clear empties the diagram after asking, and Undo brings it back.</li>
       </ul>
     </section>
 
     <!-- Units -->
     <section class="gd-sec card" id="unit" aria-labelledby="unit-h">
       <h2 id="unit-h">Units and costs</h2>
-      <p class="gd-sub">Select a unit and the <strong>Element</strong> tab shows what decides when it runs: its type, rating, minimum stable loading and marginal cost, then its commitment and ramp limits.</p>
+      <p class="gd-sub">Select a unit and the Element tab shows what decides when it runs: its type, rating, minimum stable loading and marginal cost, then its commitment and ramp limits.</p>
       <div class="gd-demo" data-demo="unit" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Three units: the coal unit</span></figure>
         <ol class="gd-steps">
-          <li><h3>Select a unit</h3><p>Click it on the diagram. <strong>Type</strong> switches between generator, solar, wind and grid.</p></li>
-          <li><h3>Its cost</h3><p>A flat <strong>marginal cost</strong>, or one that rises with output, linear or quadratic. The curve under it reads the cost at any output.</p></li>
+          <li><h3>Select a unit</h3><p>Click it on the diagram. Type switches between generator, solar, wind and grid.</p></li>
+          <li><h3>Its cost</h3><p>A flat marginal cost, or one that rises with output, linear or quadratic. The curve under it reads the cost at any output.</p></li>
           <li><h3>Commitment</h3><p>A <strong>committable</strong> unit is on or off each hour, with minimum up and down times, start-up, shut-down and no-load costs, and whether it runs before the first hour.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Ramping.</strong> How far a unit's output may rise or fall from one hour to the next, as a share of its rating.</li>
-        <li><strong>Storage.</strong> Its power rating, hours at full power, round-trip efficiency, and whether it ends the horizon where it started.</li>
-        <li><strong>HVDC link.</strong> Its rating, efficiency, and one way or both.</li>
+        <li>Ramping: how far a unit's output may rise or fall from one hour to the next, as a share of its rating.</li>
+        <li>Storage: its power rating, hours at full power, round-trip efficiency, and whether it ends the horizon where it started.</li>
+        <li>HVDC link: its rating, efficiency, and one way or both.</li>
       </ul>
     </section>
 
     <!-- Profiles -->
     <section class="gd-sec card" id="profile" aria-labelledby="profile-h">
       <h2 id="profile-h">Load profiles</h2>
-      <p class="gd-sub">A load's <strong>Peak demand</strong> is scaled hour by hour by its profile. Solar and wind units have the same control, as their availability.</p>
+      <p class="gd-sub">A load's Peak demand is scaled hour by hour by its profile. Solar and wind units have the same control, as their availability.</p>
       <div class="gd-demo" data-demo="profile" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Three units: the demand made residential, its evening raised</span></figure>
         <ol class="gd-steps">
           <li><h3>Select a load</h3><p>Click it on the diagram.</p></li>
-          <li><h3>Pick a profile</h3><p>System day, residential, commercial, industrial and more, or <strong>Custom</strong> to take every hour from a file.</p></li>
-          <li><h3>Drag a bar</h3><p>Each bar is an hour as a share of the peak. Drag across bars to draw a new shape; it stays marked <em>edited</em>.</p></li>
-          <li><h3>Vary it by weekday</h3><p><strong>Daily variability</strong> adds a factor for each day of the week, under the week it makes.</p></li>
+          <li><h3>Pick a profile</h3><p>System day, residential, commercial, industrial and more, or Custom to take every hour from a file.</p></li>
+          <li><h3>Drag a bar</h3><p>Each bar is an hour as a share of the peak. Drag across bars to draw a new shape; it stays marked edited.</p></li>
+          <li><h3>Vary it by weekday</h3><p>Daily variability adds a factor for each day of the week, under the week it makes.</p></li>
         </ol>
       </div>
     </section>
@@ -265,15 +265,15 @@
       <div class="gd-demo" data-demo="dispatch" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Three units over three days</span></figure>
         <ol class="gd-steps">
-          <li><h3>Solve as</h3><p><strong>Unit commitment</strong>, mixed-integer (exact) or linear (quick, a lower bound), or <strong>Economic dispatch</strong> with or without minimum outputs.</p></li>
-          <li><h3>Horizon</h3><p>Up to 30 days in one-hour steps, solved together, from the <strong>First hour</strong>. Built-in profiles follow the weekday.</p></li>
-          <li><h3>Profiles from a file</h3><p><strong>⬇ Template</strong> gives a CSV with a row per hour and a column per load and unit; <strong>Open file</strong> takes the hours back from CSV or Excel.</p></li>
-          <li><h3>Network and shedding</h3><p><strong>Line limits</strong> on or off, and <strong>load shedding</strong> at the value of lost load instead of an infeasible problem.</p></li>
+          <li><h3>Solve as</h3><p>Unit commitment, mixed-integer (exact) or linear (quick, a lower bound), or Economic dispatch with or without minimum outputs.</p></li>
+          <li><h3>Horizon</h3><p>Up to 30 days in one-hour steps, solved together, from the First hour. Built-in profiles follow the weekday.</p></li>
+          <li><h3>Profiles from a file</h3><p>⬇ Template gives a CSV with a row per hour and a column per load and unit; Open file takes the hours back from CSV or Excel.</p></li>
+          <li><h3>Network and shedding</h3><p>Line limits on or off, and load shedding at the value of lost load instead of an infeasible problem.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Solver.</strong> The optimality gap of a mixed-integer run and a time limit for HiGHS.</li>
-        <li><strong>Currency.</strong> The symbol every cost and price is shown in.</li>
+        <li>Solver: the optimality gap of a mixed-integer run and a time limit for HiGHS.</li>
+        <li>Currency: the symbol every cost and price is shown in.</li>
       </ul>
     </section>
 
@@ -296,14 +296,14 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Colour by.</strong> Nodal price, branch loading, both or nothing. A full branch is what splits one price into many.</li>
+        <li>Colour by: nodal price, branch loading, both or nothing. A full branch is what splits one price into many.</li>
       </ul>
     </section>
 
     <!-- Charts -->
     <section class="gd-sec card" id="charts" aria-labelledby="charts-h">
       <h2 id="charts-h">The charts</h2>
-      <p class="gd-sub">Every hour of the horizon at once. Each chart has its own <strong>Share</strong> menu and ⟳ to reset its zoom.</p>
+      <p class="gd-sub">Every hour of the horizon at once. Each chart has its own Share menu and ⟳ to reset its zoom.</p>
       <div class="gd-demo" data-demo="charts" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Three units: dispatch, prices, commitment</span></figure>
         <ol class="gd-steps">
@@ -322,12 +322,12 @@
         <figure class="gd-screen"><span class="gd-cap">Figures and tables</span></figure>
         <ol class="gd-steps">
           <li><h3>Four figures</h3><p>Operating cost, the load-weighted average price, units running at the peak, and the branch longest at its limit.</p></li>
-          <li><h3>Open the tables</h3><p><strong>Results by element</strong> opens from its chevron.</p></li>
-          <li><h3>Pick a table</h3><p><strong>Units</strong>, <strong>Buses</strong>, <strong>Branches</strong> or <strong>Hours</strong>. <strong>⬇ CSV</strong> saves the one shown.</p></li>
+          <li><h3>Open the tables</h3><p>Results by element opens from its chevron.</p></li>
+          <li><h3>Pick a table</h3><p>Units, Buses, Branches or Hours. ⬇ CSV saves the one shown.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>What this assumes.</strong> The last card lists what the result rests on for this network, such as how it was solved and the value of lost load.</li>
+        <li>What this assumes: the last card lists what the result rests on for this network, such as how it was solved and the value of lost load.</li>
       </ul>
     </section>
 
@@ -343,7 +343,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Every chart shares too.</strong> Each has the same menu, for that chart alone.</li>
+        <li>Every chart shares too. Each has the same menu, for that chart alone.</li>
       </ul>
     </section>
 
