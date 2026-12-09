@@ -11,7 +11,7 @@ function ndTourAG(v) {
   window.PSApp.setView(v || 'table');
 }
 window.__TOUR = {
-  seenKey: 'network-tour-v1-seen',
+  seenKey: 'network-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

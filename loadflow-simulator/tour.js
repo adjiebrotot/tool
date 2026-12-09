@@ -13,7 +13,7 @@ function lfResults() {
   if (window.__LF_TOUR) window.__LF_TOUR.ensureResults();
 }
 window.__TOUR = {
-  seenKey: 'loadflow-tour-v1-seen',
+  seenKey: 'loadflow-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

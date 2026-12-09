@@ -34,7 +34,7 @@ const browser = await pw.chromium.launch();
 const ctx = await browser.newContext();
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => /cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
 const page = await ctx.newPage();
-await page.addInitScript(() => { try { localStorage.setItem('ff-tour-v5-seen', '1'); } catch (e) {} });
+await page.addInitScript(() => { try { localStorage.setItem('ff-tour-v6-seen', '1'); } catch (e) {} });
 await page.goto(base + 'financialfreedom/');
 await page.waitForFunction(() => window.__FF && window.__FF.last, null, { timeout: 60000 });
 

@@ -6,7 +6,7 @@
 //   node _ref/guide-check.mjs gantt-chart-maker
 export const TOOL = {
   path: '../',
-  seen: ['gantt-tour-v1-seen'],
+  seen: ['gantt-tour-v2-seen'],
   storage: {},
   ready: (win) => win.PSApp && win.PSApp.schedule && win.PSApp.schedule(),
 };

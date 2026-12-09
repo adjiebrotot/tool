@@ -7,7 +7,7 @@
 //   node _ref/guide-check.mjs capacity-expansion-planner
 export const TOOL = {
   path: '../',
-  seen: ['capacityexpansion-planner-tour-v2-seen'],
+  seen: ['capacityexpansion-planner-tour-v3-seen'],
   storage: { 'abt:ctrl:/capacity-expansion-planner/': '1' },   // the Inputs card left open
   ready: (win) => win.CXApp && win.CXApp.res && !win.document.querySelector('#runBtn[disabled]'),
 };

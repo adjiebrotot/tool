@@ -11,7 +11,7 @@ function psTourHouse(v) {
   window.PSApp.setView(v || 'table');
 }
 window.__TOUR = {
-  seenKey: 'gantt-tour-v1-seen',
+  seenKey: 'gantt-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

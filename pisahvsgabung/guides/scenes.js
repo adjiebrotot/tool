@@ -6,7 +6,7 @@
 // Check them all with  node _ref/guide-check.mjs pisahvsgabung
 export const TOOL = {
   path: '../',
-  seen: ['pvg-tour-v3-seen'],
+  seen: ['pvg-tour-v4-seen'],
   storage: { 'abt:ctrl:/pisahvsgabung/': '1' },   // the Inputs card left open
   // script.js exposes window.__PVG at the end of its start-up, after its first answer.
   ready: (win) => win.__PVG && win.document.getElementById('kpiSaving').textContent !== '—',

@@ -3,7 +3,7 @@
    describe what is actually on screen, so a step about a tab opens it first.
    v4 trims every step to a lead line and a short list. */
 window.__TOUR = {
-  seenKey: 'rvo-tour-v4-seen',
+  seenKey: 'rvo-tour-v5-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

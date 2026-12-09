@@ -13,7 +13,7 @@ function cxResults() {
   if (window.__CX_TOUR) window.__CX_TOUR.ensureResults();
 }
 window.__TOUR = {
-  seenKey: 'capacityexpansion-planner-tour-v2-seen',
+  seenKey: 'capacityexpansion-planner-tour-v3-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

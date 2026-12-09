@@ -15,7 +15,7 @@ function colSeedDetailed(){
   if (window.__COL_TOUR) window.__COL_TOUR.seedDetailed();
 }
 window.__TOUR = {
-  seenKey: 'col-tour-v3-seen',
+  seenKey: 'col-tour-v4-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   // Opened from the Global Income Tax Calculator with the reader's own figures

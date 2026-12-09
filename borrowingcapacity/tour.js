@@ -15,7 +15,7 @@
    readers who took v1 are offered it again. v3 trims every step to a lead
    line and a short list. */
 window.__TOUR = {
-  seenKey: 'bc-tour-v3-seen',
+  seenKey: 'bc-tour-v4-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

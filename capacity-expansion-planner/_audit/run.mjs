@@ -1055,7 +1055,7 @@ console.log('\n── B the page ──');
   const browser = await pw.chromium.launch();
   const open = async (init, arg) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true });
-    await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); localStorage.setItem('capacityexpansion-planner-tour-v2-seen', '1'); } catch (e) {} });
+    await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); localStorage.setItem('capacityexpansion-planner-tour-v3-seen', '1'); } catch (e) {} });
     if (init) await ctx.addInitScript(init, arg);
     await ctx.route('**', async route => {
       const url = route.request().url();

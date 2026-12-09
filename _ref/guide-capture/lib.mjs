@@ -73,7 +73,7 @@ const CURSOR = `(() => {
 })();`;
 
 // A scene: opens the tool in a theme, records the video, exposes the helpers.
-//   tool: { path: '/loadflow-simulator/', seen: ['loadflow-tour-v1-seen'], ready: async (page) => {} }
+//   tool: { path: '/loadflow-simulator/', seen: ['loadflow-tour-v2-seen'], ready: async (page) => {} }
 export async function openScene(browser, origin, theme, tool, opts = {}) {
   const rawDir = mkdtempSync(join(os.tmpdir(), 'guide-raw-'));
   const w = opts.w || W, h = opts.h || H;

@@ -5,7 +5,7 @@
 // Check them all with  node _ref/guide-check.mjs loadflow-simulator
 export const TOOL = {
   path: '../',
-  seen: ['loadflow-tour-v1-seen'],
+  seen: ['loadflow-tour-v2-seen'],
   storage: { 'abt:ctrl:/loadflow-simulator/': '1' },   // the Inputs card left open
   ready: (win) => win.LFApp && win.LFApp.res,
 };

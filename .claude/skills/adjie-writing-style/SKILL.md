@@ -31,8 +31,9 @@ No ERROR; read every REVIEW. A clean run is not a verdict: read the page as a re
   "Five loads a day, 25 tickers each" beats "generous limits".
 - **Confident.** No apology for a model choice, an assumption or a default. A limit is
   written once, where it changes a number or a decision, inside the sentence it limits. No
-  scope notes listing what a page does not do, and no "general information, not advice"
-  line on a page (the footer's Disclaimer covers the site).
+  scope notes listing what a page does not do. A "general information, not advice" line
+  appears at most once on a page, in a guide where the reader acts on money (investing,
+  borrowing), as a plain note; never in What this assumes.
 - **Short sentences, one idea each; one topic per paragraph.** Lists for parallel items,
   tables for things compared, prose for everything else.
 - **A few examples are not the whole set.** Say "four of the most common" unless the list
@@ -52,9 +53,11 @@ Phrases and habits that mark text as machine-written. `check-copy.py` finds the 
 
 - **Boilerplate the reader never doubted:** "Nothing leaves your browser", "Nothing is
   uploaded", "Everything runs locally", "This guide is general information, not financial
-  advice", "Your data stays private". The privacy page says it once for the site. Keep a
-  sentence about where data goes only when it changes what the reader does (prices come
-  from Yahoo Finance through the site's server, so a load counts against a daily limit).
+  advice", "Your data stays private". Never in What this assumes, a tour or a bold lead.
+  Elsewhere at most once a page, plain, where it is the point: a privacy question in an
+  FAQ, the privacy and disclaimer pages, or a data-source note that says where prices
+  come from (Yahoo Finance through the site's server) and adds the not-advice line in an
+  investment guide. `check-copy.py` lists each as REVIEW and fails a second one.
 - **Pitch words:** seamless, effortless, powerful, robust, intuitive, comprehensive,
   cutting-edge, unlock, leverage, dive into, game-changer, at your fingertips, in seconds,
   with one click / one click (say what the click does), simply, just (as a softener),
@@ -94,7 +97,9 @@ Never bold:
 - field names mentioned in passing, or several controls in one sentence (the capital
   letters the UI uses already mark a label);
 - the lead of a bullet, a note box (`.gd-note`, "Watch out:"), a table cell, a caption, a
-  timeline entry or a card: the box, the column or the layout is already the emphasis;
+  timeline entry or a card: the box, the column or the layout is already the emphasis. The
+  one exception is a note that defines a term the page relies on ("**Marginal rate** is the
+  tax on your next unit of pay"): rule 2 applies there as anywhere;
 - a clause or a whole sentence as "the takeaway": if something must stand out, it is a
   term, and usually nothing needs to;
 - a number in running prose.
@@ -187,8 +192,9 @@ prose cannot. Clutter is worse than text.
   **Dispatch** may stay, as the tab the reader goes to next.
 - Before: "Press **▶ Simulate**." After: "Press ▶ Simulate." A reader does not miss the run
   button.
-- Before: "**Nothing is uploaded.** Every figure is worked out in your browser. This guide is
-  general information, not financial advice." After: deleted.
+- Before: "**Nothing is uploaded.** Prices come from Yahoo Finance through the site's own
+  server…" After: the same note without the bold lead; the data source is worth a line in
+  an investment guide.
 - Before (What this assumes): "Links are as entered (FS, SS), with lags and leads counted in
   working days." "Nothing leaves your browser." After: deleted. "Durations, lags and float
   are **working days**: Saturday and Sunday are the weekend, and the 12 holidays in the

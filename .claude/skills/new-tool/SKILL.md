@@ -313,7 +313,7 @@ Scale the rigor to the risk:
   linking `<root>/disclaimer/`, `<root>/privacy/` and https://blog.adjiebrotots.com/ with
   relative paths. The disclaimer text itself lives on `/disclaimer/`, never inline in a footer;
   a caveat specific to one tool goes on that page, or in its own short footer paragraph.
-  Footer links are not underlined (underline on hover only, set in `shared.css`).
+  Links are never underlined, not even on hover (set in `shared.css`).
 - **Finance / tax / engineering tools** open the footer with the one-line `p.footer-collab`
   (hobby, open to collaborate, a "let’s talk" mailto and the bug/help email), then the links
   row, then licence + made-in, as in `financingvscash/index.html` / `rentvsownhouse/footer.js`.

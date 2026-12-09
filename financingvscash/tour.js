@@ -5,7 +5,7 @@
    offered it again. v6 gives the optimise gauge a step of its own. v7 trims
    every step to a lead line and a short list. */
 window.__TOUR = {
-  seenKey: 'fvc-tour-v7-seen',
+  seenKey: 'fvc-tour-v8-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

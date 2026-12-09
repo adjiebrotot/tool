@@ -11,7 +11,7 @@ function scTour(key, v) {
   window.PSApp.setView(v || 'scurve');
 }
 window.__TOUR = {
-  seenKey: 'scurve-tour-v2-seen',
+  seenKey: 'scurve-tour-v3-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

@@ -14,7 +14,7 @@ function slTourOrder(tab) {
   }
 }
 window.__TOUR = {
-  seenKey: 'swimlane-tour-v1-seen',
+  seenKey: 'swimlane-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

@@ -16,10 +16,15 @@ SKIP = {'footer', 'script', 'style', 'svg', 'code', 'pre', 'kbd', 'template', 't
 VOID = {'br', 'img', 'input', 'meta', 'link', 'hr', 'source', 'wbr', 'col', 'area', 'base', 'embed', 'param', 'track'}
 
 # Always cut.
-SLOP_ERR = [
-    r'nothing (is uploaded|leaves your (browser|device|computer))', r'never leaves your (browser|device)',
+# Privacy and not-advice lines: allowed once a page where they are the point (a privacy
+# question, a data-source note, the privacy and disclaimer pages), so each is a REVIEW and a
+# second visible one on the same page is an ERROR. JSON-LD repeats the page, so it never counts.
+BOILER = [
+    r'nothing (is uploaded|leaves your (browser|device|computer))', r'never leaves? your (browser|device)',
     r'everything (runs|stays) (locally|in your browser)', r'your data stays (private|on your)',
-    r'(general information|is) not (financial|tax|legal|investment) advice', r'not (financial|tax|legal) advice',
+    r'not (financial|tax|legal|investment) advice',
+]
+SLOP_ERR = [
     r'\bseamless(ly)?\b', r'\beffortless(ly)?\b', r'\bpowerful\b', r'\brobust\b', r'\bintuitive\b',
     r'\bcutting-edge\b', r'\bunlock(s|ing)?\b', r'\bleverag(e|es|ing) (the|your|our|this|these|its|it)\b', r'\bgame[- ]changer\b',
     r'at your fingertips', r'\bdive (in|into)\b', r"\blet'?s dive\b", r"\bit'?s worth noting\b",
@@ -115,6 +120,13 @@ class Page(HTMLParser):
 
 def scan_text(text, line, out, where=''):
     low = text.lower()
+    for pat in BOILER:
+        m = re.search(pat, low)
+        if m:
+            seen = where == '' and any(o[2].startswith('boilerplate') and '(JSON-LD)' not in o[2] for o in out)
+            out.append(('ERROR' if seen else 'REVIEW', line, 'boilerplate "%s"%s%s: %s' % (
+                m.group(0), where, ', second on the page' if seen else ', once and only where it is the point', short(text))))
+            break
     for pat in SLOP_ERR:
         m = re.search(pat, low)
         if m:
@@ -157,7 +169,7 @@ def check_html(path):
             if b['tag'] in ('td', 'figcaption'):
                 out.append(('ERROR', l, 'bold in a %s: "%s"' % (b['tag'], short(txt, 60))))
             elif 'gd-note' in cls or 'note' in cls.split():
-                out.append(('ERROR', l, 'bold in a note box (the box is the emphasis): "%s"' % short(txt, 60)))
+                out.append(('REVIEW', l, 'bold in a note box: only a term defined right here: "%s"' % short(txt, 60)))
             elif lead and b['tag'] == 'li' and len(txt.split()) > 1 and 'assum' not in cls:
                 out.append(('ERROR', l, 'bold-lead bullet: "%s"' % short(txt, 60)))
             elif OBVIOUS.match(txt):

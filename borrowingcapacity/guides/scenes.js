@@ -6,7 +6,7 @@
 // Check them all with  node _ref/guide-check.mjs borrowingcapacity
 export const TOOL = {
   path: '../',
-  seen: ['bc-tour-v3-seen'],
+  seen: ['bc-tour-v4-seen'],
   storage: { 'abt:ctrl:/borrowingcapacity/': '1' },   // the Inputs card left open
   // script.js exposes window.__BC once it has drawn its first answer.
   ready: (win) => win.__BC && win.document.getElementById('kpiLoan').textContent !== '—',

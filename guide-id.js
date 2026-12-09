@@ -11,8 +11,8 @@
      relative to the id guide: TOOL.path '../' becomes '../../id/', '../sensitivity/' becomes
      '../../sensitivity/id/', a query or a hash kept. o.paths names any other mapping.
    - storage: a page's own key ('abt:ctrl:/<tool>/', the Inputs card left open) moves to the
-     id page's address; the tours' seen keys gain their Indonesian twins (pvg-tour-v3-seen and
-     pvg-id-tour-v3-seen), plus any in o.seen.
+     id page's address; the tours' seen keys gain their Indonesian twins (pvg-tour-v4-seen and
+     pvg-id-tour-v4-seen), plus any in o.seen.
    - words: a scene that finds a part by its text ({ text, in }, S.choose) or types a search
      (S.fill) names it in English; o.words (targets and choices) and o.fills (typed text) give
      the Indonesian page's words. Anything else a scene names (ids, classes, data-* values,

@@ -88,7 +88,7 @@ async function openOn(settings, { vp = { width: 1400, height: 1000 } } = {}){
         sessionStorage.setItem('__seeded', '1');
       }
       localStorage.setItem('abt:ctrl:/dcasimulator/', '1');
-      ['dca-tour-v1-seen', 'dca-tour-v2-seen', 'dca-tour-v3-seen', 'dca-tour-v4-seen'].forEach(k => localStorage.setItem(k, '1'));
+      ['dca-tour-v1-seen', 'dca-tour-v2-seen', 'dca-tour-v3-seen', 'dca-tour-v5-seen'].forEach(k => localStorage.setItem(k, '1'));
     } catch (e) {}
   }, [SAVE_KEY, settings ? JSON.stringify({ __fields: {}, __extra: settings }) : null]);
   const page = await ctx.newPage();

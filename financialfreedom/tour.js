@@ -6,7 +6,7 @@
    the results, and the table opens behind Show table, so readers who took v3
    are offered it again. v5 trims every step to a lead line and a short list. */
 window.__TOUR = {
-  seenKey: 'ff-tour-v5-seen',
+  seenKey: 'ff-tour-v6-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

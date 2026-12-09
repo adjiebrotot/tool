@@ -6,7 +6,7 @@
 // Check them all with  node _ref/guide-check.mjs financingvscash
 export const TOOL = {
   path: '../',
-  seen: ['fvc-tour-v7-seen'],
+  seen: ['fvc-tour-v8-seen'],
   storage: { 'abt:ctrl:/financingvscash/': '1' },   // the Inputs card left open
   // The default plan has been compared and the save and open icons are in.
   ready: (win) => win.document.querySelector('#compTableWrap table') && win.document.querySelector('.scenario-save'),

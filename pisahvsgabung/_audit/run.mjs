@@ -61,7 +61,7 @@ await page.route('**/*', route => {
   return route.fulfill({contentType:'application/javascript', body:'/* stub */'});
 });
 // The first-visit tour would cover the page and take the clicks.
-await page.addInitScript(()=>{ try{ localStorage.setItem('pvg-tour-v3-seen','1'); localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); }catch(e){} });
+await page.addInitScript(()=>{ try{ localStorage.setItem('pvg-tour-v4-seen','1'); localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); }catch(e){} });
 await page.goto(PAGE, {waitUntil:'load'});
 await page.waitForTimeout(300);
 

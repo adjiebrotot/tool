@@ -6,7 +6,7 @@
 // Check them all with  node _ref/guide-check.mjs financialfreedom
 export const TOOL = {
   path: '../',
-  seen: ['ff-tour-v5-seen'],
+  seen: ['ff-tour-v6-seen'],
   storage: { 'abt:ctrl:/financialfreedom/': '1' },   // the Inputs card left open
   ready: (win) => win.__FF && win.__FF.last,
 };

@@ -8,7 +8,7 @@
 //   node _ref/guide-check.mjs rentvsownhouse
 export const TOOL = {
   path: '../',
-  seen: ['rvo-tour-v4-seen', 'rvos-tour-v3-seen'],
+  seen: ['rvo-tour-v5-seen', 'rvos-tour-v3-seen'],
   storage: { 'abt:ctrl:/rentvsownhouse/': '1' },   // the Inputs card left open
   ready: (win) => win.__RVO && win.document.querySelector('#verdict .v-num'),
 };

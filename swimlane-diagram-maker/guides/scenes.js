@@ -6,7 +6,7 @@
 //   node _ref/guide-check.mjs swimlane-diagram-maker
 export const TOOL = {
   path: '../',
-  seen: ['swimlane-tour-v1-seen'],
+  seen: ['swimlane-tour-v2-seen'],
   storage: { 'abt:ctrl:/swimlane-diagram-maker/': '1' },   // the settings card left open
   ready: (win) => win.SLApp && win.document.querySelector('#slStage svg'),
 };

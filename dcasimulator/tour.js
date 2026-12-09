@@ -5,7 +5,7 @@
    v3 trims every step to a lead line and a short list. v4 adds Optimise mode
    (the gold gauge beside a field). */
 window.__TOUR = {
-  seenKey: 'dca-tour-v4-seen',
+  seenKey: 'dca-tour-v5-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [

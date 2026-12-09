@@ -13,7 +13,7 @@ function edResults() {
   if (window.__ED_TOUR) window.__ED_TOUR.ensureResults();
 }
 window.__TOUR = {
-  seenKey: 'educ-tour-v1-seen',
+  seenKey: 'educ-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
