@@ -179,11 +179,11 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Fault studies</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Fault ride through and critical clearing time in PSCAD with Python</h1>
-    <p class="dx-lead">A fault study in PSCAD is a loop around a fault that is <strong>already drawn in the case</strong>: the script writes when it starts and how long it lasts, runs the case, and reads how the voltage dipped and the machines swung. Do that over a range of durations and it is a fault ride through study; halve the gap between a duration that passes and one that fails and it is a critical clearing time.</p>
+    <p class="dx-lead">A fault study in PSCAD is a loop around a fault that is already drawn in the case: the script writes when it starts and how long it lasts, runs the case, and reads how the voltage dipped and the machines swung. Do that over a range of durations and it is a fault ride through study; halve the gap between a duration that passes and one that fails and it is a critical clearing time.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">How a fault is applied from a script</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">How a fault is applied from a script</h2>
-  <p>PSCAD has no event list. A fault is the <a href="../../reference/master-tpflt/">Three Phase Fault</a> component (<code>master:tpflt</code>) drawn at the point to be faulted, and it decides which phases are faulted and through what resistance. <strong>When</strong> it is applied comes from the logic wired into it, usually a <a href="../../reference/master-tfaultn/">Timed Fault Logic</a> block (<code>master:tfaultn</code>), which holds the start time <code>TF</code> and the duration <code>DF</code>.</p>
+  <p>PSCAD has no event list. A fault is the <a href="../../reference/master-tpflt/">Three Phase Fault</a> component (<code>master:tpflt</code>) drawn at the point to be faulted, and it decides which phases are faulted and through what resistance. When it is applied comes from the logic wired into it, usually a <a href="../../reference/master-tfaultn/">Timed Fault Logic</a> block (<code>master:tfaultn</code>), which holds the start time <code>TF</code> and the duration <code>DF</code>.</p>
   <p>So a script times a fault by writing those two parameters, and the Three Phase Fault itself has nothing to time: in PSCAD 5.0.0 it has no time parameters at all. That is the one thing most first fault scripts get wrong.</p>
   <pre><code class="language-python">flt = project.<span class="py-f">find_all</span>(<span class="py-s">&quot;master:tfaultn&quot;</span>)[<span class="py-n">0</span>]
 flt.<span class="py-f">parameters</span>(TF=<span class="py-s">&quot;1.0 [s]&quot;</span>, DF=<span class="py-s">&quot;0.12 [s]&quot;</span>)      <span class="py-c"># on at 1 s, cleared at 1.12 s</span>
@@ -198,11 +198,11 @@ fault.<span class="py-f">parameters</span>(A=<span class="py-s">&quot;YES&quot;<
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Let the case settle first.</strong> Put the fault well after the start-up transients have died away, and run long enough after it for the machines and controls to show whether they recover.</li>
-    <li><strong>Loop over the durations</strong> to test, or search for the longest one that passes.</li>
-    <li><strong>Each pass:</strong> write <code>TF</code> and <code>DF</code>, run, read the channels.</li>
-    <li><strong>Check and record:</strong> the lowest voltage, the speed nadir or the highest speed, whether the case rode through.</li>
-    <li><strong>Put the fault back</strong> after each pass, so the next one starts from the case as it was.</li>
+    <li>Let the case settle first. Put the fault well after the start-up transients have died away, and run long enough after it for the machines and controls to show whether they recover.</li>
+    <li>Loop over the durations to test, or search for the longest one that passes.</li>
+    <li>Each pass: write <code>TF</code> and <code>DF</code>, run, read the channels.</li>
+    <li>Check and record: the lowest voltage, the speed nadir or the highest speed, whether the case rode through.</li>
+    <li>Put the fault back after each pass, so the next one starts from the case as it was.</li>
   </ol>
   <h3>Fault ride through over durations</h3>
   <pre><code class="language-python"><span class="py-k">for</span> duration <span class="py-k">in</span> <span class="py-f">num_range</span>(<span class="py-n">0.08</span>, <span class="py-n">0.24</span>, <span class="py-n">0.04</span>):
@@ -233,7 +233,7 @@ cct = <span class="py-f">find_limit</span>(one_try, <span class="py-n">0.05</spa
   <p>What counts as staying in step is the study's own decision: a speed band, a rotor angle, a voltage that comes back within a time. Make the test the one your connection requirement states.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Fault ride through over fault durations Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Fault ride through over fault durations Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=frt">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -532,11 +532,11 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>Writing the time on the Three Phase Fault.</strong> It has no time parameters; the time is on the Timed Fault Logic wired to it. The Builder's Set a fault block names <code>master:tfaultn</code> for that reason.</li>
-    <li><strong>A fault during the start-up.</strong> A case starts from zero and needs time to reach its steady state. A fault at 0.1 s tests the initialisation, not the plant. Look at a run with no fault first and put the fault after it has settled, or start from a snapshot.</li>
-    <li><strong>Speed in per unit, a limit in hertz.</strong> A machine speed channel is usually per unit, so a stay-in-step test of 1.05 is 5 % over speed, not 1.05 Hz. Check the unit the channel carries (<code>series.unit</code>).</li>
-    <li><strong>A search that stops early.</strong> A try that gives no answer (a run that did not build, a check with no data) ends a bisection with status <code>UNKNOWN</code> by default. Read the status, not only the limit.</li>
-    <li><strong>The case changed after the study.</strong> Every write is in the case. Keep the mark and undo around each pass, and <code>UNDO_CHANGES = True</code> for the run as a whole.</li>
+    <li>Writing the time on the Three Phase Fault. It has no time parameters; the time is on the Timed Fault Logic wired to it. The Builder's Set a fault block names <code>master:tfaultn</code> for that reason.</li>
+    <li>A fault during the start-up. A case starts from zero and needs time to reach its steady state. A fault at 0.1 s tests the initialisation, not the plant. Look at a run with no fault first and put the fault after it has settled, or start from a snapshot.</li>
+    <li>Speed in per unit, a limit in hertz. A machine speed channel is usually per unit, so a stay-in-step test of 1.05 is 5 % over speed, not 1.05 Hz. Check the unit the channel carries (<code>series.unit</code>).</li>
+    <li>A search that stops early. A try that gives no answer (a run that did not build, a check with no data) ends a bisection with status <code>UNKNOWN</code> by default. Read the status, not only the limit.</li>
+    <li>The case changed after the study. Every write is in the case. Keep the mark and undo around each pass, and <code>UNDO_CHANGES = True</code> for the run as a whole.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

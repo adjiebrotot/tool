@@ -112,7 +112,7 @@ tbody tr:hover td { background: var(--input-bg); }
 .dx-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 12px; }
 .dx-cards a { display: block; height: 100%; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); text-decoration: none; color: var(--text); }
 .dx-cards a:hover { border-color: var(--accent); }
-.dx-cards strong { display: block; font-size: 1.05rem; margin-bottom: 4px; color: var(--accent-strong); }
+.dx-cards .dx-ct { display: block; font-size: 1.05rem; margin-bottom: 4px; color: var(--accent-strong); }
 .dx-cards span { display: block; color: var(--muted); font-size: .92rem; line-height: 1.5; }
 
 /* Steps of a method */

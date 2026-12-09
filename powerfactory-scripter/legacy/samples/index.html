@@ -224,20 +224,20 @@
     </div>
     <div class="section-body" id="models-body">
       <p class="hint" style="margin-top:0;">The samples use three example projects that come with PowerFactory.
-        Open the one a sample names and you are ready to run it &mdash; there is nothing to build.</p>
+        Open the one a sample names and you are ready to run it. There is nothing to build.</p>
 
       <div class="model-grid">
         <div class="model-item">
-          <div class="model-head"><span class="model-badge">01 - 04</span><strong>Nine-bus System</strong></div>
+          <div class="model-head"><span class="model-badge">01 - 04</span>Nine-bus System</div>
           <p>A small textbook network. Big enough to study power flow and generator behaviour, small enough to
              follow by eye.</p>
         </div>
         <div class="model-item">
-          <div class="model-head"><span class="model-badge">05</span><strong>Resonance Studies</strong></div>
+          <div class="model-head"><span class="model-badge">05</span>Resonance Studies</div>
           <p>A network built for harmonics work, with the filters the harmonic sample tunes.</p>
         </div>
         <div class="model-item">
-          <div class="model-head"><span class="model-badge">06</span><strong>Switching Transients</strong></div>
+          <div class="model-head"><span class="model-badge">06</span>Switching Transients</div>
           <p>A network built for switching studies, with the detailed transformer and breaker the EMT sample
              needs.</p>
         </div>
@@ -263,8 +263,8 @@
           <span class="step-badge">1</span> Objective
         </div>
         <p class="objective-text">
-          Measure how each generator's MW output shifts the active-power flow on <strong>Line 5-7</strong> and
-          <strong>Line 7-8</strong> &mdash; the generation-shift (transmission loss) factors. The load flow sets
+          Measure how each generator's MW output shifts the active-power flow on Line 5-7 and
+          Line 7-8: the generation-shift (transmission loss) factors. The load flow sets
           the slack machine <code>G1</code>, so sweep <code>G2</code> and <code>G3</code> instead and record
           <code>G1</code> alongside the two line flows. The slope of the resulting table is the MW change per
           1&nbsp;MW of <code>G2</code> or <code>G3</code>.
@@ -277,7 +277,7 @@
           <span class="step-badge">2</span> Assumptions
         </div>
         <ul class="assumption-list">
-          <li>Slack machine: <code>G1.ElmSym</code> (Bus 1); its dispatch is an <em>output</em>, not an input</li>
+          <li>Slack machine: <code>G1.ElmSym</code> (Bus 1); its dispatch is an output, not an input</li>
           <li>Dispatchable generators: <code>G2.ElmSym</code> (Bus 2), <code>G3.ElmSym</code> (Bus 3); swept via <code>pgini</code></li>
           <li>Monitored lines: <code>Line 5-7.ElmLne</code>, <code>Line 7-8.ElmLne</code>, active power at the from-end (<code>m:P:bus1</code>)</li>
           <li>System: 230&nbsp;kV, 60&nbsp;Hz; base-case dispatch G2&nbsp;=&nbsp;163&nbsp;MW, G3&nbsp;=&nbsp;85&nbsp;MW (G1&nbsp;≈&nbsp;71.6&nbsp;MW)</li>
@@ -380,11 +380,11 @@
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">4</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
@@ -396,9 +396,9 @@
         <div class="step-row">
           <span class="step-badge">7</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Nine-bus System</strong>, then pick the
-              <strong>01- Load Flow</strong> study case (and the operating scenario, if asked). A single project or study
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Nine-bus System, then pick the
+              01- Load Flow study case (and the operating scenario, if asked). A single project or study
               case is selected for you.</div>
           </div>
         </div>
@@ -423,12 +423,12 @@
 200,45,True,75.10,-91.83,105.42
 ...
 200,125,True,-0.74,-120.55,74.57</pre>
-        <p class="hint"><strong>Reading the shift factor:</strong> hold one generator fixed and divide the change in a
+        <p class="hint">Reading the shift factor: hold one generator fixed and divide the change in a
           line's MW by the change in that generator's MW. Fitting the run above gives:</p>
         <ul class="assumption-list">
-          <li><strong>Line 5-7:</strong> ≈ <code>−0.61&nbsp;MW</code> per MW of G2, ≈ <code>−0.37&nbsp;MW</code> per MW of G3</li>
-          <li><strong>Line 7-8:</strong> ≈ <code>+0.37&nbsp;MW</code> per MW of G2, ≈ <code>−0.39&nbsp;MW</code> per MW of G3</li>
-          <li><strong>Slack G1:</strong> ≈ <code>−0.97&nbsp;MW</code> per MW of G2 &mdash; it picks up whatever G2/G3 drop</li>
+          <li>Line 5-7: ≈ <code>−0.61&nbsp;MW</code> per MW of G2, ≈ <code>−0.37&nbsp;MW</code> per MW of G3</li>
+          <li>Line 7-8: ≈ <code>+0.37&nbsp;MW</code> per MW of G2, ≈ <code>−0.39&nbsp;MW</code> per MW of G3</li>
+          <li>Slack G1: ≈ <code>−0.97&nbsp;MW</code> per MW of G2, since it picks up whatever G2/G3 drop</li>
         </ul>
         <p class="hint">A negative <code>Line_5_7_MW</code> means power flows from Bus&nbsp;7 toward Bus&nbsp;5 (the
           <code>m:P:bus1</code> from-end convention): as G2 at Bus&nbsp;7 ramps up it pushes more power back along
@@ -457,7 +457,7 @@
         </div>
         <p class="objective-text">
           Use a Bayesian optimiser to find the <code>G2</code> and <code>G3</code> dispatch that
-          <strong>minimises total network active-power losses</strong>. The slack machine <code>G1</code> balances
+          minimises total network active-power losses. The slack machine <code>G1</code> balances
           each evaluation, and the loss is read from the grid summary (<code>ElmNet</code>
           <code>c:LossP</code>).
         </p>
@@ -581,25 +581,25 @@
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">4</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
           <div>
             <div>Paste the code into your Python environment and run it.</div>
-            <div class="step-note">Bayesian optimisation runs 60 load flows. Progress prints to the console if <em>Use progress bar</em> is enabled.</div>
+            <div class="step-note">Bayesian optimisation runs 60 load flows. Progress prints to the console if Use progress bar is enabled.</div>
           </div>
         </div>
         <div class="step-row">
           <span class="step-badge">7</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Nine-bus System</strong>, then pick the
-              <strong>01- Load Flow</strong> study case (and the operating scenario, if asked). A single project or study
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Nine-bus System, then pick the
+              01- Load Flow study case (and the operating scenario, if asked). A single project or study
               case is selected for you.</div>
           </div>
         </div>
@@ -611,9 +611,9 @@
           <span class="step-badge">8</span> Expected Output
         </div>
         <p class="hint">The script prints the best objective value and writes every evaluation to the CSV.
-          <code>*.ElmNet</code> matches <strong>two</strong> grids &mdash; <code>Nine-bus System</code> and
-          PowerFactory's auto-generated <code>Summary Grid</code>, which reports the same <code>c:LossP</code>
-          &mdash; so the objective is their <em>sum</em>, ≈&nbsp;2× the physical loss. That rescales the printed
+          <code>*.ElmNet</code> matches two grids, <code>Nine-bus System</code> and
+          PowerFactory's auto-generated <code>Summary Grid</code>, which reports the same <code>c:LossP</code>,
+          so the objective is their sum, ≈&nbsp;2× the physical loss. That rescales the printed
           value but not where the minimum sits. Real values from a 60-evaluation run (rounded):</p>
         <pre class="output-preview">[objective] 'total_losses' matched 2 columns; using their sum.
 ... (one line per evaluation)
@@ -628,9 +628,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 88,70,True,2.6740,2.6740,159.67
 89,71,True,2.6734,2.6734,157.67
 88,72,True,2.6731,2.6731,159.67   &lt;- best dispatch</pre>
-        <p class="hint">The optimiser converges on <strong>G2&nbsp;≈&nbsp;88&nbsp;MW</strong>,
-          <strong>G3&nbsp;≈&nbsp;72&nbsp;MW</strong> (slack <code>G1</code> ≈&nbsp;159.7&nbsp;MW), cutting the
-          per-grid loss from ≈&nbsp;4.64&nbsp;MW to <strong>≈&nbsp;2.67&nbsp;MW</strong>. The printed best value
+        <p class="hint">The optimiser converges on G2&nbsp;≈&nbsp;88&nbsp;MW,
+          G3&nbsp;≈&nbsp;72&nbsp;MW (slack <code>G1</code> ≈&nbsp;159.7&nbsp;MW), cutting the
+          per-grid loss from ≈&nbsp;4.64&nbsp;MW to ≈&nbsp;2.67&nbsp;MW. The printed best value
           (<code>5.3461</code>) is that same loss counted across both matched grids; target a single grid
           (<code>Nine-bus System.ElmNet</code>) instead of the wildcard to read it directly. The optimiser enforces
           no generator or thermal limits beyond your bounds, so check the result is physical.</p>
@@ -664,10 +664,10 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         </div>
         <p class="objective-text">
           Apply a three-phase fault, clear it by opening a breaker after a fixed delay, and sweep that
-          <strong>fault-clearing time</strong> from 0.1&nbsp;s to 1&nbsp;s with an RMS simulation at each value.
+          fault-clearing time from 0.1&nbsp;s to 1&nbsp;s with an RMS simulation at each value.
           Each run tracks the relative rotor angle (<code>c:firel</code>) of <code>G2</code> and <code>G3</code>.
           Clear too late and a machine loses synchronism, its rotor angle swinging through ±180°, so the
-          <strong>critical clearing time</strong> is the longest delay the system survives.
+          critical clearing time is the longest delay the system survives.
         </p>
       </div>
 
@@ -681,7 +681,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
           <li>Fault cleared by <code>Switch Event.EvtSwitch</code> in the study case's simulation event list</li>
           <li>Fault-clearing time = the event's absolute time <code>e:time</code>, swept 0.1–1.0&nbsp;s in 0.1&nbsp;s steps (10 RMS runs)</li>
           <li>Monitored machines: <code>G2.ElmSym</code> (Bus 2), <code>G3.ElmSym</code> (Bus 3); rotor angle <code>c:firel</code> in degrees, relative to the reference machine <code>G1</code> (Bus 1)</li>
-          <li>Stability criterion: out of step when the rotor angle reaches a maximum &gt;&nbsp;170° <em>and</em> a minimum &lt;&nbsp;−170° (a full pole slip)</li>
+          <li>Stability criterion: out of step when the rotor angle reaches a maximum &gt;&nbsp;170° and a minimum &lt;&nbsp;−170° (a full pole slip)</li>
           <li>Simulation window: 0–10&nbsp;s</li>
         </ul>
       </div>
@@ -795,9 +795,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
             </div>
           </div>
 
-          <p class="hint" style="margin:4px 0 14px;">The graph is enabled only on the two <strong>Maximum</strong>
-            outputs. Maximum and minimum read the <em>same</em> <code>c:firel</code> trace, so one Time-vs-angle PNG
-            per machine covers both; enabling it on the minimum outputs would just duplicate the plot.</p>
+          <p class="hint" style="margin:4px 0 14px;">The graph is enabled only on the two Maximum
+            outputs. Maximum and minimum read the same <code>c:firel</code> trace, so one Time-vs-angle PNG
+            per machine covers both; enabling it on the minimum outputs would duplicate the plot.</p>
 
           <div class="output-var-item">
             <div class="output-var-header">
@@ -824,11 +824,11 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">4</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
@@ -840,9 +840,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         <div class="step-row">
           <span class="step-badge">7</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Nine-bus System</strong>, then pick the
-              <strong>02- Five Cycles Classical SG Model</strong> study case (and the operating scenario, if asked). A single project or study
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Nine-bus System, then pick the
+              02- Five Cycles Classical SG Model study case (and the operating scenario, if asked). A single project or study
               case is selected for you.</div>
           </div>
         </div>
@@ -868,20 +868,20 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 0.8,True,179.97,-179.99,179.99,-179.99,Not Stable
 0.9,True,179.99,-179.97,179.95,-179.97,Not Stable
 1.0,True,179.99,-180.00,179.98,-180.00,Not Stable</pre>
-        <p class="hint">The system survives <strong>0.1&nbsp;s</strong> &mdash; both machines swing and settle (G2 peaks at
-          ≈88°, G3 at ≈61°) &mdash; but by <strong>0.2&nbsp;s</strong> the angles run away to ±180°, so the
-          <strong>critical clearing time lies between 0.1&nbsp;s and 0.2&nbsp;s</strong>. In the 0.4–0.5&nbsp;s rows
+        <p class="hint">The system survives 0.1&nbsp;s: both machines swing and settle (G2 peaks at
+          ≈88°, G3 at ≈61°). By 0.2&nbsp;s the angles run away to ±180°, so the
+          critical clearing time lies between 0.1&nbsp;s and 0.2&nbsp;s. In the 0.4–0.5&nbsp;s rows
           only <code>G2</code> slips a pole while <code>G3</code> stays within ±170°, yet the verdict still reads
           <code>Not Stable</code>: one machine losing synchronism is enough.</p>
 
         <div class="graph-figure-row">
           <figure class="graph-figure">
             <img src="assets/sample-03-rotor-angle-stable.png" alt="G2 rotor angle vs time at a 0.1 s fault-clearing time, damped oscillation that settles (stable)" loading="lazy" />
-            <figcaption><code>fault_clearing_time = 0.1&nbsp;s</code>, <strong>Stable</strong>: G2's rotor angle swings then damps back toward its pre-fault value.</figcaption>
+            <figcaption><code>fault_clearing_time = 0.1&nbsp;s</code>, Stable: G2's rotor angle swings then damps back toward its pre-fault value.</figcaption>
           </figure>
           <figure class="graph-figure">
             <img src="assets/sample-03-rotor-angle-unstable.png" alt="G2 rotor angle vs time at a 1.0 s fault-clearing time, angle runs away and saturates at ±180 degrees (unstable)" loading="lazy" />
-            <figcaption><code>fault_clearing_time = 1.0&nbsp;s</code>, <strong>Not Stable</strong>: G2 slips poles, its rotor angle wrapping continuously through ±180°.</figcaption>
+            <figcaption><code>fault_clearing_time = 1.0&nbsp;s</code>, Not Stable: G2 slips poles, its rotor angle wrapping continuously through ±180°.</figcaption>
           </figure>
         </div>
         <p class="hint">Both are <code>G2_rotor_angle_max</code> plots from <code>{output_dir}/graph/</code>. The damped swing
@@ -910,7 +910,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         </div>
         <p class="objective-text">
           Assess the steady-state impact of losing any single transmission line. The
-          <strong>Contingency</strong> problem type resolves every matching line at runtime from a wildcard query,
+          Contingency problem type resolves every matching line at runtime from a wildcard query,
           so nothing has to be enumerated by hand. The script runs a base case, then one load flow per line,
           recording bus voltages, line loadings and convergence for each.
         </p>
@@ -934,7 +934,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
           <span class="step-badge">3</span> Configuration
         </div>
         <p class="objective-text" style="margin-bottom:10px;">
-          Select <strong>Contingency</strong> as the Problem Type. Contingency Config replaces the Input
+          Select Contingency as the Problem Type. Contingency Config replaces the Input
           Variables section, which is hidden.
         </p>
         <div class="readonly-fields">
@@ -1019,11 +1019,11 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">7</span>
@@ -1035,9 +1035,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         <div class="step-row">
           <span class="step-badge">8</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Nine-bus System</strong>, then pick the
-              <strong>01- Load Flow</strong> study case (and the operating scenario, if asked). A single project or study
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Nine-bus System, then pick the
+              01- Load Flow study case (and the operating scenario, if asked). A single project or study
               case is selected for you.</div>
           </div>
         </div>
@@ -1086,7 +1086,7 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
           <span class="step-badge">i</span> Built-in Model
         </div>
         <p class="objective-text">
-          The <strong>Resonance Studies</strong> project, study case
+          The Resonance Studies project, study case
           <code>01.1 Simplified Network Model</code>: a 400&nbsp;kV / 50&nbsp;Hz system with an HVDC converter
           station on the 400&nbsp;kV busbar, carrying two identical filter banks (<code>11th</code>,
           <code>13th</code> and <code>24th</code> high-pass branches) plus switchable capacitor banks. The Nine-bus
@@ -1100,12 +1100,12 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
           <span class="step-badge">1</span> Objective
         </div>
         <p class="objective-text">
-          Use a Bayesian optimiser to tune the HVDC <strong>11th-harmonic filter</strong>
-          (<code>HVDC Filter1 11th.ElmFilter</code>) so it <strong>minimises the voltage distortion at the HVDC
-          busbar</strong> caused by the converter's 11th harmonic. The search covers the filter's
-          <strong>tuning order</strong> (<code>nres</code>) and <strong>rated reactive power</strong>
+          Use a Bayesian optimiser to tune the HVDC 11th-harmonic filter
+          (<code>HVDC Filter1 11th.ElmFilter</code>) so it minimises the voltage distortion at the HVDC
+          busbar caused by the converter's 11th harmonic. The search covers the filter's
+          tuning order (<code>nres</code>) and rated reactive power
           (<code>qtotn</code>). Tuned near the 11th and sized right, the filter absorbs the harmonic; but the same
-          capacitance can form a <em>parallel resonance</em> with the network and amplify it instead, leaving a
+          capacitance can form a parallel resonance with the network and amplify it instead, leaving a
           sharp ridge in the objective surface to steer around.
         </p>
       </div>
@@ -1117,15 +1117,15 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         </div>
         <p class="hint" style="margin-top:0;">The shipped study case has no harmonic source and two parallel filter banks, so the 11th filter has
           almost no measurable effect on its own. Two changes in PowerFactory turn it into a single-bank tuning
-          study &mdash; standard practice in HVDC filter design, where the converter is a harmonic current source
+          study, which is standard practice in HVDC filter design, where the converter is a harmonic current source
           and one bank is studied at a time.</p>
         <ul class="assumption-list">
           <li>Add a converter harmonic source at the HVDC 400&nbsp;kV busbar: an <code>ElmIac</code> current
-            source with a <code>TypHmccur</code> spectrum carrying the <strong>11th harmonic</strong>, standing in
+            source with a <code>TypHmccur</code> spectrum carrying the 11th harmonic, standing in
             for the characteristic 11th a 12-pulse converter injects.</li>
           <li>Leave <code>HVDC Filter1</code> as the only bank in service: set
             <code>HVDC Filter2 11th</code>, <code>HVDC Filter2 13th</code>, <code>HVDC Filter2 24th HP</code>,
-            <code>HVDC_C-Bank1</code> and <code>HVDC_C-Bank2</code> to <em>out of service</em>.</li>
+            <code>HVDC_C-Bank1</code> and <code>HVDC_C-Bank2</code> to out of service.</li>
         </ul>
       </div>
 
@@ -1240,11 +1240,11 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">7</span>
@@ -1257,9 +1257,9 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         <div class="step-row">
           <span class="step-badge">8</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Resonance Studies</strong>, then pick the
-              <strong>01.1 Simplified Network Model</strong> study case (and the operating scenario, if asked). A single project or study
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Resonance Studies, then pick the
+              01.1 Simplified Network Model study case (and the operating scenario, if asked). A single project or study
               case is selected for you.</div>
           </div>
         </div>
@@ -1286,10 +1286,10 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 9.014,119.67,True,0.629
 9.004,119.13,True,0.630
 9.000,120.00,True,0.620   &lt;- best</pre>
-        <p class="hint">The optimiser cuts the busbar THD from <strong>≈&nbsp;1.61&nbsp;%</strong> at the as-built
+        <p class="hint">The optimiser cuts the busbar THD from ≈&nbsp;1.61&nbsp;% at the as-built
           <code>nres&nbsp;=&nbsp;11</code>, <code>qtotn&nbsp;=&nbsp;56&nbsp;Mvar</code> to
-          <strong>≈&nbsp;0.62&nbsp;%</strong>, about 60&nbsp;% lower. Along the way it probes the
-          <strong>parallel-resonance ridge</strong>, where filter capacitance and network inductance resonate at the
+          ≈&nbsp;0.62&nbsp;%, about 60&nbsp;% lower. Along the way it probes the
+          parallel-resonance ridge, where filter capacitance and network inductance resonate at the
           11th and THD jumps above 4&nbsp;%. Every evaluation, coloured by THD:</p>
 
         <div class="graph-figure-row">
@@ -1299,7 +1299,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
               (ring) sits in the low-THD corner.</figcaption>
           </figure>
         </div>
-        <p class="hint">The best point sits at the <strong>edge</strong> of the searched range
+        <p class="hint">The best point sits at the edge of the searched range
           (<code>nres&nbsp;=&nbsp;9</code>, <code>qtotn&nbsp;=&nbsp;120&nbsp;Mvar</code>), so the true optimum lies
           outside the bounds: widen them, or add a rating or fundamental-voltage constraint, to find the interior
           minimum. The optimiser enforces no filter or busbar limits beyond your bounds, so check the winning design
@@ -1333,7 +1333,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
           <span class="step-badge">i</span> Built-in Model
         </div>
         <p class="objective-text">
-          The <strong>Switching Transients</strong> project, study case
+          The Switching Transients project, study case
           <code>03.1 Transformer Energisation I</code>: a 400&nbsp;/&nbsp;110&nbsp;kV, 50&nbsp;Hz network where
           transformer <code>TRF1</code> is energised from the 110&nbsp;kV side by closing breaker <code>CB4</code>.
           The Nine-bus System used by samples 01 to 04 lacks the detailed transformer and breaker models an EMT
@@ -1348,7 +1348,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         </div>
         <p class="objective-text">
           Energise transformer <code>TRF1</code> by closing breaker <code>CB4</code>, sweeping the
-          <strong>closing time</strong> across one 50&nbsp;Hz cycle (0 to 0.02&nbsp;s) with an EMT simulation at each
+          closing time across one 50&nbsp;Hz cycle (0 to 0.02&nbsp;s) with an EMT simulation at each
           value. Inrush depends on where on the voltage wave each pole closes, so the peak moves between the three
           phases as the closing time shifts. Each run records the peak HV-side current per phase and saves the
           current-versus-time waveform.
@@ -1364,9 +1364,9 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
           <li>Study case: <code>03.1 Transformer Energisation I</code> (EMT, <code>ComInc</code> with <code>iopt_sim = 'ins'</code> then <code>ComSim</code>), operating scenario <code>Transformer Energisation</code></li>
           <li>Energised transformer: <code>TRF1.ElmTr2</code>, monitored on the HV-side phase currents</li>
           <li>Breaker: <code>CB4</code>, closed by <code>CB4.EvtSwitch</code> in the study case's simulation event list</li>
-          <li>Swept input: the switch event's closing time <code>e:time</code>, 0 to 0.02&nbsp;s in 0.004&nbsp;s steps (6 EMT runs) &mdash; one full 50&nbsp;Hz cycle of point-on-wave angles</li>
+          <li>Swept input: the switch event's closing time <code>e:time</code>, 0 to 0.02&nbsp;s in 0.004&nbsp;s steps (6 EMT runs), one full 50&nbsp;Hz cycle of point-on-wave angles</li>
           <li>Monitored outputs: the <code>Maximum</code> of the HV phase currents <code>m:I:bushv:A</code>, <code>m:I:bushv:B</code>, <code>m:I:bushv:C</code> (kA), each with its time-versus-current graph saved</li>
-          <li><strong>Units on this study case:</strong> the switch-event time is in seconds but the simulation time base is in milliseconds, so a <strong>Stop Time of 200</strong> means 0.2&nbsp;s; the pre-energisation window starts at &minus;100&nbsp;ms</li>
+          <li>Units on this study case: the switch-event time is in seconds but the simulation time base is in milliseconds, so a Stop Time of 200 means 0.2&nbsp;s; the pre-energisation window starts at &minus;100&nbsp;ms</li>
         </ul>
       </div>
 
@@ -1471,7 +1471,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
             </div>
           </div>
 
-          <p class="hint" style="margin:4px 0 14px;"><code>Maximum</code> records each phase's largest <em>positive</em> current. Inrush can be
+          <p class="hint" style="margin:4px 0 14px;"><code>Maximum</code> records each phase's largest positive current. Inrush can be
             positive or negative depending on the phase and closing angle, so a phase with a negative inrush reads
             near zero in the table while its real peak shows in the graph. Add a <code>Minimum</code> output per
             phase to get the negative peaks as numbers too.</p>
@@ -1484,11 +1484,11 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         <div class="steps-title">Running the Code</div>
         <div class="step-row">
           <span class="step-badge">4</span>
-          <span>Click <strong>⚡ Generate Code</strong> in the tool.</span>
+          <span>Click ⚡ Generate Code in the tool.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">5</span>
-          <span>Click <strong>Copy</strong> (or download as <code>.py</code>).</span>
+          <span>Click Copy (or download as <code>.py</code>).</span>
         </div>
         <div class="step-row">
           <span class="step-badge">6</span>
@@ -1501,9 +1501,9 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         <div class="step-row">
           <span class="step-badge">7</span>
           <div>
-            <div>When prompted, select the <strong>project</strong> and <strong>study case</strong> to run against.</div>
-            <div class="step-note">With more than one project loaded, enter the index of <strong>Switching Transients</strong>, then pick
-              the <strong>03.1 Transformer Energisation I</strong> study case (and the operating scenario, if
+            <div>When prompted, select the project and study case to run against.</div>
+            <div class="step-note">With more than one project loaded, enter the index of Switching Transients, then pick
+              the 03.1 Transformer Energisation I study case (and the operating scenario, if
               asked). A single project or study case is selected for you.</div>
           </div>
         </div>
@@ -1525,7 +1525,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 0.016,True,1.034,0.001,0.001
 0.020,True,0.114,0.623,0.001</pre>
         <p class="hint">Each phase peaks at a different closing time, because the three pole voltages are 120°&nbsp;apart.
-          The largest positive peak here is <strong>≈&nbsp;1.03&nbsp;kA on phase A at 0.016&nbsp;s</strong>, where
+          The largest positive peak here is ≈&nbsp;1.03&nbsp;kA on phase A at 0.016&nbsp;s, where
           that pole closes near a voltage zero and drives the core deep into saturation. The
           <code>0.000&nbsp;s</code> and <code>0.020&nbsp;s</code> rows match: one cycle later is the same point on
           the wave.</p>
@@ -1570,9 +1570,9 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
     <div class="section-body" id="custom-fn-library-body">
 
       <p class="objective-text">
-        A <strong>Custom Calculation</strong> output runs your own Python on every iteration and writes what it
+        A Custom Calculation output runs your own Python on every iteration and writes what it
         returns as an extra column in the results CSV. These <span id="custom-fn-count">14</span> are ready to use:
-        pick one from <strong>Insert a pre-made function</strong> in the Scripter, or copy it from here and edit the
+        pick one from Insert a pre-made function in the Scripter, or copy it from here and edit the
         constants at the top.
       </p>
 
@@ -1582,15 +1582,15 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
           <span class="step-badge">1</span> What a Custom Function Must Do
         </div>
         <ul class="assumption-list">
-          <li><strong>Return one scalar.</strong> A number, a string, <code>True</code> / <code>False</code>, or
+          <li>Return one scalar: a number, a string, <code>True</code> / <code>False</code>, or
             <code>None</code>. Never a tuple: one function is one column.</li>
-          <li><strong>Name each argument after a variable.</strong> Arguments are matched by name against the run's
+          <li>Name each argument after a variable. Arguments are matched by name against the run's
             input and output variables. A name that matches nothing arrives as <code>None</code>.</li>
-          <li><strong>Handle <code>None</code>.</strong> An unread result arrives as <code>None</code>, and an
+          <li>Handle <code>None</code>. An unread result arrives as <code>None</code>, and an
             exception costs the whole row, so guard your arguments and divisions.</li>
-          <li><strong>Point at single elements.</strong> A wildcard output such as <code>*.ElmLne</code> becomes one
+          <li>Point at single elements. A wildcard output such as <code>*.ElmLne</code> becomes one
             column per element, so it cannot be a single argument.</li>
-          <li><strong>Chain in order.</strong> A function may take another custom function's result, as long as that
+          <li>Chain in order. A function may take another custom function's result, as long as that
             one is listed earlier.</li>
         </ul>
       </div>
@@ -1608,14 +1608,14 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         <div class="steps-title">Using One</div>
         <div class="step-row">
           <span class="step-badge">1</span>
-          <span>In <strong>Output Variables</strong>, add a variable and set its type to
-            <strong>Custom Calculation</strong>.</span>
+          <span>In Output Variables, add a variable and set its type to
+            Custom Calculation.</span>
         </div>
         <div class="step-row">
           <span class="step-badge">2</span>
           <div>
-            <div>Choose a function from <strong>Insert a pre-made function</strong> and click
-              <strong>Insert</strong>.</div>
+            <div>Choose a function from Insert a pre-made function and click
+              Insert.</div>
             <div class="step-note">The description under the list names the PowerFactory attribute each argument expects. An unnamed
               output variable takes the function's name.</div>
           </div>
@@ -1632,7 +1632,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         <div class="step-row">
           <span class="step-badge">4</span>
           <span>Set the constants at the top of the body to your own limits, then
-            <strong>⚡ Generate Code</strong>. The function goes into the script exactly as you see it, and its
+            ⚡ Generate Code. The function goes into the script exactly as you see it, and its
             result becomes a CSV column.</span>
         </div>
       </div>
@@ -1714,8 +1714,8 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
             <span class="faq-toggle">▾</span>
           </div>
           <div class="faq-answer">
-            <p><strong>Python File (<code>.py</code>):</strong> best for production use, scheduled runs, or importing the script as a module. Run it from a terminal or your IDE.</p>
-            <p><strong>Notebook (<code>.ipynb</code>):</strong> best for exploratory work, step-by-step debugging, or inline plots and tables next to the code. Open it in Jupyter.</p>
+            <p>Python File (<code>.py</code>): best for production use, scheduled runs, or importing the script as a module. Run it from a terminal or your IDE.</p>
+            <p>Notebook (<code>.ipynb</code>): best for exploratory work, step-by-step debugging, or inline plots and tables next to the code. Open it in Jupyter.</p>
           </div>
         </div>
 
@@ -1727,7 +1727,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
 <!-- FOOTER -->
 <footer class="app-footer">
-  <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+  <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
   <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-10-25">25 October 2026</time></span></p>
   <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
     <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">

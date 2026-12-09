@@ -10,7 +10,7 @@ export default async function ({ specs, ORDER, page, PERSON, BASE, UPDATED, pre,
     'snapshots-and-batch': 'Initialise once and branch from a snapshot, and run cases side by side in a simulation set.',
     'control-tuning': 'Overshoot and rise time of a step, and the damping ratio of a ringdown.',
   };
-  const cards = ORDER.map(s => `    <li><a href="${s}/"><strong>${esc(specs[s].card)}</strong><span>${esc(BLURB[s])}</span></a></li>`).join('\n');
+  const cards = ORDER.map(s => `    <li><a href="${s}/"><span class="dx-ct">${esc(specs[s].card)}</span><span>${esc(BLURB[s])}</span></a></li>`).join('\n');
   const n = definitionCount(), v = pscadVersion();
   const skeleton = `import mhi.pscad
 
@@ -34,30 +34,30 @@ ${cards}
   <p>PSCAD has one calculation, the EMT run, so every study is the same loop around it. This one times a fault on a Timed Fault Logic block over four durations; the guides fill each step in.</p>
   ${pre(skeleton)}
   <ol class="dx-prose">
-    <li><strong>Connect</strong>: <code>mhi.pscad.connect()</code> to the PSCAD that is open, <code>launch()</code> to start one.</li>
-    <li><strong>Open the case</strong>: a <code>.pscx</code> in the workspace, with the libraries its components come from.</li>
-    <li><strong>Find the components</strong> the study changes, by definition and by Name (<a href="../reference/">component reference</a>).</li>
-    <li><strong>Loop</strong> over what the study varies: a fault duration, a parameter, a layer, a substitution set.</li>
-    <li><strong>Change the model</strong> by writing parameters. A fault or a switching is a component already drawn in the case: there is no event list.</li>
-    <li><strong>Build and run</strong>: the case compiles into Fortran, then EMTDC runs it.</li>
-    <li><strong>Read, check, record</strong>: the output channels come back as waveforms; a peak, a nadir, a THD or a damping ratio is worked out from them and written into a table. Then put every parameter back.</li>
+    <li>Connect: <code>mhi.pscad.connect()</code> to the PSCAD that is open, <code>launch()</code> to start one.</li>
+    <li>Open the case: a <code>.pscx</code> in the workspace, with the libraries its components come from.</li>
+    <li>Find the components the study changes, by definition and by Name (<a href="../reference/">component reference</a>).</li>
+    <li>Loop over what the study varies: a fault duration, a parameter, a layer, a substitution set.</li>
+    <li>Change the model by writing parameters. A fault or a switching is a component already drawn in the case: there is no event list.</li>
+    <li>Build and run: the case compiles into Fortran, then EMTDC runs it.</li>
+    <li>Read, check, record: the output channels come back as waveforms; a peak, a nadir, a THD or a damping ratio is worked out from them and written into a table. Then put every parameter back.</li>
   </ol>
 </section>
 ${adSlot()}
     <section class="dx-sec" aria-labelledby="two-ways">
   <h2 id="two-ways">Write it, or have it written</h2>
   <ul class="dx-prose">
-    <li><strong>Write the Python yourself</strong> with the Automation Library: the guides show the calls per study, and the <a href="../reference/">component reference</a> lists every parameter of ${n} Master Library definitions${v ? `, read out of PSCAD ${esc(v)}` : ''}, with units and the symbols a Choice takes.</li>
-    <li><strong>Draw it in the <a href="../builder/">Workflow Builder</a></strong>: wire blocks for the study, the loops and the checks, and download one Python file. It connects or starts PSCAD, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start.</li>
+    <li>Write the Python yourself with the Automation Library: the guides show the calls per study, and the <a href="../reference/">component reference</a> lists every parameter of ${n} Master Library definitions${v ? `, read out of PSCAD ${esc(v)}` : ''}, with units and the symbols a Choice takes.</li>
+    <li>Draw it in the <a href="../builder/">Workflow Builder</a>: wire blocks for the study, the loops and the checks, and download one Python file. It connects or starts PSCAD, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="first">
   <h2 id="first">What is worth automating first</h2>
   <ul class="dx-prose">
-    <li><strong>Many runs of one case</strong>: every fault duration, every parameter value, every network arrangement held in a layer.</li>
-    <li><strong>Searches</strong>: a critical clearing time takes about eight runs by bisection instead of thirty by hand.</li>
-    <li><strong>Long start-ups</strong>: a snapshot taken once a case has settled saves simulating the same seconds again for every branch.</li>
-    <li><strong>Reading the waveforms</strong>: THD, RMS, sequence components and damping out of every run, written into one table in the same layout every time.</li>
+    <li>Many runs of one case: every fault duration, every parameter value, every network arrangement held in a layer.</li>
+    <li>Searches: a critical clearing time takes about eight runs by bisection instead of thirty by hand.</li>
+    <li>Long start-ups: a snapshot taken once a case has settled saves simulating the same seconds again for every branch.</li>
+    <li>Reading the waveforms: THD, RMS, sequence components and damping out of every run, written into one table in the same layout every time.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

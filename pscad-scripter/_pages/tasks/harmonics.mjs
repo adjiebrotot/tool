@@ -17,7 +17,7 @@ export default async function ({ builderScript, builderBlock, pre, table }) {
     title: 'Harmonics and THD from a PSCAD run with Python',
     h1: 'Harmonics and THD from a PSCAD run',
     desc: 'Work out THD and the harmonic spectrum of a PSCAD waveform in Python: the window, the fundamental, how far the plot step lets the spectrum reach, and a script.',
-    lead: 'PSCAD has no frequency-domain harmonic scan to call. <strong>Harmonics come out of the time-domain waveform</strong>: run the case until it has settled, take a whole number of cycles of a voltage or current, and the Fourier transform of that window is the spectrum. THD is the root of the sum of the squares of the harmonics above the fundamental, as a percentage of it.',
+    lead: 'PSCAD has no frequency-domain harmonic scan to call. Harmonics come out of the time-domain waveform: run the case until it has settled, take a whole number of cycles of a voltage or current, and the Fourier transform of that window is the spectrum. THD is the root of the sum of the squares of the harmonics above the fundamental, as a percentage of it.',
     whatTitle: 'Where the harmonics in an EMT run come from',
     qsTitle: 'Harmonics and THD from an EMT run',
     level: 'Intermediate',
@@ -25,13 +25,13 @@ export default async function ({ builderScript, builderBlock, pre, table }) {
     about: ['Harmonics', 'Total harmonic distortion', 'PSCAD', 'Power quality'],
     sections: {
       what: `  <p>An EMT run records the instantaneous waveform, harmonics included: the switching of a converter, the saturation of a transformer and the resonance of a filter are all in it. Reading them out is a discrete Fourier transform of a window of that waveform. Two things decide whether the answer is right.</p>
-  <p><strong>The window</strong> has to be a whole number of cycles of the fundamental, or the energy of each harmonic leaks into its neighbours, and it has to be taken once the case is in steady state, not during the start-up or a transient. <strong>The plot step</strong> sets the highest frequency there is to find: a waveform written every 250 us holds nothing above about 2 kHz, however fine the solution time step was.</p>
+  <p>The window has to be a whole number of cycles of the fundamental, or the energy of each harmonic leaks into its neighbours, and it has to be taken once the case is in steady state, not during the start-up or a transient. The plot step sets the highest frequency there is to find: a waveform written every 250 us holds nothing above about 2 kHz, however fine the solution time step was.</p>
   <p>PSCAD also has on-line components that do this during the run (the <a href="../../reference/master-fft/">On-Line Frequency Scanner</a> and the <a href="../../reference/master-thd/">Harmonic Distortion Calculator</a>). Doing it in Python afterwards needs nothing added to the case, and any recorded channel can be analysed at any instant.</p>`,
       method: `  <ol class="dx-steps">
-    <li><strong>Choose the plot step</strong> for the highest harmonic you need (below).</li>
-    <li><strong>Run long enough to settle</strong>, and take the window at the end of the run.</li>
-    <li><strong>Take whole cycles</strong>: one or two cycles of the fundamental is the usual window.</li>
-    <li><strong>Transform and sum</strong>: each harmonic as a percentage of the fundamental, THD from harmonic 2 upwards.</li>
+    <li>Choose the plot step for the highest harmonic you need (below).</li>
+    <li>Run long enough to settle, and take the window at the end of the run.</li>
+    <li>Take whole cycles: one or two cycles of the fundamental is the usual window.</li>
+    <li>Transform and sum: each harmonic as a percentage of the fundamental, THD from harmonic 2 upwards.</li>
   </ol>
   <h3>How far the plot step lets the spectrum reach</h3>
   ${table([{ h: 'Plot step', key: 0 }, { h: 'Highest frequency', key: 1 }, { h: 'Highest harmonic', key: 2 }], STEP.map(r => ({ 0: r[0], 1: r[1], 2: r[2] })))}
@@ -53,10 +53,10 @@ spectrum = list(zip(h.orders, h.pct))   # every order, for a table or a bar char
           '<code>plot_xy(thd_result.orders, [thd_result.pct], kind="bar")</code> is the spectrum as a bar chart, each harmonic as a percentage of the fundamental.',
         ], 'harmonics_and_thd.py'),
       pitfalls: [
-        '<strong>Harmonics above the plot step\'s limit.</strong> They are not in the file, and the transform folds anything near the limit back down as a false lower harmonic. Lower the plot step, or ask for fewer harmonics.',
-        '<strong>A window during a transient.</strong> The start-up of a case, a fault and a step all spread energy across the spectrum. Take the window once the waveform repeats cycle after cycle.',
-        '<strong>A fundamental that is not what you said.</strong> The window is cycles of the frequency you give. A case running at 60 Hz analysed at 50 Hz gives a meaningless spectrum. <code>F_NOMINAL = "auto"</code> reads it from the case.',
-        '<strong>A three phase channel is three channels.</strong> A channel titled <code>Vbus</code> on a three phase signal is recorded as <code>Vbus:1</code>, <code>Vbus:2</code> and <code>Vbus:3</code>. Analyse each phase, or the one the requirement names.',
+        'Harmonics above the plot step\'s limit. They are not in the file, and the transform folds anything near the limit back down as a false lower harmonic. Lower the plot step, or ask for fewer harmonics.',
+        'A window during a transient. The start-up of a case, a fault and a step all spread energy across the spectrum. Take the window once the waveform repeats cycle after cycle.',
+        'A fundamental that is not what you said. The window is cycles of the frequency you give. A case running at 60 Hz analysed at 50 Hz gives a meaningless spectrum. <code>F_NOMINAL = "auto"</code> reads it from the case.',
+        'A three phase channel is three channels. A channel titled <code>Vbus</code> on a three phase signal is recorded as <code>Vbus:1</code>, <code>Vbus:2</code> and <code>Vbus:3</code>. Analyse each phase, or the one the requirement names.',
       ],
       faq: [
         ['How do I calculate THD from a PSCAD simulation?', 'Record the voltage or current with an output channel, run until the case has settled, then take a whole number of cycles at the end and work out the Fourier transform. THD is the root of the sum of the squares of harmonics 2 upwards, over the fundamental. The Builder\'s Harmonic distortion block does this from any recorded channel.'],

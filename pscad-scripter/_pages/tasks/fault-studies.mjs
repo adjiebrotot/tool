@@ -14,14 +14,14 @@ export default async function ({ builderScript, builderBlock, builderExtra, pre 
     title: 'PSCAD fault studies with Python: fault ride through and critical clearing time',
     h1: 'Fault ride through and critical clearing time in PSCAD with Python',
     desc: 'Script PSCAD fault studies in Python: time a fault from a script, run fault ride through over fault durations, and find the critical clearing time by bisection.',
-    lead: 'A fault study in PSCAD is a loop around a fault that is <strong>already drawn in the case</strong>: the script writes when it starts and how long it lasts, runs the case, and reads how the voltage dipped and the machines swung. Do that over a range of durations and it is a fault ride through study; halve the gap between a duration that passes and one that fails and it is a critical clearing time.',
+    lead: 'A fault study in PSCAD is a loop around a fault that is already drawn in the case: the script writes when it starts and how long it lasts, runs the case, and reads how the voltage dipped and the machines swung. Do that over a range of durations and it is a fault ride through study; halve the gap between a duration that passes and one that fails and it is a critical clearing time.',
     whatTitle: 'How a fault is applied from a script',
     qsTitle: 'Fault ride through over fault durations',
     level: 'Intermediate',
     keywords: ['pscad fault ride through python', 'pscad critical clearing time', 'pscad fault timing script', 'timed fault logic', 'pscad frt study', 'pscad tpflt', 'mhi.pscad fault'],
     about: ['Fault ride through', 'Critical clearing time', 'PSCAD', 'Transient stability'],
     sections: {
-      what: `  <p>PSCAD has no event list. A fault is the <a href="../../reference/master-tpflt/">Three Phase Fault</a> component (<code>master:tpflt</code>) drawn at the point to be faulted, and it decides which phases are faulted and through what resistance. <strong>When</strong> it is applied comes from the logic wired into it, usually a <a href="../../reference/master-tfaultn/">Timed Fault Logic</a> block (<code>master:tfaultn</code>), which holds the start time <code>TF</code> and the duration <code>DF</code>.</p>
+      what: `  <p>PSCAD has no event list. A fault is the <a href="../../reference/master-tpflt/">Three Phase Fault</a> component (<code>master:tpflt</code>) drawn at the point to be faulted, and it decides which phases are faulted and through what resistance. When it is applied comes from the logic wired into it, usually a <a href="../../reference/master-tfaultn/">Timed Fault Logic</a> block (<code>master:tfaultn</code>), which holds the start time <code>TF</code> and the duration <code>DF</code>.</p>
   <p>So a script times a fault by writing those two parameters, and the Three Phase Fault itself has nothing to time: in PSCAD 5.0.0 it has no time parameters at all. That is the one thing most first fault scripts get wrong.</p>
   ${pre(`flt = project.find_all("master:tfaultn")[0]
 flt.parameters(TF="1.0 [s]", DF="0.12 [s]")      # on at 1 s, cleared at 1.12 s
@@ -29,11 +29,11 @@ flt.parameters(TF="1.0 [s]", DF="0.12 [s]")      # on at 1 s, cleared at 1.12 s
 fault = project.find_all("master:tpflt")[0]
 fault.parameters(A="YES", B="YES", C="YES", G="YES", RON="0.01 [ohm]")   # what is faulted`)}`,
       method: `  <ol class="dx-steps">
-    <li><strong>Let the case settle first.</strong> Put the fault well after the start-up transients have died away, and run long enough after it for the machines and controls to show whether they recover.</li>
-    <li><strong>Loop over the durations</strong> to test, or search for the longest one that passes.</li>
-    <li><strong>Each pass:</strong> write <code>TF</code> and <code>DF</code>, run, read the channels.</li>
-    <li><strong>Check and record:</strong> the lowest voltage, the speed nadir or the highest speed, whether the case rode through.</li>
-    <li><strong>Put the fault back</strong> after each pass, so the next one starts from the case as it was.</li>
+    <li>Let the case settle first. Put the fault well after the start-up transients have died away, and run long enough after it for the machines and controls to show whether they recover.</li>
+    <li>Loop over the durations to test, or search for the longest one that passes.</li>
+    <li>Each pass: write <code>TF</code> and <code>DF</code>, run, read the channels.</li>
+    <li>Check and record: the lowest voltage, the speed nadir or the highest speed, whether the case rode through.</li>
+    <li>Put the fault back after each pass, so the next one starts from the case as it was.</li>
   </ol>
   <h3>Fault ride through over durations</h3>
   ${pre(`for duration in num_range(0.08, 0.24, 0.04):
@@ -74,11 +74,11 @@ print(cct.limit, cct.status)                      # the last duration that passe
         'The Critical clearing time Quick Start does the search: Find limit tries 0.05 s and 0.5 s, then halves towards the boundary until it is within 5 ms, and Stays in step passes a try whose highest machine speed is at most 1.05 p.u.:',
         'critical_clearing_time.py'),
       pitfalls: [
-        '<strong>Writing the time on the Three Phase Fault.</strong> It has no time parameters; the time is on the Timed Fault Logic wired to it. The Builder\'s Set a fault block names <code>master:tfaultn</code> for that reason.',
-        '<strong>A fault during the start-up.</strong> A case starts from zero and needs time to reach its steady state. A fault at 0.1 s tests the initialisation, not the plant. Look at a run with no fault first and put the fault after it has settled, or start from a snapshot.',
-        '<strong>Speed in per unit, a limit in hertz.</strong> A machine speed channel is usually per unit, so a stay-in-step test of 1.05 is 5 % over speed, not 1.05 Hz. Check the unit the channel carries (<code>series.unit</code>).',
-        '<strong>A search that stops early.</strong> A try that gives no answer (a run that did not build, a check with no data) ends a bisection with status <code>UNKNOWN</code> by default. Read the status, not only the limit.',
-        '<strong>The case changed after the study.</strong> Every write is in the case. Keep the mark and undo around each pass, and <code>UNDO_CHANGES = True</code> for the run as a whole.',
+        'Writing the time on the Three Phase Fault. It has no time parameters; the time is on the Timed Fault Logic wired to it. The Builder\'s Set a fault block names <code>master:tfaultn</code> for that reason.',
+        'A fault during the start-up. A case starts from zero and needs time to reach its steady state. A fault at 0.1 s tests the initialisation, not the plant. Look at a run with no fault first and put the fault after it has settled, or start from a snapshot.',
+        'Speed in per unit, a limit in hertz. A machine speed channel is usually per unit, so a stay-in-step test of 1.05 is 5 % over speed, not 1.05 Hz. Check the unit the channel carries (<code>series.unit</code>).',
+        'A search that stops early. A try that gives no answer (a run that did not build, a check with no data) ends a bisection with status <code>UNKNOWN</code> by default. Read the status, not only the limit.',
+        'The case changed after the study. Every write is in the case. Keep the mark and undo around each pass, and <code>UNDO_CHANGES = True</code> for the run as a whole.',
       ],
       faq: [
         ['How do I apply a fault in PSCAD from Python?', 'Write the start time and the duration on the timing logic that drives the fault, usually Timed Fault Logic (<code>master:tfaultn</code>, parameters <code>TF</code> and <code>DF</code>), then run the case. The Three Phase Fault component sets which phases are faulted and the fault resistance.'],

@@ -179,13 +179,13 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Snapshots and batch runs</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Snapshots, simulation sets and batch runs in PSCAD</h1>
-    <p class="dx-lead">An EMT study spends much of its time on things it does not need: the same start-up simulated again for every case, and one case at a time on a machine with many cores. A <strong>snapshot</strong> fixes the first: initialise once, save the state, start every case from it. A <strong>simulation set</strong> fixes the second: PSCAD runs its cases several at a time.</p>
+    <p class="dx-lead">An EMT study spends much of its time on things it does not need: the same start-up simulated again for every case, and one case at a time on a machine with many cores. A snapshot fixes the first: initialise once, save the state, start every case from it. A simulation set fixes the second: PSCAD runs its cases several at a time.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">Where a PSCAD study's time goes</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">Where a PSCAD study's time goes</h2>
   <p>A PSCAD case starts from zero: sources ramp up, machines are released, controls find their operating point. For a large case with converters that can take seconds of simulated time, and minutes of real time, before anything the study cares about happens. A study of twenty fault cases pays that twenty times.</p>
   <p>A <strong>snapshot</strong> is the whole state of the case at one instant, saved to a <code>.snp</code> file. A run started from it carries on from that instant, at that simulated time, so the start-up is paid once.</p>
-  <p>A <strong>simulation set</strong> is a list of cases, or of one case with different settings, that PSCAD runs as a batch. Its <strong>volley</strong> is how many run at the same time, each its own process. That is where a PSCAD study gets real parallelism: four cases in a volley of four finish in about the time of one, as long as the machine has the cores and the licence allows it.</p>
+  <p>A <strong>simulation set</strong> is a list of cases, or of one case with different settings, that PSCAD runs as a batch. Its volley is how many run at the same time, each its own process. That is where a PSCAD study gets real parallelism: four cases in a volley of four finish in about the time of one, as long as the machine has the cores and the licence allows it.</p>
 </section>
     <div class="ad-slot">
       <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4587949325"></ins>
@@ -195,9 +195,9 @@
   <h2 id="method">The method</h2>
   <h3>Initialise once, then branch</h3>
   <ol class="dx-steps">
-    <li><strong>Run to a settled state</strong> with a snapshot time set, and the run saves the state there.</li>
-    <li><strong>Switch the start</strong> to that snapshot file. Every run from then on starts from it, until it is switched back.</li>
-    <li><strong>Time each event after the snapshot</strong>: a run from a snapshot taken at 2 s starts at 2 s, so a fault at 0.1 s is already in the past.</li>
+    <li>Run to a settled state with a snapshot time set, and the run saves the state there.</li>
+    <li>Switch the start to that snapshot file. Every run from then on starts from it, until it is switched back.</li>
+    <li>Time each event after the snapshot: a run from a snapshot taken at 2 s starts at 2 s, so a fault at 0.1 s is already in the past.</li>
   </ol>
   <pre><code class="language-python">snapshot = <span class="py-f">snapshot_save</span>(app, at=<span class="py-n">2.0</span>)            <span class="py-c"># the next run saves the state at 2 s</span>
 <span class="py-f">px_run</span>(app, duration=<span class="py-n">2.2</span>, step=<span class="py-n">50</span>, plot_step=<span class="py-n">250</span>)  <span class="py-c"># initialise, once</span>
@@ -218,7 +218,7 @@ result = <span class="py-f">simset_run</span>(app, sim_set)                  <sp
   <p>The cases in a set must be loaded in the workspace. Load them with the case, or list them under Libraries in the Builder's Start block. The volley is best kept at or below the number of processor cores.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Initialise once, then branch Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Initialise once, then branch Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=snapshot">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -460,11 +460,11 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>An event timed before the snapshot.</strong> A run from a snapshot starts at the snapshot's time. Anything timed before it never happens. Add the snapshot time to every event time.</li>
-    <li><strong>A snapshot from a different build.</strong> A snapshot holds the state of one build of the case. Change the case's structure (a component added, a definition changed) and take the snapshot again.</li>
-    <li><strong>A snapshot before the case has settled.</strong> Every run then starts mid-transient. Look at a run with no event first and take the snapshot after it has reached steady state.</li>
-    <li><strong>A volley larger than the machine.</strong> More processes than cores slow each other down, and each needs its own licence seat where the licence counts them.</li>
-    <li><strong>A simulation set changes PSCAD, not only the case.</strong> The set is kept in the workspace. The Builder deletes the sets it made at the end unless told to keep them.</li>
+    <li>An event timed before the snapshot. A run from a snapshot starts at the snapshot's time. Anything timed before it never happens. Add the snapshot time to every event time.</li>
+    <li>A snapshot from a different build. A snapshot holds the state of one build of the case. Change the case's structure (a component added, a definition changed) and take the snapshot again.</li>
+    <li>A snapshot before the case has settled. Every run then starts mid-transient. Look at a run with no event first and take the snapshot after it has reached steady state.</li>
+    <li>A volley larger than the machine. More processes than cores slow each other down, and each needs its own licence seat where the licence counts them.</li>
+    <li>A simulation set changes PSCAD, not only the case. The set is kept in the workspace. The Builder deletes the sets it made at the end unless told to keep them.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

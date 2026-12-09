@@ -179,12 +179,12 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Control tuning</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Control tuning in PSCAD with Python: overshoot, rise time and damping</h1>
-    <p class="dx-lead">A control review asks a few numbers of every response: <strong>how far a step overshoots, how fast it rises, and whether the oscillation after a disturbance dies away</strong>. In PSCAD all three come out of the recorded waveform. A script that reads them can retune a gain, run again, and keep going until the numbers pass.</p>
+    <p class="dx-lead">A control review asks a few numbers of every response: how far a step overshoots, how fast it rises, and whether the oscillation after a disturbance dies away. In PSCAD all three come out of the recorded waveform. A script that reads them can retune a gain, run again, and keep going until the numbers pass.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What a control check reads from a run</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What a control check reads from a run</h2>
-  <p><strong>A step response</strong> is a set-point change or a disturbance that a controlled quantity follows to a new value. Its overshoot is how far it goes past the final value, as a percentage of the step, and its rise time how long it takes from 10 % to 90 % of the step.</p>
-  <p><strong>A ringdown</strong> is the oscillation after a disturbance. Its peaks fall away along an exponential when it is damped and grow when it is not. The damping ratio is read from that exponential and the frequency from the spacing of the peaks: a negative ratio is an oscillation that is growing, which is what a converter control interaction or a subsynchronous oscillation looks like in an EMT run.</p>
+  <p>A step response is a set-point change or a disturbance that a controlled quantity follows to a new value. Its overshoot is how far it goes past the final value, as a percentage of the step, and its rise time how long it takes from 10 % to 90 % of the step.</p>
+  <p>A ringdown is the oscillation after a disturbance. Its peaks fall away along an exponential when it is damped and grow when it is not. The damping ratio is read from that exponential and the frequency from the spacing of the peaks: a negative ratio is an oscillation that is growing, which is what a converter control interaction or a subsynchronous oscillation looks like in an EMT run.</p>
 </section>
     <div class="ad-slot">
       <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4587949325"></ins>
@@ -193,10 +193,10 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Disturb the case</strong> with what the requirement names: a set-point step on a constant, a short fault, a switching.</li>
-    <li><strong>Run long enough</strong> to see several periods of the slowest mode you care about.</li>
-    <li><strong>Start the analysis after the disturbance itself</strong>, so its own step is not read as the first peak.</li>
-    <li><strong>Check and record</strong>: overshoot and rise time against their limits, a damping ratio above the minimum.</li>
+    <li>Disturb the case with what the requirement names: a set-point step on a constant, a short fault, a switching.</li>
+    <li>Run long enough to see several periods of the slowest mode you care about.</li>
+    <li>Start the analysis after the disturbance itself, so its own step is not read as the first peak.</li>
+    <li>Check and record: overshoot and rise time against their limits, a damping ratio above the minimum.</li>
   </ol>
   <h3>Overshoot and rise time of a step</h3>
   <pre><code class="language-python">ref = <span class="py-f">px_find</span>(app, <span class="py-s">&quot;master:const&quot;</span>, <span class="py-s">&quot;Vref&quot;</span>)
@@ -212,7 +212,7 @@ d = <span class="py-f">damping</span>(run.<span class="py-f">series</span>(<span
 <span class="py-f">print</span>(d.value, d.frequency, d.stable)              <span class="py-c"># ratio, Hz, ratio above zero</span></code></pre>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Damping of a ringdown Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Damping of a ringdown Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=damping">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -336,10 +336,10 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>The disturbance read as the first peak.</strong> Start the window after the fault has cleared, or the ratio describes the fault, not the oscillation.</li>
-    <li><strong>Two modes at once.</strong> The fit assumes one dominant oscillation. When two modes beat, the peaks do not lie on one exponential; filter the signal or read a quantity where one mode dominates.</li>
-    <li><strong>A plot step too coarse for the mode.</strong> Each period needs many samples for its peaks to be found. A 500 us plot step suits a mode of a few hertz, not a control mode of a few hundred.</li>
-    <li><strong>A run too short.</strong> Fewer than three peaks after the window starts gives no answer. Run until the slowest mode has shown several periods.</li>
+    <li>The disturbance read as the first peak. Start the window after the fault has cleared, or the ratio describes the fault, not the oscillation.</li>
+    <li>Two modes at once. The fit assumes one dominant oscillation. When two modes beat, the peaks do not lie on one exponential; filter the signal or read a quantity where one mode dominates.</li>
+    <li>A plot step too coarse for the mode. Each period needs many samples for its peaks to be found. A 500 us plot step suits a mode of a few hertz, not a control mode of a few hundred.</li>
+    <li>A run too short. Fewer than three peaks after the window starts gives no answer. Run until the slowest mode has shown several periods.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

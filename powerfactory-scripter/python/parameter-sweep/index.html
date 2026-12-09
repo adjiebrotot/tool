@@ -191,15 +191,15 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PowerFactory Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Parameter sweep, PV and QV curves</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Parameter sweeps in PowerFactory with Python: PV and QV curves</h1>
-    <p class="dx-lead">A parameter sweep sets one input to a series of values, reruns the calculation for each and records the results. The two classic sweeps are the <strong>PV curve</strong> (scale the load up until the load flow fails: the nose is the loadability limit) and the <strong>QV curve</strong> (hold a busbar at a voltage and read the reactive power it takes: the bottom is the reactive margin). On the Nine-bus example the nose is at <strong>740 MW, 2.35 times the base load</strong>, and Bus 5's QV curve bottoms out at <strong>-257 Mvar</strong>.</p>
+    <p class="dx-lead">A parameter sweep sets one input to a series of values, reruns the calculation for each and records the results. The two classic sweeps are the PV curve (scale the load up until the load flow fails: the nose is the loadability limit) and the QV curve (hold a busbar at a voltage and read the reactive power it takes: the bottom is the reactive margin). On the Nine-bus example the nose is at 740 MW, 2.35 times the base load, and Bus 5's QV curve bottoms out at -257 Mvar.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What a parameter sweep is</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What a parameter sweep is</h2>
   <p>A sweep answers "what happens as this changes?": loading against demand growth, losses against a tap position, a fault level against the number of units in service. The pattern is always the same: keep the original value, set the next one, run, check it converged, read, and put the original back at the end.</p>
   <p>Voltage stability uses two sweeps:</p>
   <ul class="dx-prose">
-    <li><strong>PV curve</strong>: the voltage of a busbar against the power delivered, as the load (or a transfer) grows. The voltage falls slowly, then faster, until the load flow has no solution: the tip of the curve, the nose, is the maximum loadability. The distance from today's load to the nose is the loadability margin.</li>
-    <li><strong>QV curve</strong>: the reactive power a fictitious condenser must inject to hold a busbar at each voltage. Where the curve bottoms out is the critical voltage; how far that bottom lies below zero is the reactive power margin of the busbar.</li>
+    <li>PV curve: the voltage of a busbar against the power delivered, as the load (or a transfer) grows. The voltage falls slowly, then faster, until the load flow has no solution: the tip of the curve, the nose, is the maximum loadability. The distance from today's load to the nose is the loadability margin.</li>
+    <li>QV curve: the reactive power a fictitious condenser must inject to hold a busbar at each voltage. Where the curve bottoms out is the critical voltage; how far that bottom lies below zero is the reactive power margin of the busbar.</li>
   </ul>
 </section>
     <div class="ad-slot">
@@ -209,11 +209,11 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Keep the original values</strong> of everything the sweep changes, before the first step.</li>
-    <li><strong>Set the next value</strong> from the original, not from the previous step (multiplying the previous value compounds).</li>
-    <li><strong>Run and check</strong>: <code>Execute()</code> returns 0 when the load flow converged. For a PV curve the first failure is the end of the curve; for most sweeps it is a point to record and pass.</li>
-    <li><strong>Read what you sweep for</strong>: busbar voltages <code>m:u</code>, the delivered load <code>m:P:bus1</code>, a condenser's reactive power <code>m:Q:bus1</code>.</li>
-    <li><strong>Put everything back</strong> in a <code>finally</code> block, and delete any object the sweep made.</li>
+    <li>Keep the original values of everything the sweep changes, before the first step.</li>
+    <li>Set the next value from the original, not from the previous step (multiplying the previous value compounds).</li>
+    <li>Run and check: <code>Execute()</code> returns 0 when the load flow converged. For a PV curve the first failure is the end of the curve; for most sweeps it is a point to record and pass.</li>
+    <li>Read what you sweep for: busbar voltages <code>m:u</code>, the delivered load <code>m:P:bus1</code>, a condenser's reactive power <code>m:Q:bus1</code>.</li>
+    <li>Put everything back in a <code>finally</code> block, and delete any object the sweep made.</li>
   </ol>
   <h3>PV curve: scale every load to the nose</h3>
   <p>Each step multiplies the active and reactive power of the three loads by the same factor, so their power factor stays as it is. The extra power comes from the slack generator; generator reactive limits follow the study case (ignored in this example).</p>
@@ -342,7 +342,7 @@ bottom = <span class="py-f">min</span>(curve, key=<span class="py-k">lambda</spa
 </tbody></table></div>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The PV curve by load scaling Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
+  <p>The PV curve by load scaling Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=pv-curve">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -510,10 +510,10 @@ CHECK_ONLY = <span class="py-k">False</span>
   <p class="dx-note">The file goes on with 2,637 lines of helper functions copied from the Builder's runtime (connecting, logging, tables, graphs, putting values back), only those this workflow needs. The download has them all.</p>
   <h3>How the script works</h3>
   <ul class="dx-prose">
-    <li><strong>Step 2</strong> is a "For a range of numbers" loop over the scaling factor, from <code>LOAD_SCALING_FROM</code> to <code>LOAD_SCALING_TO</code> in steps of <code>LOAD_SCALING_STEP</code>; it puts the loads back after every pass.</li>
-    <li><strong>Step 3</strong>, Scale, sets <code>plini</code> and <code>qlini</code> of every load to the factor times its original value.</li>
-    <li><strong>Step 4</strong> runs the load flow. When it does not converge, "Stop the loop" ends the sweep with a message in the log: the nose.</li>
-    <li><strong>Step 6</strong> reads the lowest busbar voltage and where it is; <strong>step 7</strong> adds the row.</li>
+    <li>Step 2 is a "For a range of numbers" loop over the scaling factor, from <code>LOAD_SCALING_FROM</code> to <code>LOAD_SCALING_TO</code> in steps of <code>LOAD_SCALING_STEP</code>; it puts the loads back after every pass.</li>
+    <li>Step 3, Scale, sets <code>plini</code> and <code>qlini</code> of every load to the factor times its original value.</li>
+    <li>Step 4 runs the load flow. When it does not converge, "Stop the loop" ends the sweep with a message in the log: the nose.</li>
+    <li>Step 6 reads the lowest busbar voltage and where it is; step 7 adds the row.</li>
     <li>After the loop, "Draw graph from results table" saves the PV curve as a PNG.</li>
   </ul>
 </section>
@@ -524,12 +524,12 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>The last converged point is an estimate of the nose.</strong> A load flow can also fail for numerical reasons. Use a smaller step near the end, or the continuation method, when the exact margin matters.</li>
-    <li><strong>Scale P and Q together</strong> to keep each load's power factor; scaling only P sweeps the power factor too.</li>
-    <li><strong>Where the extra power comes from shapes the curve.</strong> Here the slack takes it all. A transfer from one area to another, or generator reactive limits (<code>iopt_lim</code> on <code>ComLdf</code>), move the nose.</li>
-    <li><strong>Voltage-dependent loads draw less as the voltage falls.</strong> Record the delivered power <code>m:P:bus1</code>, not the setpoint <code>plini</code>, on the x axis.</li>
-    <li><strong>The QV condenser must never limit.</strong> Rate it well above the reactive power it will need, run without its limits, and delete it (after <code>ResetCalculation()</code>) when the sweep ends.</li>
-    <li><strong>Put the inputs back from the stored originals</strong> in <code>finally</code>, so a stopped sweep never leaves the loads scaled.</li>
+    <li>The last converged point is an estimate of the nose. A load flow can also fail for numerical reasons. Use a smaller step near the end, or the continuation method, when the exact margin matters.</li>
+    <li>Scale P and Q together to keep each load's power factor; scaling only P sweeps the power factor too.</li>
+    <li>Where the extra power comes from shapes the curve. Here the slack takes it all. A transfer from one area to another, or generator reactive limits (<code>iopt_lim</code> on <code>ComLdf</code>), move the nose.</li>
+    <li>Voltage-dependent loads draw less as the voltage falls. Record the delivered power <code>m:P:bus1</code>, not the setpoint <code>plini</code>, on the x axis.</li>
+    <li>The QV condenser must never limit. Rate it well above the reactive power it will need, run without its limits, and delete it (after <code>ResetCalculation()</code>) when the sweep ends.</li>
+    <li>Put the inputs back from the stored originals in <code>finally</code>, so a stopped sweep never leaves the loads scaled.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

@@ -10,7 +10,7 @@ export default async function ({ specs, ORDER, page, PERSON, BASE, UPDATED, pre,
     'parameter-sweep': 'Sweep an input over a range: a PV curve to the nose and a QV curve.',
     'rms-emt-simulation': 'ComInc and ComSim in a loop, curves from ElmRes, plotted.',
   };
-  const cards = ORDER.map(s => `    <li><a href="${s}/"><strong>${esc(specs[s].card)}</strong><span>${esc(BLURB[s])}</span></a></li>`).join('\n');
+  const cards = ORDER.map(s => `    <li><a href="${s}/"><span class="dx-ct">${esc(specs[s].card)}</span><span>${esc(BLURB[s])}</span></a></li>`).join('\n');
   const skeleton = script("hub_pattern");
   const body = `    <p class="dx-lead">PowerFactory studies are automated with its Python API: a script activates a study case, runs the calculation commands (load flow, short circuit, RMS or EMT simulation) in a loop over study cases, outages or values, reads the results and saves tables and graphs. Each guide below solves one study with a script tested on PowerFactory's example projects, and opens the same study in the <a href="../builder/">Workflow Builder</a>, which writes the Python for you from blocks.</p>
     <section class="dx-sec dx-answer" aria-labelledby="guides">
@@ -24,30 +24,30 @@ ${cards}
   <p>Whatever the study, a PowerFactory script does the same seven things. This one is a minimal N-1 loop; the guides fill each step in for their study.</p>
   ${pre(skeleton)}
   <ol class="dx-prose">
-    <li><strong>Connect</strong>: <code>GetApplicationExt()</code> from your own Python, <code>GetApplication()</code> inside PowerFactory.</li>
-    <li><strong>Activate the project and study case</strong>: they decide the grids, the scenario and the variations.</li>
-    <li><strong>Get the command</strong> from the study case: <code>ComLdf</code>, <code>ComShc</code>, <code>ComInc</code> and <code>ComSim</code>.</li>
-    <li><strong>Loop</strong> over what the study varies: study cases, outages, a dispatch, a fault location, a clearing time.</li>
-    <li><strong>Run and check</strong>: <code>Execute()</code> returns 0 when it worked; anything else is a result to record, not a crash.</li>
-    <li><strong>Read the results</strong> with <code>GetAttribute</code>, by the attribute's name (<a href="../reference/">attribute reference</a>).</li>
-    <li><strong>Put everything back</strong> in <code>finally</code>, because every change is saved in the project.</li>
+    <li>Connect: <code>GetApplicationExt()</code> from your own Python, <code>GetApplication()</code> inside PowerFactory.</li>
+    <li>Activate the project and study case: they decide the grids, the scenario and the variations.</li>
+    <li>Get the command from the study case: <code>ComLdf</code>, <code>ComShc</code>, <code>ComInc</code> and <code>ComSim</code>.</li>
+    <li>Loop over what the study varies: study cases, outages, a dispatch, a fault location, a clearing time.</li>
+    <li>Run and check: <code>Execute()</code> returns 0 when it worked; anything else is a result to record, not a crash.</li>
+    <li>Read the results with <code>GetAttribute</code>, by the attribute's name (<a href="../reference/">attribute reference</a>).</li>
+    <li>Put everything back in <code>finally</code>, because every change is saved in the project.</li>
   </ol>
 </section>
 ${adSlot()}
     <section class="dx-sec" aria-labelledby="two-ways">
   <h2 id="two-ways">Write it, or have it written</h2>
   <ul class="dx-prose">
-    <li><strong>Write the Python yourself</strong> with the API: the guides give a working script per study and the <a href="../reference/">attribute reference</a> gives every attribute name of ${Object.keys(all).length} PowerFactory classes, with units.</li>
-    <li><strong>Draw it in the <a href="../builder/">Workflow Builder</a></strong>: wire blocks for the study, the loops and the checks, and download one Python file. It finds the PowerFactory module, connects inside or in engine mode, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start; <a href="../guides/">how to use the Builder</a> shows the rest.</li>
+    <li>Write the Python yourself with the API: the guides give a working script per study and the <a href="../reference/">attribute reference</a> gives every attribute name of ${Object.keys(all).length} PowerFactory classes, with units.</li>
+    <li>Draw it in the <a href="../builder/">Workflow Builder</a>: wire blocks for the study, the loops and the checks, and download one Python file. It finds the PowerFactory module, connects inside or in engine mode, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start; <a href="../guides/">how to use the Builder</a> shows the rest.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="first">
   <h2 id="first">What is worth automating first</h2>
   <ul class="dx-prose">
-    <li><strong>The same study on many cases</strong>: every study case, every operation scenario, every year of a plan.</li>
-    <li><strong>Screening</strong>: <a href="contingency-analysis/">N-1 outages</a>, <a href="short-circuit/">fault levels at every busbar</a>, <a href="hosting-capacity/">hosting capacity at every busbar</a>.</li>
-    <li><strong>Searches</strong>: the largest dispatch that passes, a critical clearing time, a hosting capacity: a few runs with bisection instead of hundreds by hand.</li>
-    <li><strong>Reporting</strong>: the same tables and graphs, in the same layout, every time the model changes.</li>
+    <li>The same study on many cases: every study case, every operation scenario, every year of a plan.</li>
+    <li>Screening: <a href="contingency-analysis/">N-1 outages</a>, <a href="short-circuit/">fault levels at every busbar</a>, <a href="hosting-capacity/">hosting capacity at every busbar</a>.</li>
+    <li>Searches: the largest dispatch that passes, a critical clearing time, a hosting capacity: a few runs with bisection instead of hundreds by hand.</li>
+    <li>Reporting: the same tables and graphs, in the same layout, every time the model changes.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">

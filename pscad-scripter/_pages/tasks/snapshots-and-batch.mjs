@@ -14,7 +14,7 @@ export default async function ({ builderScript, builderBlock, builderExtra, pre 
     title: 'PSCAD snapshots and simulation sets with Python: faster batch runs',
     h1: 'Snapshots, simulation sets and batch runs in PSCAD',
     desc: 'Save a PSCAD snapshot once the case has settled and start each run from it, then run cases side by side in a simulation set: the two ways to cut a study\'s run time.',
-    lead: 'An EMT study spends much of its time on things it does not need: the same start-up simulated again for every case, and one case at a time on a machine with many cores. A <strong>snapshot</strong> fixes the first: initialise once, save the state, start every case from it. A <strong>simulation set</strong> fixes the second: PSCAD runs its cases several at a time.',
+    lead: 'An EMT study spends much of its time on things it does not need: the same start-up simulated again for every case, and one case at a time on a machine with many cores. A snapshot fixes the first: initialise once, save the state, start every case from it. A simulation set fixes the second: PSCAD runs its cases several at a time.',
     whatTitle: 'Where a PSCAD study\'s time goes',
     qsTitle: 'Initialise once, then branch',
     level: 'Intermediate',
@@ -23,12 +23,12 @@ export default async function ({ builderScript, builderBlock, builderExtra, pre 
     sections: {
       what: `  <p>A PSCAD case starts from zero: sources ramp up, machines are released, controls find their operating point. For a large case with converters that can take seconds of simulated time, and minutes of real time, before anything the study cares about happens. A study of twenty fault cases pays that twenty times.</p>
   <p>A <strong>snapshot</strong> is the whole state of the case at one instant, saved to a <code>.snp</code> file. A run started from it carries on from that instant, at that simulated time, so the start-up is paid once.</p>
-  <p>A <strong>simulation set</strong> is a list of cases, or of one case with different settings, that PSCAD runs as a batch. Its <strong>volley</strong> is how many run at the same time, each its own process. That is where a PSCAD study gets real parallelism: four cases in a volley of four finish in about the time of one, as long as the machine has the cores and the licence allows it.</p>`,
+  <p>A <strong>simulation set</strong> is a list of cases, or of one case with different settings, that PSCAD runs as a batch. Its volley is how many run at the same time, each its own process. That is where a PSCAD study gets real parallelism: four cases in a volley of four finish in about the time of one, as long as the machine has the cores and the licence allows it.</p>`,
       method: `  <h3>Initialise once, then branch</h3>
   <ol class="dx-steps">
-    <li><strong>Run to a settled state</strong> with a snapshot time set, and the run saves the state there.</li>
-    <li><strong>Switch the start</strong> to that snapshot file. Every run from then on starts from it, until it is switched back.</li>
-    <li><strong>Time each event after the snapshot</strong>: a run from a snapshot taken at 2 s starts at 2 s, so a fault at 0.1 s is already in the past.</li>
+    <li>Run to a settled state with a snapshot time set, and the run saves the state there.</li>
+    <li>Switch the start to that snapshot file. Every run from then on starts from it, until it is switched back.</li>
+    <li>Time each event after the snapshot: a run from a snapshot taken at 2 s starts at 2 s, so a fault at 0.1 s is already in the past.</li>
   </ol>
   ${pre(`snapshot = snapshot_save(app, at=2.0)            # the next run saves the state at 2 s
 px_run(app, duration=2.2, step=50, plot_step=250)  # initialise, once
@@ -58,11 +58,11 @@ print(result.ok, result.seconds)`)}
         'The Run several cases at once Quick Start makes a simulation set of the case in use with a volley of 4, overrides its duration to 5 s, runs it and tables how it went. List your own cases in the set:',
         'run_several_cases_at_once.py'),
       pitfalls: [
-        '<strong>An event timed before the snapshot.</strong> A run from a snapshot starts at the snapshot\'s time. Anything timed before it never happens. Add the snapshot time to every event time.',
-        '<strong>A snapshot from a different build.</strong> A snapshot holds the state of one build of the case. Change the case\'s structure (a component added, a definition changed) and take the snapshot again.',
-        '<strong>A snapshot before the case has settled.</strong> Every run then starts mid-transient. Look at a run with no event first and take the snapshot after it has reached steady state.',
-        '<strong>A volley larger than the machine.</strong> More processes than cores slow each other down, and each needs its own licence seat where the licence counts them.',
-        '<strong>A simulation set changes PSCAD, not only the case.</strong> The set is kept in the workspace. The Builder deletes the sets it made at the end unless told to keep them.',
+        'An event timed before the snapshot. A run from a snapshot starts at the snapshot\'s time. Anything timed before it never happens. Add the snapshot time to every event time.',
+        'A snapshot from a different build. A snapshot holds the state of one build of the case. Change the case\'s structure (a component added, a definition changed) and take the snapshot again.',
+        'A snapshot before the case has settled. Every run then starts mid-transient. Look at a run with no event first and take the snapshot after it has reached steady state.',
+        'A volley larger than the machine. More processes than cores slow each other down, and each needs its own licence seat where the licence counts them.',
+        'A simulation set changes PSCAD, not only the case. The set is kept in the workspace. The Builder deletes the sets it made at the end unless told to keep them.',
       ],
       faq: [
         ['How do I start a PSCAD run from a snapshot in Python?', 'Run once with a snapshot time set so the run saves a .snp file, then set the case\'s start to that file (StartType FROM_SNAP_FILE and startup_filename in the project\'s settings) and run again. The run carries on from the snapshot\'s time.'],

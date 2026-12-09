@@ -140,7 +140,7 @@ function guidePage(spec, specs) {
     ['builder', 'The full Python script'], ['pitfalls', 'Pitfalls'], ['faq', 'Questions']]
     .filter(([id]) => id !== 'faq' || (s.faq && s.faq.length));
   const cta = spec.qs ? `<div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The ${esc(spec.qsTitle)} Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The ${esc(spec.qsTitle)} Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=${esc(spec.qs)}">Open in the Builder</a>
 </div>` : '';
   const others = ORDER.filter(x => x !== spec.slug).map(x => specs[x])
