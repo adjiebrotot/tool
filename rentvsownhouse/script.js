@@ -1311,8 +1311,8 @@ function renderAssumptions(state){
       `<strong>Tanpa anggaran yang diisi, anggarannya mengikuti biaya skenario termahal tiap tahun</strong> (${m(state.monthlyBudget)}${perMo} di tahun 1), dan sisa skenario lain ditabung.`));
   }
   items.push(S.initialCash > 0
-    ? L(`<strong>Every scenario starts with your ${m(S.initialCash)} of cash.</strong>`,
-        `<strong>Setiap skenario dimulai dengan kasmu sebesar ${m(S.initialCash)}.</strong>`)
+    ? L(`<strong>Every scenario starts with ${m(S.initialCash)}</strong> of your cash.`,
+        `<strong>Setiap skenario dimulai dengan uang tunai ${m(S.initialCash)}</strong> milikmu.`)
     : L(`<strong>With no starting cash entered, every scenario starts with ${m(state.initialCashUsed)},</strong> enough for what each one needs up front.`,
         `<strong>Tanpa modal awal yang diisi, setiap skenario mulai dengan ${m(state.initialCashUsed)},</strong> cukup untuk kebutuhan awal masing-masing.`));
   items.push(L(

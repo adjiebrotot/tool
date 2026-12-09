@@ -263,7 +263,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>brotools-&lt;tool&gt;.zip</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".</p>
+      <p class="gd-note">Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah Skills (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>brotools-&lt;tool&gt;.zip</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".</p>
       <p class="ai-asof">Per 7 November 2026. AI cepat sekali berubah, jadi tampilan, paket, dan fitur yang dijelaskan di sini mungkin sudah berbeda ketika kamu membacanya.</p>
     </section>
 
@@ -281,46 +281,46 @@
       <div class="ai-chat" aria-label="Contoh percakapan" data-tool="rentvsownhouse">
         <div class="ai-msg ai-user"><p>Saya sedang menimbang beli rumah tapak di Jakarta Timur seharga Rp 1,5 miliar, atau tetap ngontrak Rp 45 juta setahun. Mana yang lebih masuk akal?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Memakai skill <strong>brotools-rentvsownhouse</strong></span>
+          <span class="ai-chip">Memakai skill brotools-rentvsownhouse</span>
           <span class="ai-chip">Mencari: Tarif BPHTB DKI Jakarta dan NPOPTKP untuk rumah pertama</span>
           <span class="ai-chip">Mencari: Suku bunga KPR fixed dan floating bank besar, November 2026</span>
           <span class="ai-chip">Menjalankan <code>scripts/build_link.py</code>: tautan sudah dicek</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Inputmu</h3>
-          <ul><li>Harga properti: <strong>Rp1.500.000.000</strong></li><li>Biaya sewa: <strong>Rp45.000.000 per tahun</strong></li></ul>
+          <ul><li>Harga properti: Rp1.500.000.000</li><li>Biaya sewa: Rp45.000.000 per tahun</li></ul>
           <h3>Asumsi</h3>
           <ol><li>Rumah: rumah tapak 2 kamar tidur di Jakarta Timur, jadi tautannya dimulai dari Quick Start Jakarta untuk rumah tapak 2 kamar tidur (qs=jakarta/house-2br) dan memakai angka lokalnya: DP 20% dan KPR 20 tahun, dengan bunga fixed 8,5% selama 5 tahun pertama lalu floating 11% sampai 13%.</li><li>Biaya awal: 6,2% dari harga rumah, untuk BPHTB 5% atas harga di atas Rp250 juta (fasilitas rumah pertama), akta PPAT dan balik nama sekitar 1%, provisi bank 1% dari pinjaman, serta biaya appraisal dan akta KPR.</li><li>Biaya kepemilikan: Rp5.500.000 setahun untuk PBB, perawatan, dan asuransi kebakaran.</li><li>Sewa: naik 3% setahun, ditambah biaya menyewa Rp1.000.000 setahun dari Quick Start.</li><li>Pertumbuhan dan imbal hasil, dari Quick Start: harga rumah naik 3,5% setahun, uang yang tidak terpakai mendapat Suku Bunga Tabungan 5% setahun, biaya menjual rumah 5,5%, dan perbandingannya dihitung selama 20 tahun.</li></ol>
           <h3>Skenariomu</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/rentvsownhouse/id/#load&amp;v=1&amp;qs=jakarta/house-2br&amp;propertyPrice=1500000000&amp;rentAmount=45000000&amp;setupCost=6.2&amp;why.setupCost=BPHTB%205%25%20atas%20harga%20di%20atas%20Rp250%20juta,%20akta%20PPAT%20dan%20balik%20nama,%20provisi%20bank,%20serta%20biaya%20appraisal%20dan%20akta%20KPR&amp;ownOngoingCost=5500000&amp;why.ownOngoingCost=PBB,%20perawatan,%20dan%20asuransi%20kebakaran%20untuk%20rumah%20seharga%20Rp1,5%20miliar&amp;note=Jakarta%20Timur,%20November%202026,%20rumah%20tapak%202%20kamar%20tidur" target="_blank" rel="noopener">Buka Sewa vs Beli Rumah sesuai skenario ini</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/rentvsownhouse/id/#load&amp;v=1&amp;qs=jakarta/house-2br&amp;propertyPrice=1500000000&amp;rentAmount=45000000&amp;setupCost=6.2&amp;why.setupCost=BPHTB%205%25%20atas%20harga%20di%20atas%20Rp250%20juta,%20akta%20PPAT%20dan%20balik%20nama,%20provisi%20bank,%20serta%20biaya%20appraisal%20dan%20akta%20KPR&amp;ownOngoingCost=5500000&amp;why.ownOngoingCost=PBB,%20perawatan,%20dan%20asuransi%20kebakaran%20untuk%20rumah%20seharga%20Rp1,5%20miliar&amp;note=Jakarta%20Timur,%20November%202026,%20rumah%20tapak%202%20kamar%20tidur</code></pre>
-          <p><strong>Buka tautannya untuk melihat hasilnya.</strong></p>
+          <p>Buka tautannya untuk melihat hasilnya.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Putar ulang</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/rentvsownhouse/id/#load&amp;v=1&amp;qs=jakarta/house-2br&amp;propertyPrice=1500000000&amp;rentAmount=45000000&amp;setupCost=6.2&amp;why.setupCost=BPHTB%205%25%20atas%20harga%20di%20atas%20Rp250%20juta,%20akta%20PPAT%20dan%20balik%20nama,%20provisi%20bank,%20serta%20biaya%20appraisal%20dan%20akta%20KPR&amp;ownOngoingCost=5500000&amp;why.ownOngoingCost=PBB,%20perawatan,%20dan%20asuransi%20kebakaran%20untuk%20rumah%20seharga%20Rp1,5%20miliar&amp;note=Jakarta%20Timur,%20November%202026,%20rumah%20tapak%202%20kamar%20tidur" target="_blank" rel="noopener">Buka skenario ini</a></div>
       </div>
       <div class="ai-chat" aria-label="Contoh percakapan" data-tool="pisahvsgabung" hidden>
         <div class="ai-msg ai-user"><p>Gaji kotor saya Rp 300 juta setahun, istri saya Rp 216 juta setahun, dan anak kami dua. Mana yang lebih hemat pajak, pisah harta atau gabung harta?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Memakai skill <strong>brotools-pisahvsgabung</strong></span>
+          <span class="ai-chip">Memakai skill brotools-pisahvsgabung</span>
           <span class="ai-chip">Mencari: PTKP dan lapisan tarif PPh orang pribadi yang berlaku, November 2026</span>
           <span class="ai-chip">Menjalankan <code>scripts/build_link.py</code>: tautan sudah dicek</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Inputmu</h3>
-          <ul><li>Gaji kotor suami: <strong>Rp300.000.000 /thn</strong></li><li>Gaji kotor istri: <strong>Rp216.000.000 /thn</strong></li></ul>
+          <ul><li>Gaji kotor suami: Rp300.000.000 /thn</li><li>Gaji kotor istri: Rp216.000.000 /thn</li></ul>
           <h3>Asumsi</h3>
           <ol><li>Rumah tangga: kamu dan istri sama-sama bergaji, jadi tautannya dimulai dari Quick Start untuk dua penghasilan (qs=double), yang mengisi gaji suami dan gaji istri secara terpisah, dengan PTKP dan lapisan tarif sesuai ketentuan yang berlaku.</li><li>Tanggungan: 2 anak, sesuai yang kamu sebutkan. Setiap anak menambah PTKP.</li><li>Gaji: angka yang kamu sebutkan saya anggap sudah mencakup THR dan bonus. Kalau belum, kabari saya dan saya kirim tautan baru.</li><li>Pengurang seperti iuran pensiun tidak kamu sebutkan, jadi saya biarkan nol untuk suami maupun istri. Biaya jabatan tetap dihitung otomatis.</li></ol>
           <h3>Skenariomu</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026" target="_blank" rel="noopener">Buka Pisah vs Gabung Harta sesuai skenario ini</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026</code></pre>
-          <p><strong>Buka tautannya untuk melihat hasilnya.</strong></p>
+          <p>Buka tautannya untuk melihat hasilnya.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Putar ulang</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026" target="_blank" rel="noopener">Buka skenario ini</a></div>
       </div>
       <div class="ai-chat" aria-label="Contoh percakapan" data-tool="global-income-tax-calculator" hidden>
         <div class="ai-msg ai-user"><p>Saya dapat dua tawaran kerja: S$120.000 setahun di Singapura dengan Employment Pass, atau Rp 900 juta setahun di Jakarta. Saya sudah menikah dan punya satu anak. Setelah pajak, mana yang sisanya lebih besar?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Memakai skill <strong>brotools-global-income-tax-calculator</strong></span>
+          <span class="ai-chip">Memakai skill brotools-global-income-tax-calculator</span>
           <span class="ai-chip">Mencari: Tarif pajak penghasilan Singapura untuk pemegang Employment Pass, YA2027</span>
           <span class="ai-chip">Mencari: PPh 21 dan iuran BPJS bagian karyawan, 2026</span>
           <span class="ai-chip">Menjalankan <code>scripts/build_link.py</code>: tautan sudah dicek</span>
@@ -332,14 +332,14 @@
           <h3>Skenariomu</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/global-income-tax-calculator/id/#load&amp;v=1&amp;dispCur=IDR&amp;why.dispCur=Kedua%20gaji%20dibaca%20dalam%20rupiah%20supaya%20mudah%20dibandingkan&amp;json=%7B%22jobs%22:%5B%7B%22country%22:%22SG%22,%22sgRes%22:%22ep%22,%22amount%22:120000%7D,%7B%22country%22:%22ID%22,%22idMarried%22:true,%22idDeps%22:1,%22amount%22:900000000%7D%5D%7D&amp;note=Singapura%20dan%20Jakarta,%20November%202026" target="_blank" rel="noopener">Buka Kalkulator Gaji Bersih dan Pajak Penghasilan sesuai skenario ini</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/global-income-tax-calculator/id/#load&amp;v=1&amp;dispCur=IDR&amp;why.dispCur=Kedua%20gaji%20dibaca%20dalam%20rupiah%20supaya%20mudah%20dibandingkan&amp;json=%7B%22jobs%22:%5B%7B%22country%22:%22SG%22,%22sgRes%22:%22ep%22,%22amount%22:120000%7D,%7B%22country%22:%22ID%22,%22idMarried%22:true,%22idDeps%22:1,%22amount%22:900000000%7D%5D%7D&amp;note=Singapura%20dan%20Jakarta,%20November%202026</code></pre>
-          <p><strong>Buka tautannya untuk melihat hasilnya.</strong></p>
+          <p>Buka tautannya untuk melihat hasilnya.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Putar ulang</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/global-income-tax-calculator/id/#load&amp;v=1&amp;dispCur=IDR&amp;why.dispCur=Kedua%20gaji%20dibaca%20dalam%20rupiah%20supaya%20mudah%20dibandingkan&amp;json=%7B%22jobs%22:%5B%7B%22country%22:%22SG%22,%22sgRes%22:%22ep%22,%22amount%22:120000%7D,%7B%22country%22:%22ID%22,%22idMarried%22:true,%22idDeps%22:1,%22amount%22:900000000%7D%5D%7D&amp;note=Singapura%20dan%20Jakarta,%20November%202026" target="_blank" rel="noopener">Buka skenario ini</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Angkamu tidak diubah.</strong> Semua yang kamu sebutkan masuk persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, koreksi saja, dan AI akan mengirim tautan baru.</li>
-        <li><strong>Dicek sebelum dikirim.</strong> Skrip di dalam <em>skill</em> memeriksa nama, rentang, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, jadi skenario yang terbuka sama dengan yang tertulis.</li>
-        <li><strong><em>Tool</em> menampilkan pilihan AI.</strong> Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dengan tombol untuk kembali ke <em>input</em>-mu sendiri.</li>
+        <li>Semua yang kamu sebutkan diisikan persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, cukup koreksi, lalu AI akan mengirim tautan baru.</li>
+        <li>Skrip di dalam <em>skill</em> memeriksa nama, rentang nilai, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, sehingga skenario yang tampil di <em>tool</em> sama dengan yang dijelaskan AI.</li>
+        <li>Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dan ada tombol untuk kembali ke <em>input</em> yang kamu isi sendiri.</li>
       </ul>
     </section>
 

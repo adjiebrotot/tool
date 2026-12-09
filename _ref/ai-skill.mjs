@@ -415,7 +415,7 @@ const WORDS = {
     dlSkill: 'Download skill', dlZip: z => `Download ${z}`, openTool: 'Open the tool', theme: '🌙 Dark',
     files: 'A .zip skill: <code>SKILL.md</code> (how to answer), <code>references/</code> (every input, its range and the Quick Starts) and <code>scripts/build_link.py</code> (builds and checks the link).',
     installH: 'Install the skill', installSub: 'Pick your assistant. The demo plays the steps; press a step to jump to it.', assistant: 'Assistant', pause: 'Pause',
-    installNote: z => `Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>${z}</code> or its <code>SKILL.md</code> to the chat and say "use this skill".`,
+    installNote: z => `Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>${z}</code> or its <code>SKILL.md</code> to the chat and say "use this skill".`,
     asof: d => `Effective ${d}. AI changes quickly: the UI, plans and features may be different by the time you see this.`,
     chatLabel: 'An example conversation', usingSkill: 'Using skill', searched: 'Searched: ', ran: 'Ran <code>scripts/build_link.py</code>: link checked',
     yourInputs: 'Your inputs', assumptions: 'Assumptions', yourScenario: 'Your scenario', openOn: n => `Open ${n} on this scenario`,
@@ -423,9 +423,9 @@ const WORDS = {
     useH: 'How to use it',
     useSub: 'Ask as you would ask a friend. With the skill on, the AI keeps your figures, researches the rest, and hands you the link. It does not give the answer itself: the tool does, once you open the link.',
     facts: [
-      '<strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.',
-      '<strong>Checked before you see it.</strong> The skill\'s script checks every input\'s name, range and choices before the AI sends the link, so it opens the scenario listed.',
-      '<strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.',
+      'Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.',
+      'The skill\'s script checks every input\'s name, range and choices before the AI sends the link, so it opens the scenario listed.',
+      'When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.',
     ],
     ready: 'Ready to try it?', dlTheSkill: 'Download the skill', readGuide: 'Read the guide', allSkills: 'All Brotools skills',
     collab: '<strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂',
@@ -456,7 +456,7 @@ const WORDS = {
     dlSkill: 'Unduh skill', dlZip: z => `Unduh ${z}`, openTool: 'Buka tool', theme: '🌙 Gelap',
     files: '<em>Skill</em> ini berupa berkas .zip: <code>SKILL.md</code> (cara menjawab), <code>references/</code> (setiap <em>input</em>, rentang nilainya, dan Quick Start) dan <code>scripts/build_link.py</code> (menyusun dan mengecek tautan).',
     installH: 'Pasang skill-nya', installSub: 'Pilih asisten AI-mu. Demo di bawah memutar langkah-langkahnya; tekan salah satu langkah untuk langsung ke sana.', assistant: 'Asisten', pause: 'Jeda',
-    installNote: z => `Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>${z}</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".`,
+    installNote: z => `Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah Skills (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>${z}</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".`,
     asof: d => `Per ${d}. AI cepat sekali berubah, jadi tampilan, paket, dan fitur yang dijelaskan di sini mungkin sudah berbeda ketika kamu membacanya.`,
     chatLabel: 'Contoh percakapan', usingSkill: 'Memakai skill', searched: 'Mencari: ', ran: 'Menjalankan <code>scripts/build_link.py</code>: tautan sudah dicek',
     yourInputs: 'Inputmu', assumptions: 'Asumsi', yourScenario: 'Skenariomu', openOn: n => `Buka ${n} sesuai skenario ini`,
@@ -464,9 +464,9 @@ const WORDS = {
     useH: 'Cara memakainya',
     useSub: 'Tanyakan saja seperti kepada teman. Begitu <em>skill</em> terpasang, AI memakai angka yang kamu sebutkan apa adanya, mencari sendiri data lainnya, lalu memberimu tautan. AI sendiri tidak menghitung jawabannya. Hitungan baru berjalan di <em>tool</em> begitu kamu membuka tautan itu.',
     facts: [
-      '<strong>Angkamu tidak diubah.</strong> Semua yang kamu sebutkan masuk persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, koreksi saja, dan AI akan mengirim tautan baru.',
-      '<strong>Dicek sebelum dikirim.</strong> Skrip di dalam <em>skill</em> memeriksa nama, rentang, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, jadi skenario yang terbuka sama dengan yang tertulis.',
-      '<strong><em>Tool</em> menampilkan pilihan AI.</strong> Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dengan tombol untuk kembali ke <em>input</em>-mu sendiri.',
+      'Semua yang kamu sebutkan diisikan persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, cukup koreksi, lalu AI akan mengirim tautan baru.',
+      'Skrip di dalam <em>skill</em> memeriksa nama, rentang nilai, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, sehingga skenario yang tampil di <em>tool</em> sama dengan yang dijelaskan AI.',
+      'Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dan ada tombol untuk kembali ke <em>input</em> yang kamu isi sendiri.',
     ],
     ready: 'Siap mencobanya?', dlTheSkill: 'Unduh skill-nya', readGuide: 'Baca panduannya', allSkills: 'Semua skill Brotools',
     collab: '<strong>Ini proyek hobi saya dan terbuka untuk kolaborasi.</strong> <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂',
@@ -608,19 +608,19 @@ function chatBlock(toolName, demo, rows, name, key, hidden, lang = 'en') {
   return `<div class="ai-chat" aria-label="${W.chatLabel}"${key ? ` data-tool="${attr(key)}"` : ''}${hidden ? ' hidden' : ''}>
         <div class="ai-msg ai-user"><p>${esc(demo.request)}</p></div>
         <div class="ai-work">
-          <span class="ai-chip">${W.usingSkill} <strong>${esc(name)}</strong></span>
+          <span class="ai-chip">${W.usingSkill} ${esc(name)}</span>
           ${(demo.searches || []).map(s => `<span class="ai-chip">${W.searched}${esc(s)}</span>`).join('\n          ')}
           <span class="ai-chip">${W.ran}</span>
         </div>
         <div class="ai-msg ai-bot">
           ${rows.some(r => r.user) ? `<h3>${W.yourInputs}</h3>
-          <ul>${rows.filter(r => r.user).map(r => `<li>${esc(r.label)}: <strong>${esc(r.value)}</strong></li>`).join('')}</ul>` : ''}
+          <ul>${rows.filter(r => r.user).map(r => `<li>${esc(r.label)}: ${esc(r.value)}</li>`).join('')}</ul>` : ''}
           <h3>${W.assumptions}</h3>
           <ol>${demo.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ol>
           <h3>${W.yourScenario}</h3>
           <p><a class="ai-link" href="${attr(demo.link)}" target="_blank" rel="noopener">${esc(W.openOn(toolName))}</a></p>
           <pre class="ai-code"><code>${esc(demo.link)}</code></pre>
-          <p><strong>${W.openToSee}</strong></p>
+          <p>${W.openToSee}</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">${W.replay}</button><a class="btn-sm btn-primary" href="${attr(demo.link)}" target="_blank" rel="noopener">${W.openScenario}</a></div>
       </div>`;

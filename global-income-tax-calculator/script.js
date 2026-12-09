@@ -564,7 +564,7 @@ const LANG = {
     aSolved: " Gross pay is solved so take-home reaches {x} a year.",
     aNotWorked: " Not worked out: {reason}",
     aChoice: "{label} is a stated modelling choice.",
-    aFx: "<strong>Exchange rates</strong> are those of {date} ({src}{bundled}), for reading only: every sum is worked out in the job's own currency.",
+    aFx: "<strong>Exchange rates are those of {date}</strong> ({src}{bundled}), for reading only: every sum is worked out in the job's own currency.",
     aBundled: ", bundled with the page",
     aIncome: "<strong>Employment income only.</strong> No bonuses, equity, benefits in kind, other income, tax treaties or foreign tax credits.",
     aYear: "<strong>A full year</strong> in one job. Where a rule changes mid-year (a cap from 1 July, a rate from 1 June) each month is worked out and summed.",
@@ -1135,8 +1135,8 @@ const LANG = {
     aSolved: " Gaji kotor dihitung balik agar gaji bersihnya mencapai {x} setahun.",
     aNotWorked: " Belum bisa dihitung: {reason}",
     aChoice: "{label} adalah asumsi dalam hitungan ini, dicantumkan agar kamu bisa menilainya sendiri.",
-    aFx: "<strong>Kurs</strong> yang dipakai adalah kurs {date} ({src}{bundled}), hanya supaya angkanya mudah dibandingkan. Semua hitungan tetap dikerjakan dalam mata uang tiap pekerjaan.",
-    aBundled: ", yang disertakan di halaman ini",
+    aFx: "<strong>Kurs per {date}</strong> (dari {src}{bundled}) hanya dipakai agar angka-angkanya mudah dibandingkan. Semua hitungan tetap dikerjakan dalam mata uang masing-masing pekerjaan.",
+    aBundled: ", sudah tersimpan di halaman ini",
     aIncome: "<strong>Hanya penghasilan dari pekerjaan.</strong> Bonus, saham, tunjangan natura, penghasilan lain, perjanjian pajak, dan kredit pajak luar negeri tidak dihitung.",
     aYear: "<strong>Satu tahun penuh</strong> di satu pekerjaan. Kalau aturan berubah di tengah tahun (batas baru mulai 1 Juli, tarif baru mulai 1 Juni), setiap bulan dihitung lalu dijumlahkan.",
     csvHead: "Kalkulator Gaji Bersih dan Pajak Penghasilan, tool.adjiebrotots.com/global-income-tax-calculator/id",
@@ -2090,7 +2090,6 @@ function renderAssumptions(results){
   if(disp().cur !== 'local' || curs.size > 1)
     li.push(TF('aFx', { date: dateW(E.FX_DATE), src: '<a href="' + esc(FX_SRC.url) + '" target="_blank" rel="noopener">' + esc(FX_SRC.name) + '</a>', bundled: LIVE ? '' : T('aBundled') }));
   li.push(T('aIncome'));
-  li.push(T('aYear'));
   $('assumptions').innerHTML = li.map(x => '<li>' + x + '</li>').join('');
 }
 

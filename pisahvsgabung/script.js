@@ -1173,8 +1173,8 @@ function renderAssumptions(state){
 
   if (S.biayaJabatan && (c.husbandBJ > 0 || c.wifeBJ > 0)) {
     items.push(L(
-      `<strong>Biaya jabatan comes off each salary first:</strong> 5% of gross, at most Rp 6,000,000 a year, so ${rp(c.husbandBJ)} for the husband and ${rp(c.wifeBJ)} for the wife.`,
-      `<strong>Biaya jabatan dikurangkan dari tiap gaji lebih dulu:</strong> 5% dari gaji kotor, paling banyak Rp 6.000.000 per tahun, jadi ${rp(c.husbandBJ)} untuk suami dan ${rp(c.wifeBJ)} untuk istri.`));
+      `<strong>Biaya jabatan is 5% of gross, at most Rp 6,000,000 a year,</strong> and comes off each salary first: ${rp(c.husbandBJ)} for the husband and ${rp(c.wifeBJ)} for the wife.`,
+      `<strong>Biaya jabatan 5% dari gaji kotor, paling banyak Rp 6.000.000 per tahun,</strong> dikurangkan dari tiap gaji lebih dulu: ${rp(c.husbandBJ)} untuk suami dan ${rp(c.wifeBJ)} untuk istri.`));
   }
   const hDed = c.husbandGross - c.husbandNet - c.husbandBJ, wDed = c.wifeGross - c.wifeNet - c.wifeBJ;
   if (S.inputMode === 'total' && S.deduction > 0) {
