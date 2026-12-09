@@ -3,13 +3,15 @@
    network maker's Learn styles (network-diagram-maker/learn.css, the .lx pieces); only what this page
    adds: pictures of the workbook and of the tools' Table, side by side. */
 
-/* ── Where a thing sits: two pills, the workbook and the Table ── */
-.ft-loc { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
-.ft-loc span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--input-bg); font-size: .8rem; line-height: 1.4; color: var(--text); }
-.ft-loc b { padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 700; color: var(--text-inv); }
-.ft-loc .xl-pill b { background: var(--positive, #1E5E45); }
-.ft-loc .app-pill b { background: var(--accent); }
+/* ── Where a thing sits: a breadcrumb, the workbook's or the Table's (the dx-crumb of
+      powerfactory-scripter/docs.css, so it reads as a path and never as a button) ── */
+.dx-crumb { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+.dx-crumb span[aria-hidden] { margin: 0 6px; }
+.ft-loc { margin: 2px 0 8px; font-size: .8rem; line-height: 1.45; }
+.ft-loc b { font-weight: 700; color: var(--text); }
+/* The two ways of a step, in a list that shows both: Excel and Table, each named in bold. */
+.ft-how { display: block; margin: 2px 0 0; font-size: .86rem; color: var(--muted); }
+.ft-how b { color: var(--text); margin-right: 4px; }
 .ft-kind { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1.6; vertical-align: .12em; }
 .ft-kind.in { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-strong, var(--accent)); }
 .ft-kind.calc { background: var(--input-bg); color: var(--muted); border: 1px solid var(--border); }
@@ -157,7 +159,9 @@
 .ft-rules li::before { content: counter(fr); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold);
   color: var(--text-inv); font-weight: 700; font-size: .8rem; display: flex; align-items: center; justify-content: center; }
 .ft-rules b { display: block; color: var(--text); margin-bottom: 2px; }
-.ft-prompt { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--border); background: var(--panel); font-size: .86rem; line-height: 1.55; color: var(--text); }
+.gd-note > p { margin: 0; }
+.gd-note .ft-prompt { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--warning-text) 35%, transparent);
+  background: var(--panel); font-size: .86rem; line-height: 1.55; color: var(--text); }
 .ft-dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 2px; }
 .ft-dl a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
   text-decoration: none; font-size: .86rem; font-weight: 600; color: var(--text); }
@@ -180,4 +184,3 @@
 .ft-medium > span { font-size: .86rem; color: var(--muted); }
 html:not(.ft-js) .only-js { display: none; }
 main[data-medium="xl"] .only-app, main[data-medium="app"] .only-xl { display: none !important; }
-.ft-two.ft-one { grid-template-columns: 1fr; }
