@@ -117,35 +117,35 @@
   "strategies": [
     {
       "h3": "Pay into pillar 3a",
-      "html": "<p><strong>Suits:</strong> employees who are insured in a pension fund. Contributions to a pillar 3a account are deductible from taxable income up to a yearly limit that the federal government sets, so check the current figure. Opening more than one account lets you withdraw in stages later, which can lower the withdrawal tax.</p><p><strong>Caveat:</strong> the money is locked until about five years before retirement age. Early withdrawal is possible only for specific reasons, such as buying a home, starting self-employment or permanently leaving Switzerland.</p>",
+      "html": "<p>Suits: employees who are insured in a pension fund. Contributions to a pillar 3a account are deductible from taxable income up to a yearly limit that the federal government sets, so check the current figure. Opening more than one account lets you withdraw in stages later, which can lower the withdrawal tax.</p><p>Caveat: the money is locked until about five years before retirement age. Early withdrawal is possible only for specific reasons, such as buying a home, starting self-employment or permanently leaving Switzerland.</p>",
       "cite": [
         { "name": "Informationsstelle AHV/IV, Update Sozialversicherungen in der Schweiz (Stand 1. Januar 2026)", "url": "https://www.shop.ahv-iv.ch/data/docs/de/82816/Update-%C2%ABSozialversicherungen-in-der-Schweiz%C2%BB-Stand-1.-Januar-2026.pdf" }
       ]
     },
     {
       "h3": "Consider a voluntary pension fund buy-in",
-      "html": "<p><strong>Suits:</strong> people with a gap in their occupational pension, which is common for someone who came from abroad. A buy-in is deductible from taxable income.</p><p><strong>Caveat:</strong> special limits can apply in your first years in Switzerland if you came from abroad, and withdrawing a buy-in early has tax consequences. Confirm the rules with your pension fund.</p>"
+      "html": "<p>Suits: people with a gap in their occupational pension, which is common for someone who came from abroad. A buy-in is deductible from taxable income.</p><p>Caveat: special limits can apply in your first years in Switzerland if you came from abroad, and withdrawing a buy-in early has tax consequences. Confirm the rules with your pension fund.</p>"
     },
     {
       "h3": "Claim real work-related costs",
-      "html": "<p><strong>Suits:</strong> people whose commuting, meals away from home or training costs exceed the flat professional expenses deduction. A higher claim lowers taxable income.</p><p><strong>Caveat:</strong> you need records, the costs must relate to your job, and the tax office checks claims. The calculator only applies the flat deduction. If you are taxed at source, a claim usually needs an assessment.</p>"
+      "html": "<p>Suits: people whose commuting, meals away from home or training costs exceed the flat professional expenses deduction. A higher claim lowers taxable income.</p><p>Caveat: you need records, the costs must relate to your job, and the tax office checks claims. The calculator only applies the flat deduction. If you are taxed at source, a claim usually needs an assessment.</p>"
     },
     {
       "h3": "Compare communes before you rent",
-      "html": "<p><strong>Suits:</strong> people who can choose where in the canton they live. Communal multipliers in the Canton of Zurich differ, and the calculator lets you change the multiplier from the City of Zurich's 119%.</p><p><strong>Caveat:</strong> a lower multiplier often comes with different rents and commute costs, so weigh them together.</p>",
+      "html": "<p>Suits: people who can choose where in the canton they live. Communal multipliers in the Canton of Zurich differ, and the calculator lets you change the multiplier from the City of Zurich's 119%.</p><p>Caveat: a lower multiplier often comes with different rents and commute costs, so weigh them together.</p>",
       "cite": [
         { "name": "Kanton Zürich, aktuelle Steuerfüsse (Staatssteuerfuss 95 Prozent)", "url": "https://www.zh.ch/de/steuern-finanzen/steuern/steuerstatistiken/aktuelle-gemeinde-steuerfuesse.html#:~:text=95%20Prozent" }
       ]
     }
   ],
   "limits": [
-    "<strong>City of Zurich only.</strong> It models the Canton of Zurich and the City of Zurich. Other cantons and communes have different tariffs and multipliers, so do not use it for them. You can change the communal multiplier, but not the cantonal tariff.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, a business, rental income or a part year.",
-    "<strong>Ordinary assessment, not withholding tax.</strong> It does not model Quellensteuer tables for B-permit holders, or the choice of an ordinary assessment.",
-    "<strong>Health insurance not included.</strong> The basic insurance premium is a private monthly cost and is excluded from the take-home figure.",
-    "<strong>No wealth tax.</strong> Switzerland taxes net wealth at cantonal level, and this is not modelled.",
-    "<strong>Simplified household.</strong> A married household is modelled as one earner, and your own pension rate and accident insurance rate are inputs. Pillar 3a, buy-ins and other deductions are not included.",
-    "<strong>No bonuses or equity.</strong> Bonuses, a 13th salary and share options are not modelled separately."
+    "City of Zurich only. It models the Canton of Zurich and the City of Zurich. Other cantons and communes have different tariffs and multipliers, so do not use it for them. You can change the communal multiplier, but not the cantonal tariff.",
+    "Employment income only. It models one salary for a full year. It does not cover investment income, a business, rental income or a part year.",
+    "Ordinary assessment, not withholding tax. It does not model Quellensteuer tables for B-permit holders, or the choice of an ordinary assessment.",
+    "Health insurance not included. The basic insurance premium is a private monthly cost and is excluded from the take-home figure.",
+    "No wealth tax. Switzerland taxes net wealth at cantonal level, and this is not modelled.",
+    "Simplified household. A married household is modelled as one earner, and your own pension rate and accident insurance rate are inputs. Pillar 3a, buy-ins and other deductions are not included.",
+    "No bonuses or equity. Bonuses, a 13th salary and share options are not modelled separately."
   ],
   "faq": [
     {

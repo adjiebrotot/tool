@@ -223,7 +223,7 @@
   "strategies": [
     {
       "h3": "Pastikan status penduduk pajakmu",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang tiba di tengah tahun. Tarif tunggal 25% tanpa pengurang untuk <em>non-resident</em> lebih mahal daripada skala penduduk pajak pada penghasilan menengah, jadi ketahui sejak awal kapan kamu mulai dihitung sebagai penduduk pajak, dan simpan catatan hari tinggalmu.</p><p><strong>Catatan:</strong> status ditentukan oleh aturan pajak, bukan oleh visa atau sebutan yang kamu pakai, dan pada tahun pertama kamu mungkin hanya dipajaki untuk sebagian tahun.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang tiba di tengah tahun. Tarif tunggal 25% tanpa pengurang untuk <em>non-resident</em> lebih mahal daripada skala penduduk pajak pada penghasilan menengah, jadi ketahui sejak awal kapan kamu mulai dihitung sebagai penduduk pajak, dan simpan catatan hari tinggalmu.</p><p>Catatan: status ditentukan oleh aturan pajak, bukan oleh visa atau sebutan yang kamu pakai, dan pada tahun pertama kamu mungkin hanya dipajaki untuk sebagian tahun.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, CIRS pasal 16 (status residen)",
@@ -233,7 +233,7 @@
     },
     {
       "h3": "Cek kelayakan IRS Jovem",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan muda dalam pekerjaan pertamanya, karena bagian yang dibebaskan paling besar pada tahun-tahun awal. Pada gaji €30.000 di tahun ke-1, IRS-nya nol.</p><p><strong>Catatan:</strong> ada syarat usia, kualifikasi, dan waktu mulai bekerja, dan bagian yang dibebaskan menurun tiap periode, jadi rencanakan gaji bersih yang lebih rendah pada tahun-tahun berikutnya.</p>",
+      "html": "<p>Cocok untuk: karyawan muda dalam pekerjaan pertamanya, karena bagian yang dibebaskan paling besar pada tahun-tahun awal. Pada gaji €30.000 di tahun ke-1, IRS-nya nol.</p><p>Catatan: ada syarat usia, kualifikasi, dan waktu mulai bekerja, dan bagian yang dibebaskan menurun tiap periode, jadi rencanakan gaji bersih yang lebih rendah pada tahun-tahun berikutnya.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, CIRS pasal 12-B (IRS Jovem)",
@@ -243,7 +243,7 @@
     },
     {
       "h3": "Cek rezim IFICI kalau jenis pekerjaanmu memenuhi syarat",
-      "html": "<p><strong>Cocok untuk:</strong> orang yang pindah ke Portugal untuk riset, pendidikan tinggi, atau pekerjaan teknologi dan inovasi yang memenuhi syarat, terutama pada gaji tinggi.</p><p><strong>Catatan:</strong> syarat soal jenis pekerjaan, domisili sebelumnya, dan pemberi kerja ketat, dan rezimnya sementara. Jangan menganggapnya berlaku sebelum ada konfirmasi.</p>",
+      "html": "<p>Cocok untuk: orang yang pindah ke Portugal untuk riset, pendidikan tinggi, atau pekerjaan teknologi dan inovasi yang memenuhi syarat, terutama pada gaji tinggi.</p><p>Catatan: syarat soal jenis pekerjaan, domisili sebelumnya, dan pemberi kerja ketat, dan rezimnya sementara. Jangan menganggapnya berlaku sebelum ada konfirmasi.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, EBF pasal 58-A (IFICI)",
@@ -253,7 +253,7 @@
     },
     {
       "h3": "Klaim pengeluaran dengan faktur ber-NIF",
-      "html": "<p><strong>Cocok untuk:</strong> penduduk pajak yang punya biaya kesehatan, pendidikan, atau sewa. Sebagian biaya itu dipotongkan dari pajak sampai batas yang bergantung pada penghasilan. Minta faktur yang mencantumkan NIF-mu supaya pengeluaran itu tercatat di sistem pajak.</p><p><strong>Catatan:</strong> tiap kategori punya batasnya sendiri, dan batas itu mengecil seiring naiknya penghasilan. <em>Tool</em> ini baru menghitungnya kalau kamu mengisi jumlahnya.</p>",
+      "html": "<p>Cocok untuk: penduduk pajak yang punya biaya kesehatan, pendidikan, atau sewa. Sebagian biaya itu dipotongkan dari pajak sampai batas yang bergantung pada penghasilan. Minta faktur yang mencantumkan NIF-mu supaya pengeluaran itu tercatat di sistem pajak.</p><p>Catatan: tiap kategori punya batasnya sendiri, dan batas itu mengecil seiring naiknya penghasilan. <em>Tool</em> ini baru menghitungnya kalau kamu mengisi jumlahnya.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, CIRS pasal 78-B (pengeluaran umum keluarga)",
@@ -267,13 +267,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya Portugal daratan.</strong> Azores dan Madeira punya tarif lebih rendah sendiri, yang tidak dihitung.",
-    "<strong>Hanya penghasilan kerja.</strong> Hitungannya satu gaji penuh setahun. Penghasilan investasi, sewa properti, pekerjaan mandiri, dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Tanpa bonus dan saham.</strong> Keduanya tidak dihitung terpisah.",
-    "<strong>Tanpa uji kelayakan.</strong> Kamu sendiri yang memilih penduduk pajak, IRS Jovem, IFICI, atau <em>non-resident</em>. <em>Tool</em> ini tidak memeriksa usia, jabatan, riwayat domisili, atau jumlah hari tinggalmu di Portugal.",
-    "<strong>Pengurang keluarga dan pengeluaran adalah <em>input</em>.</strong> Secara bawaan hanya potongan standar €250 dari pajak yang dipakai. Tanggungan serta biaya kesehatan, pendidikan, dan sewa baru dihitung kalau kamu mengisinya.",
-    "<strong>Angka tahunan.</strong> Yang ditampilkan adalah pajak setahun penuh, bukan potongan tiap slip gaji bulanan.",
-    "<strong>Tanpa P3B dan tanpa pajak Indonesia.</strong> <em>Tool</em> ini tidak menghitung persetujuan penghindaran pajak berganda (P3B), dan tidak menghitung pajak yang mungkin masih terutang di Indonesia, sehingga pajak yang sudah dibayar di Portugal tidak dikreditkan di Indonesia."
+    "Yang dimuat hanya Portugal daratan: Azores dan Madeira punya tarif lebih rendah sendiri, yang tidak dihitung.",
+    "Yang dihitung hanya penghasilan kerja: satu gaji penuh setahun, sedangkan penghasilan investasi, sewa properti, pekerjaan mandiri, dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Bonus dan saham tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Syarat tidak diperiksa: kamu sendiri yang memilih penduduk pajak, IRS Jovem, IFICI, atau <em>non-resident</em>, dan <em>tool</em> ini tidak memeriksa usia, jabatan, riwayat domisili, atau jumlah hari tinggalmu di Portugal.",
+    "Pengurang keluarga dan pengeluaran baru masuk kalau kamu mengisinya: secara bawaan hanya pengurang pajak standar sebesar €250 yang dipakai, sedangkan tanggungan serta biaya kesehatan, pendidikan, dan sewa baru dihitung setelah kamu memasukkannya.",
+    "Yang ditampilkan adalah angka tahunan, yaitu pajak setahun penuh, bukan potongan tiap slip gaji bulanan.",
+    "P3B dan pajak Indonesia tidak dihitung: <em>tool</em> ini tidak menghitung persetujuan penghindaran pajak berganda (P3B), dan tidak menghitung pajak yang mungkin masih terutang di Indonesia, sehingga pajak yang sudah dibayar di Portugal tidak dikreditkan di Indonesia."
   ],
   "faq": [
     {

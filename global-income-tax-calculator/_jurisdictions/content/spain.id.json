@@ -224,7 +224,7 @@
   "strategies": [
     {
       "h3": "Cek kelayakan Beckham law sebelum atau sesaat setelah pindah",
-      "html": "<p><strong>Cocok untuk:</strong> pekerja yang pindah ke Spanyol dan sebelumnya bukan penduduk pajak di sana, terutama pada gaji tinggi, ketika tarif tunggal 24% lebih murah daripada skala biasa.</p><p><strong>Catatan:</strong> ada syarat dan batas waktu pengajuan, rezimnya sementara, dan pada penghasilan rendah rezim ini bisa lebih mahal daripada skala biasa. <em>Tool</em> ini tidak menguji kelayakan.</p>",
+      "html": "<p>Cocok untuk: pekerja yang pindah ke Spanyol dan sebelumnya bukan penduduk pajak di sana, terutama pada gaji tinggi, ketika tarif tunggal 24% lebih murah daripada skala biasa.</p><p>Catatan: ada syarat dan batas waktu pengajuan, rezimnya sementara, dan pada penghasilan rendah rezim ini bisa lebih mahal daripada skala biasa. <em>Tool</em> ini tidak menguji kelayakan.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: rezim pajak khusus pekerja yang dipindahkan (skala 24% dan 47%)",
@@ -234,7 +234,7 @@
     },
     {
       "h3": "Iuran ke rencana pensiun (<em>plan de pensiones</em>)",
-      "html": "<p><strong>Cocok untuk:</strong> penduduk pajak pada lapis tarif atas. Iuran ke rencana pensiun, yang fungsinya mirip DPLK, bisa mengurangi dasar pajak sampai batas tahunan tertentu, jadi cek batas terbaru di situs AEAT.</p><p><strong>Catatan:</strong> uangnya umumnya terkunci sampai pensiun, dengan sedikit pengecualian penarikan dini, dan pencairannya dipajaki sebagai penghasilan. Kalau kamu berencana pulang ke Indonesia dalam beberapa tahun, uang yang sulit diambil ini perlu kamu pertimbangkan.</p>",
+      "html": "<p>Cocok untuk: penduduk pajak pada lapis tarif atas. Iuran ke rencana pensiun, yang fungsinya mirip DPLK, bisa mengurangi dasar pajak sampai batas tahunan tertentu, jadi cek batas terbaru di situs AEAT.</p><p>Catatan: uangnya umumnya terkunci sampai pensiun, dengan sedikit pengecualian penarikan dini, dan pencairannya dipajaki sebagai penghasilan. Kalau kamu berencana pulang ke Indonesia dalam beberapa tahun, uang yang sulit diambil ini perlu kamu pertimbangkan.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: batas dan kelebihan iuran dana pensiun",
@@ -244,11 +244,11 @@
     },
     {
       "h3": "Manfaatkan remunerasi fleksibel dari perusahaan",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang perusahaannya menawarkan skema remunerasi fleksibel, misalnya untuk asuransi kesehatan, voucher makan, atau penitipan anak. Sebagian tunjangan yang dibayar lewat skema ini bebas pajak sampai batas tertentu.</p><p><strong>Catatan:</strong> pengecualian dan batasnya berubah, dan sebagian tunjangan mengurangi gaji tunai yang kamu terima. Tanyakan aturan terbarunya ke bagian penggajian (<em>payroll</em>).</p>"
+      "html": "<p>Cocok untuk: karyawan yang perusahaannya menawarkan skema remunerasi fleksibel, misalnya untuk asuransi kesehatan, voucher makan, atau penitipan anak. Sebagian tunjangan yang dibayar lewat skema ini bebas pajak sampai batas tertentu.</p><p>Catatan: pengecualian dan batasnya berubah, dan sebagian tunjangan mengurangi gaji tunai yang kamu terima. Tanyakan aturan terbarunya ke bagian penggajian (<em>payroll</em>).</p>"
     },
     {
       "h3": "Laporkan situasi keluargamu dengan benar",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang punya anak atau tanggungan. Minimum pribadi dan keluarga menurunkan IRPF dengan jumlah tetap (untuk dua anak, selisihnya sekitar €950 pada gaji €45.000), dan saat melapor kamu bisa mengklaim pengurang daerah.</p><p><strong>Catatan:</strong> aturan tentang siapa yang boleh mengklaim anak ketika orang tua melapor terpisah bergantung pada keadaanmu, jadi periksa rinciannya.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang punya anak atau tanggungan. Minimum pribadi dan keluarga menurunkan IRPF dengan jumlah tetap (untuk dua anak, selisihnya sekitar €950 pada gaji €45.000), dan saat melapor kamu bisa mengklaim pengurang daerah.</p><p>Catatan: aturan tentang siapa yang boleh mengklaim anak ketika orang tua melapor terpisah bergantung pada keadaanmu, jadi periksa rinciannya.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: ringkasan minimum pribadi dan keluarga (negara)",
@@ -258,13 +258,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya Madrid.</strong> Bagian daerah memakai skala Madrid, sedangkan setiap daerah lain menetapkan skalanya sendiri.",
-    "<strong>Hanya penghasilan kerja.</strong> Hitungan memakai satu gaji selama setahun penuh. Penghasilan tabungan, sewa properti, pekerjaan mandiri, dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Tanpa bonus dan saham.</strong> Keduanya tidak dihitung terpisah.",
-    "<strong>Tanpa uji kelayakan <em>Beckham law</em>.</strong> Kamu sendiri yang memilih rezimnya. <em>Tool</em> ini tidak memeriksa riwayat domisili atau isi kontrak kerjamu.",
-    "<strong>Situasi keluarga disederhanakan.</strong> Hanya jumlah anak yang mengubah minimum. Orang tua yang ditanggung, disabilitas, dan pelaporan bersama tidak dihitung.",
-    "<strong>Angka tahunan.</strong> Yang ditampilkan adalah pajak setahun penuh, bukan potongan tiap slip gaji bulanan.",
-    "<strong>Tanpa P3B dan tanpa pajak Indonesia.</strong> <em>Tool</em> ini tidak menghitung perjanjian penghindaran pajak berganda (P3B), dan tidak menghitung pajak yang mungkin masih terutang di Indonesia, sehingga penghasilan yang sudah dipajaki di sini tidak dikreditkan di sana."
+    "Yang dimuat hanya Madrid: bagian daerah memakai skala Madrid, sedangkan setiap daerah lain menetapkan skalanya sendiri.",
+    "Yang dihitung hanya penghasilan kerja: hitungan memakai satu gaji selama setahun penuh, sedangkan penghasilan tabungan, sewa properti, pekerjaan mandiri, dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Bonus dan saham tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Syarat <em>Beckham law</em> tidak diperiksa: kamu sendiri yang memilih rezimnya, dan <em>tool</em> ini tidak memeriksa riwayat domisili atau isi kontrak kerjamu.",
+    "Situasi keluarga disederhanakan: hanya jumlah anak yang mengubah batas penghasilan minimum bebas pajak, sedangkan orang tua yang ditanggung, disabilitas, dan pelaporan bersama tidak dihitung.",
+    "Yang ditampilkan adalah angka tahunan, yaitu pajak setahun penuh, bukan potongan tiap slip gaji bulanan.",
+    "P3B dan pajak Indonesia tidak dihitung: <em>tool</em> ini tidak menghitung persetujuan penghindaran pajak berganda (P3B), dan tidak menghitung pajak yang mungkin masih terutang di Indonesia, sehingga penghasilan yang sudah dipajaki di Spanyol tidak dikreditkan di Indonesia."
   ],
   "faq": [
     {

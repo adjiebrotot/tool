@@ -209,7 +209,7 @@
   "strategies": [
     {
       "h3": "Check whether you qualify for the expat regime",
-      "html": "<p><strong>Suits:</strong> employees recruited from abroad or seconded to Belgium who meet the conditions on role, salary and prior residence. It can lower both tax and ONSS.</p><p><strong>Caveat:</strong> it is applied for with your employer, the ONSS exemption has its own ceiling, and not everyone qualifies. Get the conditions confirmed before you rely on it.</p>",
+      "html": "<p>Suits: employees recruited from abroad or seconded to Belgium who meet the conditions on role, salary and prior residence. It can lower both tax and ONSS.</p><p>Caveat: it is applied for with your employer, the ONSS exemption has its own ceiling, and not everyone qualifies. Get the conditions confirmed before you rely on it.</p>",
       "cite": [
         {
           "name": "FPS Finance, special tax regime for inpatriate taxpayers and researchers",
@@ -219,7 +219,7 @@
     },
     {
       "h3": "Use the marital quotient",
-      "html": "<p><strong>Suits:</strong> married couples where one partner earns most of the income. Moving up to 30% of income, capped at €11,780, to the lower earner shifts it into the lower brackets.</p><p><strong>Caveat:</strong> it helps most when your partner has little or no income. If both of you earn a similar amount, it brings little.</p>",
+      "html": "<p>Suits: married couples where one partner earns most of the income. Moving up to 30% of income, capped at €11,780, to the lower earner shifts it into the lower brackets.</p><p>Caveat: it helps most when your partner has little or no income. If both of you earn a similar amount, it brings little.</p>",
       "cite": [
         {
           "name": "Chamber of Representatives, doc. 56K1243: Act of 15 July 2026 reforming personal income tax (marital quotient, tax-free amount)",
@@ -229,21 +229,21 @@
     },
     {
       "h3": "Ask about tax-friendly benefits in your package",
-      "html": "<p><strong>Suits:</strong> employees whose employer offers extras such as meal vouchers, eco vouchers or a group pension insurance. Within the legal limits, these can be worth more than the same amount paid as salary after tax and ONSS.</p><p><strong>Caveat:</strong> the limits and the tax treatment differ by benefit, and the calculator does not model them.</p>"
+      "html": "<p>Suits: employees whose employer offers extras such as meal vouchers, eco vouchers or a group pension insurance. Within the legal limits, these can be worth more than the same amount paid as salary after tax and ONSS.</p><p>Caveat: the limits and the tax treatment differ by benefit, and the calculator does not model them.</p>"
     },
     {
       "h3": "Private pension saving",
-      "html": "<p><strong>Suits:</strong> people who want to save for retirement and receive a tax reduction on what they pay in. The reduction rate and ceiling depend on the amount saved.</p><p><strong>Caveat:</strong> the money is locked in until retirement, and the rules change, so check the current figures with the tax administration.</p>"
+      "html": "<p>Suits: people who want to save for retirement and receive a tax reduction on what they pay in. The reduction rate and ceiling depend on the amount saved.</p><p>Caveat: the money is locked in until retirement, and the rules change, so check the current figures with the tax administration.</p>"
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, rental income, a business or a part year.",
-    "<strong>No bonuses or extras.</strong> A 13th month, double holiday pay, a company car, meal vouchers and similar extras are not modelled separately.",
-    "<strong>Minimum salary.</strong> The calculator does not run below about €26,803 of gross salary a year, where the employment bonus rules change.",
-    "<strong>One municipality rate.</strong> You enter your own surcharge. It uses 7% by default, and does not look up your commune.",
-    "<strong>Household simplified.</strong> The marital quotient assumes your partner has no income of their own. Children are a number that only raises the tax-free amount, and other family reliefs are not modelled.",
-    "<strong>Expat regime is not tested.</strong> You choose whether it applies. The calculator does not check eligibility, caps or the conditions on your role.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, rental income, a business or a part year.",
+    "No bonuses or extras. A 13th month, double holiday pay, a company car, meal vouchers and similar extras are not modelled separately.",
+    "Minimum salary. The calculator does not run below about €26,803 of gross salary a year, where the employment bonus rules change.",
+    "One municipality rate. You enter your own surcharge. It uses 7% by default, and does not look up your commune.",
+    "Household simplified. The marital quotient assumes your partner has no income of their own. Children are a number that only raises the tax-free amount, and other family reliefs are not modelled.",
+    "Expat regime is not tested. You choose whether it applies. The calculator does not check eligibility, caps or the conditions on your role.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

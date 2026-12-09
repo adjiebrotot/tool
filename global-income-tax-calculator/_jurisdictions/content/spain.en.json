@@ -198,7 +198,7 @@
   "strategies": [
     {
       "h3": "Check eligibility for the Beckham law before or just after you move",
-      "html": "<p><strong>Suits:</strong> people moving to Spain for work who were not tax resident before, especially at higher salaries where the flat 24% beats the resident scale.</p><p><strong>Caveat:</strong> it has conditions and an application deadline, it is temporary, and it can cost more than the normal scale at low incomes. The calculator does not test eligibility.</p>",
+      "html": "<p>Suits: people moving to Spain for work who were not tax resident before, especially at higher salaries where the flat 24% beats the resident scale.</p><p>Caveat: it has conditions and an application deadline, it is temporary, and it can cost more than the normal scale at low incomes. The calculator does not test eligibility.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: régimen fiscal especial de trabajadores desplazados (escala 24% y 47%)",
@@ -208,7 +208,7 @@
     },
     {
       "h3": "Contribute to a pension plan",
-      "html": "<p><strong>Suits:</strong> residents in the higher bands. Contributions to a pension plan (<em>plan de pensiones</em>) can reduce the taxable base up to an annual limit, so check the current limit on the AEAT site.</p><p><strong>Caveat:</strong> the money is generally tied up until retirement, with limited early-access cases, and withdrawals are taxed as income.</p>",
+      "html": "<p>Suits: residents in the higher bands. Contributions to a pension plan (<em>plan de pensiones</em>) can reduce the taxable base up to an annual limit, so check the current limit on the AEAT site.</p><p>Caveat: the money is generally tied up until retirement, with limited early-access cases, and withdrawals are taxed as income.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: límites y exceso de aportaciones a sistemas de previsión social",
@@ -218,11 +218,11 @@
     },
     {
       "h3": "Use flexible compensation through your employer",
-      "html": "<p><strong>Suits:</strong> employees whose company offers a flexible remuneration plan, for example for health insurance, meal vouchers or childcare. Some benefits paid this way are exempt up to limits.</p><p><strong>Caveat:</strong> exemptions and limits change, and some benefits reduce your cash pay. Ask your payroll team for the current rules.</p>"
+      "html": "<p>Suits: employees whose company offers a flexible remuneration plan, for example for health insurance, meal vouchers or childcare. Some benefits paid this way are exempt up to limits.</p><p>Caveat: exemptions and limits change, and some benefits reduce your cash pay. Ask your payroll team for the current rules.</p>"
     },
     {
       "h3": "Declare your family situation correctly",
-      "html": "<p><strong>Suits:</strong> anyone with children or dependants. The personal and family minimum lowers IRPF, as the second example shows, and you can claim regional deductions when you file the annual return.</p><p><strong>Caveat:</strong> the rules for who claims a child when parents file separately depend on your circumstances, so check the details.</p>",
+      "html": "<p>Suits: anyone with children or dependants. The personal and family minimum lowers IRPF, as the second example shows, and you can claim regional deductions when you file the annual return.</p><p>Caveat: the rules for who claims a child when parents file separately depend on your circumstances, so check the details.</p>",
       "cite": [
         {
           "name": "Agencia Tributaria, Manual IRPF 2025: cuadro-resumen del mínimo personal y familiar (estatal)",
@@ -232,13 +232,13 @@
     }
   ],
   "limits": [
-    "<strong>Madrid only.</strong> The regional half uses the Madrid scale. Every other region sets its own.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover savings income, property income, self-employment or a part year.",
-    "<strong>No bonuses or equity.</strong> They are not modelled separately.",
-    "<strong>No eligibility test for the Beckham law.</strong> You choose the regime. The calculator does not check your residence history or the conditions of your contract.",
-    "<strong>Simplified family situation.</strong> Only the number of children changes the minimum. Dependent parents, disability and joint filing are not modelled.",
-    "<strong>Annual figure.</strong> The result is the full-year tax, not each monthly payslip.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Madrid only. The regional half uses the Madrid scale. Every other region sets its own.",
+    "Employment income only. It models one salary for a full year. It does not cover savings income, property income, self-employment or a part year.",
+    "No bonuses or equity. They are not modelled separately.",
+    "No eligibility test for the Beckham law. You choose the regime. The calculator does not check your residence history or the conditions of your contract.",
+    "Simplified family situation. Only the number of children changes the minimum. Dependent parents, disability and joint filing are not modelled.",
+    "Annual figure. The result is the full-year tax, not each monthly payslip.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

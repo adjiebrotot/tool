@@ -164,7 +164,7 @@
   "strategies": [
     {
       "h3": "Iuran sukarela MPF yang bisa dikurangkan",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang memakai tarif progresif dan punya arus kas longgar. Iuran ke akun sukarela yang bisa dikurangkan (<em>Tax Deductible Voluntary Contribution</em>), atau premi anuitas tertentu, dapat dikurangkan dari penghasilan sampai batas tahunan di luar potongan MPF wajib. Ide dasarnya mirip menabung di DPLK di Indonesia. Tanyakan batas terbarunya ke IRD.</p><p><strong>Catatan:</strong> uangnya terkunci sampai usia pensiun, dan pengurangan ini tidak berguna kalau ternyata tarif standar yang lebih murah.</p>",
+      "html": "<p>Cocok untuk: karyawan yang memakai tarif progresif dan punya arus kas longgar. Iuran ke akun sukarela yang bisa dikurangkan (<em>Tax Deductible Voluntary Contribution</em>), atau premi anuitas tertentu, dapat dikurangkan dari penghasilan sampai batas tahunan di luar potongan MPF wajib. Ide dasarnya mirip menabung di DPLK di Indonesia. Tanyakan batas terbarunya ke IRD.</p><p>Catatan: uangnya terkunci sampai usia pensiun, dan pengurangan ini tidak berguna kalau ternyata tarif standar yang lebih murah.</p>",
       "cite": [
         {
           "name": "IRD, A guide to Salaries Tax (1): how to compute Salaries Tax",
@@ -174,7 +174,7 @@
     },
     {
       "h3": "Klaim tunjangan tanggungan",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang menanggung anak, pasangan, atau orang tua dan saudara yang memenuhi syarat. Tiap tunjangan mengurangi penghasilan kena pajak, mirip tambahan PTKP untuk tanggungan di Indonesia.</p><p><strong>Catatan:</strong> setiap tunjangan punya syarat dan butuh dokumen. <em>Tool</em> ini hanya menghitung tunjangan dasar, menikah, dan anak.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang menanggung anak, pasangan, atau orang tua dan saudara yang memenuhi syarat. Tiap tunjangan mengurangi penghasilan kena pajak, mirip tambahan PTKP untuk tanggungan di Indonesia.</p><p>Catatan: setiap tunjangan punya syarat dan butuh dokumen. <em>Tool</em> ini hanya menghitung tunjangan dasar, menikah, dan anak.</p>",
       "cite": [
         {
           "name": "IRD, Allowances, deductions and tax rate table",
@@ -184,7 +184,7 @@
     },
     {
       "h3": "Pengurang bunga KPR, donasi, dan biaya pendidikan",
-      "html": "<p><strong>Cocok untuk:</strong> pemilik rumah yang menempatinya sendiri, donatur tetap lembaga amal yang diakui, dan karyawan yang membayar kursus terkait pekerjaan. Donasi ke lembaga amal yang diakui kira-kira seperti zakat lewat lembaga resmi di Indonesia: bisa dikurangkan, asalkan penerimanya diakui otoritas pajak.</p><p><strong>Catatan:</strong> masing-masing punya batas dan syarat sendiri, dan <em>tool</em> ini tidak menghitungnya, jadi simpan semua kuitansinya.</p>",
+      "html": "<p>Cocok untuk: pemilik rumah yang menempatinya sendiri, donatur tetap lembaga amal yang diakui, dan karyawan yang membayar kursus terkait pekerjaan. Donasi ke lembaga amal yang diakui kira-kira seperti zakat lewat lembaga resmi di Indonesia: bisa dikurangkan, asalkan penerimanya diakui otoritas pajak.</p><p>Catatan: masing-masing punya batas dan syarat sendiri, dan <em>tool</em> ini tidak menghitungnya, jadi simpan semua kuitansinya.</p>",
       "cite": [
         {
           "name": "IRD, A guide to Salaries Tax (1): how to compute Salaries Tax",
@@ -194,7 +194,7 @@
     },
     {
       "h3": "Penilaian bersama atau pribadi untuk pasangan menikah",
-      "html": "<p><strong>Cocok untuk:</strong> pasangan yang salah satunya berpenghasilan rendah atau rugi. Pasangan bisa memilih penilaian pribadi (<em>personal assessment</em>) atau bersama (<em>joint assessment</em>), dan IRD umumnya menerapkan yang membuat total pajak lebih kecil. Pilihan ini mirip memilih NPWP gabung atau pisah di Indonesia. Logikanya dibahas di <a href=\"https://blog.adjiebrotots.com/id/pajak-suami-istri-gabung-atau-pisah/\">pajak suami istri, gabung atau pisah</a>.</p><p><strong>Catatan:</strong> pilihan dibuat di formulir pajak, dan <em>tool</em> ini hanya menghitung pajak satu orang.</p>",
+      "html": "<p>Cocok untuk: pasangan yang salah satunya berpenghasilan rendah atau rugi. Pasangan bisa memilih penilaian pribadi (<em>personal assessment</em>) atau bersama (<em>joint assessment</em>), dan IRD umumnya menerapkan yang membuat total pajak lebih kecil. Pilihan ini mirip memilih NPWP gabung atau pisah di Indonesia. Logikanya dibahas di <a href=\"https://blog.adjiebrotots.com/id/pajak-suami-istri-gabung-atau-pisah/\">pajak suami istri, gabung atau pisah</a>.</p><p>Catatan: pilihan dibuat di formulir pajak, dan <em>tool</em> ini hanya menghitung pajak satu orang.</p>",
       "cite": [
         {
           "name": "IRD, A brief guide to personal assessment",
@@ -204,13 +204,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Hitungannya satu gaji untuk satu tahun penuh. Sewa, laba usaha, dan tahun yang tidak penuh tidak termasuk.",
-    "<strong>Tanpa bonus dan fasilitas.</strong> Bonus, fasilitas dari kantor, dan saham karyawan tidak dihitung terpisah.",
-    "<strong>Tunjangan dasar saja.</strong> Tunjangan dasar, menikah, dan anak ikut dihitung, tetapi tunjangan orang tua, disabilitas, dan pengurang lain tidak.",
-    "<strong>MPF disederhanakan.</strong> <em>Tool</em> ini memakai 5% dari gaji sampai HK$30.000 sebulan dan membatasi pengurangannya HK$18.000. Iuran sukarela dan iuran pemberi kerja tidak dihitung.",
-    "<strong>Satu pelapor.</strong> Tunjangan menikah dikenakan pada satu pencari nafkah. Penilaian bersama dan pribadi tidak dihitung.",
-    "<strong>Tanpa pajak Indonesia dan perjanjian pajak.</strong> <em>Tool</em> ini tidak menghitung persetujuan penghindaran pajak berganda (P3B) maupun pajak Indonesia atas penghasilan dari luar negeri, dan pajak yang kamu bayar di Indonesia tidak ikut dikurangkan.",
-    "<strong>Bukan slip gaji.</strong> Hong Kong tidak memotong pajak gaji dari slip, dan <em>provisional tax</em> mengubah arus kas, jadi hasilnya angka setahun penuh."
+    "Yang dihitung hanya penghasilan dari pekerjaan: satu gaji untuk satu tahun penuh, sedangkan sewa, laba usaha, dan tahun kerja yang tidak genap setahun tidak termasuk.",
+    "Bonus, fasilitas dari kantor, dan saham karyawan tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Tunjangan yang dihitung hanya yang dasar: tunjangan dasar, menikah, dan anak ikut dihitung, tetapi tunjangan orang tua, disabilitas, dan pengurang lain tidak.",
+    "MPF disederhanakan: <em>tool</em> ini memakai 5% dari gaji sampai HK$30.000 sebulan dan membatasi pengurangannya HK$18.000, sedangkan iuran sukarela dan iuran pemberi kerja tidak dihitung.",
+    "Hitungan memakai satu pelapor: tunjangan menikah dikenakan pada satu pencari nafkah, sedangkan pilihan <em>joint assessment</em> dan <em>personal assessment</em> tidak dihitung.",
+    "Pajak Indonesia dan perjanjian pajak tidak dihitung: <em>tool</em> ini tidak menghitung persetujuan penghindaran pajak berganda (P3B) maupun pajak Indonesia atas penghasilan dari luar negeri, dan pajak yang kamu bayar di Indonesia tidak ikut dikurangkan.",
+    "Hasilnya bukan angka di slip gaji: gajimu di Hong Kong tidak dipotong pajak penghasilan tiap bulan, dan <em>provisional tax</em> mengubah arus kas, jadi hasilnya angka setahun penuh."
   ],
   "faq": [
     {

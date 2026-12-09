@@ -154,7 +154,7 @@
   "strategies": [
     {
       "h3": "Tax-deductible voluntary MPF contributions",
-      "html": "<p><strong>Suits:</strong> employees on the progressive method with a spare cash flow. Contributions to a Tax Deductible Voluntary Contribution account, or qualifying deferred annuity premiums, are deductible up to an annual cap on top of the mandatory MPF deduction. Check the current cap with the IRD.</p><p><strong>Caveat:</strong> the money is locked until retirement age, and the deduction does not help once the standard rate is the lower method.</p>",
+      "html": "<p>Suits: employees on the progressive method with a spare cash flow. Contributions to a Tax Deductible Voluntary Contribution account, or qualifying deferred annuity premiums, are deductible up to an annual cap on top of the mandatory MPF deduction. Check the current cap with the IRD.</p><p>Caveat: the money is locked until retirement age, and the deduction does not help once the standard rate is the lower method.</p>",
       "cite": [
         {
           "name": "IRD, A guide to Salaries Tax (1): how to compute Salaries Tax",
@@ -164,7 +164,7 @@
     },
     {
       "h3": "Claim dependant and other allowances",
-      "html": "<p><strong>Suits:</strong> anyone supporting children, a spouse or dependent parents or siblings. Each allowance removes income from the top tax band.</p><p><strong>Caveat:</strong> each one has qualifying rules and needs documents. The calculator only models the basic, married and child allowances.</p>",
+      "html": "<p>Suits: anyone supporting children, a spouse or dependent parents or siblings. Each allowance removes income from the top tax band.</p><p>Caveat: each one has qualifying rules and needs documents. The calculator only models the basic, married and child allowances.</p>",
       "cite": [
         {
           "name": "IRD, Allowances, deductions and tax rate table",
@@ -174,7 +174,7 @@
     },
     {
       "h3": "Deductions for home loan interest, donations and self-education",
-      "html": "<p><strong>Suits:</strong> homeowners who live in their property, regular donors to approved charities, and employees paying for work-related courses. These are standard deductions in a salaries tax return.</p><p><strong>Caveat:</strong> each has its own cap and conditions, and the calculator does not include them. Keep the receipts.</p>",
+      "html": "<p>Suits: homeowners who live in their property, regular donors to approved charities, and employees paying for work-related courses. These are standard deductions in a salaries tax return.</p><p>Caveat: each has its own cap and conditions, and the calculator does not include them. Keep the receipts.</p>",
       "cite": [
         {
           "name": "IRD, A guide to Salaries Tax (1): how to compute Salaries Tax",
@@ -184,7 +184,7 @@
     },
     {
       "h3": "Joint assessment or personal assessment for married couples",
-      "html": "<p><strong>Suits:</strong> married couples where one spouse has low income or losses. A couple can elect personal assessment or joint assessment, and the tax office applies whichever gives the lower combined tax.</p><p><strong>Caveat:</strong> the election is made in the return and the calculator models a single person's tax only.</p>",
+      "html": "<p>Suits: married couples where one spouse has low income or losses. A couple can elect personal assessment or joint assessment, and the tax office applies whichever gives the lower combined tax.</p><p>Caveat: the election is made in the return and the calculator models a single person's tax only.</p>",
       "cite": [
         {
           "name": "IRD, A brief guide to personal assessment",
@@ -194,13 +194,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. Rental income, business profit and a part year are not included.",
-    "<strong>No bonuses or benefits.</strong> Bonuses, housing allowances and share awards are not modelled separately.",
-    "<strong>Basic allowances only.</strong> Basic, married and child allowances are included, but dependent parent and disability allowances and other deductions are not.",
-    "<strong>Simplified MPF.</strong> It applies 5% of pay up to HK$30,000 a month and caps the deduction at HK$18,000. It does not model voluntary or employer contributions.",
-    "<strong>Single filing.</strong> The married allowance is applied to one earner. Joint and personal assessment are not modelled.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Tax paid in your home country is not offset here.",
-    "<strong>The bill is not a payslip.</strong> Hong Kong withholds no salaries tax from pay, and provisional tax can change cash flow, so the result is a full-year figure."
+    "Employment income only. It models one salary for a full year. Rental income, business profit and a part year are not included.",
+    "No bonuses or benefits. Bonuses, housing allowances and share awards are not modelled separately.",
+    "Basic allowances only. Basic, married and child allowances are included, but dependent parent and disability allowances and other deductions are not.",
+    "Simplified MPF. It applies 5% of pay up to HK$30,000 a month and caps the deduction at HK$18,000. It does not model voluntary or employer contributions.",
+    "Single filing. The married allowance is applied to one earner. Joint and personal assessment are not modelled.",
+    "No tax treaties or foreign tax credits. Tax paid in your home country is not offset here.",
+    "The bill is not a payslip. Hong Kong withholds no salaries tax from pay, and provisional tax can change cash flow, so the result is a full-year figure."
   ],
   "faq": [
     {

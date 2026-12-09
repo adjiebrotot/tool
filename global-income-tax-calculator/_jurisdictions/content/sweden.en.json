@@ -6,7 +6,7 @@
   "description": "Swedish income tax 2026 for Stockholm: municipal tax, state tax above the threshold, job tax credit, pension fee offset and SINK 22.5% for non-residents.",
   "lede": "<p>Sweden taxes residents with a municipal tax of about 30.55% in Stockholm, plus 20% state tax only on taxable income above SEK 643,000. Several tax reductions, including the job tax credit and an offset for the 7% pension fee, cut the bill. On SEK 600,000 a Stockholm resident pays about SEK 129,900 and keeps about SEK 470,100 (78.3%). A non-resident on SINK pays a flat 22.5% and keeps SEK 465,000.</p>",
   "law": {
-    "intro": "<p>The figures below are the 2026 rates as the calculator models them, in Swedish kronor (SEK). The page models <strong>Stockholm</strong>, with a combined municipal and regional rate of 30.55%. Other municipalities charge different rates, and the calculator lets you change the rate between 28% and 36%.</p>",
+    "intro": "<p>The figures below are the 2026 rates as the calculator models them, in Swedish kronor (SEK). The page models Stockholm, with a combined municipal and regional rate of 30.55%. Other municipalities charge different rates, and the calculator lets you change the rate between 28% and 36%.</p>",
     "blocks": [
       {
         "h3": "Municipal tax and the basic allowance",
@@ -144,7 +144,7 @@
   "strategies": [
     {
       "h3": "Ask about the expert tax relief",
-      "html": "<p><strong>Suits:</strong> foreign experts, executives and key personnel recruited to Sweden. The relief exempts a quarter of your pay from tax for a limited period when you qualify, and your employer applies for it through the Expert Tax Board.</p><p><strong>Caveat:</strong> there are conditions, including a minimum salary and a time limit. The calculator does not model it, so your real tax can be lower.</p>",
+      "html": "<p>Suits: foreign experts, executives and key personnel recruited to Sweden. The relief exempts a quarter of your pay from tax for a limited period when you qualify, and your employer applies for it through the Expert Tax Board.</p><p>Caveat: there are conditions, including a minimum salary and a time limit. The calculator does not model it, so your real tax can be lower.</p>",
       "cite": [
         {
           "name": "Skatteverket, Forskarskattenämnden (expert tax relief)",
@@ -158,7 +158,7 @@
     },
     {
       "h3": "Claim work and commuting deductions",
-      "html": "<p><strong>Suits:</strong> residents who travel to work or pay work costs themselves. Deductions for travel between home and work and for other work expenses reduce taxable income, but they apply only above set thresholds.</p><p><strong>Caveat:</strong> you need records, and Skatteverket checks claims. The calculator includes none of them.</p>",
+      "html": "<p>Suits: residents who travel to work or pay work costs themselves. Deductions for travel between home and work and for other work expenses reduce taxable income, but they apply only above set thresholds.</p><p>Caveat: you need records, and Skatteverket checks claims. The calculator includes none of them.</p>",
       "cite": [
         {
           "name": "Skatteverket, Avdrag för resor till och från arbetet",
@@ -168,7 +168,7 @@
     },
     {
       "h3": "Use an investment savings account (ISK) for savings",
-      "html": "<p><strong>Suits:</strong> residents who invest in shares or funds. An ISK is taxed on a standard yield rather than on gains and dividends, which keeps the paperwork simple.</p><p><strong>Caveat:</strong> it is a tax on the account, not a deduction from your salary, so it does not change the figures above. It can cost more than normal tax in a year of heavy gains and less in a bad year.</p>",
+      "html": "<p>Suits: residents who invest in shares or funds. An ISK is taxed on a standard yield rather than on gains and dividends, which keeps the paperwork simple.</p><p>Caveat: it is a tax on the account, not a deduction from your salary, so it does not change the figures above. It can cost more than normal tax in a year of heavy gains and less in a bad year.</p>",
       "cite": [
         {
           "name": "Skatteverket, Skatt på investeringssparkonto",
@@ -178,7 +178,7 @@
     },
     {
       "h3": "Check your municipality",
-      "html": "<p><strong>Suits:</strong> anyone choosing where to live. Municipal rates differ by several percentage points across Sweden, which changes take-home pay on the same salary.</p><p><strong>Caveat:</strong> the lowest-tax area is not always the cheapest place to live, so weigh housing and commuting costs as well.</p>",
+      "html": "<p>Suits: anyone choosing where to live. Municipal rates differ by several percentage points across Sweden, which changes take-home pay on the same salary.</p><p>Caveat: the lowest-tax area is not always the cheapest place to live, so weigh housing and commuting costs as well.</p>",
       "cite": [
         {
           "name": "Skatteverket, Skattesatser kommuner 2026",
@@ -188,12 +188,12 @@
     }
   ],
   "limits": [
-    "<strong>Stockholm only.</strong> The default is a 30.55% municipal and regional rate. Change the rate in the calculator for another municipality.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. Capital income, a business and a part year are not included.",
-    "<strong>No church fee.</strong> Membership fees of the Church of Sweden are not modelled.",
-    "<strong>No expert tax relief.</strong> Foreign key personnel regimes are not applied.",
-    "<strong>You choose the regime.</strong> The calculator does not test whether you are tax resident in Sweden or fall under SINK.",
-    "<strong>No bonuses, equity or tax treaties.</strong> Share options, bonuses and foreign tax credits are not modelled."
+    "Stockholm only. The default is a 30.55% municipal and regional rate. Change the rate in the calculator for another municipality.",
+    "Employment income only. It models one salary for a full year. Capital income, a business and a part year are not included.",
+    "No church fee. Membership fees of the Church of Sweden are not modelled.",
+    "No expert tax relief. Foreign key personnel regimes are not applied.",
+    "You choose the regime. The calculator does not test whether you are tax resident in Sweden or fall under SINK.",
+    "No bonuses, equity or tax treaties. Share options, bonuses and foreign tax credits are not modelled."
   ],
   "faq": [
     {

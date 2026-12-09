@@ -263,7 +263,7 @@
           "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/gensen/2665.htm#:~:text=%E5%B9%B4%E6%9C%AB%E8%AA%BF%E6%95%B4"
         }
       ],
-      "html": "<p><strong>Suits:</strong> any employee with a single employer. Your employer settles your income tax for the year in December (the nenmatsu chosei), and you can hand in forms for life insurance premiums, dependants, and some other deductions. The calculator only uses the basic deductions.</p><p><strong>Caveat:</strong> each deduction needs a certificate, and you may only claim what applies to you. Ask your employer's payroll team for the deadline.</p>"
+      "html": "<p>Suits: any employee with a single employer. Your employer settles your income tax for the year in December (the nenmatsu chosei), and you can hand in forms for life insurance premiums, dependants, and some other deductions. The calculator only uses the basic deductions.</p><p>Caveat: each deduction needs a certificate, and you may only claim what applies to you. Ask your employer's payroll team for the deadline.</p>"
     },
     {
       "h3": "iDeCo individual pension contributions",
@@ -273,7 +273,7 @@
           "url": "https://www.ideco-koushiki.jp/guide/#:~:text=%E6%89%80%E5%BE%97%E6%8E%A7%E9%99%A4"
         }
       ],
-      "html": "<p><strong>Suits:</strong> residents who expect to stay in Japan long enough to make it worthwhile. Contributions to iDeCo are deductible from taxable income, so they save both national and resident tax at your marginal rate. The monthly limit depends on whether your employer has its own pension plan.</p><p><strong>Caveat:</strong> the money is locked until a pension age, so it is a poor fit if you plan to leave soon. Check the current limits with your provider.</p>"
+      "html": "<p>Suits: residents who expect to stay in Japan long enough to make it worthwhile. Contributions to iDeCo are deductible from taxable income, so they save both national and resident tax at your marginal rate. The monthly limit depends on whether your employer has its own pension plan.</p><p>Caveat: the money is locked until a pension age, so it is a poor fit if you plan to leave soon. Check the current limits with your provider.</p>"
     },
     {
       "h3": "Furusato nozei (hometown tax donations)",
@@ -283,7 +283,7 @@
           "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1155.htm#:~:text=%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E7%B4%8D%E7%A8%8E"
         }
       ],
-      "html": "<p><strong>Suits:</strong> residents who pay resident tax and have room in their limit. A donation to a local government above ¥2,000 reduces your income and resident tax by about the same amount, and most donors receive a gift from the town. The limit rises with income and your family situation.</p><p><strong>Caveat:</strong> it moves tax rather than cutting it, and it only works if you have resident tax to offset. It does little in your first year, when you pay none.</p>"
+      "html": "<p>Suits: residents who pay resident tax and have room in their limit. A donation to a local government above ¥2,000 reduces your income and resident tax by about the same amount, and most donors receive a gift from the town. The limit rises with income and your family situation.</p><p>Caveat: it moves tax rather than cutting it, and it only works if you have resident tax to offset. It does little in your first year, when you pay none.</p>"
     },
     {
       "h3": "Claim the pension lump-sum withdrawal payment when you leave",
@@ -297,17 +297,17 @@
           "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/gensen/2884.htm#:~:text=%E6%BA%90%E6%B3%89%E5%BE%B4%E5%8F%8E%E3%81%AE%E7%A8%8E%E7%8E%87"
         }
       ],
-      "html": "<p><strong>Suits:</strong> Specified Skilled Workers, technical interns and other foreign nationals who contribute to the employees' pension and then leave Japan. Foreign nationals who do not qualify for a pension in Japan can apply for a lump-sum withdrawal payment after they leave, within a time limit.</p><p><strong>Caveat:</strong> the payment is subject to a 20.42% withholding tax that can be reclaimed through a tax representative, and the amount depends on the months you contributed. The Japan Pension Service explains how to apply.</p>"
+      "html": "<p>Suits: Specified Skilled Workers, technical interns and other foreign nationals who contribute to the employees' pension and then leave Japan. Foreign nationals who do not qualify for a pension in Japan can apply for a lump-sum withdrawal payment after they leave, within a time limit.</p><p>Caveat: the payment is subject to a 20.42% withholding tax that can be reclaimed through a tax representative, and the amount depends on the months you contributed. The Japan Pension Service explains how to apply.</p>"
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, capital gains or a business.",
-    "<strong>No bonuses.</strong> Many Japanese contracts pay part of the year as a bonus, and social insurance on bonuses is calculated separately. The calculator treats your pay as twelve equal months.",
-    "<strong>Tokyo only.</strong> Health insurance rates and resident tax vary by region and by health plan, and a company with its own health society charges different rates.",
-    "<strong>Standard deductions only.</strong> It uses the basic deductions and does not include dependants, life insurance, medical expenses, iDeCo or furusato nozei.",
-    "<strong>Simplified residency.</strong> You choose the status. The calculator does not test whether you are a resident, or a non-permanent resident, under the residency rules.",
-    "<strong>The second year's resident tax is estimated.</strong> The calculator uses this year's income as a stand-in for last year's. If your pay changed, your resident tax bill will differ.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, capital gains or a business.",
+    "No bonuses. Many Japanese contracts pay part of the year as a bonus, and social insurance on bonuses is calculated separately. The calculator treats your pay as twelve equal months.",
+    "Tokyo only. Health insurance rates and resident tax vary by region and by health plan, and a company with its own health society charges different rates.",
+    "Standard deductions only. It uses the basic deductions and does not include dependants, life insurance, medical expenses, iDeCo or furusato nozei.",
+    "Simplified residency. You choose the status. The calculator does not test whether you are a resident, or a non-permanent resident, under the residency rules.",
+    "The second year's resident tax is estimated. The calculator uses this year's income as a stand-in for last year's. If your pay changed, your resident tax bill will differ.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

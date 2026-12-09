@@ -172,7 +172,7 @@
   "strategies": [
     {
       "h3": "Ajukan aturan 30% bersama pemberi kerja",
-      "html": "<p><strong>Cocok untuk:</strong> orang yang direkrut dari luar negeri dan memenuhi syarat 150 km, 16 dari 24 bulan, serta norma gaji. Pengajuan dilakukan olehmu dan pemberi kerja bersama-sama. Kalau diajukan dalam empat bulan sejak tanggal mulai kerja, aturan ini berlaku mundur sejak hari pertama kamu bekerja.</p><p><strong>Catatan:</strong> masa berlakunya paling lama lima tahun, tarifnya dijadwalkan turun menjadi 27% mulai 2027, dan syaratnya bisa berubah. Cek aturan terbaru di Belastingdienst sebelum mengandalkan aturan ini saat menilai penawaran kerja.</p>",
+      "html": "<p>Cocok untuk: orang yang direkrut dari luar negeri dan memenuhi syarat 150 km, 16 dari 24 bulan, serta norma gaji. Pengajuan dilakukan olehmu dan pemberi kerja bersama-sama. Kalau diajukan dalam empat bulan sejak tanggal mulai kerja, aturan ini berlaku mundur sejak hari pertama kamu bekerja.</p><p>Catatan: masa berlakunya paling lama lima tahun, tarifnya dijadwalkan turun menjadi 27% mulai 2027, dan syaratnya bisa berubah. Cek aturan terbaru di Belastingdienst sebelum mengandalkan aturan ini saat menilai penawaran kerja.</p>",
       "cite": [
         {
           "name": "Belastingdienst, Expat Scheme (fasilitas 30%): syarat",
@@ -190,7 +190,7 @@
     },
     {
       "h3": "Periksa norma gaji untuk lulusan master di bawah 30 tahun",
-      "html": "<p><strong>Cocok untuk:</strong> lulusan master di bawah 30 tahun yang gajinya di bawah norma standar. Untuk mereka berlaku norma gaji yang lebih rendah, yaitu €36.497.</p><p><strong>Catatan:</strong> gelar dan tingkat pendidikannya harus memenuhi syarat hukum. Pastikan dulu bahwa ijazahmu diakui sebelum kamu menerima gaji yang dihitung berdasarkan norma itu.</p>",
+      "html": "<p>Cocok untuk: lulusan master di bawah 30 tahun yang gajinya di bawah norma standar. Untuk mereka berlaku norma gaji yang lebih rendah, yaitu €36.497.</p><p>Catatan: gelar dan tingkat pendidikannya harus memenuhi syarat hukum. Pastikan dulu bahwa ijazahmu diakui sebelum kamu menerima gaji yang dihitung berdasarkan norma itu.</p>",
       "cite": [
         {
           "name": "Belastingdienst, syarat keahlian (norma gaji)",
@@ -200,21 +200,21 @@
     },
     {
       "h3": "Ikut skema pensiun dari pemberi kerja",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang pemberi kerjanya menjalankan skema pensiun. Iuran milikmu dipotong sebelum pajak, jadi kamu menghemat pajak pada tarif tertinggimu. <em>Tool</em> ini punya <em>input</em> untuk persentase iuran pensiunmu.</p><p><strong>Catatan:</strong> iuran pensiun mengurangi gaji bersih sekarang dan merupakan tabungan jangka panjang. Pada skema yang baru menghitung iuran dari gaji di atas ambang tertentu, potongan sebenarnya lebih kecil daripada persentase yang kamu masukkan. Kalau kamu berencana pulang ke Indonesia, tanyakan ke penyelenggara skema apa yang terjadi pada dana itu.</p>"
+      "html": "<p>Cocok untuk: karyawan yang pemberi kerjanya menjalankan skema pensiun. Iuran milikmu dipotong sebelum pajak, jadi kamu menghemat pajak pada tarif tertinggimu. <em>Tool</em> ini punya <em>input</em> untuk persentase iuran pensiunmu.</p><p>Catatan: iuran pensiun mengurangi gaji bersih sekarang dan merupakan tabungan jangka panjang. Pada skema yang baru menghitung iuran dari gaji di atas ambang tertentu, potongan sebenarnya lebih kecil daripada persentase yang kamu masukkan. Kalau kamu berencana pulang ke Indonesia, tanyakan ke penyelenggara skema apa yang terjadi pada dana itu.</p>"
     },
     {
       "h3": "Rapikan status pajakmu di Indonesia sebelum berangkat",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang akan bekerja di Belanda lebih dari satu tahun. Secara umum, orang pribadi yang berada di luar Indonesia lebih dari 183 hari dalam 12 bulan dan tidak lagi tinggal di Indonesia dapat menjadi subjek pajak luar negeri. Supaya penghasilan yang sama tidak dipajaki dua kali, tanyakan ke KPP atau DJP soal langkahnya, termasuk menyelesaikan SPT Tahunan terakhirmu.</p><p><strong>Catatan:</strong> Indonesia punya persetujuan penghindaran pajak berganda (P3B) dengan Belanda, tetapi <em>tool</em> ini tidak menghitungnya. Halaman ini bukan nasihat hukum.</p>"
+      "html": "<p>Cocok untuk: siapa pun yang akan bekerja di Belanda lebih dari satu tahun. Secara umum, orang pribadi yang berada di luar Indonesia lebih dari 183 hari dalam 12 bulan dan tidak lagi tinggal di Indonesia dapat menjadi subjek pajak luar negeri. Supaya penghasilan yang sama tidak dipajaki dua kali, tanyakan ke KPP atau DJP soal langkahnya, termasuk menyelesaikan SPT Tahunan terakhirmu.</p><p>Catatan: Indonesia punya persetujuan penghindaran pajak berganda (P3B) dengan Belanda, tetapi <em>tool</em> ini tidak menghitungnya. Halaman ini bukan nasihat hukum.</p>"
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari gaji.</strong> Hitungan memakai satu gaji selama setahun penuh. Penghasilan investasi di Box 3, usaha, dan tahun yang tidak penuh tidak masuk.",
-    "<strong>Tanpa bonus atau saham.</strong> Bonus, bulan ke-13, opsi saham dan tunjangan lain tidak dihitung terpisah.",
-    "<strong>Asuransi kesehatan tidak masuk.</strong> Semua penduduk Belanda wajib punya asuransi kesehatan dasar dari perusahaan swasta dan membayar premi bulanan. Premi itu tidak dihitung di sini, begitu juga tunjangan perawatan kesehatan (<em>zorgtoeslag</em>).",
-    "<strong>Syarat aturan 30% tidak diuji.</strong> Kamu yang memilih apakah aturan ini berlaku. <em>Tool</em> ini tidak memeriksa aturan 150 km, aturan 16 dari 24 bulan, atau apakah pekerjaanmu memenuhi syarat.",
-    "<strong>Keringanan disederhanakan.</strong> Pasangan, anak dan keringanan lain tidak dihitung, dan potongan bunga KPR juga tidak masuk.",
-    "<strong>Di bawah usia pensiun negara.</strong> Tarifnya mengasumsikan kamu belum mencapai usia pensiun negara.",
-    "<strong>Tanpa P3B dan pajak Indonesia.</strong> Dua hal itu tidak dihitung."
+    "Yang dihitung hanya penghasilan dari gaji: hitungan memakai satu gaji selama setahun penuh, sedangkan penghasilan investasi di Box 3, usaha, dan tahun kerja yang tidak genap setahun tidak masuk.",
+    "Bonus, bulan ke-13, opsi saham dan tunjangan lain tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Asuransi kesehatan tidak masuk hitungan: semua penduduk Belanda wajib punya asuransi kesehatan dasar dari perusahaan swasta dan membayar premi bulanan, tetapi premi itu tidak dihitung di sini, begitu juga tunjangan perawatan kesehatan (<em>zorgtoeslag</em>).",
+    "Syarat aturan 30% tidak diperiksa: kamu yang memilih apakah aturan ini berlaku, dan <em>tool</em> ini tidak memeriksa aturan 150 km, aturan 16 dari 24 bulan, atau apakah pekerjaanmu memenuhi syarat.",
+    "Keringanan disederhanakan: pasangan, anak dan keringanan lain tidak dihitung, dan potongan bunga KPR juga tidak masuk.",
+    "Hitungan memakai tarif untuk orang yang belum mencapai usia pensiun AOW.",
+    "Persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia tidak dihitung."
   ],
   "faq": [
     {

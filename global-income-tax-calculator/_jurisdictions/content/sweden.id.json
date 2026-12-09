@@ -199,12 +199,12 @@
     }
   ],
   "limits": [
-    "<strong>Hanya Stockholm.</strong> Untuk kota lain, ubah tarif pajak kota dan wilayahnya di <em>tool</em>.",
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Satu gaji selama setahun penuh; penghasilan modal, usaha sendiri dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Tanpa iuran gereja.</strong> Iuran keanggotaan Gereja Swedia tidak dihitung.",
-    "<strong>Tanpa keringanan tenaga ahli asing.</strong> Rezim untuk personel kunci dari luar negeri tidak diterapkan.",
-    "<strong>Kamu yang memilih rezim.</strong> Hitungan <em>tool</em> tidak menguji apakah kamu penduduk pajak Swedia atau masuk SINK.",
-    "<strong>Tanpa bonus, saham dan P3B.</strong> Opsi saham, bonus, kredit pajak luar negeri, perjanjian penghindaran pajak berganda dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
+    "Yang dimuat hanya Stockholm; untuk kota lain, ubah tarif pajak kota dan wilayahnya di <em>tool</em>.",
+    "Yang dihitung hanya penghasilan dari pekerjaan: satu gaji selama setahun penuh, sedangkan penghasilan modal, usaha sendiri dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Iuran keanggotaan Gereja Swedia tidak dihitung.",
+    "Rezim keringanan untuk tenaga ahli asing (<em>key personnel</em>) tidak diterapkan.",
+    "Rezimnya kamu yang memilih: hitungan <em>tool</em> tidak memeriksa apakah kamu penduduk pajak Swedia atau masuk SINK.",
+    "Opsi saham, bonus, kredit pajak luar negeri, persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
   ],
   "faq": [
     {

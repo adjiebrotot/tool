@@ -229,11 +229,11 @@
     }
   ],
   "limits": [
-    "<strong>Hanya Helsinki.</strong> Untuk kota lain, ubah tarif kotanya di <em>tool</em>.",
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Satu gaji selama setahun penuh; penghasilan modal, usaha sendiri dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Potongan disederhanakan.</strong> Hitungan <em>tool</em> memakai potongan biaya memperoleh penghasilan yang standar, bukan potongan nyatamu.",
-    "<strong>Kamu yang memilih rezim.</strong> Hitungan <em>tool</em> tidak menguji apakah kamu memenuhi syarat <em>key employee</em> atau benar-benar penduduk pajak Finlandia.",
-    "<strong>Tanpa bonus, saham dan P3B.</strong> Opsi saham, kredit pajak luar negeri, perjanjian penghindaran pajak berganda dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
+    "Yang dimuat hanya Helsinki; untuk kota lain, ubah tarif kotanya di <em>tool</em>.",
+    "Yang dihitung hanya penghasilan dari pekerjaan: satu gaji selama setahun penuh, sedangkan penghasilan modal, usaha sendiri dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Potongannya disederhanakan: hitungan <em>tool</em> memakai potongan standar untuk biaya memperoleh penghasilan, bukan potongan nyatamu.",
+    "Rezimnya kamu yang memilih: hitungan <em>tool</em> tidak memeriksa apakah kamu memenuhi syarat <em>key employee</em> atau benar-benar penduduk pajak Finlandia.",
+    "Opsi saham, bonus, kredit pajak luar negeri, persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
   ],
   "faq": [
     {

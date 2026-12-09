@@ -209,7 +209,7 @@
           "url": "https://www.chinatax.gov.cn/chinatax/n810219/n810744/n3752930/n3752974/c3970366/content.html#:~:text=%E4%B8%80%E7%99%BE%E5%85%AB%E5%8D%81%E4%B8%89%E5%A4%A9"
         }
       ],
-      "html": "<p><strong>Suits:</strong> local employees, and foreign employees who choose deductions rather than allowances. Deductions for children's education, continuing education, housing rent or mortgage interest, and elderly parents lower taxable income. You declare them in the tax app, and your employer applies them to withholding.</p><p><strong>Caveat:</strong> each deduction has its own conditions and limits, and you cannot take them together with the expat allowances.</p>"
+      "html": "<p>Suits: local employees, and foreign employees who choose deductions rather than allowances. Deductions for children's education, continuing education, housing rent or mortgage interest, and elderly parents lower taxable income. You declare them in the tax app, and your employer applies them to withholding.</p><p>Caveat: each deduction has its own conditions and limits, and you cannot take them together with the expat allowances.</p>"
     },
     {
       "h3": "Take the expat tax-free allowances while they last",
@@ -219,7 +219,7 @@
           "url": "https://www.gov.cn/zhengce/zhengceku/202308/content_6900701.htm#:~:text=%E4%B8%8D%E5%BE%97%E5%90%8C%E6%97%B6%E4%BA%AB%E5%8F%97"
         }
       ],
-      "html": "<p><strong>Suits:</strong> foreign employees whose employer pays for housing, language training or children's education. Allowances paid within the rules are tax-free, which may beat the standard deductions.</p><p><strong>Caveat:</strong> you must choose one or the other, and the choice is tied to the notice that runs to the end of 2027. Get written confirmation from your employer of what is paid and how it is documented.</p>"
+      "html": "<p>Suits: foreign employees whose employer pays for housing, language training or children's education. Allowances paid within the rules are tax-free, which may beat the standard deductions.</p><p>Caveat: you must choose one or the other, and the choice is tied to the notice that runs to the end of 2027. Get written confirmation from your employer of what is paid and how it is documented.</p>"
     },
     {
       "h3": "File the annual reconciliation and claim the refund",
@@ -233,7 +233,7 @@
           "url": "https://taxsummaries.pwc.com/peoples-republic-of-china/individual/tax-administration#:~:text=1%20March"
         }
       ],
-      "html": "<p><strong>Suits:</strong> anyone whose monthly withholding is higher than the final tax, such as a person who started mid-year or who has deductions not yet applied. The filing window runs from 1 March to 30 June.</p><p><strong>Caveat:</strong> you owe the difference if the withholding was too low, and you need your tax ID. File on time to avoid a penalty.</p>"
+      "html": "<p>Suits: anyone whose monthly withholding is higher than the final tax, such as a person who started mid-year or who has deductions not yet applied. The filing window runs from 1 March to 30 June.</p><p>Caveat: you owe the difference if the withholding was too low, and you need your tax ID. File on time to avoid a penalty.</p>"
     },
     {
       "h3": "Check the housing fund and its withdrawal rules",
@@ -243,17 +243,17 @@
           "url": "https://www.shanghai.gov.cn/nw17239/20250704/649d8a7b2b1b4ceab2107b8d84fe805e.html"
         }
       ],
-      "html": "<p><strong>Suits:</strong> employees whose employer offers the housing fund. Contributions are deducted from taxable income, so they save tax, and the money is yours.</p><p><strong>Caveat:</strong> withdrawal is limited to listed purposes such as housing or leaving the country, depending on the city. Ask the local fund centre what applies to foreign employees.</p>"
+      "html": "<p>Suits: employees whose employer offers the housing fund. Contributions are deducted from taxable income, so they save tax, and the money is yours.</p><p>Caveat: withdrawal is limited to listed purposes such as housing or leaving the country, depending on the city. Ask the local fund centre what applies to foreign employees.</p>"
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, a business or a part year.",
-    "<strong>No bonuses or equity.</strong> Year-end bonuses, share awards and other items are not modelled separately, and their tax treatment can differ.",
-    "<strong>Shanghai only.</strong> Social insurance bases and rates, and the housing fund, vary by city.",
-    "<strong>You pick the status.</strong> The calculator does not test your tax residency, or whether the six-year rule for foreign-sourced income applies to you. Any foreign-sourced income is not included.",
-    "<strong>Allowances as entered.</strong> For an expat the allowances are a figure you enter. The calculator does not check that they meet the conditions.",
-    "<strong>No monthly cash flow.</strong> It works out the full-year tax, so a monthly payslip under cumulative withholding differs from one month to the next.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, a business or a part year.",
+    "No bonuses or equity. Year-end bonuses, share awards and other items are not modelled separately, and their tax treatment can differ.",
+    "Shanghai only. Social insurance bases and rates, and the housing fund, vary by city.",
+    "You pick the status. The calculator does not test your tax residency, or whether the six-year rule for foreign-sourced income applies to you. Any foreign-sourced income is not included.",
+    "Allowances as entered. For an expat the allowances are a figure you enter. The calculator does not check that they meet the conditions.",
+    "No monthly cash flow. It works out the full-year tax, so a monthly payslip under cumulative withholding differs from one month to the next.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

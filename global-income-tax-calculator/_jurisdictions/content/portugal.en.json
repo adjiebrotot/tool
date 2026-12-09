@@ -120,28 +120,28 @@
   "strategies": [
     {
       "h3": "Make sure of your tax residence status",
-      "html": "<p><strong>Suits:</strong> anyone arriving during the year. As the non-resident example shows, the flat 25% with no deductions costs more than the resident scale at moderate incomes. Registering your habitual home and keeping records of your days can matter.</p><p><strong>Caveat:</strong> residence is decided by the tax rules, not by your visa or by what you call yourself. In your first year you may be taxed on only part of the year.</p>",
+      "html": "<p>Suits: anyone arriving during the year. As the non-resident example shows, the flat 25% with no deductions costs more than the resident scale at moderate incomes. Registering your habitual home and keeping records of your days can matter.</p><p>Caveat: residence is decided by the tax rules, not by your visa or by what you call yourself. In your first year you may be taxed on only part of the year.</p>",
       "cite": [
         { "name": "Portal das Finanças, CIRS art. 16 (residence)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs16.aspx#:~:text=Resid%C3%AAncia" }
       ]
     },
     {
       "h3": "Check IRS Jovem eligibility",
-      "html": "<p><strong>Suits:</strong> young employees in their first jobs, as in the year-one example. The exempt share is largest early on.</p><p><strong>Caveat:</strong> it has conditions on age, qualifications and when you started work, and the share steps down each period. Plan for lower take-home pay in later years.</p>",
+      "html": "<p>Suits: young employees in their first jobs, as in the year-one example. The exempt share is largest early on.</p><p>Caveat: it has conditions on age, qualifications and when you started work, and the share steps down each period. Plan for lower take-home pay in later years.</p>",
       "cite": [
         { "name": "Portal das Finanças, CIRS art. 12-B (IRS Jovem)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs12b.aspx#:~:text=Isen%C3%A7%C3%A3o%20de%20rendimentos" }
       ]
     },
     {
       "h3": "Check the IFICI regime if your role qualifies",
-      "html": "<p><strong>Suits:</strong> people moving to Portugal for research, higher education or qualifying technology and innovation work, especially at higher salaries.</p><p><strong>Caveat:</strong> the conditions on role, previous residence and employer are strict and the regime is temporary. Do not assume it applies without confirmation.</p>",
+      "html": "<p>Suits: people moving to Portugal for research, higher education or qualifying technology and innovation work, especially at higher salaries.</p><p>Caveat: the conditions on role, previous residence and employer are strict and the regime is temporary. Do not assume it applies without confirmation.</p>",
       "cite": [
         { "name": "Portal das Finanças, EBF art. 58-A (IFICI)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/bf_rep/Pages/EBF58A.aspx#:~:text=Incentivo%20fiscal%20%C3%A0%20investiga%C3%A7%C3%A3o" }
       ]
     },
     {
       "h3": "Claim expense deductions with invoices",
-      "html": "<p><strong>Suits:</strong> resident employees with health, education or rent costs. A share of these costs is deducted from the tax, up to limits that depend on your income. Asking for invoices that carry your tax number (<em>NIF</em>) makes the expenses show up in the tax system.</p><p><strong>Caveat:</strong> each category has its own cap, and the cap shrinks as income rises. The calculator applies them only if you enter the amounts.</p>",
+      "html": "<p>Suits: resident employees with health, education or rent costs. A share of these costs is deducted from the tax, up to limits that depend on your income. Asking for invoices that carry your tax number (<em>NIF</em>) makes the expenses show up in the tax system.</p><p>Caveat: each category has its own cap, and the cap shrinks as income rises. The calculator applies them only if you enter the amounts.</p>",
       "cite": [
         { "name": "Portal das Finanças, CIRS art. 78-B (general family expenses)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs78b.aspx#:~:text=Dedu%C3%A7%C3%A3o%20das%20despesas%20gerais%20familiares" },
         { "name": "Portal das Finanças, CIRS art. 78 (deductions from the tax)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs78.aspx#:~:text=Dedu%C3%A7%C3%B5es%20%C3%A0%20coleta" }
@@ -149,20 +149,20 @@
     },
     {
       "h3": "Retirement savings plans",
-      "html": "<p><strong>Suits:</strong> residents who want a tax benefit for long-term saving through an approved retirement savings plan (<em>PPR</em>).</p><p><strong>Caveat:</strong> the benefit has limits that depend on your age, and the money is meant for retirement. Check the current rules on the tax portal. The calculator does not model it.</p>",
+      "html": "<p>Suits: residents who want a tax benefit for long-term saving through an approved retirement savings plan (<em>PPR</em>).</p><p>Caveat: the benefit has limits that depend on your age, and the money is meant for retirement. Check the current rules on the tax portal. The calculator does not model it.</p>",
       "cite": [
         { "name": "Portal das Finanças, EBF art. 21 (PPR retirement savings)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/bf/Pages/bf-artigo-21-ordm-.aspx" }
       ]
     }
   ],
   "limits": [
-    "<strong>Mainland Portugal only.</strong> The Azores and Madeira have their own reduced rates, which are not modelled.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, property income, self-employment or a part year.",
-    "<strong>No bonuses or equity.</strong> They are not modelled separately.",
-    "<strong>No eligibility tests.</strong> You choose resident, IRS Jovem, IFICI or non-resident. The calculator does not check age, role, residence history or days spent in Portugal.",
-    "<strong>Family and expense deductions are inputs.</strong> By default only the standard €250 deduction from the tax is applied. Dependants and health, education and rent costs count only if you enter them.",
-    "<strong>Annual figure.</strong> The result is the full-year tax, not each monthly payslip.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Mainland Portugal only. The Azores and Madeira have their own reduced rates, which are not modelled.",
+    "Employment income only. It models one salary for a full year. It does not cover investment income, property income, self-employment or a part year.",
+    "No bonuses or equity. They are not modelled separately.",
+    "No eligibility tests. You choose resident, IRS Jovem, IFICI or non-resident. The calculator does not check age, role, residence history or days spent in Portugal.",
+    "Family and expense deductions are inputs. By default only the standard €250 deduction from the tax is applied. Dependants and health, education and rent costs count only if you enter them.",
+    "Annual figure. The result is the full-year tax, not each monthly payslip.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

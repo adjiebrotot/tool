@@ -83,7 +83,6 @@ const T = {
     others: 'Income tax in other countries',
     end: 'Ready to work out your own?',
     endMore: 'Then see how far it goes in the Cost of Living Comparator',
-    disclaimer: '<strong>General information, not tax advice.</strong> The figures follow the rules as published for the year shown. Check the ones that matter to you with the tax authority or an adviser before you sign a contract.',
     collab: '<strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂',
     links: ['Disclaimer', 'Privacy Policy', 'Blog'],
     updated: 'Updated', months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -138,7 +137,6 @@ const T = {
     others: 'Pajak penghasilan di negara lain',
     end: 'Siap menghitung gajimu sendiri?',
     endMore: 'Bandingkan daya beli gaji bersihmu di <em>tool</em> Cost of Living Comparator',
-    disclaimer: '<strong>Informasi umum, bukan nasihat pajak.</strong> Angka di sini mengikuti aturan yang dipublikasikan untuk tahun pajak yang tertera di halaman ini. Untuk angka yang penting bagimu, tanyakan dulu ke otoritas pajak atau konsultan pajak sebelum menandatangani kontrak kerja.',
     collab: '<strong>Ini proyek hobi saya dan terbuka untuk kolaborasi.</strong> <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂',
     links: ['Penafian', 'Kebijakan Privasi', 'Blog'],
     updated: 'Diperbarui', months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
@@ -610,7 +608,6 @@ ${exs.map(e => exampleHtml(p, e, c, lang, refs)).join('\n')}
       <ul class="gd-facts">
         ${(c.limits || []).map(l => `<li>${l}</li>`).join('\n        ')}
       </ul>
-      <p class="gd-note">${t.disclaimer}</p>
     </section>
 ${adMulti}
 

@@ -120,15 +120,15 @@
       ]
     }
   ],
-  "strategyIntro": "<p><strong>Strategi untuk pekerja asing.</strong> Karena tidak ada pajak yang bisa dihemat, fokusnya bergeser ke status pajak, tabungan, dan isi kontrak.</p>",
+  "strategyIntro": "<p>Karena tidak ada pajak yang bisa dihemat, fokusnya bergeser ke status pajak, tabungan, dan isi kontrak.</p>",
   "strategies": [
     {
       "h3": "Siapkan dana pensiun sendiri",
-      "html": "<p><strong>Cocok untuk:</strong> pekerja asing yang menerima gaji utuh. Tanpa iuran pensiun, menyiapkan hari tua jadi tugasmu sendiri, misalnya lewat DPLK, reksa dana, atau SBN di Indonesia. Pekerja migran Indonesia (PMI) juga punya program BPJS Ketenagakerjaan tersendiri; tanyakan syarat kepesertaannya ke BPJS Ketenagakerjaan.</p><p><strong>Catatan:</strong> <em>gratuity</em> bukan rencana pensiun. Pakai <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a> untuk menghitung dana yang kamu butuhkan, atau baca <a href=\"https://blog.adjiebrotots.com/id/pensiun-tanpa-jadi-pns/\">pensiun tanpa jadi PNS</a>.</p>"
+      "html": "<p>Cocok untuk: pekerja asing yang menerima gaji utuh. Tanpa iuran pensiun, menyiapkan hari tua jadi tugasmu sendiri, misalnya lewat DPLK, reksa dana, atau SBN di Indonesia. Pekerja migran Indonesia (PMI) juga punya program BPJS Ketenagakerjaan tersendiri; tanyakan syarat kepesertaannya ke BPJS Ketenagakerjaan.</p><p>Catatan: <em>gratuity</em> bukan rencana pensiun. Pakai <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a> untuk menghitung dana yang kamu butuhkan, atau baca <a href=\"https://blog.adjiebrotots.com/id/pensiun-tanpa-jadi-pns/\">pensiun tanpa jadi PNS</a>.</p>"
     },
     {
       "h3": "Baca kontrak: <em>gratuity</em>, tunjangan, dan tiket pulang",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang membandingkan tawaran. Aturan <em>gratuity</em>, skema tabungan zona bebas, dan pembagian antara gaji pokok dan tunjangan menentukan berapa yang kamu terima saat keluar. Pastikan juga gaji dibayar lewat sistem perlindungan upah (<em>Wage Protection System</em>) dan tertulis siapa yang menanggung tiket pulang.</p><p><strong>Catatan:</strong> <em>gratuity</em> biasanya dihitung dari gaji pokok, sehingga paket bergaji pokok kecil dengan tunjangan besar bisa memberi <em>gratuity</em> lebih sedikit. Minta rinciannya secara tertulis.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang membandingkan tawaran. Aturan <em>gratuity</em>, skema tabungan zona bebas, dan pembagian antara gaji pokok dan tunjangan menentukan berapa yang kamu terima saat keluar. Pastikan juga gaji dibayar lewat sistem perlindungan upah (<em>Wage Protection System</em>) dan tertulis siapa yang menanggung tiket pulang.</p><p>Catatan: <em>gratuity</em> biasanya dihitung dari gaji pokok, sehingga paket bergaji pokok kecil dengan tunjangan besar bisa memberi <em>gratuity</em> lebih sedikit. Minta rinciannya secara tertulis.</p>",
       "cite": [
         {
           "name": "Portal Pemerintah UEA, Tunjangan akhir masa kerja pekerja sektor swasta",
@@ -142,16 +142,16 @@
     },
     {
       "h3": "Kirim uang ke Indonesia dengan biaya yang wajar",
-      "html": "<p><strong>Cocok untuk:</strong> pekerja yang rutin mengirim uang ke keluarga di Indonesia. Bandingkan kurs dan biaya antara bank dan penyedia kiriman uang resmi, bukan hanya biaya transfernya, karena selisih kurs sering lebih besar.</p><p><strong>Catatan:</strong> kiriman uang tidak mengubah status pajakmu di Indonesia.</p>"
+      "html": "<p>Cocok untuk: pekerja yang rutin mengirim uang ke keluarga di Indonesia. Bandingkan kurs dan biaya antara bank dan penyedia kiriman uang resmi, bukan hanya biaya transfernya, karena selisih kurs sering lebih besar.</p><p>Catatan: kiriman uang tidak mengubah status pajakmu di Indonesia.</p>"
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Hitungannya satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun yang tidak penuh.",
-    "<strong><em>Gratuity</em> tidak dihitung.</strong> Besarnya bergantung pada gaji pokok, lama bekerja, dan kontrakmu, jadi tidak ditambahkan ke angka di sini.",
-    "<strong>Pajak Indonesia tidak dihitung.</strong> <em>Tool</em> ini hanya menghitung potongan di UEA. Pajak Indonesia atas penghasilan di luar negeri dan persetujuan penghindaran pajak berganda (P3B) tidak dihitung.",
-    "<strong>Status sesuai pilihanmu.</strong> <em>Tool</em> ini mengikuti status yang kamu pilih (warga negara atau pekerja asing) dan tidak memeriksa apakah kamu memenuhi syaratnya.",
-    "<strong>Tunjangan di kontrak.</strong> Hitungan memakai gaji kotor yang kamu masukkan. Tunjangan rumah, sekolah, atau tiket pulang di kontrak tidak dipisahkan dari gaji itu.",
-    "<strong>Iuran warga negara.</strong> Yang dihitung hanya iuran standar pekerja 11% dan bagian 15% dari pemberi kerja dan pemerintah."
+    "Yang dihitung hanya penghasilan dari pekerjaan: satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun kerja yang tidak genap setahun.",
+    "<em>Gratuity</em> tidak dihitung, karena besarnya bergantung pada gaji pokok, lama bekerja, dan kontrakmu, sehingga tidak ditambahkan ke angka di sini.",
+    "Pajak Indonesia tidak dihitung: <em>tool</em> ini hanya menghitung potongan di UEA, sedangkan pajak Indonesia atas penghasilan di luar negeri dan persetujuan penghindaran pajak berganda (P3B) tidak dihitung.",
+    "Status yang dipakai adalah pilihanmu (warga negara atau pekerja asing), dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya.",
+    "Tunjangan di kontrak tidak dipisahkan: hitungan memakai gaji kotor yang kamu masukkan, sehingga tunjangan rumah, sekolah, atau tiket pulang di kontrak tetap menjadi bagian dari gaji itu.",
+    "Untuk warga negara, yang dihitung hanya iuran standar pekerja 11% dan bagian 15% dari pemberi kerja dan pemerintah."
   ],
   "faq": [
     {

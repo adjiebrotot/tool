@@ -224,7 +224,7 @@
   "strategies": [
     {
       "h3": "Setoran sukarela ke dana pensiun PER",
-      "html": "<p><strong>Cocok untuk:</strong> wajib pajak di lapisan 30% ke atas.</p><p>Setoran ke rencana tabungan pensiun individual (<em>plan d'épargne retraite</em>, PER), yang kira-kira setara DPLK di Indonesia, biasanya boleh dikurangkan dari penghasilan kena pajak sampai batas yang terkait penghasilanmu, jadi cek batas terbaru di situs pajak.</p><p><strong>Catatan:</strong> dananya umumnya terkunci sampai pensiun, dengan beberapa pengecualian seperti membeli rumah utama, dan modalnya dipajaki saat ditarik.</p>",
+      "html": "<p>Cocok untuk: wajib pajak di lapisan 30% ke atas.</p><p>Setoran ke rencana tabungan pensiun individual (<em>plan d'épargne retraite</em>, PER), yang kira-kira setara DPLK di Indonesia, biasanya boleh dikurangkan dari penghasilan kena pajak sampai batas yang terkait penghasilanmu, jadi cek batas terbaru di situs pajak.</p><p>Catatan: dananya umumnya terkunci sampai pensiun, dengan beberapa pengecualian seperti membeli rumah utama, dan modalnya dipajaki saat ditarik.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, Plan d'épargne retraite (PER)",
@@ -234,7 +234,7 @@
     },
     {
       "h3": "Rencana tabungan lewat perusahaan",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan di perusahaan yang menawarkan bagi hasil (<em>participation</em>, <em>intéressement</em>) atau rencana tabungan perusahaan (PEE).</p><p>Dana yang masuk ke rencana itu umumnya bebas pajak penghasilan, meski pungutan sosial masih bisa berlaku.</p><p><strong>Catatan:</strong> dana di rencana tabungan perusahaan biasanya terkunci beberapa tahun kecuali kamu memenuhi syarat pencairan.</p>",
+      "html": "<p>Cocok untuk: karyawan di perusahaan yang menawarkan bagi hasil (<em>participation</em>, <em>intéressement</em>) atau rencana tabungan perusahaan (PEE).</p><p>Dana yang masuk ke rencana itu umumnya bebas pajak penghasilan, meski pungutan sosial masih bisa berlaku.</p><p>Catatan: dana di rencana tabungan perusahaan biasanya terkunci beberapa tahun kecuali kamu memenuhi syarat pencairan.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, Plan d'épargne entreprise (PEE)",
@@ -252,7 +252,7 @@
     },
     {
       "h3": "Cek apakah kamu memenuhi syarat rezim impatriat",
-      "html": "<p><strong>Cocok untuk:</strong> orang yang direkrut dari luar negeri (misalnya dengan gaji €90.000).</p><p>Rezim ini bisa menurunkan dasar pajak penghasilan untuk jangka terbatas.</p><p><strong>Catatan:</strong> ada syarat soal tempat tinggal sebelumnya dan sifat kepindahan, dan permohonannya biasanya diurus bersama pemberi kerja. <em>Tool</em> ini hanya menghitung pilihan <em>forfait</em> 30%.</p>",
+      "html": "<p>Cocok untuk: orang yang direkrut dari luar negeri (misalnya dengan gaji €90.000).</p><p>Rezim ini bisa menurunkan dasar pajak penghasilan untuk jangka terbatas.</p><p>Catatan: ada syarat soal tempat tinggal sebelumnya dan sifat kepindahan, dan permohonannya biasanya diurus bersama pemberi kerja. <em>Tool</em> ini hanya menghitung pilihan <em>forfait</em> 30%.</p>",
       "cite": [
         {
           "name": "impots.gouv.fr, rezim impatriat",
@@ -266,7 +266,7 @@
     },
     {
       "h3": "Perbarui data keluargamu",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang menikah, punya anak, atau berpisah.</p><p>Jumlah <em>part</em> langsung memengaruhi pajak, dan kamu bisa memperbarui keadaanmu di akun pajak daring supaya tarif pemotongan di slip gaji ikut berubah.</p><p><strong>Catatan:</strong> manfaat setiap setengah <em>part</em> dibatasi, sehingga tambahan <em>part</em> paling terasa pada penghasilan menengah.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang menikah, punya anak, atau berpisah.</p><p>Jumlah <em>part</em> langsung memengaruhi pajak, dan kamu bisa memperbarui keadaanmu di akun pajak daring supaya tarif pemotongan di slip gaji ikut berubah.</p><p>Catatan: manfaat setiap setengah <em>part</em> dibatasi, sehingga tambahan <em>part</em> paling terasa pada penghasilan menengah.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, quotient familial pasangan menikah atau PACS",
@@ -280,13 +280,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Hitungan memakai satu gaji selama setahun penuh. Penghasilan investasi, penghasilan properti, dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Satu pencari nafkah per rumah tangga.</strong> Contoh pasangan menikah memakai satu gaji, sehingga penghasilan pasangan tidak ditambahkan.",
-    "<strong>Tanpa bonus, saham, dan tunjangan natura.</strong> Semuanya tidak dihitung terpisah.",
-    "<strong>Tanpa asuransi kesehatan dan perlindungan dari perusahaan kecuali kamu mengisinya.</strong> Bagianmu dari skema pemberi kerja menurunkan penghasilan kena pajak dan gaji bersih, tetapi hitungan ini berasumsi tidak ada.",
-    "<strong>Penghasilan sangat tinggi.</strong> Pada penghasilan yang sangat tinggi bisa berlaku tarif pajak minimum (CDHR). Kalau pajak itu mungkin berlaku, <em>tool</em> ini hanya memberi peringatan dan tidak menghitung angkanya.",
-    "<strong>Tanpa persetujuan penghindaran pajak berganda (P3B) dan kredit pajak luar negeri.</strong> Penghasilan yang sudah dipajaki di Indonesia, atau pembagian hak pajak menurut P3B Indonesia dan Prancis, tidak diperhitungkan di sini.",
-    "<strong>Syarat rezim impatriat tidak diuji.</strong> Kamu yang memilih opsi impatriat, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya."
+    "Yang dihitung hanya penghasilan dari pekerjaan: hitungan memakai satu gaji selama setahun penuh, sedangkan penghasilan investasi, penghasilan properti, dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Rumah tangga dihitung dengan satu pencari nafkah: contoh pasangan menikah memakai satu gaji, sehingga penghasilan pasangan tidak ditambahkan.",
+    "Bonus, saham, dan tunjangan natura tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Hitungan ini menganggap kamu tidak punya asuransi kesehatan dan jaminan tambahan dari perusahaan kecuali kamu mengisinya, padahal iuran yang kamu bayar untuk program asuransi dari pemberi kerja menurunkan penghasilan kena pajak dan gaji bersih.",
+    "Untuk penghasilan yang sangat tinggi bisa berlaku tarif pajak minimum (CDHR): kalau pajak itu mungkin berlaku, <em>tool</em> ini hanya memberi peringatan dan tidak menghitung angkanya.",
+    "Persetujuan penghindaran pajak berganda (P3B) dan kredit pajak luar negeri tidak dihitung: penghasilan yang sudah dipajaki di Indonesia, atau pembagian hak pajak menurut P3B Indonesia dan Prancis, tidak diperhitungkan di sini.",
+    "Syarat rezim impatriat tidak diperiksa: kamu yang memilih opsi impatriat, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya."
   ],
   "faq": [
     {

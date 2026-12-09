@@ -52,7 +52,7 @@
       },
       {
         "h3": "PTKP: the non-taxable allowance and its status codes",
-        "html": "<p>PTKP (penghasilan tidak kena pajak) depends on your family status on the tax form. The code has two parts: <strong>TK</strong> (tidak kawin, not married) or <strong>K</strong> (kawin, married), then the number of dependants, up to three. The calculator uses Rp54,000,000 for yourself, plus Rp4,500,000 if married, plus Rp4,500,000 for each dependant.</p>",
+        "html": "<p>PTKP (penghasilan tidak kena pajak) depends on your family status on the tax form. The code has two parts: TK (tidak kawin, not married) or K (kawin, married), then the number of dependants, up to three. The calculator uses Rp54,000,000 for yourself, plus Rp4,500,000 if married, plus Rp4,500,000 for each dependant.</p>",
         "table": {
           "head": [
             "Status code",
@@ -226,7 +226,7 @@
   "strategies": [
     {
       "h3": "Keep your PTKP status correct",
-      "html": "<p><strong>Suits:</strong> anyone who marries or has a child during the year. A higher PTKP lowers taxable income, and each dependant adds Rp4,500,000 up to three. Tell your employer so the status on your tax records is right.</p><p><strong>Caveat:</strong> only real dependants count, and the code is the one in force at the start of the tax year, so a change may only apply from the next one.</p>",
+      "html": "<p>Suits: anyone who marries or has a child during the year. A higher PTKP lowers taxable income, and each dependant adds Rp4,500,000 up to three. Tell your employer so the status on your tax records is right.</p><p>Caveat: only real dependants count, and the code is the one in force at the start of the tax year, so a change may only apply from the next one.</p>",
       "cite": [
         {
           "name": "DJP, PER-16/PJ/2016 Article 11 (annual PTKP amounts)",
@@ -236,7 +236,7 @@
     },
     {
       "h3": "Pay zakat through an official body",
-      "html": "<p><strong>Suits:</strong> Muslim employees who already give zakat on income. Zakat paid to an official body (BAZNAS or an authorised amil zakat institution) is deductible from taxable income, so it reduces PPh 21 as well as being an act of giving.</p><p><strong>Caveat:</strong> keep the receipt the body issues, and give only through bodies the government recognises. The calculator does not model it.</p>",
+      "html": "<p>Suits: Muslim employees who already give zakat on income. Zakat paid to an official body (BAZNAS or an authorised amil zakat institution) is deductible from taxable income, so it reduces PPh 21 as well as being an act of giving.</p><p>Caveat: keep the receipt the body issues, and give only through bodies the government recognises. The calculator does not model it.</p>",
       "cite": [
         {
           "name": "PwC Worldwide Tax Summaries, Indonesia: deductible zakat",
@@ -246,11 +246,11 @@
     },
     {
       "h3": "Pension contributions to a DPLK",
-      "html": "<p><strong>Suits:</strong> employees who want retirement savings beyond JHT and JP. Contributions to an approved pension fund such as a DPLK (dana pensiun lembaga keuangan) can be deducted within a limit set by the tax rules.</p><p><strong>Caveat:</strong> check the current limit with DJP or the fund. Pension money is meant to be kept until retirement age, and payouts have their own tax treatment.</p>"
+      "html": "<p>Suits: employees who want retirement savings beyond JHT and JP. Contributions to an approved pension fund such as a DPLK (dana pensiun lembaga keuangan) can be deducted within a limit set by the tax rules.</p><p>Caveat: check the current limit with DJP or the fund. Pension money is meant to be kept until retirement age, and payouts have their own tax treatment.</p>"
     },
     {
       "h3": "Expats: check your residency status and treaty",
-      "html": "<p><strong>Suits:</strong> foreign workers on short or part-year assignments. Residency depends on your days in Indonesia and your intentions, and it decides between progressive PPh 21 and flat 20% PPh 26. A certificate of domicile from your home tax authority can support treaty relief.</p><p><strong>Caveat:</strong> do not plan your days only to change the tax. Residency is judged on facts, and the rules can be applied differently to your case.</p>",
+      "html": "<p>Suits: foreign workers on short or part-year assignments. Residency depends on your days in Indonesia and your intentions, and it decides between progressive PPh 21 and flat 20% PPh 26. A certificate of domicile from your home tax authority can support treaty relief.</p><p>Caveat: do not plan your days only to change the tax. Residency is judged on facts, and the rules can be applied differently to your case.</p>",
       "cite": [
         {
           "name": "PwC Worldwide Tax Summaries, Indonesia: individual residence (183 days)",
@@ -264,12 +264,12 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year, with no other income, a part year, or several employers.",
-    "<strong>No bonuses, THR or allowances.</strong> Religious holiday pay (THR), bonuses and tax-free benefits are not modelled separately, and they change monthly withholding.",
-    "<strong>Annual figure, not each payslip.</strong> The result is the full-year tax. Monthly TER withholding from January to November can differ from it.",
-    "<strong>Status chosen by you.</strong> You pick resident or non-resident, and the dependants. The calculator does not test the 183-day rule.",
-    "<strong>No tax treaties.</strong> Treaty relief for non-residents, and foreign tax credits, are not included.",
-    "<strong>Employer BPJS shown only where it affects tax.</strong> The employer premiums counted as income are used in the calculation, but other employer costs are not listed."
+    "Employment income only. It models one salary for a full year, with no other income, a part year, or several employers.",
+    "No bonuses, THR or allowances. Religious holiday pay (THR), bonuses and tax-free benefits are not modelled separately, and they change monthly withholding.",
+    "Annual figure, not each payslip. The result is the full-year tax. Monthly TER withholding from January to November can differ from it.",
+    "Status chosen by you. You pick resident or non-resident, and the dependants. The calculator does not test the 183-day rule.",
+    "No tax treaties. Treaty relief for non-residents, and foreign tax credits, are not included.",
+    "Employer BPJS shown only where it affects tax. The employer premiums counted as income are used in the calculation, but other employer costs are not listed."
   ],
   "faq": [
     {

@@ -246,7 +246,7 @@
   "strategies": [
     {
       "h3": "Salary sacrifice or concessional super contributions",
-      "html": "<p><strong>Suits:</strong> citizens and permanent residents on the 30% band or above. Extra pre-tax contributions to super are taxed inside the fund at a rate that is usually lower than your marginal rate. They count towards an annual concessional contributions cap, which includes the employer's 12%, so check the current cap with the ATO before topping up.</p><p><strong>Caveat:</strong> the money is locked until you reach preservation age and meet a condition of release.</p>",
+      "html": "<p>Suits: citizens and permanent residents on the 30% band or above. Extra pre-tax contributions to super are taxed inside the fund at a rate that is usually lower than your marginal rate. They count towards an annual concessional contributions cap, which includes the employer's 12%, so check the current cap with the ATO before topping up.</p><p>Caveat: the money is locked until you reach preservation age and meet a condition of release.</p>",
       "cite": [
         {
           "name": "ATO, Key super rates and thresholds: contributions caps",
@@ -260,7 +260,7 @@
     },
     {
       "h3": "Private hospital cover to avoid the Medicare levy surcharge",
-      "html": "<p><strong>Suits:</strong> citizens and permanent residents above the surcharge thresholds, as in the A$150,000 example. A policy with appropriate hospital cover removes the 1% to 1.5% surcharge.</p><p><strong>Caveat:</strong> the premium may cost more than the surcharge at income just above the threshold, so compare the numbers. Family thresholds are higher than the single ones the calculator uses.</p>",
+      "html": "<p>Suits: citizens and permanent residents above the surcharge thresholds, as in the A$150,000 example. A policy with appropriate hospital cover removes the 1% to 1.5% surcharge.</p><p>Caveat: the premium may cost more than the surcharge at income just above the threshold, so compare the numbers. Family thresholds are higher than the single ones the calculator uses.</p>",
       "cite": [
         {
           "name": "ATO, Medicare levy surcharge income, thresholds and rates",
@@ -270,11 +270,11 @@
     },
     {
       "h3": "Claim work-related deductions with records",
-      "html": "<p><strong>Suits:</strong> any resident who pays work costs personally, such as tools, required training, a home office or union fees. A deduction lowers taxable income and so saves tax at your marginal rate.</p><p><strong>Caveat:</strong> you need a record for each claim, the expense must relate to earning your income, and the ATO checks claims. The calculator takes none off your pay, since claims are made at tax time and differ from person to person, so a claim lowers your tax below the figure it shows.</p>"
+      "html": "<p>Suits: any resident who pays work costs personally, such as tools, required training, a home office or union fees. A deduction lowers taxable income and so saves tax at your marginal rate.</p><p>Caveat: you need a record for each claim, the expense must relate to earning your income, and the ATO checks claims. The calculator takes none off your pay, since claims are made at tax time and differ from person to person, so a claim lowers your tax below the figure it shows.</p>"
     },
     {
       "h3": "Plan for DASP before you leave, if you are a temporary resident",
-      "html": "<p><strong>Suits:</strong> temporary visa holders and working holiday makers whose super builds up while they work. When you leave Australia and your visa ends, you can claim it back as a departing Australia superannuation payment (DASP).</p><p><strong>Caveat:</strong> DASP is taxed at 35% for most temporary residents and at 65% for working holiday makers. Check how much sits in your fund and claim only through official channels, since the tax is withheld at source.</p>",
+      "html": "<p>Suits: temporary visa holders and working holiday makers whose super builds up while they work. When you leave Australia and your visa ends, you can claim it back as a departing Australia superannuation payment (DASP).</p><p>Caveat: DASP is taxed at 35% for most temporary residents and at 65% for working holiday makers. Check how much sits in your fund and claim only through official channels, since the tax is withheld at source.</p>",
       "cite": [
         {
           "name": "ATO, Super information for temporary residents departing Australia",
@@ -284,13 +284,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, capital gains, a business, or a part year.",
-    "<strong>No bonuses or equity.</strong> Share options, bonuses and allowances are not modelled separately.",
-    "<strong>Simplified residency.</strong> You choose the status. The calculator does not test whether you qualify as a resident, foreign resident or working holiday maker.",
-    "<strong>Single person.</strong> The Medicare levy surcharge uses single thresholds. Family and dependants, and the Medicare levy family reduction, are not included.",
-    "<strong>Work deductions.</strong> None are taken off the salary. Claims for work costs are made at tax time and differ from person to person, so your tax can end up lower.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here.",
-    "<strong>Other levies and offsets.</strong> HELP debt repayments, state payroll items and other offsets are not included."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, capital gains, a business, or a part year.",
+    "No bonuses or equity. Share options, bonuses and allowances are not modelled separately.",
+    "Simplified residency. You choose the status. The calculator does not test whether you qualify as a resident, foreign resident or working holiday maker.",
+    "Single person. The Medicare levy surcharge uses single thresholds. Family and dependants, and the Medicare levy family reduction, are not included.",
+    "Work deductions. None are taken off the salary. Claims for work costs are made at tax time and differ from person to person, so your tax can end up lower.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here.",
+    "Other levies and offsets. HELP debt repayments, state payroll items and other offsets are not included."
   ],
   "faq": [
     {
