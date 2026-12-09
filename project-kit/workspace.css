@@ -88,7 +88,7 @@ body .btn-theme.pf-hol[hidden]{display:none;}
    (and its embed's) stays the diagram's name. */
 .chart-head .h-learn,.detail-head .h-learn{font-size:.8rem;line-height:1.35;color:var(--muted);font-weight:400;}
 .chart-head .h-learn a,.detail-head .h-learn a{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap;}
-.chart-head .h-learn a:hover,.detail-head .h-learn a:hover{text-decoration:underline;}
+.chart-head .h-learn a:hover,.detail-head .h-learn a:hover{color:var(--text);}
 /* In the Table's heading it follows the side switch, and the row tools keep the right edge. */
 .detail-head .side-switch:has(+ .h-learn){margin-right:0;}
 .detail-head .side-switch + .h-learn{margin-right:auto;}
@@ -332,7 +332,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .ck-kind{flex:0 0 auto;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;}
 .ck-kind.ck-err{color:var(--negative-em);background:var(--negative-bg);}
 .ck-kind.ck-warn{color:var(--warning-text);background:var(--warning-bg);}
-.check-list button{border:0;background:none;padding:0;color:var(--accent-strong);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.check-list button{border:0;background:none;padding:0;color:var(--accent-strong);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;}
 
 /* What a file brought in, or why it could not. */
 .file-report{margin:0 0 12px;padding:12px 14px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--bg-subtle);font-size:.84rem;line-height:1.5;position:relative;}

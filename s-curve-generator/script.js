@@ -137,7 +137,7 @@
     var el = $('assumptions'), S = app.schedule(), items = [];
     if (!S.acts.length) { el.innerHTML = '<li>Enter a plan to see what the curve rests on.</li>'; return; }
     items.push(R.measure === 'cost'
-      ? '<strong>A task\'s budget is its cost</strong>, and the budgets add up to the BAC.'
+      ? '<strong>The budget is ' + fmtV(R.toDate.bac, unit()) + '</strong>, the BAC: each task\'s cost, added up.'
       : '<strong>Percent complete weighs each task by its ' + (S.weightBy === 'cost' ? 'cost' : 'duration') + '</strong>, as the project\'s Weight by says' + (S.weightAsked === 'cost' && S.weightBy !== 'cost' ? ' (nothing has a cost, so by duration)' : '') + '.');
     items.push('<strong>Planned value is spread evenly over each task\'s planned ' + (S.cal.biz ? 'working days' : 'days') + '</strong>.');
     items.push('<strong>Earned value is a task\'s ' + (R.measure === 'cost' ? 'budget' : 'weight') + ' × its % complete</strong>, spread evenly from its Actual start to its Actual finish, or to the status date while it runs.');

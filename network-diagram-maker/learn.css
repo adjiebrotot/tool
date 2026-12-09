@@ -69,17 +69,14 @@
 .lx-refs li { margin: 0 0 6px; overflow-wrap: anywhere; }
 .lx-open { margin: 10px 0 0; font-size: .92rem; }
 .lx-open a { font-weight: 700; text-decoration: none; }
-.lx-open a:hover { text-decoration: underline; }
+.lx-open a:hover { color: var(--text); }
 
 /* What it is: the shapes a diagram uses, each drawn beside a line on what it means. */
 .lx-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; max-width: 62rem; margin: 4px 0 6px; }
 .lx-term { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
 .lx-term svg { flex: 0 0 auto; width: 92px; height: auto; }
-.lx-term b, .lx-uses b { display: block; font-size: .92rem; margin: 0 0 2px; }
-.lx-term span, .lx-uses span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
-/* What it is for: four short tiles. */
-.lx-uses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 62rem; }
-.lx-uses > div { padding: 10px 12px; border-top: 3px solid var(--accent); border-radius: 8px; background: var(--input-bg); }
+.lx-term b { display: block; font-size: .92rem; margin: 0 0 2px; }
+.lx-term span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
 /* Pros and cons as ticks and crosses. */
 .lx-pc-ticks ul { list-style: none; padding-left: 0; }
 .lx-pc-ticks li { position: relative; padding-left: 1.5em; }
@@ -113,7 +110,6 @@
 
 @media (max-width: 700px) {
   .lx-twin, .lx-pc { grid-template-columns: 1fr; }
-  .lx-uses { grid-template-columns: 1fr 1fr; }
   .lx-story { grid-template-columns: 1fr; }
   .lx-cover { max-width: 150px; margin: 0 auto; }
   .lx-bar { grid-template-columns: 1fr 40px; }

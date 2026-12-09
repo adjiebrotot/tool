@@ -183,6 +183,9 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
 
 ## 3. Language & descriptions — plain and tight
 
+- **Words in Adjie's voice:** every guide, learning page, FAQ, tour, note and What this assumes
+  line follows `.claude/skills/adjie-writing-style/` (bold only for a focus object, no underline,
+  no boilerplate), and passes its `check-copy.py`.
 - **No em-dashes** in user-facing copy. Use a comma, a full stop, or restructure.
 - Simple language, but do not dumb down the technical meaning. Say it plainly and correctly.
 - No walls of explanation. If a field needs a note, put it in a **tooltip** (`data-tip="…"`,
