@@ -143,9 +143,16 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
 - Add a `<url>` entry to `sitemap.xml`, right after its parent's if it is a sub-page
   (entries run home first, then by path).
 - Add the tool to `llms.txt` (and `README.md` if it's a headline tool).
-- Give it a social preview: add a line to `CARDS` in `_ref/og.mjs`, then (with the repo served
-  on :8412) `node _ref/og.mjs <tool>` draws `og/<tool>.jpg` and `node _ref/og.mjs --tags` writes
-  `og:image`, its size and alt, and the large Twitter card into every page of the tool.
+- Give it a social preview: add a line to `CARDS` and an entry to `LOOK` in `_ref/og.mjs` (the
+  rules are at the top of that file): a hook of 2 to 4 punchy words over three lines, not the
+  tool's name (the name is printed small above it; the last line is the accent, and an
+  Indonesian page gets its own hook, reviewed like any Indonesian), the Quick Start or sample
+  to `click`, and the `shot` that shows the result (one chart, diagram or number zoomed in,
+  never the whole page; `w`/`h` crop it). Then (with the repo served on :8412)
+  `node _ref/og.mjs <tool>` draws `og/<tool>.jpg`: look at it at about 400 px wide, and if the
+  shot is a thin strip or the icon came instead ("shot found nothing"), fix the selector.
+  `node _ref/og.mjs --tags` writes `og:image`, its size and alt, and the large Twitter card
+  into every page of the tool.
 - `node _ref/updated.mjs` stamps the tool's `WebApplication` with `dateModified` (its sitemap
   `<lastmod>`), a free `offers` and its card as `screenshot`, and ends the footer's
   Disclaimer · Privacy · Blog line with "Updated <date>". Run it again whenever you bump the
