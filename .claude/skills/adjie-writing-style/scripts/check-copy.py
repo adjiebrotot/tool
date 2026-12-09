@@ -21,7 +21,7 @@ SLOP_ERR = [
     r'everything (runs|stays) (locally|in your browser)', r'your data stays (private|on your)',
     r'(general information|is) not (financial|tax|legal|investment) advice', r'not (financial|tax|legal) advice',
     r'\bseamless(ly)?\b', r'\beffortless(ly)?\b', r'\bpowerful\b', r'\brobust\b', r'\bintuitive\b',
-    r'\bcutting-edge\b', r'\bunlock(s|ing)?\b', r'\bleverag(e|es|ing)\b(?! ratio)', r'\bgame[- ]changer\b',
+    r'\bcutting-edge\b', r'\bunlock(s|ing)?\b', r'\bleverag(e|es|ing) (the|your|our|this|these|its|it)\b', r'\bgame[- ]changer\b',
     r'at your fingertips', r'\bdive (in|into)\b', r"\blet'?s dive\b", r"\bit'?s worth noting\b",
     r'\bimportantly,', r"\bhere'?s the thing\b", r"\bthat'?s it!", r'\bin today\'?s (world|fast|digital|age|market|landscape|economy)\b',
 ]

@@ -211,8 +211,8 @@
     </div>
     <div class="section-body" id="reading-body">
       <p class="objective-text">Six letters carry every formula on this page. Learn them once and the seven
-        structures become variations on one idea: <strong>money you owe grows by the interest rate, and
-        payments push it back down.</strong></p>
+        structures become variations on one idea: money you owe grows by the interest rate, and
+        payments push it back down.</p>
 
       <div class="eq-block" data-no-abbr>
         <div class="eq"><span class="lhs tex">\text{balance after a period}</span><span class="tex">{} = \text{balance} \times (1 + r) - \text{payment}</span></div>
@@ -227,19 +227,19 @@
       </div>
 
       <ul class="assumption-list">
-        <li><strong>The period is a repayment, not a year.</strong> Every example here pays monthly, so
+        <li>The period is a repayment, not a year. Every example here pays monthly, so
           <span class="tex">n = 60</span> means five years and <span class="tex">r</span> is a monthly rate.</li>
-        <li><strong>Interest is charged on what you still owe</strong> at the start of the period. Flat rate is
+        <li>Interest is charged on what you still owe at the start of the period. Flat rate is
           the one exception, and that exception is the whole reason it costs what it costs.</li>
-        <li><strong>The last payment always clears the debt exactly</strong>, whatever is left on it.</li>
-        <li><strong>The amount financed is the price less the down payment.</strong> A $45,000 car with 10% down
+        <li>The last payment always clears the debt exactly, whatever is left on it.</li>
+        <li>The amount financed is the price less the down payment. A $45,000 car with 10% down
           is a <code>$40,500</code> loan, and that is the <span class="tex">P</span> every formula uses.</li>
       </ul>
 
       <div class="sub-section" style="margin-top:22px;">
         <div class="sub-section-title"><span class="step-badge">r</span> Turning a Yearly Rate into a Monthly One</div>
         <p class="objective-text">There are two honest ways to do this, and which one is right depends on how the
-          lender quoted the rate. The tool calls the choice <strong>Rate Convention</strong>, on the Assumptions tab.</p>
+          lender quoted the rate. The tool calls the choice Rate Convention, on the Assumptions tab.</p>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\text{effective}\ \ r</span><span class="tex">{} = (1 + \text{yearly rate})^{1/12} - 1</span><span class="cmt">the default, and what a yearly rate means</span></div>
           <div class="eq"><span class="lhs tex">\text{nominal}\ \ r</span><span class="tex">{} = \dfrac{\text{yearly rate}}{12}</span><span class="cmt">when the contract states a rate per month</span></div>
@@ -260,7 +260,7 @@
   ═══════════════════════════════════════════════════════════════ -->
   <div class="section-card" id="shapes">
     <div class="section-header" onclick="toggleSection('shapes')">
-      <h3>The Seven Shapes at a Glance</h3>
+      <h3>The Seven Shapes</h3>
       <span class="toggle-icon">▾</span>
     </div>
     <div class="section-body" id="shapes-body">
@@ -327,16 +327,16 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">You pay the <strong>same amount every period</strong>, and that amount is sized so
+        <p class="objective-text">You pay the same amount every period, and that amount is sized so
           the debt lands exactly on zero at the end. Interest is charged on what you still owe, so as the balance
           falls the interest shrinks and a bigger slice of the same payment goes to the principal.</p>
         <p class="objective-text">It is the yardstick every other structure on this page gets measured against, and
-          in most of the world it is simply what "a loan" means.</p>
+          in most of the world it is what "a loan" means.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Home loans</b> Australia, New Zealand, the UK, the US</span>
-          <span class="where-chip"><b>KPR mortgages</b> Indonesia</span>
-          <span class="where-chip"><b>Personal and car loans</b> almost everywhere</span>
+          <span class="where-chip">Home loans: Australia, New Zealand, the UK, the US</span>
+          <span class="where-chip">KPR mortgages: Indonesia</span>
+          <span class="where-chip">Personal and car loans: almost everywhere</span>
         </div>
       </div>
 
@@ -348,15 +348,15 @@
           <div class="eq"><span class="lhs tex">\text{principal}</span><span class="tex">{} = \mathrm{PMT} - \text{interest}</span><span class="cmt">the rest of the payment</span></div>
         </div>
         <p class="hint">If the rate is zero the formula collapses to <span class="tex">\mathrm{PMT} = P / n</span>, which is what a genuine
-          0% plan looks like. The tool's <strong>Quick Start → Card</strong> preset is built on exactly that, three
+          0% plan looks like. The tool's Quick Start → Card preset is built on exactly that, three
           0% instalment plans where the only cost is the conversion fee.</p>
       </div>
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → Car</b>, the scenario
-          called <b>5yr loan, 10% down</b>.</span></div>
-        <p class="objective-text"><strong>A $45,000 car, 10% down, over five years at 8.4%.</strong> The deposit is
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Car, the scenario
+          called 5yr loan, 10% down.</span></div>
+        <p class="objective-text">A $45,000 car, 10% down, over five years at 8.4%. The deposit is
           $4,500, so <span class="tex">P = \$40{,}500</span>, <span class="tex">n = 60</span>, and at the effective convention
           <span class="tex">r = (1.084)^{1/12} - 1 = 0.674413\%</span> a month.</p>
 
@@ -371,7 +371,7 @@
           <code>$549.86</code> to come off the debt. By the last payment the interest is down to <code>$5.51</code>
           and almost the whole <code>$823.00</code> clears principal. The payment never changes. What changes is what
           it buys.</p>
-        <p class="hint">The same preset's <strong>3yr loan</strong> scenario is the useful contrast: the instalment
+        <p class="hint">The same preset's 3yr loan scenario is the useful contrast: the instalment
           jumps to <code>$1,270.86</code> but the interest falls to <code>$5,250.97</code>. A shorter term is a
           bigger payment and a smaller bill, every time.</p>
 
@@ -416,7 +416,7 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">Interest is worked out <strong>once, on the amount you first borrowed</strong>, and
+        <p class="objective-text">Interest is worked out once, on the amount you first borrowed, and
           the same interest is charged every period for the whole term. Repaying the loan does not reduce it. You go
           on paying interest on money you handed back months ago.</p>
         <p class="objective-text">It is the standard quote for vehicle credit across South-East Asia, where the offer
@@ -424,9 +424,9 @@
           lender adds a fixed margin to a cost price and splits the total into equal instalments.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Vehicle multifinance</b> Indonesia, Malaysia, Thailand, Vietnam</span>
-          <span class="where-chip"><b>Murabaha cost-plus</b> the Gulf states, Malaysia, Indonesia</span>
-          <span class="where-chip"><b>Margin and inventory finance</b> worldwide</span>
+          <span class="where-chip">Vehicle multifinance: Indonesia, Malaysia, Thailand, Vietnam</span>
+          <span class="where-chip">Murabaha cost-plus: the Gulf states, Malaysia, Indonesia</span>
+          <span class="where-chip">Margin and inventory finance: worldwide</span>
         </div>
       </div>
 
@@ -444,10 +444,10 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example A: an Indonesian motorbike credit</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → Motorbike</b>, which
-          also switches Rate Convention to <b>Nominal</b>, because the deal is quoted per month.</span></div>
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Motorbike, which
+          also switches Rate Convention to Nominal, because the deal is quoted per month.</span></div>
         <p class="objective-text">A motorbike costs <code>Rp 35,000,000</code> with <code>20%</code> down, financed
-          over <code>36 months</code> at <strong>0.9% a month flat</strong>, written up as
+          over <code>36 months</code> at 0.9% a month flat, written up as
           <code>10.8% a year</code>. So <span class="tex">P = \text{Rp}\,28{,}000{,}000</span>, <span class="tex">n = 36</span> and
           <span class="tex">r = 10.8\% \div 12 = 0.9\%</span>, giving <span class="tex">28{,}000{,}000 \times 0.009 = \text{Rp}\,252{,}000</span> of interest every
           month on top of <span class="tex">28{,}000{,}000 \div 36 = \text{Rp}\,777{,}778</span> of principal.</p>
@@ -461,8 +461,8 @@
 
         <p class="hint">That is the whole lesson in two numbers. The preset's second scenario is the identical money
           on an ordinary declining-balance loan at the identical headline <code>10.8%</code>: it costs
-          <code>Rp 914,034</code> a month and <strong>Rp 4,905,238</strong> of interest. The flat quote costs
-          <strong>Rp 4,166,762 more</strong> for the same bike, the same term and the same advertised rate.</p>
+          <code>Rp 914,034</code> a month and Rp 4,905,238 of interest. The flat quote costs
+          Rp 4,166,762 more for the same bike, the same term and the same advertised rate.</p>
 
         <div class="chart-row">
           <div class="chart-box">
@@ -489,7 +489,7 @@
 
         <div class="callout">
           <span class="callout-icon">▸</span>
-          <span><strong>Why 10.8% becomes 21.03%.</strong> Averaged across the term you only have about half the
+          <span>Why 10.8% becomes 21.03%. Averaged across the term you only have about half the
             money, because you are giving it back the whole way through. Paying a full year of interest on money you
             only half have is roughly double the rate. That doubling is a rule of thumb you can use on any flat
             quote, anywhere.</span>
@@ -512,8 +512,8 @@
           <div class="fig warn"><div class="fig-k">Effective rate</div><div class="fig-v" data-fig="ex-flat-murabaha.ear">9.64%</div><div class="fig-sub">the 20% margin, priced as a rate</div></div>
         </div>
 
-        <p class="hint">A <strong>20% margin over four years</strong> sounds like 5% a year, and a borrower will
-          compare it against a 5% bank loan. Priced properly it is <strong>9.64%</strong>. The structure has not
+        <p class="hint">A 20% margin over four years sounds like 5% a year, and a borrower will
+          compare it against a 5% bank loan. Priced properly it is 9.64%. The structure has not
           changed anything about the ethics of the product. It has changed the number you should be comparing.</p>
 
         <div class="chart-row">
@@ -547,17 +547,17 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">For the first <span class="tex">k</span> periods you pay <strong>only the interest</strong>.
+        <p class="objective-text">For the first <span class="tex">k</span> periods you pay only the interest.
           None of it touches the principal, so the debt sits exactly where it started. After that the loan turns into
           an ordinary amortizing one, sized to clear the untouched balance over whatever term is left.</p>
         <p class="objective-text">If <span class="tex">k</span> equals the full term the loan never amortises at all: you pay
           interest the whole way and hand back the entire principal on the last day.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Investor home loans</b> Australia, New Zealand</span>
-          <span class="where-chip"><b>Bridging finance</b> the UK, Australia</span>
-          <span class="where-chip"><b>Interest-only mortgages</b> the UK, the US</span>
-          <span class="where-chip"><b>Construction and land loans</b> worldwide</span>
+          <span class="where-chip">Investor home loans: Australia, New Zealand</span>
+          <span class="where-chip">Bridging finance: the UK, Australia</span>
+          <span class="where-chip">Interest-only mortgages: the UK, the US</span>
+          <span class="where-chip">Construction and land loans: worldwide</span>
         </div>
       </div>
 
@@ -573,8 +573,8 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example A: an investor home loan</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → House</b>, then set
-          the first scenario's Loan Type to <b>Interest-only</b> with <b>60</b> interest-only periods. No preset opens
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → House, then set
+          the first scenario's Loan Type to Interest-only with 60 interest-only periods. No preset opens
           on this shape, because it is a choice you add to an ordinary loan.</span></div>
         <p class="objective-text">A <code>$650,000</code> property with <code>20%</code> down gives
           <span class="tex">P = \$520{,}000</span> over <code>30 years</code> at <code>6.10%</code>, so <span class="tex">n = 360</span> and
@@ -589,8 +589,8 @@
         </div>
 
         <p class="hint">The preset's own 30-year loan, amortizing from day one, costs <code>$3,096.24</code> a month
-          and <strong>$594,645.74</strong> of interest. The interest-only period saves <code>$524.05</code> a month
-          for five years, <code>$31,443.00</code> in total, and costs <strong>$38,684.31</strong> of extra interest
+          and $594,645.74 of interest. The interest-only period saves <code>$524.05</code> a month
+          for five years, <code>$31,443.00</code> in total, and costs $38,684.31 of extra interest
           over the life of the loan. You have not borrowed more cheaply. You have rented the same money for five
           years longer.</p>
 
@@ -627,7 +627,7 @@
           <div class="fig"><div class="fig-k">Effective rate</div><div class="fig-v" data-fig="ex-io-bridge.ear">10.00%</div></div>
         </div>
 
-        <p class="hint">With no principal ever repaid, the interest is simply <span class="tex">P \times r \times n</span>, the same
+        <p class="hint">With no principal ever repaid, the interest is <span class="tex">P \times r \times n</span>, the same
           expression as a flat rate loan. The difference is that here you really do keep the money the whole time, so
           the effective rate stays honest at 10.00% instead of nearly doubling.</p>
 
@@ -663,18 +663,18 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">The instalments are sized to pay the debt down to an <strong>agreed leftover amount,
-          the residual</strong>, instead of down to zero. That residual falls due in one lump on the final day. You
+        <p class="objective-text">The instalments are sized to pay the debt down to an agreed leftover amount,
+          the residual, instead of down to zero. That residual falls due in one lump on the final day. You
           then refinance it, sell the asset to cover it, or pay it off.</p>
         <p class="objective-text">The same structure carries a different name in every market, which is part of why it
           is hard to compare: a balloon in Australia, a Personal Contract Purchase in the British Isles, a
           guaranteed future value in dealer marketing everywhere.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Car finance and novated leases</b> Australia, New Zealand</span>
-          <span class="where-chip"><b>Personal Contract Purchase</b> the UK, Ireland</span>
-          <span class="where-chip"><b>Lease with residual value</b> the US, Germany</span>
-          <span class="where-chip"><b>Equipment finance</b> worldwide</span>
+          <span class="where-chip">Car finance and novated leases: Australia, New Zealand</span>
+          <span class="where-chip">Personal Contract Purchase: the UK, Ireland</span>
+          <span class="where-chip">Lease with residual value: the US, Germany</span>
+          <span class="where-chip">Equipment finance: worldwide</span>
         </div>
       </div>
 
@@ -690,10 +690,10 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → Car</b>, the scenario
-          called <b>5yr with 35% balloon</b>. It is the same loan as card 01, so the two sit side by side on one
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Car, the scenario
+          called 5yr with 35% balloon. It is the same loan as card 01, so the two sit side by side on one
           chart.</span></div>
-        <p class="objective-text"><strong>The same $45,000 car, now with a 35% residual.</strong>
+        <p class="objective-text">The same $45,000 car, now with a 35% residual.
           <span class="tex">P = \$40{,}500</span>, <span class="tex">n = 60</span>, <span class="tex">r = 0.674413\%</span>, and
           <span class="tex">R = 40{,}500 \times 35\% = \$14{,}175</span>.</p>
 
@@ -718,7 +718,7 @@
               <span><i style="background:none;border-top:3px dashed var(--lt-6);height:0"></i>No residual (card 01)</span>
               <span><i class="box" style="background:var(--c-residual)"></i>The debt the residual never pays off</span>
             </div>
-            <p class="chart-caption">Both loans start at $40,500 and run 60 months. The residual line simply stops
+            <p class="chart-caption">Both loans start at $40,500 and run 60 months. The residual line stops
               short, and the shaded gap is the debt it never pays off.</p>
           </div>
           <div class="chart-box">
@@ -750,17 +750,17 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">This is not a different shape of loan. It is the <strong>same arithmetic with a
-          different unknown</strong>. A seller tells you the price and the monthly payment but never the rate, so you
+        <p class="objective-text">This is not a different shape of loan. It is the same arithmetic with a
+          different unknown. A seller tells you the price and the monthly payment but never the rate, so you
           work the rate out from the payments instead of the payments from the rate.</p>
         <p class="objective-text">It is the everyday shape of Buy Now Pay Later and of every "just $X a month" quote
           on a showroom floor. The payments do not even have to be level: a plan can step, and the method is the
           same.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Buy Now, Pay Later</b> North America, Australia, Europe</span>
-          <span class="where-chip"><b>Retail instalment plans</b> Indonesia, the Philippines, Brazil</span>
-          <span class="where-chip"><b>Dealer "$X a month" quotes</b> everywhere</span>
+          <span class="where-chip">Buy Now, Pay Later: North America, Australia, Europe</span>
+          <span class="where-chip">Retail instalment plans: Indonesia, the Philippines, Brazil</span>
+          <span class="where-chip">Dealer "$X a month" quotes: everywhere</span>
         </div>
       </div>
 
@@ -773,15 +773,15 @@
         <p class="hint">There is no way to rearrange that into <span class="tex">r = \text{something}</span>, so it is found by trial.
           Guess a rate, run the whole schedule, see whether the last balance overshoots or undershoots zero, then
           halve your search range and guess again. Twenty or so rounds pin it to more decimals than money has. The
-          tool does this for you and calls the answer the <strong>Implied Rate</strong>.</p>
+          tool does this for you and calls the answer the Implied Rate.</p>
       </div>
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example A: the plan that really is free</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → Phone</b>, the
-          scenario called <b>12 x $150</b>. All three scenarios in that preset quote an instalment and no
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Phone, the
+          scenario called 12 x $150. All three scenarios in that preset quote an instalment and no
           rate.</span></div>
-        <p class="objective-text">An <code>$1,800</code> phone, offered as <strong>twelve payments of $150</strong>.
+        <p class="objective-text">An <code>$1,800</code> phone, offered as twelve payments of $150.
           Twelve times $150 is <code>$1,800</code> exactly, the same as the cash price, so there is nothing extra to
           find. Run the balance forward and it lands on zero with <span class="tex">r = 0</span>.</p>
 
@@ -794,7 +794,7 @@
 
         <p class="hint">This is what a real 0% plan looks like, and it is worth taking: you keep your $1,800 earning
           the risk-free rate for a year while the seller waits. The point of solving for the rate is not that every
-          plan is a trap, it is that <strong>you cannot tell which is which by looking</strong>.</p>
+          plan is a trap, it is that you cannot tell which is which by looking.</p>
 
         <div class="chart-row">
           <div class="chart-box">
@@ -812,7 +812,7 @@
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example B: the same phone, two plans that are not</div>
         <p class="objective-text">The same preset offers the same <code>$1,800</code> phone as
-          <strong>24 payments of $82</strong> or <strong>36 payments of $57</strong>. Neither quotes a rate. Solve
+          24 payments of $82 or 36 payments of $57. Neither quotes a rate. Solve
           both and they land within a whisker of each other, a little over <code>9%</code> a year, so the rate is not
           what separates them.</p>
 
@@ -830,12 +830,12 @@
         </div>
 
         <p class="hint">What separates them is time. At the same rate, the plan with the
-          <strong>smallest instalment carries the biggest bill</strong>, because you keep the debt for three years
+          smallest instalment carries the biggest bill, because you keep the debt for three years
           instead of two. <code>$57</code> a month feels like the kindest offer on the counter and costs
           <code>$252</code>, half as much again as the <code>$82</code> plan's <code>$168</code>.</p>
         <p class="hint">On the <code>$57</code> plan, month one charges <code>$13.07</code> of interest, so only
           <code>$43.93</code> of your payment touches the phone. Nothing about any of these three offers was a lie.
-          The rate was simply never quoted.</p>
+          The rate was never quoted.</p>
 
         <div class="chart-row">
           <div class="chart-box">
@@ -869,15 +869,15 @@
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
         <p class="objective-text">No instalments at all. Interest is added to the debt every period and then earns
-          interest itself, and the <strong>whole thing is settled in a single payment at maturity</strong>.</p>
+          interest itself, and the whole thing is settled in a single payment at maturity.</p>
         <p class="objective-text">Used where there is nothing to repay from until the project finishes or the asset
           sells. It is the only structure with no cash flow until the last day, which is exactly what makes it
           risky.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>Land banking and development finance</b> the UK, Australia</span>
-          <span class="where-chip"><b>Lombard and margin loans</b> Switzerland, Singapore, Hong Kong (China)</span>
-          <span class="where-chip"><b>Corporate bullet facilities</b> worldwide</span>
+          <span class="where-chip">Land banking and development finance: the UK, Australia</span>
+          <span class="where-chip">Lombard and margin loans: Switzerland, Singapore, Hong Kong (China)</span>
+          <span class="where-chip">Corporate bullet facilities: worldwide</span>
         </div>
       </div>
 
@@ -895,9 +895,9 @@
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
         <div class="qs-badge"><span class="qs-icon">▸</span><span>No Quick Start preset opens on this shape, because
-          it is not a retail product. Enter it by hand: set Loan Type to <b>Bullet</b>, and the term and rate
+          it is not a retail product. Enter it by hand: set Loan Type to Bullet, and the term and rate
           below.</span></div>
-        <p class="objective-text"><strong>A block of land held for two years.</strong> You borrow
+        <p class="objective-text">A block of land held for two years. You borrow
           <code>$100,000</code> at <code>12%</code> for <code>24 months</code> and settle everything when the block
           sells. So <span class="tex">P = 100{,}000</span>, <span class="tex">n = 24</span>, <span class="tex">r = 0.948879\%</span>.</p>
 
@@ -910,7 +910,7 @@
 
         <p class="hint">An ordinary amortizing loan on the same <code>$100,000</code> at the same <code>12%</code>
           would cost <code>$4,678.75</code> a month and only <code>$12,290.02</code> of interest. The bullet costs
-          <strong>$13,149.98 more</strong>, and every cent of that difference is the price of having the money the
+          $13,149.98 more, and every cent of that difference is the price of having the money the
           whole time instead of giving it back as you go.</p>
 
         <div class="chart-row">
@@ -946,17 +946,17 @@
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
-        <p class="objective-text">You pay <strong>nothing for the first <span class="tex">k</span> periods</strong>, but interest
-          still runs and is added to the debt. Normal instalments then start on a <em>bigger</em> balance with
-          <em>fewer</em> periods left to clear it.</p>
+        <p class="objective-text">You pay nothing for the first <span class="tex">k</span> periods, but interest
+          still runs and is added to the debt. Normal instalments then start on a bigger balance with
+          fewer periods left to clear it.</p>
         <p class="objective-text">This is the only structure where the debt climbs above what you originally borrowed
           while you are still a good customer. Compare it with interest-only, card 03, where the interest is paid and
           so the balance merely stands still.</p>
         <div class="where-row">
           <span class="where-label">Where you meet it</span>
-          <span class="where-chip"><b>"Pay nothing for 12 months" retail</b> North America, Australia</span>
-          <span class="where-chip"><b>Student loan grace periods</b> the US</span>
-          <span class="where-chip"><b>Grace periods on consumer credit</b> Indonesia, India</span>
+          <span class="where-chip">"Pay nothing for 12 months" retail: North America, Australia</span>
+          <span class="where-chip">Student loan grace periods: the US</span>
+          <span class="where-chip">Grace periods on consumer credit: Indonesia, India</span>
         </div>
       </div>
 
@@ -966,15 +966,15 @@
           <div class="eq"><span class="lhs tex">\text{balance after the holiday}</span><span class="tex">{} = P \times (1 + r)^{k}</span></div>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = P \times (1 + r)^{k} \times \dfrac{r\,(1 + r)^{n-k}}{(1 + r)^{n-k} - 1}</span></div>
         </div>
-        <p class="hint">Card 06 for the holiday, then card 01 for the rest. Nothing new, just the two joined
+        <p class="hint">Card 06 for the holiday, then card 01 for the rest. Nothing new: the two joined
           end to end.</p>
       </div>
 
       <div class="sub-section">
         <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: <b>Quick Start → Deferred</b>. It opens
+        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Deferred. It opens
           on the loan-balance chart, because the lesson here is the shape of that line.</span></div>
-        <p class="objective-text"><strong>Buy now, pay nothing for twelve months.</strong> A <code>$6,000</code>
+        <p class="objective-text">Buy now, pay nothing for twelve months. A <code>$6,000</code>
           fit-out financed at <code>19.9%</code> over <code>36 months</code> with the first <code>12 months</code>
           free of payments. So <span class="tex">n = 36</span>, <span class="tex">k = 12</span>, <span class="tex">r = 1.523894\%</span>.</p>
 
@@ -986,7 +986,7 @@
         </div>
 
         <p class="hint">The preset's second scenario is the same money on the same 36-month term at the same
-          <code>19.9%</code>, paid from day one: <code>$217.78</code> a month and <strong>$1,840.02</strong> of
+          <code>19.9%</code>, paid from day one: <code>$217.78</code> a month and $1,840.02 of
           interest. The holiday moves <code>$1,194.00</code> of interest into the debt, where it earns interest of
           its own, and squeezes the repayment into 24 months instead of 36. Twelve free months cost
           <code>$803.61</code>, which is about <code>$67</code> a month of deferral.</p>
@@ -1105,11 +1105,11 @@
 
       <div class="callout">
         <span class="callout-icon">▸</span>
-        <span><strong>The one number worth memorising.</strong> Flat rate and interest-only both charge exactly
+        <span>The one number worth memorising. Flat rate and interest-only both charge exactly
           <code>$16,388.24</code> of interest here, because both charge <code>$273.14</code> a month on the full
           <code>$40,500</code> for all 60 months. The difference is that the interest-only borrower still has the
           <code>$40,500</code>, while the flat-rate borrower has been giving it back the whole time. That is why one
-          of them prices at <strong>8.40%</strong> and the other at <strong>15.25%</strong>, on the same cash. The
+          of them prices at 8.40% and the other at 15.25%, on the same cash. The
           effective rate is the only number that sees the difference, and it is printed beside every scenario in the
           tool.</span>
       </div>
@@ -1173,8 +1173,8 @@
       </div>
       <div class="callout">
         <span class="callout-icon">▸</span>
-        <span>Whatever the label, ask for two numbers: <strong>the cash price</strong> and
-          <strong>every payment with its date</strong>. Those two are enough to price any of the seven structures,
+        <span>Whatever the label, ask for two numbers: the cash price and
+          every payment with its date. Those two are enough to price any of the seven structures,
           and the tool will do it for you.</span>
       </div>
     </div>
@@ -1200,9 +1200,9 @@
             <p>An amortizing loan charges interest on what you still owe, so the interest shrinks every period as the
               balance falls. A flat rate loan charges interest on the original amount for the whole term, so it never
               shrinks.</p>
-            <p>On the same <strong>Rp 28,000,000</strong> over 36 months at the same quoted <strong>10.8%</strong>,
-              the amortizing loan costs <strong>Rp 4,905,238</strong> of interest and the flat loan costs
-              <strong>Rp 9,072,000</strong>. Same rate on the label, <strong>Rp 4,166,762</strong> more to pay.</p>
+            <p>On the same Rp 28,000,000 over 36 months at the same quoted 10.8%,
+              the amortizing loan costs Rp 4,905,238 of interest and the flat loan costs
+              Rp 9,072,000. Same rate on the label, Rp 4,166,762 more to pay.</p>
           </div>
         </div>
 
@@ -1218,7 +1218,7 @@
             <p>Averaged over the term you only have roughly half the money, so paying a full rate on all of it is
               close to paying double the rate on what you actually hold. The honest figure is the effective rate, the
               internal rate of return of the real payments, and for a 0.9% monthly flat rate it lands at
-              <strong>21.03%</strong>.</p>
+              21.03%.</p>
           </div>
         </div>
 
@@ -1228,12 +1228,12 @@
             <span class="faq-toggle">▾</span>
           </div>
           <div class="faq-answer">
-            <p>Compare the instalments against the <strong>cash price</strong>, not the sticker price. Run the balance
+            <p>Compare the instalments against the cash price, not the sticker price. Run the balance
               forward one period at a time, balance times one plus the rate, minus the payment, and find the rate that
               lands the final balance exactly on zero.</p>
             <p>On an $1,800 phone, 12 payments of $150 come to exactly $1,800 and really are interest free, while
-              24 payments of $82 work out at <strong>9.08%</strong> a year and 36 payments of $57 at
-              <strong>9.07%</strong>. Set Loan Type to <strong>Known repayment</strong> in
+              24 payments of $82 work out at 9.08% a year and 36 payments of $57 at
+              9.07%. Set Loan Type to Known repayment in
               <a href="../">the tool</a> and it solves the rate for you.</p>
           </div>
         </div>
@@ -1247,8 +1247,8 @@
             <p>It lowers the monthly payment and raises the total interest, because the residual slice of the debt
               sits there earning interest for the whole term instead of being paid down.</p>
             <p>On $40,500 financed over five years at 8.4%, a 35% residual cuts the payment from
-              <strong>$823.00</strong> to <strong>$630.55</strong> but pushes total interest from $8,879.82 to
-              <strong>$11,507.76</strong>, and leaves <strong>$14,175</strong> due on the last day inside a
+              $823.00 to $630.55 but pushes total interest from $8,879.82 to
+              $11,507.76, and leaves $14,175 due on the last day inside a
               $14,805.55 final payment. It suits you only if you have a plan for that lump, usually selling the car
               or refinancing.</p>
           </div>
@@ -1263,8 +1263,8 @@
             <p>Usually yes. On a deferred start the interest still runs during the holiday and is added to the debt,
               so repayments begin on a larger balance with fewer periods left to clear it.</p>
             <p>A $6,000 purchase at 19.9% over 36 months with a twelve month holiday grows to
-              <strong>$7,194.00</strong> before the first payment, the instalment rises from $217.78 to
-              <strong>$360.15</strong>, and total interest rises from $1,840.02 to <strong>$2,643.63</strong>. The
+              $7,194.00 before the first payment, the instalment rises from $217.78 to
+              $360.15, and total interest rises from $1,840.02 to $2,643.63. The
               exception is a genuine waiver, where the lender charges no interest at all during the holiday. Ask
               which one you are being offered.</p>
           </div>
@@ -1278,7 +1278,7 @@
           <div class="faq-answer">
             <p>A bullet loan has no instalments at all. Interest is added to the debt every period and the whole
               thing, principal plus rolled up interest, is settled in one payment at maturity.</p>
-            <p>Borrow $100,000 at 12% for 24 months and you hand over <strong>$125,440.00</strong> on the final day,
+            <p>Borrow $100,000 at 12% for 24 months and you hand over $125,440.00 on the final day,
               against $12,290.02 of interest on an ordinary amortizing loan at the same rate. It is used where there
               is no income to repay from until the project finishes.</p>
           </div>
@@ -1293,7 +1293,7 @@
             <p>Usually the structure comes with the product, and with the market you are borrowing in, rather than
               being yours to pick. What you can control is the rate, the term, the size of any residual, and whether
               you take a payment holiday.</p>
-            <p>Compare offers on their <strong>effective rate</strong>, not their headline rate. It is the only
+            <p>Compare offers on their effective rate, not their headline rate. It is the only
               number that means the same thing across all seven structures, and it is printed beside every scenario
               in <a href="../">the Finance vs Cash tool</a>.</p>
           </div>
