@@ -81,7 +81,7 @@
 .xl .ph td { font-weight: 700; }
 .xl tr.cr td.c { background: var(--xl-crit); }
 /* The cell colours are named through .xl-scroll so they outrank shared.css's row hover
-   (body.light tr:hover td), which would otherwise blank a heading row under the mouse. */
+   row hover, which would otherwise blank a heading row under the mouse (theme-check T5). */
 .xl .hl { outline: 2px solid var(--xl-sel); outline-offset: -2px; }
 .xl .lab { font-weight: 700; }
 .xl .help { color: #6B7280; white-space: normal; min-width: 260px; }

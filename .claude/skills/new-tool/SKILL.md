@@ -265,8 +265,11 @@ Scale the rigor to the risk:
   `_ref/scenario-check.mjs`, `_ref/chart-check.mjs`, `_ref/tip-check.mjs` and `_ref/abbr-check.mjs`.
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
   reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
-  and opens the shared list) and `node _ref/date-check.mjs <tool>` (every date is a dressed date
-  picker, never a text field).
+  and opens the shared list), `node _ref/date-check.mjs <tool>` (every date is a dressed date
+  picker, never a text field) and `node _ref/theme-check.mjs <tool>` (the day and night toggle
+  flips every page of the tool, its AI page and guide included, from a click and from code;
+  the guide's demo frames follow; a coloured table cell keeps its colour under the mouse, in
+  both themes). See "Day and night" in the design reference.
 - **Every chart** gets the Share menu for free: write the usual `⬇ SVG`, `⬇ PNG`, `⧉`, `⟳`
   cluster (see Chart Card Scaffold and Share Menu in the design reference), export through
   `SharedExport.atDesktopSize`, and copy through `SharedShare.copyImage`. Add the page to
