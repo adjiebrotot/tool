@@ -35,14 +35,6 @@
 .ft-tool b { display: block; font-size: .9rem; }
 .ft-tool span { display: block; font-size: .8rem; color: var(--muted); line-height: 1.4; }
 
-/* ── Excel or the Table: a short comparison ── */
-.ft-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 62rem; margin: 6px 0 4px; }
-.ft-two > div { padding: 12px 14px; border-radius: 10px; background: var(--input-bg); border-top: 3px solid var(--accent); font-size: .9rem; line-height: 1.55; }
-.ft-two > div.xl-side { border-top-color: var(--positive, #1E5E45); }
-.ft-two h4 { margin: 0 0 6px; font-size: .95rem; }
-.ft-two ul { margin: 0; padding-left: 1.2em; }
-.ft-two li { margin: 0 0 4px; }
-
 /* ── The workflow: a file for each evaluation period ── */
 .ft-flow { display: flex; align-items: stretch; gap: 0; max-width: 62rem; margin: 10px 0 6px; overflow-x: auto; padding: 4px 2px 8px; }
 .ft-period { flex: 0 0 auto; width: 150px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); font-size: .8rem; line-height: 1.4; }
@@ -193,7 +185,7 @@
   .ft-hub { grid-template-columns: 1fr; }
   .ft-arrows { flex-direction: row; justify-content: center; }
   .ft-arrows small { display: none; }
-  .ft-two, .ft-fork { grid-template-columns: 1fr; }
+  .ft-fork { grid-template-columns: 1fr; }
   .ft-ev div { grid-template-columns: 110px 1fr 60px; }
 }
 

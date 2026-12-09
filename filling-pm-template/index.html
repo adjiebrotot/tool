@@ -108,7 +108,7 @@
     {
       "@type": "Question",
       "name": "Can the tools compare two evaluation periods?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. The tools are free and run in your browser with no server, so they do not keep a history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed." }
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The tools keep no history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed." }
     },
     {
       "@type": "Question",
@@ -153,8 +153,8 @@
     <header class="gd-hero">
       <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2" stroke="var(--accent)"/><path stroke="var(--accent)" opacity=".6" d="M3 8.5h18M9 3.5v17"/><path stroke="var(--accent2)" stroke-width="2.4" d="M11.5 12h5M13 16h5.5"/></svg>How to fill in the project schedule template, in Excel and in the Table</h1>
       <div class="lx-lede">
-        <p>The <a href="../gantt-chart-maker/">Gantt Chart Maker</a>, the <a href="../network-diagram-maker/">Project Schedule Network Diagram Maker</a> and the <a href="../s-curve-generator/">S-Curve Generator</a> share <strong>one template</strong>. The same columns sit in the Excel workbook (Template and Download) and in each tool's <strong>Table</strong>, sometimes in a slightly different place. This page explains every column, where to find it in both, what to type, and the sums behind each calculated figure.</p>
-        <p>It follows the order a project manager works in: decide how the file will be used, set up the project, plan it, then track it. One small project runs through it all: a <strong>café fit-out</strong> of 5 tasks over Easter 2027.</p>
+        <p>The <a href="../gantt-chart-maker/">Gantt Chart Maker</a>, the <a href="../network-diagram-maker/">Project Schedule Network Diagram Maker</a> and the <a href="../s-curve-generator/">S-Curve Generator</a> share one template. The same columns sit in the Excel workbook (Template and Download) and in each tool's Table, sometimes in a slightly different place. This page explains every column, where to find it in both, what to type, and the sums behind each calculated figure.</p>
+        <p>It follows the order a project manager works in: decide how the file will be used, set up the project, plan it, then track it. One small project runs through it all: a café fit-out of 5 tasks over Easter 2027.</p>
       </div>
       <div class="gd-hero-btns">
         <a class="btn-primary gd-open" href="cafe-fit-out-0-baseline.xlsx" download>Download the example workbook</a>
@@ -174,7 +174,7 @@
     <!-- 1. A REAL PROJECT -->
     <section class="gd-sec card" id="real" aria-labelledby="real-h">
       <h2 id="real-h">1. How to use the template on a real project</h2>
-      <p class="gd-sub">Know what the file is for before you fill it in: <strong>one workbook</strong> holds the plan and the progress, opens in <strong>all three tools</strong>, and is copied once per <strong>evaluation period</strong> to become your project's history.</p>
+      <p class="gd-sub">Know what the file is for before you fill it in: one workbook holds the plan and the progress, opens in all three tools, and is copied once per <strong>evaluation period</strong> to become your project's history.</p>
 
       <h3>One file, three tools</h3>
       <div class="ft-hub">
@@ -192,26 +192,16 @@
         </div>
       </div>
       <div class="lx-prose">
-        <p>Fill it in once, in Excel or in any tool's Table, and the other two read it as it is. Each tool keeps its <em>own</em> last project in your browser, so the <strong>workbook is what carries a project from one tool to another</strong>: Download in one, Upload in the next. Nothing is sent to a server; the file stays on your computer.</p>
+        <p>Fill it in once, in Excel or in any tool's Table, and the other two read it as it is. Each tool keeps its <em>own</em> last project in your browser, so the workbook is what carries a project from one tool to another: Download in one, Upload in the next.</p>
       </div>
-      <div class="ft-two">
-        <div class="xl-side">
-          <h4>Fill it in Excel when</h4>
-          <ul>
-            <li>the team already works in spreadsheets, or you are offline;</li>
-            <li>you paste a task list from another plan;</li>
-            <li>you want to change a figure and see the dates move by formula.</li>
-          </ul>
-        </div>
-        <div>
-          <h4>Fill it in the Table when</h4>
-          <ul>
-            <li>you want the chart drawn as you type;</li>
-            <li>you link tasks by dragging, and indent rows into phases;</li>
-            <li>you want the Checks: loops, overbooked resources, missed deadlines.</li>
-          </ul>
-        </div>
-      </div>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Fill it in Excel when</th><th scope="col">Fill it in the Table when</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Excel">The team already works in spreadsheets, or you are offline.</td><td data-l="Table">You want the chart drawn as you type.</td></tr>
+          <tr><td data-l="Excel">You paste a task list from another plan.</td><td data-l="Table">You link tasks by dragging, and indent rows into phases.</td></tr>
+          <tr><td data-l="Excel">You want to change a figure and see the dates move by formula.</td><td data-l="Table">You want the Checks: loops, overbooked resources, missed deadlines.</td></tr>
+        </tbody>
+      </table></div>
 
       <h3>A planner and a tracker: one copy per evaluation period</h3>
       <div class="lx-prose">
@@ -233,18 +223,18 @@
           <span class="ft-q">The plan never changed</span>
           <ol>
             <li>Start from last period's file. <span class="ft-how"><b>Excel:</b> copy it and rename it with the new status date.</span> <span class="ft-how"><b>Table:</b> Upload it (the tool may still hold it).</span></li>
-            <li>Set the <strong>Status date</strong>.</li>
-            <li>Fill the <strong>Actuals</strong>: new actual dates, % complete, what was used.</li>
-            <li>Keep the copy. <span class="ft-how"><b>Excel:</b> save it.</span> <span class="ft-how"><b>Table:</b> press <strong>Download</strong> and save it under the new status date.</span></li>
+            <li>Set the Status date.</li>
+            <li>Fill the Actuals: new actual dates, % complete, what was used.</li>
+            <li>Keep the copy. <span class="ft-how"><b>Excel:</b> save it.</span> <span class="ft-how"><b>Table:</b> press Download and save it under the new status date.</span></li>
           </ol>
         </div>
         <div class="chg">
           <span class="ft-q">The plan changed</span>
           <ol>
             <li>Start from last period's file. <span class="ft-how"><b>Excel:</b> copy it and rename it.</span> <span class="ft-how"><b>Table:</b> Upload it.</span></li>
-            <li>Change the <strong>Plan</strong>: a new task, a longer duration, a new link. Note why in the Task name or your report.</li>
-            <li>Set the <strong>Status date</strong> and fill the <strong>Actuals</strong>.</li>
-            <li>Keep the copy. <span class="ft-how"><b>Excel:</b> save it.</span> <span class="ft-how"><b>Table:</b> press <strong>Download</strong> and save it under the new status date.</span></li>
+            <li>Change the Plan: a new task, a longer duration, a new link. Note why in the Task name or your report.</li>
+            <li>Set the Status date and fill the Actuals.</li>
+            <li>Keep the copy. <span class="ft-how"><b>Excel:</b> save it.</span> <span class="ft-how"><b>Table:</b> press Download and save it under the new status date.</span></li>
           </ol>
         </div>
       </div>
@@ -252,8 +242,8 @@
         <a href="cafe-fit-out-0-baseline.xlsx" download><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baseline (status 12 Mar 2027)</a>
         <a href="cafe-fit-out-2027-03-24.xlsx" download><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Week 2 (status 24 Mar 2027, with actuals)</a>
       </div>
-      <p class="gd-note"><strong>In the tool, the file is still your record.</strong> Your browser keeps only the latest project in each tool, and Clear, a Quick Start or another Upload replaces it. Press <strong>Download</strong> at the end of every period: the workbook it gives is that period's copy.</p>
-      <div class="gd-note gd-note-warn"><p><strong>What the tools cannot do.</strong> They are free and run in your browser with no server, so they keep <strong>no history</strong> of your project and do not compare one period with another. Your copies are the history. To see what changed, open two of them side by side (in Excel: View, then View Side by Side), or give both files to an AI assistant and ask it:</p>
+      <p class="gd-note">In the tool, the file is still your record. Your browser keeps only the latest project in each tool, and Clear, a Quick Start or another Upload replaces it. Press Download at the end of every period: the workbook it gives is that period's copy.</p>
+      <div class="gd-note gd-note-warn"><p>They keep no history of your project and do not compare one period with another. Your copies are the history. To see what changed, open two of them side by side (in Excel: View, then View Side by Side), or give both files to an AI assistant and ask it:</p>
         <p class="ft-prompt">"Compare these two project workbooks, the Plan and the Actuals sheets, row by row by WBS. List every task whose Duration, Predecessors, Resources or Deadline changed, every task that moved its Scheduled finish, and how BAC, EV, AC, CPI and SPI moved."</p></div>
     </section>
 
@@ -261,7 +251,7 @@
     <section class="gd-sec card" id="setup" aria-labelledby="setup-h">
       <h2 id="setup-h">2. Set up the project details: Project, Holidays and Resources</h2>
       <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
-      <p class="gd-sub">Before the first task: when the project starts, which days are worked, and who or what does the work. <span class="only-xl">In Excel these are three sheets: Project, Holidays and Resources.</span><span class="only-app">In a tool they sit in the card above the Table, behind the <strong>Holidays</strong> button, and under the Table.</span></p>
+      <p class="gd-sub">Before the first task: when the project starts, which days are worked, and who or what does the work. <span class="only-xl">In Excel these are three sheets: Project, Holidays and Resources.</span><span class="only-app">In a tool they sit in the card above the Table, behind the Holidays button, and under the Table.</span></p>
 
       <h3>Project</h3>
       <div class="ft-pair">
@@ -308,12 +298,12 @@
         <tbody>
           <tr><th scope="row">Project name</th><td data-l="Excel" class="only-xl">B1</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">Any name. It names the file you download.</td></tr>
           <tr><th scope="row">Project start</th><td data-l="Excel" class="only-xl">B2</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">The first day of work. Every task with no predecessor starts on it (its first working day). Blank is today.</td></tr>
-          <tr><th scope="row">Status date</th><td data-l="Excel" class="only-xl">B3</td><td data-l="In the tool" class="only-app">Toolbar</td><td data-l="What">The day your actuals are true <strong>to the end of</strong>, usually the last day of the period. Blank is today. Change it every period.</td></tr>
-          <tr><th scope="row">Days counted</th><td data-l="Excel" class="only-xl">B4</td><td data-l="In the tool" class="only-app">Project card: <strong>Days</strong></td><td data-l="What"><strong>Calendar days</strong>: every day counts. <strong>Business days</strong>: durations, lags and float count working days only.</td></tr>
+          <tr><th scope="row">Status date</th><td data-l="Excel" class="only-xl">B3</td><td data-l="In the tool" class="only-app">Toolbar</td><td data-l="What">The day your actuals are true to the end of, usually the last day of the period. Blank is today. Change it every period.</td></tr>
+          <tr><th scope="row">Days counted</th><td data-l="Excel" class="only-xl">B4</td><td data-l="In the tool" class="only-app">Project card: Days</td><td data-l="What">Calendar days: every day counts. Business days: durations, lags and float count working days only.</td></tr>
           <tr><th scope="row">Weekend</th><td data-l="Excel" class="only-xl">B5 to B7: Friday, Saturday, Sunday off</td><td data-l="In the tool" class="only-app">Holidays button</td><td data-l="What">Business days only. Saturday and Sunday unless you say otherwise (Friday and Saturday in some countries).</td></tr>
           <tr><th scope="row">In-lieu holiday</th><td data-l="Excel" class="only-xl">B8</td><td data-l="In the tool" class="only-app">Holidays button</td><td data-l="What">Yes gives the next working day off when a holiday falls on a weekend. Leave it No with a ready-made holiday list: it already holds those days.</td></tr>
-          <tr><th scope="row">Weight by</th><td data-l="Excel" class="only-xl">B9</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">What a task weighs in its phase's and the project's % complete: its <strong>Cost</strong> or its <strong>Duration</strong>.</td></tr>
-          <tr><th scope="row">Forecast ETC at</th><td data-l="Excel" class="only-xl">B10</td><td data-l="In the tool" class="only-app">Metrics side: <strong>ETC at</strong></td><td data-l="What">How the work left is costed: Budget rate, CPI (the usual) or CPI × SPI. See <a href="#metrics">the metrics</a>.</td></tr>
+          <tr><th scope="row">Weight by</th><td data-l="Excel" class="only-xl">B9</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">What a task weighs in its phase's and the project's % complete: its Cost or its Duration.</td></tr>
+          <tr><th scope="row">Forecast ETC at</th><td data-l="Excel" class="only-xl">B10</td><td data-l="In the tool" class="only-app">Metrics side: ETC at</td><td data-l="What">How the work left is costed: Budget rate, CPI (the usual) or CPI × SPI. See <a href="#metrics">the metrics</a>.</td></tr>
           <tr><th scope="row">Currency</th><td data-l="Excel" class="only-xl">B11</td><td data-l="In the tool" class="only-app">Project card</td><td data-l="What">The symbol shown with every amount. Nothing is converted.</td></tr>
         </tbody>
       </table></div>
@@ -355,7 +345,7 @@
         </figure>
       </div>
       <div class="lx-prose">
-        <p>Only used with <strong>Business days</strong>: each date is a day no work happens. <span class="only-xl">To the right of the sheet are ready-made 2027 lists (WA, NSW, VIC, QLD, Indonesia and Singapore) to copy into Date and Holiday.</span><span class="only-app">Set Days to Business days and press <strong>Holidays</strong>: pick the weekend, then type the days off or press a Quick Start (WA, NSW, VIC, QLD, Indonesia or Singapore, 2027).</span> In the café fit-out, Easter takes two working days away: Joinery, planned for 5 working days from Wednesday 24 March, finishes on <strong>Thursday 1 April</strong>, not Tuesday 30 March.</p>
+        <p>Only used with Business days: each date is a day no work happens. <span class="only-xl">To the right of the sheet are ready-made 2027 lists (WA, NSW, VIC, QLD, Indonesia and Singapore) to copy into Date and Holiday.</span><span class="only-app">Set Days to Business days and press Holidays: pick the weekend, then type the days off or press a Quick Start (WA, NSW, VIC, QLD, Indonesia or Singapore, 2027).</span> In the café fit-out, Easter takes two working days away: Joinery, planned for 5 working days from Wednesday 24 March, finishes on Thursday 1 April, not Tuesday 30 March.</p>
       </div>
 
       <h3>Resources</h3>
@@ -395,9 +385,9 @@
       <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
         <thead><tr><th scope="col">Column</th><th scope="col">What it holds</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Resource<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>A short name. Tasks use it <strong>exactly</strong> as written here, so <code>Crew</code> and <code>Crews</code> are two resources.</p></td></tr>
-          <tr><th scope="row">Type<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p><strong>Man</strong> (people), <strong>Machine</strong> (equipment) or <strong>Money</strong> (a budget such as fees or materials).</p></td></tr>
-          <tr><th scope="row">Capacity<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man and Machine: how many can work at once on any day. Money: the whole budget. Blank is no limit.</p><p class="ex">Crew 4: two tasks needing <code>Crew[3]</code> on the same day are flagged <em>Over capacity</em> in the Table.</p></td></tr>
+          <tr><th scope="row">Resource<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>A short name. Tasks use it exactly as written here, so <code>Crew</code> and <code>Crews</code> are two resources.</p></td></tr>
+          <tr><th scope="row">Type<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man (people), Machine (equipment) or Money (a budget such as fees or materials).</p></td></tr>
+          <tr><th scope="row">Capacity<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man and Machine: how many can work at once on any day. Money: the whole budget. Blank is no limit.</p><p class="ex">Crew 4: two tasks needing <code>Crew[3]</code> on the same day are flagged Over capacity in the Table.</p></td></tr>
           <tr><th scope="row">Unit price<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man and Machine: the price of one unit for one day (a person-day). Money has none: its amounts are costs already. Blank is no cost.</p></td></tr>
           <tr><th scope="row">Available from, to<br><span class="ft-kind in">optional</span></th><td data-l="What it holds"><p>Dates the resource can be used. Using it outside them is flagged in the Table.</p></td></tr>
           <tr class="calc only-app"><th scope="row">Peak use, Status<br><span class="ft-kind calc">calculated</span></th><td data-l="What it holds"><p>The Table adds the most used on any one day (Man, Machine) or the total assigned (Money), and whether it fits its capacity.</p></td></tr>
@@ -415,7 +405,7 @@
     <section class="gd-sec card" id="plan" aria-labelledby="plan-h">
       <h2 id="plan-h">3. Plan your project: the Plan sheet, or the Table's Plan side</h2>
       <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
-      <p class="gd-sub">One row per task. <span class="only-xl">You type the columns with navy headings; the grey ones, marked (calculated), are formulas: the critical path method at work.</span><span class="only-app">Choose <strong>Table</strong> in the View box and <strong>Plan</strong> beside Activities. You type the white cells; the grey ones are worked out by the critical path method. Milestone, Deadline, Total float, Cost and Weight stay hidden until you press <strong>More columns</strong> on the table's right edge.</span></p>
+      <p class="gd-sub">One row per task. <span class="only-xl">You type the columns with navy headings; the grey ones, marked (calculated), are formulas: the critical path method at work.</span><span class="only-app">Choose Table in the View box and Plan beside Activities. You type the white cells; the grey ones are worked out by the critical path method. Milestone, Deadline, Total float, Cost and Weight stay hidden until you press More columns on the table's right edge.</span></p>
       <div class="ft-pair">
         <figure class="only-xl">
           <figcaption>Excel <span>· the Plan sheet of the Baseline (columns P onwards hold hidden working)</span></figcaption>
@@ -466,11 +456,11 @@
         <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
         <tbody>
           <tr><th scope="row">WBS<br><span class="ft-kind in only-xl">you type</span><span class="ft-kind calc only-app">worked out</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>A</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>worked out</span></span></td><td data-l="What it holds"><p>The outline code. <code>1</code> is a phase, <code>1.1</code> a task under it, <code>1.1.1</code> a task under that. A phase takes its dates, cost and weight from the rows under it, so give it no duration.</p> <p class="ex only-xl">Type <code>2</code> for the Build phase and <code>2.1</code>, <code>2.2</code>, <code>2.3</code> for its tasks, in that order down the sheet.</p><p class="ex only-app">You never type it: indent a row (the → button, or Alt+Shift+→) to put it under the one above, and the code follows. ▾ folds a phase.</p></td></tr>
-          <tr><th scope="row">Task name<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>B</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Task name</span></span></td><td data-l="What it holds"><p>Required. Start with a verb or a deliverable: <em>Strip-out</em>, <em>Council approval</em>, <em>Opening day</em>.</p></td></tr>
+          <tr><th scope="row">Task name<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>B</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Task name</span></span></td><td data-l="What it holds"><p>Required. Start with a verb or a deliverable: Strip-out, Council approval, Opening day.</p></td></tr>
           <tr><th scope="row">Duration<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>C</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>Duration</span></span></td><td data-l="What it holds"><p>Working days with Business days, days with Calendar days (the heading says which). <code>0</code> makes a milestone. <span class="only-xl">Leave a phase's blank.</span><span class="only-app">A phase shows its span, greyed.</span></p> <p class="ex">Joinery <code>5</code>: 24, 25, 30, 31 March and 1 April (Easter and a weekend skipped).</p></td></tr>
           <tr><th scope="row">Milestone<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns<span aria-hidden="true">›</span>a tick</span></span></td><td data-l="What it holds"><p><span class="only-xl"><code>Yes</code> or <code>No</code>:</span><span class="only-app">A tick:</span> a point in time with no duration, drawn as a diamond. A Duration of 0 does the same.</p> <p class="ex">Opening day: <span class="only-xl"><code>Yes</code></span><span class="only-app">ticked</span>, Duration <code>0</code>.</p></td></tr>
           <tr><th scope="row">Deadline<br><span class="ft-kind in">optional</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>E</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></span></td><td data-l="What it holds"><p>A target date (⚑) the task should be done by. It never moves the task: past it, the task is flagged and its float turns negative back along its chain.</p> <p class="ex">Opening day <code>2 Apr 2027</code>, a day after its planned 1 April, so it shows 0 days late in the plan.</p></td></tr>
-          <tr><th scope="row">Predecessors, Successors<br><span class="ft-kind in">you type one</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>F, G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Links<span aria-hidden="true">›</span>chips</span></span></td><td data-l="What it holds"><p>The WBS codes this task waits for (Predecessors) or that wait for it (Successors), separated by commas. <span class="only-xl">Fill <strong>either</strong> column: both are read, and both are written back.</span><span class="only-app">Type the codes, or drag from one task to another in a chart. Click a chip to change its link type or lag.</span></p> <p class="ex">Joinery <code>1.2, 2.1</code>: it needs the approval and the strip-out done.</p></td></tr>
+          <tr><th scope="row">Predecessors, Successors<br><span class="ft-kind in">you type one</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>F, G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Links<span aria-hidden="true">›</span>chips</span></span></td><td data-l="What it holds"><p>The WBS codes this task waits for (Predecessors) or that wait for it (Successors), separated by commas. <span class="only-xl">Fill either column: both are read, and both are written back.</span><span class="only-app">Type the codes, or drag from one task to another in a chart. Click a chip to change its link type or lag.</span></p> <p class="ex">Joinery <code>1.2, 2.1</code>: it needs the approval and the strip-out done.</p></td></tr>
           <tr><th scope="row">Resources<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>H</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources</span></span></td><td data-l="What it holds"><p>Names from the Resources list, separated by commas, each with an amount in square brackets: a number a day for Man and Machine, a cost for Money.</p> <p class="ex">Joinery <code>Crew[3]</code>: three of the crew every day.</p></td></tr>
         </tbody>
       </table></div>
@@ -506,15 +496,15 @@
           <tr class="calc"><th scope="row">Days late<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>O</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>"d late" chip</span></span></td><td data-l="What it holds"><p>How many working days the plan finishes past the task's Deadline. 0 when it meets it or has none.</p></td></tr>
         </tbody>
       </table></div>
-      <p class="gd-note only-app"><strong>Every change re-plans at once.</strong> A duration, a link, a row added or moved: the dates, float, cost and the chart follow as you type, and Undo (↶) takes a change back.</p>
-      <p class="gd-note only-xl"><strong>Changed a link or a row in Excel?</strong> Durations, dates and resources recalculate at once, but the links are built into the formulas. After changing Predecessors or Successors, or adding, moving or deleting a row, Upload the file into any of the three tools and Download it again to rebuild them.</p>
+      <p class="gd-note only-app">Every change re-plans at once. A duration, a link, a row added or moved: the dates, float, cost and the chart follow as you type, and Undo (↶) takes a change back.</p>
+      <p class="gd-note only-xl">Changed a link or a row in Excel? Durations, dates and resources recalculate at once, but the links are built into the formulas. After changing Predecessors or Successors, or adding, moving or deleting a row, Upload the file into any of the three tools and Download it again to rebuild them.</p>
     </section>
 
     <!-- 4. TRACK -->
     <section class="gd-sec card" id="track" aria-labelledby="track-h">
       <h2 id="track-h">4. Track your project: Actuals and Metrics</h2>
       <div class="ft-medium only-js"><span>Show how to fill it in:</span><div class="seg-group" role="group" aria-label="Show how to fill it in"><button type="button" class="seg-btn" data-medium="xl" aria-pressed="false">Excel</button><button type="button" class="seg-btn" data-medium="app" aria-pressed="false">In-tool</button></div></div>
-      <p class="gd-sub">Once work starts, every evaluation period: set the <strong>Status date</strong>, then record what really happened up to the end of that day. <span class="only-xl">The Actuals sheet has the Plan's rows, in the same order (its WBS and Task name show the Plan's), so add, move and delete rows on the Plan only.</span><span class="only-app">Switch the Table to <strong>Actuals</strong>: the same rows, now with the actual dates beside the scheduled ones. Rows are added and moved on the Plan side.</span></p>
+      <p class="gd-sub">Once work starts, every evaluation period: set the Status date, then record what really happened up to the end of that day. <span class="only-xl">The Actuals sheet has the Plan's rows, in the same order (its WBS and Task name show the Plan's), so add, move and delete rows on the Plan only.</span><span class="only-app">Switch the Table to Actuals: the same rows, now with the actual dates beside the scheduled ones. Rows are added and moved on the Plan side.</span></p>
       <div class="ft-pair">
         <figure class="only-xl">
           <figcaption>Excel <span>· the Actuals sheet at the status date of 24 March (its earned value, J to O, is under Metrics below)</span></figcaption>
@@ -564,14 +554,14 @@
       <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
         <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Status date<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Project<span aria-hidden="true">›</span>B3</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Toolbar</span></span></td><td data-l="What it holds"><p>Everything you enter below is true <strong>to the end of</strong> this day. Work not started yet cannot be planned before it.</p> <p class="ex">Wednesday <code>24 Mar 2027</code>: the end of week 2.</p></td></tr>
-          <tr><th scope="row">Actual start<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>The day work on the task really began. Blank for a task not started.</p> <p class="ex">Strip-out <code>18 Mar</code>, a day after it could have (17 Mar): flagged <em>Started late</em>.</p></td></tr>
+          <tr><th scope="row">Status date<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Project<span aria-hidden="true">›</span>B3</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Toolbar</span></span></td><td data-l="What it holds"><p>Everything you enter below is true to the end of this day. Work not started yet cannot be planned before it.</p> <p class="ex">Wednesday <code>24 Mar 2027</code>: the end of week 2.</p></td></tr>
+          <tr><th scope="row">Actual start<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>The day work on the task really began. Blank for a task not started.</p> <p class="ex">Strip-out <code>18 Mar</code>, a day after it could have (17 Mar): flagged Started late.</p></td></tr>
           <tr><th scope="row">Actual finish<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>F</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Finish<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>The day the task was really done, which makes it 100% complete. Blank while it runs.</p> <p class="ex">Strip-out <code>22 Mar</code>, planned 19 Mar: finish variance +1 working day (the weekend does not count).</p></td></tr>
           <tr><th scope="row">% complete<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>% complete</span></span></td><td data-l="What it holds"><p>How much of the task is done at the end of the status date, 0 to 100. Type it on tasks; a phase's is worked out from its tasks by Weight.</p> <p class="ex">Council approval <code>80</code> after 6 working days of a planned 5: the last 20% (1 day) puts its finish at 25 Mar.</p></td></tr>
-          <tr><th scope="row">Actual resources<br><span class="ft-kind in">only if different</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>I</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>What was really used, written like the Plan's Resources: Man and Machine a day, a Money amount spent so far. <strong>Blank is as planned.</strong></p> <p class="ex">Strip-out <code>Crew[3]</code> instead of the planned Crew[2]: it cost more.</p></td></tr>
+          <tr><th scope="row">Actual resources<br><span class="ft-kind in">only if different</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>I</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>What was really used, written like the Plan's Resources: Man and Machine a day, a Money amount spent so far. Blank is as planned.</p> <p class="ex">Strip-out <code>Crew[3]</code> instead of the planned Crew[2]: it cost more.</p></td></tr>
         </tbody>
       </table></div>
-      <p class="gd-note"><strong>Keep the three in step.</strong> An Actual finish goes with 100%; anything above 0% goes with an Actual start. <span class="only-xl">Excel paints the cells yellow when they disagree, and a tool sorts it out on Upload (the Actual finish wins, then the % complete).</span><span class="only-app">The Table keeps them in step as you type: an Actual finish sets 100%, a % complete fills a missing Actual start from the schedule.</span></p>
+      <p class="gd-note">Keep the three in step. An Actual finish goes with 100%; anything above 0% goes with an Actual start. <span class="only-xl">Excel paints the cells yellow when they disagree, and a tool sorts it out on Upload (the Actual finish wins, then the % complete).</span><span class="only-app">The Table keeps them in step as you type: an Actual finish sets 100%, a % complete fills a missing Actual start from the schedule.</span></p>
 
       <h3>The columns worked out for you</h3>
       <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
@@ -634,7 +624,7 @@
           <figcaption>Table <span>· the Metrics side (its phase and milestone rows left out here; the project's own figures sit above the table)</span></figcaption>
           <div class="app">
             <div class="app-head"><b>Activities</b><span class="app-seg"><span>Plan</span><span>Actuals</span><span class="on">Metrics</span></span></div>
-            <div class="app-evm"><span>SPI <b>0.70</b></span><span>CPI <b>0.77</b></span><span>EAC <b>$15,212</b></span><span>VAC <b class="neg">−$3,462</b></span><span>ETC at: Budget rate · <strong>CPI</strong> · CPI × SPI</span></div>
+            <div class="app-evm"><span>SPI <b>0.70</b></span><span>CPI <b>0.77</b></span><span>EAC <b>$15,212</b></span><span>VAC <b class="neg">−$3,462</b></span><span>ETC at: Budget rate · CPI · CPI × SPI</span></div>
             <div class="app-scroll"><table aria-label="The Table's Metrics side for the café fit-out">
               <thead>
                 <tr class="g"><th rowspan="2">WBS</th><th rowspan="2">Task name</th><th colspan="4">Measures</th><th colspan="2">Schedule</th><th colspan="2">Cost</th><th colspan="3">Forecast</th></tr>
@@ -672,7 +662,7 @@
         <div class="eac"><span>EAC, expected total</span><i style="--w:100%"></i><b>15,212</b></div>
       </div>
       <div class="lx-prose">
-        <p><strong>Reading it at 24 March:</strong> the café has earned $5,260 of the $7,550 it planned (SPI 0.70) and paid $6,810 for it (CPI 0.77). At this rate it ends near <strong>$15,212</strong>, $3,462 over, and opens on <strong>Monday 5 April</strong>, a working day past its 2 April deadline. The extra crew on the strip-out and the slow electrical work are where to look. The S-Curve Generator draws the same three figures as curves over time.</p>
+        <p>Reading it at 24 March: the café has earned $5,260 of the $7,550 it planned (SPI 0.70) and paid $6,810 for it (CPI 0.77). At this rate it ends near $15,212, $3,462 over, and opens on Monday 5 April, a working day past its 2 April deadline. The extra crew on the strip-out and the slow electrical work are where to look. The S-Curve Generator draws the same three figures as curves over time.</p>
       </div>
     </section>
 
@@ -712,7 +702,7 @@
       </div>
       <div class="lx-item">
         <h3>Can the tools compare two evaluation periods?</h3>
-        <p>No. The tools are free and run in your browser with no server, so they do not keep a history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed.</p>
+        <p>No. The tools keep no history of your project. To compare two periods, open the two workbooks side by side, or give both to an AI assistant and ask it to list what changed.</p>
       </div>
       <div class="lx-item">
         <h3>Which columns do I type and which are calculated?</h3>

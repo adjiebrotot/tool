@@ -150,9 +150,10 @@ prose cannot. Clutter is worse than text.
 - **Reuse before inventing.** Use what the page already has (prose, a table, `gd-steps`, a
   figure) before adding a new component type. A two-column "when to use A / when to use B" is
   a table if the page already has tables.
-- **One visual per section, besides prose.** A section that stacks three different component
-  types (cards, then tick lists, then a timeline) is restructured: keep the one that carries
-  the section, make the rest prose.
+- **One visual per point.** Each visual in a section (or `###` subsection) carries its own
+  point; two components never say the same thing, and a section that stacks three different
+  component types (cards, then tick lists, then a timeline) is restructured: keep the ones that
+  carry a point prose cannot, make the rest prose.
 - **Consistent.** The same kind of content looks the same across a tool's pages, and across
   the guides.
 - **No caption under a self-explanatory picture.** A caption says what the picture cannot
