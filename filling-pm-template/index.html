@@ -134,7 +134,7 @@
 <link rel="stylesheet" href="../shared.css?v=20261204">
 <link rel="stylesheet" href="../guide-shared.css">
 <link rel="stylesheet" href="../network-diagram-maker/learn.css">
-<link rel="stylesheet" href="style.css?v=20261209">
+<link rel="stylesheet" href="style.css?v=20261209b">
 </head>
 <body class="light">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -392,14 +392,17 @@
           </div>
         </figure>
       </div>
-      <div class="ft-cols">
-        <div class="ft-col"><h4>Resource <span class="ft-kind in">you type</span></h4><p>A short name. Tasks use it <strong>exactly</strong> as written here, so <code>Crew</code> and <code>Crews</code> are two resources.</p></div>
-        <div class="ft-col"><h4>Type <span class="ft-kind in">you type</span></h4><p><strong>Man</strong> (people), <strong>Machine</strong> (equipment) or <strong>Money</strong> (a budget such as fees or materials).</p></div>
-        <div class="ft-col"><h4>Capacity <span class="ft-kind in">you type</span></h4><p>Man and Machine: how many can work at once on any day. Money: the whole budget. Blank is no limit.</p><p class="ex">Crew 4: two tasks needing <code>Crew[3]</code> on the same day are flagged <em>Over capacity</em> in the Table.</p></div>
-        <div class="ft-col"><h4>Unit price <span class="ft-kind in">you type</span></h4><p>Man and Machine: the price of one unit for one day (a person-day). Money has none: its amounts are costs already. Blank is no cost.</p></div>
-        <div class="ft-col"><h4>Available from, to <span class="ft-kind in">optional</span></h4><p>Dates the resource can be used. Using it outside them is flagged in the Table.</p></div>
-        <div class="ft-col calc only-app"><h4>Peak use, Status <span class="ft-kind calc">calculated</span></h4><p>The Table adds the most used on any one day (Man, Machine) or the total assigned (Money), and whether it fits its capacity.</p></div>
-      </div>
+      <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Column</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Resource<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>A short name. Tasks use it <strong>exactly</strong> as written here, so <code>Crew</code> and <code>Crews</code> are two resources.</p></td></tr>
+          <tr><th scope="row">Type<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p><strong>Man</strong> (people), <strong>Machine</strong> (equipment) or <strong>Money</strong> (a budget such as fees or materials).</p></td></tr>
+          <tr><th scope="row">Capacity<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man and Machine: how many can work at once on any day. Money: the whole budget. Blank is no limit.</p><p class="ex">Crew 4: two tasks needing <code>Crew[3]</code> on the same day are flagged <em>Over capacity</em> in the Table.</p></td></tr>
+          <tr><th scope="row">Unit price<br><span class="ft-kind in">you type</span></th><td data-l="What it holds"><p>Man and Machine: the price of one unit for one day (a person-day). Money has none: its amounts are costs already. Blank is no cost.</p></td></tr>
+          <tr><th scope="row">Available from, to<br><span class="ft-kind in">optional</span></th><td data-l="What it holds"><p>Dates the resource can be used. Using it outside them is flagged in the Table.</p></td></tr>
+          <tr class="calc only-app"><th scope="row">Peak use, Status<br><span class="ft-kind calc">calculated</span></th><td data-l="What it holds"><p>The Table adds the most used on any one day (Man, Machine) or the total assigned (Money), and whether it fits its capacity.</p></td></tr>
+        </tbody>
+      </table></div>
     </section>
 
     <!-- In-article 3: between the cards of a reading page (.ad-slot in shared.css) -->
@@ -459,49 +462,18 @@
       </div>
 
       <h3>The columns you type</h3>
-      <div class="ft-cols">
-        <div class="ft-col">
-          <h4>WBS <span class="ft-kind in only-xl">you type</span><span class="ft-kind calc only-app">worked out</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>A</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>worked out</span></div>
-          <p>The outline code. <code>1</code> is a phase, <code>1.1</code> a task under it, <code>1.1.1</code> a task under that. A phase takes its dates, cost and weight from the rows under it, so give it no duration.</p>
-          <p class="ex only-xl">Type <code>2</code> for the Build phase and <code>2.1</code>, <code>2.2</code>, <code>2.3</code> for its tasks, in that order down the sheet.</p><p class="ex only-app">You never type it: indent a row (the → button, or Alt+Shift+→) to put it under the one above, and the code follows. ▾ folds a phase.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Task name <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>B</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Task name</span></div>
-          <p>Required. Start with a verb or a deliverable: <em>Strip-out</em>, <em>Council approval</em>, <em>Opening day</em>.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Duration <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>C</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>Duration</span></div>
-          <p>Working days with Business days, days with Calendar days (the heading says which). <code>0</code> makes a milestone. <span class="only-xl">Leave a phase's blank.</span><span class="only-app">A phase shows its span, greyed.</span></p>
-          <p class="ex">Joinery <code>5</code>: 24, 25, 30, 31 March and 1 April (Easter and a weekend skipped).</p>
-        </div>
-        <div class="ft-col">
-          <h4>Milestone <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns<span aria-hidden="true">›</span>a tick</span></div>
-          <p><span class="only-xl"><code>Yes</code> or <code>No</code>:</span><span class="only-app">A tick:</span> a point in time with no duration, drawn as a diamond. A Duration of 0 does the same.</p>
-          <p class="ex">Opening day: <span class="only-xl"><code>Yes</code></span><span class="only-app">ticked</span>, Duration <code>0</code>.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Deadline <span class="ft-kind in">optional</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>E</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></div>
-          <p>A target date (⚑) the task should be done by. It never moves the task: past it, the task is flagged and its float turns negative back along its chain.</p>
-          <p class="ex">Opening day <code>2 Apr 2027</code>, a day after its planned 1 April, so it shows 0 days late in the plan.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Predecessors, Successors <span class="ft-kind in">you type one</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>F, G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Links<span aria-hidden="true">›</span>chips</span></div>
-          <p>The WBS codes this task waits for (Predecessors) or that wait for it (Successors), separated by commas. <span class="only-xl">Fill <strong>either</strong> column: both are read, and both are written back.</span><span class="only-app">Type the codes, or drag from one task to another in a chart. Click a chip to change its link type or lag.</span></p>
-          <p class="ex">Joinery <code>1.2, 2.1</code>: it needs the approval and the strip-out done.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Resources <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>H</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources</span></div>
-          <p>Names from the Resources list, separated by commas, each with an amount in square brackets: a number a day for Man and Machine, a cost for Money.</p>
-          <p class="ex">Joinery <code>Crew[3]</code>: three of the crew every day.</p>
-        </div>
-      </div>
+      <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">WBS<br><span class="ft-kind in only-xl">you type</span><span class="ft-kind calc only-app">worked out</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>A</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>worked out</span></span></td><td data-l="What it holds"><p>The outline code. <code>1</code> is a phase, <code>1.1</code> a task under it, <code>1.1.1</code> a task under that. A phase takes its dates, cost and weight from the rows under it, so give it no duration.</p> <p class="ex only-xl">Type <code>2</code> for the Build phase and <code>2.1</code>, <code>2.2</code>, <code>2.3</code> for its tasks, in that order down the sheet.</p><p class="ex only-app">You never type it: indent a row (the → button, or Alt+Shift+→) to put it under the one above, and the code follows. ▾ folds a phase.</p></td></tr>
+          <tr><th scope="row">Task name<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>B</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Task name</span></span></td><td data-l="What it holds"><p>Required. Start with a verb or a deliverable: <em>Strip-out</em>, <em>Council approval</em>, <em>Opening day</em>.</p></td></tr>
+          <tr><th scope="row">Duration<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>C</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>Duration</span></span></td><td data-l="What it holds"><p>Working days with Business days, days with Calendar days (the heading says which). <code>0</code> makes a milestone. <span class="only-xl">Leave a phase's blank.</span><span class="only-app">A phase shows its span, greyed.</span></p> <p class="ex">Joinery <code>5</code>: 24, 25, 30, 31 March and 1 April (Easter and a weekend skipped).</p></td></tr>
+          <tr><th scope="row">Milestone<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns<span aria-hidden="true">›</span>a tick</span></span></td><td data-l="What it holds"><p><span class="only-xl"><code>Yes</code> or <code>No</code>:</span><span class="only-app">A tick:</span> a point in time with no duration, drawn as a diamond. A Duration of 0 does the same.</p> <p class="ex">Opening day: <span class="only-xl"><code>Yes</code></span><span class="only-app">ticked</span>, Duration <code>0</code>.</p></td></tr>
+          <tr><th scope="row">Deadline<br><span class="ft-kind in">optional</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>E</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></span></td><td data-l="What it holds"><p>A target date (⚑) the task should be done by. It never moves the task: past it, the task is flagged and its float turns negative back along its chain.</p> <p class="ex">Opening day <code>2 Apr 2027</code>, a day after its planned 1 April, so it shows 0 days late in the plan.</p></td></tr>
+          <tr><th scope="row">Predecessors, Successors<br><span class="ft-kind in">you type one</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>F, G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Links<span aria-hidden="true">›</span>chips</span></span></td><td data-l="What it holds"><p>The WBS codes this task waits for (Predecessors) or that wait for it (Successors), separated by commas. <span class="only-xl">Fill <strong>either</strong> column: both are read, and both are written back.</span><span class="only-app">Type the codes, or drag from one task to another in a chart. Click a chip to change its link type or lag.</span></p> <p class="ex">Joinery <code>1.2, 2.1</code>: it needs the approval and the strip-out done.</p></td></tr>
+          <tr><th scope="row">Resources<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>H</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources</span></span></td><td data-l="What it holds"><p>Names from the Resources list, separated by commas, each with an amount in square brackets: a number a day for Man and Machine, a cost for Money.</p> <p class="ex">Joinery <code>Crew[3]</code>: three of the crew every day.</p></td></tr>
+        </tbody>
+      </table></div>
       <h4>How to write a link and a resource</h4>
       <div class="ft-syn" data-no-abbr>
         <div><code>1.2</code>Finish-to-start: starts when 1.2 finishes. The usual link.</div>
@@ -515,47 +487,25 @@
       </div>
 
       <h3>The columns worked out for you</h3>
-      <div class="ft-cols">
-        <div class="ft-col calc">
-          <h4>Scheduled start, Scheduled finish <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>I, J</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Calculated</span></div>
-          <p>The plan: the earliest dates the links allow from the project start (the forward pass), counting working days only.</p>
+      <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr class="calc"><th scope="row">Scheduled start, Scheduled finish<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>I, J</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Calculated</span></span></td><td data-l="What it holds"><p>The plan: the earliest dates the links allow from the project start (the forward pass), counting working days only.</p>
           <div class="lx-calc" data-no-abbr>Joinery start = the later of
             approval finish 23 Mar and strip-out finish 19 Mar, + 1 working day
-            = 24 Mar; + 5 working days, skipping 26 to 29 Mar = <b>1 Apr</b></div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Total float <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>K</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></div>
-          <p>How many working days the task can slip without moving the finish or a deadline (latest start minus earliest start, from the backward pass).</p>
+            = 24 Mar; + 5 working days, skipping 26 to 29 Mar = <b>1 Apr</b></div></td></tr>
+          <tr class="calc"><th scope="row">Total float<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>K</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></span></td><td data-l="What it holds"><p>How many working days the task can slip without moving the finish or a deadline (latest start minus earliest start, from the backward pass).</p>
           <div class="lx-calc" data-no-abbr>Strip-out: finishes 19 Mar, Joinery needs it by 23 Mar
-            float = 22, 23 Mar = <b>2</b> working days</div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Critical <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>N, Yes or No</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>Critical chip</span></div>
-          <p>Yes when the total float is 0 or less: a day late on it is a day late at the end. <span class="only-xl">Excel shades its calculated cells pale red.</span><span class="only-app">The row is marked red, with a Critical chip.</span></p>
-          <p class="ex">Site survey → Council approval → Joinery → Opening day: 2 + 5 + 5 = 12 working days.</p>
-        </div>
-        <div class="ft-col calc">
-          <h4>Cost <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>L</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></div>
-          <p>The task's planned cost, its budget at completion (BAC): Money amounts, plus each Man or Machine amount × its days × the unit price.</p>
+            float = 22, 23 Mar = <b>2</b> working days</div></td></tr>
+          <tr class="calc"><th scope="row">Critical<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>N, Yes or No</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>Critical chip</span></span></td><td data-l="What it holds"><p>Yes when the total float is 0 or less: a day late on it is a day late at the end. <span class="only-xl">Excel shades its calculated cells pale red.</span><span class="only-app">The row is marked red, with a Critical chip.</span></p> <p class="ex">Site survey → Council approval → Joinery → Opening day: 2 + 5 + 5 = 12 working days.</p></td></tr>
+          <tr class="calc"><th scope="row">Cost<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>L</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></span></td><td data-l="What it holds"><p>The task's planned cost, its budget at completion (BAC): Money amounts, plus each Man or Machine amount × its days × the unit price.</p>
           <div class="lx-calc" data-no-abbr>Joinery: Crew[3] × 5 days × 350 = <b>5,250</b>
-            Project: 1,200 + 1,200 + 2,100 + 5,250 + 2,000 = <b>11,750</b></div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Weight, % <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>M</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></div>
-          <p>The task's share of the project, by Cost or by Duration (the Project's Weight by). It weighs the task in its phase's and the project's % complete.</p>
-          <div class="lx-calc" data-no-abbr>Joinery: 5,250 ÷ 11,750 = <b>44.7%</b></div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Days late <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>O</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>"d late" chip</span></div>
-          <p>How many working days the plan finishes past the task's Deadline. 0 when it meets it or has none.</p>
-        </div>
-      </div>
+            Project: 1,200 + 1,200 + 2,100 + 5,250 + 2,000 = <b>11,750</b></div></td></tr>
+          <tr class="calc"><th scope="row">Weight, %<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>M</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>More columns</span></span></td><td data-l="What it holds"><p>The task's share of the project, by Cost or by Duration (the Project's Weight by). It weighs the task in its phase's and the project's % complete.</p>
+          <div class="lx-calc" data-no-abbr>Joinery: 5,250 ÷ 11,750 = <b>44.7%</b></div></td></tr>
+          <tr class="calc"><th scope="row">Days late<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Plan<span aria-hidden="true">›</span>O</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>"d late" chip</span></span></td><td data-l="What it holds"><p>How many working days the plan finishes past the task's Deadline. 0 when it meets it or has none.</p></td></tr>
+        </tbody>
+      </table></div>
       <p class="gd-note only-app"><strong>Every change re-plans at once.</strong> A duration, a link, a row added or moved: the dates, float, cost and the chart follow as you type, and Undo (↶) takes a change back.</p>
       <p class="gd-note only-xl"><strong>Changed a link or a row in Excel?</strong> Durations, dates and resources recalculate at once, but the links are built into the formulas. After changing Predecessors or Successors, or adding, moving or deleting a row, Upload the file into any of the three tools and Download it again to rebuild them.</p>
     </section>
@@ -611,61 +561,30 @@
       </div>
 
       <h3>The columns you type</h3>
-      <div class="ft-cols">
-        <div class="ft-col">
-          <h4>Status date <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Project<span aria-hidden="true">›</span>B3</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Toolbar</span></div>
-          <p>Everything you enter below is true <strong>to the end of</strong> this day. Work not started yet cannot be planned before it.</p>
-          <p class="ex">Wednesday <code>24 Mar 2027</code>: the end of week 2.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Actual start <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start<span aria-hidden="true">›</span>Actual</span></div>
-          <p>The day work on the task really began. Blank for a task not started.</p>
-          <p class="ex">Strip-out <code>18 Mar</code>, a day after it could have (17 Mar): flagged <em>Started late</em>.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Actual finish <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>F</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Finish<span aria-hidden="true">›</span>Actual</span></div>
-          <p>The day the task was really done, which makes it 100% complete. Blank while it runs.</p>
-          <p class="ex">Strip-out <code>22 Mar</code>, planned 19 Mar: finish variance +1 working day (the weekend does not count).</p>
-        </div>
-        <div class="ft-col">
-          <h4>% complete <span class="ft-kind in">you type</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>% complete</span></div>
-          <p>How much of the task is done at the end of the status date, 0 to 100. Type it on tasks; a phase's is worked out from its tasks by Weight.</p>
-          <p class="ex">Council approval <code>80</code> after 6 working days of a planned 5: the last 20% (1 day) puts its finish at 25 Mar.</p>
-        </div>
-        <div class="ft-col">
-          <h4>Actual resources <span class="ft-kind in">only if different</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>I</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources<span aria-hidden="true">›</span>Actual</span></div>
-          <p>What was really used, written like the Plan's Resources: Man and Machine a day, a Money amount spent so far. <strong>Blank is as planned.</strong></p>
-          <p class="ex">Strip-out <code>Crew[3]</code> instead of the planned Crew[2]: it cost more.</p>
-        </div>
-      </div>
+      <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Status date<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Project<span aria-hidden="true">›</span>B3</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Toolbar</span></span></td><td data-l="What it holds"><p>Everything you enter below is true <strong>to the end of</strong> this day. Work not started yet cannot be planned before it.</p> <p class="ex">Wednesday <code>24 Mar 2027</code>: the end of week 2.</p></td></tr>
+          <tr><th scope="row">Actual start<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>D</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>The day work on the task really began. Blank for a task not started.</p> <p class="ex">Strip-out <code>18 Mar</code>, a day after it could have (17 Mar): flagged <em>Started late</em>.</p></td></tr>
+          <tr><th scope="row">Actual finish<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>F</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Finish<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>The day the task was really done, which makes it 100% complete. Blank while it runs.</p> <p class="ex">Strip-out <code>22 Mar</code>, planned 19 Mar: finish variance +1 working day (the weekend does not count).</p></td></tr>
+          <tr><th scope="row">% complete<br><span class="ft-kind in">you type</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>G</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>% complete</span></span></td><td data-l="What it holds"><p>How much of the task is done at the end of the status date, 0 to 100. Type it on tasks; a phase's is worked out from its tasks by Weight.</p> <p class="ex">Council approval <code>80</code> after 6 working days of a planned 5: the last 20% (1 day) puts its finish at 25 Mar.</p></td></tr>
+          <tr><th scope="row">Actual resources<br><span class="ft-kind in">only if different</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>I</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Resources<span aria-hidden="true">›</span>Actual</span></span></td><td data-l="What it holds"><p>What was really used, written like the Plan's Resources: Man and Machine a day, a Money amount spent so far. <strong>Blank is as planned.</strong></p> <p class="ex">Strip-out <code>Crew[3]</code> instead of the planned Crew[2]: it cost more.</p></td></tr>
+        </tbody>
+      </table></div>
       <p class="gd-note"><strong>Keep the three in step.</strong> An Actual finish goes with 100%; anything above 0% goes with an Actual start. <span class="only-xl">Excel paints the cells yellow when they disagree, and a tool sorts it out on Upload (the Actual finish wins, then the % complete).</span><span class="only-app">The Table keeps them in step as you type: an Actual finish sets 100%, a % complete fills a missing Actual start from the schedule.</span></p>
 
       <h3>The columns worked out for you</h3>
-      <div class="ft-cols">
-        <div class="ft-col calc">
-          <h4>Scheduled start, Scheduled finish <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>C, E</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start, Finish<span aria-hidden="true">›</span>Scheduled</span></div>
-          <p>Not the plan any more: when the task could start given when its predecessors really ran, and when it finishes now given the work left.</p>
+      <div class="gd-table-wrap ft-coltab"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Column</th><th scope="col">Where</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr class="calc"><th scope="row">Scheduled start, Scheduled finish<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>C, E</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Start, Finish<span aria-hidden="true">›</span>Scheduled</span></span></td><td data-l="What it holds"><p>Not the plan any more: when the task could start given when its predecessors really ran, and when it finishes now given the work left.</p>
           <div class="lx-calc" data-no-abbr>Electrical: 50% of 4 days left = 2 days after 24 Mar
-            25 Mar, then 30 Mar (Easter skipped) = <b>30 Mar</b></div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Finish variance <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>P</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Variance</span></div>
-          <p>The finish now against the planned finish, in working days: + is later, − is earlier.</p>
-          <div class="lx-calc" data-no-abbr>Opening day: now 5 Apr, planned 1 Apr = <b>+2</b></div>
-        </div>
-        <div class="ft-col calc">
-          <h4>Status, Needs a look <span class="ft-kind calc">calculated</span></h4>
-          <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>Q, R</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>chips</span></div>
-          <p>Not started, Under way or Done, then what needs a look: started late, should have started, taking longer, past its deadline, out of sequence, or a date after the status date.</p>
-        </div>
-      </div>
+            25 Mar, then 30 Mar (Easter skipped) = <b>30 Mar</b></div></td></tr>
+          <tr class="calc"><th scope="row">Finish variance<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>P</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Variance</span></span></td><td data-l="What it holds"><p>The finish now against the planned finish, in working days: + is later, − is earlier.</p>
+          <div class="lx-calc" data-no-abbr>Opening day: now 5 Apr, planned 1 Apr = <b>+2</b></div></td></tr>
+          <tr class="calc"><th scope="row">Status, Needs a look<br><span class="ft-kind calc">calculated</span></th><td data-l="Where" class="ft-where"><span class="dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>Q, R</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Status<span aria-hidden="true">›</span>chips</span></span></td><td data-l="What it holds"><p>Not started, Under way or Done, then what needs a look: started late, should have started, taking longer, past its deadline, out of sequence, or a date after the status date.</p></td></tr>
+        </tbody>
+      </table></div>
 
       <h3 id="metrics">The metrics: earned value</h3>
       <div class="ft-loc dx-crumb"><span class="only-xl"><b>Excel</b><span aria-hidden="true">›</span>Actuals<span aria-hidden="true">›</span>J to O per task, Project sheet for the whole project</span><span class="only-app"><b>Table</b><span aria-hidden="true">›</span>Metrics side, with the project's figures on top</span></div>

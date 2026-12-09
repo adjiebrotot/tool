@@ -138,6 +138,25 @@
 .ft-col .ex code, .ft-col code, .lx-prose code, .lx-item code { font-family: 'DM Mono', ui-monospace, monospace; font-size: .86em; padding: 0 4px; border-radius: 4px; background: var(--input-bg); border: 1px solid var(--border); }
 .ft-col .lx-calc { margin: 6px 0 0; font-size: .8rem; }
 
+/* ── The same columns as a table (gd-table): one row a column, its kind under its name ── */
+.ft-coltab .gd-table tbody th { width: 20%; }
+.ft-coltab .gd-table tbody th .ft-kind { margin: 4px 0 0; }
+.ft-coltab .gd-table td.ft-where { width: 22%; }
+.ft-coltab .gd-table td.ft-where .dx-crumb { display: block; margin: 0; font-size: .8rem; line-height: 1.5; }
+.ft-coltab .gd-table td.ft-where .dx-crumb b { font-weight: 700; color: var(--text); }
+.ft-coltab .gd-table td.ft-where .dx-crumb span[aria-hidden] { margin: 0 4px; }
+.ft-coltab tr.calc th, .ft-coltab tr.calc td { background: color-mix(in srgb, var(--input-bg) 55%, transparent); }
+.ft-coltab .ex { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); border-radius: 0 6px 6px 0; font-size: .84rem; color: var(--text); }
+.ft-coltab code { font-family: 'DM Mono', ui-monospace, monospace; font-size: .86em; padding: 0 4px; border-radius: 4px; background: var(--input-bg); border: 1px solid var(--border); }
+.ft-coltab .lx-calc { margin: 6px 0 0; font-size: .8rem; }
+.ft-coltab .lx-calc b { color: var(--accent-strong, var(--accent)); }
+.ft-cols + .gd-note, .ft-coltab + .gd-note, .ft-coltab + h4 { margin-top: 14px; }
+@media (max-width: 700px) {
+  .ft-coltab .gd-table tbody th, .ft-coltab .gd-table td.ft-where { width: auto; }
+  .ft-coltab .gd-table tbody th br { display: none; }
+  .ft-coltab .gd-table tbody th .ft-kind { margin: 0 0 0 6px; }
+}
+
 /* Link and resource syntax as chips. */
 .ft-syn { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; max-width: 62rem; margin: 6px 0 10px; }
 .ft-syn div { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font-size: .82rem; line-height: 1.45; color: var(--muted); }
