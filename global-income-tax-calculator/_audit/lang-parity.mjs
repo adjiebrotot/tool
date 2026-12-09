@@ -44,7 +44,7 @@ await ctx.route('**/*', route => {
   if(/cdnjs/.test(u) && existsSync(f)) return route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(f, 'utf8') });
   return route.fulfill({ status: 204, body: '' });
 });
-await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname, '1'); localStorage.setItem('gitc-tour-v1-seen', '1'); localStorage.setItem('gitc-id-tour-v1-seen', '1'); } catch(e){} });
+await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname, '1'); localStorage.setItem('gitc-tour-v2-seen', '1'); localStorage.setItem('gitc-id-tour-v2-seen', '1'); } catch(e){} });
 const page = await ctx.newPage();
 page.on('pageerror', e => errs.push(e.message));
 async function go(path){ await page.goto(ORIGIN + path); await page.waitForFunction(() => window.__GSC); await page.waitForTimeout(150); }

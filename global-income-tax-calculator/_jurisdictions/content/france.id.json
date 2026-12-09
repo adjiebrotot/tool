@@ -3,7 +3,7 @@
   "lang": "id",
   "title": "Cara Menghitung Pajak Penghasilan di Prancis 2026",
   "h1": "Cara menghitung pajak penghasilan dan gaji bersih di Prancis (2026)",
-  "description": "Gaji bersih di Prancis 2026: tarif pajak sampai 45%, iuran sosial, quotient familial, status cadre, dan rezim impatriat, dengan empat contoh.",
+  "description": "Gaji bersih di Prancis 2026: tarif pajak sampai 45%, iuran sosial, quotient familial, status cadre, dan skema impatriat, dengan empat contoh.",
   "lede": "<p>Prancis memajaki penduduk pajaknya atas penghasilan dari seluruh dunia dengan tarif progresif 0% sampai 45%, tetapi sebelum pajak itu dihitung, iuran sosial sudah dipotong dari gaji bruto. Keluarga dipajaki sebagai satu rumah tangga: penghasilan dibagi menjadi beberapa bagian (<em>part</em>) menurut jumlah pasangan dan anak, sehingga tarif yang dikenakan lebih rendah. Karyawan lajang non-<em>cadre</em> (di luar kategori profesional atau manajerial menurut hukum kerja Prancis) dengan gaji €45.000 membayar sekitar €12.446 untuk iuran dan pajak, sehingga gaji bersihnya (<em>take-home pay</em>) sekitar €32.554, atau 72,3% dari gaji bruto.</p>",
   "law": {
     "intro": "<p>Halaman ini menghitung karyawan di Prancis dengan gaji setahun penuh, memakai angka 2026, dan berasumsi kamu penduduk pajak Prancis sepanjang tahun. Gaji di Prancis dipotong dalam dua tahap. Pertama, iuran sosial karyawan (pensiun serta pungutan sosial CSG dan CRDS) langsung dipotong dari gaji bruto. Fungsinya seperti iuran BPJS Ketenagakerjaan dan BPJS Kesehatan di Indonesia, tetapi persentasenya jauh lebih besar. Kedua, pajak penghasilan dihitung dari sisa gaji menurut jumlah <em>part</em> rumah tangga.</p>",
@@ -101,11 +101,11 @@
         ]
       },
       {
-        "h3": "Rezim impatriat",
-        "html": "<p>Orang yang direkrut dari luar negeri bisa memenuhi syarat untuk rezim khusus dalam kitab pajak Prancis (<em>Code général des impôts</em>, pasal 155 B), yang membebaskan sebagian gaji yang terkait kepindahan. <em>Tool</em> ini menghitung opsi <em>forfait</em>, yaitu pembebasan dengan persentase tetap: 30% gaji setelah iuran yang boleh dikurangkan dibebaskan dari pajak penghasilan, tanpa menguji syaratnya. Pada umumnya rezim ini ditujukan bagi orang yang tidak berstatus penduduk pajak Prancis pada tahun-tahun sebelum kedatangannya, jadi tanyakan syaratnya ke pemberi kerja atau konsultan pajak.</p>",
+        "h3": "Skema impatriat",
+        "html": "<p>Orang yang direkrut dari luar negeri bisa memenuhi syarat untuk skema khusus dalam kitab pajak Prancis (<em>Code général des impôts</em>, pasal 155 B), yang membebaskan sebagian gaji yang terkait kepindahan. <em>Tool</em> ini menghitung opsi <em>forfait</em>, yaitu pembebasan dengan persentase tetap: 30% gaji setelah iuran yang boleh dikurangkan dibebaskan dari pajak penghasilan, tanpa menguji syaratnya. Pada umumnya skema ini ditujukan bagi orang yang tidak berstatus penduduk pajak Prancis pada tahun-tahun sebelum kedatangannya, jadi tanyakan syaratnya ke pemberi kerja atau konsultan pajak.</p>",
         "cite": [
           {
-            "name": "impots.gouv.fr, rezim impatriat",
+            "name": "impots.gouv.fr, skema impatriat",
             "url": "https://www.impots.gouv.fr/international-particulier/le-regime-des-impatries"
           },
           {
@@ -145,7 +145,7 @@
         "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31130#:~:text=Contribution%20exceptionnelle%20sur%20les%20hauts%20revenus"
       },
       {
-        "name": "impots.gouv.fr, rezim impatriat",
+        "name": "impots.gouv.fr, skema impatriat",
         "url": "https://www.impots.gouv.fr/international-particulier/le-regime-des-impatries"
       },
       {
@@ -205,12 +205,12 @@
     },
     {
       "key": "impatriate",
-      "title": "Berapa pajak dan gaji bersih dengan rezim impatriat Prancis pada gaji bruto €90.000?",
-      "intro": "<p>Seorang <em>cadre</em> lajang bergaji €90.000 yang memenuhi syarat rezim impatriat mendapat pembebasan 30% dari gaji setelah iuran, sekitar €22.248. Iurannya sekitar €18.405 (termasuk AGIRC-ARRCO €5.138 dan CSG yang boleh dikurangkan €6.013). Potongan 10% dihitung dari angka yang sudah dikurangi itu, yaitu €5.191. Pajak penghasilan untuk 1 <em>part</em> sebesar €7.120, dan gaji bersihnya sekitar €64.475, atau 71,6% dari gaji bruto.</p>",
+      "title": "Berapa pajak dan gaji bersih dengan skema impatriat Prancis pada gaji bruto €90.000?",
+      "intro": "<p>Seorang <em>cadre</em> lajang bergaji €90.000 yang memenuhi syarat skema impatriat mendapat pembebasan 30% dari gaji setelah iuran, sekitar €22.248. Iurannya sekitar €18.405 (termasuk AGIRC-ARRCO €5.138 dan CSG yang boleh dikurangkan €6.013). Potongan 10% dihitung dari angka yang sudah dikurangi itu, yaitu €5.191. Pajak penghasilan untuk 1 <em>part</em> sebesar €7.120, dan gaji bersihnya sekitar €64.475, atau 71,6% dari gaji bruto.</p>",
       "after": "<p>Pembebasan itu hanya mengurangi pajak penghasilan. Iuran sosial dan CSG tetap dihitung dari seluruh gaji. Tarif marginalnya 35,5%.</p>",
       "cite": [
         {
-          "name": "impots.gouv.fr, rezim impatriat",
+          "name": "impots.gouv.fr, skema impatriat",
           "url": "https://www.impots.gouv.fr/international-particulier/le-regime-des-impatries"
         },
         {
@@ -251,11 +251,11 @@
       ]
     },
     {
-      "h3": "Cek apakah kamu memenuhi syarat rezim impatriat",
-      "html": "<p>Cocok untuk: orang yang direkrut dari luar negeri (misalnya dengan gaji €90.000).</p><p>Rezim ini bisa menurunkan dasar pajak penghasilan untuk jangka terbatas.</p><p>Catatan: ada syarat soal tempat tinggal sebelumnya dan sifat kepindahan, dan permohonannya biasanya diurus bersama pemberi kerja. <em>Tool</em> ini hanya menghitung pilihan <em>forfait</em> 30%.</p>",
+      "h3": "Cek apakah kamu memenuhi syarat skema impatriat",
+      "html": "<p>Cocok untuk: orang yang direkrut dari luar negeri (misalnya dengan gaji €90.000).</p><p>Skema ini bisa menurunkan dasar pajak penghasilan untuk jangka terbatas.</p><p>Catatan: ada syarat soal tempat tinggal sebelumnya dan sifat kepindahan, dan permohonannya biasanya diurus bersama pemberi kerja. <em>Tool</em> ini hanya menghitung pilihan <em>forfait</em> 30%.</p>",
       "cite": [
         {
-          "name": "impots.gouv.fr, rezim impatriat",
+          "name": "impots.gouv.fr, skema impatriat",
           "url": "https://www.impots.gouv.fr/international-particulier/le-regime-des-impatries"
         },
         {
@@ -286,7 +286,7 @@
     "Hitungan ini menganggap kamu tidak punya asuransi kesehatan dan jaminan tambahan dari perusahaan kecuali kamu mengisinya, padahal iuran yang kamu bayar untuk program asuransi dari pemberi kerja menurunkan penghasilan kena pajak dan gaji bersih.",
     "Untuk penghasilan yang sangat tinggi bisa berlaku tarif pajak minimum (CDHR): kalau pajak itu mungkin berlaku, <em>tool</em> ini hanya memberi peringatan dan tidak menghitung angkanya.",
     "Persetujuan penghindaran pajak berganda (P3B) dan kredit pajak luar negeri tidak dihitung: penghasilan yang sudah dipajaki di Indonesia, atau pembagian hak pajak menurut P3B Indonesia dan Prancis, tidak diperhitungkan di sini.",
-    "Syarat rezim impatriat tidak diperiksa: kamu yang memilih opsi impatriat, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya."
+    "Syarat skema impatriat tidak diperiksa: kamu yang memilih opsi impatriat, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya."
   ],
   "faq": [
     {
@@ -356,11 +356,11 @@
       ]
     },
     {
-      "q": "Siapa yang boleh memakai rezim impatriat Prancis?",
-      "a": "<p>Rezim ini ditujukan bagi orang yang direkrut dari luar negeri untuk bekerja di Prancis dan sebelumnya tidak berstatus penduduk pajak Prancis. Di <em>tool</em> ini, 30% gaji setelah iuran dibebaskan dari pajak penghasilan. Rezim yang sebenarnya punya syarat sendiri soal riwayat tempat tinggal dan sifat kepindahan, dan bisa berjalan untuk jumlah tahun yang terbatas, jadi cek rinciannya di <a href=\"https://www.impots.gouv.fr/\">impots.gouv.fr</a> atau tanyakan ke pemberi kerja.</p>",
+      "q": "Siapa yang boleh memakai skema impatriat Prancis?",
+      "a": "<p>Skema ini ditujukan bagi orang yang direkrut dari luar negeri untuk bekerja di Prancis dan sebelumnya tidak berstatus penduduk pajak Prancis. Di <em>tool</em> ini, 30% gaji setelah iuran dibebaskan dari pajak penghasilan. Aturan aslinya punya syarat sendiri soal riwayat tempat tinggal dan sifat kepindahan, dan hanya berlaku untuk jumlah tahun yang terbatas, jadi cek rinciannya di <a href=\"https://www.impots.gouv.fr/\">impots.gouv.fr</a> atau tanyakan ke pemberi kerja.</p>",
       "cite": [
         {
-          "name": "impots.gouv.fr, rezim impatriat",
+          "name": "impots.gouv.fr, skema impatriat",
           "url": "https://www.impots.gouv.fr/international-particulier/le-regime-des-impatries"
         },
         {
@@ -398,7 +398,7 @@
     "APEC (cadres, 0.024%)": "APEC (khusus cadre, 0,024%)",
     "CSG, deductible (6.8%)": "CSG, boleh dikurangkan (6,8%)",
     "CSG non-deductible and CRDS (2.9%)": "CSG tidak boleh dikurangkan dan CRDS (2,9%)",
-    "Impatriate regime, exempt share (30% forfait)": "Rezim impatriat, bagian yang dibebaskan (forfait 30%)",
+    "Impatriate regime, exempt share (30% forfait)": "Skema impatriat, bagian yang dibebaskan (forfait 30%)",
     "Professional expenses deduction (10%)": "Potongan biaya profesi (10%)",
     "Income tax (1 part)": "Pajak penghasilan (1 part)",
     "Income tax (1.5 parts)": "Pajak penghasilan (1,5 part)",

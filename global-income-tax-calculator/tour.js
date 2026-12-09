@@ -15,7 +15,7 @@ function gitcTab(name){
   };
 }
 window.__TOUR = {
-  seenKey: 'gitc-tour-v1-seen',
+  seenKey: 'gitc-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {

@@ -3,7 +3,7 @@
   "lang": "id",
   "title": "Cara Menghitung Pajak Gaji di Belgia 2026 (Gaji Bersih)",
   "h1": "Cara menghitung pajak penghasilan di Belgia (penghasilan 2026)",
-  "description": "Hitung pajak dan gaji bersih di Belgia 2026: tarif federal 25% sampai 50%, ONSS 13,07%, pajak kota, kuosien perkawinan, dan rezim ekspatriat 35%.",
+  "description": "Hitung pajak dan gaji bersih di Belgia 2026: tarif federal 25% sampai 50%, ONSS 13,07%, pajak kota, kuosien perkawinan, dan skema ekspatriat 35%.",
   "lede": "<p>Gaji di Belgia dipotong tiga komponen: iuran jaminan sosial ONSS sebesar 13,07% dari gaji kotor, pajak penghasilan federal dengan tarif 25% sampai 50%, dan pajak tambahan dari kota tempat kamu tinggal. Untuk gaji €55.000, lajang membayar €11.913 pajak federal, €834 pajak kota dan €7.189 ONSS, sehingga gaji bersih (<em>take-home pay</em>) tinggal sekitar €34.526 setahun, atau €2.877 per bulan. Pasangan menikah dengan satu pencari nafkah dan dua anak, bergaji €70.000, menyisakan sekitar €48.105 berkat kuosien perkawinan dan tambahan bebas pajak untuk anak.</p>",
   "law": {
     "intro": "<p>Pajak Belgia dihitung dari penghasilan tahun kalender dan dilaporkan pada tahun berikutnya, sehingga halaman ini membahas penghasilan 2026. Penduduk pajak dipajaki atas penghasilan dari seluruh dunia tanpa melihat visa atau kewarganegaraan. Pemberi kerja memotong pajak gaji (<em>bedrijfsvoorheffing</em>, padanan PPh 21 yang dipotong perusahaan) dari setiap slip gaji, dan laporan pajak tahunan, yang setara SPT Tahunan, menentukan tagihan yang sebenarnya.</p><p><em>Tool</em> ini menghitung hasil setahun penuh, dan hanya berlaku untuk gaji kotor setahun minimal sekitar €26.803 (dua belas kali upah minimum penuh waktu), karena di bawah angka itu aturan bonus kerja berubah.</p>",
@@ -99,15 +99,15 @@
         ]
       },
       {
-        "h3": "Rezim ekspatriat",
-        "html": "<p>Belgia punya rezim bagi karyawan yang memenuhi syarat dan direkrut dari luar negeri atau ditugaskan ke Belgia. Sebagian gajimu diperlakukan sebagai penggantian biaya tambahan hidup di luar negeri, dan bagian itu bebas pajak. <em>Tool</em> ini menghitungnya sebagai penggantian bebas pajak penghasilan sebesar 35% dari gaji kotor, hanya ketika gaji kotor di atas €70.000. Perubahan 2025 tidak menyentuh jaminan sosial: hanya 30% dari gaji kotor, maksimum €90.000 setahun, yang bebas ONSS. Kelayakannya bergantung pada peran, gaji dan tempat kamu tinggal sebelumnya. Pembebasan ONSS punya batas sendiri yang tidak diterapkan <em>tool</em> ini. Rezim ini diajukan bersama pemberi kerja, jadi tanyakan syaratnya ke otoritas pajak sebelum mengandalkannya.</p>",
+        "h3": "Skema ekspatriat",
+        "html": "<p>Belgia punya skema bagi karyawan yang memenuhi syarat dan direkrut dari luar negeri atau ditugaskan ke Belgia. Sebagian gajimu diperlakukan sebagai penggantian biaya tambahan hidup di luar negeri, dan bagian itu bebas pajak. <em>Tool</em> ini menghitungnya sebagai penggantian bebas pajak penghasilan sebesar 35% dari gaji kotor, hanya ketika gaji kotor di atas €70.000. Perubahan 2025 tidak menyentuh jaminan sosial: hanya 30% dari gaji kotor, maksimum €90.000 setahun, yang bebas ONSS. Kelayakannya bergantung pada peran, gaji dan tempat kamu tinggal sebelumnya. Pembebasan ONSS punya batas sendiri yang tidak diterapkan <em>tool</em> ini. Skema ini diajukan bersama pemberi kerja, jadi tanyakan syaratnya ke otoritas pajak sebelum mengandalkannya.</p>",
         "cite": [
           {
-            "name": "FPS Finance, rezim pajak khusus bagi ekspatriat dan peneliti",
+            "name": "FPS Finance, skema pajak khusus bagi ekspatriat dan peneliti",
             "url": "https://finance.belgium.be/en/node/14642"
           },
           {
-            "name": "Deloitte Belgia, rezim ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
+            "name": "Deloitte Belgia, skema ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
             "url": "https://www.deloitte.com/be/en/services/tax/blogs/belgian-expat-tax-regime-critical-changes-effective-1-january-2025-for-income-tax-no-adjustment-for-social-security.html#:~:text=maximum%2030%25%20cost%20allowance%20exempt"
           }
         ]
@@ -130,9 +130,9 @@
         "note": "jaminan sosial 13,07% dan iuran khusus"
       },
       {
-        "name": "FPS Finance, rezim pajak khusus bagi ekspatriat dan peneliti",
+        "name": "FPS Finance, skema pajak khusus bagi ekspatriat dan peneliti",
         "url": "https://finance.belgium.be/en/node/14642",
-        "note": "rezim ekspatriat"
+        "note": "skema ekspatriat"
       },
       {
         "name": "PwC Worldwide Tax Summaries, Belgia individu: residensi",
@@ -150,7 +150,7 @@
         "note": "bonus kerja (resmi)"
       },
       {
-        "name": "Deloitte Belgia, rezim ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
+        "name": "Deloitte Belgia, skema ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
         "url": "https://www.deloitte.com/be/en/services/tax/blogs/belgian-expat-tax-regime-critical-changes-effective-1-january-2025-for-income-tax-no-adjustment-for-social-security.html#:~:text=maximum%2030%25%20cost%20allowance%20exempt"
       }
     ]
@@ -194,12 +194,12 @@
     },
     {
       "key": "expat-regime",
-      "title": "Berapa gaji bersih gaji €100.000 di Belgia kalau memakai rezim ekspatriat?",
-      "intro": "<p>Contohnya, karyawan bergaji kotor €100.000 memenuhi syarat rezim ekspatriat. <em>Tool</em> ini memperlakukan 35% dari gaji kotor, yaitu €35.000, sebagai penggantian bebas pajak. Hanya 30%, yaitu €30.000, yang juga bebas ONSS, jadi ONSS dihitung atas €70.000 dan hasilnya €9.149. Setelah potongan biaya kerja dan bagian bebas pajak, pajak federalnya €15.530 dan pajak kota €1.087, ditambah CSSS sebesar €731. Gaji bersihmu sekitar €73.502 setahun (€6.125 per bulan), atau 73,5% dari gaji kotor.</p>",
-      "after": "<p>Tanpa rezim ini, gaji yang sama menyisakan sekitar €53.023, jadi manfaatnya sekitar €20.500 setahun menurut hitungan <em>tool</em> ini. Apakah kamu memenuhi syarat adalah urusan hukum antara kamu dan pemberi kerjamu.</p>",
+      "title": "Berapa gaji bersih gaji €100.000 di Belgia kalau memakai skema ekspatriat?",
+      "intro": "<p>Contohnya, karyawan bergaji kotor €100.000 memenuhi syarat skema ekspatriat. <em>Tool</em> ini memperlakukan 35% dari gaji kotor, yaitu €35.000, sebagai penggantian bebas pajak. Hanya 30%, yaitu €30.000, yang juga bebas ONSS, jadi ONSS dihitung atas €70.000 dan hasilnya €9.149. Setelah potongan biaya kerja dan bagian bebas pajak, pajak federalnya €15.530 dan pajak kota €1.087, ditambah CSSS sebesar €731. Gaji bersihmu sekitar €73.502 setahun (€6.125 per bulan), atau 73,5% dari gaji kotor.</p>",
+      "after": "<p>Tanpa skema ini, gaji yang sama menyisakan sekitar €53.023, jadi manfaatnya sekitar €20.500 setahun menurut hitungan <em>tool</em> ini. Apakah kamu memenuhi syarat adalah urusan hukum antara kamu dan pemberi kerjamu.</p>",
       "cite": [
         {
-          "name": "FPS Finance, rezim pajak khusus bagi ekspatriat dan peneliti",
+          "name": "FPS Finance, skema pajak khusus bagi ekspatriat dan peneliti",
           "url": "https://finance.belgium.be/en/node/14642"
         }
       ]
@@ -208,11 +208,11 @@
   "strategyIntro": "<p>Berikut cara-cara sah dan lazim untuk menekan pajak di Belgia. Mana yang berlaku bergantung pada rumah tanggamu dan cara kamu direkrut.</p>",
   "strategies": [
     {
-      "h3": "Cek apakah kamu memenuhi syarat rezim ekspatriat",
-      "html": "<p>Cocok untuk: karyawan yang direkrut dari luar negeri atau ditugaskan ke Belgia dan memenuhi syarat soal peran, gaji serta tempat tinggal sebelumnya. Rezim ini bisa menurunkan pajak sekaligus ONSS.</p><p>Catatan: rezim ini diajukan bersama pemberi kerja, pembebasan ONSS punya batas sendiri, dan tidak semua orang memenuhi syarat. Cek syaratnya sebelum mengandalkannya.</p>",
+      "h3": "Cek apakah kamu memenuhi syarat skema ekspatriat",
+      "html": "<p>Cocok untuk: karyawan yang direkrut dari luar negeri atau ditugaskan ke Belgia dan memenuhi syarat soal peran, gaji serta tempat tinggal sebelumnya. Skema ini bisa menurunkan pajak sekaligus ONSS.</p><p>Catatan: pengajuannya dilakukan bersama pemberi kerja, pembebasan ONSS punya batas sendiri, dan tidak semua orang memenuhi syarat. Cek syaratnya sebelum mengandalkannya.</p>",
       "cite": [
         {
-          "name": "FPS Finance, rezim pajak khusus bagi ekspatriat dan peneliti",
+          "name": "FPS Finance, skema pajak khusus bagi ekspatriat dan peneliti",
           "url": "https://finance.belgium.be/en/node/14642"
         }
       ]
@@ -246,7 +246,7 @@
     "Gaji di bawah batas tertentu tidak bisa dihitung: <em>tool</em> ini tidak menghitung gaji kotor setahun di bawah sekitar €26.803, karena aturan bonus kerja (<em>werkbonus</em>) berubah di batas itu.",
     "Hitungan memakai satu tarif pajak kota: kamu mengisi sendiri tarif pajak kotamu, nilai bawaannya 7%, dan kotamu tidak dikenali otomatis.",
     "Rumah tangga disederhanakan: <em>quotient conjugal</em> (pembagian penghasilan bagi pasangan menikah) dihitung seolah pasanganmu tidak punya penghasilan sendiri, anak hanya berupa angka yang menaikkan jumlah bebas pajak, dan keringanan keluarga lain tidak dihitung.",
-    "Rezim ekspatriat tidak diperiksa: kamu yang memilih apakah rezim ini berlaku, dan <em>tool</em> ini tidak memeriksa apakah posisi dan gajimu memenuhi syarat dan batasnya.",
+    "Skema ekspatriat tidak diperiksa: kamu yang memilih apakah skema ini berlaku, dan <em>tool</em> ini tidak memeriksa apakah posisi dan gajimu memenuhi syarat dan batasnya.",
     "Persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia tidak dihitung."
   ],
   "faq": [
@@ -285,15 +285,15 @@
       ]
     },
     {
-      "q": "Bagaimana rezim ekspatriat Belgia bekerja?",
+      "q": "Bagaimana skema ekspatriat Belgia bekerja?",
       "a": "<p>Untuk karyawan yang memenuhi syarat dan direkrut dari luar negeri atau ditugaskan ke Belgia, sebagian gaji diperlakukan sebagai penggantian biaya hidup tambahan dan tidak dipajaki. <em>Tool</em> ini menghitungnya sebagai 35% dari gaji kotor ketika gaji kotor di atas €70.000, bebas pajak penghasilan, dan 30% di antaranya (maksimum €90.000) juga bebas ONSS. Pada gaji €100.000, gaji bersihmu naik dari sekitar €53.023 menjadi €73.502. Kamu mengajukannya bersama pemberi kerja, dan kelayakan serta batasnya perlu dipastikan ke otoritas pajak.</p>",
       "cite": [
         {
-          "name": "FPS Finance, rezim pajak khusus bagi ekspatriat dan peneliti",
+          "name": "FPS Finance, skema pajak khusus bagi ekspatriat dan peneliti",
           "url": "https://finance.belgium.be/en/node/14642"
         },
         {
-          "name": "Deloitte Belgia, rezim ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
+          "name": "Deloitte Belgia, skema ekspatriat: 35% untuk pajak penghasilan, ONSS tetap 30% (maks. €90.000)",
           "url": "https://www.deloitte.com/be/en/services/tax/blogs/belgian-expat-tax-regime-critical-changes-effective-1-january-2025-for-income-tax-no-adjustment-for-social-security.html#:~:text=maximum%2030%25%20cost%20allowance%20exempt"
         }
       ]
@@ -343,10 +343,10 @@
     "Municipal surcharge (7%)": "Pajak tambahan kota (7%)",
     "Special social security contribution (CSSS)": "Iuran sosial khusus (CSSS)",
     "Marital quotient to your partner (30%, max 11,780)": "Kuosien perkawinan untuk pasangan (30%, maksimum €11.780)",
-    "Expat regime, tax and ONSS free reimbursement (35%)": "Rezim ekspatriat, penggantian bebas pajak dan bebas ONSS (35%)",
-    "Expat regime needs gross above 70,000": "Rezim ekspatriat butuh gaji kotor di atas €70.000",
+    "Expat regime, tax and ONSS free reimbursement (35%)": "Skema ekspatriat, penggantian bebas pajak dan bebas ONSS (35%)",
+    "Expat regime needs gross above 70,000": "Skema ekspatriat butuh gaji kotor di atas €70.000",
     "Fiscal employment bonus, inside the tax": "Bonus kerja fiskal, sudah termasuk di pajak",
-    "Expat regime, tax-free reimbursement (35%; 30%, max 90,000, free of ONSS)": "Rezim ekspatriat, penggantian bebas pajak (35%; 30%, maks. 90.000, bebas ONSS)",
+    "Expat regime, tax-free reimbursement (35%; 30%, max 90,000, free of ONSS)": "Skema ekspatriat, penggantian bebas pajak (35%; 30%, maks. 90.000, bebas ONSS)",
     "Income 2026": "Penghasilan 2026",
     "Below 12 times the full-time minimum wage (26,803 a year) the employment bonus rules change, and they are not loaded.": "Di bawah 12 kali upah minimum penuh waktu (€26.803 setahun), aturan bonus kerja berubah, dan aturan itu belum dimuat.",
     "Fiscal employment bonus, inside the tax above": "Bonus kerja fiskal, sudah termasuk di pajak di atas"

@@ -48,7 +48,7 @@ SharedAbbr.glossary('global-income-tax-calculator', {
   GPSSA: { en: ['General Pension and Social Security Authority', 'the UAE pension scheme for nationals'],
            id: ['General Pension and Social Security Authority', 'skema pensiun Uni Emirat Arab untuk warga negaranya'] },
   IFICI: { en: ['Incentivo Fiscal à Investigação Científica e Inovação', 'Portugal\'s 20% regime for qualifying new residents'],
-           id: ['Incentivo Fiscal à Investigação Científica e Inovação', 'rezim tarif 20% Portugal untuk penduduk baru yang memenuhi syarat'] },
+           id: ['Incentivo Fiscal à Investigação Científica e Inovação', 'skema tarif 20% Portugal untuk penduduk baru yang memenuhi syarat'] },
   INPS:  { en: ['Istituto Nazionale della Previdenza Sociale', 'the Italian social security institute'],
            id: ['Istituto Nazionale della Previdenza Sociale', 'lembaga jaminan sosial Italia'] },
   IRPEF: { en: ['Imposta sul Reddito delle Persone Fisiche', 'Italian personal income tax'],
@@ -101,6 +101,8 @@ SharedAbbr.glossary('global-income-tax-calculator', {
            id: ['Social Security Organisation', 'asuransi kecelakaan kerja dan cacat Malaysia'] },
   SPF:   { en: ['Social Protection Fund', 'Oman\'s social insurance for nationals'],
            id: ['Social Protection Fund', 'asuransi sosial Oman untuk warga negaranya'] },
+  TER:   { en: ['Tarif Efektif Rata-rata', 'Indonesia\'s monthly withholding rates, applied to gross pay from January to November'],
+           id: ['Tarif Efektif Rata-rata', 'tarif bulanan yang dipakai pemberi kerja di Indonesia untuk memotong PPh 21 dari gaji kotor, Januari sampai November'] },
   TyEL:  { en: ['Työntekijän eläkelaki', 'the Finnish earnings-related pension for employees'],
            id: ['Työntekijän eläkelaki', 'dana pensiun Finlandia untuk karyawan, besarnya mengikuti penghasilan'] }
 });

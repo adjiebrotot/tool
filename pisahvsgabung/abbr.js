@@ -16,6 +16,12 @@ var PISAH_TERMS = {
            id: ['Penghasilan Kena Pajak', 'penghasilan setelah PTKP dan pengurang, dasar perhitungan lapisan tarif'] },
   SPT:   { en: ['Surat Pemberitahuan Tahunan', 'the annual tax return'],
            id: ['Surat Pemberitahuan Tahunan', 'laporan pajak yang disampaikan setiap tahun'] },
+  TER:   { en: ['Tarif Efektif Rata-rata', 'the monthly rates employers withhold from gross pay, January to November'],
+           id: ['Tarif Efektif Rata-rata', 'tarif bulanan yang dipakai pemberi kerja untuk memotong pajak dari gaji kotor, Januari sampai November'] },
+  PH:    { en: ['Pisah Harta', 'a marriage agreement that keeps property separate; the wife reports her own tax'],
+           id: ['Pisah Harta', 'perjanjian perkawinan yang memisahkan harta, sehingga istri melaporkan pajaknya sendiri'] },
+  MT:    { en: ['Memilih Terpisah', 'the wife chooses to report her own tax, without a property agreement'],
+           id: ['Memilih Terpisah', 'istri memilih melaporkan pajaknya sendiri tanpa perjanjian pisah harta'] },
   /* The single letters the PTKP section spells its codes out of, and the
      ones the computed-PTKP line uses for each spouse. Both pages carry
      both sets, so a reader switching language still gets a definition. */

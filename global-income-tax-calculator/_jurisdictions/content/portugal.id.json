@@ -104,8 +104,8 @@
         ]
       },
       {
-        "h3": "IFICI, pengganti rezim NHR",
-        "html": "<p>Rezim IFICI (insentif pajak untuk riset ilmiah dan inovasi) menggantikan rezim <em>non-habitual resident</em> (NHR) bagi pendatang baru. <em>Tool</em> ini menghitung tarif tunggal 20% atas penghasilan kerja, dengan jaminan sosial di atasnya. Rezim ini untuk pekerja di bidang yang memenuhi syarat, seperti riset, pendidikan tinggi, serta teknologi dan inovasi tertentu, yang belum lama menjadi penduduk pajak Portugal, dan berlaku untuk jumlah tahun yang terbatas. Syaratnya ketat, jadi tanyakan ke otoritas pajak atau konsultan.</p>",
+        "h3": "IFICI, pengganti skema NHR",
+        "html": "<p>Skema IFICI (insentif pajak untuk riset ilmiah dan inovasi) menggantikan skema <em>non-habitual resident</em> (NHR) bagi pendatang baru. <em>Tool</em> ini menghitung tarif tunggal 20% atas penghasilan kerja, dengan jaminan sosial di atasnya. Insentif ini untuk pekerja di bidang yang memenuhi syarat, seperti riset, pendidikan tinggi, serta teknologi dan inovasi tertentu, yang belum lama menjadi penduduk pajak Portugal, dan berlaku untuk jumlah tahun yang terbatas. Syaratnya ketat, jadi tanyakan ke otoritas pajak atau konsultan.</p>",
         "cite": [
           {
             "name": "Portal das Finanças, EBF pasal 58-A (IFICI)",
@@ -196,9 +196,9 @@
     },
     {
       "key": "ifici",
-      "title": "Berapa pajak gaji €70.000 di Portugal kalau memakai rezim IFICI 20%?",
+      "title": "Berapa pajak gaji €70.000 di Portugal kalau memakai skema IFICI 20%?",
       "intro": "<p>Contohnya, karyawan bergaji €70.000 yang memakai IFICI dikenai tarif tunggal 20%, yaitu €14.000, ditambah jaminan sosial €7.700. Gaji bersihnya sekitar €48.300, atau 69,0% dari gaji bruto, dan tarif marginalnya 31,0%.</p>",
-      "after": "<p>Tarif tunggal 20% paling terasa menguntungkan pada gaji tinggi, ketika skala biasa sudah naik ke 44,6% dan 48%. Namun rezim ini hanya untuk kegiatan yang memenuhi syarat, jadi pastikan jabatan dan statusmu cocok sebelum menganggapnya berlaku.</p>",
+      "after": "<p>Tarif tunggal 20% paling terasa menguntungkan pada gaji tinggi, ketika skala biasa sudah naik ke 44,6% dan 48%. Namun skema ini hanya untuk kegiatan yang memenuhi syarat, jadi pastikan jabatan dan statusmu cocok sebelum menganggapnya berlaku.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, EBF pasal 58-A (IFICI)",
@@ -242,8 +242,8 @@
       ]
     },
     {
-      "h3": "Cek rezim IFICI kalau jenis pekerjaanmu memenuhi syarat",
-      "html": "<p>Cocok untuk: orang yang pindah ke Portugal untuk riset, pendidikan tinggi, atau pekerjaan teknologi dan inovasi yang memenuhi syarat, terutama pada gaji tinggi.</p><p>Catatan: syarat soal jenis pekerjaan, domisili sebelumnya, dan pemberi kerja ketat, dan rezimnya sementara. Jangan menganggapnya berlaku sebelum ada konfirmasi.</p>",
+      "h3": "Cek skema IFICI kalau jenis pekerjaanmu memenuhi syarat",
+      "html": "<p>Cocok untuk: orang yang pindah ke Portugal untuk riset, pendidikan tinggi, atau pekerjaan teknologi dan inovasi yang memenuhi syarat, terutama pada gaji tinggi.</p><p>Catatan: syarat soal jenis pekerjaan, domisili sebelumnya, dan pemberi kerja ketat, dan skemanya sementara. Jangan menganggapnya berlaku sebelum ada konfirmasi.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, EBF pasal 58-A (IFICI)",
@@ -291,8 +291,8 @@
       ]
     },
     {
-      "q": "Apa itu IFICI, dan apakah sama dengan rezim NHR?",
-      "a": "<p>IFICI adalah insentif pajak untuk riset ilmiah dan inovasi. IFICI menggantikan rezim <em>non-habitual resident</em> (NHR) bagi pendatang baru dan lebih sempit, karena ditujukan bagi jenis pekerjaan yang memenuhi syarat, bukan bagi pendatang mana pun. <em>Tool</em> ini menghitung tarif tunggal 20% atas penghasilan kerja. Aturan aslinya menyaratkan jenis pekerjaan, domisili terakhir, dan lama berlakunya, jadi cek <a href=\"https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/bf_rep/Pages/EBF58A.aspx#:~:text=Incentivo%20fiscal%20%C3%A0%20investiga%C3%A7%C3%A3o\">Portal das Finanças</a> sebelum mengandalkannya.</p>",
+      "q": "Apa itu IFICI, dan apakah sama dengan skema NHR?",
+      "a": "<p>IFICI adalah insentif pajak untuk riset ilmiah dan inovasi. IFICI menggantikan skema <em>non-habitual resident</em> (NHR) bagi pendatang baru dan lebih sempit, karena ditujukan bagi jenis pekerjaan yang memenuhi syarat, bukan bagi pendatang mana pun. <em>Tool</em> ini menghitung tarif tunggal 20% atas penghasilan kerja. Aturan aslinya menyaratkan jenis pekerjaan, domisili terakhir, dan lama berlakunya, jadi cek <a href=\"https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/bf_rep/Pages/EBF58A.aspx#:~:text=Incentivo%20fiscal%20%C3%A0%20investiga%C3%A7%C3%A3o\">Portal das Finanças</a> sebelum mengandalkannya.</p>",
       "cite": [
         {
           "name": "Portal das Finanças, EBF pasal 58-A (IFICI)",
@@ -359,7 +359,7 @@
     "Subsistence minimum (mínimo de existência)": "Batas kebutuhan dasar (mínimo de existência)",
     "IRS, after deductions from tax": "IRS, setelah pengurang pajak",
     "Solidarity surcharge (2.5% above 80,000, 5% above 250,000)": "Tambahan solidaritas (2,5% di atas €80.000, 5% di atas €250.000)",
-    "IRS, IFICI regime (20% flat)": "IRS, rezim IFICI (tarif tunggal 20%)",
+    "IRS, IFICI regime (20% flat)": "IRS, skema IFICI (tarif tunggal 20%)",
     "IRS, non-resident (25% flat)": "IRS, bukan penduduk pajak (tarif tunggal 25%)",
     "IRS Jovem exempt share (year 1, 100%)": "Bagian IRS Jovem yang dibebaskan (tahun ke-1, 100%)",
     "IRS Jovem exempt share (year 2, 75%)": "Bagian IRS Jovem yang dibebaskan (tahun ke-2, 75%)",

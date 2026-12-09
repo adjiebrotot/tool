@@ -2840,14 +2840,14 @@
     },
     {
      "key": "beExpat",
-     "label": "Rezim ekspatriat",
+     "label": "Skema ekspatriat",
      "group": "Gaji: Statusmu",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "itImp",
-     "label": "Rezim",
+     "label": "Skema",
      "group": "Gaji: Statusmu",
      "kind": "choice",
      "options": [
@@ -2885,14 +2885,14 @@
     },
     {
      "key": "frImp",
-     "label": "Rezim impatriat, forfait 30%",
+     "label": "Skema impatriat, forfait 30%",
      "group": "Gaji: Statusmu",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "esRegime",
-     "label": "Rezim",
+     "label": "Skema",
      "group": "Gaji: Statusmu",
      "kind": "choice",
      "options": [
@@ -2902,14 +2902,14 @@
       },
       {
        "value": "beckham",
-       "label": "Rezim Beckham, tarif tunggal 24%"
+       "label": "Skema Beckham, tarif tunggal 24%"
       }
      ],
      "default": "res"
     },
     {
      "key": "ptRegime",
-     "label": "Rezim",
+     "label": "Skema",
      "group": "Gaji: Statusmu",
      "kind": "choice",
      "options": [
