@@ -812,9 +812,9 @@
     var res = shownResults(), m = app.model, o = res ? res.report.opts : solveOptions(), li = [], C = cur();
     var has = function(c, f){ return m.el.some(function(e){ return e.c === c && (!f || f(e)); }); };
     var branches = has('Line') || has('Transformer');
-    li.push('<strong>One-hour steps over ' + hoursText(o.hours) + ' from ' + ED.hourLabel(0, o.hours, o.start) + ',</strong> solved together by PSA.js as PyPSA builds the problem, and by the HiGHS solver.');
+    li.push('<strong>One-hour steps over ' + hoursText(o.hours) + ' from ' + ED.hourLabel(0, o.hours, o.start) + ',</strong> solved together as one problem.');
     if(branches) li.push('<strong>A lossless DC power flow:</strong> power divides between paths by reactance, every voltage is 1 p.u., and there is no reactive power.');
-    if(o.mode === 'uc') li.push('<strong>Committable units are on or off in each hour.</strong> On, they run between their minimum and their rating; HiGHS proves the cost within ' + (o.gap * 100) + '% of the best possible.');
+    if(o.mode === 'uc') li.push('<strong>Committable units are on or off in each hour.</strong> On, they run between their minimum and their rating; the cost is proved within ' + (o.gap * 100) + '% of the best possible.');
     else if(o.mode === 'lin') li.push('<strong>Commitment is relaxed:</strong> a unit may be partly on, so its minimum output and start-up costs are shared out, and the cost is a lower bound on the true one.');
     else if(o.mode === 'edm') li.push('<strong>Economic dispatch: every unit is on in every hour,</strong> between its minimum stable loading and its rating, so there are no start-ups and no minimum up or down times' +
       (has('Generator', function(e){ return e.committable && e.stand_by_cost > 0; }) ? '. Committable units pay their no-load cost in every hour.' : '.'));
@@ -855,7 +855,7 @@
     else if(custom && o.hours > 24) li.push('<strong>Custom profiles repeat every day</strong> of the horizon' + (daily ? ' unless daily variability is on.' : '.'));
     li.push('<strong>No reserve is held</strong> and forecasts are perfect: every unit may run to its rating, and solar, wind and demand are known for every hour.');
     if(has('Line', function(e){ return !!ED.lineType(e); }))
-      li.push('<strong>Standard line types use PyPSA’s data.</strong> A typed line is rated √3 × voltage × rated current × circuits.');
+      li.push('<strong>Standard line types use 50 Hz data.</strong> A typed line is rated √3 × voltage × rated current × circuits.');
     $('assumptions').innerHTML = li.map(function(x){ return '<li>' + x + '</li>'; }).join('');
   }
 

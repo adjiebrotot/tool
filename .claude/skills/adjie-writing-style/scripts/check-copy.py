@@ -192,7 +192,8 @@ def check_js(path):
         text = ' '.join(lits)
         if not re.search(r'[A-Za-z]{3,} [A-Za-z]{2,}', text):
             continue
-        scan_text(re.sub(r'<[^>]+>', '', text), n, out)
+        prose = ' '.join(l for l in lits if l.strip() not in (EMDASH, '–'))  # a lone dash marks an empty cell
+        scan_text(re.sub(r'<[^>]+>', '', prose), n, out)
         c = line.count('<strong>')
         strong += c
         if '<u>' in line or '<ins>' in line:

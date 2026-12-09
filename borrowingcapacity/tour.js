@@ -28,7 +28,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to Borrowing Capacity',
-      body: 'Work out <strong>how much an Australian lender would lend you</strong>, the ' +
+      body: 'Work out how much an Australian lender would lend you, the ' +
             'way a lender does. About a minute.'
     },
     {
@@ -37,7 +37,7 @@ window.__TOUR = {
         if (window.__BC_TOUR) window.__BC_TOUR.seedMan();
       },
       title: '① Start from an example',
-      body: 'One click fills every tab. We loaded <strong>Average Man in Perth</strong>, ' +
+      body: 'One click fills every tab. We loaded Average Man in Perth, ' +
             'a single buyer on $110,000, for the rest of the tour.'
     },
     {
@@ -70,7 +70,7 @@ window.__TOUR = {
     {
       target: '.metrics',
       title: '⑤ The figures',
-      body: '<ul><li><strong>Binding constraint</strong>: the cap holding him back ' +
+      body: '<ul><li>Binding constraint: the cap holding him back ' +
             '(here serviceability)</li>' +
             '<li>Income cover (NSR) and Left each month (UMI): how tight it is</li></ul>'
     },
@@ -78,7 +78,7 @@ window.__TOUR = {
       target: '.chart-card',
       title: '⑥ Every cap across incomes',
       body: '<ul><li>All four caps, plotted across the income range</li>' +
-            '<li>Your capacity is the <strong>lowest line</strong> at each point</li></ul>'
+            '<li>Your capacity is the lowest line at each point</li></ul>'
     },
     {
       target: null,

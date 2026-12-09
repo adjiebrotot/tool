@@ -1126,7 +1126,7 @@ function render(){
 function renderAssumptions(r){
   const el = $('assumptions'); if(!el) return;
   if(r.error || !r.model){
-    el.innerHTML = '<li><strong>Valuate a complete set of listings</strong> to see what the fit rests on.</li>';
+    el.innerHTML = '<li>Valuate a complete set of listings to see what the fit rests on.</li>';
     return;
   }
   const s = r.o.sym, m = r.model, prep = r.prep, F = prep.features;
@@ -1140,12 +1140,13 @@ function renderAssumptions(r){
   const used = F.filter(f => !m.dropped.includes(f.name));
   const nums = used.filter(f => f.type !== 'bool');
   const MODEL = {
-    linear: `each adds a fixed amount to the price`,
-    log: `each moves the price by a fixed percentage`,
-    quadratic: `each adds an amount that can bend${nums.length < used.length ? ' (a Yes/No feature stays a fixed amount)' : ''}`,
-    ridge: `each adds a fixed amount, pulled toward zero at λ = ${m.lambda.toFixed(2)}`
+    linear: ['Each feature adds a fixed amount to the price', ''],
+    log: ['Each feature moves the price by a fixed percentage', ''],
+    quadratic: ['Each feature adds an amount that can bend', nums.length < used.length ? ' A Yes/No feature stays a fixed amount.' : ''],
+    ridge: ['Each feature adds a fixed amount', ` It is pulled toward zero at λ = ${m.lambda.toFixed(2)}.`]
   };
-  items.push(`<strong>${names(used)}: ${MODEL[m.model] || MODEL.linear}.</strong>` +
+  const MD = MODEL[m.model] || MODEL.linear;
+  items.push(`<strong>${MD[0]}</strong> (${names(used)}).${MD[1]}` +
     (m.dropped.length ? ` ${m.dropped.map(esc).join(', ')} ${m.dropped.length === 1 ? 'is' : 'are'} the same in every listing, so ${m.dropped.length === 1 ? 'it is' : 'they are'} left out.` : ''));
 
   const older = prep.dataYear.filter(y => y < r.o.year);
@@ -1157,14 +1158,11 @@ function renderAssumptions(r){
   }
   const years = used.filter(f => f.type === 'year');
   if(years.length)
-    items.push(`<strong>${names(years)} ${years.length === 1 ? 'becomes an age,' : 'become ages,'}</strong> ` + (r.o.dated
+    items.push(`<strong>${years.length === 1 ? 'A year becomes an age' : 'Years become ages'}</strong> (${names(years)}), ` + (r.o.dated
       ? `at each listing's data year for the market data and at ${r.o.year} for the items to buy.`
       : `at ${r.o.year} for the listings and the items to buy alike.`));
   if(!r.o.dated)
     items.push(`<strong>Every listing is taken as seen in ${r.o.year},</strong> so its price is used as it is. Add a data year to mix listings from different years.`);
-  const bools = used.filter(f => f.type === 'bool');
-  if(bools.length)
-    items.push(`<strong>${names(bools)} ${bools.length === 1 ? 'counts' : 'count'} as 1 for yes and 0 for no.</strong>`);
 
   const good = r.items.filter(it => !it.incomplete && !it.bad);
   if(good.length){
@@ -1174,7 +1172,7 @@ function renderAssumptions(r){
     good.filter(it => it.outside.length).forEach(it =>
       items.push(`<strong>${esc(it.name)} is extrapolated:</strong> its ${it.outside.map(esc).join(' and ')} ${it.outside.length === 1 ? 'is' : 'are'} outside the listings' range.`));
     if(good.some(it => it.asking !== null))
-      items.push('<strong>Asking prices are judged against the model,</strong> never added to it.');
+      items.push('<strong>Asking prices stay out of the fit,</strong> and are only judged against it.');
   }
 
   el.innerHTML = items.map(t => '<li>' + t + '</li>').join('');

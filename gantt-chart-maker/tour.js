@@ -28,7 +28,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the Gantt Chart Maker',
-      body: 'List the tasks in a table and see <strong>when each one happens</strong>: what runs at the same time, ' +
+      body: 'List the tasks in a table and see when each one happens: what runs at the same time, ' +
             'what can slip and what cannot, on a calendar. About a minute.'
     },
     {
@@ -51,9 +51,9 @@ window.__TOUR = {
       target: '#toolbar',
       onEnter: function () { psTourHouse('table'); },
       title: '③ Switch the view and the scale',
-      body: '<ul><li><strong>Table | Gantt</strong>: type in one, see it in the other</li>' +
+      body: '<ul><li>Table | Gantt: type in one, see it in the other</li>' +
             '<li>Daily, Weekly or Monthly changes only how time is shown</li>' +
-            '<li><strong>Status date</strong>: the day progress is counted to, today when blank</li>' +
+            '<li>Status date: the day progress is counted to, today when blank</li>' +
             '<li>⤢ fills the screen</li></ul>'
     },
     {
@@ -70,7 +70,7 @@ window.__TOUR = {
       target: '#ganttCard .see-as',
       onEnter: function () { psTourHouse('gantt'); },
       title: '⑤ See it another way',
-      body: '<ul><li><strong>See as</strong> opens the same project as an arrow or a node diagram, for what depends on what</li>' +
+      body: '<ul><li>See as opens the same project as an arrow or a node diagram, for what depends on what</li>' +
             '<li>Or as an S-curve, for how much is done over time</li>' +
             '<li>Your project goes with you, and comes back when you return</li></ul>'
     },

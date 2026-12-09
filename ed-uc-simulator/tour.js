@@ -20,7 +20,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the ED/UC Simulator',
-      body: 'Draw a network, decide which units run each hour and at what output, and read the <strong>prices</strong> that follow. ' +
+      body: 'Draw a network, decide which units run each hour and at what output, and read the prices that follow. ' +
             'About a minute.'
     },
     {
@@ -34,27 +34,27 @@ window.__TOUR = {
     {
       target: '#palette',
       title: '② Draw your own',
-      body: '<ul><li>Drag a part onto the diagram, a device onto a <strong>bus</strong></li>' +
+      body: '<ul><li>Drag a part onto the diagram, a device onto a bus</li>' +
             '<li>Line, transformer, HVDC link: pick it, drag bus to bus</li></ul>'
     },
     {
       target: ['.ctrl-tabs', '#tab-element'],
       onEnter: function () { edTab('element'); },
       title: '③ Element',
-      body: '<ul><li>A unit’s type, rating, minimum stable loading, <strong>marginal cost</strong> (flat, or rising with its output), commitment and ramp limits</li>' +
+      body: '<ul><li>A unit’s type, rating, minimum stable loading, marginal cost (flat, or rising with its output), commitment and ramp limits</li>' +
             '<li>A load’s profile: pick one and drag its bars, vary it by weekday, or Custom to take every hour from a file</li></ul>'
     },
     {
       target: ['.ctrl-tabs', '#tab-dispatch'],
       onEnter: function () { edTab('dispatch'); },
       title: '④ Dispatch',
-      body: '<ul><li><strong>Unit commitment</strong> or economic dispatch</li>' +
+      body: '<ul><li>Unit commitment or economic dispatch</li>' +
             '<li>The horizon, line limits and load shedding</li></ul>'
     },
     {
       target: '#runBtn',
       title: '⑤ Run',
-      body: 'Press <strong>Run dispatch</strong> (Ctrl+Enter) after a change. ' +
+      body: 'Press Run dispatch (Ctrl+Enter) after a change. ' +
             'Until you do, the last result stays, faded.'
     },
     {
@@ -81,13 +81,12 @@ window.__TOUR = {
       onEnter: edResults,
       title: '⑨ Results by element',
       body: '<ul><li>Opens from its chevron</li>' +
-            '<li>Units, Buses, Branches and Hours, each with <strong>⬇ CSV</strong></li></ul>'
+            '<li>Units, Buses, Branches and Hours, each with ⬇ CSV</li></ul>'
     },
     {
       target: null,
       title: '✅ You are all set',
       body: '<ul><li>Draw over the example or load another</li>' +
-            '<li>Everything runs in your browser</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

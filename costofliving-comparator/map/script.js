@@ -1325,13 +1325,13 @@ function downloadCsv(){
 function renderAssumptions(){
   const ul = $('assumptions'), R = RESULT, items = [];
   if(!R){
-    items.push('<strong>Pick your city</strong> to see what the map rests on.');
+    items.push('Pick your city to see what the map rests on.');
   } else {
     const fc = R.fc, name = esc(R.from.city), updated = META_COL ? ', updated ' + META_COL : '';
     if(R.fe > 0){
       if(S.detail === 'simple'){
-        items.push('<strong>Each city\'s living cost is your ' + fmtC(R.fe, fc) + ' a month scaled by its cost-of-living index ' +
-          (S.housing === 'include' ? 'with housing' : 'without housing, as when an employer pays for it') + '</strong>' + updated + ', for the same lifestyle.');
+        items.push('<strong>Each city\'s living cost is your ' + fmtC(R.fe, fc) + ' a month scaled by its cost-of-living index</strong> ' +
+          (S.housing === 'include' ? 'with housing' : 'without housing, as when an employer pays for it') + updated + ', for the same lifestyle.');
       } else {
         const used = S.rows.filter(r => r.amount > 0).map(r => catOf(r.catId));
         const scaled = [...new Set(used.filter(c => c.index !== 'currency_only').map(c => c.label.toLowerCase()))];
@@ -1380,8 +1380,8 @@ function scaledAssumptions(R, items){
       'The city\'s own, its state\'s, province\'s or prefecture\'s where one is set, else the country\'s. Your salary is net, so a country that taxes low pay harder looks better paid than it is.');
   } else {
     const older = R.valid.filter(o => o.c.wage && o.c.wage.avg_from).length;
-    items.push('<strong>Average net salaries come from a crowd-sourced survey, city by city,</strong> worked out from its purchasing power and cost of living indices of ' + fmtDay(meta.avg.date) + '. ' +
-      'They are crowd-sourced after-tax averages, rough where few people contributed' + (older ? '; ' + older + ' cities missing from the current table use an older one' : '') + '.');
+    items.push('<strong>Average net salaries come from a crowd-sourced survey,</strong> city by city, worked out from its purchasing power and cost of living indices of ' + fmtDay(meta.avg.date) + '. ' +
+      'They are after-tax averages, rough where few people contributed' + (older ? '; ' + older + ' cities missing from the current table use an older one' : '') + '.');
     if(S.scale === 'median') items.push('<strong>Each median is the city\'s average times its country\'s median-to-average ratio of earnings,</strong> from ILOSTAT, the OECD, Eurostat or the national statistics office. ' +
       'One ratio for the whole country: a big city\'s pay is usually more spread out, so its median is likely lower than shown. The ratio is of gross pay; tax narrows the spread, so net medians sit a little higher.');
   }

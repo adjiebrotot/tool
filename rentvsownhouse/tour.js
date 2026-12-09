@@ -10,7 +10,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to Rent vs Own',
-      body: 'See whether <strong>renting or buying</strong> a home leaves you better off ' +
+      body: 'See whether renting or buying a home leaves you better off ' +
             'over time. About a minute.'
     },
     {
@@ -27,9 +27,9 @@ window.__TOUR = {
         if (tab && !tab.classList.contains('active')) tab.click();
       },
       title: '② Three tabs',
-      body: '<ul><li><strong>Home</strong>: price, down payment, mortgage, owning costs</li>' +
-            '<li><strong>Rent</strong>: rent, its costs, optional Rent-Then-Buy</li>' +
-            '<li><strong>Assumptions</strong>: savings rate, price growth, time horizon</li></ul>'
+      body: '<ul><li>Home: price, down payment, mortgage, owning costs</li>' +
+            '<li>Rent: rent, its costs, optional Rent-Then-Buy</li>' +
+            '<li>Assumptions: savings rate, price growth, time horizon</li></ul>'
     },
     {
       target: '#verdict',
@@ -40,8 +40,8 @@ window.__TOUR = {
     {
       target: '.metrics',
       title: '④ Key numbers',
-      body: '<ul><li><strong>Equity difference</strong> at the end</li>' +
-            '<li><strong>Breakeven year</strong>, when owning pulls ahead for good</li>' +
+      body: '<ul><li>Equity difference at the end</li>' +
+            '<li>Breakeven year, when owning pulls ahead for good</li>' +
             '<li>The starting cash and monthly budget both paths share</li></ul>'
     },
     {
@@ -59,8 +59,8 @@ window.__TOUR = {
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>Many scenarios at once? Try the <strong>Sensitivity Analysis ' +
-            'Tool</strong> linked near the top</li>' +
+      body: '<ul><li>Many scenarios at once? Try the Sensitivity Analysis ' +
+            'Tool linked near the top</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]
