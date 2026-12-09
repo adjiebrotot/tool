@@ -806,9 +806,11 @@
     try {
       var doc = d.frame && d.frame.contentDocument;
       if (!doc || !doc.body) return;
-      var light = doc.body.classList.contains('light');
-      if (light === (theme() === 'light')) return;
-      var t = doc.getElementById('themeToggle');
+      // theme.js marks the frame's theme on its root (the JSON Visualiser's is body.dark).
+      var now = doc.documentElement.getAttribute('data-abt-theme') || (doc.body.classList.contains('light') ? 'light' : 'dark');
+      if (now === theme()) return;
+      var t = doc.querySelector('#themeToggle, #themeBtn');
+      // theme.js in the frame flips it when the tool has no handler of its own.
       if (t) t.click(); else doc.body.classList.toggle('light', theme() === 'light');
     } catch (e) {}
   }

@@ -16,6 +16,11 @@ free-text box that parses whatever is typed, and never the browser's own segment
 follows the browser's language, and a click that opens the calendar leaves nothing to type in).
 The calendar opens from its button; on a phone a tap opens the phone's own picker. See "Dates:
 one picker" in the design reference; check with `node _ref/date-check.mjs <tool>`.
+Every page's day and night toggle is `#themeToggle` with `theme.js` loaded, which flips the
+page on any click its own handler leaves unflipped, so it works on every page, a guide's demo
+frame and an embed; a table cell coloured on purpose keeps its colour under the row hover.
+See "Day and night" in the design reference; check with `node _ref/theme-check.mjs <tool>`
+(site-wide after a change to `theme.js`, `shared.css`, `shared.js` or `guide-live.js`).
 
 ## Indonesian pages
 

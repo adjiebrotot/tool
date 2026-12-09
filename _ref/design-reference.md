@@ -507,8 +507,30 @@ written that way (a ticker, a slot-machine marquee).
 <button class="btn-theme" id="themeToggle">🌙 Dark</button>
 ```
 
-The tool keeps its own click handler (it re-draws the charts); `theme.js` does the
-rest: it sets the starting class from the reader's pick (cookie `abt-theme`, shared
+### Day and night: the rules every page keeps (`node _ref/theme-check.mjs <tool>`)
+
+1. **The toggle is `#themeToggle`** (or `#themeBtn`) and the page loads `theme.js` straight
+   after `<body>`. Never a toggle of the page's own making, under another id or class.
+2. **Every click flips the page, with or without a handler.** `theme.js` listens to every
+   click on the toggle and, when the page's own handler has not flipped the theme (or there is
+   none: an AI page, a reading page), flips it itself. So a page needs no handler at all to
+   change theme; it writes one only to re-draw what does not follow the CSS (a chart): either a
+   click handler that toggles the class itself, or a `MutationObserver` on `body`'s class (the
+   project tools). Never toggle asynchronously (after a timer or a frame): `theme.js` would
+   flip it too, and the click would cancel itself.
+3. **A click from code counts.** A guide syncs its demo frame, and an embed takes its theme,
+   by calling `toggle.click()`. Never ignore an untrusted click in a handler.
+4. **Frames follow the page.** A frame of a tool page (a guide demo) is synced through its own
+   toggle, so rule 2 keeps it in step. Any new frame of a site page is synced the same way:
+   find `#themeToggle, #themeBtn` in it and click it when `data-abt-theme` on its `<html>`
+   (set by `theme.js`) differs from the page's.
+5. **A cell coloured on purpose keeps its colour under the mouse.** `shared.css`'s row hover is
+   wrapped in `:where()` and weighs nothing, so any rule of the page's own wins. A tool that
+   writes its own row hover (`.my-table tr:hover td { background: … }`) keeps it off coloured
+   cells (headings, calculated columns, status cells), or white heading text goes white on
+   white: `:where(.my-table tr:hover td:not(.h-in))` or a cell rule that outranks it.
+
+`theme.js` does the rest: it sets the starting class from the reader's pick (cookie `abt-theme`, shared
 with www and the blog), else the tool's old key, else the device setting; it keeps
 the old keys (`pf-theme`, `fvc-theme`, `jv-theme`) in step; it saves a reader's
 click (never one from code, such as an embed asking for its theme); and it redraws
@@ -534,6 +556,8 @@ Blog, Tools) are 36px tall too. www's homepage keeps its louder 44px toggle.
 .btn-theme:active { transform: translate(1px,1px); box-shadow: 0 0 0 var(--ink-line); }
 .btn-theme.theme-ico { width: 36px; height: 36px; border-radius: var(--radius-pill); }
 ```
+
+A tool with a chart re-draws on the click (optional: without it, `theme.js` flips the page):
 
 ```js
 $('themeToggle').addEventListener('click', () => {

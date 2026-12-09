@@ -72,14 +72,16 @@
 .xl table { border-collapse: collapse; font-family: 'DM Sans', sans-serif; font-size: .74rem; line-height: 1.3; white-space: nowrap; }
 .xl th, .xl td { border: 1px solid var(--xl-grid); padding: 4px 7px; text-align: left; font-weight: 400; color: var(--xl-ink); }
 .xl .xl-l th { background: var(--xl-rail); color: #6B7280; text-align: center; font-size: .68rem; padding: 2px 6px; }
-.xl .xl-n { background: var(--xl-rail); color: #6B7280; text-align: center; font-size: .68rem; width: 22px; padding: 4px 4px; }
-.xl .h-in { background: var(--xl-in); color: #FFFFFF; font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
-.xl .h-act { background: var(--xl-act); color: #FFFFFF; font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
-.xl .h-calc { background: var(--xl-calch); font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
-.xl .c { background: var(--xl-calc); }
+.xl .xl-scroll .xl-n { background: var(--xl-rail); color: #6B7280; text-align: center; font-size: .68rem; width: 22px; padding: 4px 4px; }
+.xl .xl-scroll .h-in { background: var(--xl-in); color: #FFFFFF; font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
+.xl .xl-scroll .h-act { background: var(--xl-act); color: #FFFFFF; font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
+.xl .xl-scroll .h-calc { background: var(--xl-calch); font-weight: 700; white-space: normal; min-width: 54px; vertical-align: bottom; }
+.xl .xl-scroll .c { background: var(--xl-calc); }
 .xl .r { text-align: right; font-variant-numeric: tabular-nums; }
 .xl .ph td { font-weight: 700; }
 .xl tr.cr td.c { background: var(--xl-crit); }
+/* The cell colours are named through .xl-scroll so they outrank shared.css's row hover
+   row hover, which would otherwise blank a heading row under the mouse (theme-check T5). */
 .xl .hl { outline: 2px solid var(--xl-sel); outline-offset: -2px; }
 .xl .lab { font-weight: 700; }
 .xl .help { color: #6B7280; white-space: normal; min-width: 260px; }
