@@ -54,9 +54,9 @@ window.__TOUR = {
     {
       target: ['.ctrl-tabs', '#tab-solver'],
       onEnter: function () { lfTab('solver'); },
-      title: '⑤ Load flow and Labels',
+      title: '⑤ Load flow and Style',
       body: '<ul><li>Load flow: AC Newton-Raphson or DC, and the limits that flag a bus or branch</li>' +
-            '<li>Labels: what each kind of element shows</li></ul>'
+            '<li>Style: the diagram\u2019s look, and what each kind of element shows</li></ul>'
     },
     {
       target: '#runBtn',

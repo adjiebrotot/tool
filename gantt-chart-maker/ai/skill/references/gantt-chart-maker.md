@@ -120,6 +120,14 @@ viewSel: View  (most important)
   for the Gantt chart; send table when the user asks only for a task list, a schedule table or the
   figures, or will type their progress in. The arrow and node diagrams are drawn by the Project
   Schedule Network Diagram Maker, its own link.
+chartStyle: Style
+  One of: brotools (Adjie Brotools), engineering (Engineering firm), consulting (Consulting firm),
+  accounting (Accounting firm), utilities (Utilities firm). Default brotools.
+  The look of the Gantt chart: brotools (the site's own, following the page's day or night, which
+  the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial),
+  consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open
+  Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless
+  the user asks for a look.
 scaleSel: Time scale
   One of: day (Daily), week (Weekly), month (Monthly). Default day.
   How time is drawn on screen: day, week or month. It changes the Gantt chart's grid and the units

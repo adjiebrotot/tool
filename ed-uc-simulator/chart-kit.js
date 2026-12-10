@@ -10,7 +10,7 @@
 (function(global){
   var K = global.ChartKit;
   var EDKit = { quiet: false };
-  function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  function cssVar(n){ return (global.FirmStyles ? global.FirmStyles.cs('chart') : getComputedStyle(document.body)).getPropertyValue(n).trim(); }
 
   /* Where hour h sits on a chart, or null when it is off the axis. Every chart
      puts hour t at x = t (the commitment's bars are centred on it), so one

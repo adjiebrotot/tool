@@ -21,7 +21,9 @@
   'use strict';
   var ED = root.ED;
   var $ = function(id){ return document.getElementById(id); };
-  function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  // A token as the charts see it: the Style template's firm (firm-styles.js), else the page's own.
+  function cssVar(n){ return (root.FirmStyles ? FirmStyles.cs('chart') : getComputedStyle(document.body)).getPropertyValue(n).trim(); }
+  function chartFamily(){ return (root.FirmStyles && FirmStyles.font()) || '"DM Sans", sans-serif'; }
 
   var charts = {};       // canvas id -> Chart
   var ctx = null;        // the last render: { res, model, display, onHour }
@@ -32,7 +34,7 @@
 
   // A colour for the i-th series: the neutral sequence, paler on each lap round it.
   function seriesColour(i){
-    var list = SharedPalette.neutral();
+    var list = SharedPalette.neutral(root.FirmStyles ? FirmStyles.scope('chart') : undefined);
     var base = list[i % list.length], lap = Math.floor(i / list.length);
     return lap ? ED.mix(base, cssVar('--panel'), Math.min(0.6, 0.32 * lap)) : base;
   }
@@ -216,6 +218,7 @@
     if(charts[id]) charts[id].destroy();
     // SharedPane keeps each pane's axis text inside it, on Dispatch with its curtailment pane.
     cfg.plugins = [SharedZoom.plugin, HOUR_PLUGIN, SharedPane.plugin];
+    if(root.FirmStyles) FirmStyles.chartFont(Chart);
     var ch = charts[id] = new Chart($(id), cfg);
     if(legendId) renderLegend(legendId, ch, cfg.data.datasets);
     return ch;
@@ -646,6 +649,7 @@
   wmLogoImg.src = ED.WM_LOGO_SRC;
   function exportTokens(){
     var light = document.body.classList.contains('light');
+    if(root.FirmStyles && FirmStyles.font()) return { bg: cssVar('--panel'), fg: cssVar('--text') };
     return { bg: light ? '#ffffff' : '#0F1728', fg: light ? '#14203A' : '#EAF1FF' };
   }
   function saveBlob(blob, filename){
@@ -744,7 +748,7 @@
       var src = $(canvasId);
       var dpr = window.devicePixelRatio || 1, OUT = 3;
       var chartW = Math.round(src.width / dpr * OUT), chartH = Math.round(src.height / dpr * OUT);
-      var tone = exportTokens(), FONT = '"DM Sans", sans-serif';
+      var tone = exportTokens(), FONT = chartFamily();
       var titleH = Math.round(40 * OUT), markW = SharedLegend.W * OUT, gap = Math.round(7 * OUT), pad = Math.round(20 * OUT);
       var margin = Math.round(16 * OUT), rowH = Math.round(22 * OUT), wmH = Math.round(26 * OUT);
       var mc = document.createElement('canvas').getContext('2d');
@@ -834,7 +838,7 @@
     try {
       return atExportSize(key, function(chart, src){
         if(edge){ was = padTo(chart, edge); padded = true; }
-        var dpr = window.devicePixelRatio || 1, FONT = '"DM Sans", sans-serif';
+        var dpr = window.devicePixelRatio || 1, FONT = chartFamily();
         EDKit.quiet = true;
         chart.draw();
         var chartW = Math.round(src.width / dpr), chartH = Math.round(src.height / dpr);
@@ -890,10 +894,10 @@
       var src = $(canvasId);
       var dpr = window.devicePixelRatio || 1;
       var chartW = Math.round(src.width / dpr), chartH = Math.round(src.height / dpr);
-      var tone = exportTokens(), FONT = 'DM Sans, sans-serif';
+      var tone = exportTokens(), FONT = chartFamily();
       var titleH = 40, markW = SharedLegend.W, gap = 7, pad = 20, margin = 16, rowH = 22, wmH = 26;
       var mc = document.createElement('canvas').getContext('2d');
-      var measure = function(s, head){ mc.font = (head ? '600' : '500') + ' 11px DM Sans, sans-serif'; return mc.measureText(s).width; };
+      var measure = function(s, head){ mc.font = (head ? '600' : '500') + ' 11px ' + chartFamily(); return mc.measureText(s).width; };
       var rows = legendRows(legendId, measure, chartW - margin * 2, markW, gap, pad);
       var legendH = rows.length ? rows.length * rowH + 8 : 0;
       var W = chartW, Hh = chartH + titleH + legendH + wmH;

@@ -54,6 +54,8 @@ body .btn-theme.pf-hol[hidden]{display:none;}
 .seg-group.ps-seg{display:inline-flex;width:auto;}
 .seg-group.ps-seg .seg-btn{flex:0 0 auto;font-family:inherit;}
 .tb-files{margin-left:auto;flex-wrap:nowrap;gap:8px;}
+/* A firm style draws a light figure: its stage keeps the firm's white panel, day or night. */
+.workspace[data-firm] .stage,.workspace[data-firm] .canvas-wrap{background:var(--firm-panel,#fff);}
 /* The status date: the day the actuals are true to the end of. */
 .tb-status .tb-label{cursor:pointer;}
 .txt-input.tb-date{width:auto;min-width:142px;padding:6px 10px;font-size:.82rem;font-variant-numeric:tabular-nums;}
@@ -475,16 +477,18 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
   .tb-label{display:none;}
   .tb-view{grid-column:1;grid-row:1;}
   .tb-full{grid-column:2;grid-row:1;}
-  .tb-scale{grid-column:1/-1;grid-row:2;}
-  .tb-status{grid-column:1/-1;grid-row:3;}
+  .tb-style{grid-column:1/-1;grid-row:2;}
+  .tb-scale{grid-column:1/-1;grid-row:3;}
+  .tb-style select,.tb-scale select{flex:1 1 auto;}
+  .tb-status{grid-column:1/-1;grid-row:4;}
   .tb-status .tb-label{display:inline;}
   .tb-status .tb-dpick{flex:1 1 auto;}
   .tb-status .tb-date{width:100%;}
-  .tb-files{grid-column:1/-1;grid-row:4;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .tb-files{grid-column:1/-1;grid-row:5;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
   .tb-files .btn-theme{justify-content:center;padding:7px 6px;}
   .tb-view .seg-group.ps-seg,.tb-scale .seg-group.ps-seg{display:flex;width:100%;}
   .tb-view .seg-group.ps-seg .seg-btn,.tb-scale .seg-group.ps-seg .seg-btn{flex:1 1 0;}
-  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:5;}
+  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:6;}
   .view-card{padding:12px;}
   .sheet .c-name{min-width:180px;width:190px;}
   .sheet .c-wbs{width:50px;min-width:50px;}

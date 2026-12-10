@@ -27,11 +27,16 @@ const PALETTES = {
   okabe:    ['#0072B2','#D55E00','#009E73','#E69F00','#CC79A7','#56B4E9','#000000','#F0E442'],
   vivid:    ['#2563EB','#F97316','#10B981','#E11D48','#8B5CF6','#EAB308','#0EA5E9','#64748B'],
 };
+// The firm styles (firm-styles.js): subject, peers, then the equal series.
+if (window.FirmStyles) FirmStyles.ids.forEach(id => { PALETTES[id] = FirmStyles.palette(id, 8); });
 const FONTS = {
   dm:    "'DM Sans',sans-serif",
   arial: 'Arial,Helvetica,sans-serif',
   segoe: "'Segoe UI',system-ui,Arial,sans-serif",
   times: "'Times New Roman',Times,serif",
+  inter: "Inter,'Helvetica Neue',Arial,sans-serif",
+  opensans: "'Open Sans','Helvetica Neue',Helvetica,Arial,sans-serif",
+  poppins: 'Poppins,Inter,Arial,sans-serif',
 };
 const DASHES = ['solid','dash','dot','dashdot'];
 
@@ -62,6 +67,12 @@ const TEMPLATES = [
   {id:'report', name:'Report', desc:'For a printed report: Times text, a full frame, colour-blind safe lines.', s:{bg:'white', palette:'okabe', font:'times', fs:11, ts:13, gridStyle:'dash', frame:'box', ticks:'inside', lw:1.5, legend:'inside', mSize:5, mOp:0.9}},
   {id:'slides', name:'Presentation', desc:'Large text and thick lines, to read from the back of the room.', s:{bg:'white', palette:'vivid', font:'segoe', fs:16, ts:24, ta:'left', grid:'y', frame:'bottom', lw:4, points:false, legend:'top', legendBox:false, mSize:10}},
 ];
+// The firm styles: the firm's colours, typeface and title on white, value
+// lines on a light horizontal grid, the key above the chart.
+if (window.FirmStyles) FirmStyles.ids.forEach(id => {
+  const f = FirmStyles.get(id);
+  TEMPLATES.push({id, name:f.label, desc:f.desc, s:{bg:'white', palette:id, font:f.fontId, fs:13, ts:f.titleSize, ta:'left', grid:'y', frame:'bottom', lw:2, points:false, legend:'top', legendBox:false}});
+});
 const templateStyle = t => Object.assign({}, STYLE_DEFAULT, t.s);
 
 function readStyle() {

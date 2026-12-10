@@ -22,6 +22,8 @@ const PALETTES = {
   okabe:  ['#0072B2','#D55E00','#009E73','#E69F00','#CC79A7','#56B4E9','#F0E442','#000000','#7F7F7F','#999933'],
   warm:   ['#D73027','#F46D43','#FDAE61','#FEE08B','#7FBC41','#4393C3','#F4A582','#D6604D','#FFEDA0','#FEB24C'],
 };
+// The firm styles (firm-styles.js): subject, peers, then the equal series.
+if (window.FirmStyles) FirmStyles.ids.forEach(id => { PALETTES[id] = FirmStyles.palette(id, 10); });
 
 // ═══════════════════════════════════════════════
 //  DEFAULTS
@@ -152,6 +154,9 @@ const FONTS = {
   arial: 'Arial,Helvetica,sans-serif',
   segoe: '"Segoe UI",system-ui,Arial,sans-serif',
   times: '"Times New Roman",Times,serif',
+  inter: 'Inter,"Helvetica Neue",Arial,sans-serif',
+  opensans: '"Open Sans","Helvetica Neue",Helvetica,Arial,sans-serif',
+  poppins: 'Poppins,Inter,Arial,sans-serif',
 };
 const TEMPLATES = [
   {id:'brotools', name:'Adjie Brotools', desc:'The site\u2019s own look: gradient links, Tableau colours, DM Sans.', s:{}},
@@ -160,6 +165,12 @@ const TEMPLATES = [
   {id:'report', name:'Report', desc:'For a printed report: Times text, colour-blind safe colours on white.', s:{font:'times', fs:11, bold:false, scheme:'okabe', bg:'white', linkStyle:'source', op:50, nw:14, pad:16, label:'outside', iter:64}},
   {id:'slides', name:'Presentation', desc:'Large bold text, wide nodes and a tall diagram, to read from the back of the room.', s:{font:'segoe', fs:16, scheme:'vivid', bg:'white', op:50, nw:26, pad:30, label:'outside', h:640}},
 ];
+// The firm styles: the firm's colours and typeface on white, links in the
+// colour they leave from.
+if (window.FirmStyles) FirmStyles.ids.forEach(id => {
+  const f = FirmStyles.get(id);
+  TEMPLATES.push({id, name:f.label, desc:f.desc, s:{font:f.fontId, fs:12, bold:f.titleWeight >= 600, scheme:id, bg:'white', linkStyle:'source', op:id === 'consulting' ? 35 : 40, label:'outside'}});
+});
 const STYLE_KEYS = Object.keys(DEFAULT_S);
 function templateStyle(t){ return Object.assign(clone(DEFAULT_S), t.s); }
 function matchTemplate(st){

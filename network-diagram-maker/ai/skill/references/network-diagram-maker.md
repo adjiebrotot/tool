@@ -114,6 +114,14 @@ viewSel: View  (most important)
   earliest and latest start and finish and its float) or table (the Plan and Actuals tables). Send
   arrow for AOA, ADM, events or dummy activities, node for AON, PDM, precedence or a box per
   activity; leave it out for arrow, which the tool opens on.
+chartStyle: Style
+  One of: brotools (Adjie Brotools), engineering (Engineering firm), consulting (Consulting firm),
+  accounting (Accounting firm), utilities (Utilities firm). Default brotools.
+  The look of both diagrams: brotools (the site's own, following the page's day or night, which the
+  tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial),
+  consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open
+  Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless
+  the user asks for a look.
 scaleSel: Time scale
   One of: day (Daily), week (Weekly), month (Monthly). Default day.
   How time is counted on screen: day, week or month. It changes the units the summary shows, never a

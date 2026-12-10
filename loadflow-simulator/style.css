@@ -222,3 +222,7 @@ html.abt-embed .chart-card>.sub{margin-top:0;}
   .ctrl-tab{font-size:.76rem;}
   .chart-card{padding:14px 12px;}
 }
+
+/* A firm Style template draws a light figure (firm-styles.js): its diagram and
+   charts keep a white panel, day or night. */
+html[data-firm] .sld-stage,html[data-firm] .canvas-wrap{background:#FFFFFF;}

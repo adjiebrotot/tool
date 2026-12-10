@@ -169,6 +169,17 @@ edTime: Time limit
   One of: 10 s, 30 s, 60 s, 300 (5 min). Default 60.
   The solver's time limit, in seconds (10, 30, 60 or 300). Leave it out.
 
+[Style: Style template]
+edStyle: Template
+  One of: brotools (Adjie Brotools), engineering (Engineering firm), consulting (Consulting firm),
+  accounting (Accounting firm), utilities (Utilities firm). Default brotools.
+  Display only: the look of the single-line diagram and every chart. brotools (the default) follows
+  the page; engineering, consulting, accounting or utilities draws a light figure in that firm
+  style's colours and typeface. It changes no result. Leave it out unless the user asks for a look.
+  Tip on the page: The look of the single-line diagram and every chart: colours, typeface and the
+  colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a
+  light figure in that firm's colours and typeface. It changes no result.
+
 COMPACT LISTS
 - `el.<name>.<param>=<value>`
 

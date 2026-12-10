@@ -1823,7 +1823,7 @@
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
       ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
       ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
-      ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c');
+      ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c') + (has('chartStyle') && $('chartStyle').value !== 'brotools' ? ':' + $('chartStyle').value : '');
   }
   var lastG = null;
   function drawGantt() {
@@ -3617,13 +3617,15 @@
   function wire() {
     document.addEventListener('input', groupTyped, true);
     // The toolbar's switches keep their compact size (SharedSegFit would stretch one alone in its group).
-    [['viewSel', 'View'], ['scaleSel', 'Time scale'], ['sideSel', 'Table side'], ['projCal', 'Days counted'], ['projWeight', 'Weight by']].forEach(function (p) {
+    [['viewSel', 'View'], ['sideSel', 'Table side'], ['projCal', 'Days counted'], ['projWeight', 'Weight by']].forEach(function (p) {
       if (!has(p[0])) return;
       var seg = SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.textContent; }, ariaLabel: p[1], className: 'ps-seg' });
       if (seg) seg.group.setAttribute('data-seg-fit', 'off');
     });
     $('viewSel').addEventListener('change', function () { setView(view()); });
     $('scaleSel').addEventListener('change', function () { refresh(false); });
+    // The Style picker (draw.js reads it at every drawing); a page without one draws as it always has.
+    if (has('chartStyle')) $('chartStyle').addEventListener('change', function () { D.style(); refresh(false); });
 
     var body = $('sheetBody');
     function tp0() { return $('taskPop'); }

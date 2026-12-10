@@ -346,3 +346,7 @@ html.abt-embed .sld-embed-chart .fold-btn{display:none !important;}
 /* Storage card: which store the chart shows, when there are several. */
 .store-pick{margin-top:10px;}
 .store-pick[hidden]{display:none;}
+
+/* A firm Style template draws a light figure (firm-styles.js): its diagram and
+   charts keep a white panel, day or night. */
+html[data-firm] .sld-stage,html[data-firm] .canvas-wrap{background:#FFFFFF;}

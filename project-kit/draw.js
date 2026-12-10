@@ -12,7 +12,7 @@
   'use strict';
   var PS = global.PSched;
   var MS_DAY = 86400000;
-  var SANS = "'DM Sans',system-ui,-apple-system,sans-serif";
+  var SANS0 = "'DM Sans',system-ui,-apple-system,sans-serif", SANS = SANS0;
   var MONO = "'DM Mono',ui-monospace,monospace";
 
   // The watermark, baked to outlines by _ref/bake-watermark.py (500 weight):
@@ -32,8 +32,54 @@
     var cs = global.getComputedStyle(document.body), C = {};
     TOKENS.forEach(function (t) { C[t] = (cs.getPropertyValue('--' + t) || '').trim() || '#888'; });
     C.dark = !document.body.classList.contains('light');
+    readStyle();
+    var F = firmTokens();
+    if (F) { Object.keys(F).forEach(function (t) { C[t] = F[t]; }); C.dark = false; }
     return C;
   }
+
+  /* ── Style: the toolbar's Style picker (#chartStyle) ──
+     brotools (the default, and every project saved before the picker) draws
+     in the page's own tokens, day or night. A firm style (firm-styles.js)
+     draws a light figure in the firm's colours: critical work in the subject
+     colour, other work in its peers' colour, the firm's typeface, and bars
+     square or rounded as the firm draws them. Read each time a drawing is made. */
+  var STYLE = null, STYLE_ID = 'brotools';
+  var THIRD = { engineering: '#FF6707', consulting: '#00A9F4', accounting: '#7FBED8', utilities: '#7C9AA1' };
+  var POS_INK = { engineering: '#2E7D35' };
+  function readStyle() {
+    var el = typeof document !== 'undefined' && document.getElementById('chartStyle'), FS = global.FirmStyles;
+    STYLE_ID = el && el.value || 'brotools';
+    STYLE = FS && FS.get(STYLE_ID) || null;
+    if (!STYLE) STYLE_ID = 'brotools';
+    SANS = STYLE ? STYLE.font : SANS0;
+    var ws = typeof document !== 'undefined' && document.getElementById('workspace');
+    if (ws) {
+      if (STYLE) { ws.setAttribute('data-firm', STYLE_ID); ws.style.setProperty('--firm-panel', STYLE.panel); ws.style.setProperty('--firm-radius', STYLE.cardR + 'px'); }
+      else if (ws.hasAttribute('data-firm')) { ws.removeAttribute('data-firm'); ws.style.removeProperty('--firm-panel'); ws.style.removeProperty('--firm-radius'); }
+    }
+    return STYLE_ID;
+  }
+  function firmTokens() {
+    var f = STYLE;
+    if (!f) return null;
+    return {
+      text: f.text, muted: f.muted, border: f.border === '#000000' ? f.grid : f.border, panel: f.panel, bg: f.page,
+      'card-bg': f.panel, 'input-bg': f.baseSoft, 'bg-subtle': f.baseSoft, 'line-a': f.a, gold: f.hl, 'line-c': THIRD[STYLE_ID] || f.series[2],
+      negative: f.hlInk, 'negative-em': f.neg === f.hl ? f.hlInk : f.neg, 'positive-em': POS_INK[STYLE_ID] || f.pos,
+      'chart-grid': f.grid, 'chart-text': f.label, accent: f.accent, 'accent-strong': f.hlInk, 'text-inv': '#FFFFFF'
+    };
+  }
+  // A token as the drawing sees it (with or without its leading --): the firm's, else the page's.
+  function styleVar(n) {
+    readStyle();
+    var t = String(n).replace(/^--/, ''), F = firmTokens();
+    if (F && F[t]) return F[t];
+    return (global.getComputedStyle(document.body).getPropertyValue('--' + t) || '').trim();
+  }
+  function sans() { return SANS; }
+  // The radius a small bar end takes: the firm's own (0 squares it), else as drawn.
+  function barRadius(rx) { return STYLE && rx && rx <= 4 ? Math.min(rx, STYLE.barR) : rx; }
 
   /* ── Measuring text, so a long name is cut to fit ── */
   var mctx = null;
@@ -83,7 +129,7 @@
 
   /* ── A scene ── */
   function Scene(w, h) { this.w = w; this.h = h; this.items = []; }
-  Scene.prototype.add = function (o) { this.items.push(o); return o; };
+  Scene.prototype.add = function (o) { if (o.rx && o.t === 'rect') o.rx = barRadius(o.rx); this.items.push(o); return o; };
   function r2(x) { return Math.round(x * 100) / 100; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -1497,7 +1543,9 @@
   }
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['700 12px "DM Sans"', '600 12px "DM Sans"', '500 12px "DM Sans"', '400 12px "DM Sans"', '500 12px "DM Mono"'].map(function (f) {
+    var fam = SANS.split(',')[0].trim();
+    return Promise.all(['700 12px "DM Sans"', '600 12px "DM Sans"', '500 12px "DM Sans"', '400 12px "DM Sans"', '500 12px "DM Mono"',
+      '700 12px ' + fam, '500 12px ' + fam, '400 12px ' + fam].map(function (f) {
       return document.fonts.load(f);
     })).catch(function () {});
   }
@@ -1515,7 +1563,7 @@
   }
 
   global.PSDraw = {
-    palette: palette, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
+    palette: palette, styleVar: styleVar, sans: sans, style: readStyle, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
     gantt: gantt, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
     snap: snap, gridAfter: gridAfter, stripePath: stripePath

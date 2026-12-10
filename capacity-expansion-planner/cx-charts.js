@@ -36,7 +36,9 @@
   var CX = root.CX;
   var CXCharts = root.CXCharts = {};
   var $ = function(id){ return document.getElementById(id); };
-  function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  // A token as the charts see it: the Style template's firm (firm-styles.js), else the page's own.
+  function cssVar(n){ return (root.FirmStyles ? FirmStyles.cs('chart') : getComputedStyle(document.body)).getPropertyValue(n).trim(); }
+  function chartFamily(){ return (root.FirmStyles && FirmStyles.font()) || '"DM Sans", sans-serif'; }
   var F = CX.fmt;
 
   var charts = {};       // key -> Chart
@@ -63,7 +65,7 @@
   function alpha(c, a){ var v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + a + ')'; }
   // The i-th technology's colour: the neutral sequence, paler on each lap round it.
   function seriesColour(i){
-    var list = SharedPalette.neutral();
+    var list = SharedPalette.neutral(root.FirmStyles ? FirmStyles.scope('chart') : undefined);
     var base = list[i % list.length], lap = Math.floor(i / list.length);
     return lap ? mix(base, cssVar("--panel"), Math.min(0.7, 0.45 * lap)) : base;
   }
@@ -83,7 +85,7 @@
   // An axis tick in MW: a whole one without the place F.mw keeps below 100 MW.
   function tickMw(v){ var t = F.mw(v); return Math.abs(v - Math.round(v)) < 1e-9 ? t.replace(/\.0$/, '') : t; }
   function axisTitle(text, muted){ return { display: true, text: text, color: muted, font: { size: 11 } }; }
-  var FONT = '"DM Sans", sans-serif';
+  var FONT = chartFamily();
   function baseOptions(o){
     var grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
     return {
@@ -225,6 +227,7 @@
   function make(key, cfg, legendId, extraPlugins){
     if(charts[key]) charts[key].destroy();
     cfg.plugins = [SharedZoom.plugin].concat(extraPlugins || []);
+    if(root.FirmStyles) FirmStyles.chartFont(Chart);
     var ch = charts[key] = new Chart($(CANVAS[key]), cfg);
     renderLegend(legendId, ch, cfg.data.datasets);
     return ch;
@@ -612,7 +615,7 @@
 
   /* ── Cost by year ── */
   function costChart(res, model, d){
-    var cal = calendar(res), labels = cal.years.map(String), T = res.totals, cur = d.cur, pal = SharedPalette.neutral(), ds = [];
+    var cal = calendar(res), labels = cal.years.map(String), T = res.totals, cur = d.cur, pal = SharedPalette.neutral(root.FirmStyles ? FirmStyles.scope('chart') : undefined), ds = [];
     var m = function(a){ return cal.spread(a).map(function(v){ return v / 1e6; }); };
     var parts = [['Capital (annuities)', T.capex, pal[0]], ['Fixed O&M', T.fom, pal[1 % pal.length]], ['Fuel and running', T.vom, pal[2 % pal.length]],
                  ['Carbon', T.co2cost, pal[3 % pal.length]]];
@@ -675,6 +678,7 @@
   /* ── Exports ── */
   function exportTokens(){
     var light = document.body.classList.contains('light');
+    if(root.FirmStyles && FirmStyles.font()) return { bg: cssVar('--panel'), fg: cssVar('--text') };
     return { bg: light ? '#ffffff' : '#0F1728', fg: light ? '#14203A' : '#EAF1FF' };
   }
   function saveBlob(blob, filename){
@@ -774,7 +778,7 @@
       var src = $(canvasId);
       var dpr = window.devicePixelRatio || 1, OUT = 3;
       var chartW = Math.round(src.width / dpr * OUT), chartH = Math.round(src.height / dpr * OUT);
-      var tone = exportTokens(), FONT = '"DM Sans", sans-serif';
+      var tone = exportTokens(), FONT = chartFamily();
       var titleH = Math.round(40 * OUT), markW = SharedLegend.W * OUT, gap = Math.round(7 * OUT), pad = Math.round(20 * OUT);
       var margin = Math.round(16 * OUT), rowH = Math.round(22 * OUT), wmH = Math.round(26 * OUT);
       var mc = document.createElement('canvas').getContext('2d');
@@ -820,10 +824,10 @@
       var src = $(canvasId);
       var dpr = window.devicePixelRatio || 1;
       var chartW = Math.round(src.width / dpr), chartH = Math.round(src.height / dpr);
-      var tone = exportTokens(), FONT = 'DM Sans, sans-serif';
+      var tone = exportTokens(), FONT = chartFamily();
       var titleH = 40, markW = SharedLegend.W, gap = 7, pad = 20, margin = 16, rowH = 22, wmH = 26;
       var mc = document.createElement('canvas').getContext('2d');
-      var measure = function(s, head){ mc.font = (head ? '600' : '500') + ' 11px DM Sans, sans-serif'; return mc.measureText(s).width; };
+      var measure = function(s, head){ mc.font = (head ? '600' : '500') + ' 11px ' + chartFamily(); return mc.measureText(s).width; };
       var rows = legendRows(legendId, measure, chartW - margin * 2, markW, gap, pad);
       var legendH = rows.length ? rows.length * rowH + 8 : 0;
       var W = chartW, Hh = chartH + titleH + legendH + wmH;

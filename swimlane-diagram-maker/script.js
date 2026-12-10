@@ -32,7 +32,7 @@
   var SIDE_N = { '': 'Automatic', t: 'Top', r: 'Right', b: 'Bottom', l: 'Left' };
   var LANE_COLS = [C.blue, C.teal, C.gold, C.purple, C.rose, C.cyan, C.green, C.slate];
   var GROUP_COLS = [C.slate, C.gold, C.blue, C.teal, C.purple];
-  var FONT_IDS = ['dm', 'arial', 'segoe', 'georgia', 'times', 'mono'];
+  var FONT_IDS = ['dm', 'arial', 'segoe', 'georgia', 'times', 'mono', 'inter', 'opensans', 'poppins'];
   /* Lane colours: a palette colours the lanes and the lane groups in order.
      The first is the colours lanes always had, so a diagram saved before
      palettes existed (no palette key) reads as it. */
@@ -43,6 +43,13 @@
     vivid: { lanes: ['#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C', '#0891B2', '#DB2777', '#CA8A04'], groups: ['#334155', '#EA580C', '#2563EB', '#16A34A', '#9333EA'] },
     grey: { lanes: ['#64748B', '#94A3B8'], groups: ['#334155', '#64748B'] }
   };
+  /* The firm styles (firm-styles.js): lanes take the subject, the peers and
+     then the equal series; lane groups the peers, the context and the subject. */
+  var FS = window.FirmStyles;
+  if (FS) FS.ids.forEach(function (id) {
+    var f = FS.get(id);
+    PALETTES[id] = { lanes: FS.palette(id, 8), groups: [f.a, f.base, f.hl, f.series[2], f.gold] };
+  });
   var PAL_IDS = Object.keys(PALETTES);
   function lanePal() { return PALETTES[m && m.palette] || PALETTES.brotools; }
   /* Style templates, as the Sankey Creator's and the Graph Visualiser's: each
@@ -59,6 +66,10 @@
     { id: 'report', desc: 'For a printed report: Times text and colour-blind safe lanes on white.', s: { palette: 'okabe', font: 'times', laneFs: 13 } },
     { id: 'slides', desc: 'Large lane names, vivid lanes and tinted steps, to read from the back of the room.', s: { palette: 'vivid', tint: 'lane', font: 'segoe', laneFs: 18 } }
   ];
+  if (FS) FS.ids.forEach(function (id) {
+    var f = FS.get(id);
+    TEMPLATES.push({ id: id, desc: f.desc, s: { palette: id, font: f.fontId, tint: id === 'utilities' ? 'lane' : 'plain', laneFs: id === 'consulting' ? 13 : 14 } });
+  });
   function templateStyle(t) { var o = clone(STYLE_DEFAULT); Object.keys(t.s).forEach(function (k) { o[k] = t.s[k]; }); return o; }
   function matchTemplate() {
     for (var i = 0; i < TEMPLATES.length; i++) {

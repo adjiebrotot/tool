@@ -116,7 +116,7 @@ export const SCENES = [
     },
   },
   {
-    // The Load flow tab: the method and the limits; then Labels.
+    // The Load flow tab: the method and the limits; then the Style tab's labels.
     name: 'settings',
     async run(S) {
       await top(S);

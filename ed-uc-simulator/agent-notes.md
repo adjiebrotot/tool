@@ -41,6 +41,7 @@ How a power network is run over a stretch of hours at least cost: how much each 
 - edVoll: The value of lost load: what a MWh not served costs, per MWh in the currency of edCur. It caps the price, since shedding is the last resort. Used only while edShed is on. Typical 3,000 to 20,000 (the default is 10,000). Leave it out unless the user gives one.
 - edGap: Used only when edMode is uc. How close to the best possible cost the solver must prove its answer before it stops. 0.0001 is 0.01%, 0.001 is 0.1%, 0.01 is 1%. Leave it out.
 - edTime: The solver's time limit, in seconds (10, 30, 60 or 300). Leave it out.
+- edStyle: Display only: the look of the single-line diagram and every chart. brotools (the default) follows the page; engineering, consulting, accounting or utilities draws a light figure in that firm style's colours and typeface. It changes no result. Leave it out unless the user asks for a look.
 
 ## Hide
 
