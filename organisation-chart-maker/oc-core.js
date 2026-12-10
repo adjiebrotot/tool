@@ -1,0 +1,1148 @@
+/* Organisation Chart Maker: the organisation, its checks, its two layouts and their drawing.
+
+   An organisation is three lists, the same three sheets as its workbook (oc-file.js):
+
+     people  a row per entry: { id, name, title, role, team, lead, mgr, coord, photo, loc }
+             lead   true for a team leader of that entry's team
+             mgr    the line manager's name, a name on another row
+             coord  the names this entry coordinates with, separated by semicolons
+             A person in two teams, or holding two roles, has a row for each.
+     roles   { id, name, group, colour }: the roles people hold, each in a role group
+     teams   { id, name, colour }: the teams; their leaders and members come from people
+             colour  a hex code (#3A71C8) the charts draw that role or team in; blank takes
+                     the next colour of the chart's palette
+
+   analyse() reads it the way the workbook's formulas do: who leads and who is in each team,
+   how many hold each role, each row's checks, and, past what a spreadsheet can say, who
+   reports to whom (a person's reports sit under their entry in the same team, else under
+   their first entry) and the line-manager loops a tree cannot draw.
+
+   tree() and matrix() lay it out and return a scene: a list of shapes in the drawing's own
+   units, which toSvg() writes as markup (the page, the SVG download) and toCanvas() paints
+   (the PNG and the clipboard), so the two never differ. Text is fitted with a measure
+   function the page gives (canvas measureText), or an estimate in Node (the audit).
+   Loaded as window.OC, or in Node through module.exports.                              */
+(function (global) {
+  'use strict';
+
+  /* ── The organisation ── */
+  var FIELDS = ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc'];
+  function str(v) { return v == null ? '' : String(v); }
+  // A name as it is matched: trimmed, single spaces, any case.
+  function key(s) { return str(s).trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function tidy(s) { return str(s).trim().replace(/\s+/g, ' '); }
+  // "Ana Lee; Sam Ng" → ['Ana Lee', 'Sam Ng'].
+  function splitNames(s) { return str(s).split(/[;\n]+/).map(tidy).filter(Boolean); }
+  function truthy(v) {
+    if (v === true || v === 1) return true;
+    return /^(true|yes|y|x|1|✓|✔|lead|leader|team leader|☑)$/i.test(str(v).trim());
+  }
+  var seq = 0;
+  function uid(p) { seq++; return p + Date.now().toString(36).slice(-4) + seq.toString(36); }
+  function blank() { return { v: 1, name: '', people: [], roles: [], teams: [] }; }
+  function person(o) {
+    o = o || {};
+    return { id: str(o.id) || uid('p'), name: str(o.name), title: str(o.title), role: str(o.role), team: str(o.team), lead: truthy(o.lead),
+      mgr: str(o.mgr), coord: str(o.coord), photo: str(o.photo).trim().slice(0, 200000), loc: str(o.loc) };
+  }
+  // A colour as the charts take it: #RGB, #RRGGBB or either without the #, as #RRGGBB; anything else is ''.
+  function hex(v) {
+    var s = str(v).trim().replace(/^#/, '');
+    if (/^[0-9a-f]{3}$/i.test(s)) s = s.replace(/./g, function (c) { return c + c; });
+    return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : '';
+  }
+  function colourOf(v) { return str(v).trim().slice(0, 20); }
+  // A picture is a web address or an image the reader chose, as a data URL; anything else is not drawn (and is flagged).
+  function safePhoto(v) {
+    v = str(v).trim();
+    if (!v) return '';
+    if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return v.length <= 200000 ? v : '';
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(v)) return v.slice(0, 2000);
+    return '';
+  }
+  // Whatever a saved file, a link or an old cache holds, as an organisation the tool can draw.
+  function clean(o) {
+    var m = blank();
+    if (!o || typeof o !== 'object') return m;
+    m.name = str(o.name).slice(0, 120);
+    var ids = {};
+    function fresh(x, p) { var id = str(x.id); if (!id || ids[id]) id = uid(p); ids[id] = 1; x.id = id; return x; }
+    (Array.isArray(o.people) ? o.people : []).forEach(function (r) { if (r && typeof r === 'object') m.people.push(fresh(person(r), 'p')); });
+    (Array.isArray(o.roles) ? o.roles : []).forEach(function (r) {
+      if (!r || typeof r !== 'object') { if (typeof r === 'string') r = { name: r }; else return; }
+      m.roles.push(fresh({ id: str(r.id), name: str(r.name), group: str(r.group), colour: colourOf(r.colour != null ? r.colour : r.color) }, 'r'));
+    });
+    (Array.isArray(o.teams) ? o.teams : []).forEach(function (r) {
+      if (!r || typeof r !== 'object') { if (typeof r === 'string') r = { name: r }; else return; }
+      m.teams.push(fresh({ id: str(r.id), name: str(r.name), colour: colourOf(r.colour != null ? r.colour : r.color) }, 't'));
+    });
+    return m;
+  }
+  function filled(p) {
+    return FIELDS.some(function (f) { return f === 'lead' ? false : tidy(p[f]) !== ''; });
+  }
+  // Every role and team the people name but the lists do not have, added to the lists (an AI link, a fix).
+  function addMissing(m) {
+    var r = {}, t = {}, added = { roles: [], teams: [] };
+    m.roles.forEach(function (x) { r[key(x.name)] = 1; });
+    m.teams.forEach(function (x) { t[key(x.name)] = 1; });
+    m.people.forEach(function (p) {
+      var rk = key(p.role), tk = key(p.team);
+      if (rk && !r[rk]) { r[rk] = 1; m.roles.push({ id: uid('r'), name: tidy(p.role), group: '', colour: '' }); added.roles.push(tidy(p.role)); }
+      if (tk && !t[tk]) { t[tk] = 1; m.teams.push({ id: uid('t'), name: tidy(p.team), colour: '' }); added.teams.push(tidy(p.team)); }
+    });
+    return added;
+  }
+
+  /* ── Reading it: the teams, the roles, the checks and the hierarchy ── */
+  function analyse(m) {
+    var P = m.people, n = P.length;
+    var A = { m: m, rows: [], byName: {}, parent: [], kids: [], roots: [], coords: [], loops: [],
+      checks: [], rowChecks: { people: {}, roles: {}, teams: {} }, teams: [], roles: [], groups: [], teamOrder: [], persons: 0, entries: 0, multi: [] };
+    function flag(sheet, row, msg, field) {
+      A.checks.push({ sheet: sheet, row: row, msg: msg, field: field || '' });
+      (A.rowChecks[sheet][row] = A.rowChecks[sheet][row] || []).push({ msg: msg, field: field || '' });
+    }
+    var roleAt = {}, teamAt = {}, nR = {}, nT = {};
+    m.roles.forEach(function (r) { var k = key(r.name); if (k) nR[k] = (nR[k] || 0) + 1; });
+    m.teams.forEach(function (t) { var k = key(t.name); if (k) nT[k] = (nT[k] || 0) + 1; });
+    function badColour(sheet, i, v) { if (str(v).trim() && !hex(v)) flag(sheet, i, 'Colour "' + str(v).trim() + '" is not a hex code such as #3A71C8', 'colour'); }
+    m.roles.forEach(function (r, i) {
+      var k = key(r.name);
+      if (!k) return;
+      if (nR[k] > 1) flag('roles', i, 'Role listed twice', 'name');
+      badColour('roles', i, r.colour);
+      if (roleAt[k] == null) roleAt[k] = i;
+    });
+    m.teams.forEach(function (t, i) {
+      var k = key(t.name);
+      if (!k) return;
+      if (nT[k] > 1) flag('teams', i, 'Team listed twice', 'name');
+      badColour('teams', i, t.colour);
+      if (teamAt[k] == null) teamAt[k] = i;
+    });
+    var named = [];
+    P.forEach(function (p, i) {
+      var k = key(p.name), on = filled(p);
+      A.rows.push({ i: i, k: k, on: on });
+      A.parent.push(-1);
+      A.kids.push([]);
+      if (on && k) { (A.byName[k] = A.byName[k] || []).push(i); named.push(i); }
+    });
+    // Each row's checks, worded as the workbook's Checks column words them.
+    var seen3 = {};
+    P.forEach(function (p, i) {
+      if (!A.rows[i].on) return;
+      var k = A.rows[i].k;
+      if (!k) flag('people', i, 'Name is missing', 'name');
+      if (!key(p.role)) flag('people', i, 'Role is missing', 'role');
+      else if (roleAt[key(p.role)] == null) flag('people', i, 'Role "' + tidy(p.role) + '" is not on the Roles sheet', 'role');
+      if (!key(p.team)) flag('people', i, 'Team is missing', 'team');
+      else if (teamAt[key(p.team)] == null) flag('people', i, 'Team "' + tidy(p.team) + '" is not on the Team sheet', 'team');
+      var mk = key(p.mgr);
+      if (mk) {
+        if (k && mk === k) flag('people', i, 'Is their own line manager', 'mgr');
+        else if (!A.byName[mk]) flag('people', i, 'Line manager "' + tidy(p.mgr) + '" is not in People', 'mgr');
+      }
+      splitNames(p.coord).forEach(function (c) {
+        if (!A.byName[key(c)]) flag('people', i, 'Coordinates with "' + c + '", who is not in People', 'coord');
+      });
+      if (str(p.photo).trim() && !safePhoto(p.photo)) flag('people', i, 'Photo is not a web address (https://…) or a picture', 'photo');
+      if (k) {
+        var three = k + '\u0001' + key(p.role) + '\u0001' + key(p.team);
+        if (seen3[three] != null) { flag('people', i, 'Same name, role and team as row ' + (seen3[three] + 1), 'name'); }
+        else seen3[three] = i;
+      }
+    });
+    // Who reports to whom: under the manager's entry in the same team, else under their first.
+    named.forEach(function (i) {
+      var p = P[i], mk = key(p.mgr);
+      if (!mk || mk === A.rows[i].k || !A.byName[mk]) return;
+      var c = A.byName[mk], tk = key(p.team), at = c[0];
+      for (var j = 0; j < c.length; j++) if (key(P[c[j]].team) === tk) { at = c[j]; break; }
+      A.parent[i] = at;
+    });
+    // A loop of line managers (A under B under A) has no top: it is broken at its first row and flagged.
+    var state = new Array(n).fill(0);
+    named.forEach(function (i) {
+      if (state[i]) return;
+      var path = [], at = i;
+      while (at >= 0 && !state[at]) { state[at] = 1; path.push(at); at = A.parent[at]; }
+      if (at >= 0 && state[at] === 1) {
+        var loop = path.slice(path.indexOf(at));
+        var first = Math.min.apply(null, loop);
+        var words = loop.map(function (j) { return tidy(P[j].name); });
+        words.push(words[0]);
+        A.loops.push(loop.slice());
+        loop.forEach(function (j) { flag('people', j, 'Line managers go round in a circle: ' + words.join(', '), 'mgr'); });
+        A.parent[first] = -1;
+      }
+      path.forEach(function (j) { state[j] = 2; });
+    });
+    named.forEach(function (i) { if (A.parent[i] >= 0) A.kids[A.parent[i]].push(i); else A.roots.push(i); });
+    // Coordinates with: once a pair, between the row that names them and their first entry.
+    var pairs = {};
+    named.forEach(function (i) {
+      splitNames(P[i].coord).forEach(function (c) {
+        var to = A.byName[key(c)];
+        if (!to) return;
+        var j = to[0];
+        if (j === i || key(P[j].name) === A.rows[i].k) return;
+        var a = Math.min(i, j), b = Math.max(i, j), pk = A.rows[a].k + '\u0001' + A.rows[b].k;
+        if (pairs[pk]) return;
+        pairs[pk] = 1;
+        A.coords.push([i, j]);
+      });
+    });
+    // The teams, as the Team sheet works them out: its own order, then any team only the people name.
+    var order = [], inOrder = {};
+    function addTeam(name) { var k = key(name); if (!k || inOrder[k]) return; inOrder[k] = 1; order.push({ name: tidy(name), k: k, listed: teamAt[k] != null }); }
+    m.teams.forEach(function (t) { addTeam(t.name); });
+    named.forEach(function (i) { addTeam(P[i].team); });
+    A.teamOrder = order;
+    A.teams = order.map(function (t) {
+      var leaders = [], members = [], lk = {}, mk = {}, entries = 0;
+      named.forEach(function (i) { if (key(P[i].team) === t.k && P[i].lead && !lk[A.rows[i].k]) { lk[A.rows[i].k] = 1; leaders.push(tidy(P[i].name)); } });
+      named.forEach(function (i) {
+        if (key(P[i].team) !== t.k) return;
+        entries++;
+        var k = A.rows[i].k;
+        if (!lk[k] && !mk[k]) { mk[k] = 1; members.push(tidy(P[i].name)); }
+      });
+      return { name: t.name, k: t.k, listed: t.listed, leaders: leaders, members: members, count: leaders.length + members.length, entries: entries };
+    });
+    // The roles, in their groups: the Roles sheet's order, then any role only the people name.
+    var rOrder = [], rIn = {};
+    function addRole(name, group) { var k = key(name); if (!k || rIn[k]) return; rIn[k] = 1; rOrder.push({ name: tidy(name), k: k, group: tidy(group), listed: roleAt[k] != null }); }
+    m.roles.forEach(function (r) { addRole(r.name, r.group); });
+    named.forEach(function (i) { addRole(P[i].role, ''); });
+    A.roles = rOrder.map(function (r) {
+      var who = {};
+      named.forEach(function (i) { if (key(P[i].role) === r.k) who[A.rows[i].k] = 1; });
+      return { name: r.name, k: r.k, group: r.group, listed: r.listed, count: Object.keys(who).length };
+    });
+    var gIn = {};
+    A.roles.forEach(function (r) { var g = key(r.group); if (!gIn[g]) { gIn[g] = 1; A.groups.push({ name: r.group, k: g }); } });
+    A.persons = Object.keys(A.byName).length;
+    A.entries = named.length;
+    Object.keys(A.byName).forEach(function (k) { if (A.byName[k].length > 1) A.multi.push(A.byName[k].slice()); });
+    A.groupOf = function (i) { var rk = key(P[i].role); for (var j = 0; j < A.roles.length; j++) if (A.roles[j].k === rk) return A.roles[j].group; return ''; };
+    return A;
+  }
+
+  /* ── Looks: the style templates, their palettes, sheets and fonts ──
+     A template sets five things at once: the sheet (the page's own colours, or always light or
+     dark), the palette, how strongly a card takes its colour, the font and the text size. The
+     first, Adjie Brotools, is the look the charts always had, so a chart saved before templates
+     existed draws as it did. A role's or a team's own colour beats any palette. */
+  var PALETTES = {
+    tableau: ['#4E79A7', '#F28E2B', '#59A14F', '#B07AA1', '#E15759', '#76B7B2', '#EDC948', '#9C755F'],
+    okabe: ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#000000'],
+    vivid: ['#2563EB', '#DC2626', '#16A34A', '#9333EA', '#EA580C', '#0891B2', '#DB2777', '#CA8A04'],
+    grey: ['#64748B', '#94A3B8']
+  };
+  // The site's own palette and sheets, as light.css, dark.css and the tool's style.css give them.
+  var BROTOOLS = {
+    light: ['#3A71C8', '#B45309', '#1F7F63', '#B4536A', '#7E4FA8', '#4C6A92', '#6B7A22', '#C2410C', '#0E7490', '#8B5E3C'],
+    dark: ['#5A91E8', '#E0A458', '#4FB39A', '#D98BA0', '#B38BD9', '#8FA6C8', '#A9B85A', '#E58A5C', '#4FB8D0', '#B98B68']
+  };
+  var SHEETS = {
+    light: { bg: '#FFFFFF', panel: '#FFFFFF', ink: '#14203A', muted: '#4C5B76', line: '#9AA8C0', coord: '#B45309', inv: '#FFFFFF', grid: '#DCE3F0', head: '#F1F4FA' },
+    dark: { bg: '#162033', panel: '#162033', ink: '#EAF1FF', muted: '#A8B6CF', line: '#5D6E8C', coord: '#E0A458', inv: '#0F1728', grid: '#2C3A52', head: '#1F2A3E' }
+  };
+  var FONTS = { dm: "'DM Sans', sans-serif", arial: 'Arial, Helvetica, sans-serif', segoe: "'Segoe UI', system-ui, -apple-system, sans-serif", times: "'Times New Roman', Times, serif" };
+  var TINT = { none: 0, soft: 0.08, tint: 0.2 };
+  var STYLE_DEFAULT = { sheet: 'page', palette: 'brotools', tint: 'soft', font: 'dm', big: false };
+  var STYLES = [
+    { id: 'brotools', name: 'Adjie Brotools', s: {} },
+    { id: 'brotools-night', name: 'Adjie Brotools, night', s: { sheet: 'dark' } },
+    { id: 'tinted', name: 'Tinted cards', s: { tint: 'tint' } },
+    { id: 'minimal', name: 'Minimal', s: { sheet: 'light', palette: 'grey', tint: 'none', font: 'arial' } },
+    { id: 'report', name: 'Report', s: { sheet: 'light', palette: 'okabe', font: 'times' } },
+    { id: 'slides', name: 'Presentation', s: { sheet: 'light', palette: 'vivid', tint: 'tint', font: 'segoe', big: true } }
+  ];
+  /* The colours a chart is drawn with. page: the page's own (script.js reads them from its CSS,
+     with pal its palette); without it, the light sheet. */
+  function look(id, page) {
+    var t = STYLES.filter(function (x) { return x.id === id; })[0] || STYLES[0], s = {};
+    Object.keys(STYLE_DEFAULT).forEach(function (k) { s[k] = t.s[k] != null ? t.s[k] : STYLE_DEFAULT[k]; });
+    var follow = s.sheet === 'page', base = follow ? (page || Object.assign({ pal: BROTOOLS.light }, SHEETS.light)) : SHEETS[s.sheet], th = {};
+    Object.keys(base).forEach(function (k) { th[k] = base[k]; });
+    th.pal = s.palette !== 'brotools' ? PALETTES[s.palette] : follow ? (base.pal || BROTOOLS.light) : BROTOOLS[s.sheet];
+    th.ownInv = s.palette === 'brotools';
+    th.tint = TINT[s.tint];
+    th.chipTint = s.tint === 'tint' ? 0.14 : 0;
+    th.font = FONTS[s.font];
+    th.big = !!s.big;
+    th.style = t.id;
+    return th;
+  }
+  // Text on a colour: white or ink, whichever reads better (WCAG contrast).
+  function lum(c) {
+    var m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!m) return -1;
+    var n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+      .reduce(function (a, v, j) { return a + v * [0.2126, 0.7152, 0.0722][j]; }, 0);
+  }
+  function onColour(c, th) {
+    var L = lum(c);
+    if (L < 0) return th.inv;
+    return 1.05 / (L + 0.05) >= (L + 0.05) / 0.066 ? '#FFFFFF' : '#14203A';
+  }
+
+  /* ── Colour: each team, role, role group or location takes its own colour, else the next of the palette ── */
+  function colourKeys(A, by) {
+    var P = A.m.people, out = [], at = {}, own = {};
+    if (by === 'team') A.m.teams.forEach(function (t) { var k = key(t.name); if (k && !own[k]) own[k] = hex(t.colour); });
+    if (by === 'role') A.m.roles.forEach(function (r) { var k = key(r.name); if (k && !own[k]) own[k] = hex(r.colour); });
+    function add(name) { var k = key(name); if (at[k] != null) return; at[k] = out.length; out.push({ k: k, name: tidy(name), col: own[k] || '' }); }
+    if (by === 'team') A.teamOrder.forEach(function (t) { add(t.name); });
+    else if (by === 'role') A.roles.forEach(function (r) { add(r.name); });
+    else if (by === 'group') A.groups.forEach(function (g) { add(g.name); });
+    else if (by === 'loc') A.rows.forEach(function (r) { if (r.on && r.k) add(P[r.i].loc); });
+    function idx(v) { var j = at[key(v)]; return j == null ? -1 : j; }
+    return { list: out, idx: idx,
+      of: function (i) {
+        if (by === 'none') return -1;
+        return idx(by === 'team' ? P[i].team : by === 'role' ? P[i].role : by === 'group' ? A.groupOf(i) : P[i].loc);
+      },
+      // The colour of key j, and the text drawn on it.
+      paint: function (j, th) {
+        if (j < 0 || !out[j]) return { c: th.muted, inv: th.inv };
+        if (out[j].col) return { c: out[j].col, inv: onColour(out[j].col, th) };
+        var c = th.pal[j % th.pal.length];
+        return { c: c, inv: th.ownInv ? th.inv : onColour(c, th) };
+      } };
+  }
+
+  /* ── Text ── */
+  var FONT = FONTS.dm;
+  function estimate(s, size, weight) { return str(s).length * size * (weight >= 600 ? 0.58 : 0.53); }
+  // s cut with an ellipsis to fit w, by the page's measure (or the estimate).
+  function fit(s, w, size, weight, measure) {
+    s = tidy(s);
+    var mw = measure || estimate;
+    if (!s || mw(s, size, weight) <= w) return s;
+    var lo = 0, hi = s.length;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (mw(s.slice(0, mid) + '…', size, weight) <= w) lo = mid; else hi = mid - 1; }
+    return lo ? s.slice(0, lo).replace(/\s+$/, '') + '…' : '…';
+  }
+  function initials(name) {
+    var w = tidy(name).split(' ').filter(function (x) { return /[\p{L}\p{N}]/u.test(x); });
+    if (!w.length) return '?';
+    var a = w[0].match(/[\p{L}\p{N}]/u)[0], b = w.length > 1 ? w[w.length - 1].match(/[\p{L}\p{N}]/u)[0] : '';
+    return (a + b).toUpperCase();
+  }
+
+  /* ── The legend, drawn above either chart (items null: measured only) ── */
+  // Its right edge, for a chart narrower than its key.
+  var legRight = 0;
+  function legend(items, keys, th, x0, y0, maxW, label, measure) {
+    legRight = 0;
+    if (!keys.list.length) return 0;
+    var fs = th.big ? 13 : 11.5, x = x0, y = y0 + 12, mw = measure || estimate, lw = mw(label, fs, 700) + 12;
+    if (items) items.push({ t: 'text', x: x, y: y + 4, s: label, size: fs, weight: 700, fill: th.muted });
+    x += lw;
+    keys.list.forEach(function (k, j) {
+      var name = k.name || 'None', w = 16 + Math.min(mw(name, fs, 500), 180) + 16;
+      if (x + w > x0 + maxW && x > x0 + 120) { x = x0 + lw; y += th.big ? 22 : 20; }
+      if (items) {
+        items.push({ t: 'rect', x: x, y: y - 5, w: 10, h: 10, rx: 3, fill: keys.paint(j, th).c });
+        items.push({ t: 'text', x: x + 15, y: y + 4, s: fit(name, 180, fs, 500, measure), size: fs, weight: 500, fill: th.ink });
+      }
+      legRight = Math.max(legRight, x + w - 16);
+      x += w;
+    });
+    return y + 14 - y0;
+  }
+  function legendLabel(by) { return by === 'group' ? 'Role group' : by === 'role' ? 'Role' : by === 'loc' ? 'Location' : 'Team'; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+
+  /* ── Hierarchy: a tree of cards, each reporting to its line manager ──
+     It is laid out box by box. With Team boxes on, a box holds the people of one team who sit
+     together (a manager's reports in that team, and their own reports in it), drawn as a dashed
+     outline with the team's name on its top edge; a report in another team hangs below the box,
+     in a box of its own, its line leaving the box through a channel no card stands in. With Team
+     boxes off, each top of the tree is one box without an outline.
+
+     Who is drawn: everyone down to level o.levels, and below that whoever a card opened in
+     o.fold ({ person id: 0 }) leads to; a card closed there ({ id: 1 }) hides its reports.
+     A card whose reports are hidden counts them in a pill under it.
+
+     The shape (sh) is what Compact searches over:
+       lv  reports with no reports of their own: 'auto' (a column of up to four, else two
+           columns), 'one' (one column), 'two' (two columns) or 'row' (side by side)
+       br  a manager with at least br reports hangs them either side of one line down
+       rw  how many tops of the tree sit side by side                                       */
+  var CW = 212, CH = 84, HG = 22, VG = 46, TICK = 14, ROWG = 12, SG = 15, SROW = 18, PILL = 8;
+  var BPX = 14, BPT = 30, BPB = 14, BGAP = 18, LG = 14, LANE = 8, BUSY = -14, RK = 16;
+  function openOf(A, o) {
+    var P = A.m.people, fold = o.fold || {}, levels = o.levels >= 1 ? Math.floor(o.levels) : Infinity, depth = {};
+    (function walk(list, d) { list.forEach(function (i) { depth[i] = d; walk(A.kids[i], d + 1); }); })(A.roots, 1);
+    return { depth: depth, open: function (i) { var f = fold[P[i].id]; return f === 1 ? false : f === 0 ? true : depth[i] < levels; } };
+  }
+  // The cards hidden under closed cards, and the closed cards themselves.
+  function hiddenBelow(A, o) {
+    var O = openOf(A, o), n = 0, closed = 0;
+    function all(i) { var c = 0; A.kids[i].forEach(function (k) { c += 1 + all(k); }); return c; }
+    (function walk(list) { list.forEach(function (i) {
+      if (!A.kids[i].length) return;
+      if (O.open(i)) walk(A.kids[i]); else { n += all(i); closed++; }
+    }); })(A.roots);
+    return { cards: n, closed: closed };
+  }
+  function treeLayout(A, o, sh, measure) {
+    var P = A.m.people, boxed = !!o.boxes, O = openOf(A, o), more = {}, kidsOf = {}, exitM = {}, big = !!o.big;
+    function all(i) { var n = 0; A.kids[i].forEach(function (k) { n += 1 + all(k); }); return n; }
+    (function walk(list) { list.forEach(function (i) {
+      var on = O.open(i);
+      kidsOf[i] = on ? A.kids[i] : [];
+      if (!on && A.kids[i].length) more[i] = all(i);
+      walk(kidsOf[i]);
+    }); })(A.roots);
+    function tk(i) { return key(P[i].team); }
+    function same(i) { return boxed ? kidsOf[i].filter(function (k) { return tk(k) === tk(i); }) : kidsOf[i]; }
+    function foreign(i) {
+      var out = [], at = {};
+      if (boxed) kidsOf[i].forEach(function (k) {
+        var t = tk(k);
+        if (t === tk(i)) return;
+        if (at[t] == null) { at[t] = out.length; out.push({ k: t, kids: [] }); }
+        out[at[t]].kids.push(k);
+      });
+      return out;
+    }
+    function hasExit(i) { if (exitM[i] == null) exitM[i] = foreign(i).length > 0 || same(i).some(hasExit); return exitM[i]; }
+    function leafAll(list) { return list.every(function (k) { return !kidsOf[k].length; }); }
+    // A card and its reports in its own box: their extent left and right of its centre, and height.
+    function node(i) {
+      var kids = same(i), F = foreign(i);
+      var L = { i: i, mode: 'leaf', l: -CW / 2, r: CW / 2, h: CH, kx: [], ky: [], kids: kids, subs: [], chan: null, groups: F };
+      if (kids.length) {
+        var subs = L.subs = kids.map(node), top = CH + VG * 0.55;
+        if (sh.lv !== 'row' && kids.length >= 2 && leafAll(kids)) {
+          if (sh.lv === 'two' || (sh.lv === 'auto' && kids.length > 4)) {
+            L.mode = 'two';
+            var half = TICK + CW / 2;
+            kids.forEach(function (k, j) { L.kx.push(j % 2 ? half : -half); L.ky.push(top + Math.floor(j / 2) * (CH + ROWG)); });
+            L.spine = 0; L.l = -half - CW / 2; L.r = half + CW / 2;
+          } else {
+            L.mode = 'col';
+            var spine = -CW / 2 + TICK, cx = spine + TICK + CW / 2;
+            kids.forEach(function (k, j) { L.kx.push(cx); L.ky.push(top + j * (CH + ROWG)); });
+            L.spine = spine; L.r = cx + CW / 2;
+          }
+          L.h = L.ky[L.ky.length - 1] + CH;
+        } else if (kids.length >= sh.br && !kids.some(hasExit)) {
+          L.mode = 'split';
+          var cum = [top, top], l = -CW / 2, r = CW / 2;
+          subs.forEach(function (s) {
+            var side = cum[0] <= cum[1] ? 0 : 1, kx = side ? SG - s.l : -SG - s.r;
+            L.kx.push(kx); L.ky.push(cum[side]); cum[side] += s.h + SROW;
+            l = Math.min(l, kx + s.l); r = Math.max(r, kx + s.r);
+          });
+          L.spine = 0; L.l = l; L.r = r; L.h = Math.max(cum[0], cum[1]) - SROW;
+        } else {
+          L.mode = 'row';
+          var x = 0, cxs = [];
+          subs.forEach(function (s, j) { if (j) x += HG; cxs.push(x - s.l); x += s.r - s.l; });
+          var mid = (cxs[0] + cxs[cxs.length - 1]) / 2, l2 = -CW / 2, r2 = CW / 2, h = 0;
+          cxs.forEach(function (c, j) { var kx = c - mid; L.kx.push(kx); L.ky.push(CH + VG); l2 = Math.min(l2, kx + subs[j].l); r2 = Math.max(r2, kx + subs[j].r); h = Math.max(h, subs[j].h); });
+          L.l = l2; L.r = r2; L.h = CH + VG + h;
+        }
+      }
+      // Reports in another team leave the box: straight down from the card, or, past its own
+      // reports, down a channel just right of them, kept clear of the next card along.
+      if (F.length) { if (kids.length) { L.chan = L.r + 7; L.r += 14; } else L.chan = 0; }
+      return L;
+    }
+    function teamName(t) { for (var j = 0; j < A.teamOrder.length; j++) if (A.teamOrder[j].k === t) return A.teamOrder[j].name; return ''; }
+    /* A box: roots side by side under one line in (entered), else side by side on their own.
+       Its frame: x 0 where the line in arrives, y 0 the top of its first cards. */
+    function box(roots, t, entered) {
+      var B = { t: t, cards: [], segs: [], exits: [], kids: [], label: null, entryY: 0, att: [], trunks: [] };
+      var subs = roots.map(node), n = roots.length, xs = [], ys = [], mode = 'one';
+      if (n > 1 && entered && sh.lv !== 'row' && leafAll(roots)) {
+        mode = sh.lv === 'two' || (sh.lv === 'auto' && n > 4) ? 'two' : 'col';
+        roots.forEach(function (r, j) {
+          if (mode === 'two') { xs.push(j % 2 ? TICK + CW / 2 : -TICK - CW / 2); ys.push(Math.floor(j / 2) * (CH + ROWG)); }
+          else { xs.push(TICK + CW / 2); ys.push(j * (CH + ROWG)); }
+        });
+      } else if (n > 1 && entered && n >= sh.br && !roots.some(hasExit)) {
+        mode = 'split';
+        var cum = [0, 0];
+        subs.forEach(function (s) { var side = cum[0] <= cum[1] ? 0 : 1; xs.push(side ? SG - s.l : -SG - s.r); ys.push(cum[side]); cum[side] += s.h + SROW; });
+      } else if (n > 1) {
+        mode = 'row';
+        var x = 0, cxs = [];
+        subs.forEach(function (s, j) { if (j) x += entered ? HG : HG * 2; cxs.push(x - s.l); x += s.r - s.l; });
+        var mid = (cxs[0] + cxs[n - 1]) / 2;
+        cxs.forEach(function (c) { xs.push(c - mid); ys.push(0); });
+      } else { xs.push(0); ys.push(0); }
+      function seg(x1, y1, x2, y2) { B.segs.push([x1, y1, x2, y2]); }
+      function place(L, cx, top) {
+        var i = L.i, bot = top + CH;
+        B.cards.push({ i: i, x: cx - CW / 2, y: top });
+        L.kids.forEach(function (k, j) { place(L.subs[j], cx + L.kx[j], top + L.ky[j]); });
+        if (L.kids.length) {
+          if (L.mode === 'row') {
+            var bus = bot + VG / 2, a = cx + L.kx[0], b = cx + L.kx[L.kx.length - 1];
+            seg(cx, bot, cx, bus);
+            if (L.kids.length > 1 || Math.abs(a - cx) > 0.5) seg(Math.min(a, cx), bus, Math.max(b, cx), bus);
+            L.kids.forEach(function (k, j) { seg(cx + L.kx[j], bus, cx + L.kx[j], top + L.ky[j]); });
+          } else {
+            var sx = cx + L.spine, lastY = 0;
+            L.ky.forEach(function (y) { lastY = Math.max(lastY, top + y + CH / 2); });
+            seg(sx, bot, sx, lastY);
+            L.kids.forEach(function (k, j) {
+              var ky = top + L.ky[j] + CH / 2, kx = cx + L.kx[j], right = kx > sx;
+              seg(sx, ky, right ? kx - CW / 2 : kx + CW / 2, ky);
+              B.att.push([k, right ? 'l' : 'r']);
+            });
+          }
+        }
+        if (L.groups.length) {
+          B.exits.push({ i: i, x: cx + L.chan, side: L.kids.length > 0, cardR: cx + CW / 2, midY: top + CH / 2, botY: bot, groups: L.groups });
+          if (L.kids.length) B.att.push([i, 'r']);
+        }
+      }
+      roots.forEach(function (r, j) { place(subs[j], xs[j], ys[j]); });
+      if (entered && n > 1) {
+        B.entryY = BUSY;
+        if (mode === 'row') {
+          seg(xs[0], BUSY, xs[n - 1], BUSY);
+          roots.forEach(function (r, j) { seg(xs[j], BUSY, xs[j], 0); });
+        } else {
+          var last = 0;
+          ys.forEach(function (y) { last = Math.max(last, y + CH / 2); });
+          seg(0, BUSY, 0, last);
+          roots.forEach(function (r, j) { var right = xs[j] > 0; seg(0, ys[j] + CH / 2, right ? xs[j] - CW / 2 : xs[j] + CW / 2, ys[j] + CH / 2); B.att.push([r, right ? 'l' : 'r']); });
+        }
+      }
+      var l = mode === 'col' ? 0 : Infinity, r = -Infinity, b = 0;
+      roots.forEach(function (rt, j) { l = Math.min(l, xs[j] + subs[j].l); r = Math.max(r, xs[j] + subs[j].r); b = Math.max(b, ys[j] + subs[j].h); });
+      B.rect = boxed ? { l: l - BPX, r: r + BPX, t: -BPT, b: b + BPB } : { l: l, r: r, t: 0, b: b };
+      // The team's name sits on the top edge, clear of the line coming in.
+      if (boxed && t) {
+        var name = teamName(t), fs = big ? 12.5 : 11, tw = Math.ceil((measure || estimate)(name, fs, 700)) + 22;
+        var roomL = entered ? -B.rect.l - 22 : B.rect.r - B.rect.l - 20, roomR = B.rect.r - 22;
+        var left = !entered || tw <= roomL || (tw > roomR && roomL >= roomR), w = Math.min(tw, Math.max(40, left ? roomL : roomR));
+        B.label = { x: left ? B.rect.l + 10 : B.rect.r - 10 - w, y: B.rect.t - 9, w: w, h: 18, s: fit(name, w - 20, fs, 700, measure), fs: fs };
+      }
+      /* The boxes hanging below: each report's box as near under its line as it can be. A card
+         with sh.bs or more boxes under it (Compact) stacks them down a line on their left, each
+         box branching off it, instead of side by side. */
+      B.exits.sort(function (a, c) { return a.x - c.x; });
+      var groups = B.exits.map(function (e) {
+        var bs = e.groups.map(function (g) { return box(g.kids, g.k, true); }), w = 0, rake = bs.length >= 2 && bs.length >= sh.bs;
+        if (rake) { bs.forEach(function (c) { w = Math.max(w, c.ext.r - c.ext.l); }); w += RK; }
+        else bs.forEach(function (c, j) { w += (j ? BGAP : 0) + c.ext.r - c.ext.l; });
+        return { e: e, bs: bs, w: w, rake: rake };
+      });
+      if (groups.length) {
+        var at = -Infinity, lefts = [], shift = 0;
+        // One box: its line in straight under the line out; several: centred under it.
+        groups.forEach(function (g) {
+          var want = g.rake ? g.e.x : g.bs.length === 1 ? g.e.x + g.bs[0].ext.l : g.e.x - g.w / 2, x0 = Math.max(want, at);
+          lefts.push(x0); shift += want - x0; at = x0 + g.w + BGAP * 1.5;
+        });
+        shift /= groups.length;
+        var spans = groups.map(function (g, j) {
+          var x0 = lefts[j] + shift, lo = g.e.x, hi = g.e.x;
+          if (g.rake) {
+            g.tx = x0;
+            g.bs.forEach(function (c) { c.dx = x0 + RK - c.ext.l; });
+            lo = Math.min(lo, x0); hi = Math.max(hi, x0, g.bs[0].dx);
+          } else g.bs.forEach(function (c) { c.dx = x0 - c.ext.l; lo = Math.min(lo, c.dx); hi = Math.max(hi, c.dx); x0 += c.ext.r - c.ext.l + BGAP; });
+          return { g: g, lo: lo, hi: hi, lane: -1 };
+        });
+        // Lines that would run along each other below the box take lanes of their own.
+        var lanes = [];
+        spans.slice().sort(function (a, c) { return a.lo - c.lo; }).forEach(function (s) {
+          if (s.hi - s.lo < 0.5) return;
+          var k = 0;
+          while (k < lanes.length && lanes[k] >= s.lo - 8) k++;
+          s.lane = k; lanes[k] = s.hi;
+        });
+        var K = Math.max(1, lanes.length), dy = B.rect.b + 2 * LG + (K - 1) * LANE + BPT;
+        spans.forEach(function (s) {
+          var e = s.g.e, ly = B.rect.b + LG + Math.max(0, s.lane) * LANE;
+          if (e.side) { seg(e.cardR, e.midY, e.x, e.midY); seg(e.x, e.midY, e.x, ly); } else seg(e.x, e.botY, e.x, ly);
+          if (s.lane >= 0) seg(s.lo, ly, s.hi, ly);
+          if (s.g.rake) {
+            // Down the line on the left; each box below the last, the branch to it in the gap between.
+            var y = dy, by = ly;
+            s.g.bs.forEach(function (c, k) {
+              if (k) {
+                var pb = y + s.g.bs[k - 1].ext.b;
+                by = pb + LG;
+                y = pb + 2 * LG + 9 - c.ext.t;
+                seg(s.g.tx, by, c.dx, by);
+              }
+              seg(c.dx, by, c.dx, y + c.entryY);
+              B.kids.push({ B: c, dx: c.dx, dy: y });
+            });
+            seg(s.g.tx, ly, s.g.tx, by);
+            B.trunks.push(s.g.tx);
+          } else s.g.bs.forEach(function (c) { seg(c.dx, ly, c.dx, dy + c.entryY); B.kids.push({ B: c, dx: c.dx, dy: dy }); });
+        });
+      }
+      var ext = { l: B.rect.l, r: B.rect.r, t: B.rect.t, b: B.rect.b };
+      B.kids.forEach(function (k) { ext.l = Math.min(ext.l, k.dx + k.B.ext.l); ext.r = Math.max(ext.r, k.dx + k.B.ext.r); ext.b = Math.max(ext.b, k.dy + k.B.ext.b); });
+      B.trunks.forEach(function (x) { ext.l = Math.min(ext.l, x - LG); });
+      B.ext = ext;
+      return B;
+    }
+    // The tops of the tree, sh.rw to a row (with Team boxes, the tops of one team share a box).
+    var tops = [];
+    if (boxed) {
+      var order = [], seen = {};
+      A.roots.forEach(function (r) { var t = tk(r); if (seen[t] == null) { seen[t] = order.length; order.push({ t: t, list: [] }); } order[seen[t]].list.push(r); });
+      order.forEach(function (g) { tops.push(box(g.list, g.t, false)); });
+    } else A.roots.forEach(function (r) { tops.push(box([r], '', false)); });
+    var gap = boxed ? BGAP * 2 : HG * 2, rw = sh.rw >= 1 ? sh.rw : Infinity, rows = [];
+    tops.forEach(function (B, j) { if (!rows.length || j % rw === 0) rows.push([]); rows[rows.length - 1].push(B); });
+    var treeW = 0, y = 0, placed = [];
+    rows.forEach(function (row) {
+      row.w = 0; row.h = 0;
+      row.forEach(function (B, j) { row.w += (j ? gap : 0) + B.ext.r - B.ext.l; row.h = Math.max(row.h, B.ext.b - B.ext.t); });
+      treeW = Math.max(treeW, row.w);
+    });
+    rows.forEach(function (row, ri) {
+      var x = (treeW - row.w) / 2;
+      row.forEach(function (B) { placed.push({ B: B, dx: x - B.ext.l, dy: y - B.ext.t }); x += B.ext.r - B.ext.l + gap; });
+      y += row.h + (ri < rows.length - 1 ? VG : 0);
+    });
+    return { tops: placed, treeW: treeW, treeH: y, more: more, kidsOf: kidsOf, boxed: boxed };
+  }
+  function geom(A, th, o, sh, keys) {
+    var T = treeLayout(A, Object.assign({ big: th.big }, o), sh, o.measure), pad = 24, top0 = pad;
+    var legH = o.legend === false ? 0 : legend(null, keys, th, pad, pad, Math.max(600, T.treeW), legendLabel(o.colour), o.measure);
+    var lr = legRight;
+    if (legH) top0 = pad + legH + 18;
+    var W = Math.max(pad * 2 + T.treeW, 320, lr + pad);
+    return { T: T, W: W, H: A.roots.length ? top0 + T.treeH + pad : top0 + pad, top0: top0, x0: (W - T.treeW) / 2, legH: legH };
+  }
+  /* Compact: every shape the layout can take, the one whose width over height is nearest the
+     ratio asked for, a smaller drawing winning a near tie and the plainest shape an exact one. */
+  var FITS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
+  function baseShape(o) { return { lv: o.stack === false ? 'row' : 'auto', br: Infinity, rw: Infinity, bs: Infinity }; }
+  function bestShape(A, th, o, keys) {
+    var want = FITS[o.fit], base = baseShape(o), n = A.roots.length, list = [], minA = Infinity;
+    var lvs = o.stack === false ? ['row'] : ['auto', 'one', 'two', 'row'], brs = [Infinity, 8, 5, 3, 2], rws = [Infinity], bss = o.boxes ? [Infinity, 3, 2] : [Infinity];
+    [6, 4, 3, 2, 1].forEach(function (k) { if (k < n) rws.push(k); });
+    lvs.forEach(function (lv) { brs.forEach(function (br) { rws.forEach(function (rw) { bss.forEach(function (bs) {
+      var sh = { lv: lv, br: br, rw: rw, bs: bs }, G = geom(A, th, o, sh, keys), area = G.W * G.H;
+      minA = Math.min(minA, area);
+      list.push({ sh: sh, ratio: G.W / G.H, area: area, plain: (lv !== base.lv ? 1 : 0) + (br !== Infinity ? 1 : 0) + (rw !== Infinity ? 1 : 0) + (bs !== Infinity ? 1 : 0) });
+    }); }); }); });
+    var best = null, bs = Infinity;
+    list.forEach(function (c) {
+      var s = Math.abs(Math.log(c.ratio / want)) + 0.35 * Math.log(c.area / minA) + 0.004 * c.plain;
+      if (s < bs - 1e-9) { bs = s; best = c; }
+    });
+    return best ? best.sh : base;
+  }
+  function tree(A, th, o) {
+    o = o || {};
+    var P = A.m.people, keys = colourKeys(A, o.colour || 'team'), tkeys = colourKeys(A, 'team'), measure = o.measure;
+    var sh = FITS[o.fit] && A.roots.length ? bestShape(A, th, o, keys) : baseShape(o);
+    var G = geom(A, th, o, sh, keys), T = G.T, W = G.W, H = G.H, items = [];
+    if (G.legH) legend(items, keys, th, 24, 24, Math.max(600, T.treeW), legendLabel(o.colour), measure);
+    var out = [{ t: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg, k: 'bg' }].concat(items);
+    // Every box, card and line where it is drawn.
+    var pos = {}, segs = [], rects = [], att = {};
+    (function flat(list, ox, oy) {
+      list.forEach(function (k) {
+        var B = k.B, fx = ox + k.dx, fy = oy + k.dy;
+        if (T.boxed && B.t) rects.push({ t: B.t, l: fx + B.rect.l, r: fx + B.rect.r, y: fy + B.rect.t, b: fy + B.rect.b,
+          label: B.label && { x: fx + B.label.x, y: fy + B.label.y, w: B.label.w, h: B.label.h, s: B.label.s, fs: B.label.fs } });
+        B.cards.forEach(function (c) { pos[c.i] = { x: fx + c.x, y: fy + c.y, cx: fx + c.x + CW / 2 }; });
+        B.segs.forEach(function (s) { segs.push([s[0] + fx, s[1] + fy, s[2] + fx, s[3] + fy]); });
+        B.att.forEach(function (a) { (att[a[0]] = att[a[0]] || {})[a[1]] = 1; });
+        flat(B.kids, fx, fy);
+      });
+    })(T.tops, G.x0, G.top0);
+    // Team boxes: a dashed outline in the team's colour, its name on the top edge.
+    var borders = [], labels = [];
+    rects.forEach(function (b) {
+      var c = tkeys.paint(tkeys.idx(b.t), th).c;
+      out.push({ t: 'rect', x: b.l, y: b.y, w: b.r - b.l, h: b.b - b.y, rx: 14, fill: c, fo: 0.045, stroke: c, sw: 1.5, so: 0.75, dash: '9 6', k: 'box:' + b.t });
+      borders.push([b.l, b.y, b.r, b.y], [b.l, b.b, b.r, b.b], [b.l, b.y, b.l, b.b], [b.r, b.y, b.r, b.b]);
+      if (b.label) {
+        var L = b.label;
+        labels.push(L);
+        out.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: th.panel });
+        out.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: c, fo: 0.16, stroke: c, sw: 1, so: 0.55 });
+        out.push({ t: 'text', x: L.x + 10, y: L.y + L.h / 2 + L.fs * 0.36, s: L.s, size: L.fs, weight: 700, fill: th.ink });
+      }
+    });
+    if (segs.length) out.push({ t: 'path', d: segs.map(function (s) { return 'M' + r1(s[0]) + ' ' + r1(s[1]) + (Math.abs(s[0] - s[2]) < 0.05 ? 'V' + r1(s[3]) : 'H' + r1(s[2])); }).join(''), stroke: th.line, sw: 1.5, fill: 'none' });
+    Object.keys(pos).forEach(function (i) { out.push(card(+i, pos[i], A, keys, th, o, T.more[i], T.kidsOf[i].length > 0)); });
+    // Coordination last, on top: elbow lines routed around every card and team name. A line that
+    // goes round the outside of the tree widens the drawing, so it keeps a margin.
+    var shiftX = 0;
+    if (o.coord !== false && A.coords.length) {
+      var opened = {};
+      Object.keys(pos).forEach(function (i) { if (T.kidsOf[i].length) opened[i] = 1; });
+      var routes = coordRoutes(A, { W: W, H: H, top: G.top0, pos: pos, more: T.more, open: opened, att: att, segs: segs, borders: borders, labels: labels });
+      routes.forEach(function (rt) {
+        out.push({ t: 'path', d: roundPath(rt.pts, 5), stroke: th.coord, sw: 1.6, dash: '5 4', fill: 'none', k: 'coord:' + P[rt.a].id + ':' + P[rt.b].id });
+        [rt.pts[0], rt.pts[rt.pts.length - 1]].forEach(function (p) { out.push({ t: 'circle', cx: p[0], cy: p[1], r: 2.6, fill: th.coord }); });
+      });
+      var lo = Infinity, hi = -Infinity, low = -Infinity;
+      routes.forEach(function (rt) { rt.pts.forEach(function (p) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); low = Math.max(low, p[1]); }); });
+      if (lo < 16) shiftX = 16 - lo;
+      W = Math.max(W + shiftX, hi + shiftX + 16);
+      H = Math.max(H, low + 16);
+    }
+    if (!A.roots.length) out.push({ t: 'text', x: W / 2, y: G.top0 + 30, s: 'Add people with a name to draw the chart', size: 13, weight: 500, fill: th.muted, anchor: 'middle' });
+    var hid = 0; Object.keys(T.more).forEach(function (i) { hid += T.more[i]; });
+    out[0].w = W; out[0].h = H;
+    if (shiftX) {
+      out = [out[0], { t: 'g', x: shiftX, y: 0, items: out.slice(1) }];
+      Object.keys(pos).forEach(function (i) { pos[i].x += shiftX; pos[i].cx += shiftX; });
+    }
+    return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, font: th.font };
+  }
+  function card(i, at, A, keys, th, o, more, open) {
+    var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, measure = o.measure, big = th.big;
+    var g = { t: 'g', k: 'p:' + p.id, x: at.x, y: at.y, items: [] }, it = g.items;
+    it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: th.panel, stroke: col, sw: 1.5 });
+    if (th.tint) it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: col, fo: th.tint });
+    var ax = 30, ay = CH / 2, r = 20;
+    it.push({ t: 'circle', cx: ax, cy: ay, r: r, fill: col });
+    it.push({ t: 'text', x: ax, y: ay + 4.5, s: initials(p.name), size: 13, weight: 700, fill: pc.inv, anchor: 'middle' });
+    var ph = safePhoto(p.photo);
+    if (ph && o.photos !== false) it.push({ t: 'image', href: ph, cx: ax, cy: ay, r: r });
+    var tx = 60, tw = CW - tx - 10, lead = !!p.lead, fn = big ? 14 : 13, ft = big ? 12.5 : 11.5, f3 = big ? 12 : 11;
+    var nameW = lead ? tw - 38 : tw;
+    it.push({ t: 'text', x: tx, y: 23, s: fit(p.name, nameW, fn, 700, measure), size: fn, weight: 700, fill: th.ink });
+    if (lead) {
+      it.push({ t: 'rect', x: CW - 44, y: 11, w: 36, h: 16, rx: 8, fill: col });
+      it.push({ t: 'text', x: CW - 26, y: 22.5, s: 'Lead', size: 9.5, weight: 700, fill: pc.inv, anchor: 'middle' });
+    }
+    it.push({ t: 'text', x: tx, y: 40, s: fit(p.title || p.role, tw, ft, 400, measure), size: ft, weight: 400, fill: th.muted });
+    // With Team boxes on, the box names the team, so the card does not.
+    var team = o.boxes ? '' : tidy(p.team), role = tidy(p.role), line3 = p.title && role ? role + (team ? ' · ' + team : '') : team;
+    if (line3) it.push({ t: 'text', x: tx, y: 57, s: fit(line3, tw, f3, 600, measure), size: f3, weight: 600, fill: th.ink, op: 0.82 });
+    if (tidy(p.loc)) {
+      it.push({ t: 'path', d: 'M' + tx + ' 70.2c0-2.3 1.8-4 4-4s4 1.7 4 4c0 3-4 6.3-4 6.3s-4-3.3-4-6.3z', fill: 'none', stroke: th.muted, sw: 1.1 });
+      it.push({ t: 'text', x: tx + 11, y: 74, s: fit(p.loc, tw - 11, 10.5, 400, measure), size: 10.5, weight: 400, fill: th.muted });
+    }
+    var reports = A.kids[i].length;
+    if (reports) it.push({ t: 'text', x: CW - 10, y: 74, s: reports + (reports === 1 ? ' report' : ' reports'), size: 10, weight: 600, fill: th.muted, anchor: 'end' });
+    // Hidden reports, as one count hanging under the card: a click on it shows them.
+    if (more) {
+      var mt = '+' + more + ' below', mw = Math.ceil((measure || estimate)(mt, 10, 700)) + 18;
+      it.push({ t: 'g', k: 'fold:' + p.id, items: [
+        { t: 'rect', x: (CW - mw) / 2, y: CH - PILL, w: mw, h: PILL * 2, rx: PILL, fill: col },
+        { t: 'text', x: CW / 2, y: CH + 3.5, s: mt, size: 10, weight: 700, fill: pc.inv, anchor: 'middle' }] });
+    } else if (open && o.ui) {
+      // On the page only: a button on the line down that hides them.
+      it.push({ t: 'g', k: 'fold:' + p.id, ui: true, items: [
+        { t: 'circle', cx: CW / 2, cy: CH, r: 8, fill: th.panel, stroke: col, sw: 1.4 },
+        { t: 'path', d: 'M' + (CW / 2 - 3.5) + ' ' + CH + 'H' + (CW / 2 + 3.5), stroke: col, sw: 1.6, fill: 'none' }] });
+    }
+    return g;
+  }
+
+  /* ── Coordination: elbow lines routed around the cards ──
+     Each pair is the cheapest path on a grid drawn through the gaps between the cards (A*),
+     from a side of one card to a side of the other. Cards, their pills and the team names are
+     walls. A bend costs extra, and so does each stretch run along a reporting line, a box's edge
+     or a coordination line already drawn, and each crossing of one, so a line keeps to open
+     ground where it can be seen. Shorter pairs go first, and each line drawn is in the way of
+     the next. A pair that finds no way round, or comes after the time allowed, takes a
+     plain elbow. */
+  var RM = 9, BEND = 30;
+  function coordRoutes(A, ctx) {
+    var hard = [], grid = {}, CELL = 96, stamp = 0, t0 = Date.now(), lim = { l: -36, r: ctx.W + 36, t: ctx.top - 20, b: ctx.H + 36 };
+    // A card reaches down to its pill, or to the button on its line down (drawn on the page only, kept clear everywhere).
+    function low(i) { return ctx.more[i] || ctx.open[i] ? PILL : 0; }
+    Object.keys(ctx.pos).forEach(function (i) { var p = ctx.pos[i]; hard.push({ l: p.x, t: p.y, r: p.x + CW, b: p.y + CH + low(i) }); });
+    ctx.labels.forEach(function (L) { hard.push({ l: L.x, t: L.y, r: L.x + L.w, b: L.y + L.h }); });
+    function addSoft(s, w, c) {
+      var o = { s: s, w: w, c: c, st: 0 };
+      for (var gx = Math.floor((Math.min(s[0], s[2]) - 4) / CELL); gx <= Math.floor((Math.max(s[0], s[2]) + 4) / CELL); gx++)
+        for (var gy = Math.floor((Math.min(s[1], s[3]) - 4) / CELL); gy <= Math.floor((Math.max(s[1], s[3]) + 4) / CELL); gy++)
+          (grid[gx + ',' + gy] = grid[gx + ',' + gy] || []).push(o);
+    }
+    ctx.segs.forEach(function (s) { addSoft(s, 8, 12); });
+    ctx.borders.forEach(function (s) { addSoft(s, 6, 10); });
+    // What a straight stretch costs beyond its length.
+    function extra(x1, y1, x2, y2) {
+      var hz = Math.abs(y1 - y2) < 0.01, lo, hi, cost = 0;
+      stamp++;
+      for (var gx = Math.floor((x1 - 4) / CELL); gx <= Math.floor((x2 + 4) / CELL); gx++)
+        for (var gy = Math.floor((y1 - 4) / CELL); gy <= Math.floor((y2 + 4) / CELL); gy++) {
+          var list = grid[gx + ',' + gy];
+          if (!list) continue;
+          for (var q = 0; q < list.length; q++) {
+            var o = list[q], s = o.s;
+            if (o.st === stamp) continue;
+            o.st = stamp;
+            var sh = Math.abs(s[1] - s[3]) < 0.01;
+            if (sh === hz) {
+              if (hz && Math.abs(s[1] - y1) < 5.5) { lo = Math.max(x1, Math.min(s[0], s[2])); hi = Math.min(x2, Math.max(s[0], s[2])); if (hi > lo) cost += (hi - lo) * o.w; }
+              else if (!hz && Math.abs(s[0] - x1) < 5.5) { lo = Math.max(y1, Math.min(s[1], s[3])); hi = Math.min(y2, Math.max(s[1], s[3])); if (hi > lo) cost += (hi - lo) * o.w; }
+            } else if (hz) {
+              if (s[0] > x1 + 0.5 && s[0] < x2 - 0.5 && y1 > Math.min(s[1], s[3]) + 0.5 && y1 < Math.max(s[1], s[3]) - 0.5) cost += o.c;
+            } else if (s[1] > y1 + 0.5 && s[1] < y2 - 0.5 && x1 > Math.min(s[0], s[2]) + 0.5 && x1 < Math.max(s[0], s[2]) - 0.5) cost += o.c;
+          }
+        }
+      return cost;
+    }
+    // A card's ports: two on the top, two on the bottom, and a side no reporting line uses.
+    function ports(i) {
+      var p = ctx.pos[i], a = ctx.att[i] || {}, bot = p.y + CH, ob = bot + low(i), out = [];
+      [0.3, 0.7].forEach(function (f) {
+        out.push({ x: p.x + CW * f, y: p.y, sx: p.x + CW * f, sy: p.y - RM - 1, d: 3 });
+        out.push({ x: p.x + CW * f, y: bot, sx: p.x + CW * f, sy: ob + RM + 1, d: 1 });
+      });
+      if (!a.l) out.push({ x: p.x, y: p.y + CH / 2, sx: p.x - RM - 1, sy: p.y + CH / 2, d: 2 });
+      if (!a.r) out.push({ x: p.x + CW, y: p.y + CH / 2, sx: p.x + CW + RM + 1, sy: p.y + CH / 2, d: 0 });
+      return out;
+    }
+    function axis(list, lo, hi) {
+      var v = list.filter(function (x) { return x >= lo - 0.01 && x <= hi + 0.01; }).sort(function (a, b) { return a - b; }), out = [];
+      v.forEach(function (x) { if (!out.length || x - out[out.length - 1] > 0.5) out.push(x); });
+      var full = [];
+      out.forEach(function (x, j) { if (j && x - out[j - 1] > 2 * RM + 4) full.push((x + out[j - 1]) / 2); full.push(x); });
+      return full;
+    }
+    function lb(arr, v) { var lo = 0, hi = arr.length; while (lo < hi) { var m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; }
+    function find(S, T, reg) {
+      // The region grows until no wall straddles its edge (a line along that edge would run behind it).
+      for (var grew = true, pass = 0; grew && pass < 12; pass++) {
+        grew = false;
+        hard.forEach(function (o) {
+          if (!(o.r + RM > reg.l && o.l - RM < reg.r && o.b + RM > reg.t && o.t - RM < reg.b)) return;
+          var l = Math.max(lim.l, Math.min(reg.l, o.l - RM - 1)), r = Math.min(lim.r, Math.max(reg.r, o.r + RM + 1)), t = Math.max(lim.t, Math.min(reg.t, o.t - RM - 1)), b = Math.min(lim.b, Math.max(reg.b, o.b + RM + 1));
+          if (l < reg.l || r > reg.r || t < reg.t || b > reg.b) { reg = { l: l, r: r, t: t, b: b }; grew = true; }
+        });
+      }
+      var xs = [reg.l, reg.r], ys = [reg.t, reg.b], obs = [];
+      hard.forEach(function (o) {
+        if (o.r + RM > reg.l && o.l - RM < reg.r && o.b + RM > reg.t && o.t - RM < reg.b) { obs.push(o); xs.push(o.l - RM, o.r + RM); ys.push(o.t - RM, o.b + RM); }
+      });
+      S.concat(T).forEach(function (p) { xs.push(p.sx); ys.push(p.sy); });
+      xs = axis(xs, reg.l, reg.r); ys = axis(ys, reg.t, reg.b);
+      var nx = xs.length, ny = ys.length, cx = nx - 1;
+      if (nx * ny > 160000) return null;
+      var C = new Uint8Array(Math.max(1, (nx - 1) * (ny - 1)));
+      obs.forEach(function (o) {
+        var i0 = lb(xs, o.l - RM - 0.25), i1 = lb(xs, o.r + RM + 0.26) - 1, j0 = lb(ys, o.t - RM - 0.25), j1 = lb(ys, o.b + RM + 0.26) - 1;
+        for (var j = j0; j < j1; j++) for (var i = i0; i < i1; i++) C[j * cx + i] = 1;
+      });
+      function cov(i, j) { return i >= 0 && j >= 0 && i < nx - 1 && j < ny - 1 && C[j * cx + i] === 1; }
+      function free(i, j) { return !(cov(i - 1, j - 1) && cov(i, j - 1) && cov(i - 1, j) && cov(i, j)); }
+      function at(arr, v) { var k = lb(arr, v - 0.3); return k < arr.length && Math.abs(arr[k] - v) < 0.3 ? k : -1; }
+      var N = nx * ny, g = new Float64Array(N * 4).fill(Infinity), from = new Int32Array(N * 4).fill(-1), shut = new Uint8Array(N * 4);
+      var goal = {}, gG = T.map(function () { return Infinity; }), gFrom = T.map(function () { return -1; });
+      T.forEach(function (t, k) { var i = at(xs, t.sx), j = at(ys, t.sy); if (i >= 0 && j >= 0 && free(i, j)) (goal[j * nx + i] = goal[j * nx + i] || []).push(k); });
+      var hf = [], hs = [];
+      function push(f, s) {
+        var n = hf.length; hf.push(f); hs.push(s);
+        while (n) { var p = (n - 1) >> 1; if (hf[p] <= hf[n]) break; var tf = hf[p]; hf[p] = hf[n]; hf[n] = tf; var ts = hs[p]; hs[p] = hs[n]; hs[n] = ts; n = p; }
+      }
+      function pop() {
+        var top = hs[0], lf = hf.pop(), ls = hs.pop(), n = 0, len = hf.length;
+        if (len) {
+          hf[0] = lf; hs[0] = ls;
+          for (;;) { var a = 2 * n + 1, b = a + 1, m = n; if (a < len && hf[a] < hf[m]) m = a; if (b < len && hf[b] < hf[m]) m = b; if (m === n) break; var tf = hf[m]; hf[m] = hf[n]; hf[n] = tf; var ts = hs[m]; hs[m] = hs[n]; hs[n] = ts; n = m; }
+        }
+        return top;
+      }
+      function h(i, j) { var best = Infinity; T.forEach(function (t) { best = Math.min(best, Math.abs(xs[i] - t.sx) + Math.abs(ys[j] - t.sy)); }); return best; }
+      S.forEach(function (p) {
+        var i = at(xs, p.sx), j = at(ys, p.sy);
+        if (i < 0 || j < 0 || !free(i, j)) return;
+        var s = (j * nx + i) * 4 + p.d;
+        if (RM + 1 < g[s]) { g[s] = RM + 1; from[s] = -2 - S.indexOf(p); push(RM + 1 + h(i, j), s); }
+      });
+      var DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], GOAL = N * 4, count = 0;
+      while (hf.length) {
+        var s = pop();
+        if (s >= GOAL) { var k = s - GOAL; return walkBack(gFrom[k], T[k]); }
+        if (shut[s]) continue;
+        shut[s] = 1;
+        if (++count > 120000) return null;
+        var nd = s >> 2, d = s & 3, i = nd % nx, j = (nd - i) / nx, gs = g[s];
+        if (goal[nd]) goal[nd].forEach(function (k) {
+          var c = gs + RM + 1 + (d !== (T[k].d + 2) % 4 ? BEND : 0);
+          if (c < gG[k]) { gG[k] = c; gFrom[k] = s; push(c, GOAL + k); }
+        });
+        for (var q = 0; q < 4; q++) {
+          if (q === (d + 2) % 4) continue;
+          var ni = i + DX[q], nj = j + DY[q];
+          if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
+          var blocked = q === 0 ? cov(i, j - 1) && cov(i, j) : q === 2 ? cov(i - 1, j - 1) && cov(i - 1, j) : q === 1 ? cov(i - 1, j) && cov(i, j) : cov(i - 1, j - 1) && cov(i, j - 1);
+          if (blocked || !free(ni, nj)) continue;
+          var x1 = Math.min(xs[i], xs[ni]), x2 = Math.max(xs[i], xs[ni]), y1 = Math.min(ys[j], ys[nj]), y2 = Math.max(ys[j], ys[nj]);
+          var ng = gs + (x2 - x1) + (y2 - y1) + extra(x1, y1, x2, y2) + (q !== d ? BEND : 0), ns = (nj * nx + ni) * 4 + q;
+          if (ng < g[ns]) { g[ns] = ng; from[ns] = s; push(ng + h(ni, nj), ns); }
+        }
+      }
+      return null;
+      function walkBack(s, t) {
+        var pts = [[t.x, t.y]];
+        while (s >= 0) { var nd2 = s >> 2, ii = nd2 % nx; pts.push([xs[ii], ys[(nd2 - ii) / nx]]); s = from[s]; }
+        var st = S[-2 - s];
+        pts.push([st.x, st.y]);
+        return pts.reverse();
+      }
+    }
+    function simplify(pts) {
+      var out = [];
+      pts.forEach(function (p) {
+        if (out.length && Math.abs(out[out.length - 1][0] - p[0]) < 0.05 && Math.abs(out[out.length - 1][1] - p[1]) < 0.05) return;
+        if (out.length >= 2) {
+          var a = out[out.length - 2], b = out[out.length - 1];
+          if ((Math.abs(a[0] - b[0]) < 0.05 && Math.abs(b[0] - p[0]) < 0.05) || (Math.abs(a[1] - b[1]) < 0.05 && Math.abs(b[1] - p[1]) < 0.05)) { out[out.length - 1] = p; return; }
+        }
+        out.push(p);
+      });
+      return out;
+    }
+    // A plain elbow: down from the upper card, across, into the lower one.
+    function plain(a, b) {
+      var pa = ctx.pos[a], pb = ctx.pos[b];
+      if (pa.y > pb.y) { var t = pa; pa = pb; pb = t; }
+      var x1 = pa.x + CW * 0.7, y1 = pa.y + CH, x2 = pb.x + CW * 0.3, y2 = pb.y;
+      if (y2 - y1 < 2 * RM) return [[pa.x + CW, pa.y + CH / 2], [(pa.x + CW + pb.x) / 2, pa.y + CH / 2], [(pa.x + CW + pb.x) / 2, pb.y + CH / 2], [pb.x, pb.y + CH / 2]];
+      var my = (y1 + y2) / 2;
+      return [[x1, y1], [x1, my], [x2, my], [x2, y2]];
+    }
+    var pairs = A.coords.filter(function (c) { return ctx.pos[c[0]] && ctx.pos[c[1]]; }).map(function (c) {
+      var a = ctx.pos[c[0]], b = ctx.pos[c[1]];
+      return { a: c[0], b: c[1], d: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) };
+    }).sort(function (p, q) { return p.d - q.d; });
+    return pairs.map(function (pr) {
+      var a = ctx.pos[pr.a], b = ctx.pos[pr.b], pts = null;
+      if (Date.now() - t0 < 900) {
+        var S = ports(pr.a), T = ports(pr.b), m = 150;
+        var reg = { l: Math.max(lim.l, Math.min(a.x, b.x) - m), r: Math.min(lim.r, Math.max(a.x, b.x) + CW + m), t: Math.max(lim.t, Math.min(a.y, b.y) - m), b: Math.min(lim.b, Math.max(a.y, b.y) + CH + m) };
+        pts = find(S, T, reg) || find(S, T, lim);
+      }
+      pts = simplify(pts || plain(pr.a, pr.b));
+      for (var k = 1; k < pts.length; k++) addSoft([pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]], 8, 6);
+      return { a: pr.a, b: pr.b, pts: pts };
+    });
+  }
+  // A line of straight stretches with its bends rounded.
+  function roundPath(pts, r) {
+    var d = 'M' + r1(pts[0][0]) + ' ' + r1(pts[0][1]);
+    for (var k = 1; k < pts.length - 1; k++) {
+      var a = pts[k - 1], p = pts[k], b = pts[k + 1];
+      var la = Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]), lb2 = Math.abs(b[0] - p[0]) + Math.abs(b[1] - p[1]), rr = Math.min(r, la / 2, lb2 / 2);
+      var p1 = [p[0] - Math.sign(p[0] - a[0]) * rr, p[1] - Math.sign(p[1] - a[1]) * rr], p2 = [p[0] + Math.sign(b[0] - p[0]) * rr, p[1] + Math.sign(b[1] - p[1]) * rr];
+      d += 'L' + r1(p1[0]) + ' ' + r1(p1[1]) + 'Q' + r1(p[0]) + ' ' + r1(p[1]) + ' ' + r1(p2[0]) + ' ' + r1(p2[1]);
+    }
+    var e = pts[pts.length - 1];
+    return d + 'L' + r1(e[0]) + ' ' + r1(e[1]);
+  }
+
+  /* ── Matrix: teams across, roles down (or turned), each person in their cell ── */
+  var MCOL = 196, MHEAD = 176, MTOP = 50, CHIP = 36, CGAP = 6, GROUPH = 26;
+  function matrix(A, th, o) {
+    o = o || {};
+    var P = A.m.people, by = o.colour || 'team', keys = colourKeys(A, by), measure = o.measure, turned = o.axis === 'roles', big = th.big;
+    var teams = A.teamOrder.slice(), roles = A.roles.slice();
+    var named = A.rows.filter(function (r) { return r.on && r.k; }).map(function (r) { return r.i; });
+    // Entries with no team or no role still get a place: a last column or row.
+    var noTeam = named.some(function (i) { return !key(P[i].team); }), noRole = named.some(function (i) { return !key(P[i].role); });
+    if (noTeam) teams.push({ name: 'No team', k: '', listed: true });
+    if (noRole) roles.push({ name: 'No role', k: '', group: '', count: 0, listed: true });
+    var cols = turned ? roles : teams, rowsL = turned ? teams : roles;
+    function colOf(i) { return key(turned ? P[i].role : P[i].team); }
+    function rowOf(i) { return key(turned ? P[i].team : P[i].role); }
+    // A heading takes the colour of what it names, when the chart is coloured by that.
+    var colBy = turned ? 'role' : 'team', rowBy = turned ? 'team' : 'role';
+    function headCol(k, which) { return by === which && k !== '' ? keys.paint(keys.idx(k), th).c : ''; }
+    var cell = {};
+    named.forEach(function (i) { var c = rowOf(i) + '\u0001' + colOf(i); (cell[c] = cell[c] || []).push(i); });
+    Object.keys(cell).forEach(function (c) { cell[c].sort(function (a, b) { return (P[b].lead ? 1 : 0) - (P[a].lead ? 1 : 0) || a - b; }); });
+    var items = [], pad = 24, W = pad * 2 + MHEAD + cols.length * MCOL;
+    var legH = o.legend === false ? 0 : legend(items, keys, th, pad, pad, W - pad * 2, legendLabel(by), measure);
+    W = Math.max(W, legRight + pad);
+    var y0 = pad + (legH ? legH + 18 : 0), x0 = pad + MHEAD, fh = big ? 13.5 : 12.5, fc = big ? 11.5 : 10.5;
+    var out = [{ t: 'rect', x: 0, y: 0, w: W, h: 0, fill: th.bg, k: 'bg' }].concat(items);
+    // Column headings.
+    cols.forEach(function (c, j) {
+      var x = x0 + j * MCOL, count = turned ? c.count : (A.teams.filter(function (t) { return t.k === c.k; })[0] || { count: 0 }).count;
+      if (!turned && c.k === '') count = named.filter(function (i) { return !key(P[i].team); }).length;
+      var hc = headCol(c.k, colBy);
+      out.push({ t: 'rect', x: x + 3, y: y0, w: MCOL - 6, h: MTOP - 8, rx: 8, fill: th.head });
+      if (hc) out.push({ t: 'rect', x: x + 3, y: y0 + MTOP - 12, w: MCOL - 6, h: 4, rx: 2, fill: hc });
+      out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 19, s: fit(c.name, MCOL - 20, fh, 700, measure), size: fh, weight: 700, fill: th.ink, anchor: 'middle', k: (turned ? 'role:' : 'team:') + c.k });
+      out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 34, s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted, anchor: 'middle' });
+    });
+    // Per cell: at most o.perCell people in a cell, leaders first, and a count of the rest.
+    var cap = o.perCell >= 1 ? Math.floor(o.perCell) : Infinity, hid = 0;
+    function slots(n) { return n > cap ? cap + 1 : n; }
+    var y = y0 + MTOP, lastGroup = null;
+    rowsL.forEach(function (r, ri) {
+      var g = turned ? null : key(r.group);
+      if (!turned && A.groups.length > 1 && g !== lastGroup) {
+        out.push({ t: 'text', x: pad + 4, y: y + 17, s: fit(r.group || 'No role group', W - pad * 2, 11, 700, measure).toUpperCase(), size: 11, weight: 700, fill: th.muted, ls: 0.6 });
+        out.push({ t: 'path', d: 'M' + pad + ' ' + r1(y + GROUPH - 2) + 'H' + (W - pad), stroke: th.grid, sw: 1, fill: 'none' });
+        y += GROUPH;
+      }
+      lastGroup = g;
+      var most = 1;
+      cols.forEach(function (c) { most = Math.max(most, slots((cell[r.k + '\u0001' + c.k] || []).length)); });
+      var h = 12 + most * (CHIP + CGAP);
+      if (ri % 2) out.push({ t: 'rect', x: pad, y: y, w: W - pad * 2, h: h, fill: th.ink, fo: 0.025 });
+      var rc = headCol(r.k, rowBy);
+      if (rc) out.push({ t: 'rect', x: pad, y: y + 8, w: 3, h: 34, rx: 1.5, fill: rc });
+      out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 22, s: fit(r.name, MHEAD - 16 - (rc ? 4 : 0), fh, 700, measure), size: fh, weight: 700, fill: th.ink, k: (turned ? 'team:' : 'role:') + r.k });
+      var count = turned ? (A.teams.filter(function (t) { return t.k === r.k; })[0] || { count: named.filter(function (i) { return !key(P[i].team); }).length }).count : r.k === '' ? named.filter(function (i) { return !key(P[i].role); }).length : r.count;
+      out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 38, s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted });
+      cols.forEach(function (c, j) {
+        var list = cell[r.k + '\u0001' + c.k] || [];
+        list.forEach(function (i, q) { if (q < cap) out.push(chip(i, x0 + j * MCOL + 6, y + 6 + q * (CHIP + CGAP), A, keys, th, o)); });
+        if (list.length > cap) {
+          var left = list.length - cap, cy = y + 6 + cap * (CHIP + CGAP);
+          hid += left;
+          out.push({ t: 'rect', x: x0 + j * MCOL + 6, y: cy, w: MCOL - 12, h: CHIP, rx: 8, fill: 'none', stroke: th.grid, sw: 1, dash: '4 3' });
+          out.push({ t: 'text', x: x0 + j * MCOL + MCOL / 2, y: cy + CHIP / 2 + 4, s: '+' + left + ' more', size: 11, weight: 600, fill: th.muted, anchor: 'middle' });
+        }
+      });
+      y += h;
+      out.push({ t: 'path', d: 'M' + pad + ' ' + r1(y) + 'H' + (W - pad), stroke: th.grid, sw: 1, fill: 'none' });
+    });
+    // Column rules over the rows, drawn under the chips (the chips come after in the list).
+    var gridTop = y0 + MTOP - 4, rules = [];
+    for (var j = 0; j <= cols.length; j++) rules.push({ t: 'path', d: 'M' + (x0 + j * MCOL) + ' ' + gridTop + 'V' + r1(y), stroke: th.grid, sw: 1, fill: 'none' });
+    var at = 1 + items.length;
+    out.splice.apply(out, [at, 0].concat(rules));
+    if (!named.length) { out.push({ t: 'text', x: W / 2, y: y + 30, s: 'Add people with a name, a role and a team to fill the matrix', size: 13, weight: 500, fill: th.muted, anchor: 'middle' }); y += 50; }
+    var H = y + pad;
+    out[0].h = H;
+    return { W: W, H: H, items: out, keys: keys, hidden: hid, font: th.font };
+  }
+  function chip(i, x, y, A, keys, th, o) {
+    var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, w = MCOL - 12, measure = o.measure, big = th.big;
+    var g = { t: 'g', k: 'p:' + p.id, x: x, y: y, items: [] }, it = g.items;
+    it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: th.panel, stroke: p.lead ? col : th.grid, sw: p.lead ? 1.4 : 1 });
+    if (th.chipTint) it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: col, fo: th.chipTint });
+    it.push({ t: 'circle', cx: 17, cy: CHIP / 2, r: 12, fill: col });
+    it.push({ t: 'text', x: 17, y: CHIP / 2 + 3.6, s: initials(p.name), size: 9.5, weight: 700, fill: pc.inv, anchor: 'middle' });
+    var ph = safePhoto(p.photo);
+    if (ph && o.photos !== false) it.push({ t: 'image', href: ph, cx: 17, cy: CHIP / 2, r: 12 });
+    var tw = w - 36 - (p.lead ? 36 : 6), fn = big ? 12.5 : 11.5, ft = big ? 10.5 : 10;
+    it.push({ t: 'text', x: 35, y: 15, s: fit(p.name, tw, fn, 700, measure), size: fn, weight: 700, fill: th.ink });
+    it.push({ t: 'text', x: 35, y: 28, s: fit(p.title || p.role, w - 42, ft, 400, measure), size: ft, weight: 400, fill: th.muted });
+    if (p.lead) {
+      it.push({ t: 'rect', x: w - 38, y: 5, w: 32, h: 14, rx: 7, fill: col });
+      it.push({ t: 'text', x: w - 22, y: 15, s: 'Lead', size: 8.5, weight: 700, fill: pc.inv, anchor: 'middle' });
+    }
+    return g;
+  }
+
+  /* ── Framing an export: a title over the drawing and the watermark under it ── */
+  // The page's own buttons (a card's hide-reports button) stay off an export.
+  function bare(list) { return list.filter(function (x) { return !x.ui; }).map(function (x) { return x.t === 'g' ? Object.assign({}, x, { items: bare(x.items) }) : x; }); }
+  function framed(sc, th, o) {
+    var title = tidy(o.title), top = title ? 40 : 0, wm = o.mark ? 26 : 0;
+    var W = sc.W, H = sc.H + top + wm, items = [{ t: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg }];
+    if (title) items.push({ t: 'text', x: 24, y: 32, s: title, size: 18, weight: 700, fill: th.ink });
+    items.push({ t: 'g', x: 0, y: top, items: bare(sc.items.filter(function (x) { return x.k !== 'bg'; })) });
+    if (o.mark) items.push({ t: 'text', x: W - 16, y: H - 10, s: o.mark, size: 10.5, weight: 500, fill: th.ink, op: 0.45, anchor: 'end' });
+    return { W: W, H: H, items: items, font: sc.font };
+  }
+
+  /* ── Writing a scene: SVG markup ── */
+  function esc(s) { return str(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function toSvg(sc, o) {
+    o = o || {};
+    var clip = 0, defs = [];
+    function one(x) {
+      var k = (x.k && o.keys !== false ? ' data-k="' + esc(x.k) + '"' : '') + (x.ui ? ' class="oc-ui"' : '');
+      if (x.t === 'g') return '<g' + k + (x.x || x.y ? ' transform="translate(' + r1(x.x || 0) + ' ' + r1(x.y || 0) + ')"' : '') + '>' + x.items.map(one).join('') + '</g>';
+      var paint = (x.fill != null ? ' fill="' + esc(x.fill) + '"' : '') + (x.fo != null ? ' fill-opacity="' + x.fo + '"' : '') +
+        (x.stroke ? ' stroke="' + esc(x.stroke) + '" stroke-width="' + (x.sw || 1) + '"' + (x.so != null ? ' stroke-opacity="' + x.so + '"' : '') : '') + (x.dash ? ' stroke-dasharray="' + x.dash + '"' : '') + (x.op != null ? ' opacity="' + x.op + '"' : '');
+      if (x.t === 'rect') return '<rect' + k + ' x="' + r1(x.x) + '" y="' + r1(x.y) + '" width="' + r1(x.w) + '" height="' + r1(x.h) + '"' + (x.rx ? ' rx="' + x.rx + '"' : '') + paint + '/>';
+      if (x.t === 'circle') return '<circle' + k + ' cx="' + r1(x.cx) + '" cy="' + r1(x.cy) + '" r="' + x.r + '"' + paint + '/>';
+      if (x.t === 'path') return '<path' + k + ' d="' + x.d + '"' + paint + (x.stroke ? ' stroke-linecap="round" stroke-linejoin="round"' : '') + '/>';
+      if (x.t === 'text') return '<text' + k + ' x="' + r1(x.x) + '" y="' + r1(x.y) + '" font-size="' + x.size + '" font-weight="' + (x.weight || 400) + '"' +
+        (x.anchor ? ' text-anchor="' + x.anchor + '"' : '') + (x.ls ? ' letter-spacing="' + x.ls + '"' : '') + paint + '>' + esc(x.s) + '</text>';
+      if (x.t === 'image') {
+        if (o.images === false) return '';
+        var id = (o.idPrefix || 'oc') + '-c' + (++clip);
+        defs.push('<clipPath id="' + id + '"><circle cx="' + r1(x.cx) + '" cy="' + r1(x.cy) + '" r="' + x.r + '"/></clipPath>');
+        var href = o.photos && o.photos[x.href] ? o.photos[x.href] : x.href;
+        return '<image href="' + esc(href) + '" x="' + r1(x.cx - x.r) + '" y="' + r1(x.cy - x.r) + '" width="' + x.r * 2 + '" height="' + x.r * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/>';
+      }
+      return '';
+    }
+    var body = sc.items.map(one).join('');
+    var W = r1(sc.W), H = r1(sc.H), size = o.size || 1;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + r1(W * size) + '" height="' + r1(H * size) + '" font-family="' + esc(sc.font || FONT) + '"' + (o.attrs || '') + '>' +
+      (o.title ? '<title>' + esc(o.title) + '</title>' : '') + (defs.length ? '<defs>' + defs.join('') + '</defs>' : '') + body + '</svg>';
+  }
+
+  /* ── Painting a scene: a canvas, for the PNG (images given already loaded, by address) ── */
+  function toCanvas(sc, scale, imgs, doc) {
+    var d = doc || global.document, cv = d.createElement('canvas');
+    cv.width = Math.ceil(sc.W * scale); cv.height = Math.ceil(sc.H * scale);
+    var g = cv.getContext('2d');
+    g.scale(scale, scale);
+    g.textBaseline = 'alphabetic';
+    var font = sc.font || FONT;
+    function paint(x) {
+      if (x.t === 'g') { g.save(); g.translate(x.x || 0, x.y || 0); x.items.forEach(paint); g.restore(); return; }
+      g.save();
+      if (x.op != null) g.globalAlpha = x.op;
+      if (x.t === 'rect') {
+        g.beginPath();
+        if (x.rx && g.roundRect) g.roundRect(x.x, x.y, x.w, x.h, x.rx); else g.rect(x.x, x.y, x.w, x.h);
+        fillStroke(x);
+      } else if (x.t === 'circle') {
+        g.beginPath(); g.arc(x.cx, x.cy, x.r, 0, Math.PI * 2); fillStroke(x);
+      } else if (x.t === 'path') {
+        var p = new Path2D(x.d);
+        if (x.fill && x.fill !== 'none') { g.fillStyle = x.fill; g.fill(p); }
+        if (x.stroke) { g.strokeStyle = x.stroke; g.lineWidth = x.sw || 1; g.lineCap = 'round'; g.lineJoin = 'round'; if (x.dash) g.setLineDash(x.dash.split(' ').map(Number)); if (x.so != null) g.globalAlpha *= x.so; g.stroke(p); }
+      } else if (x.t === 'text') {
+        g.font = (x.weight || 400) + ' ' + x.size + 'px ' + font;
+        g.fillStyle = x.fill;
+        g.textAlign = x.anchor === 'middle' ? 'center' : x.anchor === 'end' ? 'right' : 'left';
+        if (x.ls && 'letterSpacing' in g) g.letterSpacing = x.ls + 'px';
+        g.fillText(x.s, x.x, x.y);
+      } else if (x.t === 'image') {
+        var im = imgs && imgs[x.href];
+        if (im) {
+          g.beginPath(); g.arc(x.cx, x.cy, x.r, 0, Math.PI * 2); g.clip();
+          var s = Math.max(x.r * 2 / im.width, x.r * 2 / im.height), w = im.width * s, h = im.height * s;
+          g.drawImage(im, x.cx - w / 2, x.cy - h / 2, w, h);
+        }
+      }
+      g.restore();
+    }
+    function fillStroke(x) {
+      if (x.fill && x.fill !== 'none') { g.save(); if (x.fo != null) g.globalAlpha *= x.fo; g.fillStyle = x.fill; g.fill(); g.restore(); }
+      if (x.stroke) { g.strokeStyle = x.stroke; g.lineWidth = x.sw || 1; if (x.dash) g.setLineDash(x.dash.split(' ').map(Number)); if (x.so != null) g.globalAlpha *= x.so; g.stroke(); }
+    }
+    sc.items.forEach(paint);
+    return cv;
+  }
+  // Every picture a scene draws, by address.
+  function images(sc) {
+    var out = {};
+    (function walk(list) { list.forEach(function (x) { if (x.t === 'g') walk(x.items); else if (x.t === 'image') out[x.href] = 1; }); })(sc.items);
+    return Object.keys(out);
+  }
+
+  var OC = {
+    FIELDS: FIELDS, key: key, tidy: tidy, splitNames: splitNames, truthy: truthy, uid: uid, blank: blank, person: person, safePhoto: safePhoto,
+    hex: hex, clean: clean, filled: filled, addMissing: addMissing, analyse: analyse, colourKeys: colourKeys, initials: initials, fit: fit,
+    tree: tree, matrix: matrix, hiddenBelow: hiddenBelow, framed: framed, toSvg: toSvg, toCanvas: toCanvas, images: images,
+    look: look, STYLES: STYLES, FONTS: FONTS, BROTOOLS: BROTOOLS, FITS: FITS,
+    SIZE: { CW: CW, CH: CH }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = OC;
+  else global.OC = OC;
+})(typeof window !== 'undefined' ? window : globalThis);

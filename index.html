@@ -1675,8 +1675,8 @@
         "@type": "ItemList",
         "@id": "https://tool.adjiebrotots.com/#project-management",
         "name": "Project management tools",
-        "description": "One project, three views: a Gantt chart for when each task happens, activity on arrow (AOA) and activity on node (AON) network diagrams for what depends on what, and a planned vs actual S-curve for how much is done over time. And a swimlane diagram for who does each step of a process.",
-        "numberOfItems": 4,
+        "description": "One project, three views: a Gantt chart for when each task happens, activity on arrow (AOA) and activity on node (AON) network diagrams for what depends on what, and a planned vs actual S-curve for how much is done over time. And a swimlane diagram for who does each step of a process, and an organisation chart for who reports to whom.",
+        "numberOfItems": 5,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -1761,6 +1761,30 @@
               "featureList": [
                 "Diagrams are drawn locally in the browser and never uploaded",
                 "Free SVG and PNG export, Share links and embeds, with no account"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "item": {
+              "@type": "WebApplication",
+              "name": "Organisation Chart Maker",
+              "alternateName": ["Org Chart Maker", "Organizational Chart Maker", "Team and Role Matrix"],
+              "url": "https://tool.adjiebrotots.com/organisation-chart-maker/",
+              "hasPart": [
+                { "@type": "WebPage", "name": "How to use the Organisation Chart Maker", "url": "https://tool.adjiebrotots.com/organisation-chart-maker/guides/" }
+              ],
+              "description": "Free online organisation chart maker: list your people with their title, role, team and line manager, and draw the hierarchy of reporting lines and a team and role matrix, with team leaders, people in two teams and the people who coordinate. Opens and saves an Excel workbook that checks itself.",
+              "applicationCategory": "BusinessApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "People, Roles and Team sheets in a table with checks on every row",
+                "Hierarchy chart: each card under its line manager, coordination as dashed lines, the top levels of a large organisation",
+                "Matrix of teams against roles, grouped by role group, with team leaders first",
+                "Excel workbook with dropdowns and a team leader checkbox, each team's leaders and members filled by formula",
+                "SVG and PNG export, Share links and embeds"
               ]
             }
           }
@@ -2739,6 +2763,35 @@
 
             <div class="tool-footer">
               <a class="tool-link" href="https://tool.adjiebrotots.com/swimlane-diagram-maker/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Project Management"
+          data-geography="Universal"
+          data-tags="Organisation"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="organisation-chart-maker" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/organisation-chart-maker/" target="_blank" rel="noopener noreferrer">Organisation Chart Maker</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Who reports to whom, and who does what? Draw an org chart and a team and role matrix from one list of people. Opens and saves Excel.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Project Management</li>
+              <li>Universal</li>
+              <li>Organisation</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/organisation-chart-maker/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
             </div>
           </div>
         </article>

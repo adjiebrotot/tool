@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Organisation Chart Maker: Free Org Chart from a Table or Excel</title>
+<meta name="description" content="Free online organisation chart maker. List your people, roles and teams in a table or an Excel template, then see the reporting lines as a hierarchy and who does what as a team and role matrix.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/organisation-chart-maker/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Organisation Chart Maker: Free Org Chart from a Table or Excel">
+<meta property="og:description" content="Free online organisation chart maker. List your people, roles and teams in a table or an Excel template, then see the reporting lines as a hierarchy and who does what as a team and role matrix.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/organisation-chart-maker/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/organisation-chart-maker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Organisation Chart Maker: Free Org Chart from a Table or Excel, a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Organisation Chart Maker: Free Org Chart from a Table or Excel">
+<meta name="twitter:description" content="Free online organisation chart maker. List your people, roles and teams in a table or an Excel template, then see the reporting lines as a hierarchy and who does what as a team and role matrix.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/organisation-chart-maker.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Organisation Chart Maker",
+  "url": "https://tool.adjiebrotots.com/organisation-chart-maker/",
+  "description": "A free online organisation chart maker. List an organisation's people with their title, role, team, team leader, line manager, the people they coordinate with, a photo and a location, with its roles in role groups and its teams, in a table on the page or in an Excel workbook that checks itself: dropdowns for roles, teams and line managers, a checkbox for team leaders, team leaders and members filled in from the people, and a check on every row. See the reporting lines as a hierarchy tree with coordination drawn as dashed lines, and who does what as a team and role matrix, coloured by team, role group or location, and download either as SVG or PNG.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-10",
+  "screenshot": "https://tool.adjiebrotots.com/og/organisation-chart-maker.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": [
+    "Org Chart Maker",
+    "Free Org Chart Maker",
+    "Organization Chart Maker",
+    "Org Chart from Excel",
+    "Organisational Structure Chart",
+    "Team and Role Matrix"
+  ],
+  "keywords": "organisation chart maker, org chart maker, free org chart, organization chart, org chart from Excel, org chart template, organisational structure, hierarchy chart, reporting lines, line manager, team structure, matrix organisation, team and role matrix",
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/organisation-chart-maker/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Where does someone in two teams sit in the hierarchy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does the workbook fill in each team's leaders and members?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the checks look for?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On People, nine things: a name, role or team left out; a role or team that is not on its own sheet; a line manager or a coordinator who is not in People; someone who is their own line manager; and the same name, role and team on two rows. On Roles and Team, a name listed twice. The workbook's Checks column words them as the table does. Two more are only in the tool: a circle of line managers, and a photo that is not a web address or a picture."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does every team need a team leader?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A role and a team are required on every row, but a team leader is not. The hierarchy comes from Line manager alone, so a leadership team with no leader still draws, each executive under the chief executive. The Software company example's Leadership team has none. A team can also have two leaders: tick Team leader on both rows, and the Team sheet lists both names in Team leader(s)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the team and role matrix laid out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I choose each team's or role's colour?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261204">
+<link rel="stylesheet" href="../tour-shared.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect stroke="var(--accent)" x="8.5" y="2.5" width="7" height="5" rx="1.3"/> <path stroke="var(--accent)" stroke-width="1.6" d="M12 7.5v4M5.5 11.5h13M5.5 11.5v4M18.5 11.5v4"/> <rect stroke="var(--accent2)" x="2.5" y="15.5" width="6" height="5" rx="1.3"/> <rect stroke="var(--accent2)" x="15.5" y="15.5" width="6" height="5" rx="1.3"/> </svg>Organisation Chart Maker</h1>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from organisation-chart-maker/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/organisation-chart-maker/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/organisation-chart-maker/ai/">https://tool.adjiebrotots.com/organisation-chart-maker/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/organisation-chart-maker/ai/skill/SKILL.md">https://tool.adjiebrotots.com/organisation-chart-maker/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<!-- THE ORGANISATION: a sample to start from, and its name -->
+<section class="card org-card" id="orgCard">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" type="button" data-preset="software" data-tip="A software company of 17 people. Its leadership team has no leader of its own, and one engineering manager leads two teams, so they have two rows.">Software company</button>
+      <button class="quick-start-btn" type="button" data-preset="hospital" data-tip="A hospital ward with two at the top: the nurse unit manager and the head of medicine. One nurse works both day and night shifts.">Hospital ward</button>
+      <button class="quick-start-btn" type="button" data-preset="school" data-tip="A secondary school on two campuses, with a teacher in both the mathematics and science departments.">School</button>
+      <button class="quick-start-btn" type="button" data-preset="projects" data-tip="A construction company where engineers and planners report to their discipline head and work on two projects, coordinating with each project manager.">Project matrix</button>
+    </div>
+    <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the organisation and start a blank one" aria-label="Clear the organisation and start a blank one">Clear</button>
+  </div>
+  <div class="org-fields">
+    <label class="pf-field pf-name"><span class="pf-label">Organisation name</span>
+      <input class="txt-input" id="orgName" type="text" maxlength="120" placeholder="e.g. Head office" autocomplete="off" data-no-persist></label>
+    <p class="org-sum" id="orgSum" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- THE WORKSPACE: the toolbar, then the table, the hierarchy or the matrix -->
+<div class="workspace" id="workspace">
+  <div class="toolbar card" id="toolbar">
+    <div class="tb-group tb-view">
+      <span class="tb-label" id="viewLabel">View</span>
+      <select id="viewSel" aria-labelledby="viewLabel" aria-label="View">
+        <option value="table">Table</option>
+        <option value="tree" selected>Hierarchy</option>
+        <option value="matrix">Matrix</option>
+      </select>
+    </div>
+    <div class="tb-group tb-style" id="styleGroup">
+      <span class="tb-label" id="styleLabel">Style</span>
+      <select id="chartStyle" aria-labelledby="styleLabel" aria-label="Style">
+        <option value="brotools">Adjie Brotools</option>
+        <option value="brotools-night">Adjie Brotools, night</option>
+        <option value="tinted">Tinted cards</option>
+        <option value="minimal">Minimal</option>
+        <option value="report">Report</option>
+        <option value="slides">Presentation</option>
+      </select>
+    </div>
+    <div class="tb-group tb-files">
+      <button type="button" class="btn-theme" id="templateBtn" title="Download an empty Excel workbook to fill in">⬇ Template</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden data-no-persist>
+      <button type="button" class="btn-theme" id="uploadBtn" data-icon="open" title="Open an Excel file. It is read here, not uploaded">Upload</button>
+      <button type="button" class="btn-theme" id="downloadBtn" title="Download as an Excel workbook that checks itself">⬇ Download</button>
+    </div>
+    <div class="tb-summary" id="tbSummary" aria-hidden="true"></div>
+    <button type="button" class="tb-full" id="fullBtn" title="Fill the screen with the workspace" aria-label="Fill the screen with the workspace" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
+  </div>
+  <div class="file-report" id="fileReport" role="status" hidden></div>
+
+  <!-- TABLE: People, Roles and Team, the workbook's three sheets -->
+  <section class="card view-card table-card" id="tableCard" data-view="table" hidden>
+    <div class="detail-head">
+      <h2>Organisation</h2>
+      <span class="side-switch"><select id="sideSel" aria-label="Sheet"><option value="people">People</option><option value="roles">Roles</option><option value="teams">Team</option></select></span>
+      <div class="row-tools" id="rowTools" role="toolbar" aria-label="Row tools">
+        <button type="button" class="btn-secondary btn-sm" id="addRowBtn" title="Add a row under the selected one (Ctrl+Enter)">+ Add person</button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="upBtn" title="Move the row up" aria-label="Move the selected row up"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button type="button" class="btn-bare" id="downBtn" title="Move the row down" aria-label="Move the selected row down"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button type="button" class="btn-bare" id="dupBtn" data-icon="duplicate" title="Duplicate the selected row (a second team or role for the same person)" aria-label="Duplicate the selected row"></button>
+        <button type="button" class="btn-bare" id="delBtn" data-icon="trash" title="Delete the selected row" aria-label="Delete the selected row"></button>
+        <span class="rt-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-bare" id="undoBtn" title="Undo (Ctrl+Z outside a cell)" aria-label="Undo">↶</button>
+        <button type="button" class="btn-bare" id="redoBtn" title="Redo (Ctrl+Shift+Z outside a cell)" aria-label="Redo">↷</button>
+      </div>
+    </div>
+    <div class="checks" id="checks" hidden>
+      <h3>Checks <span class="check-count" id="checkCount"></span></h3>
+      <ul class="check-list" id="checkList" data-no-abbr></ul>
+    </div>
+    <div class="sheet-wrap" id="sheetWrap">
+      <table class="dt sheet" id="sheet">
+        <thead id="sheetHead"></thead>
+        <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn-add" id="addRowEnd">+ Add person</button>
+    <datalist id="groupList"></datalist>
+  </section>
+
+  <!-- HIERARCHY -->
+  <section class="card chart-card view-card" id="treeCard" data-view="tree">
+    <div class="chart-head">
+      <h2 id="treeTitle" data-no-abbr>Organisation chart</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="treeSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="treePngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="treeCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="treeResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt"><span>Colour by</span><select id="tColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
+      <label class="opt chk-opt"><input type="checkbox" id="tCoord" checked data-embed-mode><span>Coordination</span></label>
+      <label class="opt chk-opt"><input type="checkbox" id="tStack" checked data-embed-mode><span><span class="tip-wrap">Stack reports <span class="tip-icon" data-tip="A manager's reports who have no reports of their own go in a column under them, so a wide team takes less room.">?</span></span></span></label>
+      <label class="opt chk-opt"><input type="checkbox" id="tBoxes"><span>Team boxes</span></label>
+      <label class="opt"><span>Levels</span><input type="number" id="tLevels" class="lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
+      <span class="opt-end">
+        <button type="button" class="btn-secondary btn-sm" id="tFoldBtn" title="Show every card, or only the top of the chart">Collapse all</button>
+        <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="tCompactBtn" aria-pressed="false" title="Lay the chart out to fit a 16:9 shape">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="tCompactChev" title="Choose the shape Compact fits the chart to, or go back to the automatic layout" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
+        <select id="tFit" hidden aria-label="Compact to"><option value="">Automatic layout</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="21:9">21:9</option></select>
+      </span>
+    </div>
+    <p class="check-note" id="treeNote" hidden></p>
+    <div class="stage-wrap">
+      <div class="stage" id="treeScroll" data-no-abbr><div id="treeStage" class="oc-stage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="tZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="tZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+  </section>
+
+  <!-- MATRIX -->
+  <section class="card chart-card view-card" id="matrixCard" data-view="matrix" hidden>
+    <div class="chart-head">
+      <h2 id="matrixTitle" data-no-abbr>Team and role matrix</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="matrixSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="matrixPngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="matrixCopyBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="matrixResetBtn" title="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <label class="opt"><span>Across</span><select id="mAxis" data-embed-mode><option value="teams">Teams</option><option value="roles">Roles</option></select></label>
+      <label class="opt"><span>Colour by</span><select id="mColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
+      <label class="opt"><span>Per cell</span><input type="number" id="mCell" class="lvl-in" min="1" max="50" step="1" inputmode="numeric" placeholder="All"></label>
+    </div>
+    <p class="check-note" id="matrixNote" hidden></p>
+    <div class="stage-wrap">
+      <div class="stage" id="matrixScroll" data-no-abbr><div id="matrixStage" class="oc-stage" data-share-chart data-share-sig=""></div></div>
+      <div class="stage-zoom"><button class="btn-secondary btn-icon" type="button" id="mZoomIn" title="Zoom in" aria-label="Zoom in">+</button><button class="btn-secondary btn-icon" type="button" id="mZoomOut" title="Zoom out" aria-label="Zoom out">−</button></div>
+    </div>
+  </section>
+
+  <!-- A person clicked on a chart: their row to edit, over the chart (filled by script.js) -->
+  <div class="oc-pop" id="personPop" role="dialog" aria-label="Edit person" hidden data-no-abbr data-no-persist></div>
+  <div class="oc-tip" id="ocTip" aria-hidden="true" data-no-abbr></div>
+  <input type="file" id="photoInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden data-no-persist>
+</div>
+
+<!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+<div class="ad-slot">
+  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- WHAT THIS ASSUMES -->
+<section class="assumes-card card">
+  <h2>What this assumes</h2>
+  <ul class="assumptions" id="assumptions"></ul>
+</section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>Where does someone in two teams sit in the hierarchy?</h3>
+        <p>Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How does the workbook fill in each team's leaders and members?</h3>
+        <p>From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What do the checks look for?</h3>
+        <p>On People, nine things: a name, role or team left out; a role or team that is not on its own sheet; a line manager or a coordinator who is not in People; someone who is their own line manager; and the same name, role and team on two rows. On Roles and Team, a name listed twice. The workbook's Checks column words them as the table does. Two more are only in the tool: a circle of line managers, and a photo that is not a web address or a picture.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Does every team need a team leader?</h3>
+        <p>No. A role and a team are required on every row, but a team leader is not. The hierarchy comes from Line manager alone, so a leadership team with no leader still draws, each executive under the chief executive. The Software company example's Leadership team has none. A team can also have two leaders: tick Team leader on both rows, and the Team sheet lists both names in Team leader(s).</p>
+      </div>
+      <div class="faq-item">
+        <h3>How is the team and role matrix laid out?</h3>
+        <p>Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I choose each team's or role's colour?</h3>
+        <p>Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</div>
+
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-10">10 December 2026</time></span></p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261204"></script>
+<script src="oc-core.js"></script>
+<script src="oc-file.js"></script>
+<script src="presets.js"></script>
+<script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="You drew everyone's line manager. Mine is the coffee, so feel free to report to it!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
