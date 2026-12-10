@@ -77,7 +77,8 @@ html.ws-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .sheet-wrap{overflow:auto;max-height:min(72vh,760px);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);}
 @supports not selector(::-webkit-scrollbar){.sheet-wrap,.stage{scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) transparent;}}
 table.dt{border-collapse:separate;border-spacing:0;font-size:.84rem;font-family:'DM Sans',sans-serif;}
-table.sheet{width:max-content;min-width:100%;}
+/* Fixed columns (script.js sets each width in the colgroup) so the table fits the card on a widescreen. */
+table.sheet{table-layout:fixed;width:100%;}
 .dt th{padding:9px 10px;background:var(--input-bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:normal;text-align:center;vertical-align:middle;font-size:.78rem;font-weight:700;color:var(--text);line-height:1.25;}
 .dt td{padding:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;height:32px;background:var(--panel);}
 .sheet{--row-hover:rgba(141,187,255,0.06);}
@@ -87,30 +88,22 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .dt th:last-child,.dt td:last-child{border-right:none;}
 .dt tbody tr:last-child td{border-bottom:none;}
 .sheet thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
-.sheet .c-num{position:sticky;left:0;z-index:2;width:38px;min-width:38px;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
-.sheet .c-name{position:sticky;left:38px;z-index:2;min-width:180px;width:190px;box-shadow:inset -1px 0 0 var(--border);}
+.sheet .c-num{position:sticky;left:0;z-index:2;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
+.sheet .c-name{position:sticky;left:38px;z-index:2;box-shadow:inset -1px 0 0 var(--border);}
 .sheet thead .c-num,.sheet thead .c-name{z-index:4;}
-.sheet .c-title{min-width:190px;}
-.sheet .c-pick{min-width:150px;}
-.sheet .c-lead{min-width:62px;width:66px;text-align:center;}
-.sheet .c-coord{min-width:200px;}
-.sheet .c-photo{min-width:170px;}
-.sheet .c-loc{min-width:120px;}
-.sheet .c-group{min-width:150px;}
-.sheet .c-out{min-width:120px;padding:0 9px;font-size:.82rem;color:var(--text);}
-.sheet td.c-out{--bg:var(--bg-subtle);}
-.sheet .c-wide{min-width:260px;max-width:420px;white-space:normal;line-height:1.4;padding:6px 9px;}
-.sheet .c-n{min-width:84px;text-align:center;font-variant-numeric:tabular-nums;}
-.sheet .c-check{min-width:220px;padding:0 6px;text-align:left;}
+.sheet .c-lead{text-align:center;}
+.sheet .c-photo{text-align:center;}
+.sheet .c-out{padding:0 9px;font-size:.82rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sheet td.c-out{--bg:var(--bg-subtle);text-align:left;}
+.sheet td.c-n{text-align:center;}
+.sheet td.c-people{white-space:normal;padding:0 5px;}
+.sheet .c-n{text-align:center;font-variant-numeric:tabular-nums;}
+.sheet .c-check{padding:0 6px;text-align:left;}
 .sheet thead .c-check{text-align:center;}
 .th-unit{display:block;font-weight:500;color:var(--muted);font-size:.72rem;margin-top:2px;}
 .cell{display:block;width:100%;height:32px;margin:0;padding:0 9px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:.84rem;outline:none;}
-/* A pick shows its arrow only where the pointer or the focus is, so the table reads as text. */
-select.cell{cursor:pointer;padding-right:22px;-webkit-appearance:none;appearance:none;background:transparent no-repeat right 7px center/10px 6px;text-overflow:ellipsis;}
-.sheet tr:hover select.cell,.sheet tr.is-sel select.cell,select.cell:focus,.oc-pop select.cell{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238592A8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
 /* A hint shows on the selected row only. */
 .sheet tbody tr:not(.is-sel) .cell::placeholder{color:transparent;}
-select.cell.is-missing{color:var(--negative-em);}
 .cell::placeholder{color:var(--muted);opacity:.85;font-style:italic;}
 .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
 td.is-err .cell{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
@@ -120,12 +113,58 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
 .sheet tr.is-sel td.c-out{--bg:color-mix(in srgb,var(--accent) 9%,var(--bg-subtle));}
 .sheet tr.is-sel td.c-num{--bg:var(--accent-strong);color:var(--text-inv);}
 .sheet tr.is-lead .cell[data-f="name"]{font-weight:700;}
-.photo-cell{display:flex;align-items:center;gap:2px;padding-right:4px;}
-.photo-cell .cell{flex:1 1 auto;min-width:0;}
-.photo-cell .btn-bare{flex:0 0 auto;min-width:26px;height:26px;}
-.photo-cell .btn-bare .ico{width:15px;height:15px;}
-.photo-thumb{flex:0 0 auto;width:24px;height:24px;border-radius:50%;object-fit:cover;margin-left:6px;}
-.photo-name{flex:1 1 auto;min-width:0;padding:0 6px;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* The photo: an upload button, or the picture in a circle (a click changes it) with a small × beside it. */
+.photo-cell{position:relative;display:flex;align-items:center;justify-content:center;height:32px;}
+.photo-up,.photo-chip{width:26px;height:26px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font:inherit;}
+.photo-up{border:1.5px dashed var(--border);background:transparent;color:var(--muted);}
+.photo-up .tico{width:14px;height:14px;}
+.photo-up:hover,.photo-up:focus-visible{border-color:var(--accent);color:var(--accent-strong);outline:none;}
+.photo-chip{border:1.5px solid var(--border);background:var(--input-bg);overflow:hidden;}
+.photo-chip img{width:100%;height:100%;object-fit:cover;display:block;}
+.photo-chip:hover,.photo-chip:focus-visible{border-color:var(--accent);outline:none;}
+.photo-chip.is-bad{border-color:var(--negative-border);background:var(--negative-bg);color:var(--negative-em);font-weight:700;font-size:.8rem;}
+.photo-cell .photo-x{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:18px;height:18px;min-width:18px;padding:0;border-radius:50%;opacity:0;transition:opacity var(--motion-fast);}
+.photo-cell .photo-x .ico{width:11px;height:11px;}
+.sheet tr:hover .photo-x,.sheet tr.is-sel .photo-x,.photo-x:focus-visible{opacity:1;}
+td.is-err .photo-up,td.is-err .photo-chip{border-color:var(--negative);}
+@media (hover:none){.photo-cell .photo-x{opacity:1;}}
+
+/* A pick: a chip for what the row holds (one for each name in Coordinates with), then a search.
+   The look of the project tools' Links and Resources (project-kit/workspace.css). */
+.pk{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:32px;padding:3px 4px;cursor:text;}
+.pk-chips{display:contents;}
+.pk .pk-in{flex:1 1 40px;min-width:40px;width:auto;height:24px;padding:0 4px;font-size:.8rem;}
+.pk.has-chips .pk-in::placeholder{opacity:0;}
+.pk.has-chips .pk-in:focus::placeholder{opacity:.85;}
+/* A cell that holds a value shows its chips alone; the search comes in beside them with the focus
+   (one value: on the same line, its chip shortened). */
+.pk.has-chips:not(:focus-within) .pk-in{position:absolute;left:0;top:0;width:1px;min-width:0;padding:0;opacity:0;pointer-events:none;}
+.pk.is-one{flex-wrap:nowrap;}
+.pk.is-one .pk-chip{flex:0 1 auto;}
+.pk .pk-in:focus,td.is-err .pk .pk-in:focus{box-shadow:none;background:transparent;}
+.pk:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
+.pk-chip{display:inline-flex;align-items:center;gap:1px;height:22px;max-width:100%;min-width:0;padding:0 1px 0 0;border:1px solid var(--border);border-radius:999px;background:var(--input-bg);font-size:.76rem;line-height:1;white-space:nowrap;}
+.pk-chip .pk-lab{padding:0 3px 0 8px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.pk-chip.is-bad{border-color:var(--negative-border);background:var(--negative-bg);}
+.pk-chip.is-bad .pk-lab{color:var(--negative-em);}
+.pk-chip .pk-x{width:20px;height:20px;min-width:20px;padding:0;border-radius:50%;flex-shrink:0;opacity:0;}
+.sheet tr:hover .pk-chip .pk-x,.sheet tr.is-sel .pk-chip .pk-x,.pk:focus-within .pk-chip .pk-x,.oc-pop .pk-chip .pk-x{opacity:.6;}
+.sheet tr .pk-chip .pk-x:hover,.sheet tr .pk-chip .pk-x:focus-visible,.oc-pop .pk-chip .pk-x:hover{opacity:1;}
+@media (hover:none){.pk-chip .pk-x{opacity:.6;}}
+.pk-chip .pk-x .ico{width:11px;height:11px;}
+.pk-ro{padding-right:8px;}
+.pk-ro-list{display:flex;flex-wrap:wrap;gap:3px;padding:4px 0;}
+td.is-err .pk{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
+td.is-err .pk:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:var(--panel);}
+.oc-pop .pk{min-height:34px;}
+.oc-pop .pk:focus-within{box-shadow:none;}
+/* The list under a pick. */
+.oc-pick{position:fixed;z-index:9500;overflow:auto;}
+.oc-pick[hidden]{display:none;}
+.oc-pick .combo-opt{padding-top:4px;padding-bottom:4px;}
+.oc-pick .combo-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.oc-pick .combo-text{min-width:0;}
+.oc-pick .pk-new{border-top:1px solid var(--border);margin-top:2px;}
 .chips{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0;}
 .chip{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;line-height:1.35;border:1px solid transparent;white-space:normal;}
 .chip.err{color:var(--negative-em);border-color:var(--negative-border);background:var(--negative-bg);}
@@ -298,7 +337,6 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
   .tb-view .seg-group.ps-seg .seg-btn{flex:1 1 0;}
   .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:4;}
   .view-card{padding:12px;}
-  .sheet .c-name{min-width:150px;width:156px;}
   .btn-clear{margin-left:0;}
   .pf-name{flex:1 1 100%;}
 }

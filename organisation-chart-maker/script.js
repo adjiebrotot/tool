@@ -22,7 +22,6 @@
   var EMBED = document.documentElement.classList.contains('abt-embed');
   var Q = window.OCPresets, F = window.OCFile;
   var key = OC.key, tidy = OC.tidy;
-  var NEW = '\u0001new';
 
   var M = Q.build('software'), A = OC.analyse(M);
   var persist = null, side = 'people', sel = { people: 0, roles: 0, teams: 0 };
@@ -36,78 +35,59 @@
   function rows() { return M[side]; }
 
   /* ══ The table ═════════════════════════════════════════════════════════ */
+  /* Every column has its width (w, in pixels): the table fits the card on a widescreen, a column
+     with w 0 takes what the others leave, and min is the narrowest the table goes before it scrolls.
+     A pick column (Role, Team, Line manager, Coordinates with, Location, Role group) is a chip
+     with a search after it, as the Links and Resources of the project tools are. */
   var COLS = {
     people: [
-      { f: 'name', h: 'Name', c: 'c-name', kind: 'text', ph: 'Full name' },
-      { f: 'title', h: 'Title', c: 'c-title', kind: 'text' },
-      { f: 'role', h: 'Role', c: 'c-pick', kind: 'pick' },
-      { f: 'team', h: 'Team', c: 'c-pick', kind: 'pick' },
-      { f: 'lead', h: 'Team leader', c: 'c-lead', kind: 'check' },
-      { f: 'mgr', h: 'Line manager', c: 'c-pick', kind: 'pick' },
-      { f: 'coord', h: 'Coordinates with', c: 'c-coord', kind: 'text', ph: 'Names, separated by ;' },
-      { f: 'photo', h: 'Photo', c: 'c-photo', kind: 'photo' },
-      { f: 'loc', h: 'Location', c: 'c-loc', kind: 'text' },
-      { f: 'group', h: 'Role group', c: 'c-out c-group', kind: 'out' },
-      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+      { f: 'name', h: 'Name', c: 'c-name', kind: 'text', ph: 'Full name', w: 170 },
+      { f: 'title', h: 'Title', c: 'c-title', kind: 'text', w: 0 },
+      { f: 'role', h: 'Role', c: 'c-pick', kind: 'pick', w: 150 },
+      { f: 'team', h: 'Team', c: 'c-pick', kind: 'pick', w: 150 },
+      { f: 'lead', h: 'Team leader', c: 'c-lead', kind: 'check', w: 62 },
+      { f: 'mgr', h: 'Line manager', c: 'c-pick', kind: 'pick', w: 160 },
+      { f: 'coord', h: 'Coordinates with', c: 'c-coord', kind: 'pick', w: 0 },
+      { f: 'photo', h: 'Photo', c: 'c-photo', kind: 'photo', w: 64 },
+      { f: 'loc', h: 'Location', c: 'c-loc', kind: 'pick', w: 120 },
+      { f: 'group', h: 'Role group', c: 'c-out c-group', kind: 'out', w: 120 },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks', w: 170 }
     ],
     roles: [
-      { f: 'name', h: 'Role name', c: 'c-name', kind: 'text' },
-      { f: 'group', h: 'Role group', c: 'c-group', kind: 'text', list: 'groupList' },
-      { f: 'colour', h: 'Role colour', c: 'c-colour', kind: 'colour' },
-      { f: 'count', h: 'People', c: 'c-out c-n', kind: 'out' },
-      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+      { f: 'name', h: 'Role name', c: 'c-name', kind: 'text', w: 0 },
+      { f: 'group', h: 'Role group', c: 'c-group', kind: 'pick', w: 0 },
+      { f: 'colour', h: 'Role colour', c: 'c-colour', kind: 'colour', w: 140 },
+      { f: 'count', h: 'People', c: 'c-out c-n', kind: 'out', w: 90 },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks', w: 300 }
     ],
     teams: [
-      { f: 'name', h: 'Team name', c: 'c-name', kind: 'text' },
-      { f: 'colour', h: 'Team colour', c: 'c-colour', kind: 'colour' },
-      { f: 'leaders', h: 'Team leader(s)', c: 'c-out c-wide', kind: 'out' },
-      { f: 'members', h: 'Team member(s)', c: 'c-out c-wide', kind: 'out' },
-      { f: 'count', h: 'Headcount', c: 'c-out c-n', kind: 'out' },
-      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+      { f: 'name', h: 'Team name', c: 'c-name', kind: 'text', w: 220 },
+      { f: 'colour', h: 'Team colour', c: 'c-colour', kind: 'colour', w: 140 },
+      { f: 'leaders', h: 'Team leader(s)', c: 'c-out c-people', kind: 'out', w: 0 },
+      { f: 'members', h: 'Team member(s)', c: 'c-out c-people', kind: 'out', w: 0 },
+      { f: 'count', h: 'Headcount', c: 'c-out c-n', kind: 'out', w: 100 },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks', w: 220 }
     ]
   };
+  var MIN_W = { people: 1360, roles: 900, teams: 1100 };
   var NOUN = { people: 'person', roles: 'role', teams: 'team' };
   var SHEET = { people: 'People', roles: 'Roles', teams: 'Team' };
 
-  /* A pick's choices: the roles, the teams or the people, as the workbook's dropdowns list them.
-     Someone with rows in two roles is listed once for each, by name and role
-     (Dinesh Boodhraj, Design Manager), so a report can sit under the one they report to. */
-  function choices(f) {
-    if (f === 'role') return uniq(M.roles.map(function (r) { return r.name; }));
-    if (f === 'team') return uniq(M.teams.map(function (t) { return t.name; }));
-    return OC.managerChoices(M);
-  }
-  function pickHtml(f, cur, full) {
-    var names = full ? choices(f) : [], has = false, h = '<option value=""></option>';
-    names.forEach(function (n) { if (key(n) === key(cur)) has = n; });
-    if (!full) { if (tidy(cur)) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>'; return h; }
-    names.forEach(function (n) { h += '<option value="' + esc(n) + '"' + (n === has ? ' selected' : '') + '>' + esc(n) + '</option>'; });
-    // A line manager written as a name alone, for someone listed by name and role, still finds them.
-    var found = f === 'mgr' && tidy(cur) && !has && OC.rowsFor(A, cur);
-    if (tidy(cur) && !has) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + (found ? '' : f === 'mgr' ? ' (not in People)' : f === 'role' ? ' (not on Roles)' : ' (not on Team)') + '</option>';
-    if (f !== 'mgr') h += '<option value="' + NEW + '">' + (f === 'role' ? 'New role…' : 'New team…') + '</option>';
-    return h;
-  }
-  // A pick is filled the moment it is opened or reached, so its list is always the current one.
-  function fillPick(s) {
-    if (!s || !s.hasAttribute('data-pick')) return;
-    var f = s.getAttribute('data-f'), cur = s.getAttribute('data-cur') || '';
-    s.innerHTML = pickHtml(f, cur, true);
-  }
+  // The photo: a button to choose a picture, or the picture itself in a circle (a click changes it).
+  var UPLOAD_SVG = '<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V5M7.5 9.5 12 5l4.5 4.5"/><path d="M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>';
   function photoHtml(v) {
-    var ok = OC.safePhoto(v), data = /^data:/i.test(String(v || ''));
-    var h = '<div class="photo-cell">';
-    if (data) h += (ok ? '<img class="photo-thumb" alt="" src="' + esc(ok) + '">' : '') + '<span class="photo-name">' + (ok ? 'Picture' : 'Picture too large') + '</span>';
-    else h += '<input class="cell" data-f="photo" value="' + esc(v) + '" placeholder="https://…" aria-label="Photo web address" autocomplete="off" spellcheck="false">';
-    h += SharedIcon.button('open', 'Choose a picture from this device', '', 'data-act="pick-photo"');
-    if (tidy(v)) h += SharedIcon.button('clear', 'Remove the photo', '', 'data-act="clear-photo"');
+    var ok = OC.safePhoto(v), h = '<div class="photo-cell">';
+    if (ok) h += '<button type="button" class="photo-chip" data-f="photo" data-act="pick-photo" title="Change the photo" aria-label="Change the photo"><img alt="" src="' + esc(ok) + '"></button>';
+    else if (tidy(v)) h += '<button type="button" class="photo-chip is-bad" data-f="photo" data-act="pick-photo" title="This photo cannot be shown. Choose a picture" aria-label="Choose a picture">!</button>';
+    else h += '<button type="button" class="photo-up" data-f="photo" data-act="pick-photo" title="Choose a picture from this device" aria-label="Choose a photo">' + UPLOAD_SVG + '</button>';
+    if (tidy(v)) h += SharedIcon.button('close', 'Remove the photo', 'photo-x', 'data-act="clear-photo"');
     return h + '</div>';
   }
   function cellHtml(col, r) {
     var v = r[col.f];
     if (col.kind === 'text') return '<input class="cell" data-f="' + col.f + '" value="' + esc(v) + '"' + (col.ph ? ' placeholder="' + esc(col.ph) + '"' : '') +
-      (col.list ? ' list="' + col.list + '"' : '') + ' aria-label="' + esc(col.h) + '" autocomplete="off" spellcheck="false">';
-    if (col.kind === 'pick') return '<select class="cell" data-f="' + col.f + '" data-pick data-cur="' + esc(v) + '" aria-label="' + esc(col.h) + '">' + pickHtml(col.f, v, false) + '</select>';
+      ' aria-label="' + esc(col.h) + '" autocomplete="off" spellcheck="false">';
+    if (col.kind === 'pick') return pickerField(col.f, col.h);
     if (col.kind === 'check') return '<input type="checkbox" data-f="lead"' + (v ? ' checked' : '') + ' aria-label="Team leader">';
     if (col.kind === 'photo') return photoHtml(v);
     if (col.kind === 'colour') return '<div class="colour-cell"><button type="button" class="swatch-btn" data-act="colour" title="Pick a colour" aria-label="Pick the ' + esc(col.h.toLowerCase()) + '"><span class="sw"></span></button>' +
@@ -123,6 +103,9 @@
   function renderTable() {
     tableDirty = false;
     var cols = COLS[side];
+    pkClose();
+    $('sheetCols').innerHTML = '<col style="width:38px">' + cols.map(function (c) { return '<col' + (c.w ? ' style="width:' + c.w + 'px"' : '') + '>'; }).join('');
+    $('sheet').style.minWidth = MIN_W[side] + 'px';
     $('sheetHead').innerHTML = '<tr><th class="c-num" aria-label="Row">#</th>' + cols.map(function (c) { return '<th class="' + c.c + '">' + esc(c.h) + '</th>'; }).join('') + '</tr>';
     $('sheetBody').innerHTML = rows().map(rowHtml).join('');
     var word = NOUN[side];
@@ -130,7 +113,6 @@
     $('addRowEnd').textContent = '+ Add ' + word;
     $('addRowBtn').title = 'Add a ' + word + ' under the selected row (Ctrl+Enter)';
     $('dupBtn').title = side === 'people' ? 'Duplicate the selected row (a second team or role for the same person)' : 'Duplicate the selected row';
-    $('groupList').innerHTML = uniq(M.roles.map(function (r) { return r.group; })).map(function (g) { return '<option value="' + esc(g) + '">'; }).join('');
     if (sel[side] >= rows().length) sel[side] = Math.max(0, rows().length - 1);
     updateCalc();
     markSel();
@@ -142,7 +124,7 @@
     if (side === 'roles') { var ro = A.roles.filter(function (x) { return x.k === key(r.name); })[0]; return ro ? String(ro.count) : ''; }
     var t = A.teams.filter(function (x) { return x.k === key(r.name); })[0];
     if (!t) return '';
-    return f === 'leaders' ? t.leaders.join('; ') : f === 'members' ? t.members.join('; ') : String(t.count);
+    return f === 'leaders' ? t.leaders : f === 'members' ? t.members : String(t.count);
   }
   function updateCalc() {
     var body = $('sheetBody'), checks = A.rowChecks[side];
@@ -153,12 +135,14 @@
       Array.prototype.forEach.call(tr.cells, function (td) {
         var f = td.getAttribute('data-col');
         if (!f) return;
-        if (td.classList.contains('c-out')) td.textContent = outVal(f, i);
+        if (td.classList.contains('c-people')) { var hp = personChips(outVal(f, i)); if (td._h !== hp) { td._h = hp; td.innerHTML = hp; } }
+        else if (td.classList.contains('c-out')) td.textContent = outVal(f, i);
         else if (f === 'colour') { paintSwatch(td, rows()[i], ck, th); td.classList.toggle('is-err', !!bad[f]); }
         else if (f === 'checks') td.firstChild.innerHTML = list.map(function (c) { return '<span class="chip err">' + esc(c.msg) + '</span>'; }).join('');
         else td.classList.toggle('is-err', !!bad[f]);
       });
       if (side === 'people') tr.classList.toggle('is-lead', !!M.people[i].lead);
+      fillPickers(tr, side, i);
     });
   }
   // A colour cell's swatch: its own colour, or (faded) the one the chart's palette gives it.
@@ -223,30 +207,245 @@
     commit();
     refresh(true);
   }
-  // Typing into a pick: a new role or team, written in its cell and added to its list.
-  function newInCell(s) {
-    var f = s.getAttribute('data-f'), td = s.parentNode, i = +td.parentNode.getAttribute('data-i');
-    td.innerHTML = '<input class="cell" data-new="' + f + '" placeholder="' + (f === 'role' ? 'New role' : 'New team') + '" aria-label="' + (f === 'role' ? 'New role' : 'New team') + '" autocomplete="off">';
-    var inp = td.firstChild, done = false;
-    function finish(keep) {
-      if (done) return;
-      done = true;
-      var v = tidy(inp.value);
-      if (keep && v) {
-        var list = f === 'role' ? M.roles : M.teams;
-        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '', colour: '' } : { id: OC.uid('t'), name: v, colour: '' });
-        M.people[i][f] = v;
-        commit();
-      }
-      refresh(true);
-      focusCell(i, f);
-    }
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  /* ══ Pickers: Role, Team, Line manager, Coordinates with, Location, Role group ══
+     Each is a chip for what the row holds, with a search after it (Coordinates with holds a chip
+     for each name). Focus or typing opens the site's searchable list under the field: the
+     roles, the teams or the people, each with a word on what it is; a pick puts its chip in.
+     A role, team, location or role group not on the list is added from the list's last line;
+     a line manager is always someone in People. The row still holds plain text (the names in
+     Coordinates with joined by semicolons, as the workbook writes them), so nothing saved changes. */
+  var PK_MULTI = { coord: 1 };
+  var PK_WORD = { role: 'role', team: 'team', mgr: 'line manager', coord: 'person', loc: 'location', group: 'role group' };
+  function pickerField(f, label) {
+    var ph = f === 'coord' ? 'Add a person…' : f === 'mgr' ? 'Search people…' : 'Search or add…';
+    return '<div class="pk" data-pk="' + f + '"><span class="pk-chips"></span>' +
+      '<input class="cell pk-in" data-f="' + f + '" placeholder="' + ph + '" aria-label="' + esc(label) + ': search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ocPick"></div>';
+  }
+  // The row a picker edits: the table's (on the sheet on show) or the person open over a chart.
+  function pkRow(el) {
+    if (el.closest('#personPop')) { var j = popIndex(); return j < 0 ? null : { sheet: 'people', i: j, r: M.people[j] }; }
+    var tr = el.closest('tr[data-i]');
+    if (!tr) return null;
+    var i = +tr.getAttribute('data-i');
+    return M[side][i] ? { sheet: side, i: i, r: M[side][i] } : null;
+  }
+  function pkValues(r, f) { return PK_MULTI[f] ? OC.splitNames(r[f]) : tidy(r[f]) ? [tidy(r[f])] : []; }
+  // Whether a value a row holds is one the sheet knows (a chip that is not turns red, as its check says).
+  function pkKnown(f, v) {
+    if (f === 'role') return M.roles.some(function (x) { return key(x.name) === key(v); });
+    if (f === 'team') return M.teams.some(function (x) { return key(x.name) === key(v); });
+    if (f === 'mgr' || f === 'coord') return !!OC.rowsFor(A, v);
+    return true;
+  }
+  function pkChips(r, f) {
+    return pkValues(r, f).map(function (v) {
+      var ok = pkKnown(f, v);
+      return '<span class="pk-chip' + (ok ? '' : ' is-bad') + '" data-v="' + esc(v) + '"><span class="pk-lab" title="' + esc(ok ? v : v + ': not on the ' + (f === 'role' ? 'Roles sheet' : f === 'team' ? 'Team sheet' : 'People sheet')) + '">' + esc(v) + '</span>' +
+        SharedIcon.button('close', 'Remove ' + v, 'pk-x', 'data-act="pk-del" tabindex="-1"') + '</span>';
+    }).join('');
+  }
+  function fillPickers(root, sheet, i) {
+    var r = M[sheet][i];
+    if (!r) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.pk'), function (el) {
+      var f = el.getAttribute('data-pk'), box = el.querySelector('.pk-chips'), h = pkChips(r, f);
+      if (box._h !== h) { box._h = h; box.innerHTML = h; }
+      el.classList.toggle('has-chips', !!h);
+      el.classList.toggle('is-one', !PK_MULTI[f] && !!h);
     });
-    inp.addEventListener('blur', function () { finish(true); });
-    inp.focus();
+  }
+  // A read-only chip for each name the Team sheet works out.
+  function personChips(list) {
+    if (!list || !list.length) return '';
+    return '<div class="pk-chips pk-ro-list">' + list.map(function (n) { return '<span class="pk-chip pk-ro"><span class="pk-lab">' + esc(n) + '</span></span>'; }).join('') + '</div>';
+  }
+
+  var pk = null;   // { input, f, opts, at } while a list is open
+  function pickEl() { return document.getElementById('ocPick'); }
+  function pkEl() {
+    var el = pickEl();
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ocPick';
+      el.className = 'combo-list oc-pick';
+      el.setAttribute('role', 'listbox');
+      el.setAttribute('data-no-abbr', '');
+      el.setAttribute('data-no-persist', '');
+      el.hidden = true;
+      document.body.appendChild(el);
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault();                   // the search keeps its focus
+        var o = e.target.closest('[data-i]');
+        if (o && pk) pkPick(+o.getAttribute('data-i'));
+      });
+    }
+    return el;
+  }
+  function pkClose() {
+    var el = pickEl();
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+    if (pk && pk.input) pk.input.setAttribute('aria-expanded', 'false');
+    pk = null;
+  }
+  function pkPlace() {
+    var el = pickEl();
+    if (!pk || !el || el.hidden) return;
+    var anchor = pk.input.closest('.pk');
+    if (!document.contains(anchor)) { pkClose(); return; }
+    SharedDropdown.place(anchor, el, { minWidth: 260, maxWidth: 400, maxHeight: Math.min(380, Math.max(220, window.innerHeight - 16)), onAway: function () { pkClose(); } });
+  }
+  // What a person's row says about them in a list: their title, else their role, and their team.
+  function personSub(j) {
+    var p = M.people[j];
+    return [tidy(p.title) || tidy(p.role), tidy(p.team)].filter(Boolean).join(' · ');
+  }
+  // The choices for a picker, those that match the search first by how they start.
+  function pkSearch() {
+    var f = pk.f, row = pkRow(pk.input), q = tidy(pk.input.value), qk = key(q), terms = qk.split(/\s+/).filter(Boolean), opts = [];
+    if (!row) return [];
+    var have = {}; pkValues(row.r, f).forEach(function (v) { have[key(v)] = 1; });
+    function add(label, sub, off) {
+      var hay = key(label + ' ' + (sub || ''));
+      if (!terms.every(function (t) { return hay.indexOf(t) >= 0; })) return;
+      opts.push({ v: label, sub: sub || '', off: off || '', on: !PK_MULTI[f] && have[key(label)], score: qk && key(label) === qk ? 0 : qk && key(label).indexOf(qk) === 0 ? 1 : 2 });
+    }
+    if (f === 'role') M.roles.forEach(function (x) { if (tidy(x.name)) { var ro = A.roles.filter(function (y) { return y.k === key(x.name); })[0]; add(tidy(x.name), [tidy(x.group), ro && ro.count ? plural(ro.count, 'person', 'people') : ''].filter(Boolean).join(' · ')); } });
+    else if (f === 'team') M.teams.forEach(function (x) { if (tidy(x.name)) { var t = A.teams.filter(function (y) { return y.k === key(x.name); })[0]; add(tidy(x.name), t && t.count ? plural(t.count, 'person', 'people') : 'no one yet'); } });
+    else if (f === 'mgr') {
+      OC.managerChoices(M).forEach(function (lab) {
+        var to = OC.rowsFor(A, lab) || [], self = row.sheet === 'people' && to.indexOf(row.i) >= 0;
+        add(lab, to.length ? personSub(to[0]) : '', self ? 'this row' : '');
+      });
+    } else if (f === 'coord') {
+      var me = key(row.r.name), seen = {};
+      M.people.forEach(function (p, j) {
+        var k = key(p.name);
+        if (!k || seen[k]) return;
+        seen[k] = 1;
+        add(tidy(p.name), personSub(j), k === me ? 'this person' : have[k] ? 'added' : '');
+      });
+    } else {
+      var src = f === 'loc' ? M.people.map(function (p) { return p.loc; }) : M.roles.map(function (x) { return x.group; });
+      uniq(src).forEach(function (v) {
+        var n = (f === 'loc' ? M.people.filter(function (p) { return key(p.loc) === key(v); }) : M.roles.filter(function (x) { return key(x.group) === key(v); })).length;
+        add(v, plural(n, f === 'loc' ? 'row' : 'role'));
+      });
+    }
+    opts.sort(function (x, y) { return x.score - y.score; });
+    // Something not on the list: a new role, team, location or role group, or a name to coordinate with.
+    if (q && f !== 'mgr' && !opts.some(function (o) { return key(o.v) === qk; }))
+      opts.push({ v: q.slice(0, 120), create: true, sub: f === 'role' ? 'new role, added to Roles' : f === 'team' ? 'new team, added to Team' : f === 'coord' ? 'not in People yet' : 'new ' + PK_WORD[f] });
+    return opts.slice(0, 200);
+  }
+  function pkList() {
+    if (!pk) return;
+    var el = pkEl(), opts = pk.opts = pkSearch(), q = tidy(pk.input.value), first = -1;
+    opts.forEach(function (o, i) { if (first < 0 && !o.off) first = i; });
+    if (pk.at == null || pk.at >= opts.length || (opts[pk.at] && opts[pk.at].off)) pk.at = q ? first : -1;
+    var h = opts.map(function (o, i) {
+      var cls = 'combo-opt' + (o.off ? ' disabled' : '') + (o.on ? ' selected' : '') + (i === pk.at ? ' focused' : '');
+      if (o.create) return '<div class="' + cls + ' pk-new" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">Add “' + esc(o.v) + '”</span><span class="combo-sub">' + esc(o.sub) + '</span></span></div>';
+      return '<div class="' + cls + '" role="option" aria-selected="' + !!o.on + '" data-i="' + i + '"><span class="combo-text"><span class="combo-main">' + esc(o.v) + '</span>' + (o.sub ? '<span class="combo-sub">' + esc(o.sub) + '</span>' : '') + '</span>' +
+        (o.off ? '<span class="combo-chip">' + esc(o.off) + '</span>' : '') + '</div>';
+    }).join('');
+    if (!opts.length) h = '<div class="combo-empty">' + (pk.f === 'mgr' ? (q ? 'No one in People matches. Add them as a row first.' : 'No one in People yet.') : 'Type to add one.') + '</div>';
+    el.innerHTML = h;
+    el.setAttribute('aria-label', PK_WORD[pk.f].replace(/^./, function (c) { return c.toUpperCase(); }) + ' choices');
+    el.hidden = false;
+    pk.input.setAttribute('aria-expanded', 'true');
+    pkPlace();
+    var on = el.querySelector('.focused') || el.querySelector('.selected');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+  function pkOpen(input) {
+    if (pk && pk.input === input) return;
+    pk = { input: input, f: input.getAttribute('data-f'), at: null };
+    pkList();
+  }
+  // The row's value after a pick, or after a chip is taken away.
+  function pkSet(row, f, list) {
+    row.r[f] = PK_MULTI[f] ? list.join('; ') : list[0] || '';
+    commit();
+    refresh(false);
+  }
+  function pkPick(i) {
+    var o = pk && pk.opts[i];
+    if (!o || o.off) return;
+    var input = pk.input, f = pk.f, row = pkRow(input);
+    if (!row) return;
+    if (o.create && (f === 'role' || f === 'team')) {
+      var list = f === 'role' ? M.roles : M.teams;
+      if (!list.some(function (x) { return key(x.name) === key(o.v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: o.v, group: '', colour: '' } : { id: OC.uid('t'), name: o.v, colour: '' });
+    }
+    var vals = pkValues(row.r, f);
+    if (PK_MULTI[f]) { if (!vals.some(function (v) { return key(v) === key(o.v); })) vals.push(o.v); }
+    else vals = [o.v];
+    input.value = '';
+    pkSet(row, f, vals);
+    if (PK_MULTI[f]) { if (pk && pk.input === input) { pk.at = null; pkList(); } }
+    else pkClose();
+  }
+  function pkRemove(chip) {
+    var el = chip.closest('.pk'), row = pkRow(el), f = el.getAttribute('data-pk'), v = chip.getAttribute('data-v');
+    if (!row) return;
+    var inp = el.querySelector('.pk-in');
+    pkSet(row, f, pkValues(row.r, f).filter(function (x) { return key(x) !== key(v); }));
+    if (document.activeElement !== inp) inp.focus();
+    else if (pk && pk.input === inp) pkList();
+  }
+  // Keys in a picker's search, before the table's own: the list's arrows, Enter, Escape, and Backspace on an empty search.
+  function onPickKey(e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains('pk-in')) return false;
+    var list = pickEl(), open = !!(pk && pk.input === t && list && !list.hidden);
+    if (e.key === 'Backspace' && !t.value) {
+      var chips = t.closest('.pk').querySelectorAll('.pk-chip'), last = chips[chips.length - 1];
+      if (last) { e.preventDefault(); pkRemove(last); }
+      return true;
+    }
+    if (!open) return false;
+    var n = pk.opts.length;
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
+      e.preventDefault(); e.stopPropagation();
+      var d = e.key === 'ArrowDown' ? 1 : -1, i = pk.at == null ? -1 : pk.at;
+      for (var s2 = 0; s2 < n; s2++) { i = (i + d + n) % n; if (!pk.opts[i].off) break; }
+      pk.at = i; pkList();
+      return true;
+    }
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (pk.at != null && pk.at >= 0 && pk.opts[pk.at]) { e.preventDefault(); e.stopPropagation(); pkPick(pk.at); return true; }
+      if (t.value.trim()) { e.preventDefault(); e.stopPropagation(); return true; }
+      pkClose();
+      return false;                           // an empty Enter moves down a row, as in a spreadsheet
+    }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (t.value) { t.value = ''; pkList(); } else pkClose(); return true; }
+    if (e.key === 'Tab') pkClose();
+    return false;
+  }
+  // A click in a picker: a chip's bin, or the empty part of the field, which goes to the search.
+  function onPickClick(e) {
+    var t = e.target, box = t.closest && t.closest('.pk');
+    if (!box) return false;
+    var act = t.closest('[data-act="pk-del"]');
+    if (act) { pkRemove(act.closest('.pk-chip')); return true; }
+    var inp = box.querySelector('.pk-in');
+    if (t !== inp) { if (document.activeElement === inp) { if (!pk) pkOpen(inp); } else inp.focus(); }
+    else if (!pk) pkOpen(inp);
+    return true;
+  }
+  function wirePickers(root) {
+    root.addEventListener('focusin', function (e) { if (e.target.classList.contains('pk-in')) pkOpen(e.target); });
+    root.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t.classList.contains('pk-in')) return;
+      if (pk && pk.input === t) { pk.at = null; pkList(); } else pkOpen(t);
+    });
+    root.addEventListener('focusout', function (e) {
+      var t = e.target;
+      if (!t.classList.contains('pk-in')) return;
+      t.value = '';
+      if (pk && pk.input === t) pkClose();
+    });
   }
   function setField(i, f, v) {
     var r = rows()[i];
@@ -255,46 +454,41 @@
   }
   function wireTable() {
     var body = $('sheetBody');
+    wirePickers(body);
     body.addEventListener('input', function (e) {
       var t = e.target, f = t.getAttribute('data-f');
-      if (!f || t.tagName === 'SELECT') return;
+      if (!f || t.classList.contains('pk-in')) return;
       setField(+t.closest('tr').getAttribute('data-i'), f, t.type === 'checkbox' ? t.checked : t.value);
       softSoon();
     });
     body.addEventListener('change', function (e) {
       var t = e.target, f = t.getAttribute('data-f');
-      if (!f) return;
+      if (!f || t.classList.contains('pk-in')) return;
       var i = +t.closest('tr').getAttribute('data-i');
       if (f === 'colour' && OC.hex(t.value)) t.value = OC.hex(t.value);
-      if (t.tagName === 'SELECT') {
-        if (t.value === NEW) { newInCell(t); return; }
-        setField(i, f, t.value);
-        t.setAttribute('data-cur', t.value);
-      } else setField(i, f, t.type === 'checkbox' ? t.checked : t.value);
+      setField(i, f, t.type === 'checkbox' ? t.checked : t.value);
       commit();
       refresh(f === 'name' && side !== 'people');
     });
     body.addEventListener('focusin', function (e) {
       var tr = e.target.closest('tr');
       if (tr) { sel[side] = +tr.getAttribute('data-i'); markSel(); }
-      if (e.target.tagName === 'SELECT') fillPick(e.target);
     });
-    body.addEventListener('pointerdown', function (e) {
-      var s = e.target.closest && e.target.closest('select[data-pick]');
-      if (s && document.activeElement !== s) fillPick(s);
-    }, true);
     body.addEventListener('click', function (e) {
+      if (onPickClick(e)) return;
       var b = e.target.closest('[data-act]');
       if (!b) return;
       var i = +b.closest('tr').getAttribute('data-i');
       sel[side] = i;
+      markSel();
       if (b.getAttribute('data-act') === 'colour') openSwatch(b, i);
       else if (b.getAttribute('data-act') === 'pick-photo') pickPhoto(i);
-      else { M.people[i].photo = ''; commit(); refresh(true); focusCell(i, 'photo'); }
+      else if (b.getAttribute('data-act') === 'clear-photo') { M.people[i].photo = ''; commit(); refresh(true); focusCell(i, 'photo'); }
     });
     body.addEventListener('keydown', function (e) {
+      if (onPickKey(e)) return;
       var t = e.target, tr = t.closest('tr');
-      if (!tr || t.hasAttribute('data-new')) return;
+      if (!tr) return;
       var i = +tr.getAttribute('data-i'), f = t.getAttribute('data-f');
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addRow(i + 1); return; }
       if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox') {
@@ -305,6 +499,8 @@
       } else if (e.key === 'Escape') t.blur();
     });
     body.addEventListener('paste', onPaste);
+    window.addEventListener('scroll', pkPlace, { passive: true, capture: true });
+    window.addEventListener('resize', pkPlace, { passive: true });
     $('addRowBtn').addEventListener('click', function () { addRow(rows().length ? sel[side] + 1 : 0); });
     $('addRowEnd').addEventListener('click', function () { addRow(rows().length); });
     $('upBtn').addEventListener('click', function () { moveRow(-1); });
@@ -924,9 +1120,8 @@
   var pop = { id: '' };
   function popField(f, label, wide) {
     var p = M.people[popIndex()], v = p[f], ctl;
-    if (f === 'role' || f === 'team' || f === 'mgr') ctl = '<span class="pop-ctl"><select class="cell" data-f="' + f + '" data-cur="' + esc(v) + '" aria-label="' + label + '">' + pickHtml(f, v, true) + '</select></span>';
-    else ctl = '<span class="pop-ctl"><input class="cell" data-f="' + f + '" value="' + esc(/^data:/i.test(String(v)) ? '' : v) + '" aria-label="' + label + '" autocomplete="off" spellcheck="false"' +
-      (f === 'coord' ? ' placeholder="Names, separated by ;"' : f === 'photo' ? ' placeholder="' + (/^data:/i.test(String(v)) ? 'A picture from this device' : 'https://…') + '"' : '') + '></span>';
+    if (PK_WORD[f]) return '<div class="pop-f' + (wide ? ' pop-wide' : '') + '"><span class="pop-l">' + label + '</span><span class="pop-ctl">' + pickerField(f, label) + '</span></div>';
+    ctl = '<span class="pop-ctl"><input class="cell" data-f="' + f + '" value="' + esc(v) + '" aria-label="' + label + '" autocomplete="off" spellcheck="false"></span>';
     return '<label class="pop-f' + (wide ? ' pop-wide' : '') + '"><span class="pop-l">' + label + '</span>' + ctl + '</label>';
   }
   // The photo: a web address typed, or a picture chosen from the device (shown beside the box).
@@ -953,6 +1148,7 @@
       '<button type="button" class="btn-bare" data-act="dup" data-icon="duplicate" title="A second row for this person, for another team or role">Add a team or role</button>' +
       '<button type="button" class="btn-bare pop-del" data-act="del" data-icon="trash" title="Delete this row">Delete</button></div>';
     SharedIcon.hydrate(el);
+    fillPickers(el, 'people', i);
     fillPopWarn();
     el.hidden = false;
     var small = innerWidth < 600;
@@ -975,6 +1171,7 @@
   }
   function closePop() {
     if (!pop.id) return;
+    pkClose();
     pop.id = '';
     pick = '';
     $('personPop').hidden = true;
@@ -984,35 +1181,30 @@
     var i = popIndex(), ul = $('personPop').querySelector('.pop-warn');
     if (i < 0) { closePop(); return; }
     if (ul) ul.innerHTML = (A.rowChecks.people[i] || []).map(function (c) { return '<li>' + esc(c.msg) + '</li>'; }).join('');
+    fillPickers($('personPop'), 'people', i);
     var nm = $('personPop').querySelector('[data-pop-name]');
     if (nm) nm.textContent = tidy(M.people[i].name) || 'No name';
   }
   function wirePop() {
     var el = $('personPop'), t = 0;
+    wirePickers(el);
     el.addEventListener('input', function (e) {
       var f = e.target.getAttribute('data-f'), i = popIndex();
-      if (!f || i < 0 || e.target.tagName === 'SELECT') return;
+      if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
       M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
       clearTimeout(t);
       t = setTimeout(function () { refresh(true); }, 160);
     });
     el.addEventListener('change', function (e) {
       var f = e.target.getAttribute('data-f'), i = popIndex();
-      if (!f || i < 0) return;
-      if (e.target.tagName === 'SELECT' && e.target.value === NEW) {
-        var v = tidy(window.prompt(f === 'role' ? 'New role' : 'New team', '') || '');
-        if (!v) { e.target.value = e.target.getAttribute('data-cur') || ''; return; }
-        var list = f === 'role' ? M.roles : M.teams;
-        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '', colour: '' } : { id: OC.uid('t'), name: v, colour: '' });
-        M.people[i][f] = v;
-        e.target.innerHTML = pickHtml(f, v, true);
-      } else M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-      if (e.target.tagName === 'SELECT') e.target.setAttribute('data-cur', M.people[i][f]);
+      if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
+      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
       clearTimeout(t);
       commit();
       refresh(true);
     });
     el.addEventListener('click', function (e) {
+      if (onPickClick(e)) return;
       var b = e.target.closest('[data-act]'), i = popIndex();
       if (!b || i < 0) return;
       var act = b.getAttribute('data-act');
@@ -1032,9 +1224,9 @@
         if (tm) tm.focus();
       }
     });
-    el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closePop(); } });
+    el.addEventListener('keydown', function (e) { if (onPickKey(e)) return; if (e.key === 'Escape') { e.preventDefault(); closePop(); } });
     document.addEventListener('pointerdown', function (e) {
-      if (!pop.id || el.contains(e.target)) return;
+      if (!pop.id || el.contains(e.target) || (pickEl() && pickEl().contains(e.target))) return;
       if (e.target.closest && e.target.closest('.oc-stage [data-k^="p:"]')) return;
       closePop();
     }, true);

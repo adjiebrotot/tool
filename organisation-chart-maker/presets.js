@@ -102,6 +102,45 @@
         'Daniel Park|Cost Controller|Cost controller|Riverside hospital||Ines Garcia|Chen Wei|Perth',
         'Amira Hassan|Safety Advisor|Safety advisor|Harbour bridge upgrade||Victoria Hughes|Paul Murphy|Sydney'
       ]
+    },
+    design: {
+      label: 'Design project', name: 'Design project',
+      roles: ['Client Project Principal|Client', 'Project Manager|Project leadership', 'Design Manager|Project leadership',
+        'Project Safety Advisor|Advisory', 'Technical Advisor|Advisory', 'Commercial Advisor|Advisory',
+        'SME / Team Lead|Design', 'Engineer|Design', 'Drafter|Design'],
+      teams: ['Client', 'Project management', 'Advisory', 'Civils', 'Mechanical', 'Structurals', 'Electricals - Primary', 'Electricals - Secondary', 'Telecommunications'],
+      people: [
+        'Catherine Doyle|Client Project Principal|Client Project Principal|Client||||Brisbane',
+        'James Okoro|Project Manager|Project Manager|Project management|1|Catherine Doyle||Brisbane',
+        'Sarah Lim|Design Manager|Design Manager|Project management||James Okoro||Brisbane',
+        'Michael Grant|Project Safety Advisor|Project Safety Advisor|Advisory||James Okoro|Sarah Lim|Brisbane',
+        'Anita Desai|Technical Advisor|Technical Advisor|Advisory||James Okoro|Sarah Lim|Brisbane',
+        'Robert Hayes|Commercial Advisor|Commercial Advisor|Advisory|||James Okoro|Brisbane',
+        'Grace Whitfield|Civil Lead|SME / Team Lead|Civils|1|Sarah Lim||Brisbane',
+        'Liam Doherty|Senior Civil Engineer|Engineer|Civils||Grace Whitfield||Brisbane',
+        'Priya Nair|Civil Engineer|Engineer|Civils||Grace Whitfield||Brisbane',
+        'Tom Brennan|Civil Drafter|Drafter|Civils||Grace Whitfield||Brisbane',
+        'Marcus Lindqvist|Mechanical Lead|SME / Team Lead|Mechanical|1|Sarah Lim|Grace Whitfield|Brisbane',
+        'Aiko Sato|Senior Mechanical Engineer|Engineer|Mechanical||Marcus Lindqvist||Brisbane',
+        'Ravi Shankar|Mechanical Engineer|Engineer|Mechanical||Marcus Lindqvist||Brisbane',
+        'Ella Morgan|Mechanical Drafter|Drafter|Mechanical||Marcus Lindqvist||Brisbane',
+        'Sanjay Patel|Structural Lead|SME / Team Lead|Structurals|1|Sarah Lim||Brisbane',
+        'Charlotte Evans|Senior Structural Engineer|Engineer|Structurals||Sanjay Patel||Brisbane',
+        'Diego Alvarez|Structural Engineer|Engineer|Structurals||Sanjay Patel||Brisbane',
+        'Jack Thornton|Structural Drafter|Drafter|Structurals||Sanjay Patel||Brisbane',
+        'Helen Zhou|Primary Electrical Lead|SME / Team Lead|Electricals - Primary|1|Sarah Lim||Melbourne',
+        'Ahmed Karimi|Senior Primary Electrical Engineer|Engineer|Electricals - Primary||Helen Zhou||Melbourne',
+        'Lucy Bennett|Primary Electrical Engineer|Engineer|Electricals - Primary||Helen Zhou||Melbourne',
+        'Oscar Reyes|Primary Electrical Drafter|Drafter|Electricals - Primary||Helen Zhou||Melbourne',
+        'Fiona McLeod|Secondary Electrical Lead|SME / Team Lead|Electricals - Secondary|1|Sarah Lim|Helen Zhou|Melbourne',
+        'Kenji Nakamura|Senior Secondary Electrical Engineer|Engineer|Electricals - Secondary||Fiona McLeod||Melbourne',
+        'Zara Ahmed|Secondary Electrical Engineer|Engineer|Electricals - Secondary||Fiona McLeod||Melbourne',
+        'Ben Walsh|Secondary Electrical Drafter|Drafter|Electricals - Secondary||Fiona McLeod||Melbourne',
+        'Rahul Verma|Telecommunications Lead|SME / Team Lead|Telecommunications|1|Sarah Lim|Fiona McLeod|Brisbane',
+        'Isabella Costa|Senior Telecommunications Engineer|Engineer|Telecommunications||Rahul Verma||Brisbane',
+        'Nathan Price|Telecommunications Engineer|Engineer|Telecommunications||Rahul Verma||Brisbane',
+        'Mei Lin|Telecommunications Drafter|Drafter|Telecommunications||Rahul Verma||Brisbane'
+      ]
     }
   };
   var KEYS = Object.keys(Q);

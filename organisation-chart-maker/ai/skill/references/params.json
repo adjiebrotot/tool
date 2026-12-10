@@ -296,6 +296,10 @@
     {
      "key": "projects",
      "title": "Project matrix"
+    },
+    {
+     "key": "design",
+     "title": "Design project"
     }
    ]
   }
