@@ -293,7 +293,7 @@
     </div>
     <div class="chart-opts">
       <label class="opt"><span>Across</span><select id="mAxis" data-embed-mode><option value="teams">Teams</option><option value="roles">Roles</option></select></label>
-      <label class="opt"><span>Per cell</span><input type="number" id="mCell" class="lvl-in" min="1" max="50" step="1" inputmode="numeric" placeholder="All"></label>
+      <label class="opt"><span>Per cell</span><input type="number" id="mCell" class="num-input lvl-in" min="1" max="50" step="1" inputmode="numeric" placeholder="All"></label>
       <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose the colours and what the chips show" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
     </div>
     <p class="check-note" id="matrixNote" hidden></p>
@@ -337,7 +337,7 @@
           <label class="chk-opt"><input type="checkbox" id="tCoord" checked data-embed-mode><span>Coordination</span></label>
           <label class="chk-opt"><input type="checkbox" id="tStack" checked data-embed-mode><span><span class="tip-wrap">Stack reports <span class="tip-icon" data-tip="A manager's reports who have no reports of their own go in a column under them, so a wide team takes less room.">?</span></span></span></label>
           <label class="chk-opt"><input type="checkbox" id="tBoxes"><span>Team boxes</span></label>
-          <label class="disp-lvl"><span>Levels</span><input type="number" id="tLevels" class="lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
+          <label class="disp-lvl"><span>Levels</span><input type="number" id="tLevels" class="num-input lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
         </div>
       </fieldset>
       <div class="oc-dialog-foot">
