@@ -116,11 +116,56 @@ chartStyle: Style
   day or night), brotools-night (a dark sheet), tinted (cards tinted in their colour), minimal
   (greys, Arial), report (a print palette, Times) or slides (vivid colours, larger text). Send
   report for a document and slides for a presentation when the user says where the chart is going.
+tFit: Compact to
+  One of: (blank) (Automatic layout), 1:1, 4:3, 16:9, 21:9. Default blank.
+  Compact: lays the hierarchy out to fit a shape, 1:1, 4:3, 16:9 or 21:9, by stacking reports,
+  putting a large team on both sides of its manager's line, wrapping the tops of the organisation
+  into rows and, with tBoxes, stacking the team boxes under a manager. Empty (the default) keeps the
+  chart's own layout. Send it when the user names the page, slide or screen the chart goes on.
+mAxis: Across
+  One of: teams (Teams), roles (Roles). Default teams.
+  What runs across the matrix: teams (which the tool opens with, roles down) or roles (teams down).
+mCell: Per cell
+  Number. 1 to 50, step 1. Default blank.
+  The most people the matrix shows in one cell, from 1 to 50, team leaders first, the rest counted
+  as more; empty (the default) shows everyone. Send it only when the user asks for a compact matrix
+  of a large organisation.
 tColour: Colour by
   One of: team (Team), role (Role), group (Role group), loc (Location), none (None). Default team.
   What colours the hierarchy's cards: team (which the tool opens with), role (each person's role),
   group (the role group of their role), loc (their location) or none. Send role, group or loc when
   the user asks to see jobs, functions or offices at a glance.
+mColour: Colour by
+  One of: team (Team), role (Role), group (Role group), loc (Location), none (None). Default team.
+  What colours the matrix's chips: team (which the tool opens with), role, group, loc or none, as
+  tColour.
+cPhoto: Photo
+  Checkbox: true or false. Default true.
+  true (the default) draws each person's picture, or their initials, in a circle on their card and
+  chip; false leaves the circle off. Leave it out unless the user asks for cards without pictures.
+cTitle: Title
+  Checkbox: true or false. Default true.
+  true (the default) shows each person's title on their card and chip; false leaves it off, and the
+  role takes its place. Send false when the user wants cards by role alone.
+cRole: Role
+  Checkbox: true or false. Default true.
+  true (the default) shows each person's role on their card; false leaves it off. Leave it out
+  unless the user asks for shorter cards.
+cTeam: Team
+  Checkbox: true or false. Default true.
+  true (the default) shows each person's team on their card; false leaves it off. Leave it out
+  unless the user asks for shorter cards; tBoxes already takes the team off the cards.
+cLoc: Location
+  Checkbox: true or false. Default true.
+  true (the default) shows each person's location at the foot of their card; false leaves it off.
+  Send false when everyone is in one place or the user asks for cards without it.
+cReports: Number of reports
+  Checkbox: true or false. Default true.
+  true (the default) shows how many report to each manager at the foot of their card; false leaves
+  the count off.
+cLead: Lead badge
+  Checkbox: true or false. Default true.
+  true (the default) puts a Lead badge on a team leader's card and chip; false leaves it off.
 tCoord: Coordination
   Checkbox: true or false. Default true.
   true (the default) draws a dashed line between people who coordinate with each other (Coordinates
@@ -142,24 +187,6 @@ tLevels: Levels
   How many levels of the hierarchy to draw, from the top: 1 to 20, or empty (the default) for every
   level. The cards at the last level drawn carry a count of everyone below them. Send it only when
   the user asks for the top of a large organisation (the top three levels).
-tFit: Compact to
-  One of: (blank) (Automatic layout), 1:1, 4:3, 16:9, 21:9. Default blank.
-  Compact: lays the hierarchy out to fit a shape, 1:1, 4:3, 16:9 or 21:9, by stacking reports,
-  putting a large team on both sides of its manager's line, wrapping the tops of the organisation
-  into rows and, with tBoxes, stacking the team boxes under a manager. Empty (the default) keeps the
-  chart's own layout. Send it when the user names the page, slide or screen the chart goes on.
-mAxis: Across
-  One of: teams (Teams), roles (Roles). Default teams.
-  What runs across the matrix: teams (which the tool opens with, roles down) or roles (teams down).
-mColour: Colour by
-  One of: team (Team), role (Role), group (Role group), loc (Location), none (None). Default team.
-  What colours the matrix's chips: team (which the tool opens with), role, group, loc or none, as
-  tColour.
-mCell: Per cell
-  Number. 1 to 50, step 1. Default blank.
-  The most people the matrix shows in one cell, from 1 to 50, team leaders first, the rest counted
-  as more; empty (the default) shows everyone. Send it only when the user asks for a compact matrix
-  of a large organisation.
 
 COMPACT LISTS
 - `name=<organisation name>`
@@ -176,7 +203,7 @@ people: the People sheet, one row per `;`, its fields separated by `:` in this o
   - Role: what they do, one name from roles (Executive, Engineer, Nurse). Required. Many people share a role.
   - Team: the team they are in, one name from teams. Required.
   - Lead: 1 when they lead that team, else empty. A team may have one leader, two, or none (a leadership team often has none: the hierarchy comes from line managers alone).
-  - Line manager: the Name of the person they report to, as written on that person's row. Empty for the top of the organisation; more than one top is allowed (a ward run by a nurse manager and a head of medicine).
+  - Line manager: the Name of the person they report to, as written on that person's row. Empty for the top of the organisation; more than one top is allowed (a ward run by a nurse manager and a head of medicine). When the manager has rows in two roles, write their Name, a comma, a space and the Role of the row they report to (`Dinesh Boodhraj, Design Manager`): the card then sits under that row, whatever its team. This is also how one role of a person reports to their other role.
   - Coordinates with: the Names of people they work closely with outside their reporting line (a dotted line), separated by `,`. Each pair is drawn once.
   - Location: their office, site or city, or Remote.
 A person in two teams, or holding two roles, gets a row for each, with the same Name: `Ken Watanabe:Engineering Manager:Engineering manager:Platform:1:Daniel Okafor;Ken Watanabe:Engineering Manager:Engineering manager:Mobile:1:Daniel Okafor`. Their reports sit under the row in the report's own team. Leave the fields between empty to reach a later one: `Ana Costa:Owner:Owner:Management::::Fremantle`. At most 2,000 rows. A role or team the people name that roles or teams leave out is added to its list.

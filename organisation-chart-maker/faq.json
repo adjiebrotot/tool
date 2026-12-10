@@ -3,13 +3,13 @@
     {
       "q": "Where does someone in two teams sit in the hierarchy?",
       "a": [
-        "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card."
+        "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, else under the manager's first row. Someone in two roles is listed in Line manager once for each, by name and role (Dinesh Boodhraj, Design Manager), so a report, or that person's other role, sits under the row picked."
       ]
     },
     {
       "q": "How does the workbook fill in each team's leaders and members?",
       "a": [
-        "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
+        "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. Every grey cell holds its own formula, so the workbook works these out as you type, before the tool ever opens it. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
       ]
     },
     {

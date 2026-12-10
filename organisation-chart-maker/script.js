@@ -69,18 +69,22 @@
   var NOUN = { people: 'person', roles: 'role', teams: 'team' };
   var SHEET = { people: 'People', roles: 'Roles', teams: 'Team' };
 
-  // A pick's choices: the roles, the teams or the people's names, as the workbook's dropdowns list them.
+  /* A pick's choices: the roles, the teams or the people, as the workbook's dropdowns list them.
+     Someone with rows in two roles is listed once for each, by name and role
+     (Dinesh Boodhraj, Design Manager), so a report can sit under the one they report to. */
   function choices(f) {
     if (f === 'role') return uniq(M.roles.map(function (r) { return r.name; }));
     if (f === 'team') return uniq(M.teams.map(function (t) { return t.name; }));
-    return uniq(M.people.map(function (p) { return p.name; }));
+    return OC.managerChoices(M);
   }
   function pickHtml(f, cur, full) {
     var names = full ? choices(f) : [], has = false, h = '<option value=""></option>';
     names.forEach(function (n) { if (key(n) === key(cur)) has = n; });
     if (!full) { if (tidy(cur)) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>'; return h; }
     names.forEach(function (n) { h += '<option value="' + esc(n) + '"' + (n === has ? ' selected' : '') + '>' + esc(n) + '</option>'; });
-    if (tidy(cur) && !has) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + (f === 'mgr' ? ' (not in People)' : f === 'role' ? ' (not on Roles)' : ' (not on Team)') + '</option>';
+    // A line manager written as a name alone, for someone listed by name and role, still finds them.
+    var found = f === 'mgr' && tidy(cur) && !has && OC.rowsFor(A, cur);
+    if (tidy(cur) && !has) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + (found ? '' : f === 'mgr' ? ' (not in People)' : f === 'role' ? ' (not on Roles)' : ' (not on Team)') + '</option>';
     if (f !== 'mgr') h += '<option value="' + NEW + '">' + (f === 'role' ? 'New role…' : 'New team…') + '</option>';
     return h;
   }
@@ -473,6 +477,12 @@
       L.push([A.multi.length === 1 ? nameOf(g0[0]) + ' has ' + g0.length + ' rows' : plural(A.multi.length, 'person', 'people') + ' have more than one row',
         (A.multi.length === 1 ? ' (' + g0.map(function (i) { return tidy(P[i].team) || tidy(P[i].role) || 'no team'; }).join(', ') + '), one for each team or role,' : ' (' + more(A.multi.map(function (g) { return nameOf(g[0]); }), 3) + '),') +
         ' so each row is a card of its own and counts in its own team. A report sits under the row in their own team, or else under the first row.']);
+      // Someone in two roles is picked as a line manager by name and role.
+      var two = A.multi.filter(function (g) { return uniq(g.map(function (i) { return P[i].role; })).length > 1; })[0];
+      if (two) {
+        var ex = OC.pickLabel(P, two[two.length - 1]);
+        L.push([nameOf(two[0]) + ' holds ' + andList(uniq(two.map(function (i) { return P[i].role; }))) + ',', ' so Line manager lists them once for each role. A report whose line manager is ' + ex + ' sits under that card, whatever team they are in.']);
+      }
     } else if (A.persons) L.push(['Every person has one row,', ' so one team and one role. A second team or role is a second row with the same name.']);
     if (A.roots.length === 1) L.push([nameOf(A.roots[0]) + ' has no line manager,', ' so the hierarchy starts with them.']);
     else if (A.roots.length > 1) L.push([plural(A.roots.length, 'person', 'people') + ' have no line manager', ' (' + more(A.roots.map(nameOf), 6) + '), so the hierarchy has ' + A.roots.length + ' tops, side by side.']);
@@ -497,6 +507,8 @@
       if (sh.bs !== Infinity && sh.bs != null && $('tBoxes').checked) how.push('a card with ' + sh.bs + ' or more team boxes under it stacks them down one line');
       L.push(['The hierarchy is compacted to ' + f, how.length ? ': ' + andList(how) + '.' : ', and its own layout is already the nearest to that shape.']);
     }
+    var off = hiddenFields();
+    if (off.length) L.push(['The cards leave out the ' + andList(off.map(function (k) { return SHOW_WORD[k]; })) + ',', ' as Display is set. The table and the workbook keep every field.']);
     var by = $('tColour').value, own = by === 'team' ? M.teams : by === 'role' ? M.roles : [];
     var coloured = own.filter(function (x) { return tidy(x.name) && OC.hex(x.colour); }).length;
     if (coloured) L.push([plural(coloured, by === 'team' ? 'team' : 'role') + (coloured === 1 ? ' has its' : ' have their') + ' own colour,', ' kept in every style; the others take the style\'s palette in turn.']);
@@ -566,6 +578,7 @@
     closePop();
     closeSwatch();
     closeCompactMenu();
+    closeDisplay();
     if (v === 'table') { if (tableDirty) renderTable(); else updateCalc(); }
     else drawShown();
   }
@@ -718,8 +731,65 @@
     if (refocus) m.chev.focus({ preventScroll: true });
   }
   function opts(which) {
-    return which === 'tree' ? { colour: $('tColour').value, coord: $('tCoord').checked, stack: $('tStack').checked, levels: levels(), boxes: $('tBoxes').checked, fit: fitOf(), fold: foldNow(), ui: !EMBED }
-      : { axis: $('mAxis').value, colour: $('mColour').value, perCell: perCell() };
+    return which === 'tree' ? { colour: $('tColour').value, coord: $('tCoord').checked, stack: $('tStack').checked, levels: levels(), boxes: $('tBoxes').checked, fit: fitOf(), fold: foldNow(), ui: !EMBED, show: showOf() }
+      : { axis: $('mAxis').value, colour: $('mColour').value, perCell: perCell(), ui: !EMBED, show: showOf() };
+  }
+
+  /* ══ Display: what each card shows (a dialog, so the options row stays short) ══ */
+  var SHOW_ID = { photo: 'cPhoto', title: 'cTitle', role: 'cRole', team: 'cTeam', loc: 'cLoc', reports: 'cReports', lead: 'cLead' };
+  var SHOW_WORD = { photo: 'photo', title: 'title', role: 'role', team: 'team', loc: 'location', reports: 'number of reports', lead: 'Lead badge' };
+  function showOf() { var o = {}; OC.SHOW.forEach(function (k) { o[k] = $(SHOW_ID[k]).checked; }); return o; }
+  function hiddenFields() { var s = showOf(); return OC.SHOW.filter(function (k) { return !s[k]; }); }
+  function syncDisplay() {
+    var n = hiddenFields().length;
+    document.querySelectorAll('[data-display] [data-o="hidden"]').forEach(function (el) { el.textContent = n ? ' · ' + n + ' hidden' : ''; });
+  }
+  var dispFrom = null;
+  function openDisplay(btn) {
+    closePop();
+    closeCompactMenu();
+    dispFrom = btn || null;
+    // Colour by and the hierarchy's own options belong to the chart the dialog was opened from.
+    var v = view() === 'matrix' ? 'matrix' : 'tree';
+    $('displayModal').querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== v; });
+    $('displayModal').hidden = false;
+    var first = $('displayModal').querySelector('[data-for="' + v + '"] select') || $('displayModal').querySelector('input');
+    if (first) first.focus();
+  }
+  function closeDisplay() {
+    if ($('displayModal').hidden) return;
+    $('displayModal').hidden = true;
+    if (dispFrom && document.body.contains(dispFrom)) dispFrom.focus();
+    dispFrom = null;
+  }
+  function wireDisplay() {
+    var md = $('displayModal');
+    document.querySelectorAll('[data-display]').forEach(function (b) { b.addEventListener('click', function () { openDisplay(b); }); });
+    md.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (e.target === md || (b && b.getAttribute('data-act') === 'close')) { closeDisplay(); return; }
+      if (b && b.getAttribute('data-act') === 'reset') {
+        OC.SHOW.forEach(function (k) { $(SHOW_ID[k]).checked = true; });
+        displayChanged();
+        if (persist) persist.schedule();
+      }
+    });
+    md.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDisplay(); return; }
+      if (e.key !== 'Tab') return;
+      // Focus stays in the dialog while it is open.
+      var f = Array.prototype.filter.call(md.querySelectorAll('button, input, select'), function (x) { return !x.disabled && x.offsetParent; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    OC.SHOW.forEach(function (k) { $(SHOW_ID[k]).addEventListener('change', displayChanged); });
+  }
+  function displayChanged() {
+    CH.tree.dirty = CH.matrix.dirty = true;
+    drawShown();
+    syncDisplay();
+    updateAssumptions();
   }
   function scene(which, th) {
     var o = Object.assign({ measure: measure }, opts(which));
@@ -808,7 +878,7 @@
       }
       var i = personAt(e.target);
       if (i < 0 || e.pointerType !== 'mouse') { tip.classList.remove('is-on'); return; }
-      tip.innerHTML = tipHtml(i);
+      tip.innerHTML = tipHtml(i) + (!EMBED && e.target.closest('[data-k^="ph:"]') ? '<div class="t-mute">Click the circle to choose a picture.</div>' : '');
       tip.classList.add('is-on');
       var w = tip.offsetWidth, h = tip.offsetHeight, x = e.clientX + 14, y = e.clientY + 16;
       if (x + w > innerWidth - 8) x = e.clientX - w - 14;
@@ -825,6 +895,8 @@
       var fb = which === 'tree' && e.target.closest && e.target.closest('[data-k^="fold:"]');
       if (fb) { tip.classList.remove('is-on'); closePop(); toggleFold(fb.getAttribute('data-k').slice(5)); return; }
       var i = personAt(e.target);
+      // The circle chooses a picture; anywhere else on the card opens the person to edit.
+      if (i >= 0 && e.target.closest('[data-k^="ph:"]')) { tip.classList.remove('is-on'); closePop(); pickPhoto(i); return; }
       if (i >= 0) { tip.classList.remove('is-on'); openPop(i, e.target.closest('[data-k^="p:"]')); }
     }
     s.addEventListener('pointerup', end);
@@ -857,6 +929,14 @@
       (f === 'coord' ? ' placeholder="Names, separated by ;"' : f === 'photo' ? ' placeholder="' + (/^data:/i.test(String(v)) ? 'A picture from this device' : 'https://…') + '"' : '') + '></span>';
     return '<label class="pop-f' + (wide ? ' pop-wide' : '') + '"><span class="pop-l">' + label + '</span>' + ctl + '</label>';
   }
+  // The photo: a web address typed, or a picture chosen from the device (shown beside the box).
+  function popPhoto() {
+    var p = M.people[popIndex()], v = String(p.photo || ''), data = /^data:/i.test(v), ok = OC.safePhoto(v);
+    return '<div class="pop-f pop-wide"><span class="pop-l">Photo</span><div class="pop-photo">' + (ok ? '<img alt="" src="' + esc(ok) + '">' : '') +
+      '<span class="pop-ctl"><input class="cell" data-f="photo" value="' + esc(data ? '' : v) + '" placeholder="' + (data ? 'A picture from this device' : 'https://… or choose a picture') + '" aria-label="Photo web address" autocomplete="off" spellcheck="false"></span>' +
+      SharedIcon.button('open', 'Choose a picture from this device', '', 'data-act="pick-photo"') +
+      (tidy(v) ? SharedIcon.button('clear', 'Remove the photo', '', 'data-act="clear-photo"') : '') + '</div></div>';
+  }
   function popIndex() { for (var i = 0; i < M.people.length; i++) if (M.people[i].id === pop.id) return i; return -1; }
   function openPop(i, anchor) {
     var el = $('personPop'), p = M.people[i];
@@ -867,7 +947,7 @@
       SharedIcon.button('close', 'Close', 'pop-x', 'data-act="close"') + '</div><div class="pop-grid">' +
       popField('name', 'Name', true) + popField('title', 'Title', true) + popField('role', 'Role') + popField('team', 'Team') +
       popField('mgr', 'Line manager') + '<label class="pop-f pop-ms"><input type="checkbox" data-f="lead"' + (p.lead ? ' checked' : '') + '> Team leader</label>' +
-      popField('coord', 'Coordinates with', true) + popField('loc', 'Location') + popField('photo', 'Photo') +
+      popField('coord', 'Coordinates with', true) + popField('loc', 'Location', true) + popPhoto() +
       '</div><ul class="pop-warn"></ul><div class="pop-foot">' +
       '<button type="button" class="btn-bare" data-act="table">Show in the table</button>' +
       '<button type="button" class="btn-bare" data-act="dup" data-icon="duplicate" title="A second row for this person, for another team or role">Add a team or role</button>' +
@@ -887,6 +967,11 @@
     } else { el.style.left = ''; el.style.top = ''; }
     var first = el.querySelector('[data-f="name"]');
     if (first && !small) first.focus({ preventScroll: true });
+  }
+  // The pop drawn again (a picture changed), beside its card where the chart shows one.
+  function reopenPop(i) {
+    var v = view(), g = v !== 'table' && CH[v].stage.querySelector('[data-k="p:' + M.people[i].id + '"]');
+    openPop(i, g || null);
   }
   function closePop() {
     if (!pop.id) return;
@@ -934,6 +1019,8 @@
       if (act === 'close') closePop();
       else if (act === 'table') { closePop(); goTo('people', i, 'name'); }
       else if (act === 'del') { closePop(); M.people.splice(i, 1); commit(); refresh(true); }
+      else if (act === 'pick-photo') pickPhoto(i);
+      else if (act === 'clear-photo') { M.people[i].photo = ''; commit(); refresh(true); reopenPop(i); }
       else if (act === 'dup') {
         var c = JSON.parse(JSON.stringify(M.people[i]));
         c.id = OC.uid('p'); c.lead = false;
@@ -1045,7 +1132,7 @@
         M.people[i].photo = url;
         commit();
         refresh(true);
-        if (pop.id && popIndex() === i) openPop(i, null);
+        if (pop.id && popIndex() === i) reopenPop(i);
       }, function (e) { report('bad', 'The picture could not be used.', [e.message]); });
     });
   }
@@ -1140,7 +1227,7 @@
       $(id).addEventListener('click', function (e) { if (e.target.closest('[data-show-checks]')) { setView('table'); $('checks').scrollIntoView({ block: 'nearest' }); } });
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !pop.id) { toggleFull(false); return; }
+      if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !pop.id && $('displayModal').hidden) { toggleFull(false); return; }
       var a = document.activeElement, tag = a && a.tagName;
       if (a && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable)) return;
       var mod = e.ctrlKey || e.metaKey, lower = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1297,6 +1384,7 @@
   wirePop();
   wireFiles();
   wirePage();
+  wireDisplay();
 
   var restored = false;
   function afterLoad() {
@@ -1308,6 +1396,7 @@
     tableDirty = true;
     lastFit = fitOf() || '16:9';
     syncCompact();
+    syncDisplay();
     refresh(true);
     setView(view());
   }
@@ -1344,6 +1433,7 @@
     markPreset('software');
     syncName();
     syncCompact();
+    syncDisplay();
     side = COLS[$('sideSel').value] ? $('sideSel').value : 'people';
     resetHistory();
     refresh(true);

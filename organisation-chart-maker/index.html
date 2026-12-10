@@ -87,7 +87,7 @@
       "name": "Where does someone in two teams sit in the hierarchy?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card."
+        "text": "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, else under the manager's first row. Someone in two roles is listed in Line manager once for each, by name and role (Dinesh Boodhraj, Design Manager), so a report, or that person's other role, sits under the row picked."
       }
     },
     {
@@ -95,7 +95,7 @@
       "name": "How does the workbook fill in each team's leaders and members?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
+        "text": "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. Every grey cell holds its own formula, so the workbook works these out as you type, before the tool ever opens it. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
       }
     },
     {
@@ -266,11 +266,7 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt"><span>Colour by</span><select id="tColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
-      <label class="opt chk-opt"><input type="checkbox" id="tCoord" checked data-embed-mode><span>Coordination</span></label>
-      <label class="opt chk-opt"><input type="checkbox" id="tStack" checked data-embed-mode><span><span class="tip-wrap">Stack reports <span class="tip-icon" data-tip="A manager's reports who have no reports of their own go in a column under them, so a wide team takes less room.">?</span></span></span></label>
-      <label class="opt chk-opt"><input type="checkbox" id="tBoxes"><span>Team boxes</span></label>
-      <label class="opt"><span>Levels</span><input type="number" id="tLevels" class="lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
+      <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose the colours, what the cards show, coordination lines, stacked reports and team boxes" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
       <span class="opt-end">
         <button type="button" class="btn-secondary btn-sm" id="tFoldBtn" title="Show every card, or only the top of the chart">Collapse all</button>
         <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="tCompactBtn" aria-pressed="false" title="Lay the chart out to fit a 16:9 shape">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="tCompactChev" title="Choose the shape Compact fits the chart to, or go back to the automatic layout" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
@@ -297,8 +293,8 @@
     </div>
     <div class="chart-opts">
       <label class="opt"><span>Across</span><select id="mAxis" data-embed-mode><option value="teams">Teams</option><option value="roles">Roles</option></select></label>
-      <label class="opt"><span>Colour by</span><select id="mColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
       <label class="opt"><span>Per cell</span><input type="number" id="mCell" class="lvl-in" min="1" max="50" step="1" inputmode="numeric" placeholder="All"></label>
+      <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose the colours and what the chips show" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
     </div>
     <p class="check-note" id="matrixNote" hidden></p>
     <div class="stage-wrap">
@@ -310,6 +306,46 @@
   <!-- A person clicked on a chart: their row to edit, over the chart (filled by script.js) -->
   <div class="oc-pop" id="personPop" role="dialog" aria-label="Edit person" hidden data-no-abbr data-no-persist></div>
   <div class="oc-tip" id="ocTip" aria-hidden="true" data-no-abbr></div>
+
+  <!-- Display: what each card shows, and how the hierarchy is drawn (its fields are kept like any other) -->
+  <div class="oc-modal" id="displayModal" hidden>
+    <div class="oc-dialog" role="dialog" aria-modal="true" aria-labelledby="displayTitle">
+      <div class="oc-dialog-head">
+        <h2 id="displayTitle">Display</h2>
+        <button type="button" class="btn-bare" data-icon="close" data-act="close" title="Close" aria-label="Close"></button>
+      </div>
+      <fieldset class="disp-set">
+        <legend>Colour by</legend>
+        <div class="disp-colour" data-for="tree"><select id="tColour" aria-label="Colour the hierarchy by" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></div>
+        <div class="disp-colour" data-for="matrix"><select id="mColour" aria-label="Colour the matrix by" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></div>
+      </fieldset>
+      <fieldset class="disp-set">
+        <legend>On each card</legend>
+        <div class="disp-grid">
+          <label class="chk-opt"><input type="checkbox" id="cPhoto" checked><span>Photo</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cTitle" checked><span>Title</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cRole" checked><span>Role</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cTeam" checked><span>Team</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cLoc" checked><span>Location</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cReports" checked><span>Number of reports</span></label>
+          <label class="chk-opt"><input type="checkbox" id="cLead" checked><span>Lead badge</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="disp-set" data-for="tree">
+        <legend>Hierarchy</legend>
+        <div class="disp-grid">
+          <label class="chk-opt"><input type="checkbox" id="tCoord" checked data-embed-mode><span>Coordination</span></label>
+          <label class="chk-opt"><input type="checkbox" id="tStack" checked data-embed-mode><span><span class="tip-wrap">Stack reports <span class="tip-icon" data-tip="A manager's reports who have no reports of their own go in a column under them, so a wide team takes less room.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="tBoxes"><span>Team boxes</span></label>
+          <label class="disp-lvl"><span>Levels</span><input type="number" id="tLevels" class="lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
+        </div>
+      </fieldset>
+      <div class="oc-dialog-foot">
+        <button type="button" class="btn-bare disp-reset" data-act="reset" title="Show every field on the cards again">Show all</button>
+        <button type="button" class="btn-secondary btn-sm" data-act="close">Done</button>
+      </div>
+    </div>
+  </div>
   <input type="file" id="photoInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden data-no-persist>
 </div>
 
@@ -330,11 +366,11 @@
     <div class="faq-list">
       <div class="faq-item">
         <h3>Where does someone in two teams sit in the hierarchy?</h3>
-        <p>Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card.</p>
+        <p>Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, else under the manager's first row. Someone in two roles is listed in Line manager once for each, by name and role (Dinesh Boodhraj, Design Manager), so a report, or that person's other role, sits under the row picked.</p>
       </div>
       <div class="faq-item">
         <h3>How does the workbook fill in each team's leaders and members?</h3>
-        <p>From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000.</p>
+        <p>From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. Every grey cell holds its own formula, so the workbook works these out as you type, before the tool ever opens it. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000.</p>
       </div>
       <div class="faq-item">
         <h3>What do the checks look for?</h3>

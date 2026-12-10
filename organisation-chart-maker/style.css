@@ -249,6 +249,35 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
 .pop-foot .btn-bare{width:auto;padding:0 8px;font-size:.8rem;font-weight:600;}
 .oc-pop.is-sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:72vh;}
 
+/* The avatar on a card or chip: a click chooses that person's picture. */
+.oc-stage [data-k^="ph:"]{cursor:pointer;}
+.oc-stage [data-k^="ph:"]:hover > circle{stroke:var(--accent);stroke-width:2.5;}
+
+/* Display: what each card shows, and how the hierarchy is drawn. */
+.disp-btn{display:inline-flex;align-items:center;gap:6px;}
+.disp-btn .tico{width:15px;height:15px;}
+.disp-n{font-size:.72rem;font-weight:600;color:var(--muted);}
+.disp-n:empty{display:none;}
+.oc-modal{position:fixed;inset:0;z-index:1150;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,#0b1220 45%,transparent);}
+.oc-modal[hidden]{display:none;}
+.oc-dialog{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:14px 18px 16px;background:var(--panel-raised,var(--panel));border:1px solid var(--border);border-radius:var(--radius-lg,12px);box-shadow:var(--shadow-lg);}
+.oc-dialog-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.oc-dialog-head h2{margin:0;font-size:1.05rem;}
+.oc-dialog-head .btn-bare{margin-left:auto;}
+.disp-set{border:0;margin:10px 0 0;padding:0;}
+.disp-set legend{padding:0;margin-bottom:8px;font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+.disp-colour select{width:100%;}
+.disp-lvl .lvl-in{width:4.4em;padding:5px 8px;font-size:.82rem;}
+.disp-colour[hidden],.disp-set[hidden]{display:none;}
+.disp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px;}
+.disp-grid label{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:var(--text);}
+.oc-dialog-foot{display:flex;align-items:center;gap:8px;margin-top:16px;}
+.oc-dialog-foot .btn-secondary{margin-left:auto;}
+.oc-dialog-foot .btn-bare{width:auto;padding:0 8px;font-size:.8rem;font-weight:600;}
+.pop-photo{display:flex;align-items:center;gap:4px;}
+.pop-photo .pop-ctl{flex:1 1 auto;min-width:0;}
+.pop-photo img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;}
+
 /* ── Phones and narrow windows ── */
 @media (max-width:760px){
   h1{font-size:1.45rem;}

@@ -77,66 +77,6 @@
      "default": "brotools"
     },
     {
-     "key": "tColour",
-     "label": "Colour by",
-     "group": "",
-     "kind": "choice",
-     "options": [
-      {
-       "value": "team",
-       "label": "Team"
-      },
-      {
-       "value": "role",
-       "label": "Role"
-      },
-      {
-       "value": "group",
-       "label": "Role group"
-      },
-      {
-       "value": "loc",
-       "label": "Location"
-      },
-      {
-       "value": "none",
-       "label": "None"
-      }
-     ],
-     "default": "team"
-    },
-    {
-     "key": "tCoord",
-     "label": "Coordination",
-     "group": "",
-     "kind": "checkbox",
-     "default": true
-    },
-    {
-     "key": "tStack",
-     "label": "Stack reports",
-     "group": "",
-     "kind": "checkbox",
-     "default": true
-    },
-    {
-     "key": "tBoxes",
-     "label": "Team boxes",
-     "group": "",
-     "kind": "checkbox",
-     "default": false
-    },
-    {
-     "key": "tLevels",
-     "label": "Levels",
-     "group": "",
-     "kind": "number",
-     "min": 1,
-     "max": 20,
-     "step": 1,
-     "default": ""
-    },
-    {
      "key": "tFit",
      "label": "Compact to",
      "group": "",
@@ -183,6 +123,45 @@
      "default": "teams"
     },
     {
+     "key": "mCell",
+     "label": "Per cell",
+     "group": "",
+     "kind": "number",
+     "min": 1,
+     "max": 50,
+     "step": 1,
+     "default": ""
+    },
+    {
+     "key": "tColour",
+     "label": "Colour by",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "team",
+       "label": "Team"
+      },
+      {
+       "value": "role",
+       "label": "Role"
+      },
+      {
+       "value": "group",
+       "label": "Role group"
+      },
+      {
+       "value": "loc",
+       "label": "Location"
+      },
+      {
+       "value": "none",
+       "label": "None"
+      }
+     ],
+     "default": "team"
+    },
+    {
      "key": "mColour",
      "label": "Colour by",
      "group": "",
@@ -212,12 +191,82 @@
      "default": "team"
     },
     {
-     "key": "mCell",
-     "label": "Per cell",
+     "key": "cPhoto",
+     "label": "Photo",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cTitle",
+     "label": "Title",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cRole",
+     "label": "Role",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cTeam",
+     "label": "Team",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cLoc",
+     "label": "Location",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cReports",
+     "label": "Number of reports",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "cLead",
+     "label": "Lead badge",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "tCoord",
+     "label": "Coordination",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "tStack",
+     "label": "Stack reports",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "tBoxes",
+     "label": "Team boxes",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "tLevels",
+     "label": "Levels",
      "group": "",
      "kind": "number",
      "min": 1,
-     "max": 50,
+     "max": 20,
      "step": 1,
      "default": ""
     }
