@@ -70,10 +70,10 @@ export const SCENES = [
       await S.focus(['#rowTools', cell(11, 'name')], { pad: 60 });
       await S.click(cell(11, 'name'), { after: 500 });
       await S.click('#dupBtn', { after: 900 });
-      await S.choose(cell(12, 'team'), 'Platform', { after: 1200 });
+      await S.fill(`#sheetBody tr[data-i="12"] [data-pk="team"]`, 'Platform', { end: 'Enter', after: 1200 });
       S.mark('Checks');
       await S.focus(cell(7, 'coord'), { pad: 200 });
-      await S.fill(cell(7, 'coord'), 'Sam Lee', { delay: 140 });
+      await S.fill(cell(7, 'coord'), 'Sam Lee', { delay: 140, end: 'Enter' });
       await S.focus('#checks', { pad: 60 });
       await S.wait(1800);
       S.mark('Roles and Team');

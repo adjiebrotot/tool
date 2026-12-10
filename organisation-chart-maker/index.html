@@ -180,6 +180,7 @@
       <button class="quick-start-btn" type="button" data-preset="hospital" data-tip="A hospital ward with two at the top: the nurse unit manager and the head of medicine. One nurse works both day and night shifts.">Hospital ward</button>
       <button class="quick-start-btn" type="button" data-preset="school" data-tip="A secondary school on two campuses, with a teacher in both the mathematics and science departments.">School</button>
       <button class="quick-start-btn" type="button" data-preset="projects" data-tip="A construction company where engineers and planners report to their discipline head and work on two projects, coordinating with each project manager.">Project matrix</button>
+      <button class="quick-start-btn" type="button" data-preset="design" data-tip="An engineering design project of 30 people: six discipline teams, each with a lead, engineers and a drafter, under the design manager. The commercial advisor reports to no one on the project and coordinates with the project manager.">Design project</button>
     </div>
     <button type="button" class="btn-bare btn-clear" id="clearBtn" data-icon="trash" title="Clear the organisation and start a blank one" aria-label="Clear the organisation and start a blank one">Clear</button>
   </div>
@@ -246,12 +247,12 @@
     </div>
     <div class="sheet-wrap" id="sheetWrap">
       <table class="dt sheet" id="sheet">
+        <colgroup id="sheetCols"></colgroup>
         <thead id="sheetHead"></thead>
         <tbody id="sheetBody" data-no-abbr data-no-persist></tbody>
       </table>
     </div>
     <button type="button" class="btn-add" id="addRowEnd">+ Add person</button>
-    <datalist id="groupList"></datalist>
   </section>
 
   <!-- HIERARCHY -->
