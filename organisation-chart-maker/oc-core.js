@@ -94,6 +94,48 @@
     return added;
   }
 
+  /* A line manager or a coordinator as written: a name ("Dinesh Boodhraj"), or, for someone
+     with two roles, the name and the role after a comma ("Dinesh Boodhraj, Design Manager").
+     The rows it can mean, or null. A name that itself holds a comma is matched whole first. */
+  function rowsFor(A, s) {
+    var P = A.m.people, k = key(s);
+    if (!k) return null;
+    if (A.byName[k]) return A.byName[k];
+    var t = tidy(s), at = t.lastIndexOf(',');
+    while (at > 0) {
+      var nk = key(t.slice(0, at)), rk = key(t.slice(at + 1));
+      if (rk && A.byName[nk]) {
+        var hit = A.byName[nk].filter(function (j) { return key(P[j].role) === rk; });
+        if (hit.length) return hit;
+      }
+      at = t.lastIndexOf(',', at - 1);
+    }
+    return null;
+  }
+  // Of the rows a line manager can mean, the one a report sits under: in the report's own team, else the first.
+  function rowIn(P, list, team) {
+    var tk = key(team);
+    for (var j = 0; j < list.length; j++) if (key(P[list[j]].team) === tk) return list[j];
+    return list[0];
+  }
+  /* How each row is named in a Line manager list: the name alone, or, for someone whose rows
+     hold different roles, the name and that row's role ("Dinesh Boodhraj, Design Manager"). */
+  function pickLabel(P, i) {
+    var k = key(P[i].name), rk = key(P[i].role);
+    if (!k || !rk) return tidy(P[i].name);
+    var other = P.some(function (q, j) { return j !== i && key(q.name) === k && key(q.role) !== rk; });
+    return other ? tidy(P[i].name) + ', ' + tidy(P[i].role) : tidy(P[i].name);
+  }
+  function managerChoices(m) {
+    var out = [], seen = {};
+    m.people.forEach(function (p, i) {
+      if (!key(p.name)) return;
+      var s = pickLabel(m.people, i), k = key(s);
+      if (!seen[k]) { seen[k] = 1; out.push(s); }
+    });
+    return out;
+  }
+
   /* ── Reading it: the teams, the roles, the checks and the hierarchy ── */
   function analyse(m) {
     var P = m.people, n = P.length;
@@ -130,8 +172,9 @@
       if (on && k) { (A.byName[k] = A.byName[k] || []).push(i); named.push(i); }
     });
     // Each row's checks, worded as the workbook's Checks column words them.
-    var seen3 = {};
+    var seen3 = {}, mgrAt = [];
     P.forEach(function (p, i) {
+      mgrAt.push(-1);
       if (!A.rows[i].on) return;
       var k = A.rows[i].k;
       if (!k) flag('people', i, 'Name is missing', 'name');
@@ -141,11 +184,13 @@
       else if (teamAt[key(p.team)] == null) flag('people', i, 'Team "' + tidy(p.team) + '" is not on the Team sheet', 'team');
       var mk = key(p.mgr);
       if (mk) {
-        if (k && mk === k) flag('people', i, 'Is their own line manager', 'mgr');
-        else if (!A.byName[mk]) flag('people', i, 'Line manager "' + tidy(p.mgr) + '" is not in People', 'mgr');
+        var to = rowsFor(A, p.mgr), at = to ? rowIn(P, to, p.team) : -1;
+        if (k && (mk === k || at === i)) flag('people', i, 'Is their own line manager', 'mgr');
+        else if (!to) flag('people', i, 'Line manager "' + tidy(p.mgr) + '" is not in People', 'mgr');
+        else mgrAt[i] = at;
       }
       splitNames(p.coord).forEach(function (c) {
-        if (!A.byName[key(c)]) flag('people', i, 'Coordinates with "' + c + '", who is not in People', 'coord');
+        if (!rowsFor(A, c)) flag('people', i, 'Coordinates with "' + c + '", who is not in People', 'coord');
       });
       if (str(p.photo).trim() && !safePhoto(p.photo)) flag('people', i, 'Photo is not a web address (https://…) or a picture', 'photo');
       if (k) {
@@ -154,14 +199,9 @@
         else seen3[three] = i;
       }
     });
-    // Who reports to whom: under the manager's entry in the same team, else under their first.
-    named.forEach(function (i) {
-      var p = P[i], mk = key(p.mgr);
-      if (!mk || mk === A.rows[i].k || !A.byName[mk]) return;
-      var c = A.byName[mk], tk = key(p.team), at = c[0];
-      for (var j = 0; j < c.length; j++) if (key(P[c[j]].team) === tk) { at = c[j]; break; }
-      A.parent[i] = at;
-    });
+    /* Who reports to whom: under the manager's entry in the same team, else under their first.
+       A manager named with a role ("Name, Role") narrows that to their rows in that role. */
+    named.forEach(function (i) { if (mgrAt[i] >= 0) A.parent[i] = mgrAt[i]; });
     // A loop of line managers (A under B under A) has no top: it is broken at its first row and flagged.
     var state = new Array(n).fill(0);
     named.forEach(function (i) {
@@ -184,7 +224,7 @@
     var pairs = {};
     named.forEach(function (i) {
       splitNames(P[i].coord).forEach(function (c) {
-        var to = A.byName[key(c)];
+        var to = rowsFor(A, c);
         if (!to) return;
         var j = to[0];
         if (j === i || key(P[j].name) === A.rows[i].k) return;
@@ -328,6 +368,43 @@
     while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (mw(s.slice(0, mid) + '…', size, weight) <= w) lo = mid; else hi = mid - 1; }
     return lo ? s.slice(0, lo).replace(/\s+$/, '') + '…' : '…';
   }
+  /* s broken into lines of width w at its spaces and after its hyphens (a word too long for a
+     line is broken where it must), at most max lines; only what still does not fit in max lines
+     ends in an ellipsis. */
+  function wrap(s, w, size, weight, measure, max) {
+    s = tidy(s);
+    if (!s) return [];
+    var mw = measure || estimate;
+    if (mw(s, size, weight) <= w) return [s];
+    var toks = [], lines = [], cur = '';
+    s.split(' ').forEach(function (wd, i) {
+      wd.replace(/-/g, '-\u0000').split('\u0000').filter(Boolean).forEach(function (piece, j) { toks.push({ s: piece, sp: i > 0 && j === 0 }); });
+    });
+    toks.forEach(function (tk) {
+      var wd = tk.s, t = cur ? cur + (tk.sp ? ' ' : '') + wd : wd;
+      if (mw(t, size, weight) <= w) { cur = t; return; }
+      if (cur) lines.push(cur);
+      while (wd.length > 1 && mw(wd, size, weight) > w) {
+        var lo = 1, hi = wd.length - 1;
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (mw(wd.slice(0, mid), size, weight) <= w) lo = mid; else hi = mid - 1; }
+        lines.push(wd.slice(0, lo));
+        wd = wd.slice(lo);
+      }
+      cur = wd;
+    });
+    if (cur) lines.push(cur);
+    max = max || 3;
+    if (lines.length > max) lines = lines.slice(0, max - 1).concat([fit(lines.slice(max - 1).join(' '), w, size, weight, measure)]);
+    return lines;
+  }
+  /* What a card or chip shows (the Display options). Each is on unless set false, so a chart
+     saved before the options existed draws as it did. */
+  var SHOW = ['photo', 'title', 'role', 'team', 'loc', 'reports', 'lead'];
+  function shows(o) {
+    var s = (o && o.show) || {}, out = {};
+    SHOW.forEach(function (k) { out[k] = s[k] !== false; });
+    return out;
+  }
   function initials(name) {
     var w = tidy(name).split(' ').filter(function (x) { return /[\p{L}\p{N}]/u.test(x); });
     if (!w.length) return '?';
@@ -345,11 +422,11 @@
     if (items) items.push({ t: 'text', x: x, y: y + 4, s: label, size: fs, weight: 700, fill: th.muted });
     x += lw;
     keys.list.forEach(function (k, j) {
-      var name = k.name || 'None', w = 16 + Math.min(mw(name, fs, 500), 180) + 16;
+      var name = k.name || 'None', w = 16 + Math.min(mw(name, fs, 500), 320) + 16;
       if (x + w > x0 + maxW && x > x0 + 120) { x = x0 + lw; y += th.big ? 22 : 20; }
       if (items) {
         items.push({ t: 'rect', x: x, y: y - 5, w: 10, h: 10, rx: 3, fill: keys.paint(j, th).c });
-        items.push({ t: 'text', x: x + 15, y: y + 4, s: fit(name, 180, fs, 500, measure), size: fs, weight: 500, fill: th.ink });
+        items.push({ t: 'text', x: x + 15, y: y + 4, s: fit(name, 320, fs, 500, measure), size: fs, weight: 500, fill: th.ink });
       }
       legRight = Math.max(legRight, x + w - 16);
       x += w;
@@ -644,9 +721,51 @@
     });
     return best ? best.sh : base;
   }
+  /* A card's words, each broken into lines (up to three) rather than cut short, and the height they need. The rows of a
+     card: the name; the title; the role and team (or, with no title, the role, then the team);
+     then, at the foot, the location and the count of reports. */
+  function cardText(i, A, th, o, S) {
+    var p = A.m.people[i], measure = o.measure, big = th.big, mw = measure || estimate;
+    var tx = S.photo ? 60 : 14, tw = CW - tx - 10, fn = big ? 14 : 13, ft = big ? 12.5 : 11.5, f3 = big ? 12 : 11, ff = 10.5;
+    var lead = !!p.lead && S.lead;
+    var title = S.title ? tidy(p.title) : '', role = S.role ? tidy(p.role) : '', team = S.team && !o.boxes ? tidy(p.team) : '';
+    var b2 = title || role, b3 = title ? [role, team].filter(Boolean).join(' · ') : team;
+    if (!b2) { b2 = b3; b3 = ''; }
+    var n = A.kids[i].length, rep = S.reports && n ? n + (n === 1 ? ' report' : ' reports') : '';
+    var T = { tx: tx, tw: tw, fn: fn, ft: ft, f3: f3, ff: ff, lead: lead, rep: rep };
+    T.name = wrap(p.name, lead ? tw - 38 : tw, fn, 700, measure, 3);
+    T.b2 = wrap(b2, tw, ft, 400, measure, 3);
+    T.b3 = wrap(b3, tw, f3, 600, measure, 99);
+    // A role and team too long to share two lines each take lines of their own.
+    if (T.b3.length > 2 && title && role && team) T.b3 = wrap(role, tw, f3, 600, measure, 3).concat(wrap(team, tw, f3, 600, measure, 3));
+    else if (T.b3.length > 3) T.b3 = wrap(b3, tw, f3, 600, measure, 3);
+    T.loc = S.loc ? wrap(p.loc, tw - 11 - (rep ? mw(rep, 10, 600) + 8 : 0), ff, 400, measure, 2) : [];
+    var y = 23 + 16 * Math.max(0, T.name.length - 1);
+    T.y2 = y + 17; if (T.b2.length) y = T.y2 + 15 * (T.b2.length - 1); else if (cardSlots(o, S).text) y = T.y2;
+    T.y3 = y + 17; if (T.b3.length) y = T.y3 + 14 * (T.b3.length - 1); else if (cardSlots(o, S).text > 1) y = T.y3;
+    if (cardSlots(o, S).foot) y += 17 + 13 * Math.max(0, T.loc.length - 1);
+    T.h = y + 10;
+    return T;
+  }
+  // The rows every card keeps room for, filled or not, so cards of one chart line up as they always have.
+  function cardSlots(o, S) {
+    var text = (S.title ? 1 : 0) + (S.role ? 1 : 0) + (S.team && !o.boxes ? 1 : 0);
+    return { text: Math.min(2, text), foot: S.loc || S.reports };
+  }
+  function cardHeight(A, o, S, texts) {
+    var sl = cardSlots(o, S), h = 23 + 17 * (sl.text + (sl.foot ? 1 : 0)) + 10;
+    if (S.photo) h = Math.max(h, 56);
+    Object.keys(texts).forEach(function (i) { h = Math.max(h, texts[i].h); });
+    return Math.ceil(h);
+  }
   function tree(A, th, o) {
     o = o || {};
     var P = A.m.people, keys = colourKeys(A, o.colour || 'team'), tkeys = colourKeys(A, 'team'), measure = o.measure;
+    // Every card is as tall as the tallest one needs: a long title takes a second line rather than an ellipsis.
+    var S = shows(o), texts = {};
+    A.rows.forEach(function (r) { if (r.on && r.k) texts[r.i] = cardText(r.i, A, th, o, S); });
+    CH = cardHeight(A, o, S, texts);
+    o = Object.assign({}, o, { texts: texts, S: S });
     var sh = FITS[o.fit] && A.roots.length ? bestShape(A, th, o, keys) : baseShape(o);
     var G = geom(A, th, o, sh, keys), T = G.T, W = G.W, H = G.H, items = [];
     if (G.legH) legend(items, keys, th, 24, 24, Math.max(600, T.treeW), legendLabel(o.colour), measure);
@@ -706,33 +825,39 @@
     }
     return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, font: th.font };
   }
+  // A person's circle: their picture over their initials. On the page it is a button that chooses a picture.
+  function avatar(p, cx, cy, r, fs, dy, col, inv, o) {
+    var g = { t: 'g', k: o.ui ? 'ph:' + p.id : '', items: [
+      { t: 'circle', cx: cx, cy: cy, r: r, fill: col },
+      { t: 'text', x: cx, y: cy + dy, s: initials(p.name), size: fs, weight: 700, fill: inv, anchor: 'middle' }] };
+    var ph = safePhoto(p.photo);
+    if (ph && o.photos !== false) g.items.push({ t: 'image', href: ph, cx: cx, cy: cy, r: r });
+    return g;
+  }
   function card(i, at, A, keys, th, o, more, open) {
     var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, measure = o.measure, big = th.big;
     var g = { t: 'g', k: 'p:' + p.id, x: at.x, y: at.y, items: [] }, it = g.items;
+    var S = o.S || shows(o), T = (o.texts && o.texts[i]) || cardText(i, A, th, o, S);
     it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: th.panel, stroke: col, sw: 1.5 });
     if (th.tint) it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: col, fo: th.tint });
-    var ax = 30, ay = CH / 2, r = 20;
-    it.push({ t: 'circle', cx: ax, cy: ay, r: r, fill: col });
-    it.push({ t: 'text', x: ax, y: ay + 4.5, s: initials(p.name), size: 13, weight: 700, fill: pc.inv, anchor: 'middle' });
-    var ph = safePhoto(p.photo);
-    if (ph && o.photos !== false) it.push({ t: 'image', href: ph, cx: ax, cy: ay, r: r });
-    var tx = 60, tw = CW - tx - 10, lead = !!p.lead, fn = big ? 14 : 13, ft = big ? 12.5 : 11.5, f3 = big ? 12 : 11;
-    var nameW = lead ? tw - 38 : tw;
-    it.push({ t: 'text', x: tx, y: 23, s: fit(p.name, nameW, fn, 700, measure), size: fn, weight: 700, fill: th.ink });
-    if (lead) {
+    // The picture, or the initials: on the page, a click on it chooses a picture.
+    if (S.photo) it.push(avatar(p, 30, CH / 2, 20, 13, 4.5, col, pc.inv, o));
+    var tx = T.tx, tw = T.tw;
+    T.name.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: 23 + 16 * j, s: s, size: T.fn, weight: 700, fill: th.ink }); });
+    if (T.lead) {
       it.push({ t: 'rect', x: CW - 44, y: 11, w: 36, h: 16, rx: 8, fill: col });
       it.push({ t: 'text', x: CW - 26, y: 22.5, s: 'Lead', size: 9.5, weight: 700, fill: pc.inv, anchor: 'middle' });
     }
-    it.push({ t: 'text', x: tx, y: 40, s: fit(p.title || p.role, tw, ft, 400, measure), size: ft, weight: 400, fill: th.muted });
+    T.b2.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y2 + 15 * j, s: s, size: T.ft, weight: 400, fill: th.muted }); });
     // With Team boxes on, the box names the team, so the card does not.
-    var team = o.boxes ? '' : tidy(p.team), role = tidy(p.role), line3 = p.title && role ? role + (team ? ' · ' + team : '') : team;
-    if (line3) it.push({ t: 'text', x: tx, y: 57, s: fit(line3, tw, f3, 600, measure), size: f3, weight: 600, fill: th.ink, op: 0.82 });
-    if (tidy(p.loc)) {
-      it.push({ t: 'path', d: 'M' + tx + ' 70.2c0-2.3 1.8-4 4-4s4 1.7 4 4c0 3-4 6.3-4 6.3s-4-3.3-4-6.3z', fill: 'none', stroke: th.muted, sw: 1.1 });
-      it.push({ t: 'text', x: tx + 11, y: 74, s: fit(p.loc, tw - 11, 10.5, 400, measure), size: 10.5, weight: 400, fill: th.muted });
+    T.b3.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y3 + 14 * j, s: s, size: T.f3, weight: 600, fill: th.ink, op: 0.82 }); });
+    // The foot of the card: the location (its pin by its first line) and the count of reports.
+    var foot = CH - 10, ly = foot - 13 * Math.max(0, T.loc.length - 1);
+    if (T.loc.length) {
+      it.push({ t: 'path', d: 'M' + tx + ' ' + r1(ly - 3.8) + 'c0-2.3 1.8-4 4-4s4 1.7 4 4c0 3-4 6.3-4 6.3s-4-3.3-4-6.3z', fill: 'none', stroke: th.muted, sw: 1.1 });
+      T.loc.forEach(function (s, j) { it.push({ t: 'text', x: tx + 11, y: ly + 13 * j, s: s, size: T.ff, weight: 400, fill: th.muted }); });
     }
-    var reports = A.kids[i].length;
-    if (reports) it.push({ t: 'text', x: CW - 10, y: 74, s: reports + (reports === 1 ? ' report' : ' reports'), size: 10, weight: 600, fill: th.muted, anchor: 'end' });
+    if (T.rep) it.push({ t: 'text', x: CW - 10, y: foot, s: T.rep, size: 10, weight: 600, fill: th.muted, anchor: 'end' });
     // Hidden reports, as one count hanging under the card: a click on it shows them.
     if (more) {
       var mt = '+' + more + ' below', mw = Math.ceil((measure || estimate)(mt, 10, 700)) + 18;
@@ -956,6 +1081,12 @@
     if (noTeam) teams.push({ name: 'No team', k: '', listed: true });
     if (noRole) roles.push({ name: 'No role', k: '', group: '', count: 0, listed: true });
     var cols = turned ? roles : teams, rowsL = turned ? teams : roles;
+    // Every chip is as tall as the tallest one needs, a long name or title on a second line.
+    var S = shows(o), texts = {};
+    named.forEach(function (i) { texts[i] = chipText(i, A, th, o, S); });
+    CHIP = S.title || S.role ? 36 : S.photo ? 30 : 26;
+    named.forEach(function (i) { CHIP = Math.max(CHIP, Math.ceil(texts[i].h)); });
+    o = Object.assign({}, o, { texts: texts, S: S });
     function colOf(i) { return key(turned ? P[i].role : P[i].team); }
     function rowOf(i) { return key(turned ? P[i].team : P[i].role); }
     // A heading takes the colour of what it names, when the chart is coloured by that.
@@ -969,20 +1100,23 @@
     W = Math.max(W, legRight + pad);
     var y0 = pad + (legH ? legH + 18 : 0), x0 = pad + MHEAD, fh = big ? 13.5 : 12.5, fc = big ? 11.5 : 10.5;
     var out = [{ t: 'rect', x: 0, y: 0, w: W, h: 0, fill: th.bg, k: 'bg' }].concat(items);
-    // Column headings.
+    // Column headings: a long name takes a second line, and every heading grows with it.
+    var heads = cols.map(function (c) { return wrap(c.name, MCOL - 20, fh, 700, measure, 3); }), hx = 0;
+    heads.forEach(function (l) { hx = Math.max(hx, 15 * (l.length - 1)); });
+    var mtop = MTOP + hx;
     cols.forEach(function (c, j) {
       var x = x0 + j * MCOL, count = turned ? c.count : (A.teams.filter(function (t) { return t.k === c.k; })[0] || { count: 0 }).count;
       if (!turned && c.k === '') count = named.filter(function (i) { return !key(P[i].team); }).length;
-      var hc = headCol(c.k, colBy);
-      out.push({ t: 'rect', x: x + 3, y: y0, w: MCOL - 6, h: MTOP - 8, rx: 8, fill: th.head });
-      if (hc) out.push({ t: 'rect', x: x + 3, y: y0 + MTOP - 12, w: MCOL - 6, h: 4, rx: 2, fill: hc });
-      out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 19, s: fit(c.name, MCOL - 20, fh, 700, measure), size: fh, weight: 700, fill: th.ink, anchor: 'middle', k: (turned ? 'role:' : 'team:') + c.k });
-      out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 34, s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted, anchor: 'middle' });
+      var hc = headCol(c.k, colBy), lines = heads[j];
+      out.push({ t: 'rect', x: x + 3, y: y0, w: MCOL - 6, h: mtop - 8, rx: 8, fill: th.head });
+      if (hc) out.push({ t: 'rect', x: x + 3, y: y0 + mtop - 12, w: MCOL - 6, h: 4, rx: 2, fill: hc });
+      lines.forEach(function (s, q) { out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 19 + 15 * q, s: s, size: fh, weight: 700, fill: th.ink, anchor: 'middle', k: q ? '' : (turned ? 'role:' : 'team:') + c.k }); });
+      out.push({ t: 'text', x: x + MCOL / 2, y: y0 + 34 + 15 * (lines.length - 1), s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted, anchor: 'middle' });
     });
     // Per cell: at most o.perCell people in a cell, leaders first, and a count of the rest.
     var cap = o.perCell >= 1 ? Math.floor(o.perCell) : Infinity, hid = 0;
     function slots(n) { return n > cap ? cap + 1 : n; }
-    var y = y0 + MTOP, lastGroup = null;
+    var y = y0 + mtop, lastGroup = null;
     rowsL.forEach(function (r, ri) {
       var g = turned ? null : key(r.group);
       if (!turned && A.groups.length > 1 && g !== lastGroup) {
@@ -993,13 +1127,13 @@
       lastGroup = g;
       var most = 1;
       cols.forEach(function (c) { most = Math.max(most, slots((cell[r.k + '\u0001' + c.k] || []).length)); });
-      var h = 12 + most * (CHIP + CGAP);
+      var rc = headCol(r.k, rowBy), rl = wrap(r.name, MHEAD - 16 - (rc ? 4 : 0), fh, 700, measure, 3), rx = 15 * (rl.length - 1);
+      var h = Math.max(12 + most * (CHIP + CGAP), 54 + rx);
       if (ri % 2) out.push({ t: 'rect', x: pad, y: y, w: W - pad * 2, h: h, fill: th.ink, fo: 0.025 });
-      var rc = headCol(r.k, rowBy);
-      if (rc) out.push({ t: 'rect', x: pad, y: y + 8, w: 3, h: 34, rx: 1.5, fill: rc });
-      out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 22, s: fit(r.name, MHEAD - 16 - (rc ? 4 : 0), fh, 700, measure), size: fh, weight: 700, fill: th.ink, k: (turned ? 'team:' : 'role:') + r.k });
+      if (rc) out.push({ t: 'rect', x: pad, y: y + 8, w: 3, h: 34 + rx, rx: 1.5, fill: rc });
+      rl.forEach(function (s, q) { out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 22 + 15 * q, s: s, size: fh, weight: 700, fill: th.ink, k: q ? '' : (turned ? 'team:' : 'role:') + r.k }); });
       var count = turned ? (A.teams.filter(function (t) { return t.k === r.k; })[0] || { count: named.filter(function (i) { return !key(P[i].team); }).length }).count : r.k === '' ? named.filter(function (i) { return !key(P[i].role); }).length : r.count;
-      out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 38, s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted });
+      out.push({ t: 'text', x: pad + 6 + (rc ? 4 : 0), y: y + 38 + rx, s: count + (count === 1 ? ' person' : ' people'), size: fc, weight: 400, fill: th.muted });
       cols.forEach(function (c, j) {
         var list = cell[r.k + '\u0001' + c.k] || [];
         list.forEach(function (i, q) { if (q < cap) out.push(chip(i, x0 + j * MCOL + 6, y + 6 + q * (CHIP + CGAP), A, keys, th, o)); });
@@ -1014,7 +1148,7 @@
       out.push({ t: 'path', d: 'M' + pad + ' ' + r1(y) + 'H' + (W - pad), stroke: th.grid, sw: 1, fill: 'none' });
     });
     // Column rules over the rows, drawn under the chips (the chips come after in the list).
-    var gridTop = y0 + MTOP - 4, rules = [];
+    var gridTop = y0 + mtop - 4, rules = [];
     for (var j = 0; j <= cols.length; j++) rules.push({ t: 'path', d: 'M' + (x0 + j * MCOL) + ' ' + gridTop + 'V' + r1(y), stroke: th.grid, sw: 1, fill: 'none' });
     var at = 1 + items.length;
     out.splice.apply(out, [at, 0].concat(rules));
@@ -1023,19 +1157,27 @@
     out[0].h = H;
     return { W: W, H: H, items: out, keys: keys, hidden: hid, font: th.font };
   }
+  // A chip's words: the name, then the title (or the role), each on as many lines as it needs, up to three.
+  function chipText(i, A, th, o, S) {
+    var p = A.m.people[i], measure = o.measure, big = th.big, w = MCOL - 12;
+    var tx = S.photo ? 35 : 10, lead = !!p.lead && S.lead, fn = big ? 12.5 : 11.5, ft = big ? 10.5 : 10;
+    var T = { tx: tx, fn: fn, ft: ft, lead: lead };
+    T.name = wrap(p.name, w - tx - (lead ? 38 : 6), fn, 700, measure, 3);
+    T.sub = wrap((S.title && tidy(p.title)) || (S.role ? tidy(p.role) : ''), w - tx - 7, ft, 400, measure, 3);
+    T.ys = 15 + 13 * (T.name.length - 1) + 13;
+    T.h = (T.sub.length ? T.ys + 12 * (T.sub.length - 1) : T.ys - 13) + 8;
+    return T;
+  }
   function chip(i, x, y, A, keys, th, o) {
-    var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, w = MCOL - 12, measure = o.measure, big = th.big;
+    var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, w = MCOL - 12;
+    var S = o.S || shows(o), T = (o.texts && o.texts[i]) || chipText(i, A, th, o, S);
     var g = { t: 'g', k: 'p:' + p.id, x: x, y: y, items: [] }, it = g.items;
     it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: th.panel, stroke: p.lead ? col : th.grid, sw: p.lead ? 1.4 : 1 });
     if (th.chipTint) it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: col, fo: th.chipTint });
-    it.push({ t: 'circle', cx: 17, cy: CHIP / 2, r: 12, fill: col });
-    it.push({ t: 'text', x: 17, y: CHIP / 2 + 3.6, s: initials(p.name), size: 9.5, weight: 700, fill: pc.inv, anchor: 'middle' });
-    var ph = safePhoto(p.photo);
-    if (ph && o.photos !== false) it.push({ t: 'image', href: ph, cx: 17, cy: CHIP / 2, r: 12 });
-    var tw = w - 36 - (p.lead ? 36 : 6), fn = big ? 12.5 : 11.5, ft = big ? 10.5 : 10;
-    it.push({ t: 'text', x: 35, y: 15, s: fit(p.name, tw, fn, 700, measure), size: fn, weight: 700, fill: th.ink });
-    it.push({ t: 'text', x: 35, y: 28, s: fit(p.title || p.role, w - 42, ft, 400, measure), size: ft, weight: 400, fill: th.muted });
-    if (p.lead) {
+    if (S.photo) it.push(avatar(p, 17, CHIP / 2, 12, 9.5, 3.6, col, pc.inv, o));
+    T.name.forEach(function (s, j) { it.push({ t: 'text', x: T.tx, y: 15 + 13 * j, s: s, size: T.fn, weight: 700, fill: th.ink }); });
+    T.sub.forEach(function (s, j) { it.push({ t: 'text', x: T.tx, y: T.ys + 12 * j, s: s, size: T.ft, weight: 400, fill: th.muted }); });
+    if (T.lead) {
       it.push({ t: 'rect', x: w - 38, y: 5, w: 32, h: 14, rx: 7, fill: col });
       it.push({ t: 'text', x: w - 22, y: 15, s: 'Lead', size: 8.5, weight: 700, fill: pc.inv, anchor: 'middle' });
     }
@@ -1137,7 +1279,7 @@
   }
 
   var OC = {
-    FIELDS: FIELDS, key: key, tidy: tidy, splitNames: splitNames, truthy: truthy, uid: uid, blank: blank, person: person, safePhoto: safePhoto,
+    FIELDS: FIELDS, SHOW: SHOW, key: key, tidy: tidy, rowsFor: rowsFor, pickLabel: pickLabel, managerChoices: managerChoices, wrap: wrap, splitNames: splitNames, truthy: truthy, uid: uid, blank: blank, person: person, safePhoto: safePhoto,
     hex: hex, clean: clean, filled: filled, addMissing: addMissing, analyse: analyse, colourKeys: colourKeys, initials: initials, fit: fit,
     tree: tree, matrix: matrix, hiddenBelow: hiddenBelow, framed: framed, toSvg: toSvg, toCanvas: toCanvas, images: images,
     look: look, STYLES: STYLES, FONTS: FONTS, BROTOOLS: BROTOOLS, FITS: FITS,

@@ -23,7 +23,8 @@
    the same entry twice. A loop of line managers is the one check only the tool makes.
 
    The formulas are written down to row FORM_ROWS (or further, for a longer list) and look
-   up to row LAST, and each cell also carries the value they give, so a preview that does
+   up to row LAST, each cell holding its own formula in full, so any spreadsheet works them
+   out as rows are typed; each cell also carries the value they give, so a preview that does
    not calculate shows the same. Written here (styles, dropdowns, the checkbox and the
    formulas need no library) and read with SheetJS, fetched when a file is first opened.
    Reading is forgiving: headings in any order and case, and other words for them
@@ -56,7 +57,9 @@
       { key: 'firstTeam', heading: 'First entry in the team (calculated)', width: 10, kind: 'help' },
       { key: 'leads', heading: 'Leads the team (calculated)', width: 10, kind: 'help' },
       { key: 'firstRole', heading: 'First entry in the role (calculated)', width: 10, kind: 'help' },
-      { key: 'first', heading: 'First entry (calculated)', width: 10, kind: 'help' }
+      { key: 'first', heading: 'First entry (calculated)', width: 10, kind: 'help' },
+      { key: 'nameRole', heading: 'Name and role (calculated)', width: 30, kind: 'help' },
+      { key: 'pick', heading: 'Line manager choice (calculated)', width: 30, kind: 'help' }
     ] },
     roles: { name: 'Roles', aliases: /^(roles?|role list|positions)$/, columns: [
       { key: 'name', heading: 'Role name', width: 26, kind: 'in', match: /^(role name|role|name|roles)$/ },
@@ -188,11 +191,13 @@
   function rng(sheet, col) { return (sheet ? sheet + '!' : '') + '$' + col + '$2:$' + col + '$' + LAST; }
   var R_NAME = rng('Roles', RC.name), R_GROUP = rng('Roles', RC.group), T_NAME = rng('Team', TC.name);
   var P = {}; ['name', 'role', 'team', 'lead', 'firstTeam', 'leads', 'firstRole', 'first'].forEach(function (k) { P[k] = rng('People', PC[k]); });
-  var own = {}; ['name', 'role', 'team', 'lead', 'first'].forEach(function (k) { own[k] = rng('', PC[k]); });
-  function q(s) { return '"' + s.replace(/"/g, '""') + '"'; }
-  function peopleFormulas() {
-    var A = PC.name + '2', C = PC.role + '2', D = PC.team + '2', F = PC.mgr + '2', G = PC.coord + '2';
-    var inputs = PC.name + '2:' + PC.team + '2,' + PC.mgr + '2:' + PC.loc + '2';
+  var own = {}; ['name', 'role', 'team', 'lead', 'first', 'nameRole'].forEach(function (k) { own[k] = rng('', PC[k]); });
+  /* Each row's formulas, written out whole in every cell (never shared down the column), so
+     any spreadsheet that opens the file works them out, before the tool ever reads it. */
+  function peopleFormulas(r) {
+    var A = PC.name + r, C = PC.role + r, D = PC.team + r, F = PC.mgr + r, G = PC.coord + r;
+    var inputs = PC.name + r + ':' + PC.team + r + ',' + PC.mgr + r + ':' + PC.loc + r;
+    var fl = 'TRIM(LOWER(' + F + '))';
     var gT = 'TRIM(' + G + ')';
     var listed = 'LEN(' + gT + ')-LEN(SUBSTITUTE(' + gT + ',";",""))+1-(RIGHT(' + gT + ',1)=";")';
     var found = 'SUMPRODUCT((' + own.first + '=TRUE)*ISNUMBER(SEARCH(";"&' + own.name + '&";",";"&SUBSTITUTE(SUBSTITUTE(' + gT + ',"; ",";")," ;",";")&";")))';
@@ -200,7 +205,8 @@
       'IF(' + A + '="","; Name is missing","")&' +
       'IF(' + C + '="","; Role is missing",IF(COUNTIF(' + R_NAME + ',' + C + '&"")=0,"; Role """&' + C + '&""" is not on the Roles sheet",""))&' +
       'IF(' + D + '="","; Team is missing",IF(COUNTIF(' + T_NAME + ',' + D + '&"")=0,"; Team """&' + D + '&""" is not on the Team sheet",""))&' +
-      'IF(' + F + '="","",IF(TRIM(LOWER(' + F + '))=TRIM(LOWER(' + A + ')),"; Is their own line manager",IF(COUNTIF(' + own.name + ',' + F + '&"")=0,"; Line manager """&' + F + '&""" is not in People","")))&' +
+      'IF(' + F + '="","",IF(OR(' + fl + '=TRIM(LOWER(' + A + ')),AND(' + C + '<>"",' + fl + '=TRIM(LOWER(' + A + '&", "&' + C + ')))),"; Is their own line manager",' +
+        'IF(COUNTIF(' + own.name + ',' + F + '&"")+COUNTIF(' + own.nameRole + ',' + F + '&"")=0,"; Line manager """&' + F + '&""" is not in People","")))&' +
       'IF(' + gT + '="","",IF(' + found + '<' + listed + ',"; Coordinates with someone not in People",""))&' +
       'IF(' + A + '="","",IF(COUNTIFS(' + own.name + ',' + A + '&"",' + rng('', PC.role) + ',' + C + '&"",' + own.team + ',' + D + '&"")>1,"; Same name, role and team as another row",""))' +
       ',3,500))';
@@ -210,7 +216,11 @@
       firstTeam: 'IF(' + A + '="","",COUNTIFS($' + PC.name + '$2:' + A + ',' + A + '&"",$' + PC.team + '$2:' + D + ',' + D + '&"")=1)',
       leads: 'IF(' + A + '="","",COUNTIFS(' + own.name + ',' + A + '&"",' + own.team + ',' + D + '&"",' + own.lead + ',TRUE)>0)',
       firstRole: 'IF(' + A + '="","",COUNTIFS($' + PC.name + '$2:' + A + ',' + A + '&"",$' + PC.role + '$2:' + C + ',' + C + '&"")=1)',
-      first: 'IF(' + A + '="","",COUNTIF($' + PC.name + '$2:' + A + ',' + A + '&"")=1)'
+      first: 'IF(' + A + '="","",COUNTIF($' + PC.name + '$2:' + A + ',' + A + '&"")=1)',
+      // "Name, Role", which a Line manager may name; and how the Line manager dropdown lists this row:
+      // by name and role when the same person has a row in another role, else by name alone.
+      nameRole: 'IF(OR(' + A + '="",' + C + '=""),"",' + A + '&", "&' + C + ')',
+      pick: 'IF(' + A + '="","",IF(' + C + '="",' + A + ',IF(COUNTIFS(' + own.name + ',' + A + '&"",' + rng('', PC.role) + ',"<>"&' + C + ')>0,' + A + '&", "&' + C + ',' + A + ')))'
     };
   }
   // A colour cell's check, as the tool words it: blank, or a hex code of 3 or 6 digits after an optional #.
@@ -238,13 +248,15 @@
     var roleSet = {}, teamSet = {}, groupOf = {};
     m.roles.forEach(function (r) { var k = key(r.name); if (k && groupOf[k] == null) { groupOf[k] = tidy(r.group); } if (k) roleSet[k] = (roleSet[k] || 0) + 1; });
     m.teams.forEach(function (t) { var k = key(t.name); if (k) teamSet[k] = (teamSet[k] || 0) + 1; });
-    var names = {}, out = [];
-    rows.forEach(function (p) { var k = key(p.name); if (k) names[k] = (names[k] || 0) + 1; });
+    var names = {}, nameRoles = {}, out = [];
+    rows.forEach(function (p) { var k = key(p.name); if (k) names[k] = (names[k] || 0) + 1; if (tidy(p.name) && tidy(p.role)) nameRoles[key(p.name + ', ' + p.role)] = 1; });
     var seenT = {}, seenR = {}, seenN = {}, count3 = {};
     rows.forEach(function (p) { var k = key(p.name); if (k) { var t = k + '\u0001' + key(p.role) + '\u0001' + key(p.team); count3[t] = (count3[t] || 0) + 1; } });
     rows.forEach(function (p, i) {
       var k = key(p.name), v = {};
       v.group = key(p.role) ? (groupOf[key(p.role)] != null ? groupOf[key(p.role)] : '') : '';
+      v.nameRole = String(p.name || '') !== '' && String(p.role || '') !== '' ? p.name + ', ' + p.role : '';
+      v.pick = String(p.name || '') === '' ? '' : String(p.role || '') !== '' && rows.some(function (x, j) { return j !== i && key(x.name) === k && key(x.role) !== key(p.role); }) ? p.name + ', ' + p.role : p.name;
       if (!k) { v.firstTeam = v.leads = v.firstRole = v.first = ''; }
       else {
         var t = k + '\u0001' + key(p.team), r = k + '\u0001' + key(p.role);
@@ -260,8 +272,8 @@
         if (!tidy(p.role)) c.push('Role is missing'); else if (!roleSet[key(p.role)]) c.push('Role "' + p.role + '" is not on the Roles sheet');
         if (!tidy(p.team)) c.push('Team is missing'); else if (!teamSet[key(p.team)]) c.push('Team "' + p.team + '" is not on the Team sheet');
         if (tidy(p.mgr)) {
-          if (key(p.mgr) === key(p.name)) c.push('Is their own line manager');
-          else if (!names[key(p.mgr)]) c.push('Line manager "' + p.mgr + '" is not in People');
+          if (key(p.mgr) === key(p.name) || (tidy(p.role) && key(p.mgr) === key(p.name + ', ' + p.role))) c.push('Is their own line manager');
+          else if (!names[key(p.mgr)] && !nameRoles[key(p.mgr)]) c.push('Line manager "' + p.mgr + '" is not in People');
         }
         var list = OC.splitNames(p.coord);
         if (list.some(function (x) { return !names[key(x)]; })) c.push('Coordinates with someone not in People');
@@ -281,12 +293,12 @@
   }
   function formRows(n) { return Math.max(FORM_ROWS, n + 100); }
   function peopleSheet(m, A, st) {
-    var cols = SHEETS.people.columns, F = peopleFormulas(), V = excelValues(m), n = m.people.length, last = formRows(n) + 1;
+    var cols = SHEETS.people.columns, V = excelValues(m), n = m.people.length, last = formRows(n) + 1;
     var calc = st.get({ fill: CALC }), calcWrap = st.get({ fill: CALC, wrap: true, v: 'top' }), cb = st.get({ cb: true, h: 'center' });
     var txt = st.get({ fmt: 'text' });
     var rows = [{ ht: 32, cells: heads(st, 'people') }];
     for (var r = 2; r <= last; r++) {
-      var p = m.people[r - 2], v = V[r - 2] || {}, cells = [];
+      var p = m.people[r - 2], v = V[r - 2] || {}, cells = [], F = peopleFormulas(r);
       cols.forEach(function (c) {
         if (c.kind === 'in') {
           if (c.key === 'lead') cells.push({ v: !!(p && p.lead), s: cb });
@@ -294,8 +306,7 @@
           else cells.push(p ? { v: c.key === 'photo' && String(p.photo || '').length > 32000 ? '' : String(p[c.key] || ''), s: 0 } : null);
           return;
         }
-        var shared = r === 2 ? { si: Object.keys(F).indexOf(c.key), ref: PC[c.key] + '2:' + PC[c.key] + last } : { si: Object.keys(F).indexOf(c.key) };
-        cells.push({ f: r === 2 ? F[c.key] : null, shared: shared, v: p ? v[c.key] : '', s: c.key === 'checks' ? calcWrap : calc });
+        cells.push({ f: F[c.key], v: p ? v[c.key] : '', s: c.key === 'checks' ? calcWrap : calc });
       });
       rows.push({ cells: cells });
     }
@@ -323,8 +334,8 @@
       if (k && colourMsg(x.colour)) msg.push(colourMsg(x.colour));
       rows.push({ cells: [
         x ? { v: x.name } : null, x ? { v: x.group } : null, x ? colourCell(st, x.colour) : null,
-        { f: r === 2 ? 'IF(' + RC.name + '2="","",COUNTIFS(' + P.role + ',' + RC.name + '2&"",' + P.firstRole + ',TRUE))' : null, shared: r === 2 ? { si: 0, ref: RC.count + '2:' + RC.count + last } : { si: 0 }, v: k ? count[k] || 0 : '', s: calc },
-        { f: r === 2 ? 'IF(' + RC.name + '2="","",MID(IF(COUNTIF(' + rng('', RC.name) + ',' + RC.name + '2&"")>1,"; Role listed twice","")&' + colourCheck(RC.colour + '2') + ',3,300))' : null, shared: r === 2 ? { si: 1, ref: RC.checks + '2:' + RC.checks + last } : { si: 1 }, v: msg.join('; '), s: calc }
+        { f: 'IF(' + RC.name + r + '="","",COUNTIFS(' + P.role + ',' + RC.name + r + '&"",' + P.firstRole + ',TRUE))', v: k ? count[k] || 0 : '', s: calc },
+        { f: 'IF(' + RC.name + r + '="","",MID(IF(COUNTIF(' + rng('', RC.name) + ',' + RC.name + r + '&"")>1,"; Role listed twice","")&' + colourCheck(RC.colour + r) + ',3,300))', v: msg.join('; '), s: calc }
       ] });
     }
     var cf = [cfRule(RC.checks + '2:' + RC.checks + LAST, 0, 1, 'LEN($' + RC.checks + '2)>0')];
@@ -343,8 +354,8 @@
         x ? { v: x.name } : null, x ? colourCell(st, x.colour) : null,
         { f: teamList(r, true), arr: true, v: t ? t.leaders.join('; ') : '', s: wrap },
         { f: teamList(r, false), arr: true, v: t ? t.members.join('; ') : '', s: wrap },
-        { f: r === 2 ? 'IF(' + TC.name + '2="","",COUNTIFS(' + P.team + ',' + TC.name + '2&"",' + P.firstTeam + ',TRUE))' : null, shared: r === 2 ? { si: 0, ref: TC.count + '2:' + TC.count + last } : { si: 0 }, v: k ? (t ? t.count : 0) : '', s: calc },
-        { f: r === 2 ? 'IF(' + TC.name + '2="","",MID(IF(COUNTIF(' + rng('', TC.name) + ',' + TC.name + '2&"")>1,"; Team listed twice","")&' + colourCheck(TC.colour + '2') + ',3,300))' : null, shared: r === 2 ? { si: 1, ref: TC.checks + '2:' + TC.checks + last } : { si: 1 }, v: msg.join('; '), s: calc }
+        { f: 'IF(' + TC.name + r + '="","",COUNTIFS(' + P.team + ',' + TC.name + r + '&"",' + P.firstTeam + ',TRUE))', v: k ? (t ? t.count : 0) : '', s: calc },
+        { f: 'IF(' + TC.name + r + '="","",MID(IF(COUNTIF(' + rng('', TC.name) + ',' + TC.name + r + '&"")>1,"; Team listed twice","")&' + colourCheck(TC.colour + r) + ',3,300))', v: msg.join('; '), s: calc }
       ] });
     }
     var cf = [cfRule(TC.checks + '2:' + TC.checks + LAST, 0, 1, 'LEN($' + TC.checks + '2)>0')];
@@ -355,6 +366,7 @@
     ['Each sheet', ''],
     ['People', 'A row per entry. Name, Role and Team are needed. Pick Role and Team from the dropdowns, tick Team leader for whoever leads that team, and pick their Line manager from the names on this sheet. Coordinates with takes names separated by semicolons (Ana Lee; Sam Ng). Photo takes a web address of a picture.'],
     ['Two teams or two roles', 'A person in two teams, or holding two roles, has a row for each. Their reports are drawn under the row in the same team, otherwise under their first row.'],
+    ['Line manager in two roles', 'Someone with rows in two roles is listed in the Line manager dropdown once for each, by name and role (Dinesh Boodhraj, Design Manager). Pick the one the person reports to, and their card is drawn under that row. A name alone still works.'],
     ['Roles', 'The roles people hold, each in a role group (Engineering, Leadership). Add a role here before picking it on People.'],
     ['Team', 'The teams. Team leader(s), Team member(s) and Headcount are filled in from People: tick or untick Team leader there. A team does not need a leader.'],
     ['Colours', 'Role colour and Team colour take a hex code such as #3A71C8, and the charts draw that role or team in it. Leave one blank and the chart gives it the next colour of its palette. A cell is shaded with its colour when the workbook is written, not as you type.'],
@@ -362,7 +374,7 @@
     ['Good to know', ''],
     ['Keep rows together', 'The dropdowns list the rows from the top down to the first empty one, so leave no empty rows between names, roles or teams.'],
     ['Team leader', 'A checkbox in Microsoft 365. Older versions of Excel and other spreadsheets show TRUE or FALSE: type TRUE for a team leader.'],
-    ['Calculated columns', 'Their formulas run to row ' + (FORM_ROWS + 1) + ' on People. Copy a row\'s grey cells down for more.'],
+    ['Calculated columns', 'Every grey cell holds its own formula, so the workbook works out role groups, leaders, members, headcounts and checks as you type, in Excel or another spreadsheet, before the tool reads it. The formulas run to row ' + (FORM_ROWS + 1) + ' on People: copy the last row\'s grey cells down for more.'],
     ['Open it again', 'Upload this file in the Organisation Chart Maker to draw the hierarchy and the matrix. Line managers who go round in a circle are found there.']
   ];
   function notesSheet(m, st) {
@@ -385,7 +397,7 @@
     var A = OC.analyse(m), st = Styles();
     var sheets = [peopleSheet(m, A, st), rolesSheet(m, A, st), teamsSheet(m, A, st), notesSheet(m, st)];
     var CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
-    var names = '<definedName name="NameList">' + xmlEsc('OFFSET(People!$' + PC.name + '$2,0,0,MAX(1,COUNTA(' + P.name + ')),1)') + '</definedName>' +
+    var names = '<definedName name="NameList">' + xmlEsc('OFFSET(People!$' + PC.pick + '$2,0,0,MAX(1,COUNTA(' + P.name + ')),1)') + '</definedName>' +
       '<definedName name="RoleList">' + xmlEsc('OFFSET(Roles!$' + RC.name + '$2,0,0,MAX(1,COUNTA(' + R_NAME + ')),1)') + '</definedName>' +
       '<definedName name="TeamList">' + xmlEsc('OFFSET(Team!$' + TC.name + '$2,0,0,MAX(1,COUNTA(' + T_NAME + ')),1)') + '</definedName>' +
       '<definedName name="_xlnm.Print_Titles" localSheetId="0">People!$1:$1</definedName>';
@@ -421,7 +433,9 @@
       .concat([{ name: 'xl/styles.xml', text: styles }, { name: 'xl/featurePropertyBag/featurePropertyBag.xml', text: BAG }]);
   }
 
-  /* A zip with every part stored as it is: valid for Excel, and small enough. */
+  /* A zip of the parts: deflated where the browser can (CompressionStream), else stored as they
+     are. Either is valid for Excel; deflated, a workbook whose every grey cell spells out its
+     own formula is a small download. */
   var CRC_T = null;
   function crc32(b) {
     if (!CRC_T) {
@@ -436,18 +450,19 @@
     var enc = new TextEncoder(), parts = [], central = [], off = 0;
     files.forEach(function (f) {
       var name = enc.encode(f.name), d = f.data || enc.encode(f.text), crc = crc32(d);
+      var z = f.deflated && f.deflated.length < d.length ? f.deflated : null, body = z || d, how = z ? 8 : 0;
       var h = new DataView(new ArrayBuffer(30));
-      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
-      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true);
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, how, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, body.length, true);
       h.setUint32(22, d.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
-      parts.push(new Uint8Array(h.buffer), name, d);
+      parts.push(new Uint8Array(h.buffer), name, body);
       var c = new DataView(new ArrayBuffer(46));
       c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
-      c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
-      c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, name.length, true);
+      c.setUint16(10, how, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+      c.setUint32(20, body.length, true); c.setUint32(24, d.length, true); c.setUint16(28, name.length, true);
       c.setUint32(42, off, true);
       central.push(new Uint8Array(c.buffer), name);
-      off += 30 + name.length + d.length;
+      off += 30 + name.length + body.length;
     });
     var size = central.reduce(function (s, p) { return s + p.length; }, 0);
     var e = new DataView(new ArrayBuffer(22));
@@ -459,9 +474,21 @@
     return out;
   }
   function xlsxBytes(m) { return zip(xlsxFiles(m)); }
+  // Each part deflated (raw DEFLATE, as a zip holds it); without CompressionStream, the parts are stored.
+  function deflate(bytes) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(new global.CompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function xlsxBytesSmall(m) {
+    var files = xlsxFiles(m), enc = new TextEncoder();
+    if (typeof global.CompressionStream !== 'function') return Promise.resolve(zip(files));
+    return Promise.all(files.map(function (f) {
+      f.data = f.data || enc.encode(f.text);
+      return deflate(f.data).then(function (z) { f.deflated = z; }, function () {});
+    })).then(function () { return zip(files); });
+  }
   var XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   function writeXlsx(m) {
-    try { return Promise.resolve(new Blob([xlsxBytes(m)], { type: XLSX_TYPE })); }
+    try { return xlsxBytesSmall(m).then(function (b) { return new Blob([b], { type: XLSX_TYPE }); }); }
     catch (e) { return Promise.reject(e); }
   }
 
@@ -605,7 +632,7 @@
   }
 
   var API = { SHEETS: SHEETS, xlsxFiles: xlsxFiles, xlsxBytes: xlsxBytes, writeXlsx: writeXlsx, readFile: readFile, fromTables: fromTables, fromWorkbook: fromWorkbook,
-    excelValues: excelValues, mapHead: mapHead, sheetLib: sheetLib, CREDIT: CREDIT, FORM_ROWS: FORM_ROWS, LAST: LAST };
+    xlsxBytesSmall: xlsxBytesSmall, excelValues: excelValues, mapHead: mapHead, sheetLib: sheetLib, CREDIT: CREDIT, FORM_ROWS: FORM_ROWS, LAST: LAST };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else global.OCFile = API;
 })(typeof window !== 'undefined' ? window : globalThis);

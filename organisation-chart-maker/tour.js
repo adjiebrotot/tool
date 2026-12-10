@@ -69,8 +69,8 @@ window.__TOUR = {
       onEnter: function () { ocTourAt('tree'); },
       title: '⑤ The hierarchy',
       body: '<ul><li>Each card sits under its line manager; dashed lines join people who coordinate</li>' +
-            '<li>Click a card to edit that person there</li>' +
-            '<li>Colour by team, role, role group or location; Team boxes draws each team in a box</li>' +
+            '<li>Click a card to edit that person there, or its circle to choose their picture</li>' +
+            '<li>Display colours the cards by team, role, role group or location, chooses what they show, and turns on Team boxes</li>' +
             '<li>Collapse all and Compact fit a large organisation on one page</li></ul>'
     },
     {
