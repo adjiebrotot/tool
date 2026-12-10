@@ -35,6 +35,7 @@ body.light{--oc-c1:#3A71C8;--oc-c2:#B45309;--oc-c3:#1F7F63;--oc-c4:#B4536A;--oc-
 .tb-label{flex:0 0 auto;font-size:.78rem;font-weight:700;color:var(--muted);white-space:nowrap;cursor:default;}
 .seg-group.ps-seg{display:inline-flex;width:auto;}
 .seg-group.ps-seg .seg-btn{flex:0 0 auto;font-family:inherit;padding:6px 13px;font-size:.8rem;}
+.tb-style[hidden]{display:none;}
 .tb-files{margin-left:auto;flex-wrap:nowrap;gap:8px;}
 .tb-files .btn-theme{padding:7px 12px;font-size:.8rem;display:inline-flex;align-items:center;gap:6px;}
 .tb-files .btn-theme .ico{width:15px;height:15px;}
@@ -159,6 +160,7 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
 .chart-opts .opt{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600;color:var(--text);}
 .chart-opts .opt > span:first-child:not(:only-child){color:var(--muted);font-weight:700;font-size:.78rem;}
 .chart-opts .lvl-in{width:4.4em;padding:5px 8px;font-size:.82rem;}
+.chart-opts .opt-end{margin-left:auto;display:inline-flex;align-items:center;gap:8px;}
 .chk-opt{cursor:pointer;}
 .chk-opt input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;margin:0;}
 .check-note{margin:0 0 10px;font-size:.82rem;color:var(--warning-text);line-height:1.45;}
@@ -173,10 +175,50 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
 .oc-stage [data-k^="p:"]{cursor:pointer;}
 .oc-stage [data-k^="p:"]:hover > rect:first-child{stroke-width:2.6;}
 .oc-stage [data-k^="p:"].is-picked > rect:first-child{stroke-width:3;}
+/* Fold: the count under a closed card, and the button on an open card's line down (shown on hover). */
+.oc-stage [data-k^="fold:"]{cursor:pointer;}
+.oc-stage .oc-ui{opacity:0;transition:opacity var(--motion-fast);}
+.oc-stage [data-k^="p:"]:hover .oc-ui,.oc-stage .oc-ui:hover{opacity:1;}
+@media (hover:none){.oc-stage .oc-ui{opacity:1;}}
 .oc-stage.is-focus [data-k^="p:"]:not(.is-near){opacity:.32;}
 .oc-stage.is-focus path:not(.is-near){opacity:.25;}
 .stage-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;z-index:5;}
 .stage-zoom .btn-icon{min-width:32px;padding:4px 0;background:var(--panel);font-size:.95rem;}
+
+/* Compact, beside the chart's options: the button lays the chart out to a shape, its chevron picks the shape. */
+.ps-split{display:inline-flex;align-items:stretch;}
+.ps-split .ps-split-main{border-top-right-radius:0;border-bottom-right-radius:0;gap:6px;}
+.ps-split .ps-split-main[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel));}
+.ps-split .ps-split-chev{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1.5px;padding-left:8px;padding-right:8px;min-width:0;}
+.ps-split .ps-split-chev:hover,.ps-split .ps-split-chev:focus-visible{position:relative;z-index:1;}
+.ps-split .ps-split-chev[aria-expanded="true"]{border-color:var(--accent);position:relative;z-index:1;}
+.ps-split .ps-chev{transition:transform var(--motion-fast);}
+.ps-split .ps-split-chev[aria-expanded="true"] .ps-chev{transform:rotate(180deg);}
+.ps-ratio{font-family:'DM Mono',ui-monospace,monospace;font-size:.72rem;font-weight:500;color:var(--muted);}
+.ps-cmenu{position:fixed;}
+.ps-cmenu .combo-opt{width:100%;justify-content:flex-start;border:0;background:transparent;color:inherit;font:inherit;text-align:left;}
+.ps-cmenu .combo-opt:hover,.ps-cmenu .combo-opt:focus-visible{outline:none;background:var(--accent);color:var(--text-inv);}
+
+/* A role's or a team's colour: its swatch opens the picker, the box takes a hex code. */
+.sheet .c-colour{min-width:128px;width:132px;}
+.colour-cell{display:flex;align-items:center;gap:4px;padding-left:4px;}
+.colour-cell .cell{min-width:0;font-family:'DM Mono',ui-monospace,monospace;font-size:.8rem;}
+.colour-cell .cell::placeholder{font-family:inherit;}
+.swatch-btn{width:26px;height:24px;padding:3px;border:1.5px solid var(--border);border-radius:6px;background:var(--input-bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.swatch-btn:hover,.swatch-btn:focus-visible{border-color:var(--accent);}
+.swatch-btn .sw{display:block;width:100%;height:100%;border-radius:3px;border:1px solid rgba(20,32,58,.18);}
+.swatch-btn.is-auto{border-style:dashed;}
+.swatch-pop{position:fixed;z-index:1200;background:var(--panel-raised,var(--panel));border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);padding:10px;width:228px;}
+.swatch-pop[hidden]{display:none;}
+.swatch-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;}
+.swatch-grid button{aspect-ratio:1;border-radius:5px;border:1px solid rgba(20,32,58,.2);cursor:pointer;padding:0;}
+.swatch-grid button:hover,.swatch-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.swatch-grid button.is-on{outline:2px solid var(--text);outline-offset:1px;}
+.swatch-row{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap;}
+.swatch-row .btn-secondary{padding:4px 9px;font-size:.74rem;}
+.swatch-row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer;}
+.swatch-row label{display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted);font-weight:600;}
+.swatch-pop .pop-title{font-size:.74rem;font-weight:700;color:var(--muted);margin:0 0 6px;}
 
 /* A person hovered on a chart. */
 .oc-tip{position:fixed;z-index:1200;pointer-events:none;max-width:300px;padding:8px 11px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg,0 12px 32px rgba(0,0,0,.22));font-size:.8rem;line-height:1.45;color:var(--text);opacity:0;transition:opacity var(--motion-fast);}
@@ -216,9 +258,12 @@ td.is-err .cell:focus{box-shadow:inset 0 0 0 2px var(--accent);}
   .tb-full{grid-column:2;grid-row:1;}
   .tb-files{grid-column:1/-1;grid-row:2;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
   .tb-files .btn-theme{justify-content:center;padding:7px 6px;}
+  .tb-style{grid-column:1/-1;grid-row:3;}
+  .tb-style select{flex:1 1 auto;}
+  .chart-opts .opt-end{margin-left:0;}
   .tb-view .seg-group.ps-seg{display:flex;width:100%;}
   .tb-view .seg-group.ps-seg .seg-btn{flex:1 1 0;}
-  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:3;}
+  .workspace.is-full .tb-summary{grid-column:1/-1;grid-row:4;}
   .view-card{padding:12px;}
   .sheet .c-name{min-width:150px;width:156px;}
   .btn-clear{margin-left:0;}

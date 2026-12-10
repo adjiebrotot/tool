@@ -5,9 +5,10 @@
    Matrix draw them (oc-core.js), redrawn as they change. Undo keeps each committed state.
 
    What is kept, and where:
-     mini cache    the organisation (Persist's extra) and the page's fields: the view, the
-                   table side and each chart's options. The organisation's name is in the
-                   organisation, so its field is data-no-persist.
+     mini cache    the organisation (Persist's extra, with the cards opened or closed by hand
+                   as its fold) and the page's fields: the view, the table side, the style and
+                   each chart's options. The organisation's name is in the organisation, so
+                   its field is data-no-persist.
      Share link    the same blob, with pictures chosen from the device left out (they would
                    make the link too long); a picture's web address travels.
      AI link       name=, people=, roles=, teams= or json= (SharedAgent, below), with the
@@ -52,11 +53,13 @@
     roles: [
       { f: 'name', h: 'Role name', c: 'c-name', kind: 'text' },
       { f: 'group', h: 'Role group', c: 'c-group', kind: 'text', list: 'groupList' },
+      { f: 'colour', h: 'Role colour', c: 'c-colour', kind: 'colour' },
       { f: 'count', h: 'People', c: 'c-out c-n', kind: 'out' },
       { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
     ],
     teams: [
       { f: 'name', h: 'Team name', c: 'c-name', kind: 'text' },
+      { f: 'colour', h: 'Team colour', c: 'c-colour', kind: 'colour' },
       { f: 'leaders', h: 'Team leader(s)', c: 'c-out c-wide', kind: 'out' },
       { f: 'members', h: 'Team member(s)', c: 'c-out c-wide', kind: 'out' },
       { f: 'count', h: 'Headcount', c: 'c-out c-n', kind: 'out' },
@@ -103,6 +106,8 @@
     if (col.kind === 'pick') return '<select class="cell" data-f="' + col.f + '" data-pick data-cur="' + esc(v) + '" aria-label="' + esc(col.h) + '">' + pickHtml(col.f, v, false) + '</select>';
     if (col.kind === 'check') return '<input type="checkbox" data-f="lead"' + (v ? ' checked' : '') + ' aria-label="Team leader">';
     if (col.kind === 'photo') return photoHtml(v);
+    if (col.kind === 'colour') return '<div class="colour-cell"><button type="button" class="swatch-btn" data-act="colour" title="Pick a colour" aria-label="Pick the ' + esc(col.h.toLowerCase()) + '"><span class="sw"></span></button>' +
+      '<input class="cell" data-f="colour" value="' + esc(v) + '" placeholder="Auto" maxlength="20" aria-label="' + esc(col.h) + ', a hex code" autocomplete="off" spellcheck="false"></div>';
     if (col.kind === 'checks') return '<div class="chips"></div>';
     return '';
   }
@@ -137,6 +142,7 @@
   }
   function updateCalc() {
     var body = $('sheetBody'), checks = A.rowChecks[side];
+    var ck = side === 'people' ? null : OC.colourKeys(A, side === 'roles' ? 'role' : 'team'), th = ck ? theme() : null;
     Array.prototype.forEach.call(body.rows, function (tr) {
       var i = +tr.getAttribute('data-i'), list = checks[i] || [], bad = {};
       list.forEach(function (c) { bad[c.field] = 1; });
@@ -144,11 +150,19 @@
         var f = td.getAttribute('data-col');
         if (!f) return;
         if (td.classList.contains('c-out')) td.textContent = outVal(f, i);
+        else if (f === 'colour') { paintSwatch(td, rows()[i], ck, th); td.classList.toggle('is-err', !!bad[f]); }
         else if (f === 'checks') td.firstChild.innerHTML = list.map(function (c) { return '<span class="chip err">' + esc(c.msg) + '</span>'; }).join('');
         else td.classList.toggle('is-err', !!bad[f]);
       });
       if (side === 'people') tr.classList.toggle('is-lead', !!M.people[i].lead);
     });
+  }
+  // A colour cell's swatch: its own colour, or (faded) the one the chart's palette gives it.
+  function paintSwatch(td, r, ck, th) {
+    var b = td.querySelector('.swatch-btn'), hx = OC.hex(r.colour), auto = ck.paint(ck.idx(r.name), th).c;
+    if (!b) return;
+    b.firstChild.style.background = hx || auto;
+    b.classList.toggle('is-auto', !hx);
   }
   function markSel() {
     Array.prototype.forEach.call($('sheetBody').rows, function (tr) { tr.classList.toggle('is-sel', +tr.getAttribute('data-i') === sel[side]); });
@@ -165,7 +179,7 @@
     tr.scrollIntoView({ block: 'nearest' });
   }
   function blankRow() {
-    return side === 'people' ? OC.person({}) : side === 'roles' ? { id: OC.uid('r'), name: '', group: '' } : { id: OC.uid('t'), name: '' };
+    return side === 'people' ? OC.person({}) : side === 'roles' ? { id: OC.uid('r'), name: '', group: '', colour: '' } : { id: OC.uid('t'), name: '', colour: '' };
   }
   function addRow(at, focusF) {
     var list = rows();
@@ -216,7 +230,7 @@
       var v = tidy(inp.value);
       if (keep && v) {
         var list = f === 'role' ? M.roles : M.teams;
-        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '' } : { id: OC.uid('t'), name: v });
+        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '', colour: '' } : { id: OC.uid('t'), name: v, colour: '' });
         M.people[i][f] = v;
         commit();
       }
@@ -247,6 +261,7 @@
       var t = e.target, f = t.getAttribute('data-f');
       if (!f) return;
       var i = +t.closest('tr').getAttribute('data-i');
+      if (f === 'colour' && OC.hex(t.value)) t.value = OC.hex(t.value);
       if (t.tagName === 'SELECT') {
         if (t.value === NEW) { newInCell(t); return; }
         setField(i, f, t.value);
@@ -269,7 +284,8 @@
       if (!b) return;
       var i = +b.closest('tr').getAttribute('data-i');
       sel[side] = i;
-      if (b.getAttribute('data-act') === 'pick-photo') pickPhoto(i);
+      if (b.getAttribute('data-act') === 'colour') openSwatch(b, i);
+      else if (b.getAttribute('data-act') === 'pick-photo') pickPhoto(i);
       else { M.people[i].photo = ''; commit(); refresh(true); focusCell(i, 'photo'); }
     });
     body.addEventListener('keydown', function (e) {
@@ -296,7 +312,7 @@
     $('sideSel').addEventListener('change', function () { setSide($('sideSel').value); });
   }
   // Rows copied from a spreadsheet: pasted from the cell they land on, across and down.
-  var PASTE = { people: ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc'], roles: ['name', 'group'], teams: ['name'] };
+  var PASTE = { people: ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc'], roles: ['name', 'group', 'colour'], teams: ['name', 'colour'] };
   function onPaste(e) {
     var t = e.target, f = t.getAttribute && t.getAttribute('data-f'), text = e.clipboardData && e.clipboardData.getData('text/plain');
     if (!f || !text || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;
@@ -322,6 +338,71 @@
     if ($('sideSel').value !== s) $('sideSel').value = s;
     tableDirty = true;
     if (view() === 'table') renderTable();
+  }
+
+  /* ══ A role's or a team's colour: swatches, the palette's own (Automatic) or any colour ══ */
+  var SWATCHES = [
+    '#3A71C8', '#1F7F63', '#B45309', '#7E4FA8', '#B4536A', '#0E7490', '#6B7A22', '#C2410C',
+    '#2563EB', '#16A34A', '#DC2626', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#64748B',
+    '#1E3A8A', '#14532D', '#7C2D12', '#4C1D95', '#831843', '#164E63', '#3F6212', '#14203A'
+  ];
+  var cpop = null, cfor = null;
+  function closeSwatch(refocus) {
+    if (!cpop || cpop.hidden) return;
+    cpop.hidden = true;
+    var b = cfor && cfor.btn;
+    cfor = null;
+    if (refocus && b && document.body.contains(b)) b.focus();
+  }
+  function setColour(v, done) {
+    if (!cfor) return;
+    var r = M[cfor.side][cfor.i];
+    if (!r) return;
+    r.colour = v;
+    var inp = cfor.btn.parentNode.querySelector('[data-f="colour"]');
+    if (inp) inp.value = v;
+    if (done) { commit(); refresh(false); } else softSoon();
+  }
+  function openSwatch(btn, i) {
+    if (cpop && !cpop.hidden && cfor && cfor.btn === btn) { closeSwatch(true); return; }
+    if (!cpop) {
+      cpop = document.createElement('div');
+      cpop.className = 'swatch-pop';
+      cpop.hidden = true;
+      cpop.setAttribute('role', 'dialog');
+      cpop.setAttribute('aria-label', 'Pick a colour');
+      cpop.setAttribute('data-no-abbr', '');
+      cpop.setAttribute('data-no-persist', '');
+      document.body.appendChild(cpop);
+      cpop.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-c]');
+        if (!b) return;
+        setColour(b.getAttribute('data-c'), true);
+        closeSwatch(true);
+      });
+      cpop.addEventListener('input', function (e) { if (e.target.type === 'color') setColour(e.target.value.toUpperCase(), false); });
+      cpop.addEventListener('change', function (e) { if (e.target.type === 'color') setColour(e.target.value.toUpperCase(), true); });
+      cpop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSwatch(true); } });
+      document.addEventListener('pointerdown', function (e) {
+        if (cpop.hidden || cpop.contains(e.target) || (cfor && cfor.btn.contains(e.target))) return;
+        closeSwatch();
+      }, true);
+      window.addEventListener('resize', function () { closeSwatch(); });
+    }
+    cfor = { btn: btn, i: i, side: side };
+    var hx = OC.hex(rows()[i].colour), h = '<p class="pop-title">' + (side === 'roles' ? 'Role colour' : 'Team colour') + '</p><div class="swatch-grid">';
+    SWATCHES.forEach(function (c) {
+      h += '<button type="button" data-c="' + c + '" style="background:' + c + '" title="' + c + '" aria-label="' + c + '"' + (c === hx ? ' class="is-on"' : '') + '></button>';
+    });
+    h += '</div><div class="swatch-row"><button type="button" class="btn-secondary btn-sm" data-c="" title="The next colour of the style\'s palette">Automatic</button>' +
+      '<label>Custom <input type="color" value="' + (hx || '#3A71C8').toLowerCase() + '" aria-label="Custom colour"></label></div>';
+    cpop.innerHTML = h;
+    cpop.hidden = false;
+    var r = btn.getBoundingClientRect(), pw = cpop.offsetWidth, ph = cpop.offsetHeight;
+    cpop.style.left = Math.max(8, Math.min(r.left, innerWidth - pw - 8)) + 'px';
+    cpop.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + 'px';
+    var on = cpop.querySelector('.is-on') || cpop.querySelector('[data-c]');
+    if (on) on.focus();
   }
 
   /* ══ A picture from the device: cut square, 96 pixels, kept as a data URL ══ */
@@ -397,8 +478,28 @@
     else if (A.roots.length > 1) L.push([plural(A.roots.length, 'person', 'people') + ' have no line manager', ' (' + more(A.roots.map(nameOf), 6) + '), so the hierarchy has ' + A.roots.length + ' tops, side by side.']);
     var noLead = A.teams.filter(function (t) { return t.entries && !t.leaders.length; }).map(function (t) { return t.name; });
     if (noLead.length) L.push([more(noLead, 4) + (noLead.length === 1 ? ' has' : ' have') + ' no team leader,', ' so line managers alone place ' + (noLead.length === 1 ? 'its' : 'their') + ' people.']);
-    var lv = levels(), hid = belowLevels(lv);
-    if (hid) L.push(['The hierarchy stops at level ' + lv + ',', ' and the ' + plural(hid, 'card') + ' below it ' + (hid === 1 ? 'is' : 'are') + ' counted on ' + (lv === 1 ? 'the top' : 'the cards at that level') + '. The matrix still shows everyone.']);
+    var lv = levels(), fo = foldNow(), hb = OC.hiddenBelow(A, { levels: lv, fold: fo });
+    if (hb.cards && !Object.keys(fo).length) L.push(['The hierarchy stops at level ' + lv + ',', ' and the ' + plural(hb.cards, 'card') + ' below it ' + (hb.cards === 1 ? 'is' : 'are') + ' counted on ' + (lv === 1 ? 'the top' : 'the cards at that level') + '. The matrix still shows everyone.']);
+    else if (hb.cards) L.push([plural(hb.cards, 'card') + ' ' + (hb.cards === 1 ? 'is' : 'are') + ' folded away', ' under ' + plural(hb.closed, 'closed card') + ', each counted on the card above it. The matrix still shows everyone.']);
+    if ($('tBoxes').checked) {
+      var cross = 0;
+      A.rows.forEach(function (r) { var j = A.parent[r.i]; if (r.on && r.k && j >= 0 && key(P[r.i].team) !== key(P[j].team)) cross++; });
+      if (cross) L.push([plural(cross, 'person', 'people') + ' report' + (cross === 1 ? 's' : '') + ' to a line manager in another team,', ' so their team\'s box hangs under that manager\'s card.']);
+    }
+    var f = fitOf(), sc = CH.tree.sc && !CH.tree.dirty ? CH.tree.sc : null;
+    if (f && sc && sc.shape) {
+      var sh = sc.shape, how = [];
+      if (sh.lv === 'one') how.push('reports with no reports of their own stack one under another');
+      if (sh.lv === 'two') how.push('reports with no reports of their own stack two abreast');
+      if (sh.lv === 'row') how.push('every report sits side by side');
+      if (sh.br !== Infinity && sh.br != null) how.push('a manager with ' + sh.br + ' or more such reports has them either side of the line down');
+      if (sh.rw !== Infinity && sh.rw != null) how.push('the ' + A.roots.length + ' tops go in rows of ' + sh.rw);
+      if (sh.bs !== Infinity && sh.bs != null && $('tBoxes').checked) how.push('a card with ' + sh.bs + ' or more team boxes under it stacks them down one line');
+      L.push(['The hierarchy is compacted to ' + f, how.length ? ': ' + andList(how) + '.' : ', and its own layout is already the nearest to that shape.']);
+    }
+    var by = $('tColour').value, own = by === 'team' ? M.teams : by === 'role' ? M.roles : [];
+    var coloured = own.filter(function (x) { return tidy(x.name) && OC.hex(x.colour); }).length;
+    if (coloured) L.push([plural(coloured, by === 'team' ? 'team' : 'role') + (coloured === 1 ? ' has its' : ' have their') + ' own colour,', ' kept in every style; the others take the style\'s palette in turn.']);
     var pc = perCell(), past = pastCells(pc);
     if (past) L.push(['A matrix cell shows ' + plural(pc, 'person', 'people') + ',', ' team leaders first, and counts the other ' + past + ' as more. The hierarchy still shows everyone.']);
     if (A.coords.length) L.push([plural(A.coords.length, 'pair') + ' of people coordinate', ' with each other' + ($('tCoord').checked ? '' : ' (hidden in the hierarchy now)') + '. Coordinating never changes who reports to whom.']);
@@ -450,6 +551,7 @@
     updateAssumptions();
     CH.tree.dirty = CH.matrix.dirty = true;
     drawShown();
+    syncFold();
     if (pop.id) fillPopWarn();
     if (persist) persist.schedule();
   }
@@ -460,7 +562,10 @@
     if (v !== 'table' && v !== 'matrix') v = 'tree';
     if ($('viewSel').value !== v) { $('viewSel').value = v; if (persist) persist.schedule(); }
     document.querySelectorAll('#workspace [data-view]').forEach(function (c) { c.hidden = c.getAttribute('data-view') !== v; });
+    $('styleGroup').hidden = v === 'table';
     closePop();
+    closeSwatch();
+    closeCompactMenu();
     if (v === 'table') { if (tableDirty) renderTable(); else updateCalc(); }
     else drawShown();
   }
@@ -471,17 +576,19 @@
     tree: { stage: $('treeStage'), scroll: $('treeScroll'), zoom: 1, user: false, sc: null, dirty: true },
     matrix: { stage: $('matrixStage'), scroll: $('matrixScroll'), zoom: 1, user: false, sc: null, dirty: true }
   };
-  function theme() {
+  // The page's own colours (day or night), which the Adjie Brotools style follows.
+  function pageTheme() {
     var cs = getComputedStyle(document.body), g = function (n) { return cs.getPropertyValue(n).trim(); };
     var pal = [];
     for (var j = 1; j <= 10; j++) pal.push(g('--oc-c' + j) || '#3A71C8');
     return { bg: g('--panel') || '#ffffff', panel: g('--panel') || '#ffffff', ink: g('--text') || '#14203A', muted: g('--muted') || '#4C5B76', line: g('--oc-line') || '#9AA8C0',
       coord: g('--oc-coord') || '#B45309', inv: g('--text-inv') || '#ffffff', grid: g('--border') || '#DCE3F0', head: g('--input-bg') || '#F0F4FF', pal: pal };
   }
-  var mctx = document.createElement('canvas').getContext('2d'), mcache = {};
+  function theme() { return OC.look($('chartStyle').value, pageTheme()); }
+  var mctx = document.createElement('canvas').getContext('2d'), mcache = {}, mfont = OC.FONTS.dm;
   function measure(s, size, weight) {
-    var k = weight + '|' + size + '|' + s;
-    if (mcache[k] == null) { mctx.font = weight + ' ' + size + "px 'DM Sans', sans-serif"; mcache[k] = mctx.measureText(s).width; }
+    var k = mfont + '|' + weight + '|' + size + '|' + s;
+    if (mcache[k] == null) { mctx.font = weight + ' ' + size + 'px ' + mfont; mcache[k] = mctx.measureText(s).width; }
     return mcache[k];
   }
   // Levels and Per cell: blank (or anything below 1) draws everyone.
@@ -503,20 +610,122 @@
     Object.keys(per).forEach(function (c) { if (per[c] > n) hid += per[c] - n; });
     return hid;
   }
-  // The people below the last level drawn.
-  function belowLevels(n) {
-    if (!n) return 0;
-    var hid = 0;
-    (function walk(list, d) { list.forEach(function (i) { if (d > n) hid++; walk(A.kids[i], d + 1); }); })(A.roots, 1);
-    return hid;
+  /* Fold: the cards opened (0) or closed (1) by hand, against what Levels gives them. Kept with
+     the organisation; ids no longer in it are dropped. */
+  var fold = {};
+  function foldNow() {
+    var out = {}, ids = {};
+    M.people.forEach(function (p) { ids[p.id] = 1; });
+    Object.keys(fold).forEach(function (k) { if (ids[k] && (fold[k] === 0 || fold[k] === 1)) out[k] = fold[k]; });
+    return out;
+  }
+  function foldFrom(o) {
+    fold = {};
+    if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).forEach(function (k) { if (o[k] === 0 || o[k] === 1) fold[k] = o[k]; });
+  }
+  function depthOf() {
+    var d = {};
+    (function walk(list, n) { list.forEach(function (i) { if (d[i] == null) { d[i] = n; walk(A.kids[i], n + 1); } }); })(A.roots, 1);
+    return d;
+  }
+  // A card's count clicked opens it; its button on the line down closes it. The card stays where it was on screen.
+  function toggleFold(id) {
+    var i = -1;
+    M.people.forEach(function (p, j) { if (p.id === id) i = j; });
+    if (i < 0) return;
+    var lv = levels() || Infinity, def = (depthOf()[i] || 1) < lv, cur = fold[id] === 1 ? false : fold[id] === 0 ? true : def, next = !cur;
+    if (next === def) delete fold[id]; else fold[id] = next ? 0 : 1;
+    var c = CH.tree, g = c.stage.querySelector('[data-k="p:' + id + '"]'), r0 = g && g.getBoundingClientRect();
+    c.dirty = true;
+    drawShown();
+    var g2 = c.stage.querySelector('[data-k="p:' + id + '"]'), r1 = g2 && g2.getBoundingClientRect();
+    if (r0 && r1) { c.scroll.scrollLeft += r1.left - r0.left; c.scroll.scrollTop += r1.top - r0.top; }
+    updateAssumptions();
+    syncFold();
+    if (persist) persist.schedule();
+  }
+  function allOpen() { return !OC.hiddenBelow(A, { levels: levels(), fold: foldNow() }).cards; }
+  function syncFold() {
+    var open = allOpen(), b = $('tFoldBtn');
+    b.textContent = open ? 'Collapse all' : 'Expand all';
+    b.title = open ? 'Show only the top of the chart. A click on a card\'s count opens it again' : 'Show every card';
+  }
+  // Compact: the shape the hierarchy is laid out to, or blank for its own layout.
+  var lastFit = '16:9';
+  function fitOf() { var v = $('tFit').value; return OC.FITS[v] ? v : ''; }
+  function syncCompact() {
+    var f = fitOf(), shown = f || lastFit, b = $('tCompactBtn');
+    b.querySelector('[data-o="ratio"]').textContent = shown;
+    b.setAttribute('aria-pressed', f ? 'true' : 'false');
+    b.title = f ? 'The chart is laid out to fit ' + f + '. Click to go back to its own layout' : 'Lay the chart out to fit a ' + shown + ' shape';
+  }
+  function setFit(f) {
+    f = OC.FITS[f] ? f : '';
+    $('tFit').value = f;
+    if (f) lastFit = f;
+    CH.tree.dirty = true;
+    CH.tree.user = false;
+    drawShown();
+    syncCompact();
+    updateAssumptions();
+    if (persist) persist.schedule();
+  }
+  var cmenu = null;
+  function compactMenu() {
+    var chev = $('tCompactChev');
+    if (cmenu) { closeCompactMenu(true); return; }
+    var el = document.createElement('div');
+    el.className = 'combo-list ps-cmenu';
+    el.id = 'ocCompactMenu';
+    el.setAttribute('role', 'menu');
+    el.setAttribute('aria-label', 'Compact to a shape');
+    el.setAttribute('data-no-abbr', '');
+    var f = fitOf(), WORD = { '1:1': 'Square', '4:3': 'A screen or a slide', '16:9': 'Widescreen', '21:9': 'Ultrawide' };
+    var h = '<div class="combo-group">Compact to</div>';
+    Object.keys(OC.FITS).forEach(function (k) {
+      h += '<button type="button" class="combo-opt' + (k === f ? ' selected' : '') + '" role="menuitemradio" aria-checked="' + (k === f) + '" data-fit="' + k + '"><span class="combo-text"><span class="combo-main">' + k + '</span><span class="combo-sub">' + WORD[k] + '</span></span></button>';
+    });
+    h += '<button type="button" class="combo-opt ps-cauto" role="menuitem" data-fit=""' + (f ? '' : ' disabled') + '><span class="combo-text"><span class="combo-main">Automatic layout</span><span class="combo-sub">' +
+      (f ? 'the layout the chart draws by itself' : 'already drawn by itself') + '</span></span></button>';
+    el.innerHTML = h;
+    document.body.appendChild(el);
+    el.classList.add('is-open');
+    chev.setAttribute('aria-expanded', 'true');
+    cmenu = { el: el, chev: chev };
+    SharedDropdown.place(chev, el, { minWidth: 250, align: 'end', maxHeight: 360, onAway: function () { closeCompactMenu(); } });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fit]');
+      if (!b || b.disabled) return;
+      var v = b.getAttribute('data-fit');
+      closeCompactMenu(true);
+      setFit(v);
+    });
+    el.addEventListener('keydown', function (e) {
+      var items = Array.prototype.filter.call(el.querySelectorAll('[data-fit]'), function (b) { return !b.disabled; }), i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeCompactMenu(true); }
+    });
+    var on = el.querySelector('.selected') || el.querySelector('[data-fit]');
+    if (on) on.focus({ preventScroll: true });
+  }
+  function closeCompactMenu(refocus) {
+    if (!cmenu) return;
+    var m = cmenu;
+    cmenu = null;
+    m.el.remove();
+    m.chev.setAttribute('aria-expanded', 'false');
+    if (refocus) m.chev.focus({ preventScroll: true });
   }
   function opts(which) {
-    return which === 'tree' ? { colour: $('tColour').value, coord: $('tCoord').checked, stack: $('tStack').checked, levels: levels() }
+    return which === 'tree' ? { colour: $('tColour').value, coord: $('tCoord').checked, stack: $('tStack').checked, levels: levels(), boxes: $('tBoxes').checked, fit: fitOf(), fold: foldNow(), ui: !EMBED }
       : { axis: $('mAxis').value, colour: $('mColour').value, perCell: perCell() };
   }
   function scene(which, th) {
     var o = Object.assign({ measure: measure }, opts(which));
-    return which === 'tree' ? OC.tree(A, th || theme(), o) : OC.matrix(A, th || theme(), o);
+    th = th || theme();
+    mfont = th.font;
+    return which === 'tree' ? OC.tree(A, th, o) : OC.matrix(A, th, o);
   }
   function fitZoom(c) {
     var w = c.scroll.clientWidth - 2;
@@ -531,8 +740,10 @@
     if (!c.user) c.zoom = fitZoom(c);
     var label = which === 'tree' ? 'Organisation chart' : 'Team and role matrix';
     c.stage.innerHTML = OC.toSvg(c.sc, { size: c.zoom, idPrefix: which, attrs: ' role="img" aria-label="' + esc(label) + '"' });
-    c.stage.setAttribute('data-share-sig', hash(JSON.stringify([M.name, M.people, M.roles, M.teams, opts(which)])));
+    c.scroll.style.background = c.sc.items[0] && c.sc.items[0].fill || '';
+    c.stage.setAttribute('data-share-sig', hash(JSON.stringify([M.name, M.people, M.roles, M.teams, opts(which), $('chartStyle').value])));
     if (pick) markPicked();
+    if (which === 'tree' && fitOf()) updateAssumptions();
   }
   var drawT = 0;
   function drawShown() {
@@ -611,6 +822,8 @@
       drag = null;
       s.classList.remove('is-panning');
       if (moved || EMBED || e.type === 'pointercancel') return;
+      var fb = which === 'tree' && e.target.closest && e.target.closest('[data-k^="fold:"]');
+      if (fb) { tip.classList.remove('is-on'); closePop(); toggleFold(fb.getAttribute('data-k').slice(5)); return; }
       var i = personAt(e.target);
       if (i >= 0) { tip.classList.remove('is-on'); openPop(i, e.target.closest('[data-k^="p:"]')); }
     }
@@ -705,7 +918,7 @@
         var v = tidy(window.prompt(f === 'role' ? 'New role' : 'New team', '') || '');
         if (!v) { e.target.value = e.target.getAttribute('data-cur') || ''; return; }
         var list = f === 'role' ? M.roles : M.teams;
-        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '' } : { id: OC.uid('t'), name: v });
+        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '', colour: '' } : { id: OC.uid('t'), name: v, colour: '' });
         M.people[i][f] = v;
         e.target.innerHTML = pickHtml(f, v, true);
       } else M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -814,6 +1027,7 @@
       $('uploadBtn').classList.add('is-busy');
       F.readFile(file).then(function (out) {
         M = OC.clean(out.m);
+        fold = {};
         markPreset('');
         syncName();
         commit();
@@ -844,6 +1058,7 @@
   function loadPreset(k) {
     if (Q.keys.indexOf(k) < 0) return false;
     M = Q.build(k);
+    fold = {};
     markPreset(k);
     syncName();
     sel = { people: 0, roles: 0, teams: 0 };
@@ -869,6 +1084,7 @@
       closePop();
       M = OC.blank();
       M.people.push(OC.person({}));
+      fold = {};
       markPreset('');
       syncName();
       side = 'people';
@@ -881,15 +1097,30 @@
     $('orgName').addEventListener('input', function () { M.name = this.value.slice(0, 120); updateSummary(); CH.tree.dirty = CH.matrix.dirty = true; if (persist) persist.schedule(); });
     $('orgName').addEventListener('change', commit);
     $('viewSel').addEventListener('change', function () { setView($('viewSel').value); });
-    ['tColour', 'tCoord', 'tStack'].forEach(function (id) { $(id).addEventListener('change', function () { CH.tree.dirty = true; drawShown(); updateAssumptions(); }); });
+    ['tColour', 'tCoord', 'tStack', 'tBoxes'].forEach(function (id) { $(id).addEventListener('change', function () { CH.tree.dirty = true; drawShown(); updateAssumptions(); }); });
+    $('tFit').addEventListener('change', function () { setFit($('tFit').value); });
+    $('tCompactBtn').addEventListener('click', function () { setFit(fitOf() ? '' : lastFit); });
+    $('tCompactChev').addEventListener('click', compactMenu);
+    $('tFoldBtn').addEventListener('click', function () {
+      var open = allOpen();
+      fold = {};
+      $('tLevels').value = open ? '1' : '';
+      CH.tree.dirty = true;
+      drawShown();
+      updateAssumptions();
+      syncFold();
+      if (persist) persist.schedule();
+    });
+    $('chartStyle').addEventListener('change', function () { CH.tree.dirty = CH.matrix.dirty = true; drawShown(); if (view() === 'table') updateCalc(); });
     // Levels and Per cell redraw as they are typed, and tidy the box when it is left.
     [['tLevels', 'tree', levels], ['mCell', 'matrix', perCell]].forEach(function (b) {
       var el = $(b[0]);
-      el.addEventListener('input', function () { CH[b[1]].dirty = true; drawShown(); updateAssumptions(); });
+      el.addEventListener('input', function () { if (b[1] === 'tree') fold = {}; CH[b[1]].dirty = true; drawShown(); updateAssumptions(); if (b[1] === 'tree') syncFold(); });
       el.addEventListener('change', function () {
         var n = b[2]();
         if (String(n || '') !== el.value) { el.value = n ? String(n) : ''; if (persist) persist.schedule(); }
         CH[b[1]].dirty = true; drawShown(); updateAssumptions();
+        if (b[1] === 'tree') syncFold();
       });
     });
     ['mAxis', 'mColour'].forEach(function (id) { $(id).addEventListener('change', function () { CH.matrix.dirty = true; updateSummary(); drawShown(); updateAssumptions(); }); });
@@ -898,7 +1129,7 @@
       var g = e.target.closest('[data-go]'), fx = e.target.closest('[data-fix]');
       if (fx) {
         var nm = fx.getAttribute('data-name'), f = fx.getAttribute('data-fix');
-        (f === 'role' ? M.roles : M.teams).push(f === 'role' ? { id: OC.uid('r'), name: nm, group: '' } : { id: OC.uid('t'), name: nm });
+        (f === 'role' ? M.roles : M.teams).push(f === 'role' ? { id: OC.uid('r'), name: nm, group: '', colour: '' } : { id: OC.uid('t'), name: nm, colour: '' });
         commit();
         refresh(true);
         return;
@@ -923,13 +1154,14 @@
       requestAnimationFrame(function () { rq = false; ['tree', 'matrix'].forEach(function (w) { if (!CH[w].user) CH[w].dirty = true; }); drawShown(); });
     });
     // Day and night: the charts take the page's colours.
-    new MutationObserver(function () { CH.tree.dirty = CH.matrix.dirty = true; drawShown(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function () { CH.tree.dirty = CH.matrix.dirty = true; drawShown(); if (view() === 'table') updateCalc(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
   /* ══ An AI assistant's link (SharedAgent): name, people, roles, teams or json ══
      people=Name:Title:Role:Team:Lead:Line manager:Coordinates with:Location;...
        (Lead 1 for a team leader; Coordinates with names separated by ,)
-     roles=Role name:Role group;...   teams=Team;Team;...
+     roles=Role name:Role group:Role colour;...   teams=Team:Team colour;...
+       (a colour is a hex code, 3A71C8, with or without its #, written %23 in a link)
      Each list replaces its sheet whole. Without qs or json, people= starts an organisation of
      its own; roles and teams the people name but the lists leave out are added to them.   */
   var AGENT_MAX = 2000, agentJob = null;
@@ -944,6 +1176,14 @@
     return String(raw == null ? '' : raw).replace(/%3A/gi, ':').replace(/%3B/gi, ';').split(';')
       .map(function (it) { return it.split(':').map(agentDecode); })
       .filter(function (parts) { return parts.join('') !== ''; });
+  }
+  // A colour in a link: a hex code, its # optional. Anything else is reported and left to the palette.
+  function agentColour(v, where, api) {
+    v = agentLine(v, 20);
+    if (!v) return '';
+    var hx = OC.hex(v);
+    if (!hx) api.error(where + ': colour "' + v + '" is not a hex code such as 3A71C8, so the palette gives it one');
+    return hx;
   }
   function agentDefer(kind) {
     return function (raw) { var res = { value: '' }; (agentJob = agentJob || {})[kind] = { raw: String(raw == null ? '' : raw), res: res }; return res; };
@@ -986,8 +1226,8 @@
       if (rl.length > 400) { api.error('roles: only the first 400 were used'); rl = rl.slice(0, 400); }
       m.roles = [];
       rl.forEach(function (p, i) {
-        if (p.length > 2) { api.error('roles row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 2 (Role name, Role group), so it was skipped. A name may not hold : or ;'); return; }
-        m.roles.push({ id: OC.uid('r'), name: agentLine(p[0], 80), group: agentLine(p[1] || '', 80) });
+        if (p.length > 3) { api.error('roles row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 3 (Role name, Role group, Role colour), so it was skipped. A name may not hold : or ;'); return; }
+        m.roles.push({ id: OC.uid('r'), name: agentLine(p[0], 80), group: agentLine(p[1] || '', 80), colour: agentColour(p[2], 'roles row ' + (i + 1), api) });
       });
       job.roles.res.value = plural(m.roles.length, 'role') + ' in ' + plural(uniq(m.roles.map(function (r) { return r.group; })).length, 'group');
     }
@@ -996,8 +1236,8 @@
       if (tl.length > 400) { api.error('teams: only the first 400 were used'); tl = tl.slice(0, 400); }
       m.teams = [];
       tl.forEach(function (p, i) {
-        if (p.length > 1) { api.error('teams row ' + (i + 1) + ' holds a : and a team is only its name, so it was skipped'); return; }
-        m.teams.push({ id: OC.uid('t'), name: agentLine(p[0], 80) });
+        if (p.length > 2) { api.error('teams row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 2 (Team name, Team colour), so it was skipped. A name may not hold : or ;'); return; }
+        m.teams.push({ id: OC.uid('t'), name: agentLine(p[0], 80), colour: agentColour(p[1], 'teams row ' + (i + 1), api) });
       });
       job.teams.res.value = plural(m.teams.length, 'team');
     }
@@ -1035,8 +1275,8 @@
     return {
       name: m.name,
       people: m.people.map(function (p) { return [p.name, p.title, p.role, p.team, p.lead ? '1' : '', p.mgr, OC.splitNames(p.coord).join(','), p.loc].map(cell).join(':').replace(/:+$/, ''); }).join(';'),
-      roles: m.roles.map(function (r) { return (cell(r.name) + ':' + cell(r.group)).replace(/:+$/, ''); }).join(';'),
-      teams: m.teams.map(function (t) { return cell(t.name); }).join(';')
+      roles: m.roles.map(function (r) { return (cell(r.name) + ':' + cell(r.group) + ':' + OC.hex(r.colour).slice(1)).replace(/:+$/, ''); }).join(';'),
+      teams: m.teams.map(function (t) { return (cell(t.name) + ':' + OC.hex(t.colour).slice(1)).replace(/:+$/, ''); }).join(';')
     };
   }
   window.OC_QS = {
@@ -1066,14 +1306,16 @@
     CH.tree.user = CH.matrix.user = false;
     resetHistory();
     tableDirty = true;
+    lastFit = fitOf() || '16:9';
+    syncCompact();
     refresh(true);
     setView(view());
   }
   if (window.Persist) {
     persist = Persist.init(TOOL, {
       extra: {
-        save: function () { return M; },
-        restore: function (o) { if (o && typeof o === 'object' && Array.isArray(o.people)) { M = OC.clean(o); restored = true; markPreset(''); } }
+        save: function () { var f = foldNow(); return Object.keys(f).length ? Object.assign({}, M, { fold: f }) : M; },
+        restore: function (o) { if (o && typeof o === 'object' && Array.isArray(o.people)) { M = OC.clean(o); foldFrom(o.fold); restored = true; markPreset(''); } }
       },
       onRestore: afterLoad
     });
@@ -1101,6 +1343,7 @@
   if (!restored) {
     markPreset('software');
     syncName();
+    syncCompact();
     side = COLS[$('sideSel').value] ? $('sideSel').value : 'people';
     resetHistory();
     refresh(true);
@@ -1120,7 +1363,7 @@
   // What the tour (tour.js) and the guide's demos read and set.
   window.OCApp = {
     model: function () { return JSON.parse(JSON.stringify(M)); },
-    load: function (o) { closePop(); M = OC.clean(o); markPreset(''); syncName(); resetHistory(); refresh(true); return true; },
+    load: function (o) { closePop(); M = OC.clean(o); fold = {}; markPreset(''); syncName(); resetHistory(); refresh(true); return true; },
     preset: function (k) { closePop(); return loadPreset(k); },
     view: function (v) { if (v) setView(v); return view(); },
     side: function (s) { if (s) { setView('table'); setSide(s); } return side; },

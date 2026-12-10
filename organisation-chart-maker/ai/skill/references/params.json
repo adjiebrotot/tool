@@ -12,7 +12,7 @@
    "lang": "en",
    "title": "Organisation Chart Maker",
    "reference": "references/organisation-chart-maker.md",
-   "decides": "Who reports to whom and who does what in an organisation, from a list of its people: each person's title, role, team, whether they lead that team, their line manager, the people they coordinate with, a photo and a location. It draws the reporting lines as a hierarchy (an org chart), each person's card under their line manager, with the people who coordinate joined by dashed lines; and a team and role matrix, the teams across and the roles down (grouped by role group), each person in the cell where their team and role meet, team leaders first. Either chart is coloured by team, role group or location. It works out each team's leaders, members and headcount and how many hold each role, and checks every row: a name, role or team left out, a role or team not on its list, a line manager or coordinator who is not in the organisation, someone who is their own line manager, a duplicate row, and line managers that go round in a circle. A person in two teams, or holding two roles, has a row for each, and appears once for each. The user can download either chart as SVG or PNG, and the organisation as an Excel workbook that checks itself (dropdowns for role, team and line manager, a team leader checkbox, each team's leaders and members filled in by formula).",
+   "decides": "Who reports to whom and who does what in an organisation, from a list of its people: each person's title, role, team, whether they lead that team, their line manager, the people they coordinate with, a photo and a location. It draws the reporting lines as a hierarchy (an org chart), each person's card under their line manager, with the people who coordinate joined by dashed lines; and a team and role matrix, the teams across and the roles down (grouped by role group), each person in the cell where their team and role meet, team leaders first. Either chart is coloured by team, role, role group or location, a team or role drawn in its own colour where the user gives one (a hex code) and in the next colour of the style's palette where not, in one of six styles (the site's own, a night version, tinted cards, minimal, a report and a presentation). The hierarchy can draw each team inside a dashed box with its name on the edge, fold any manager's reports away under a count, and compact itself to fit a square, a 4:3 slide, a 16:9 or a 21:9 screen. It works out each team's leaders, members and headcount and how many hold each role, and checks every row: a name, role or team left out, a role or team not on its list, a line manager or coordinator who is not in the organisation, someone who is their own line manager, a duplicate row, and line managers that go round in a circle. A person in two teams, or holding two roles, has a row for each, and appears once for each. The user can download either chart as SVG or PNG, and the organisation as an Excel workbook that checks itself (dropdowns for role, team and line manager, a team leader checkbox, each team's leaders and members filled in by formula).",
    "important": [
     "name",
     "people",
@@ -44,6 +44,39 @@
      "important": true
     },
     {
+     "key": "chartStyle",
+     "label": "Style",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "brotools",
+       "label": "Adjie Brotools"
+      },
+      {
+       "value": "brotools-night",
+       "label": "Adjie Brotools, night"
+      },
+      {
+       "value": "tinted",
+       "label": "Tinted cards"
+      },
+      {
+       "value": "minimal",
+       "label": "Minimal"
+      },
+      {
+       "value": "report",
+       "label": "Report"
+      },
+      {
+       "value": "slides",
+       "label": "Presentation"
+      }
+     ],
+     "default": "brotools"
+    },
+    {
      "key": "tColour",
      "label": "Colour by",
      "group": "",
@@ -52,6 +85,10 @@
       {
        "value": "team",
        "label": "Team"
+      },
+      {
+       "value": "role",
+       "label": "Role"
       },
       {
        "value": "group",
@@ -83,6 +120,13 @@
      "default": true
     },
     {
+     "key": "tBoxes",
+     "label": "Team boxes",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
      "key": "tLevels",
      "label": "Levels",
      "group": "",
@@ -90,6 +134,35 @@
      "min": 1,
      "max": 20,
      "step": 1,
+     "default": ""
+    },
+    {
+     "key": "tFit",
+     "label": "Compact to",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "",
+       "label": "Automatic layout"
+      },
+      {
+       "value": "1:1",
+       "label": "1:1"
+      },
+      {
+       "value": "4:3",
+       "label": "4:3"
+      },
+      {
+       "value": "16:9",
+       "label": "16:9"
+      },
+      {
+       "value": "21:9",
+       "label": "21:9"
+      }
+     ],
      "default": ""
     },
     {
@@ -118,6 +191,10 @@
       {
        "value": "team",
        "label": "Team"
+      },
+      {
+       "value": "role",
+       "label": "Role"
       },
       {
        "value": "group",

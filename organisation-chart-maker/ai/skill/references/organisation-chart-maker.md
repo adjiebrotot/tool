@@ -13,14 +13,19 @@ title, role, team, whether they lead that team, their line manager, the people t
 a photo and a location. It draws the reporting lines as a hierarchy (an org chart), each person's
 card under their line manager, with the people who coordinate joined by dashed lines; and a team and
 role matrix, the teams across and the roles down (grouped by role group), each person in the cell
-where their team and role meet, team leaders first. Either chart is coloured by team, role group or
-location. It works out each team's leaders, members and headcount and how many hold each role, and
-checks every row: a name, role or team left out, a role or team not on its list, a line manager or
-coordinator who is not in the organisation, someone who is their own line manager, a duplicate row,
-and line managers that go round in a circle. A person in two teams, or holding two roles, has a row
-for each, and appears once for each. The user can download either chart as SVG or PNG, and the
-organisation as an Excel workbook that checks itself (dropdowns for role, team and line manager, a
-team leader checkbox, each team's leaders and members filled in by formula).
+where their team and role meet, team leaders first. Either chart is coloured by team, role, role
+group or location, a team or role drawn in its own colour where the user gives one (a hex code) and
+in the next colour of the style's palette where not, in one of six styles (the site's own, a night
+version, tinted cards, minimal, a report and a presentation). The hierarchy can draw each team
+inside a dashed box with its name on the edge, fold any manager's reports away under a count, and
+compact itself to fit a square, a 4:3 slide, a 16:9 or a 21:9 screen. It works out each team's
+leaders, members and headcount and how many hold each role, and checks every row: a name, role or
+team left out, a role or team not on its list, a line manager or coordinator who is not in the
+organisation, someone who is their own line manager, a duplicate row, and line managers that go
+round in a circle. A person in two teams, or holding two roles, has a row for each, and appears once
+for each. The user can download either chart as SVG or PNG, and the organisation as an Excel
+workbook that checks itself (dropdowns for role, team and line manager, a team leader checkbox, each
+team's leaders and members filled in by formula).
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -104,11 +109,18 @@ viewSel: View  (most important)
   tool opens on), matrix (teams against roles, who does what) or table (the People, Roles and Team
   sheets with their checks). Send matrix when the user asks who does what, a matrix organisation, or
   people by team and role; table when they want to check or fill in the list.
-tColour: Colour by (Team, Role group, Location or None)
-  One of: team (Team), group (Role group), loc (Location), none (None). Default team.
-  What colours the hierarchy's cards: team (which the tool opens with), group (the role group of
-  each person's role), loc (their location) or none. Send group or loc when the user asks to see
-  functions or offices at a glance.
+chartStyle: Style
+  One of: brotools (Adjie Brotools), brotools-night (Adjie Brotools, night), tinted (Tinted cards),
+  minimal (Minimal), report (Report), slides (Presentation). Default brotools.
+  The look of both charts: brotools (the site's own, which the tool opens with, following the page's
+  day or night), brotools-night (a dark sheet), tinted (cards tinted in their colour), minimal
+  (greys, Arial), report (a print palette, Times) or slides (vivid colours, larger text). Send
+  report for a document and slides for a presentation when the user says where the chart is going.
+tColour: Colour by
+  One of: team (Team), role (Role), group (Role group), loc (Location), none (None). Default team.
+  What colours the hierarchy's cards: team (which the tool opens with), role (each person's role),
+  group (the role group of their role), loc (their location) or none. Send role, group or loc when
+  the user asks to see jobs, functions or offices at a glance.
 tCoord: Coordination
   Checkbox: true or false. Default true.
   true (the default) draws a dashed line between people who coordinate with each other (Coordinates
@@ -120,17 +132,29 @@ tStack: Stack reports
   layout.
   Tip on the page: A manager's reports who have no reports of their own go in a column under them,
   so a wide team takes less room.
+tBoxes: Team boxes
+  Checkbox: true or false. Default false.
+  true draws each team inside a dashed box with the team's name on its top edge, and leaves the team
+  off the cards; false (the default) names the team on each card. Send true when the user wants the
+  teams to stand out as groups.
 tLevels: Levels
   Number. 1 to 20, step 1. Default blank.
   How many levels of the hierarchy to draw, from the top: 1 to 20, or empty (the default) for every
   level. The cards at the last level drawn carry a count of everyone below them. Send it only when
   the user asks for the top of a large organisation (the top three levels).
+tFit: Compact to
+  One of: (blank) (Automatic layout), 1:1, 4:3, 16:9, 21:9. Default blank.
+  Compact: lays the hierarchy out to fit a shape, 1:1, 4:3, 16:9 or 21:9, by stacking reports,
+  putting a large team on both sides of its manager's line, wrapping the tops of the organisation
+  into rows and, with tBoxes, stacking the team boxes under a manager. Empty (the default) keeps the
+  chart's own layout. Send it when the user names the page, slide or screen the chart goes on.
 mAxis: Across
   One of: teams (Teams), roles (Roles). Default teams.
   What runs across the matrix: teams (which the tool opens with, roles down) or roles (teams down).
-mColour: Colour by (Team, Role group, Location or None)
-  One of: team (Team), group (Role group), loc (Location), none (None). Default team.
-  What colours the matrix's chips: team (which the tool opens with), group, loc or none, as tColour.
+mColour: Colour by
+  One of: team (Team), role (Role), group (Role group), loc (Location), none (None). Default team.
+  What colours the matrix's chips: team (which the tool opens with), role, group, loc or none, as
+  tColour.
 mCell: Per cell
   Number. 1 to 50, step 1. Default blank.
   The most people the matrix shows in one cell, from 1 to 50, team leaders first, the rest counted
@@ -140,8 +164,8 @@ mCell: Per cell
 COMPACT LISTS
 - `name=<organisation name>`
 - `people=<Name>:<Title>:<Role>:<Team>:<Lead>:<Line manager>:<Coordinates with>:<Location>;<Name>:...`
-- `roles=<Role name>:<Role group>;<Role name>:...`
-- `teams=<Team name>;<Team name>;...`
+- `roles=<Role name>:<Role group>:<Role colour>;<Role name>:...`
+- `teams=<Team name>:<Team colour>;<Team name>:...`
 
 name: the organisation's name, as it heads the hierarchy, the downloads and the Excel file. At most 120 characters.
 `name=Harbour Café`
@@ -158,18 +182,18 @@ people: the People sheet, one row per `;`, its fields separated by `:` in this o
 A person in two teams, or holding two roles, gets a row for each, with the same Name: `Ken Watanabe:Engineering Manager:Engineering manager:Platform:1:Daniel Okafor;Ken Watanabe:Engineering Manager:Engineering manager:Mobile:1:Daniel Okafor`. Their reports sit under the row in the report's own team. Leave the fields between empty to reach a later one: `Ana Costa:Owner:Owner:Management::::Fremantle`. At most 2,000 rows. A role or team the people name that roles or teams leave out is added to its list.
 `people=Ana Costa:Owner:Owner:Management;Ben Hall:Head Chef:Chef:Kitchen:1:Ana Costa`
 
-roles: the Roles sheet, one role per `;`: its name, then `:` and the role group it belongs to (a function such as Engineering, Finance, Clinical). The matrix lists roles in this order, grouped by role group, and the charts can colour by role group. Leave it out to keep the roles the people name, each in no group.
-`roles=Owner:Management;Chef:Kitchen;Cook:Kitchen`
+roles: the Roles sheet, one role per `;`: its name, then `:` and the role group it belongs to (a function such as Engineering, Finance, Clinical), then `:` and the role's colour as a six-digit hex code without its # (2563EB), used when a chart is coloured by role. The matrix lists roles in this order, grouped by role group, and the charts can colour by role or role group. Leave a colour out and the style's palette gives the role one; send colours only when the user names them (a brand's colours, red for nursing). Leave roles out to keep the roles the people name, each in no group.
+`roles=Owner:Management;Chef:Kitchen:C2410C;Cook:Kitchen`
 
-teams: the Team sheet, one team name per `;`, in the order the matrix shows them across. Each team's leaders, members and headcount are worked out from people. Leave it out to keep the teams the people name, in the order they first appear.
-`teams=Management;Kitchen;Front of house`
+teams: the Team sheet, one team per `;`, in the order the matrix shows them across: its name, then `:` and its colour as a six-digit hex code without its # (1F7F63), used when a chart is coloured by team and for its box. Each team's leaders, members and headcount are worked out from people. Leave a colour out and the style's palette gives the team one. Leave teams out to keep the teams the people name, in the order they first appear.
+`teams=Management;Kitchen:B45309;Front of house:1F7F63`
 
 JSON
 json={"name":"...","people":[...],"roles":[...],"teams":[...]} is the whole organisation in the shape the tool saves it. Prefer the list keys above; use json only for what they cannot write, such as a photo. Write it compactly: no spaces or line breaks.
 
 people: a list of {"name","title","role","team","lead","mgr","coord","photo","loc"}, one per row: lead is true or false; mgr is the line manager's name; coord the names of the people they coordinate with, separated by "; "; photo a web address (https://...) of their picture, or left out.
-roles: a list of {"name","group"}.
-teams: a list of {"name"}.
+roles: a list of {"name","group","colour"}, colour a hex code such as "#2563EB" or empty.
+teams: a list of {"name","colour"}, colour as in roles.
 
 QUICK START FIGURES (what each qs sets, as a link would carry them)
 A heading line holds what all the Quick Starts under it share; each Quick Start's own line holds the

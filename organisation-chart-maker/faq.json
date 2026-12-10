@@ -29,6 +29,12 @@
       "a": [
         "Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost."
       ]
+    },
+    {
+      "q": "Can I choose each team's or role's colour?",
+      "a": [
+        "Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour."
+      ]
     }
   ]
 }

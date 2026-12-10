@@ -7,8 +7,9 @@
      People      Name, Title, Role, Team, Team leader (a checkbox), Line manager,
                  Coordinates with (names, separated by semicolons), Photo, Location; then
                  Role group and Checks, worked out by formulas.
-     Roles       Role name, Role group; then People (how many hold it) and Checks.
-     Team        Team name; then Team leader(s), Team member(s), Headcount and Checks.
+     Roles       Role name, Role group, Role colour; then People (how many hold it) and Checks.
+     Team        Team name, Team colour; then Team leader(s), Team member(s), Headcount and Checks.
+                 A colour is a hex code (#3A71C8), its cell shaded with it when written.
      How to use  the organisation's name, and what each sheet does.
 
    The workbook keeps itself in order, as the tool does. Role and Team are dropdowns of the
@@ -60,11 +61,13 @@
     roles: { name: 'Roles', aliases: /^(roles?|role list|positions)$/, columns: [
       { key: 'name', heading: 'Role name', width: 26, kind: 'in', match: /^(role name|role|name|roles)$/ },
       { key: 'group', heading: 'Role group', width: 22, kind: 'in', match: /^(role group|group|category|function|discipline|family|job family)$/ },
+      { key: 'colour', heading: 'Role colour', width: 14, kind: 'in', match: /^(role colou?r|colou?r|colou?r code|hex|hex code|role hex)$/ },
       { key: 'count', heading: 'People (calculated)', width: 12, kind: 'calc' },
       { key: 'checks', heading: 'Checks (calculated)', width: 30, kind: 'calc' }
     ] },
     teams: { name: 'Team', aliases: /^(teams?|team list|departments?|units?)$/, columns: [
       { key: 'name', heading: 'Team name', width: 24, kind: 'in', match: /^(team name|team|name|teams|department)$/ },
+      { key: 'colour', heading: 'Team colour', width: 14, kind: 'in', match: /^(team colou?r|colou?r|colou?r code|hex|hex code|team hex)$/ },
       { key: 'leaders', heading: 'Team leader(s) (calculated)', width: 34, kind: 'calc', match: /^(team leader\(s\)|team leaders?|leaders?|team lead\(s\)|team leads?)$/ },
       { key: 'members', heading: 'Team member(s) (calculated)', width: 60, kind: 'calc' },
       { key: 'count', heading: 'Headcount (calculated)', width: 12, kind: 'calc' },
@@ -210,6 +213,20 @@
       first: 'IF(' + A + '="","",COUNTIF($' + PC.name + '$2:' + A + ',' + A + '&"")=1)'
     };
   }
+  // A colour cell's check, as the tool words it: blank, or a hex code of 3 or 6 digits after an optional #.
+  function colourCheck(ref) {
+    var t = 'TRIM(' + ref + ')', h = 'IF(LEFT(' + t + ',1)="#",MID(' + t + ',2,20),' + t + ')';
+    return 'IF(' + t + '="","",IF(AND(OR(LEN(' + h + ')=3,LEN(' + h + ')=6),IFERROR(HEX2DEC(' + h + ')>=0,FALSE)),"","; Colour """&' + t + '&""" is not a hex code such as #3A71C8"))';
+  }
+  function colourMsg(v) { v = String(v == null ? '' : v).trim(); return v && !OC.hex(v) ? 'Colour "' + v + '" is not a hex code such as #3A71C8' : ''; }
+  // The colour cell: shaded with its colour, its text in white or ink to read on it.
+  function colourCell(st, v) {
+    var hx = OC.hex(v);
+    if (!hx) return { v: v };
+    var n = parseInt(hx.slice(1), 16), L = [n >> 16, (n >> 8) & 255, n & 255].map(function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    var lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    return { v: v, s: st.get({ fill: hx.slice(1), color: 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.066 ? 'FFFFFF' : '14203A' }) };
+  }
   function teamList(row, leaders) {
     var A = TC.name + row;
     return 'IF(' + A + '="","",_xlfn.TEXTJOIN("; ",TRUE,IF((' + P.team + '=' + A + ')*(' + P.firstTeam + '=TRUE)*(' + P.leads + '=' + (leaders ? 'TRUE' : 'FALSE') + '),' + P.name + ',"")))';
@@ -301,11 +318,13 @@
     var count = {}; A.roles.forEach(function (r) { count[r.k] = r.count; });
     var rows = [{ ht: 32, cells: heads(st, 'roles') }];
     for (var r = 2; r <= last; r++) {
-      var x = m.roles[r - 2], k = x ? key(x.name) : '';
+      var x = m.roles[r - 2], k = x ? key(x.name) : '', msg = [];
+      if (k && dup[k] > 1) msg.push('Role listed twice');
+      if (k && colourMsg(x.colour)) msg.push(colourMsg(x.colour));
       rows.push({ cells: [
-        x ? { v: x.name } : null, x ? { v: x.group } : null,
+        x ? { v: x.name } : null, x ? { v: x.group } : null, x ? colourCell(st, x.colour) : null,
         { f: r === 2 ? 'IF(' + RC.name + '2="","",COUNTIFS(' + P.role + ',' + RC.name + '2&"",' + P.firstRole + ',TRUE))' : null, shared: r === 2 ? { si: 0, ref: RC.count + '2:' + RC.count + last } : { si: 0 }, v: k ? count[k] || 0 : '', s: calc },
-        { f: r === 2 ? 'IF(' + RC.name + '2="","",IF(COUNTIF(' + rng('', RC.name) + ',' + RC.name + '2&"")>1,"Role listed twice",""))' : null, shared: r === 2 ? { si: 1, ref: RC.checks + '2:' + RC.checks + last } : { si: 1 }, v: k && dup[k] > 1 ? 'Role listed twice' : '', s: calc }
+        { f: r === 2 ? 'IF(' + RC.name + '2="","",MID(IF(COUNTIF(' + rng('', RC.name) + ',' + RC.name + '2&"")>1,"; Role listed twice","")&' + colourCheck(RC.colour + '2') + ',3,300))' : null, shared: r === 2 ? { si: 1, ref: RC.checks + '2:' + RC.checks + last } : { si: 1 }, v: msg.join('; '), s: calc }
       ] });
     }
     var cf = [cfRule(RC.checks + '2:' + RC.checks + LAST, 0, 1, 'LEN($' + RC.checks + '2)>0')];
@@ -317,13 +336,15 @@
     var by = {}; A.teams.forEach(function (t) { by[t.k] = t; });
     var rows = [{ ht: 32, cells: heads(st, 'teams') }];
     for (var r = 2; r <= last; r++) {
-      var x = m.teams[r - 2], k = x ? key(x.name) : '', t = by[k];
+      var x = m.teams[r - 2], k = x ? key(x.name) : '', t = by[k], msg = [];
+      if (k && dup[k] > 1) msg.push('Team listed twice');
+      if (k && colourMsg(x.colour)) msg.push(colourMsg(x.colour));
       rows.push({ cells: [
-        x ? { v: x.name } : null,
+        x ? { v: x.name } : null, x ? colourCell(st, x.colour) : null,
         { f: teamList(r, true), arr: true, v: t ? t.leaders.join('; ') : '', s: wrap },
         { f: teamList(r, false), arr: true, v: t ? t.members.join('; ') : '', s: wrap },
         { f: r === 2 ? 'IF(' + TC.name + '2="","",COUNTIFS(' + P.team + ',' + TC.name + '2&"",' + P.firstTeam + ',TRUE))' : null, shared: r === 2 ? { si: 0, ref: TC.count + '2:' + TC.count + last } : { si: 0 }, v: k ? (t ? t.count : 0) : '', s: calc },
-        { f: r === 2 ? 'IF(' + TC.name + '2="","",IF(COUNTIF(' + rng('', TC.name) + ',' + TC.name + '2&"")>1,"Team listed twice",""))' : null, shared: r === 2 ? { si: 1, ref: TC.checks + '2:' + TC.checks + last } : { si: 1 }, v: k && dup[k] > 1 ? 'Team listed twice' : '', s: calc }
+        { f: r === 2 ? 'IF(' + TC.name + '2="","",MID(IF(COUNTIF(' + rng('', TC.name) + ',' + TC.name + '2&"")>1,"; Team listed twice","")&' + colourCheck(TC.colour + '2') + ',3,300))' : null, shared: r === 2 ? { si: 1, ref: TC.checks + '2:' + TC.checks + last } : { si: 1 }, v: msg.join('; '), s: calc }
       ] });
     }
     var cf = [cfRule(TC.checks + '2:' + TC.checks + LAST, 0, 1, 'LEN($' + TC.checks + '2)>0')];
@@ -336,6 +357,7 @@
     ['Two teams or two roles', 'A person in two teams, or holding two roles, has a row for each. Their reports are drawn under the row in the same team, otherwise under their first row.'],
     ['Roles', 'The roles people hold, each in a role group (Engineering, Leadership). Add a role here before picking it on People.'],
     ['Team', 'The teams. Team leader(s), Team member(s) and Headcount are filled in from People: tick or untick Team leader there. A team does not need a leader.'],
+    ['Colours', 'Role colour and Team colour take a hex code such as #3A71C8, and the charts draw that role or team in it. Leave one blank and the chart gives it the next colour of its palette. A cell is shaded with its colour when the workbook is written, not as you type.'],
     ['Checks', 'The grey Checks columns say what is missing or does not match on that row, shaded yellow until it is fixed.'],
     ['Good to know', ''],
     ['Keep rows together', 'The dropdowns list the rows from the top down to the first empty one, so leave no empty rows between names, roles or teams.'],
@@ -528,13 +550,13 @@
     if (R) for (i = R.at + 1; i < R.rows.length; i++) {
       var rr = R.rows[i] || [], name = cellText(rr[R.map.name]);
       if (!name && !(R.map.group != null && cellText(rr[R.map.group]))) continue;
-      m.roles.push({ id: OC.uid('r'), name: name, group: R.map.group == null ? '' : cellText(rr[R.map.group]) });
+      m.roles.push({ id: OC.uid('r'), name: name, group: R.map.group == null ? '' : cellText(rr[R.map.group]), colour: R.map.colour == null ? '' : cellText(rr[R.map.colour]) });
     }
     var T = sheetRows('teams', SHEETS.teams.name), leadFrom = [];
     if (T) for (i = T.at + 1; i < T.rows.length; i++) {
       var tr = T.rows[i] || [], tn = cellText(tr[T.map.name]);
       if (!tn) continue;
-      m.teams.push({ id: OC.uid('t'), name: tn });
+      m.teams.push({ id: OC.uid('t'), name: tn, colour: T.map.colour == null ? '' : cellText(tr[T.map.colour]) });
       if (T.map.leaders != null && cellText(tr[T.map.leaders])) leadFrom.push({ team: tn, names: OC.splitNames(cellText(tr[T.map.leaders])) });
     }
     // A Team sheet of the reader's own that names leaders, where People ticks none for that team: read them from it.

@@ -121,6 +121,14 @@
         "@type": "Answer",
         "text": "Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I choose each team's or role's colour?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour."
+      }
     }
   ]
 }
@@ -193,6 +201,17 @@
         <option value="matrix">Matrix</option>
       </select>
     </div>
+    <div class="tb-group tb-style" id="styleGroup">
+      <span class="tb-label" id="styleLabel">Style</span>
+      <select id="chartStyle" aria-labelledby="styleLabel" aria-label="Style">
+        <option value="brotools">Adjie Brotools</option>
+        <option value="brotools-night">Adjie Brotools, night</option>
+        <option value="tinted">Tinted cards</option>
+        <option value="minimal">Minimal</option>
+        <option value="report">Report</option>
+        <option value="slides">Presentation</option>
+      </select>
+    </div>
     <div class="tb-group tb-files">
       <button type="button" class="btn-theme" id="templateBtn" title="Download an empty Excel workbook to fill in">⬇ Template</button>
       <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden data-no-persist>
@@ -247,10 +266,16 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt"><span>Colour by</span><select id="tColour" data-embed-mode><option value="team">Team</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
+      <label class="opt"><span>Colour by</span><select id="tColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
       <label class="opt chk-opt"><input type="checkbox" id="tCoord" checked data-embed-mode><span>Coordination</span></label>
       <label class="opt chk-opt"><input type="checkbox" id="tStack" checked data-embed-mode><span><span class="tip-wrap">Stack reports <span class="tip-icon" data-tip="A manager's reports who have no reports of their own go in a column under them, so a wide team takes less room.">?</span></span></span></label>
+      <label class="opt chk-opt"><input type="checkbox" id="tBoxes"><span>Team boxes</span></label>
       <label class="opt"><span>Levels</span><input type="number" id="tLevels" class="lvl-in" min="1" max="20" step="1" inputmode="numeric" placeholder="All"></label>
+      <span class="opt-end">
+        <button type="button" class="btn-secondary btn-sm" id="tFoldBtn" title="Show every card, or only the top of the chart">Collapse all</button>
+        <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="tCompactBtn" aria-pressed="false" title="Lay the chart out to fit a 16:9 shape">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="tCompactChev" title="Choose the shape Compact fits the chart to, or go back to the automatic layout" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
+        <select id="tFit" hidden aria-label="Compact to"><option value="">Automatic layout</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="21:9">21:9</option></select>
+      </span>
     </div>
     <p class="check-note" id="treeNote" hidden></p>
     <div class="stage-wrap">
@@ -272,7 +297,7 @@
     </div>
     <div class="chart-opts">
       <label class="opt"><span>Across</span><select id="mAxis" data-embed-mode><option value="teams">Teams</option><option value="roles">Roles</option></select></label>
-      <label class="opt"><span>Colour by</span><select id="mColour" data-embed-mode><option value="team">Team</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
+      <label class="opt"><span>Colour by</span><select id="mColour" data-embed-mode><option value="team">Team</option><option value="role">Role</option><option value="group">Role group</option><option value="loc">Location</option><option value="none">None</option></select></label>
       <label class="opt"><span>Per cell</span><input type="number" id="mCell" class="lvl-in" min="1" max="50" step="1" inputmode="numeric" placeholder="All"></label>
     </div>
     <p class="check-note" id="matrixNote" hidden></p>
@@ -322,6 +347,10 @@
       <div class="faq-item">
         <h3>How is the team and role matrix laid out?</h3>
         <p>Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I choose each team's or role's colour?</h3>
+        <p>Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour.</p>
       </div>
     </div>
   </section>
