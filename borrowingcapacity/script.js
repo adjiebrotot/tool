@@ -995,7 +995,7 @@ function renderAssumptions(r, p){
       : `the ${pc(p.floorRate)} lender floor, above your ${pc(p.prodRate)} rate plus the ${pc(p.buffer)} buffer`) +
     `, as principal and interest over ${Math.round(r.nMonths/12)} years${ioYrs ? ' after ' + ioYrs + ' years interest only' : ''}` +
     (p.umiReq > 0 ? `, with ${m(p.umiReq)} a month left over (UMI)` : '') +
-    '. Lenders set these differently, so treat the answer as a guide, not a pre-approval.');
+    '.');
 
   const shaded = r.streams.filter(s => s.amount > 0 && s.shade < 100);
   if(UI.incMode === 'simple' || !shaded.length){
@@ -1034,10 +1034,9 @@ function renderAssumptions(r, p){
     (p.lmiCap ? `, with LMI of ${pc(p.lmiRate)} added to the loan.` : '.'));
 
   if(p.price > 0){
-    const duty = p.dutyMode === 'pct'
-      ? `<strong>Stamp duty is ${pc(p.dutyPct)} of the price, ${m(r.stampDuty)}.</strong>`
-      : `<strong>Stamp duty is the ${m(r.stampDuty)} you entered.</strong>`;
-    items.push(duty + ' State concessions and first home grants are not worked out for you.');
+    items.push(p.dutyMode === 'pct'
+      ? `<strong>Stamp duty is ${pc(p.dutyPct)} of the price, ${m(r.stampDuty)},</strong> with no state concession or first home grant worked out.`
+      : `<strong>No state concession or first home grant is worked out</strong> on the ${m(r.stampDuty)} of stamp duty you entered.`);
     items.push(p.depositMode === 'pct'
       ? `<strong>Your ${pc(p.depositPct)} deposit is paid on top of</strong> ${m(r.purchaseCosts)} of stamp duty and costs.`
       : `<strong>Your ${m(p.savings)} of savings pays ${m(r.purchaseCosts)} of stamp duty and costs first,</strong> leaving ${m(Math.max(0, r.availFunds))} as the deposit.`);

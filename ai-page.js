@@ -144,9 +144,9 @@
           body: screen(clChat, '') + clSet(true) + clBar('conn') + lines(6) + clEnd },
         { t: 'Skills', p: 'Open the <strong>Skills</strong> tab, beside Connectors and Plugins.',
           body: screen(clChat, '') + clSet() + clBar(true) + clFeed + clEnd },
-        { t: 'Add, then Upload skill', p: 'Press <strong>+ Add</strong> at the top right and choose <strong>Upload skill</strong>.',
+        { t: 'Add, then Upload skill', p: 'Press <strong>+ Add</strong> at the top right and choose Upload skill.',
           body: screen(clChat, '') + clSet() + clBar(false) + clFeed + menu([['Upload skill', 'up'], ['Create a skill', 'pen'], ['Create with Claude', 'chat']], 0, 'right:.8em;top:3.3em;width:34%') + clEnd },
-        { t: 'Drop the zip, then Upload', p: 'Drag <code>' + ZIP + '</code> onto <strong>Skill file</strong> (keep it zipped) and press <strong>Upload</strong>. A security scan runs as it uploads.',
+        { t: 'Drop the zip, then Upload', p: 'Drag <code>' + ZIP + '</code> onto <strong>Skill file</strong> (keep it zipped) and press Upload. A security scan runs as it uploads.',
           body: '<div class="m-page"><small class="m-back">' + ic('left') + 'Skills</small><b class="m-h1">Upload a skill</b><small class="m-muted">Add a skill to your workspace. A security scan runs when you upload.</small>' +
             '<b class="m-label">Skill file</b><div class="m-drop">' + ic('up') + zipChip(true) + '<small>Drag and drop skill files here, or browse — you can add several at once</small></div>' +
             '<ul class="m-ul"><li>.md file must contain skill name and description formatted in YAML</li><li>.zip or .skill file must include a SKILL.md file</li></ul>' +
@@ -161,9 +161,9 @@
             '<div class="m-main"><small class="m-mono">/SKILL.md</small><b class="m-h2">' + NAME + ' on tool.adjiebrotots.com</b>' + lines(4) + '</div></div></div>' }
       ],
       chatgpt: [
-        { t: 'Plugins, then Skills', p: 'In a Business, Enterprise, Healthcare or Edu workspace, open <strong>Plugins</strong> in the sidebar, then the <strong>Skills</strong> tab.',
+        { t: 'Plugins, then Skills', p: 'In a Business, Enterprise, Healthcare or Edu workspace, open <strong>Plugins</strong> in the sidebar, then the Skills tab.',
           body: screen(gpSide(), gpTop(true) + lines(5)) },
-        { t: 'Create, then Upload', p: 'Press <strong>Create</strong> and choose <strong>Upload from your computer</strong>. No Upload? Your admin has not allowed skill uploads yet.',
+        { t: 'Create, then Upload', p: 'Press <strong>Create</strong> and choose Upload from your computer. No Upload? Your admin has not allowed skill uploads yet.',
           body: screen(gpSide(), gpTop(false) + lines(5) + menu([['Create with ChatGPT', 'chat'], ['Upload from your computer', 'up']], 1, 'right:1em;top:3.3em;width:42%')) },
         { t: 'Choose the zip', p: 'Pick <code>' + ZIP + '</code>. ChatGPT scans it before it is ready.',
           body: screen(gpSide(), gpTop(false) + lines(5)) + '<div class="m-modal-bg"></div><div class="m-modal"><div class="m-row m-mh"><b>Upload skill</b>' + ic('x') + '</div><div class="m-drop ai-target">' + ic('up') + zipChip(true) + '<small>Scanning…</small></div><div class="ai-scan"><i></i></div></div>' },
@@ -177,7 +177,7 @@
           body: screen(gkSide(true), '<div class="m-center"><b class="m-h1">Grok</b><span class="m-input">What do you want to know?</span></div>') },
         { t: 'Skills', p: 'Open the <strong>Skills</strong> tab, beside Connectors.',
           body: screen(gkSide(), gkTop(true) + gkList()) },
-        { t: 'New Skill, then Upload skill file', p: 'Press <strong>New Skill</strong> and choose <strong>Upload skill file</strong>.',
+        { t: 'New Skill, then Upload skill file', p: 'Press <strong>New Skill</strong> and choose Upload skill file.',
           body: screen(gkSide(), gkTop(false) + gkList() + menu([['Write skill manually', 'pen'], ['Upload skill file', 'up'], ['Create skill with Grok', 'chat']], 1, 'right:1em;top:3.3em;width:36%')) },
         { t: 'Drop the zip', p: 'Drop <code>' + ZIP + '</code> in the box (a .zip, .skill or .md file), or click to browse to it.',
           body: screen(gkSide(), gkTop(false) + gkList()) + '<div class="m-modal-bg"></div><div class="m-modal"><div class="m-row m-mh"><b>Upload Skill</b>' + ic('x') + '</div><div class="m-drop tall ai-target">' + ic('up') + zipChip(true) + '<small>Drop a .zip, .skill, or .md file here<br>or click to browse</small></div></div>' },
@@ -188,27 +188,27 @@
         { t: 'Unzip it first', p: 'Gemini takes files or a folder, not a zip. Extract <code>' + ZIP + '</code>: you get a folder <strong>' + SKILL + '</strong> with <code>SKILL.md</code> inside.',
           win: 'Files', body: screen(nav([['Downloads', 'dl', 'on'], ['Documents', 'doc'], ['Desktop', 'folder']]),
             '<b class="m-h2">Downloads</b><div class="m-row m-soft"><span>🗜 ' + ZIP + '</span><small class="m-muted">Extract all</small></div><div class="m-row m-soft ai-target"><span>📁 ' + SKILL + '</span><small class="m-muted">SKILL.md, references, scripts</small></div>') },
-        { t: 'Customise, then Skills', p: 'In Gemini, open <strong>Customise</strong> in the sidebar, then the <strong>Skills</strong> tab.',
+        { t: 'Customise, then Skills', p: 'In Gemini, open <strong>Customise</strong> in the sidebar, then the Skills tab.',
           body: screen(gmSide(), gmHead(true)) },
-        { t: 'Create, then Upload', p: 'Press <strong>Create</strong> and choose <strong>Upload</strong>.',
+        { t: 'Create, then Upload', p: 'Press <strong>Create</strong> and choose Upload.',
           body: screen(gmSide(), gmHead(false) + menu([['Create with Gemini', 'chat'], ['Create manually', 'pen'], ['Upload', 'up']], 2, 'right:1em;top:6.2em;width:34%')) },
-        { t: 'Select the folder', p: 'Select the <strong>' + SKILL + '</strong> folder (the one holding <code>SKILL.md</code>) and press <strong>Continue</strong>.',
+        { t: 'Select the folder', p: 'Select the <strong>' + SKILL + '</strong> folder (the one holding <code>SKILL.md</code>) and press Continue.',
           body: screen(gmSide(), gmHead(false)) + '<div class="m-modal-bg"></div><div class="m-modal m-gm-up"><b class="m-h2">Upload skill</b><div class="m-drop">' + ic('up') + folderChip(true) + '<small>Drag or select <u>files</u> or a <u>folder</u><br>(PDF, CSV, PY, TXT and MD files)</small></div>' +
             '<small>Make sure that your file meets these requirements:</small><ul class="m-ul"><li>Use kebab case for the skill name in SKILL.md</li><li>Include a SKILL.md file in the main folder</li></ul>' +
             '<div class="m-row m-end">' + btn('Cancel', 'ghost') + btn('Continue', 'soft pill', true) + '</div></div>' },
-        { t: 'Check it, then Create', p: 'Gemini fills in the <strong>Name</strong>, <strong>Description</strong> and <strong>Instructions</strong> from <code>SKILL.md</code>. Leave them as they are and press <strong>Create</strong>.',
+        { t: 'Check it, then Create', p: 'Gemini fills in the <strong>Name</strong>, Description and Instructions from <code>SKILL.md</code>. Leave them as they are and press Create.',
           body: screen(gmSide(), '<div class="m-row"><small class="m-back">' + ic('left') + 'Skills</small><span class="m-row">' + btn('Add files', 'ghost pill') + btn('Create', 'soft pill', true) + ic('folder') + '</span></div>' +
             '<div class="m-field"><small>Name</small><span>' + SKILL + '</span></div><div class="m-field"><small>Description</small><span>' + DESC + '</span></div><div class="m-field"><small>Instructions</small><span># ' + NAME + ' on tool.adjiebrotots.com</span></div>') },
         { t: 'Ready', p: 'The skill is under <strong>Installed</strong>. Ask your question in a new chat.',
           body: screen(gmSide(), gmHead(false, false, true)) }
       ],
       copilot: [
-        { t: 'Agents, then New agent', p: 'Copilot takes skills inside an agent. Open <strong>Agents</strong> in the sidebar and choose <strong>New agent</strong>.',
+        { t: 'Agents, then New agent', p: 'Copilot takes skills inside an agent. Open <strong>Agents</strong> in the sidebar and choose New agent.',
           body: screen(cpSide(true), '<span class="m-btn ghost">Auto' + ic('chev') + '</span>' + lines(3) +
             menu([['No agents found', '', 'dim'], '|', ['New agent', 'agent'], ['More agents', 'agent']], 2, 'left:.4em;top:3.2em;width:48%')) },
-        { t: 'Skip the builder chat', p: 'On <strong>Build your own specialist agent</strong>, press <strong>Skip</strong> to set it up yourself.',
+        { t: 'Skip the builder chat', p: 'On <strong>Build your own specialist agent</strong>, press Skip to set it up yourself.',
           body: screen(cpSide(), '<div class="m-row"><b class="m-h1"><span class="m-cp-dot"></span>Build your own <span class="m-muted">specialist agent</span></b>' + btn('Skip' + ic('right'), 'out', true) + '</div><span class="m-grow"></span><span class="m-input">' + ic('plus') + 'Message Agent Builder' + ic('mic') + '</span><span class="m-grow"></span>') },
-        { t: 'Name it, then add a skill', p: 'Rename <strong>New Agent</strong> (say, <strong>Brotools</strong>). Under <strong>Skills</strong>, press <strong>+ Add</strong> and choose to upload a skill.',
+        { t: 'Name it, then add a skill', p: 'Rename <strong>New Agent</strong> (say, Brotools). Under Skills, press + Add and choose to upload a skill.',
           body: screen(cpSide(), cpCfg(true)) },
         { t: 'Upload the zip', p: 'Choose <code>' + ZIP + '</code> and press <strong>Upload</strong>.',
           body: screen(cpSide(), cpCfg(false)) + '<div class="m-modal-bg"></div><div class="m-modal"><div class="m-row m-mh"><b>Upload skill</b>' + ic('x') + '</div><div class="m-row m-soft">' + zipChip(true) + ic('trash') + '</div>' +
@@ -223,13 +223,13 @@
         ['Buka Settings', 'Di Claude (web atau desktop), tekan namamu di kiri bawah, lalu pilih <strong>Settings</strong>.'],
         ['Customize', 'Di daftar Settings, buka <strong>Customize</strong> di dekat bagian bawah.'],
         ['Skills', 'Buka tab <strong>Skills</strong>, di samping Connectors dan Plugins.'],
-        ['Add, lalu Upload skill', 'Tekan <strong>+ Add</strong> di kanan atas, lalu pilih <strong>Upload skill</strong>.'],
-        ['Taruh zip-nya, lalu Upload', 'Seret <code>' + ZIP + '</code> ke <strong>Skill file</strong> (biarkan tetap berupa zip), lalu tekan <strong>Upload</strong>. Pemindaian keamanan berjalan selama berkasnya diunggah.'],
+        ['Add, lalu Upload skill', 'Tekan <strong>+ Add</strong> di kanan atas, lalu pilih Upload skill.'],
+        ['Taruh zip-nya, lalu Upload', 'Seret <code>' + ZIP + '</code> ke <strong>Skill file</strong> (biarkan tetap berupa zip), lalu tekan Upload. Pemindaian keamanan berjalan selama berkasnya diunggah.'],
         ['Aktifkan', '<em>Skill</em>-nya langsung aktif. Tekan <strong>Try in chat</strong>, atau mulai <em>chat</em> baru dan ajukan pertanyaanmu.']
       ],
       chatgpt: [
-        ['Plugins, lalu Skills', 'Di <em>workspace</em> Business, Enterprise, Healthcare, atau Edu, buka <strong>Plugins</strong> di <em>sidebar</em>, lalu tab <strong>Skills</strong>.'],
-        ['Create, lalu Upload', 'Tekan <strong>Create</strong>, lalu pilih <strong>Upload from your computer</strong>. Kalau pilihan Upload tidak ada, berarti admin belum mengizinkan unggahan <em>skill</em>.'],
+        ['Plugins, lalu Skills', 'Di <em>workspace</em> Business, Enterprise, Healthcare, atau Edu, buka <strong>Plugins</strong> di <em>sidebar</em>, lalu buka tab Skills.'],
+        ['Create, lalu Upload', 'Tekan <strong>Create</strong>, lalu pilih Upload from your computer. Kalau pilihan Upload tidak ada, berarti admin belum mengizinkan unggahan <em>skill</em>.'],
         ['Pilih zip-nya', 'Pilih <code>' + ZIP + '</code>. ChatGPT memindainya dulu sebelum <em>skill</em>-nya siap dipakai.'],
         ['Siap', '<em>Skill</em>-nya sudah aktif. Buka <em>chat</em> baru, lalu ajukan pertanyaanmu.'],
         ['Plus atau Pro: pakai Codex', 'ChatGPT-mu tidak punya Skills? Dengan paket Plus atau yang lebih tinggi, Codex bisa membaca <em>skill</em>: ekstrak unduhannya ke <code>~/.agents/skills/</code> (Codex versi lama: <code>~/.codex/skills/</code>), lalu ajukan pertanyaanmu ke Codex.']
@@ -237,22 +237,22 @@
       grok: [
         ['Buka Plugins', 'Di Grok, tekan <strong>Plugins</strong> di kiri bawah, tepat di atas namamu.'],
         ['Skills', 'Buka tab <strong>Skills</strong>, di samping Connectors.'],
-        ['New Skill, lalu Upload skill file', 'Tekan <strong>New Skill</strong>, lalu pilih <strong>Upload skill file</strong>.'],
+        ['New Skill, lalu Upload skill file', 'Tekan <strong>New Skill</strong>, lalu pilih Upload skill file.'],
         ['Taruh zip-nya', 'Taruh <code>' + ZIP + '</code> di kotak itu (berkas .zip, .skill, atau .md), atau klik untuk mencarinya.'],
         ['Siap', '<em>Skill</em>-nya tercantum di bawah <strong>Personal</strong>. Ajukan pertanyaanmu di <em>chat</em> baru.']
       ],
       gemini: [
         ['Ekstrak dulu', 'Gemini menerima berkas atau folder, bukan zip. Ekstrak <code>' + ZIP + '</code> sampai kamu mendapat folder <strong>' + SKILL + '</strong> yang berisi <code>SKILL.md</code>.'],
-        ['Customise, lalu Skills', 'Di Gemini, buka <strong>Customise</strong> di <em>sidebar</em>, lalu tab <strong>Skills</strong>.'],
-        ['Create, lalu Upload', 'Tekan <strong>Create</strong>, lalu pilih <strong>Upload</strong>.'],
-        ['Pilih foldernya', 'Pilih folder <strong>' + SKILL + '</strong> (yang berisi <code>SKILL.md</code>), lalu tekan <strong>Continue</strong>.'],
-        ['Cek, lalu Create', 'Gemini mengisi <strong>Name</strong>, <strong>Description</strong>, dan <strong>Instructions</strong> dari <code>SKILL.md</code>. Biarkan apa adanya, lalu tekan <strong>Create</strong>.'],
+        ['Customise, lalu Skills', 'Di Gemini, buka <strong>Customise</strong> di <em>sidebar</em>, lalu buka tab Skills.'],
+        ['Create, lalu Upload', 'Tekan <strong>Create</strong>, lalu pilih Upload.'],
+        ['Pilih foldernya', 'Pilih folder <strong>' + SKILL + '</strong> (yang berisi <code>SKILL.md</code>), lalu tekan Continue.'],
+        ['Cek, lalu Create', 'Gemini mengisi <strong>Name</strong>, Description, dan Instructions dari <code>SKILL.md</code>. Biarkan apa adanya, lalu tekan Create.'],
         ['Siap', '<em>Skill</em>-nya ada di bawah <strong>Installed</strong>. Ajukan pertanyaanmu di <em>chat</em> baru.']
       ],
       copilot: [
-        ['Agents, lalu New agent', 'Copilot menyimpan <em>skill</em> di dalam sebuah <em>agent</em>. Buka <strong>Agents</strong> di <em>sidebar</em>, lalu pilih <strong>New agent</strong>.'],
-        ['Lewati chat pembuat agent', 'Di layar <strong>Build your own specialist agent</strong>, tekan <strong>Skip</strong> supaya kamu bisa mengaturnya sendiri.'],
-        ['Beri nama, lalu tambahkan skill', 'Ganti nama <strong>New Agent</strong> (misalnya menjadi <strong>Brotools</strong>). Di bagian <strong>Skills</strong>, tekan <strong>+ Add</strong>, lalu pilih untuk mengunggah <em>skill</em>.'],
+        ['Agents, lalu New agent', 'Copilot menyimpan <em>skill</em> di dalam sebuah <em>agent</em>. Buka <strong>Agents</strong> di <em>sidebar</em>, lalu pilih New agent.'],
+        ['Lewati chat pembuat agent', 'Di layar <strong>Build your own specialist agent</strong>, tekan Skip supaya kamu bisa mengaturnya sendiri.'],
+        ['Beri nama, lalu tambahkan skill', 'Ganti nama <strong>New Agent</strong> (misalnya menjadi Brotools). Di bagian Skills, tekan + Add, lalu pilih untuk mengunggah <em>skill</em>.'],
         ['Unggah zip-nya', 'Pilih <code>' + ZIP + '</code>, lalu tekan <strong>Upload</strong>.'],
         ['Create, lalu tambahkan sisanya', 'Tekan <strong>Create</strong>, lalu mulailah mengobrol dengan <em>agent</em> itu. Satu <em>agent</em> bisa menampung semua <em>skill</em> Brotools, jadi tambahkan yang lain dari <a href="' + HUB + '">semua skill Brotools</a>.']
       ]

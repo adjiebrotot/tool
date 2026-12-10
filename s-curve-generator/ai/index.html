@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-s-curve-generator.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-s-curve-generator.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>we have an office refurbishment starting Monday 1 March 2027, working weekdays, budget $200,000. Demolition (10 working days, $20,000) finished on 12 March but cost $23,500. Electrical (15 days, $50,000, after demolition) started on 15 March and is half done. Joinery (20 days, $90,000, after electrical) and painting (10 days, $40,000, after joinery) have not started. Where are we as of 26 March 2027?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-s-curve-generator</strong></span>
+          <span class="ai-chip">Using skill brotools-s-curve-generator</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>name: <strong>Office refurbishment</strong></li></ul>
+          <ul><li>name: Office refurbishment</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Planned value: each task's budget spread evenly over its working days, Saturday and Sunday off with no public holidays, so the plan totals $200,000.</li><li>Earned value: demolition at 100% and electrical at 50% of its budget, as you said; the rest at 0.</li><li>Actual cost: demolition at the $23,500 it really cost; electrical, with no figure given, in step with its % complete, half of its $50,000. Give its real spend in its Actual resources when you know it.</li><li>Status date: 26 March 2027, where the actual lines stop and the forecast of the work left begins.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/s-curve-generator/#load&amp;v=1&amp;name=Office%20refurbishment&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays,%20so%20durations%20count%20working%20days&amp;status=2027-03-26&amp;why.status=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&amp;tasks=1:Strip-out%3B1.1:Demolition:10::Budget%5B20000%5D::2027-03-01:2027-03-12:100:Budget%5B23500%5D%3B2:Fit-out%3B2.1:Electrical:15:1.1:Budget%5B50000%5D::2027-03-15::50%3B2.2:Joinery:20:2.1:Budget%5B90000%5D%3B2.3:Painting:10:2.2:Budget%5B40000%5D%3B2.4:Handover:0:2.3&amp;why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20budget,%20demolition%20finished%20at%20its%20real%20cost%20and%20electrical%20half%20done%20since%2015%20March&amp;resources=Budget:Money:200000&amp;why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&amp;note=Office%20refurbishment,%20as%20of%2026%20March%202027" target="_blank" rel="noopener">Open S-Curve Generator on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/s-curve-generator/#load&amp;v=1&amp;name=Office%20refurbishment&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays,%20so%20durations%20count%20working%20days&amp;status=2027-03-26&amp;why.status=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&amp;tasks=1:Strip-out%3B1.1:Demolition:10::Budget%5B20000%5D::2027-03-01:2027-03-12:100:Budget%5B23500%5D%3B2:Fit-out%3B2.1:Electrical:15:1.1:Budget%5B50000%5D::2027-03-15::50%3B2.2:Joinery:20:2.1:Budget%5B90000%5D%3B2.3:Painting:10:2.2:Budget%5B40000%5D%3B2.4:Handover:0:2.3&amp;why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20budget,%20demolition%20finished%20at%20its%20real%20cost%20and%20electrical%20half%20done%20since%2015%20March&amp;resources=Budget:Money:200000&amp;why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&amp;note=Office%20refurbishment,%20as%20of%2026%20March%202027</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/s-curve-generator/#load&amp;v=1&amp;name=Office%20refurbishment&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays,%20so%20durations%20count%20working%20days&amp;status=2027-03-26&amp;why.status=The%20date%20the%20user%20asked%20about,%20the%20progress%20being%20as%20of%20then&amp;tasks=1:Strip-out%3B1.1:Demolition:10::Budget%5B20000%5D::2027-03-01:2027-03-12:100:Budget%5B23500%5D%3B2:Fit-out%3B2.1:Electrical:15:1.1:Budget%5B50000%5D::2027-03-15::50%3B2.2:Joinery:20:2.1:Budget%5B90000%5D%3B2.3:Painting:10:2.2:Budget%5B40000%5D%3B2.4:Handover:0:2.3&amp;why.tasks=The%20four%20trades%20in%20the%20order%20given,%20in%20two%20phases,%20each%20with%20its%20budget,%20demolition%20finished%20at%20its%20real%20cost%20and%20electrical%20half%20done%20since%2015%20March&amp;resources=Budget:Money:200000&amp;why.resources=The%20$200,000%20budget%20the%20user%20gave,%20as%20one%20Money%20resource%20the%20tasks%20draw%20their%20costs%20from&amp;note=Office%20refurbishment,%20as%20of%2026%20March%202027" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

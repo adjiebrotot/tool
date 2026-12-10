@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-borrowingcapacity.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-borrowingcapacity.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120,000 and $85,000 in Sydney borrow?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-borrowingcapacity</strong></span>
+          <span class="ai-chip">Using skill brotools-borrowingcapacity</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>City: <strong>Sydney</strong></li></ul>
+          <ul><li>City: Sydney</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Household: two applicants and no dependants. The link starts from the Couple Quick Start (qs=couple), which keeps private hospital cover on, no study loan, a card limit of 15,000, a loan at 5.9% a year over 30 years and the 2026-27 tax year.</li><li>Income: $205,000 a year gross between the two, with the second applicant's share set to 40%, the nearest step to $85,000 of $205,000.</li><li>Living costs: $4,000 a month declared; the lender uses the higher of this and its own benchmark.</li><li>Home and deposit: a $1,100,000 home with $250,000 saved, stamp duty at 4% of the price and $4,000 of other purchase costs, none of which the user gave.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/borrowingcapacity/#load&amp;v=1&amp;qs=couple&amp;city=Sydney&amp;incSimple=205000&amp;why.incSimple=$120,000%20plus%20$85,000%20gross%20a%20year,%20before%20tax&amp;incSplit=40&amp;why.incSplit=The%20second%20applicant%20earns%20$85,000,%20about%2041%25%20of%20$205,000,%20and%20the%20slider%20moves%20in%20steps%20of%205&amp;deps=0&amp;why.deps=No%20children%20were%20mentioned,%20and%20the%20Couple%20Quick%20Start%20has%20two&amp;declaredExp=4000&amp;why.declaredExp=A%20typical%20monthly%20figure%20for%20two%20adults%20with%20no%20children,%20excluding%20rent%20and%20debts&amp;price=1100000&amp;why.price=A%20typical%20Sydney%20price%20for%20a%20home%20a%20couple%20on%20this%20income%20might%20shop%20for&amp;savings=250000&amp;why.savings=Savings%20for%20the%20purchase%20were%20not%20given,%20so%20a%20typical%20amount%20for%20a%20couple%20at%20this%20income&amp;dutyPct=4&amp;why.dutyPct=New%20South%20Wales%20stamp%20duty%20on%20about%20$1.1M%20is%20about%204%25%20of%20the%20price&amp;note=Sydney%20couple,%20October%202026" target="_blank" rel="noopener">Open Borrowing Capacity on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/borrowingcapacity/#load&amp;v=1&amp;qs=couple&amp;city=Sydney&amp;incSimple=205000&amp;why.incSimple=$120,000%20plus%20$85,000%20gross%20a%20year,%20before%20tax&amp;incSplit=40&amp;why.incSplit=The%20second%20applicant%20earns%20$85,000,%20about%2041%25%20of%20$205,000,%20and%20the%20slider%20moves%20in%20steps%20of%205&amp;deps=0&amp;why.deps=No%20children%20were%20mentioned,%20and%20the%20Couple%20Quick%20Start%20has%20two&amp;declaredExp=4000&amp;why.declaredExp=A%20typical%20monthly%20figure%20for%20two%20adults%20with%20no%20children,%20excluding%20rent%20and%20debts&amp;price=1100000&amp;why.price=A%20typical%20Sydney%20price%20for%20a%20home%20a%20couple%20on%20this%20income%20might%20shop%20for&amp;savings=250000&amp;why.savings=Savings%20for%20the%20purchase%20were%20not%20given,%20so%20a%20typical%20amount%20for%20a%20couple%20at%20this%20income&amp;dutyPct=4&amp;why.dutyPct=New%20South%20Wales%20stamp%20duty%20on%20about%20$1.1M%20is%20about%204%25%20of%20the%20price&amp;note=Sydney%20couple,%20October%202026</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/borrowingcapacity/#load&amp;v=1&amp;qs=couple&amp;city=Sydney&amp;incSimple=205000&amp;why.incSimple=$120,000%20plus%20$85,000%20gross%20a%20year,%20before%20tax&amp;incSplit=40&amp;why.incSplit=The%20second%20applicant%20earns%20$85,000,%20about%2041%25%20of%20$205,000,%20and%20the%20slider%20moves%20in%20steps%20of%205&amp;deps=0&amp;why.deps=No%20children%20were%20mentioned,%20and%20the%20Couple%20Quick%20Start%20has%20two&amp;declaredExp=4000&amp;why.declaredExp=A%20typical%20monthly%20figure%20for%20two%20adults%20with%20no%20children,%20excluding%20rent%20and%20debts&amp;price=1100000&amp;why.price=A%20typical%20Sydney%20price%20for%20a%20home%20a%20couple%20on%20this%20income%20might%20shop%20for&amp;savings=250000&amp;why.savings=Savings%20for%20the%20purchase%20were%20not%20given,%20so%20a%20typical%20amount%20for%20a%20couple%20at%20this%20income&amp;dutyPct=4&amp;why.dutyPct=New%20South%20Wales%20stamp%20duty%20on%20about%20$1.1M%20is%20about%204%25%20of%20the%20price&amp;note=Sydney%20couple,%20October%202026" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

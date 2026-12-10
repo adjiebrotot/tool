@@ -5,14 +5,14 @@
    v3 trims every step to a lead line and a short list. v4 adds Optimise mode
    (the gold gauge beside a field). */
 window.__TOUR = {
-  seenKey: 'dca-tour-v4-seen',
+  seenKey: 'dca-tour-v5-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
     {
       target: null,
       title: '👋 Welcome to the DCA Scenario Explorer',
-      body: 'Backtest <strong>dollar-cost averaging</strong> into different assets and ' +
+      body: 'Backtest dollar-cost averaging into different assets and ' +
             'see which would have grown more. About a minute.'
     },
     {
@@ -26,9 +26,9 @@ window.__TOUR = {
     {
       target: '.ctrl-tabs',
       title: '② Three tabs',
-      body: '<ul><li><strong>Data</strong>: currency and prices</li>' +
-            '<li><strong>Scenarios</strong>: one DCA plan each</li>' +
-            '<li><strong>Assumptions</strong>: order fills, simulation seed, risk-free rate</li></ul>'
+      body: '<ul><li>Data: currency and prices</li>' +
+            '<li>Scenarios: one DCA plan each</li>' +
+            '<li>Assumptions: order fills, simulation seed, risk-free rate</li></ul>'
     },
     {
       target: '#tab-data',
@@ -40,7 +40,7 @@ window.__TOUR = {
       title: '③ Load the data',
       body: '<ul><li>Real prices: list tickers such as <code>SPY</code> or ' +
             '<code>AAA.AX</code> and load them together</li>' +
-            '<li><strong>Simulated</strong>: model an asset from its return and volatility</li></ul>'
+            '<li>Simulated: model an asset from its return and volatility</li></ul>'
     },
     {
       // The gauge lives beside the field it sweeps, so the step opens the
@@ -67,7 +67,7 @@ window.__TOUR = {
       },
       title: '⑤ Simulate',
       body: 'Set each scenario’s contribution and schedule, then press ' +
-            '<strong>Simulate</strong>. It all runs in your browser.'
+            'Simulate.'
     },
     {
       target: '.summary-row',
@@ -77,15 +77,15 @@ window.__TOUR = {
       },
       title: '⑥ Read the result',
       body: '<ul><li>The sentence on top names the winner and by how much</li>' +
-            '<li><strong>Final Summary</strong>: value, ROI and trades, with Sharpe and ' +
+            '<li>Final Summary: value, ROI and trades, with Sharpe and ' +
             'CAGR under Advanced metrics</li>' +
             '<li>Charts follow; the breakdown table opens from its chevron or downloads as CSV</li></ul>'
     },
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>Comparing whole portfolios? Try the <strong>Portfolio DCA ' +
-            'Simulator</strong> linked near the top</li>' +
+      body: '<ul><li>Comparing whole portfolios? Try the Portfolio DCA ' +
+            'Simulator linked near the top</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

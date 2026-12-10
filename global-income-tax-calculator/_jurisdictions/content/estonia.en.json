@@ -71,14 +71,14 @@
   "strategies": [
     {
       "h3": "Decide on the second pension pillar",
-      "html": "<p><strong>Suits:</strong> anyone who can choose. The pillar II contribution lowers your taxable income, so about 22% of it comes back as lower tax, and it builds a pension in your own name.</p><p><strong>Caveat:</strong> whether you can join, change or stop depends on your age and history, so check your options at the Pensionikeskus.</p>",
+      "html": "<p>Suits: anyone who can choose. The pillar II contribution lowers your taxable income, so about 22% of it comes back as lower tax, and it builds a pension in your own name.</p><p>Caveat: whether you can join, change or stop depends on your age and history, so check your options at the Pensionikeskus.</p>",
       "cite": [
         { "name": "EMTA, Contributions to mandatory funded pension", "url": "https://www.emta.ee/en/business-client/taxes-and-payment/income-and-social-taxes/contributions-mandatory-funded-pension" }
       ]
     },
     {
       "h3": "Use the third pension pillar",
-      "html": "<p><strong>Suits:</strong> residents who want to save more for retirement. Voluntary contributions to a third-pillar pension can reduce taxable income within a limit set by law.</p><p><strong>Caveat:</strong> the limit and conditions change, and the money is locked until retirement age. Look up the current rule with EMTA.</p>",
+      "html": "<p>Suits: residents who want to save more for retirement. Voluntary contributions to a third-pillar pension can reduce taxable income within a limit set by law.</p><p>Caveat: the limit and conditions change, and the money is locked until retirement age. Look up the current rule with EMTA.</p>",
       "cite": [
         { "name": "EMTA, Contributions to the supplementary funded pension", "url": "https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/contributions-supplementary-funded-pension#:~:text=up%20to%2015%25" },
         { "name": "Pensionikeskus, III pillar tax refund Q&A", "url": "https://pensionikeskus.ee/en/iii-pillar/contributions/questions-and-answers-about-the-iii-pillar-tax-refund" }
@@ -86,19 +86,19 @@
     },
     {
       "h3": "Claim the allowance at one employer only",
-      "html": "<p><strong>Suits:</strong> anyone with more than one job. The €700 monthly allowance can be applied by one payer at a time, so tell your main employer to use it.</p><p><strong>Caveat:</strong> if two payers apply it, you may owe tax when you file the annual return.</p>",
+      "html": "<p>Suits: anyone with more than one job. The €700 monthly allowance can be applied by one payer at a time, so tell your main employer to use it.</p><p>Caveat: if two payers apply it, you may owe tax when you file the annual return.</p>",
       "cite": [
         { "name": "EMTA, Calculation of basic exemption", "url": "https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption" }
       ]
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. Business income, dividends and a part year are not included.",
-    "<strong>Flat allowance.</strong> The calculator applies €700 a month, or €776 if you tick the box, and nothing else that depends on your income.",
-    "<strong>No other deductions.</strong> Housing loan interest, training costs and similar deductions are not modelled.",
-    "<strong>No employer costs.</strong> The 33% social tax is not shown in your take-home pay.",
-    "<strong>Rates change.</strong> Estonian rates and allowances have been revised in recent years, so confirm the current figures with EMTA.",
-    "<strong>No bonuses, equity or tax treaties.</strong> Share options and foreign tax credits are not modelled."
+    "Employment income only. It models one salary for a full year. Business income, dividends and a part year are not included.",
+    "Flat allowance. The calculator applies €700 a month, or €776 if you tick the box, and nothing else that depends on your income.",
+    "No other deductions. Housing loan interest, training costs and similar deductions are not modelled.",
+    "No employer costs. The 33% social tax is not shown in your take-home pay.",
+    "Rates change. Estonian rates and allowances have been revised in recent years, so confirm the current figures with EMTA.",
+    "No bonuses, equity or tax treaties. Share options and foreign tax credits are not modelled."
   ],
   "faq": [
     {

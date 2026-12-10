@@ -118,14 +118,14 @@
   "strategies": [
     {
       "h3": "Check whether the PAYE scheme beats ordinary tax",
-      "html": "<p><strong>Suits:</strong> foreign workers who meet the scheme's conditions, especially on higher pay where bracket tax and national insurance add up. Compare your own salary under both regimes, as the 25% flat rate is simple but gives no allowances.</p><p><strong>Caveat:</strong> the scheme has eligibility rules and a time limit, and you may be unable to claim deductions. Confirm the current conditions with Skatteetaten.</p>",
+      "html": "<p>Suits: foreign workers who meet the scheme's conditions, especially on higher pay where bracket tax and national insurance add up. Compare your own salary under both regimes, as the 25% flat rate is simple but gives no allowances.</p><p>Caveat: the scheme has eligibility rules and a time limit, and you may be unable to claim deductions. Confirm the current conditions with Skatteetaten.</p>",
       "cite": [
         { "name": "Skatteetaten, The PAYE scheme", "url": "https://www.skatteetaten.no/en/business-and-organisation/employer/the-a-melding/the-a-melding-guide/special-groups/paye-scheme/#:~:text=25%20percent" }
       ]
     },
     {
       "h3": "Claim deductions you are entitled to",
-      "html": "<p><strong>Suits:</strong> residents on ordinary tax. Deductions such as interest on loans and eligible work-related costs reduce the income taxed at 22%. The tax return is pre-filled, so check it and add what is missing.</p><p><strong>Caveat:</strong> deductions do not reduce bracket tax or national insurance, which are charged on gross pay. The calculator uses only the standard allowances.</p>",
+      "html": "<p>Suits: residents on ordinary tax. Deductions such as interest on loans and eligible work-related costs reduce the income taxed at 22%. The tax return is pre-filled, so check it and add what is missing.</p><p>Caveat: deductions do not reduce bracket tax or national insurance, which are charged on gross pay. The calculator uses only the standard allowances.</p>",
       "cite": [
         { "name": "Skatteetaten, Minimum standard deduction", "url": "https://www.skatteetaten.no/en/rates/minimum-standard-deduction/#:~:text=Your%20minimum%20standard%20deduction%20rate%20is" },
         { "name": "Skatteetaten, Deduction for travel between home and work", "url": "https://www.skatteetaten.no/en/rates/deduction-for-travel-between-home-and-work/" }
@@ -133,26 +133,26 @@
     },
     {
       "h3": "Keep your tax card up to date",
-      "html": "<p><strong>Suits:</strong> anyone with a second job, a change in income or a part-year stay. If your tax card does not reflect your real income, too little tax may be withheld and the gap appears in the following year's tax settlement.</p><p><strong>Caveat:</strong> updating the card changes withholding only. It does not change your final tax.</p>",
+      "html": "<p>Suits: anyone with a second job, a change in income or a part-year stay. If your tax card does not reflect your real income, too little tax may be withheld and the gap appears in the following year's tax settlement.</p><p>Caveat: updating the card changes withholding only. It does not change your final tax.</p>",
       "cite": [
         { "name": "Skatteetaten, How to deduct the correct amount of tax", "url": "https://www.skatteetaten.no/en/business-and-organisation/employer/tax-deduction-cards-and-tax-deductions/how-to-deduct-the-correct-amount-of-tax/" }
       ]
     },
     {
       "h3": "Pension saving with a tax deduction",
-      "html": "<p><strong>Suits:</strong> residents who want to save for retirement. Norway has individual pension savings schemes that give a deduction against ordinary income, within an annual cap.</p><p><strong>Caveat:</strong> the cap changes, and the money is locked until retirement age. Look up the current limit with Skatteetaten.</p>",
+      "html": "<p>Suits: residents who want to save for retirement. Norway has individual pension savings schemes that give a deduction against ordinary income, within an annual cap.</p><p>Caveat: the cap changes, and the money is locked until retirement age. Look up the current limit with Skatteetaten.</p>",
       "cite": [
         { "name": "Skatteetaten, Maximum deduction for individual pension schemes", "url": "https://www.skatteetaten.no/en/rates/maximum-annual-deduction-for-payments-to-an-individual-pension-scheme/#:~:text=You%20can%20claim%20a%20deduction%20from%20general%20income" }
       ]
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, capital gains, a business or a part year.",
-    "<strong>Standard rates only.</strong> Lower rates in Finnmark and northern Troms, and any items that depend on your municipality, are not modelled.",
-    "<strong>No bonuses or equity.</strong> Share options, bonuses and holiday pay are not modelled separately.",
-    "<strong>Flat standard deduction.</strong> The calculator applies the minimum standard deduction and the personal allowance, not your real deductions.",
-    "<strong>You choose the regime.</strong> The calculator does not test whether you qualify for the PAYE scheme or whether you are a Norwegian tax resident.",
-    "<strong>No wealth tax, no tax treaties.</strong> Wealth tax and foreign tax credits are not included."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, capital gains, a business or a part year.",
+    "Standard rates only. Lower rates in Finnmark and northern Troms, and any items that depend on your municipality, are not modelled.",
+    "No bonuses or equity. Share options, bonuses and holiday pay are not modelled separately.",
+    "Flat standard deduction. The calculator applies the minimum standard deduction and the personal allowance, not your real deductions.",
+    "You choose the regime. The calculator does not test whether you qualify for the PAYE scheme or whether you are a Norwegian tax resident.",
+    "No wealth tax, no tax treaties. Wealth tax and foreign tax credits are not included."
   ],
   "faq": [
     {

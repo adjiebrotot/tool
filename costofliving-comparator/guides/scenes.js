@@ -27,7 +27,7 @@ const store = (extra = {}) => {
 const MAP_CTRL = 'abt:ctrl:/costofliving-comparator/map/';
 export const TOOL = {
   path: '../',
-  seen: ['col-tour-v3-seen', 'colmap-tour-v1-seen'],
+  seen: ['col-tour-v4-seen', 'colmap-tour-v1-seen'],
   storage: store(),
   ready: (win) => win.__COL_TOUR && win.document.querySelector('#fromPicker .city-search'),
 };

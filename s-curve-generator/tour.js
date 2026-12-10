@@ -11,7 +11,7 @@ function scTour(key, v) {
   window.PSApp.setView(v || 'scurve');
 }
 window.__TOUR = {
-  seenKey: 'scurve-tour-v2-seen',
+  seenKey: 'scurve-tour-v3-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {
@@ -30,7 +30,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the S-Curve Generator',
-      body: 'See <strong>planned value, earned value and actual cost</strong> over time, and the forecast to completion, ' +
+      body: 'See planned value, earned value and actual cost over time, and the forecast to completion, ' +
             'from the same project as your Gantt chart. About a minute.'
     },
     {
@@ -45,8 +45,8 @@ window.__TOUR = {
       target: '#tableCard',
       onEnter: function () { scTour('fitout', 'table'); },
       title: '② The project, in the Table',
-      body: '<ul><li><strong>Plan</strong>: the tasks, their Duration, links and resources. A task’s cost is its budget</li>' +
-            '<li><strong>Actuals</strong>: % complete, the Actual start and finish, and the resources really used</li></ul>'
+      body: '<ul><li>Plan: the tasks, their Duration, links and resources. A task’s cost is its budget</li>' +
+            '<li>Actuals: % complete, the Actual start and finish, and the resources really used</li></ul>'
     },
     {
       target: '#toolbar .tb-status',
@@ -67,8 +67,8 @@ window.__TOUR = {
       target: '#setupCard',
       onEnter: function () { scTour('fitout', 'scurve'); },
       title: '⑤ Cost or % complete',
-      body: '<ul><li><strong>Cost</strong> draws the money, with actual cost and EAC</li>' +
-            '<li><strong>% complete</strong> draws the project’s progress, each task weighed as Weight by says</li></ul>'
+      body: '<ul><li>Cost draws the money, with actual cost and EAC</li>' +
+            '<li>% complete draws the project’s progress, each task weighed as Weight by says</li></ul>'
     },
     {
       target: '#metrics',
@@ -82,7 +82,7 @@ window.__TOUR = {
       target: '#scurveCard .see-as',
       onEnter: function () { scTour('fitout', 'scurve'); },
       title: '⑦ See it another way',
-      body: '<ul><li><strong>See as</strong> opens the same project as a Gantt chart, or as Activity on Node or Activity on Arrow, in a new tab</li></ul>'
+      body: '<ul><li>See as opens the same project as a Gantt chart, or as Activity on Node or Activity on Arrow, in a new tab</li></ul>'
     },
     {
       target: null,

@@ -179,12 +179,12 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Parameter sweep</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Sweep a PSCAD parameter with Python</h1>
-    <p class="dx-lead">A sweep is the simplest study there is: <strong>write a value, run, read, put it back</strong>, once for each value. PSCAD adds two ways of holding variants that a sweep can go over as well: <strong>layers</strong>, which switch whole groups of components in and out, and <strong>global substitution sets</strong>, which give every <code>$(name)</code> in the case a different value at once.</p>
+    <p class="dx-lead">A sweep is the simplest study there is: write a value, run, read, put it back, once for each value. PSCAD adds two ways of holding variants that a sweep can go over as well: layers, which switch whole groups of components in and out, and global substitution sets, which give every <code>$(name)</code> in the case a different value at once.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What a parameter sweep in PSCAD is</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What a parameter sweep in PSCAD is</h2>
   <p>Every component in a PSCAD case has parameters, read and written from Python as a dictionary: <code>comp.parameters()</code> gives them, <code>comp.parameters(R="12.5 [ohm]")</code> writes one. A sweep writes one parameter over a range of values and runs the case for each, recording what an output channel did.</p>
-  <p>Two things make a sweep in PSCAD different from a hand edit. A value that carries a unit is written with it, and PSCAD keeps the unit it is given. And each write <strong>changes the case on disk</strong> when it is saved, so the script records each value it replaces and puts it back.</p>
+  <p>Two things make a sweep in PSCAD different from a hand edit. A value that carries a unit is written with it, and PSCAD keeps the unit it is given. And each write changes the case on disk when it is saved, so the script records each value it replaces and puts it back.</p>
   <p>PSCAD's own <a href="../../reference/master-mrun/">Multiple Run</a> component sweeps up to six variables inside one run of the executable. A Python sweep is slower to start each run, but it can change anything in the case, including what Multiple Run cannot reach: a layer, a substitution set, a component's definition, the run settings.</p>
 </section>
     <div class="ad-slot">
@@ -194,9 +194,9 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Find the component</strong> by definition and Name, and check the parameter's name and unit in the <a href="../../reference/">component reference</a>.</li>
-    <li><strong>Loop over the values.</strong> Each pass opens a mark, writes the value, runs, reads, records a row, and undoes the mark.</li>
-    <li><strong>Graph the result</strong> against the swept value from the table.</li>
+    <li>Find the component by definition and Name, and check the parameter's name and unit in the <a href="../../reference/">component reference</a>.</li>
+    <li>Loop over the values. Each pass opens a mark, writes the value, runs, reads, records a row, and undoes the mark.</li>
+    <li>Graph the result against the swept value from the table.</li>
   </ol>
   <h3>One parameter over a range</h3>
   <pre><code class="language-python">resistor = <span class="py-f">px_find</span>(app, <span class="py-s">&quot;master:resistor&quot;</span>, <span class="py-s">&quot;Rload&quot;</span>)
@@ -220,7 +220,7 @@
   <p>Make the sets once in PSCAD, or load them from a CSV with <code>gs_load</code>. A case with no named sets has one set whose name is empty, which is why the loop leaves it out.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Sweep one parameter Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Sweep one parameter Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=sweep">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -503,11 +503,11 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>A unit you did not mean.</strong> PSCAD stores a written unit as given: write <code>"2500 [mohm]"</code> and the parameter is in mohm from then on. <code>px_set</code> writes in the unit the parameter already carries, converting from the one you name.</li>
-    <li><strong>A value read as a plain number loses its unit.</strong> A unit-carrying value comes back as a number whose unit is only in its text. Read it as text first, or use <code>px_get</code> with a unit.</li>
-    <li><strong>A Choice written as its words.</strong> A Choice takes its symbol, the capitals in the reference, such as <code>"YES"</code> or <code>"RR_L"</code>, not the words in the dialog.</li>
-    <li><strong>A component that is in the case twice.</strong> <code>find_all</code> gives every instance, on every page and inside every module. Name the one to change, or the sweep writes on all of them.</li>
-    <li><strong>Enabling a component needs PSCAD 5.0.2.</strong> <code>Component.enabled</code> is not there on 5.0.0; <code>enable()</code> and <code>disable()</code> are, which is what the runtime uses.</li>
+    <li>A unit you did not mean. PSCAD stores a written unit as given: write <code>"2500 [mohm]"</code> and the parameter is in mohm from then on. <code>px_set</code> writes in the unit the parameter already carries, converting from the one you name.</li>
+    <li>A value read as a plain number loses its unit. A unit-carrying value comes back as a number whose unit is only in its text. Read it as text first, or use <code>px_get</code> with a unit.</li>
+    <li>A Choice written as its words. A Choice takes its symbol, the capitals in the reference, such as <code>"YES"</code> or <code>"RR_L"</code>, not the words in the dialog.</li>
+    <li>A component that is in the case twice. <code>find_all</code> gives every instance, on every page and inside every module. Name the one to change, or the sweep writes on all of them.</li>
+    <li>Enabling a component needs PSCAD 5.0.2. <code>Component.enabled</code> is not there on 5.0.0; <code>enable()</code> and <code>disable()</code> are, which is what the runtime uses.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -535,7 +535,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PSCAD and EMTDC are trademarks of Manitoba Hydro International Ltd. This page is independent and not endorsed by MHI. Definition names, parameter names and their descriptions are as PSCAD itself reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

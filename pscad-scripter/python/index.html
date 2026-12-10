@@ -203,13 +203,13 @@
     <section class="dx-sec dx-answer" aria-labelledby="guides">
   <h2 id="guides">Guides, one study each</h2>
   <ul class="dx-cards">
-    <li><a href="getting-started/"><strong>PSCAD automation with Python: getting started</strong><span>Install mhi-pscad, connect, open a case, build it, run it and read a channel.</span></a></li>
-    <li><a href="build-and-run/"><strong>Build and run a PSCAD case from Python</strong><span>Compile the case and read the compiler's own errors, set the time step and plot step, read the output channels.</span></a></li>
-    <li><a href="fault-studies/"><strong>Fault studies in PSCAD with Python: ride through and critical clearing time</strong><span>Fault ride through over fault durations, and the critical clearing time by bisection.</span></a></li>
-    <li><a href="parameter-sweep/"><strong>Sweep a PSCAD parameter with Python</strong><span>Step a component parameter through a range, then every layer and every substitution set.</span></a></li>
-    <li><a href="harmonics/"><strong>Harmonics and THD from a PSCAD run</strong><span>THD and the harmonic spectrum out of a time-domain run, and what the plot step allows.</span></a></li>
-    <li><a href="snapshots-and-batch/"><strong>Snapshots, simulation sets and batch runs</strong><span>Initialise once and branch from a snapshot, and run cases side by side in a simulation set.</span></a></li>
-    <li><a href="control-tuning/"><strong>Control tuning: overshoot, rise time and damping</strong><span>Overshoot and rise time of a step, and the damping ratio of a ringdown.</span></a></li>
+    <li><a href="getting-started/"><span class="dx-ct">PSCAD automation with Python: getting started</span><span>Install mhi-pscad, connect, open a case, build it, run it and read a channel.</span></a></li>
+    <li><a href="build-and-run/"><span class="dx-ct">Build and run a PSCAD case from Python</span><span>Compile the case and read the compiler's own errors, set the time step and plot step, read the output channels.</span></a></li>
+    <li><a href="fault-studies/"><span class="dx-ct">Fault studies in PSCAD with Python: ride through and critical clearing time</span><span>Fault ride through over fault durations, and the critical clearing time by bisection.</span></a></li>
+    <li><a href="parameter-sweep/"><span class="dx-ct">Sweep a PSCAD parameter with Python</span><span>Step a component parameter through a range, then every layer and every substitution set.</span></a></li>
+    <li><a href="harmonics/"><span class="dx-ct">Harmonics and THD from a PSCAD run</span><span>THD and the harmonic spectrum out of a time-domain run, and what the plot step allows.</span></a></li>
+    <li><a href="snapshots-and-batch/"><span class="dx-ct">Snapshots, simulation sets and batch runs</span><span>Initialise once and branch from a snapshot, and run cases side by side in a simulation set.</span></a></li>
+    <li><a href="control-tuning/"><span class="dx-ct">Control tuning: overshoot, rise time and damping</span><span>Overshoot and rise time of a step, and the damping ratio of a ringdown.</span></a></li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="pattern">
@@ -226,13 +226,13 @@ fault = project.<span class="py-f">find_all</span>(<span class="py-s">&quot;mast
     project.<span class="py-f">run</span>()                              <span class="py-c"># 6. build if needed, then run in the time domain</span>
     <span class="py-c"># 7. read the channels from the .out files, check them, record a row</span></code></pre>
   <ol class="dx-prose">
-    <li><strong>Connect</strong>: <code>mhi.pscad.connect()</code> to the PSCAD that is open, <code>launch()</code> to start one.</li>
-    <li><strong>Open the case</strong>: a <code>.pscx</code> in the workspace, with the libraries its components come from.</li>
-    <li><strong>Find the components</strong> the study changes, by definition and by Name (<a href="../reference/">component reference</a>).</li>
-    <li><strong>Loop</strong> over what the study varies: a fault duration, a parameter, a layer, a substitution set.</li>
-    <li><strong>Change the model</strong> by writing parameters. A fault or a switching is a component already drawn in the case: there is no event list.</li>
-    <li><strong>Build and run</strong>: the case compiles into Fortran, then EMTDC runs it.</li>
-    <li><strong>Read, check, record</strong>: the output channels come back as waveforms; a peak, a nadir, a THD or a damping ratio is worked out from them and written into a table. Then put every parameter back.</li>
+    <li>Connect: <code>mhi.pscad.connect()</code> to the PSCAD that is open, <code>launch()</code> to start one.</li>
+    <li>Open the case: a <code>.pscx</code> in the workspace, with the libraries its components come from.</li>
+    <li>Find the components the study changes, by definition and by Name (<a href="../reference/">component reference</a>).</li>
+    <li>Loop over what the study varies: a fault duration, a parameter, a layer, a substitution set.</li>
+    <li>Change the model by writing parameters. A fault or a switching is a component already drawn in the case: there is no event list.</li>
+    <li>Build and run: the case compiles into Fortran, then EMTDC runs it.</li>
+    <li>Read, check, record: the output channels come back as waveforms; a peak, a nadir, a THD or a damping ratio is worked out from them and written into a table. Then put every parameter back.</li>
   </ol>
 </section>
     <div class="ad-slot">
@@ -242,17 +242,17 @@ fault = project.<span class="py-f">find_all</span>(<span class="py-s">&quot;mast
     <section class="dx-sec" aria-labelledby="two-ways">
   <h2 id="two-ways">Write it, or have it written</h2>
   <ul class="dx-prose">
-    <li><strong>Write the Python yourself</strong> with the Automation Library: the guides show the calls per study, and the <a href="../reference/">component reference</a> lists every parameter of 383 Master Library definitions, read out of PSCAD 5.0.0, with units and the symbols a Choice takes.</li>
-    <li><strong>Draw it in the <a href="../builder/">Workflow Builder</a></strong>: wire blocks for the study, the loops and the checks, and download one Python file. It connects or starts PSCAD, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start.</li>
+    <li>Write the Python yourself with the Automation Library: the guides show the calls per study, and the <a href="../reference/">component reference</a> lists every parameter of 383 Master Library definitions, read out of PSCAD 5.0.0, with units and the symbols a Choice takes.</li>
+    <li>Draw it in the <a href="../builder/">Workflow Builder</a>: wire blocks for the study, the loops and the checks, and download one Python file. It connects or starts PSCAD, keeps a log, saves tables and graphs, and puts back every value it changed. Each guide has an "Open in the Builder" button that loads its study as a Quick Start.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="first">
   <h2 id="first">What is worth automating first</h2>
   <ul class="dx-prose">
-    <li><strong>Many runs of one case</strong>: every fault duration, every parameter value, every network arrangement held in a layer.</li>
-    <li><strong>Searches</strong>: a critical clearing time takes about eight runs by bisection instead of thirty by hand.</li>
-    <li><strong>Long start-ups</strong>: a snapshot taken once a case has settled saves simulating the same seconds again for every branch.</li>
-    <li><strong>Reading the waveforms</strong>: THD, RMS, sequence components and damping out of every run, written into one table in the same layout every time.</li>
+    <li>Many runs of one case: every fault duration, every parameter value, every network arrangement held in a layer.</li>
+    <li>Searches: a critical clearing time takes about eight runs by bisection instead of thirty by hand.</li>
+    <li>Long start-ups: a snapshot taken once a case has settled saves simulating the same seconds again for every branch.</li>
+    <li>Reading the waveforms: THD, RMS, sequence components and damping out of every run, written into one table in the same layout every time.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -269,7 +269,7 @@ fault = project.<span class="py-f">find_all</span>(<span class="py-s">&quot;mast
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PSCAD and EMTDC are trademarks of Manitoba Hydro International Ltd. This page is independent and not endorsed by MHI. Definition names, parameter names and their descriptions are as PSCAD itself reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

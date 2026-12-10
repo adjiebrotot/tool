@@ -237,7 +237,10 @@ written into the HTML:
   is at a fixed 6%", "Living costs are $3,575 a month, the HEM benchmark for a
   couple in Perth", never "Inflation is modelled".
 - **Nothing obvious.** Drop a line the reader could not have doubted, or one
-  that only restates how the page is laid out.
+  that only restates how the page is laid out. No boilerplate ("Nothing leaves
+  your browser"), no line that restates an input, defines a field's own name or
+  names the textbook method the tool is built on (`adjie-writing-style`, "What
+  this assumes"; `financialfreedom/script.js` is the model).
 - **Short.** Bold lead, one sentence after it; a longer reason goes in an (i)
   tip. Before there is anything to describe, one line says what to enter.
 
@@ -299,8 +302,9 @@ A tour shows where things are; the page and its (i) tips explain them.
 - **Short.** A lead line, or a `<ul>` of two to four points, each a fragment
   (`Simulated: model an asset from its return and volatility`). About 30 words
   at most.
-- **Bold sparingly.** At most one or two terms a step: the control the reader
-  must find or the one idea to remember. Never every option in a list.
+- **Bold rarely.** At most one term a step, and only a control a reader could miss or a
+  term defined there; never a common-sense one (Run, Simulate, Next) and never every option
+  in a list. The rule, with italic and underline: `.claude/skills/adjie-writing-style/`.
 - **End to end.** Start, inputs, run, answer, details, in the order a first
   visit meets them, so the reader knows each feature exists and where.
 

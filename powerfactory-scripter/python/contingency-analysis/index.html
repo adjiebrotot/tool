@@ -187,7 +187,7 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PowerFactory Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">N-1 contingency analysis</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>N-1 contingency analysis in PowerFactory with Python</h1>
-    <p class="dx-lead">An N-1 screening in Python is a loop: take one line or transformer out of service with <code>SetAttribute("outserv", 1)</code>, run the load flow, record the highest loading and the lowest voltage, and put the element back. On PowerFactory's 39-bus example, <strong>18 of 37 outages overload a branch</strong>, the worst to 158.3 %.</p>
+    <p class="dx-lead">An N-1 screening in Python is a loop: take one line or transformer out of service with <code>SetAttribute("outserv", 1)</code>, run the load flow, record the highest loading and the lowest voltage, and put the element back. On PowerFactory's 39-bus example, 18 of 37 outages overload a branch, the worst to 158.3 %.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What an N-1 contingency analysis is</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What N-1 contingency analysis is</h2>
@@ -201,12 +201,12 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Run the base case</strong> load flow, and record it: an outage is judged against it.</li>
-    <li><strong>List the outages</strong>: every line and network transformer in service (<code>outserv == 0</code>). A generator's own transformer is a loss of generation; study those separately (see Pitfalls).</li>
-    <li><strong>For each outage</strong>, set <code>outserv</code> to 1 and run the load flow. A load flow that does not converge is a result too: record it and go on.</li>
-    <li><strong>Record the worst values</strong>: the highest <code>c:loading</code> of the branches still in service and the lowest <code>m:u</code> of the energised busbars, with where they are.</li>
-    <li><strong>Put the element back</strong> in a <code>finally</code> block, so an error never leaves the project with an outage in it.</li>
-    <li><strong>Rank</strong> the outages by loading and save the table.</li>
+    <li>Run the base case load flow, and record it: an outage is judged against it.</li>
+    <li>List the outages: every line and network transformer in service (<code>outserv == 0</code>). A generator's own transformer is a loss of generation; study those separately (see Pitfalls).</li>
+    <li>For each outage, set <code>outserv</code> to 1 and run the load flow. A load flow that does not converge is a result too: record it and go on.</li>
+    <li>Record the worst values: the highest <code>c:loading</code> of the branches still in service and the lowest <code>m:u</code> of the energised busbars, with where they are.</li>
+    <li>Put the element back in a <code>finally</code> block, so an error never leaves the project with an outage in it.</li>
+    <li>Rank the outages by loading and save the table.</li>
   </ol>
   <h3>The script</h3>
   <p class="dx-file"><span><code>contingency.py</code></span></p>
@@ -273,7 +273,7 @@ overloads = [r <span class="py-k">for</span> r <span class="py-k">in</span> rows
     out_csv.<span class="py-f">writeheader</span>()
     out_csv.<span class="py-f">writerows</span>(rows)</code></pre>
   <h3>Result on the 39-bus example</h3>
-  <p>The base case already loads <strong>Line 21 - 22 to 99.1 %</strong>. Of the 37 outages (34 lines and 3 network transformers), 18 push a branch above 100 %. The two worst are each other's parallel path: with Line 21 - 22 out, Line 23 - 24 carries 158.3 %, and with Line 23 - 24 out, Line 21 - 22 carries 156.9 %. Line 16 - 19 is the only link of generators G 04 and G 05 to the rest of the grid: without it their export is lost, the slack machine makes it up, and its transformer Trf 06 - 31 reaches 156.5 %.</p>
+  <p>The base case already loads Line 21 - 22 to 99.1 %. Of the 37 outages (34 lines and 3 network transformers), 18 push a branch above 100 %. The two worst are each other's parallel path: with Line 21 - 22 out, Line 23 - 24 carries 158.3 %, and with Line 23 - 24 out, Line 21 - 22 carries 156.9 %. Line 16 - 19 is the only link of generators G 04 and G 05 to the rest of the grid: without it their export is lost, the slack machine makes it up, and its transformer Trf 06 - 31 reaches 156.5 %.</p>
   <figure class="dx-chart"><div class="dx-chart-sc"><svg viewBox="0 0 760 390.4" role="img" aria-labelledby="chvsfmqk" xmlns="http://www.w3.org/2000/svg"><title id="chvsfmqk">Highest branch loading after each of the 12 worst outages of the 39-bus example</title><line class="ch-grid" x1="64" x2="742" y1="302.0" y2="302.0"/><text class="ch-t" x="56" y="306.0" text-anchor="end">0</text><line class="ch-grid" x1="64" x2="742" y1="230.5" y2="230.5"/><text class="ch-t" x="56" y="234.5" text-anchor="end">50</text><line class="ch-grid" x1="64" x2="742" y1="159.0" y2="159.0"/><text class="ch-t" x="56" y="163.0" text-anchor="end">100</text><line class="ch-grid" x1="64" x2="742" y1="87.5" y2="87.5"/><text class="ch-t" x="56" y="91.5" text-anchor="end">150</text><line class="ch-grid" x1="64" x2="742" y1="16.0" y2="16.0"/><text class="ch-t" x="56" y="20.0" text-anchor="end">200</text><rect class="ch-f1" x="73.0" y="75.7" width="38.4" height="226.3" rx="2"><title>Line 21 - 22: 158 %</title></rect><text class="ch-t" transform="translate(92.3 314) rotate(-50)" text-anchor="end">Line 21 - 22</text><rect class="ch-f1" x="129.5" y="77.6" width="38.4" height="224.4" rx="2"><title>Line 23 - 24: 157 %</title></rect><text class="ch-t" transform="translate(148.8 314) rotate(-50)" text-anchor="end">Line 23 - 24</text><rect class="ch-f1" x="186.0" y="78.3" width="38.4" height="223.7" rx="2"><title>Line 16 - 19: 156 %</title></rect><text class="ch-t" transform="translate(205.3 314) rotate(-50)" text-anchor="end">Line 16 - 19</text><rect class="ch-f1" x="242.5" y="96.0" width="38.4" height="206.0" rx="2"><title>Line 06 - 07: 144 %</title></rect><text class="ch-t" transform="translate(261.8 314) rotate(-50)" text-anchor="end">Line 06 - 07</text><rect class="ch-f1" x="299.0" y="125.5" width="38.4" height="176.5" rx="2"><title>Line 05 - 06: 123 %</title></rect><text class="ch-t" transform="translate(318.3 314) rotate(-50)" text-anchor="end">Line 05 - 06</text><rect class="ch-f1" x="355.5" y="127.1" width="38.4" height="174.9" rx="2"><title>Line 05 - 08: 122 %</title></rect><text class="ch-t" transform="translate(374.8 314) rotate(-50)" text-anchor="end">Line 05 - 08</text><rect class="ch-f1" x="412.0" y="135.7" width="38.4" height="166.3" rx="2"><title>Line 13 - 14: 116 %</title></rect><text class="ch-t" transform="translate(431.3 314) rotate(-50)" text-anchor="end">Line 13 - 14</text><rect class="ch-f1" x="468.5" y="143.5" width="38.4" height="158.5" rx="2"><title>Line 16 - 21: 111 %</title></rect><text class="ch-t" transform="translate(487.8 314) rotate(-50)" text-anchor="end">Line 16 - 21</text><rect class="ch-f1" x="525.0" y="146.9" width="38.4" height="155.1" rx="2"><title>Line 10 - 13: 108 %</title></rect><text class="ch-t" transform="translate(544.3 314) rotate(-50)" text-anchor="end">Line 10 - 13</text><rect class="ch-f1" x="581.5" y="147.4" width="38.4" height="154.6" rx="2"><title>Trf 19 - 20: 108 %</title></rect><text class="ch-t" transform="translate(600.8 314) rotate(-50)" text-anchor="end">Trf 19 - 20</text><rect class="ch-f1" x="638.0" y="147.6" width="38.4" height="154.4" rx="2"><title>Line 10 - 11: 108 %</title></rect><text class="ch-t" transform="translate(657.3 314) rotate(-50)" text-anchor="end">Line 10 - 11</text><rect class="ch-f1" x="694.5" y="148.6" width="38.4" height="153.4" rx="2"><title>Line 16 - 24: 107 %</title></rect><text class="ch-t" transform="translate(713.8 314) rotate(-50)" text-anchor="end">Line 16 - 24</text><line class="ch-axis" x1="64" x2="742" y1="302" y2="302"/><text class="ch-tt" transform="translate(16 159) rotate(-90)" text-anchor="middle">Highest branch loading (%)</text><line class="ch-lim" x1="64" x2="742" y1="159.0" y2="159.0"/></svg></div><ul class="dx-legend"><li><i class="klim"></i>100 % of rating</li></ul><figcaption>One bar per outage: the most loaded line or transformer left in service.</figcaption></figure>
   <div class="dx-tw"><table><thead><tr><th>Outage</th><th>Most loaded branch</th><th class="num">Loading <span class="th-unit">%</span></th><th class="num">Lowest voltage <span class="th-unit">p.u.</span></th><th>At</th></tr></thead><tbody>
 <tr><td>Base case</td><td>Line 21 - 22</td><td class="num">99.1</td><td class="num">0.982</td><td>Bus 31</td></tr>
@@ -299,7 +299,7 @@ overloads = [r <span class="py-k">for</span> r <span class="py-k">in</span> rows
   <p class="dx-note">The base case, then every outage that overloads a branch, worst first. Every outage converged.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The N-1 screening Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
+  <p>The N-1 screening Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=n-1">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -430,9 +430,9 @@ CHECK_ONLY = <span class="py-k">False</span>
   <p class="dx-note">The file goes on with 1,573 lines of helper functions copied from the Builder's runtime (connecting, logging, tables, graphs, putting values back), only those this workflow needs. The download has them all.</p>
   <h3>How the script works</h3>
   <ul class="dx-prose">
-    <li><strong>Step 2</strong> runs the base load flow; <strong>step 3</strong>, the Contingency block, gives the base case first and then one pass per line and transformer in service, putting each element back after its pass.</li>
-    <li><strong>Steps 4 to 7</strong> run the load flow and read the highest line loading, the lowest busbar voltage and the highest transformer loading, each with where it is (busbars out of service or not energised are left out).</li>
-    <li><strong>Step 8</strong> adds one row per outage; an outage whose load flow does not converge keeps its row with the reason.</li>
+    <li>Step 2 runs the base load flow; step 3, the Contingency block, gives the base case first and then one pass per line and transformer in service, putting each element back after its pass.</li>
+    <li>Steps 4 to 7 run the load flow and read the highest line loading, the lowest busbar voltage and the highest transformer loading, each with where it is (busbars out of service or not energised are left out).</li>
+    <li>Step 8 adds one row per outage; an outage whose load flow does not converge keeps its row with the reason.</li>
     <li>After all passes, "Table column" picks the outage with the highest line loading and "Print a message" writes it to the log.</li>
   </ul>
 </section>
@@ -443,12 +443,12 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>Always put the element back.</strong> Set <code>outserv</code> to 0 in a <code>finally</code> block. A script stopped between the two calls leaves the project with the line out of service, and every later study wrong.</li>
-    <li><strong>A single slack takes up every lost megawatt.</strong> Taking out a generator's own transformer loses the generator, and on this example the slack machine G 02 then carries it all: its transformer Trf 06 - 31 reaches 211 % when Trf 29 - 38 (G 09) is out. That is the balancing rule speaking, not the network. Study generator outages with a distributed slack or as their own contingency set.</li>
-    <li><strong>Islanded busbars read 0 p.u.</strong> An outage that cuts part of the network off leaves its busbars at exactly 0, and <code>IsEnergized()</code> can still return 1 for them after a load flow. Leave out busbars at 0 p.u. when you look for the lowest voltage.</li>
-    <li><strong>A load flow that does not converge is a finding, not an error.</strong> Record it and go on: it often means voltage collapse or an island without a reference.</li>
-    <li><strong>Which rating is 100 %?</strong> <code>c:loading</code> uses the rating in the model (the type's rated current with the element's derating). Post-contingency short-term ratings are higher: use a different limit, or a separate check, for them.</li>
-    <li><strong><code>outserv</code> is not switching.</strong> It removes the element from the calculation. To model the breakers that clear it, open them (<code>on_off</code> of <code>ElmCoup</code>, or the switch in the cubicle) instead.</li>
+    <li>Always put the element back. Set <code>outserv</code> to 0 in a <code>finally</code> block. A script stopped between the two calls leaves the project with the line out of service, and every later study wrong.</li>
+    <li>A single slack takes up every lost megawatt. Taking out a generator's own transformer loses the generator, and on this example the slack machine G 02 then carries it all: its transformer Trf 06 - 31 reaches 211 % when Trf 29 - 38 (G 09) is out. That is the balancing rule speaking, not the network. Study generator outages with a distributed slack or as their own contingency set.</li>
+    <li>Islanded busbars read 0 p.u. An outage that cuts part of the network off leaves its busbars at exactly 0, and <code>IsEnergized()</code> can still return 1 for them after a load flow. Leave out busbars at 0 p.u. when you look for the lowest voltage.</li>
+    <li>A load flow that does not converge is a finding, not an error. Record it and go on: it often means voltage collapse or an island without a reference.</li>
+    <li>Which rating is 100 %? <code>c:loading</code> uses the rating in the model (the type's rated current with the element's derating). Post-contingency short-term ratings are higher: use a different limit, or a separate check, for them.</li>
+    <li><code>outserv</code> is not switching. It removes the element from the calculation. To model the breakers that clear it, open them (<code>on_off</code> of <code>ElmCoup</code>, or the switch in the cubicle) instead.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -478,7 +478,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PowerFactory and DIgSILENT are trademarks of DIgSILENT GmbH. This page is independent and not endorsed by DIgSILENT. Attribute names and descriptions are as PowerFactory 2024 reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

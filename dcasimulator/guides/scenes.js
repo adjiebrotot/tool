@@ -29,7 +29,7 @@ const MAIN_CTRL = 'abt:ctrl:/dcasimulator/', PF_CTRL = 'abt:ctrl:/dcasimulator/p
 const results = (w) => w.document.querySelector('#summaryGrid .tile');
 export const TOOL = {
   path: '../',
-  seen: ['dca-tour-v4-seen', 'dcapf-tour-v4-seen'],
+  seen: ['dca-tour-v5-seen', 'dcapf-tour-v4-seen'],
   storage: { [MAIN_CTRL]: '1', [CACHE_KEY]: CACHE },   // the Inputs card left open, the prices in the cache
   ready: results,
 };

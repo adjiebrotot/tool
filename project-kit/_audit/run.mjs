@@ -1085,7 +1085,7 @@ else if (run('E')) {
     // Stub the outside scripts (ads, analytics, the coffee widget), but let the Excel reader load.
     await page.route(/^https?:\/\//, route => /cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx\//.test(route.request().url())
       ? route.continue() : route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-    await page.addInitScript(() => { try { if (!sessionStorage.getItem('audit-cleared')) { localStorage.clear(); sessionStorage.setItem('audit-cleared', '1'); } ['psched-tour-v1-seen', 'gantt-tour-v1-seen', 'network-tour-v1-seen', 'scurve-tour-v1-seen'].forEach(k => localStorage.setItem(k, '1')); } catch (e) {} });
+    await page.addInitScript(() => { try { if (!sessionStorage.getItem('audit-cleared')) { localStorage.clear(); sessionStorage.setItem('audit-cleared', '1'); } ['psched-tour-v1-seen', 'gantt-tour-v2-seen', 'network-tour-v2-seen', 'scurve-tour-v1-seen'].forEach(k => localStorage.setItem(k, '1')); } catch (e) {} });
     await page.goto(pathToFileURL(join(HERE, '..', '..', dir, 'index.html')).href, { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.PSApp && !!PSApp.schedule());
     return page;

@@ -94,7 +94,7 @@
       "name": "Is the WEM constraint checker safe for confidential network data?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. All evaluation runs locally in your browser, so generator and constraint data never leave your device — suitable for restricted or confidential power-system data."
+        "text": "Yes. All evaluation runs locally in your browser, so generator and constraint data never leave your device: suitable for restricted or confidential power-system data."
       }
     }
   ]
@@ -141,7 +141,7 @@
           <input type="file" id="xlsxInput" accept=".xlsx,.xls"/>
         </label>
       </div>
-      <span class="fname" id="xlsxName">No file loaded — drag &amp; drop anywhere</span>
+      <span class="fname" id="xlsxName">No file loaded: drag &amp; drop anywhere</span>
     </div>
 
     <div class="tg" style="min-width:155px">
@@ -236,7 +236,7 @@
     <div class="metric card">
       <div class="lbl">Pass Rate</div>
       <div class="val" id="kpiPass" style="color:var(--pos)">—</div>
-      <div class="sub" id="kpiTotal">— constraints checked</div>
+      <div class="sub" id="kpiTotal">constraints checked</div>
     </div>
     <div class="metric card">
       <div class="lbl">Worst Margin</div>
@@ -248,14 +248,14 @@
   <!-- Banner -->
   <div id="banner" class="banner idle">⌛ Evaluating…</div>
 
-  <!-- Legend — two groups -->
+  <!-- Legend: two groups -->
   <div class="legend">
     <div class="lg-grp">
       <span class="lg-grp-lbl">LHS:</span>
       <span class="lg-item"><span class="lg-sw energy">●</span>Energy dispatch <span style="color:var(--muted)">(summed)</span></span>
       <span class="lg-item"><span class="lg-sw regRaise">▲</span>Reg Raise</span>
       <span class="lg-item"><span class="lg-sw regLower">▼</span>Reg Lower</span>
-      <span class="lg-item" style="color:var(--muted)">— reserve terms shown but not in the energy-only LHS</span>
+      <span class="lg-item" style="color:var(--muted)">Reserve terms shown but not in the energy-only LHS</span>
     </div>
     <span class="lg-sep"></span>
     <div class="lg-grp">

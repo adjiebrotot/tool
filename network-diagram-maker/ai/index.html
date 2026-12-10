@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-network-diagram-maker.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-network-diagram-maker.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>draw the activity on arrow and activity on node diagrams for this project and find the critical path. A takes 3 days, B 5 days, C 2 days. D needs A and takes 4 days. E needs A and B and takes 6 days. F needs C and D and takes 3 days. G needs E and F and takes 2 days.</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-network-diagram-maker</strong></span>
+          <span class="ai-chip">Using skill brotools-network-diagram-maker</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>View: <strong>Arrow (AOA)</strong></li></ul>
+          <ul><li>View: Arrow (AOA)</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Activities: A to G as given, numbered 1 to 7 in the table so predecessors can name them; their names stay A to G on the diagrams.</li><li>Dependencies: every one finish-to-start with no lag, as a textbook network means.</li><li>Days: calendar days, every day counted, and the project starts today; a start date would change only the calendar dates, never the critical path or the float.</li><li>The arrow diagram adds a dummy activity wherever two activities would otherwise share both their events, or a dependency cannot be drawn with the arrows alone (here E, which needs both A and B, while D needs only A).</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/network-diagram-maker/#load&amp;v=1&amp;name=Critical%20path%20exercise&amp;tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&amp;why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&amp;viewSel=arrow&amp;why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&amp;note=CPM%20exercise%20A%20to%20G" target="_blank" rel="noopener">Open Project Schedule Network Diagram Maker on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/network-diagram-maker/#load&amp;v=1&amp;name=Critical%20path%20exercise&amp;tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&amp;why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&amp;viewSel=arrow&amp;why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&amp;note=CPM%20exercise%20A%20to%20G</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/network-diagram-maker/#load&amp;v=1&amp;name=Critical%20path%20exercise&amp;tasks=1:A:3%3B2:B:5%3B3:C:2%3B4:D:4:1%3B5:E:6:1,2%3B6:F:3:3,4%3B7:G:2:5,6&amp;why.tasks=The%20seven%20activities,%20durations%20and%20predecessors%20as%20given,%20each%20by%20its%20letter,%20numbered%201%20to%207%20in%20order&amp;viewSel=arrow&amp;why.viewSel=The%20user%20asked%20for%20the%20activity%20on%20arrow%20diagram%20first%3B%20the%20node%20diagram%20is%20one%20click%20away&amp;note=CPM%20exercise%20A%20to%20G" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

@@ -224,7 +224,7 @@
   "strategies": [
     {
       "h3": "Voluntary contributions to a PER pension plan",
-      "html": "<p><strong>Suits:</strong> taxpayers on the 30% slice or above. Payments into an individual retirement savings plan (<em>plan d'épargne retraite</em>, PER) can usually be deducted from taxable income within a ceiling tied to your earnings, so check the current limit on the tax site.</p><p><strong>Caveat:</strong> the money is generally locked until retirement, with a few exceptions such as buying a main home, and the capital is taxed when you take it out.</p>",
+      "html": "<p>Suits: taxpayers on the 30% slice or above. Payments into an individual retirement savings plan (<em>plan d'épargne retraite</em>, PER) can usually be deducted from taxable income within a ceiling tied to your earnings, so check the current limit on the tax site.</p><p>Caveat: the money is generally locked until retirement, with a few exceptions such as buying a main home, and the capital is taxed when you take it out.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, Plan d'épargne retraite (PER)",
@@ -234,7 +234,7 @@
     },
     {
       "h3": "Employer savings plans",
-      "html": "<p><strong>Suits:</strong> employees of companies that offer profit-sharing (<em>participation</em>, <em>intéressement</em>) or a company savings plan (PEE). Sums paid into the plan are generally exempt from income tax, although social levies can still apply.</p><p><strong>Caveat:</strong> money paid into a company savings plan is usually blocked for several years unless you meet a release condition.</p>",
+      "html": "<p>Suits: employees of companies that offer profit-sharing (<em>participation</em>, <em>intéressement</em>) or a company savings plan (PEE). Sums paid into the plan are generally exempt from income tax, although social levies can still apply.</p><p>Caveat: money paid into a company savings plan is usually blocked for several years unless you meet a release condition.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, Plan d'épargne entreprise (PEE)",
@@ -252,7 +252,7 @@
     },
     {
       "h3": "Check whether you qualify for the impatriate regime",
-      "html": "<p><strong>Suits:</strong> people recruited from abroad, as in the €90,000 example. The regime can lower the income tax base for a limited period.</p><p><strong>Caveat:</strong> it has conditions on your previous residence and on the move, and it must be set up with your employer. This calculator only models the flat 30% option.</p>",
+      "html": "<p>Suits: people recruited from abroad, as in the €90,000 example. The regime can lower the income tax base for a limited period.</p><p>Caveat: it has conditions on your previous residence and on the move, and it must be set up with your employer. This calculator only models the flat 30% option.</p>",
       "cite": [
         {
           "name": "impots.gouv.fr, Le régime des impatriés",
@@ -266,7 +266,7 @@
     },
     {
       "h3": "Keep your family situation up to date",
-      "html": "<p><strong>Suits:</strong> anyone who marries, has a child or separates. Parts change the tax directly, as the married example shows, and you can update your situation on your online tax account so that your withholding rate follows.</p><p><strong>Caveat:</strong> the benefit per half part is capped, so extra parts help most at moderate incomes.</p>",
+      "html": "<p>Suits: anyone who marries, has a child or separates. Parts change the tax directly, as the married example shows, and you can update your situation on your online tax account so that your withholding rate follows.</p><p>Caveat: the benefit per half part is capped, so extra parts help most at moderate incomes.</p>",
       "cite": [
         {
           "name": "service-public.gouv.fr, Quotient familial d'un couple marié ou pacsé",
@@ -280,13 +280,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, property income or a part year.",
-    "<strong>One earner per household.</strong> A married example uses a single salary. A spouse's income is not added.",
-    "<strong>No bonuses, equity or benefits in kind.</strong> They are not modelled separately.",
-    "<strong>No health or provident cover unless you enter it.</strong> Your share of an employer scheme lowers your taxable income and your net pay. The calculator assumes none by default.",
-    "<strong>High incomes.</strong> At very high incomes a minimum tax rate (CDHR) can apply. When it may, the calculator says so and does not give a figure.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here.",
-    "<strong>Simplified regime test.</strong> You choose the impatriate option. The calculator does not check that you qualify."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, property income or a part year.",
+    "One earner per household. A married example uses a single salary. A spouse's income is not added.",
+    "No bonuses, equity or benefits in kind. They are not modelled separately.",
+    "No health or provident cover unless you enter it. Your share of an employer scheme lowers your taxable income and your net pay. The calculator assumes none by default.",
+    "High incomes. At very high incomes a minimum tax rate (CDHR) can apply. When it may, the calculator says so and does not give a figure.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here.",
+    "Simplified regime test. You choose the impatriate option. The calculator does not check that you qualify."
   ],
   "faq": [
     {

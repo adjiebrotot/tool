@@ -564,7 +564,7 @@ const LANG = {
     aSolved: " Gross pay is solved so take-home reaches {x} a year.",
     aNotWorked: " Not worked out: {reason}",
     aChoice: "{label} is a stated modelling choice.",
-    aFx: "<strong>Exchange rates</strong> are those of {date} ({src}{bundled}), for reading only: every sum is worked out in the job's own currency.",
+    aFx: "<strong>Exchange rates are those of {date}</strong> ({src}{bundled}), for reading only: every sum is worked out in the job's own currency.",
     aBundled: ", bundled with the page",
     aIncome: "<strong>Employment income only.</strong> No bonuses, equity, benefits in kind, other income, tax treaties or foreign tax credits.",
     aYear: "<strong>A full year</strong> in one job. Where a rule changes mid-year (a cap from 1 July, a rate from 1 June) each month is worked out and summed.",
@@ -706,7 +706,7 @@ const LANG = {
     opt_itImp_none: "Penduduk pajak",
     otip_itImp_imp50: "<strong>Impatriat, 50% dibebaskan:</strong> tenaga berkualifikasi tinggi yang pindah ke Italia setelah 3 tahun di luar negeri (lebih lama bila tetap di pemberi kerja yang sama) dan berkomitmen tinggal 4 tahun.",
     opt_itImp_imp50: "Impatriat, 50% dibebaskan",
-    otip_itImp_imp60: "<strong>Impatriat dengan anak di bawah umur:</strong> pekerja impatriat yang sama, dengan anak di bawah umur atau anak yang lahir atau diadopsi selama memakai rezim ini.",
+    otip_itImp_imp60: "<strong>Impatriat dengan anak di bawah umur:</strong> pekerja impatriat yang sama, dengan anak di bawah umur atau anak yang lahir atau diadopsi selama memakai skema ini.",
     opt_itImp_imp60: "Impatriat dengan anak di bawah umur, 60% dibebaskan",
     otip_frCadre_noncadre: "<strong>Non-cadre:</strong> karyawan yang bukan manajer atau tenaga profesional, misalnya staf administrasi, teknisi, dan pekerja.",
     opt_frCadre_noncadre: "Non-cadre",
@@ -714,8 +714,8 @@ const LANG = {
     opt_frCadre_cadre: "Cadre",
     otip_esRegime_res: "<strong>Penduduk pajak:</strong> orang yang tinggal di Spanyol lebih dari 183 hari setahun, termasuk yang sudah pindah lebih dulu.",
     opt_esRegime_res: "Penduduk pajak",
-    otip_esRegime_beckham: "<strong>Rezim Beckham:</strong> pekerja yang pindah ke Spanyol untuk bekerja, termasuk pemegang visa digital nomad, yang tidak menjadi penduduk Spanyol dalam 5 tahun terakhir.",
-    opt_esRegime_beckham: "Rezim Beckham, tarif tunggal 24%",
+    otip_esRegime_beckham: "<strong>Skema Beckham:</strong> pekerja yang pindah ke Spanyol untuk bekerja, termasuk pemegang visa digital nomad, yang tidak menjadi penduduk Spanyol dalam 5 tahun terakhir.",
+    opt_esRegime_beckham: "Skema Beckham, tarif tunggal 24%",
     otip_ptRegime_res: "<strong>Penduduk pajak:</strong> orang yang tinggal di Portugal dan dikenai tarif progresif biasa.",
     opt_ptRegime_res: "Penduduk pajak",
     otip_ptRegime_jovem: "<strong>IRS Jovem:</strong> pekerja berusia sampai 35 tahun di 10 tahun pertama masa kerjanya, apa pun pendidikannya, yang tidak diklaim sebagai tanggungan.",
@@ -818,14 +818,14 @@ const LANG = {
     tip_noNi: "Tarif PAYE 25% untuk peserta dan 17,4% untuk yang bukan peserta.",
     lbl_seRes: "Status penduduk",
     lbl_fiRes: "Skema",
-    lbl_beExpat: "Rezim ekspatriat",
+    lbl_beExpat: "Skema ekspatriat",
     tip_beExpat: "Untuk karyawan yang direkrut atau ditugaskan dari luar negeri bergaji di atas 70.000 setahun: sampai 35% gaji kotor dibayar sebagai penggantian bebas pajak dan bebas iuran.",
-    lbl_itImp: "Rezim",
+    lbl_itImp: "Skema",
     lbl_frCadre: "Kontrak",
-    lbl_frImp: "Rezim impatriat, forfait 30%",
+    lbl_frImp: "Skema impatriat, forfait 30%",
     tip_frImp: "Untuk karyawan yang direkrut dari luar negeri dan tidak menjadi penduduk pajak Prancis dalam 5 tahun terakhir: 30% gaji dibebaskan dari pajak penghasilan sampai 8 tahun.",
-    lbl_esRegime: "Rezim",
-    lbl_ptRegime: "Rezim",
+    lbl_esRegime: "Skema",
+    lbl_ptRegime: "Skema",
     lbl_ptJovemYear: "Tahun kerja ke-",
     tip_ptJovemYear: "Bagian yang dibebaskan: 100% di tahun ke-1, 75% di tahun ke-2 sampai ke-4, 50% di tahun ke-5 sampai ke-7, 25% di tahun ke-8 sampai ke-10, maksimal 29.542,15.",
     lbl_jpRes: "Status penduduk",
@@ -1135,8 +1135,8 @@ const LANG = {
     aSolved: " Gaji kotor dihitung balik agar gaji bersihnya mencapai {x} setahun.",
     aNotWorked: " Belum bisa dihitung: {reason}",
     aChoice: "{label} adalah asumsi dalam hitungan ini, dicantumkan agar kamu bisa menilainya sendiri.",
-    aFx: "<strong>Kurs</strong> yang dipakai adalah kurs {date} ({src}{bundled}), hanya supaya angkanya mudah dibandingkan. Semua hitungan tetap dikerjakan dalam mata uang tiap pekerjaan.",
-    aBundled: ", yang disertakan di halaman ini",
+    aFx: "<strong>Kurs per {date}</strong> (dari {src}{bundled}) hanya dipakai agar angka-angkanya mudah dibandingkan. Semua hitungan tetap dikerjakan dalam mata uang masing-masing pekerjaan.",
+    aBundled: ", sudah tersimpan di halaman ini",
     aIncome: "<strong>Hanya penghasilan dari pekerjaan.</strong> Bonus, saham, tunjangan natura, penghasilan lain, perjanjian pajak, dan kredit pajak luar negeri tidak dihitung.",
     aYear: "<strong>Satu tahun penuh</strong> di satu pekerjaan. Kalau aturan berubah di tengah tahun (batas baru mulai 1 Juli, tarif baru mulai 1 Juni), setiap bulan dihitung lalu dijumlahkan.",
     csvHead: "Kalkulator Gaji Bersih dan Pajak Penghasilan, tool.adjiebrotots.com/global-income-tax-calculator/id",
@@ -2090,7 +2090,6 @@ function renderAssumptions(results){
   if(disp().cur !== 'local' || curs.size > 1)
     li.push(TF('aFx', { date: dateW(E.FX_DATE), src: '<a href="' + esc(FX_SRC.url) + '" target="_blank" rel="noopener">' + esc(FX_SRC.name) + '</a>', bundled: LIVE ? '' : T('aBundled') }));
   li.push(T('aIncome'));
-  li.push(T('aYear'));
   $('assumptions').innerHTML = li.map(x => '<li>' + x + '</li>').join('');
 }
 

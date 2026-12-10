@@ -71,14 +71,14 @@
   "strategies": [
     {
       "h3": "Putuskan soal pilar pensiun kedua",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang boleh memilih. Iuran pilar II menurunkan penghasilan kena pajak, sehingga sekitar 22% darinya kembali sebagai pajak yang lebih rendah, dan iuran ini mengumpulkan dana pensiun atas namamu.</p><p><strong>Catatan:</strong> boleh tidaknya kamu ikut, mengubah, atau berhenti bergantung pada usia dan riwayatmu, jadi cek pilihanmu di Pensionikeskus.</p>",
+      "html": "<p>Cocok untuk: siapa pun yang boleh memilih. Iuran pilar II menurunkan penghasilan kena pajak, sehingga sekitar 22% darinya kembali sebagai pajak yang lebih rendah, dan iuran ini mengumpulkan dana pensiun atas namamu.</p><p>Catatan: boleh tidaknya kamu ikut, mengubah, atau berhenti bergantung pada usia dan riwayatmu, jadi cek pilihanmu di Pensionikeskus.</p>",
       "cite": [
         { "name": "EMTA, iuran pensiun wajib (pilar II)", "url": "https://www.emta.ee/en/business-client/taxes-and-payment/income-and-social-taxes/contributions-mandatory-funded-pension" }
       ]
     },
     {
       "h3": "Manfaatkan pilar pensiun ketiga",
-      "html": "<p><strong>Cocok untuk:</strong> penduduk pajak yang ingin menabung lebih banyak untuk pensiun. Iuran sukarela ke pilar ketiga, yang fungsinya mirip DPLK, bisa mengurangi penghasilan kena pajak dalam batas yang ditetapkan undang-undang.</p><p><strong>Catatan:</strong> batas dan syaratnya berubah, dan uangnya terkunci sampai usia pensiun. Lihat aturan terbaru di EMTA.</p>",
+      "html": "<p>Cocok untuk: penduduk pajak yang ingin menabung lebih banyak untuk pensiun. Iuran sukarela ke pilar ketiga, yang fungsinya mirip DPLK, bisa mengurangi penghasilan kena pajak dalam batas yang ditetapkan undang-undang.</p><p>Catatan: batas dan syaratnya berubah, dan uangnya terkunci sampai usia pensiun. Lihat aturan terbaru di EMTA.</p>",
       "cite": [
         { "name": "EMTA, iuran pensiun tambahan (pilar III)", "url": "https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/contributions-supplementary-funded-pension#:~:text=up%20to%2015%25" },
         { "name": "Pensionikeskus, tanya jawab pengembalian pajak pilar III", "url": "https://pensionikeskus.ee/en/iii-pillar/contributions/questions-and-answers-about-the-iii-pillar-tax-refund" }
@@ -86,19 +86,19 @@
     },
     {
       "h3": "Klaim pengurang di laporan tahunan",
-      "html": "<p><strong>Cocok untuk:</strong> penduduk pajak yang punya bunga kredit rumah tinggal, biaya pelatihan, atau donasi tertentu. Pos-pos itu bisa mengurangi penghasilan kena pajak lewat laporan tahunan dalam batas yang diatur.</p><p><strong>Catatan:</strong> simpan buktinya, karena tiap pos punya batas dan syarat. <em>Tool</em> ini tidak menghitungnya.</p>",
+      "html": "<p>Cocok untuk: penduduk pajak yang punya bunga kredit rumah tinggal, biaya pelatihan, atau donasi tertentu. Pos-pos itu bisa mengurangi penghasilan kena pajak lewat laporan tahunan dalam batas yang diatur.</p><p>Catatan: simpan buktinya, karena tiap pos punya batas dan syarat. <em>Tool</em> ini tidak menghitungnya.</p>",
       "cite": [
         { "name": "EMTA, perhitungan penghasilan bebas pajak (basic exemption)", "url": "https://www.emta.ee/en/private-client/taxes-and-payment/tax-incentives/calculation-basic-exemption" }
       ]
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan kerja.</strong> Hitungannya satu gaji penuh setahun. Penghasilan usaha, dividen, dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Batas bebas pajak tetap.</strong> <em>Tool</em> ini memakai €700 per bulan, atau €776 kalau kotaknya dicentang, dan tidak ada komponen lain yang bergantung pada penghasilan.",
-    "<strong>Tanpa pengurang lain.</strong> Bunga kredit rumah, biaya pelatihan, dan pengurang serupa tidak dihitung.",
-    "<strong>Tanpa biaya pemberi kerja.</strong> Pajak sosial yang dibayar pemberi kerja tidak muncul di gaji bersih.",
-    "<strong>Tarif bisa berubah.</strong> Tarif dan batas bebas pajak Estonia sudah beberapa kali direvisi dalam beberapa tahun terakhir, jadi konfirmasikan angka terbarunya ke EMTA.",
-    "<strong>Tanpa bonus, saham, P3B, dan pajak Indonesia.</strong> Opsi saham tidak dihitung, begitu pula perjanjian penghindaran pajak berganda (P3B) dan pajak yang mungkin masih terutang di Indonesia, sehingga penghasilan yang sudah dipajaki di sini tidak dikreditkan di sana."
+    "Yang dihitung hanya penghasilan kerja: satu gaji penuh setahun, sedangkan penghasilan usaha, dividen, dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Batas bebas pajaknya tetap: <em>tool</em> ini memakai €700 per bulan, atau €776 kalau opsi Sudah usia pensiun kamu aktifkan, dan batas itu tidak ikut naik-turun mengikuti besar gajimu.",
+    "Pengurang lain tidak dihitung, yaitu bunga kredit rumah, biaya pelatihan, dan pengurang serupa.",
+    "Biaya pemberi kerja tidak dihitung: pajak sosial yang dibayar pemberi kerja tidak muncul di gaji bersih.",
+    "Tarif Estonia bisa berubah: tarif dan batas bebas pajaknya sudah beberapa kali direvisi dalam beberapa tahun terakhir, jadi cek angka terbarunya di situs EMTA.",
+    "Bonus dan opsi saham tidak dihitung, begitu pula persetujuan penghindaran pajak berganda (P3B) dan pajak yang mungkin masih terutang di Indonesia, sehingga penghasilan yang sudah dipajaki di Estonia tidak dikreditkan di Indonesia."
   ],
   "faq": [
     {

@@ -3,7 +3,7 @@
    menjelaskan apa yang ada di layar, jadi langkah tentang tab membukanya dulu.
    v4 meringkas tiap langkah menjadi satu kalimat pembuka dan daftar pendek. */
 window.__TOUR = {
-  seenKey: 'rvo-id-tour-v4-seen',
+  seenKey: 'rvo-id-tour-v5-seen',
   launchLabel: '🧭 Tur',
   guide: '../guides/id/',
   labels: { skip: 'Lewati tur', back: 'Kembali', next: 'Lanjut',

@@ -777,7 +777,7 @@
     try {
       const { result, w, h } = await captureFrames();
 
-      setStatus('Encoding GIF — this may take a moment…');
+      setStatus('Encoding GIF: this may take a moment…');
       setProgress(78);
       await new Promise(r => setTimeout(r, 12)); // let status render
 
@@ -802,7 +802,7 @@
       gifMeta.textContent  = `${w}×${h} · ${result.length} frames · ${fmtBytes(gifData.length)}`;
       gifOutput.classList.add('visible');
 
-      setStatus(`Done! ${fmtBytes(gifData.length)} — click Download to save.`, 'ok');
+      setStatus(`Done! ${fmtBytes(gifData.length)}. Click Download to save.`, 'ok');
 
       downloadBtn.onclick = () => {
         const a  = document.createElement('a');

@@ -4,8 +4,8 @@
   "place": "Helsinki",
   "title": "Cara Menghitung Pajak Gaji di Finlandia 2026",
   "h1": "Cara menghitung pajak penghasilan di Finlandia (2026)",
-  "description": "Hitung pajak gaji di Finlandia 2026 untuk Helsinki: pajak negara, pajak kota 5,30%, iuran TyEL dan rezim key employee 25%, dibandingkan dengan PPh 21.",
-  "lede": "<p>Finlandia memajaki gaji penduduknya dengan pajak negara progresif (12,64% sampai 37,5%), pajak kota dengan tarif seragam (5,30% di Helsinki), iuran kesehatan dan pajak siaran publik Yle, lalu dikurangi kredit pajak untuk yang bekerja. Dari gaji kotor €55.000 setahun, penduduk Helsinki membayar sekitar €10.303 untuk pajak dan sekitar €4.989 untuk iuran pensiun dan asuransi, sehingga gaji bersihnya (<em>take-home pay</em>) sekitar €39.708 atau 72,2%. Tenaga ahli asing yang masuk rezim <em>key employee</em> dikenai 25% dan membawa pulang sekitar €59.337 dari gaji €90.000.</p>",
+  "description": "Hitung pajak gaji di Finlandia 2026 untuk Helsinki: pajak negara, pajak kota 5,30%, iuran TyEL dan skema key employee 25%, dibandingkan dengan PPh 21.",
+  "lede": "<p>Finlandia memajaki gaji penduduknya dengan pajak negara progresif (12,64% sampai 37,5%), pajak kota dengan tarif seragam (5,30% di Helsinki), iuran kesehatan dan pajak siaran publik Yle, lalu dikurangi kredit pajak untuk yang bekerja. Dari gaji kotor €55.000 setahun, penduduk Helsinki membayar sekitar €10.303 untuk pajak dan sekitar €4.989 untuk iuran pensiun dan asuransi, sehingga gaji bersihnya (<em>take-home pay</em>) sekitar €39.708 atau 72,2%. Tenaga ahli asing yang masuk skema <em>key employee</em> dikenai 25% dan membawa pulang sekitar €59.337 dari gaji €90.000.</p>",
   "law": {
     "intro": "<p>Angka di bawah memakai tarif 2026 di <em>tool</em> ini, dalam euro. Hitungan di halaman ini memakai Helsinki, dengan pajak kota 5,30%. Pajak di Finlandia mengikuti status penduduk pajak (<em>tax resident</em>, di Indonesia disebut subjek pajak dalam negeri), bukan jenis visa atau paspor. Kalau kamu terbiasa dengan PPh 21, pajak gaji di Finlandia terdiri dari beberapa komponen yang ditumpuk, sedangkan PPh 21 hanya memakai satu skala tarif progresif.</p>",
     "blocks": [
@@ -98,8 +98,8 @@
         ]
       },
       {
-        "h3": "Rezim key employee",
-        "html": "<p>Tenaga ahli asing yang memenuhi syarat dapat dikenai pajak 25% atas gajinya sebagai ganti pajak penghasilan biasa. Hitungan <em>tool</em> memakai syarat gaji bulanan minimal €5.800 (€69.600 setahun) dan tetap menghitung iuran pensiun dan asuransi. Rezim ini mirip pajak final di Indonesia, yaitu tarif tunggal tanpa tarif progresif Pasal 17. Rezim ini tidak memberi potongan atau kredit dan punya batas waktu, jadi tanyakan kelayakan dan cara mengajukannya ke otoritas pajak Finlandia (Vero).</p>",
+        "h3": "Skema key employee",
+        "html": "<p>Tenaga ahli asing yang memenuhi syarat dapat dikenai pajak 25% atas gajinya sebagai ganti pajak penghasilan biasa. Hitungan <em>tool</em> memakai syarat gaji bulanan minimal €5.800 (€69.600 setahun) dan tetap menghitung iuran pensiun dan asuransi. Skema ini mirip pajak final di Indonesia, yaitu tarif tunggal tanpa tarif progresif Pasal 17. Tidak ada potongan atau kredit, dan masa berlakunya terbatas, jadi tanyakan kelayakan dan cara mengajukannya ke otoritas pajak Finlandia (Vero).</p>",
         "cite": [
           {
             "name": "Vero.fi, key employee dari negara lain",
@@ -182,7 +182,7 @@
       "key": "key-employee",
       "title": "Berapa gaji bersih key employee di Finlandia dengan gaji €90.000 dan pajak 25%?",
       "intro": "<p>Contohnya, seorang <em>key employee</em> bergaji €90.000, di atas batas minimum €69.600, dikenai pajak tunggal 25%, yaitu €22.500. Iuran tetap berlaku: pensiun TyEL €6.570, asuransi pengangguran €801 dan iuran tunjangan sakit €792. Gaji bersihnya sekitar €59.337, atau 65,9% dari gaji kotor.</p>",
-      "after": "<p>Tarif marginalnya 34,1%, yaitu pajak 25% ditambah iuran 9,07%. Hemat atau tidaknya rezim ini bergantung pada gaji dan potonganmu, jadi bandingkan dengan pajak biasa di <em>tool</em> ini.</p>",
+      "after": "<p>Tarif marginalnya 34,1%, yaitu pajak 25% ditambah iuran 9,07%. Hemat atau tidaknya skema ini bergantung pada gaji dan potonganmu, jadi bandingkan dengan pajak biasa di <em>tool</em> ini.</p>",
       "cite": [
         {
           "name": "Vero.fi, key employee dari negara lain",
@@ -229,11 +229,11 @@
     }
   ],
   "limits": [
-    "<strong>Hanya Helsinki.</strong> Untuk kota lain, ubah tarif kotanya di <em>tool</em>.",
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Satu gaji selama setahun penuh; penghasilan modal, usaha sendiri dan tahun yang tidak penuh tidak dihitung.",
-    "<strong>Potongan disederhanakan.</strong> Hitungan <em>tool</em> memakai potongan biaya memperoleh penghasilan yang standar, bukan potongan nyatamu.",
-    "<strong>Kamu yang memilih rezim.</strong> Hitungan <em>tool</em> tidak menguji apakah kamu memenuhi syarat <em>key employee</em> atau benar-benar penduduk pajak Finlandia.",
-    "<strong>Tanpa bonus, saham dan P3B.</strong> Opsi saham, kredit pajak luar negeri, perjanjian penghindaran pajak berganda dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
+    "Yang dimuat hanya Helsinki; untuk kota lain, ubah tarif kotanya di <em>tool</em>.",
+    "Yang dihitung hanya penghasilan dari pekerjaan: satu gaji selama setahun penuh, sedangkan penghasilan modal, usaha sendiri dan tahun kerja yang tidak genap setahun tidak dihitung.",
+    "Potongannya disederhanakan: hitungan <em>tool</em> memakai potongan standar untuk biaya memperoleh penghasilan, bukan potongan nyatamu.",
+    "Kamu sendiri yang memilih apakah skema ini berlaku: hitungan <em>tool</em> tidak memeriksa apakah kamu memenuhi syarat <em>key employee</em> atau benar-benar penduduk pajak Finlandia.",
+    "Opsi saham, bonus, kredit pajak luar negeri, persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
   ],
   "faq": [
     {
@@ -271,8 +271,8 @@
       ]
     },
     {
-      "q": "Apa itu rezim pajak key employee?",
-      "a": "<p>Rezim ini mengenakan pajak 25% atas gaji bagi tenaga ahli asing yang memenuhi syarat, sebagai ganti pajak biasa. Pajak itu final dan tanpa potongan, dengan syarat gaji minimal €5.800 sebulan, dan iuran pensiun serta asuransi tetap dibayar.</p>",
+      "q": "Apa itu skema pajak key employee?",
+      "a": "<p>Skema ini mengenakan pajak 25% atas gaji bagi tenaga ahli asing yang memenuhi syarat, sebagai ganti pajak biasa. Pajak itu final dan tanpa potongan, dengan syarat gaji minimal €5.800 sebulan, dan iuran pensiun serta asuransi tetap dibayar.</p>",
       "cite": [
         {
           "name": "Vero.fi, key employee dari negara lain",
@@ -314,7 +314,7 @@
     },
     {
       "q": "Kalau kerja di Finlandia, apakah saya masih harus lapor SPT di Indonesia?",
-      "a": "<p>Selama kamu masih subjek pajak dalam negeri Indonesia, kamu tetap lapor SPT Tahunan dengan penghasilan dari seluruh dunia, termasuk gaji dari Finlandia, dan pajak yang sudah dibayar di sana pada umumnya dapat dikreditkan. Statusmu bisa berubah menjadi subjek pajak luar negeri kalau kamu berada di luar Indonesia lebih dari 183 hari dalam 12 bulan dan syarat lainnya terpenuhi; memiliki rumah atau keluarga di Indonesia bisa membuatmu tetap menjadi subjek pajak dalam negeri. Pajak 25% rezim <em>key employee</em> dan persentase di kartu pajak adalah urusan Finlandia, bukan penentu statusmu di Indonesia. Tanyakan ke KPP atau DJP, dan ingat bahwa Indonesia punya persetujuan penghindaran pajak berganda (P3B) dengan Finlandia yang tidak dihitung <em>tool</em> ini.</p>"
+      "a": "<p>Selama kamu masih subjek pajak dalam negeri Indonesia, kamu tetap lapor SPT Tahunan dengan penghasilan dari seluruh dunia, termasuk gaji dari Finlandia, dan pajak yang sudah dibayar di sana pada umumnya dapat dikreditkan. Statusmu bisa berubah menjadi subjek pajak luar negeri kalau kamu berada di luar Indonesia lebih dari 183 hari dalam 12 bulan dan syarat lainnya terpenuhi; memiliki rumah atau keluarga di Indonesia bisa membuatmu tetap menjadi subjek pajak dalam negeri. Pajak 25% dalam skema <em>key employee</em> dan persentase di kartu pajak adalah urusan Finlandia, bukan penentu statusmu di Indonesia. Tanyakan ke KPP atau DJP, dan ingat bahwa Indonesia punya persetujuan penghindaran pajak berganda (P3B) dengan Finlandia yang tidak dihitung <em>tool</em> ini.</p>"
     },
     {
       "q": "Bagaimana Finlandia dibandingkan negara Nordik dan Baltik lain?",
@@ -335,6 +335,6 @@
     "Earned income tax credit, spread over the taxes above": "Kredit pajak penghasilan kerja, dibagi ke pajak di atas",
     "Key employee tax (25%, final)": "Pajak key employee (25%, final)",
     "Taxable earned income, state tax": "Penghasilan kerja kena pajak, pajak negara",
-    "The key employee regime needs pay of at least 5,800 a month (69,600 a year).": "Rezim key employee mensyaratkan gaji minimal €5.800 sebulan (€69.600 setahun)."
+    "The key employee regime needs pay of at least 5,800 a month (69,600 a year).": "Skema key employee mensyaratkan gaji minimal €5.800 sebulan (€69.600 setahun)."
   }
 }

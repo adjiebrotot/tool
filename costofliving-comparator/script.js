@@ -275,7 +275,7 @@ function renderAssumptions(){
   if(S.mode === 'simple'){
     const from = getCity(S.fromKey), to = getCity(S.toKey);
     if(!from || !to){
-      items.push('<strong>Pick a From and a To city</strong> to see what the comparison rests on.');
+      items.push('Pick a From and a To city to see what the comparison rests on.');
     } else {
       const ck = coliKey(), fi = getIdx(from, ck), ti = getIdx(to, ck);
       const housing = S.housing === 'include' ? 'with housing' : 'without housing, as when an employer pays for it';
@@ -293,7 +293,7 @@ function renderAssumptions(){
     const from = getCity(S.detailFromKey);
     const tos = (S.detailToCities||[]).map((k, i) => ({city: getCity(k), i})).filter(t => t.city);
     if(!from || !tos.length){
-      items.push('<strong>Pick a From city and at least one destination</strong> to see what the comparison rests on.');
+      items.push('Pick a From city and at least one destination to see what the comparison rests on.');
     } else {
       const rows = S.detailRows.filter(r => (r.fromAmount||0) > 0 || (r.overrides && Object.keys(r.overrides).length));
       if(rows.length){

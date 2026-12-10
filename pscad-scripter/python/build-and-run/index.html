@@ -179,12 +179,12 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Build and run</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Build and run a PSCAD case from Python</h1>
-    <p class="dx-lead">A PSCAD case is not a data file a solver reads: it is <strong>Fortran that EMTDC compiles</strong> and then runs. So a script has two steps where other simulators have one, a build with errors of its own and a run, and then a third: reading back the channels the run wrote. This page covers all three, and what goes wrong in each.</p>
+    <p class="dx-lead">A PSCAD case is not a data file a solver reads: it is Fortran that EMTDC compiles and then runs. So a script has two steps where other simulators have one, a build with errors of its own and a run, and then a third: reading back the channels the run wrote. This page covers all three, and what goes wrong in each.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What building and running a case means</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What building and running a case means</h2>
   <p>When PSCAD builds a case it writes each page of the model out as Fortran, compiles it with the Fortran compiler PSCAD is set to (GFortran or Intel), and links an executable. The run is that executable: EMTDC steps the network in the time domain and writes the signals that have an <strong>output channel</strong> on them to result files.</p>
-  <p>Three things follow for a script. A build can fail where nothing has run yet, with errors that name a component and a page. A run can stop before its end time, which is a result of the study, not a crash of the script. And the only results there are come from output channels: <strong>a signal with no output channel on it is not recorded</strong>, whatever the graphs show while PSCAD is open.</p>
+  <p>Three things follow for a script. A build can fail where nothing has run yet, with errors that name a component and a page. A run can stop before its end time, which is a result of the study, not a crash of the script. And the only results there are come from output channels: a signal with no output channel on it is not recorded, whatever the graphs show while PSCAD is open.</p>
 </section>
     <div class="ad-slot">
       <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4587949325"></ins>
@@ -193,10 +193,10 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Build</strong> with <code>project.build()</code>, or <code>clean()</code> first to throw the old build away. Then read <code>project.messages()</code>: PSCAD replaces the list at the start of every build and run, so what is there is this build's.</li>
-    <li><strong>Set the run</strong>: duration, time step and plot step in the project's settings.</li>
-    <li><strong>Run</strong> with <code>project.run()</code>, which builds first if the case needs it.</li>
-    <li><strong>Read the channels</strong> from the <code>.out</code> files in the build folder, by the names the <code>.inf</code> index gives them.</li>
+    <li>Build with <code>project.build()</code>, or <code>clean()</code> first to throw the old build away. Then read <code>project.messages()</code>: PSCAD replaces the list at the start of every build and run, so what is there is this build's.</li>
+    <li>Set the run: duration, time step and plot step in the project's settings.</li>
+    <li>Run with <code>project.run()</code>, which builds first if the case needs it.</li>
+    <li>Read the channels from the <code>.out</code> files in the build folder, by the names the <code>.inf</code> index gives them.</li>
   </ol>
   <h3>Building, and reading the errors</h3>
   <pre><code class="language-python">project.<span class="py-f">clean</span>()                         <span class="py-c"># optional: start the build from nothing</span>
@@ -223,7 +223,7 @@ project.<span class="py-f">build</span>()
 worst = <span class="py-f">peak</span>(va, kind=<span class="py-s">&quot;abs&quot;</span>)        <span class="py-c"># .value, .time</span></code></pre>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Build the case and report its errors Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Build the case and report its errors Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=build-check">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -327,7 +327,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   <h3>How the script works</h3>
   <ul class="dx-prose">
     <li><code>px_build(app, None, True, False)</code> is a clean build: the previous one is thrown away first.</li>
-    <li>The block's <strong>Built</strong> and <strong>Did not build</strong> branches each write their own row into the same table, so the table says what happened even when the case does not compile.</li>
+    <li>The block's Built and Did not build branches each write their own row into the same table, so the table says what happened even when the case does not compile.</li>
     <li>The errors column holds PSCAD's own messages, which name the component and the page. A floating input, a signal used before it is defined and a missing library are the usual ones.</li>
     <li>Nothing is run: this is the quick check. The other Quick Starts call <code>px_run</code>, which builds once and then runs.</li>
   </ul>
@@ -339,11 +339,11 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>A signal shown on a graph is not necessarily recorded.</strong> Only signals with an output channel are written to the result files. Add the channel in the case, or the script reads nothing for it.</li>
-    <li><strong>The plot step limits the waveform.</strong> A 250 us plot step holds frequencies up to about 2 kHz; anything faster in the run is not in the file. Lower it for harmonics and switching, at the cost of larger files.</li>
-    <li><strong>A run that stops early is a result.</strong> EMTDC stops when the network has no solution or a component asks it to, and the script gets <code>status "early"</code> with the time it reached. Record it rather than treating it as an error.</li>
-    <li><strong>Old result files are read as new ones</strong> if a run fails before it writes. The runtime clears the case's <code>.out</code> files before each run so a failed run reads as empty, not as the previous run.</li>
-    <li><strong>A build and a run that works, then "is not recognized".</strong> When <code>NoDefaultCurrentDirectoryInExePath</code> is set in the environment, the batch files EMTDC generates cannot start the case's own executable. The generated scripts clear it.</li>
+    <li>A signal shown on a graph is not necessarily recorded. Only signals with an output channel are written to the result files. Add the channel in the case, or the script reads nothing for it.</li>
+    <li>The plot step limits the waveform. A 250 us plot step holds frequencies up to about 2 kHz; anything faster in the run is not in the file. Lower it for harmonics and switching, at the cost of larger files.</li>
+    <li>A run that stops early is a result. EMTDC stops when the network has no solution or a component asks it to, and the script gets <code>status "early"</code> with the time it reached. Record it rather than treating it as an error.</li>
+    <li>Old result files are read as new ones if a run fails before it writes. The runtime clears the case's <code>.out</code> files before each run so a failed run reads as empty, not as the previous run.</li>
+    <li>A build and a run that works, then "is not recognized". When <code>NoDefaultCurrentDirectoryInExePath</code> is set in the environment, the batch files EMTDC generates cannot start the case's own executable. The generated scripts clear it.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -371,7 +371,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PSCAD and EMTDC are trademarks of Manitoba Hydro International Ltd. This page is independent and not endorsed by MHI. Definition names, parameter names and their descriptions are as PSCAD itself reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

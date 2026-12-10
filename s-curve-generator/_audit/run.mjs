@@ -239,7 +239,7 @@ else {
   page.on('pageerror', e => errors.push(String(e)));
   await page.route(/^https?:\/\//, route => (/cdnjs\.cloudflare\.com\/ajax\/libs\/(Chart\.js|hammer\.js|chartjs-plugin-zoom|xlsx)\//.test(route.request().url())
     ? route.continue() : route.fulfill({ status: 200, contentType: 'text/javascript', body: '' })));
-  await page.addInitScript(() => { try { if (!sessionStorage.getItem('audit-cleared')) { localStorage.clear(); sessionStorage.setItem('audit-cleared', '1'); } localStorage.setItem('scurve-tour-v2-seen', '1'); localStorage.setItem('psched-tour-v1-seen', '1'); } catch (e) {} });
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('audit-cleared')) { localStorage.clear(); sessionStorage.setItem('audit-cleared', '1'); } localStorage.setItem('scurve-tour-v3-seen', '1'); localStorage.setItem('psched-tour-v1-seen', '1'); } catch (e) {} });
   await page.goto(pathToFileURL(join(TOOL, 'index.html')).href, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.SCApp && !!window.PSApp && !!PSApp.schedule());
   const setSel = (id, v) => page.evaluate(([id, v]) => { const s = document.getElementById(id); if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } }, [id, v]);

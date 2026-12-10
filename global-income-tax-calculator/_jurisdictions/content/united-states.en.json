@@ -355,7 +355,7 @@
   "strategies": [
     {
       "h3": "Traditional 401(k) contributions",
-      "html": "<p><strong>Suits:</strong> employees whose employer offers a 401(k), especially in the 22% bracket and above or in a high-tax state. Pre-tax contributions lower federal and most state income tax, and many employers match part of them. Nonresident aliens can contribute too.</p><p><strong>Caveat:</strong> contributions do not reduce FICA, withdrawals before retirement age usually carry a penalty, and an annual limit applies (check the current figure with the IRS). Taking the money out when you leave the US has its own tax rules.</p>",
+      "html": "<p>Suits: employees whose employer offers a 401(k), especially in the 22% bracket and above or in a high-tax state. Pre-tax contributions lower federal and most state income tax, and many employers match part of them. Nonresident aliens can contribute too.</p><p>Caveat: contributions do not reduce FICA, withdrawals before retirement age usually carry a penalty, and an annual limit applies (check the current figure with the IRS). Taking the money out when you leave the US has its own tax rules.</p>",
       "cite": [
         {
           "name": "IRS, 401(k) and profit-sharing plan contribution limits",
@@ -365,7 +365,7 @@
     },
     {
       "h3": "Health Savings Account (HSA)",
-      "html": "<p><strong>Suits:</strong> people on a high-deductible health plan. Payroll contributions are tax-free for income tax, and when made through the employer's plan are usually exempt from FICA too, and spending on qualified medical costs is untaxed.</p><p><strong>Caveat:</strong> you must have an eligible plan, an annual limit applies, and spending on non-medical items is taxed and penalised. Some states tax the contributions.</p>",
+      "html": "<p>Suits: people on a high-deductible health plan. Payroll contributions are tax-free for income tax, and when made through the employer's plan are usually exempt from FICA too, and spending on qualified medical costs is untaxed.</p><p>Caveat: you must have an eligible plan, an annual limit applies, and spending on non-medical items is taxed and penalised. Some states tax the contributions.</p>",
       "cite": [
         {
           "name": "IRS, Publication 969, Health Savings Accounts",
@@ -375,7 +375,7 @@
     },
     {
       "h3": "Set your W-4 to match your real tax",
-      "html": "<p><strong>Suits:</strong> anyone starting a job, changing job or moving state. Withholding follows the form you give your employer. If it is too low you owe at the April return, and if it is too high you get a refund later.</p><p><strong>Caveat:</strong> nonresident aliens fill the W-4 under special instructions. Check the IRS guidance for your status.</p>",
+      "html": "<p>Suits: anyone starting a job, changing job or moving state. Withholding follows the form you give your employer. If it is too low you owe at the April return, and if it is too high you get a refund later.</p><p>Caveat: nonresident aliens fill the W-4 under special instructions. Check the IRS guidance for your status.</p>",
       "cite": [
         {
           "name": "IRS, Tax Withholding Estimator",
@@ -389,7 +389,7 @@
     },
     {
       "h3": "Claim the right status and any treaty or FICA exemption",
-      "html": "<p><strong>Suits:</strong> F-1, J-1 and other visa holders, and people on short assignments. Nonresident status, a tax treaty with your home country and the F, J, M and Q exemption from FICA can lower tax. Some countries also have a social security agreement that stops double contributions.</p><p><strong>Caveat:</strong> each one has conditions and forms, such as Form 8233 for a treaty claim on wages. Getting residency wrong can mean back tax. The calculator models only the FICA exemption.</p>",
+      "html": "<p>Suits: F-1, J-1 and other visa holders, and people on short assignments. Nonresident status, a tax treaty with your home country and the F, J, M and Q exemption from FICA can lower tax. Some countries also have a social security agreement that stops double contributions.</p><p>Caveat: each one has conditions and forms, such as Form 8233 for a treaty claim on wages. Getting residency wrong can mean back tax. The calculator models only the FICA exemption.</p>",
       "cite": [
         {
           "name": "IRS, Tax treaty tables",
@@ -407,13 +407,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover self-employment, investment income, capital gains or a part year.",
-    "<strong>No bonuses or equity.</strong> Stock awards, bonuses and allowances are not modelled separately.",
-    "<strong>Standard deduction only.</strong> Residents take the standard deduction. Itemised deductions, the child tax credit and other credits are not included. Only a nonresident alien's state tax is itemised.",
-    "<strong>Treaties are not modelled.</strong> A tax treaty exemption between the US and your country is not applied, nor are social security agreements.",
-    "<strong>39 states and DC.</strong> Eleven states are not loaded and return a message. A few states use prior-year figures, which the result notes.",
-    "<strong>Local tax only if you add it.</strong> City and county income taxes in states such as Maryland, Ohio, Pennsylvania and Indiana are included only when you enter a rate. Payroll programmes in other states are not modelled.",
-    "<strong>You choose your status.</strong> The calculator does not test whether you are a resident or nonresident alien."
+    "Employment income only. It models one salary for a full year. It does not cover self-employment, investment income, capital gains or a part year.",
+    "No bonuses or equity. Stock awards, bonuses and allowances are not modelled separately.",
+    "Standard deduction only. Residents take the standard deduction. Itemised deductions, the child tax credit and other credits are not included. Only a nonresident alien's state tax is itemised.",
+    "Treaties are not modelled. A tax treaty exemption between the US and your country is not applied, nor are social security agreements.",
+    "39 states and DC. Eleven states are not loaded and return a message. A few states use prior-year figures, which the result notes.",
+    "Local tax only if you add it. City and county income taxes in states such as Maryland, Ohio, Pennsylvania and Indiana are included only when you enter a rate. Payroll programmes in other states are not modelled.",
+    "You choose your status. The calculator does not test whether you are a resident or nonresident alien."
   ],
   "faq": [
     {

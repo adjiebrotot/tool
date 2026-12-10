@@ -324,8 +324,8 @@ const TOOLS = [
        '<a id="langToggle" class="btn-theme" href="../" hreflang="en" lang="en" title="Read in English">EN</a>'],
       ['<p class="footer-note">Estimate only, not tax advice. Rules effective as of 10 November 2026.</p>',
        '<p class="footer-note">Hanya perkiraan, bukan nasihat pajak. Aturan yang dipakai berlaku per 10 November 2026.</p>'],
-      ['<p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>',
-       '<p class="footer-collab"><strong>Ini proyek hobi saya dan terbuka untuk kolaborasi.</strong> <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>'],
+      ['<p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>',
+       '<p class="footer-collab">Ini proyek hobi saya dan terbuka untuk kolaborasi. <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>'],
       ['alt="Australian flag"', 'alt="Bendera Australia"'],
       ['alt="Indonesian badge"', 'alt="Lencana Indonesia"'],
       ['Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: free to use, modify, and share with source code disclosed.',
@@ -469,8 +469,8 @@ function bake(tool) {
   /* ── the footer's own lines in Indonesian (the same words as rentvsownhouse/footer.js and
         the country pages, _ref/jurisdiction-pages.mjs) ── */
   for (const [from, to] of [
-    [/<strong>A hobby project, open to collaboration\.<\/strong> This tool is free to use\. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots\.com\?subject=Collaboration">let’s talk<\/a>\. Bugs or questions: <a href="mailto:hi@adjiebrotots\.com">hi@adjiebrotots\.com<\/a> 🙂/,
-      '<strong>Ini proyek hobi saya dan terbuka untuk kolaborasi.</strong> <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂'],
+    [/A hobby project, open to collaboration\. This tool is free to use\. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots\.com\?subject=Collaboration">let’s talk<\/a>\. Bugs or questions: <a href="mailto:hi@adjiebrotots\.com">hi@adjiebrotots\.com<\/a> 🙂/,
+      'Ini proyek hobi saya dan terbuka untuk kolaborasi. <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂'],
     [/Licensed under (<a href="https:\/\/www\.gnu\.org\/licenses\/gpl-3\.0\.html" target="_blank" rel="noopener">GNU GPL<\/a>): free to use, modify, and share with source code disclosed\./,
       'Berlisensi $1: kode sumbernya terbuka dan bebas dipakai, diubah, serta dibagikan.'],
     [/Made in Australia by (<a href="https:\/\/www\.adjiebrotots\.com\/about\/" rel="author">Adjie Brotosukmono<\/a>), an Indonesian engineer\./,

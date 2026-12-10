@@ -6,7 +6,7 @@
 //   node _ref/guide-check.mjs s-curve-generator
 export const TOOL = {
   path: '../',
-  seen: ['scurve-tour-v2-seen'],
+  seen: ['scurve-tour-v3-seen'],
   storage: {},
   ready: (win) => win.SCApp && win.SCApp.result && win.SCApp.result(),
 };

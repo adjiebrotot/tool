@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-capacity-expansion-planner.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-capacity-expansion-planner.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>using tool.adjiebrotots.com/capacity-expansion-planner, with a $50/t carbon price and solar capex at $900/kW, what should the grid build to 2040?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-capacity-expansion-planner</strong></span>
+          <span class="ai-chip">Using skill brotools-capacity-expansion-planner</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>Carbon price: <strong>$50 /t</strong></li><li>tech.solar.capex: <strong>900</strong></li><li>Last year: <strong>2040</strong></li></ul>
+          <ul><li>Carbon price: $50 /t</li><li>tech.solar.capex: 900</li><li>Last year: 2040</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Grid: the Growing grid Quick Start (qs=grow), with its coal, gas, solar, wind and battery options as it has them.</li><li>Carbon price: $50 per tonne in 2026, flat (the Quick Start's growth of 0% a year is kept).</li><li>Solar: the Solar PV technology's capital cost is set to $900 per kW (tech.solar.capex); its other figures stay as in the Quick Start.</li><li>Horizon: the first year is 2026, the last 2040, with a decision every 5 years.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/capacity-expansion-planner/#load&amp;v=1&amp;qs=grow&amp;cxCarbon=50&amp;why.cxCarbon=The%20user%27s%20carbon%20price,%20in%20$%20per%20tonne%20of%20CO2,%20from%20the%20first%20year&amp;tech.solar.capex=900&amp;why.tech.solar.capex=The%20user%27s%20solar%20capital%20cost,%20in%20$%20per%20kW&amp;cxEnd=2040&amp;why.cxEnd=The%20user%20wants%20the%20plan%20to%20run%20to%202040&amp;run=0&amp;note=Growing%20grid,%20$50/t%20carbon%20price,%20solar%20at%20$900/kW,%20planned%20to%202040" target="_blank" rel="noopener">Open Capacity Expansion Planner on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/capacity-expansion-planner/#load&amp;v=1&amp;qs=grow&amp;cxCarbon=50&amp;why.cxCarbon=The%20user%27s%20carbon%20price,%20in%20$%20per%20tonne%20of%20CO2,%20from%20the%20first%20year&amp;tech.solar.capex=900&amp;why.tech.solar.capex=The%20user%27s%20solar%20capital%20cost,%20in%20$%20per%20kW&amp;cxEnd=2040&amp;why.cxEnd=The%20user%20wants%20the%20plan%20to%20run%20to%202040&amp;run=0&amp;note=Growing%20grid,%20$50/t%20carbon%20price,%20solar%20at%20$900/kW,%20planned%20to%202040</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/capacity-expansion-planner/#load&amp;v=1&amp;qs=grow&amp;cxCarbon=50&amp;why.cxCarbon=The%20user%27s%20carbon%20price,%20in%20$%20per%20tonne%20of%20CO2,%20from%20the%20first%20year&amp;tech.solar.capex=900&amp;why.tech.solar.capex=The%20user%27s%20solar%20capital%20cost,%20in%20$%20per%20kW&amp;cxEnd=2040&amp;why.cxEnd=The%20user%20wants%20the%20plan%20to%20run%20to%202040&amp;run=0&amp;note=Growing%20grid,%20$50/t%20carbon%20price,%20solar%20at%20$900/kW,%20planned%20to%202040" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

@@ -128,7 +128,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>brotools-pisahvsgabung.zip</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".</p>
+      <p class="gd-note">Letak menu bisa berubah setiap kali aplikasinya diperbarui, jadi carilah Skills (Claude: Settings, Customize; ChatGPT dan Grok: Plugins; Gemini: Customise; Copilot: di dalam sebuah <em>agent</em>). Gemini menerima folder hasil ekstrak, sementara yang lain menerima berkas zip apa adanya. Paket langgananmu belum mendukung <em>skill</em>? Lampirkan <code>brotools-pisahvsgabung.zip</code> atau <code>SKILL.md</code>-nya ke <em>chat</em>, lalu tulis "pakai <em>skill</em> ini".</p>
       <p class="ai-asof">Per 7 November 2026. AI cepat sekali berubah, jadi tampilan, paket, dan fitur yang dijelaskan di sini mungkin sudah berbeda ketika kamu membacanya.</p>
     </section>
 
@@ -144,26 +144,26 @@
       <div class="ai-chat" aria-label="Contoh percakapan">
         <div class="ai-msg ai-user"><p>Gaji kotor saya Rp 300 juta setahun, istri saya Rp 216 juta setahun, dan anak kami dua. Mana yang lebih hemat pajak, pisah harta atau gabung harta?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Memakai skill <strong>brotools-pisahvsgabung</strong></span>
+          <span class="ai-chip">Memakai skill brotools-pisahvsgabung</span>
           <span class="ai-chip">Mencari: PTKP dan lapisan tarif PPh orang pribadi yang berlaku, November 2026</span>
           <span class="ai-chip">Menjalankan <code>scripts/build_link.py</code>: tautan sudah dicek</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Inputmu</h3>
-          <ul><li>Gaji kotor suami: <strong>Rp300.000.000 /thn</strong></li><li>Gaji kotor istri: <strong>Rp216.000.000 /thn</strong></li></ul>
+          <ul><li>Gaji kotor suami: Rp300.000.000 /thn</li><li>Gaji kotor istri: Rp216.000.000 /thn</li></ul>
           <h3>Asumsi</h3>
           <ol><li>Rumah tangga: kamu dan istri sama-sama bergaji, jadi tautannya dimulai dari Quick Start untuk dua penghasilan (qs=double), yang mengisi gaji suami dan gaji istri secara terpisah, dengan PTKP dan lapisan tarif sesuai ketentuan yang berlaku.</li><li>Tanggungan: 2 anak, sesuai yang kamu sebutkan. Setiap anak menambah PTKP.</li><li>Gaji: angka yang kamu sebutkan saya anggap sudah mencakup THR dan bonus. Kalau belum, kabari saya dan saya kirim tautan baru.</li><li>Pengurang seperti iuran pensiun tidak kamu sebutkan, jadi saya biarkan nol untuk suami maupun istri. Biaya jabatan tetap dihitung otomatis.</li></ol>
           <h3>Skenariomu</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026" target="_blank" rel="noopener">Buka Pisah vs Gabung Harta sesuai skenario ini</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026</code></pre>
-          <p><strong>Buka tautannya untuk melihat hasilnya.</strong></p>
+          <p>Buka tautannya untuk melihat hasilnya.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Putar ulang</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/pisahvsgabung/id/#load&amp;v=1&amp;qs=double&amp;husbandSalaryInput=300000000&amp;wifeSalaryInput=216000000&amp;dependents=2&amp;why.dependents=Dua%20anak,%20sesuai%20yang%20kamu%20sebutkan&amp;note=Suami%20dan%20istri%20sama-sama%20bergaji,%202%20anak,%20November%202026" target="_blank" rel="noopener">Buka skenario ini</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Angkamu tidak diubah.</strong> Semua yang kamu sebutkan masuk persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, koreksi saja, dan AI akan mengirim tautan baru.</li>
-        <li><strong>Dicek sebelum dikirim.</strong> Skrip di dalam <em>skill</em> memeriksa nama, rentang, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, jadi skenario yang terbuka sama dengan yang tertulis.</li>
-        <li><strong><em>Tool</em> menampilkan pilihan AI.</strong> Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dengan tombol untuk kembali ke <em>input</em>-mu sendiri.</li>
+        <li>Semua yang kamu sebutkan diisikan persis seperti yang kamu tulis. Kalau ada asumsi yang keliru, cukup koreksi, lalu AI akan mengirim tautan baru.</li>
+        <li>Skrip di dalam <em>skill</em> memeriksa nama, rentang nilai, dan pilihan setiap <em>input</em> sebelum AI mengirim tautan, sehingga skenario yang tampil di <em>tool</em> sama dengan yang dijelaskan AI.</li>
+        <li>Begitu tautan dibuka, <em>banner</em> di <em>tool</em> mencantumkan setiap nilai yang diisi AI beserta alasannya, dan ada tombol untuk kembali ke <em>input</em> yang kamu isi sendiri.</li>
       </ul>
     </section>
 
@@ -183,7 +183,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>Ini proyek hobi saya dan terbuka untuk kolaborasi.</strong> <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">Ini proyek hobi saya dan terbuka untuk kolaborasi. <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/id/">Penafian</a> · <a href="../../../privacy/id/">Kebijakan Privasi</a> · <a href="https://blog.adjiebrotots.com/id/" hreflang="id">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../../logos/australian.png" alt="Bendera Australia" class="gd-flag">

@@ -80,7 +80,7 @@
       },
       {
         "h3": "Skema PAYE untuk pekerja asing",
-        "html": "<p>Skema PAYE (<em>PAYE-ordningen</em>) adalah rezim sederhana untuk pekerja asing yang memenuhi syarat Skatteetaten, kantor pajak Norwegia. Skema ini mengganti pajak biasa, <em>trinnskatt</em> dan iuran asuransi nasional dengan satu tarif tunggal 25% dari gaji kotor tanpa potongan apa pun, dan umumnya untuk pekerja yang belum dianggap penduduk pajak Norwegia, dengan masa berlaku terbatas. Di <em>tool</em> ini skema tersebut tersedia sampai gaji NOK 725.050 setahun. Bagi yang tetap berada di luar asuransi nasional Norwegia, tarifnya turun menjadi 17,4%. Cek kelayakanmu ke Skatteetaten sebelum memilihnya.</p>",
+        "html": "<p>Skema PAYE (<em>PAYE-ordningen</em>) adalah cara sederhana bagi pekerja asing yang memenuhi syarat Skatteetaten, kantor pajak Norwegia. Pajak biasa, <em>trinnskatt</em> dan iuran asuransi nasional diganti satu tarif tunggal 25% dari gaji kotor tanpa potongan apa pun, dan umumnya hanya untuk pekerja yang belum dianggap penduduk pajak Norwegia, dengan masa berlaku terbatas. Di <em>tool</em> ini, tarif tersebut tersedia sampai gaji NOK 725.050 setahun. Bagi yang tetap berada di luar asuransi nasional Norwegia, tarifnya turun menjadi 17,4%. Cek kelayakanmu ke Skatteetaten sebelum memilihnya.</p>",
         "cite": [
           {
             "name": "Skatteetaten, skema PAYE",
@@ -212,12 +212,12 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Hitungan <em>tool</em> memakai satu gaji selama setahun penuh, bukan bunga, keuntungan jual aset, usaha sendiri atau tahun yang tidak penuh.",
-    "<strong>Hanya tarif standar.</strong> Tarif yang lebih rendah di Finnmark dan Troms bagian utara serta komponen yang bergantung pada kotamadya tidak dihitung.",
-    "<strong>Tanpa bonus dan saham.</strong> Opsi saham, bonus dan uang liburan (<em>feriepenger</em>) tidak dihitung terpisah.",
-    "<strong>Potongan standar saja.</strong> Hitungan <em>tool</em> memakai potongan standar minimum dan tunjangan pribadi, bukan potongan sesungguhnya seperti bunga pinjaman.",
-    "<strong>Kamu yang memilih skema.</strong> Hitungan <em>tool</em> tidak menguji apakah kamu berhak memakai skema PAYE atau benar-benar penduduk pajak Norwegia.",
-    "<strong>Tanpa pajak kekayaan dan tanpa P3B.</strong> Pajak kekayaan, kredit pajak luar negeri, perjanjian penghindaran pajak berganda dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
+    "Yang dihitung hanya penghasilan dari pekerjaan: hitungan <em>tool</em> memakai satu gaji selama setahun penuh, bukan bunga, keuntungan jual aset, usaha sendiri atau tahun kerja yang tidak genap setahun.",
+    "Yang dipakai hanya tarif standar: tarif yang lebih rendah di Finnmark dan Troms bagian utara serta komponen yang bergantung pada <em>kommune</em> (pemerintah daerah) tempatmu tinggal tidak dihitung.",
+    "Opsi saham, bonus dan uang liburan (<em>feriepenger</em>) tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Yang dipakai hanya potongan standar: hitungan <em>tool</em> memakai potongan standar minimum dan tunjangan pribadi, bukan potongan sesungguhnya seperti bunga pinjaman.",
+    "Kamu sendiri yang memilih apakah skema PAYE berlaku: hitungan <em>tool</em> tidak memeriksa apakah kamu berhak memakainya atau benar-benar penduduk pajak Norwegia.",
+    "Pajak kekayaan, kredit pajak luar negeri, persetujuan penghindaran pajak berganda (P3B) dan pajak Indonesia atas penghasilan di luar negeri tidak dihitung."
   ],
   "faq": [
     {

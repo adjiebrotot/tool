@@ -231,12 +231,12 @@ fiRes: Skema (Pajak biasa or Key employee, tarif tunggal 25%)
   Tip on the page: Pajak biasa: karyawan yang dikenai tarif progresif, termasuk penduduk dan WNA
   yang tinggal lebih dari 6 bulan. Key employee: tenaga ahli asing yang direkrut dari luar negeri,
   bergaji minimal 5.800 sebulan, dan tidak menjadi penduduk Finlandia dalam 5 tahun terakhir.
-beExpat: Rezim ekspatriat
+beExpat: Skema ekspatriat
   Checkbox: true or false. Default false.
   Belgium. true for the expat regime (35% of gross tax-free; needs more than 70,000 a year).
   Tip on the page: Untuk karyawan yang direkrut atau ditugaskan dari luar negeri bergaji di atas
   70.000 setahun: sampai 35% gaji kotor dibayar sebagai penggantian bebas pajak dan bebas iuran.
-itImp: Rezim (Penduduk pajak, Impatriat, 50% dibebaskan or Impatriat dengan anak di bawah umur, 60% dibebaskan)
+itImp: Skema (Penduduk pajak, Impatriat, 50% dibebaskan or Impatriat dengan anak di bawah umur, 60% dibebaskan)
   One of: none (Penduduk pajak), imp50 (Impatriat, 50% dibebaskan), imp60 (Impatriat dengan anak di
   bawah umur, 60% dibebaskan). Default none.
   Italy. none, imp50 (impatriate, 50% exempt) or imp60 (impatriate with a minor child, 60% exempt).
@@ -244,26 +244,26 @@ itImp: Rezim (Penduduk pajak, Impatriat, 50% dibebaskan or Impatriat dengan anak
   Impatriat, 50% dibebaskan: tenaga berkualifikasi tinggi yang pindah ke Italia setelah 3 tahun di
   luar negeri (lebih lama bila tetap di pemberi kerja yang sama) dan berkomitmen tinggal 4 tahun.
   Impatriat dengan anak di bawah umur: pekerja impatriat yang sama, dengan anak di bawah umur atau
-  anak yang lahir atau diadopsi selama memakai rezim ini.
+  anak yang lahir atau diadopsi selama memakai skema ini.
 frCadre: Kontrak
   One of: noncadre (Non-cadre), cadre (Cadre). Default noncadre.
   France. noncadre or cadre.
   Tip on the page: Non-cadre: karyawan yang bukan manajer atau tenaga profesional, misalnya staf
   administrasi, teknisi, dan pekerja. Cadre: manajer dan tenaga profesional yang berstatus cadre
   menurut perjanjian kerja bersama.
-frImp: Rezim impatriat, forfait 30%
+frImp: Skema impatriat, forfait 30%
   Checkbox: true or false. Default false.
   France. true for the impatriate regime (30% of pay exempt from income tax).
   Tip on the page: Untuk karyawan yang direkrut dari luar negeri dan tidak menjadi penduduk pajak
   Prancis dalam 5 tahun terakhir: 30% gaji dibebaskan dari pajak penghasilan sampai 8 tahun.
-esRegime: Rezim (Penduduk pajak or Rezim Beckham, tarif tunggal 24%)
-  One of: res (Penduduk pajak), beckham (Rezim Beckham, tarif tunggal 24%). Default res.
+esRegime: Skema (Penduduk pajak or Skema Beckham, tarif tunggal 24%)
+  One of: res (Penduduk pajak), beckham (Skema Beckham, tarif tunggal 24%). Default res.
   Spain. res or beckham (24% flat to 600,000).
   Tip on the page: Penduduk pajak: orang yang tinggal di Spanyol lebih dari 183 hari setahun,
-  termasuk yang sudah pindah lebih dulu. Rezim Beckham: pekerja yang pindah ke Spanyol untuk
+  termasuk yang sudah pindah lebih dulu. Skema Beckham: pekerja yang pindah ke Spanyol untuk
   bekerja, termasuk pemegang visa digital nomad, yang tidak menjadi penduduk Spanyol dalam 5 tahun
   terakhir.
-ptRegime: Rezim (Penduduk pajak, IRS Jovem, IFICI, tarif tunggal 20% or Bukan penduduk pajak, tarif tunggal 25%)
+ptRegime: Skema (Penduduk pajak, IRS Jovem, IFICI, tarif tunggal 20% or Bukan penduduk pajak, tarif tunggal 25%)
   One of: res (Penduduk pajak), jovem (IRS Jovem), ifici (IFICI, tarif tunggal 20%), nonres (Bukan
   penduduk pajak, tarif tunggal 25%). Default res.
   Portugal. res, jovem (IRS Jovem), ifici (20% flat) or nonres (25% flat).

@@ -16,7 +16,7 @@
 
 .jx-fn { font-size: .7em; line-height: 0; margin-left: 1px; white-space: nowrap; }
 .jx .gd-sec .jx-fn a { text-decoration: none; font-weight: 700; padding: 0 .1em; }
-.jx .gd-sec .jx-fn a:hover { text-decoration: underline; }
+.jx .gd-sec .jx-fn a:hover { color: var(--text); }
 .jx-refs ol { margin: 0; padding-left: 1.6rem; font-size: .88rem; line-height: 1.6; color: var(--muted); max-width: 62rem; }
 .jx-refs li { margin: 0 0 6px; padding-left: 2px; scroll-margin-top: 16px; overflow-wrap: anywhere; }
 .jx-refs li:target { background: var(--input-bg); border-radius: 4px; }
@@ -34,7 +34,7 @@
 .jx-ex li.jx-k-deduction b, .jx-ex li.jx-k-credit b, .jx-ex li.jx-k-employer b, .jx-ex li.jx-k-info b { color: var(--muted); font-weight: 400; }
 .jx-open { margin: 10px 0 0; font-size: .88rem; color: var(--muted); }
 .jx-open a { font-weight: 700; text-decoration: none; }
-.jx-open a:hover { text-decoration: underline; }
+.jx-open a:hover { color: var(--text); }
 .jx-marg { margin-left: 6px; }
 
 .jx-table td, .jx-table th { font-variant-numeric: tabular-nums; }
@@ -43,7 +43,7 @@
 .jx-region h3 { margin: 6px 0 6px !important; font-size: .82rem !important; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .jx-region ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
 .jx-region a { text-decoration: none; }
-.jx-region a:hover { text-decoration: underline; }
+.jx-region a:hover { color: var(--text); }
 .jx-region .jx-id { margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: .72rem; font-weight: 700; color: var(--muted) !important; }
 
 @media (max-width: 600px) {

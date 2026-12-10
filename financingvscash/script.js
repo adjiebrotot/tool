@@ -1000,12 +1000,12 @@ function renderAssumptions(L){
   const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pc=v=>(+(Number(v)||0).toFixed(3))+'%';
   const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-  if(!L){el.innerHTML='<li><strong>Enter the cash purchase cost and your available cash</strong> to see what the comparison rests on.</li>';return;}
+  if(!L){el.innerHTML='<li>Enter the cash purchase cost and your available cash to see what the comparison rests on.</li>';return;}
   const valid=L.results.map((r,i)=>r?{r,sc:L.scenarios[i]}:null).filter(Boolean);
   const nm=x=>'<span data-no-abbr>'+esc(x.sc.name)+'</span>';
   const items=[];
 
-  items.push('<strong>Paying cash and every scenario start from your '+fmt.currency(L.availableCash)+'.</strong> Whatever is not spent up front earns '+
+  items.push('<strong>Paying cash and every scenario start from your '+fmt.currency(L.availableCash)+'</strong> of available cash. Whatever is not spent up front earns '+
     pc(L.riskFreeRate)+' a year, untaxed and compounded once each repayment period, and each repayment comes out of it.');
   const priced=offerPricingOn()?valid.filter(v=>Math.abs(v.r.price-L.purchaseCost)>=0.005):[];
   if(!priced.length)
@@ -1014,7 +1014,7 @@ function renderAssumptions(L){
     const off=v=>{const d=L.purchaseCost-v.r.price;
       return nm(v)+' charges '+fmt.currency(v.r.price)+(L.purchaseCost>0?' ('+pc(Math.abs(d)/L.purchaseCost*100)+(d>0?' off':' more')+')':'');};
     const rest=valid.length-priced.length;
-    items.push('<strong>Paying cash costs '+fmt.currency(L.purchaseCost)+'; '+list(priced.map(off))+'.</strong> '+
+    items.push('<strong>Paying cash costs '+fmt.currency(L.purchaseCost)+',</strong> while '+list(priced.map(off))+'. '+
       (rest===0?'':rest===1?'The other offer pays the cash price. ':'The other offers pay the cash price. ')+
       'A saving stays invested on the financing side. It is the same item either way, so what it is later worth is left out of both.');
   }
@@ -3392,8 +3392,7 @@ function optAssumptionLines(){
     if(sp.global)t+=', the cash purchase earning the same rate';
     return t;
   });
-  return['<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.',
-    '<strong>The best setting is the best on these inputs,</strong> not a forecast: it moves when the cash, the rates or the price do.'];
+  return['<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.'];
 }
 
 /* ── The optimisation chart: a line for one swept setting, a surface for two ── */

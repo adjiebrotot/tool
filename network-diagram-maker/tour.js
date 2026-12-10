@@ -11,7 +11,7 @@ function ndTourAG(v) {
   window.PSApp.setView(v || 'table');
 }
 window.__TOUR = {
-  seenKey: 'network-tour-v1-seen',
+  seenKey: 'network-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {
@@ -28,8 +28,8 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the Project Schedule Network Diagram Maker',
-      body: 'List the activities and what each one waits for, and see <strong>what depends on what</strong>: ' +
-            'as an <strong>activity on arrow</strong> diagram and an <strong>activity on node</strong> diagram, with the critical path. About a minute.'
+      body: 'List the activities and what each one waits for, and see what depends on what: ' +
+            'as an activity on arrow diagram and an activity on node diagram, with the critical path. About a minute.'
     },
     {
       target: '#projectCard',
@@ -51,7 +51,7 @@ window.__TOUR = {
       target: '#toolbar',
       onEnter: function () { ndTourAG('table'); },
       title: '③ Table, Arrow or Node',
-      body: '<ul><li><strong>Arrow (AOA)</strong> and <strong>Node (AON)</strong> are the same network two ways</li>' +
+      body: '<ul><li>Arrow (AOA) and Node (AON) are the same network two ways</li>' +
             '<li>Daily, Weekly or Monthly changes how times are written</li>' +
             '<li>⤢ fills the screen</li></ul>'
     },
@@ -63,7 +63,7 @@ window.__TOUR = {
             '<li>An event shows its earliest | latest time: <span class="mono">D4</span> is day 4, <span class="mono">4d</span> a length</li>' +
             '<li>Dashed arrows are dummies: order only, no work</li>' +
             '<li>Drag an event to move it; drag from the dot beside it onto another event to link them</li>' +
-            '<li><strong>Compact</strong> fits the diagram to a shape: pick 1:1 to 21:9 from its ▾</li></ul>'
+            '<li>Compact fits the diagram to a shape: pick 1:1 to 21:9 from its ▾</li></ul>'
     },
     {
       target: '#nodeCard',
@@ -79,7 +79,7 @@ window.__TOUR = {
       target: '#nodeCard .see-as',
       onEnter: function () { ndTourAG('node'); },
       title: '⑥ See it another way',
-      body: '<ul><li><strong>See as</strong> opens the same project as a Gantt chart, for when each task happens</li>' +
+      body: '<ul><li>See as opens the same project as a Gantt chart, for when each task happens</li>' +
             '<li>Or as an S-curve, for how much is done over time</li></ul>'
     },
     {

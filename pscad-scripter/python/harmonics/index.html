@@ -179,12 +179,12 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PSCAD Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Harmonics</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Harmonics and THD from a PSCAD run</h1>
-    <p class="dx-lead">PSCAD has no frequency-domain harmonic scan to call. <strong>Harmonics come out of the time-domain waveform</strong>: run the case until it has settled, take a whole number of cycles of a voltage or current, and the Fourier transform of that window is the spectrum. THD is the root of the sum of the squares of the harmonics above the fundamental, as a percentage of it.</p>
+    <p class="dx-lead">PSCAD has no frequency-domain harmonic scan to call. Harmonics come out of the time-domain waveform: run the case until it has settled, take a whole number of cycles of a voltage or current, and the Fourier transform of that window is the spectrum. THD is the root of the sum of the squares of the harmonics above the fundamental, as a percentage of it.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">Where the harmonics in an EMT run come from</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">Where the harmonics in an EMT run come from</h2>
   <p>An EMT run records the instantaneous waveform, harmonics included: the switching of a converter, the saturation of a transformer and the resonance of a filter are all in it. Reading them out is a discrete Fourier transform of a window of that waveform. Two things decide whether the answer is right.</p>
-  <p><strong>The window</strong> has to be a whole number of cycles of the fundamental, or the energy of each harmonic leaks into its neighbours, and it has to be taken once the case is in steady state, not during the start-up or a transient. <strong>The plot step</strong> sets the highest frequency there is to find: a waveform written every 250 us holds nothing above about 2 kHz, however fine the solution time step was.</p>
+  <p>The window has to be a whole number of cycles of the fundamental, or the energy of each harmonic leaks into its neighbours, and it has to be taken once the case is in steady state, not during the start-up or a transient. The plot step sets the highest frequency there is to find: a waveform written every 250 us holds nothing above about 2 kHz, however fine the solution time step was.</p>
   <p>PSCAD also has on-line components that do this during the run (the <a href="../../reference/master-fft/">On-Line Frequency Scanner</a> and the <a href="../../reference/master-thd/">Harmonic Distortion Calculator</a>). Doing it in Python afterwards needs nothing added to the case, and any recorded channel can be analysed at any instant.</p>
 </section>
     <div class="ad-slot">
@@ -194,10 +194,10 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Choose the plot step</strong> for the highest harmonic you need (below).</li>
-    <li><strong>Run long enough to settle</strong>, and take the window at the end of the run.</li>
-    <li><strong>Take whole cycles</strong>: one or two cycles of the fundamental is the usual window.</li>
-    <li><strong>Transform and sum</strong>: each harmonic as a percentage of the fundamental, THD from harmonic 2 upwards.</li>
+    <li>Choose the plot step for the highest harmonic you need (below).</li>
+    <li>Run long enough to settle, and take the window at the end of the run.</li>
+    <li>Take whole cycles: one or two cycles of the fundamental is the usual window.</li>
+    <li>Transform and sum: each harmonic as a percentage of the fundamental, THD from harmonic 2 upwards.</li>
   </ol>
   <h3>How far the plot step lets the spectrum reach</h3>
   <div class="dx-tw"><table><thead><tr><th>Plot step</th><th>Highest frequency</th><th>Highest harmonic</th></tr></thead><tbody>
@@ -217,7 +217,7 @@ spectrum = <span class="py-f">list</span>(<span class="py-f">zip</span>(h.orders
   <p><code>thd</code> takes the <code>cycles</code> whole cycles that end at <code>at</code>, transforms them, and counts THD the way a grid code states it: the square root of the sum of the squares of harmonics 2 upwards, over harmonic 1. The DC component is left out unless <code>include_dc=True</code>.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Harmonics and THD from an EMT run Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Harmonics and THD from an EMT run Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=harmonics">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -373,10 +373,10 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>Harmonics above the plot step's limit.</strong> They are not in the file, and the transform folds anything near the limit back down as a false lower harmonic. Lower the plot step, or ask for fewer harmonics.</li>
-    <li><strong>A window during a transient.</strong> The start-up of a case, a fault and a step all spread energy across the spectrum. Take the window once the waveform repeats cycle after cycle.</li>
-    <li><strong>A fundamental that is not what you said.</strong> The window is cycles of the frequency you give. A case running at 60 Hz analysed at 50 Hz gives a meaningless spectrum. <code>F_NOMINAL = "auto"</code> reads it from the case.</li>
-    <li><strong>A three phase channel is three channels.</strong> A channel titled <code>Vbus</code> on a three phase signal is recorded as <code>Vbus:1</code>, <code>Vbus:2</code> and <code>Vbus:3</code>. Analyse each phase, or the one the requirement names.</li>
+    <li>Harmonics above the plot step's limit. They are not in the file, and the transform folds anything near the limit back down as a false lower harmonic. Lower the plot step, or ask for fewer harmonics.</li>
+    <li>A window during a transient. The start-up of a case, a fault and a step all spread energy across the spectrum. Take the window once the waveform repeats cycle after cycle.</li>
+    <li>A fundamental that is not what you said. The window is cycles of the frequency you give. A case running at 60 Hz analysed at 50 Hz gives a meaningless spectrum. <code>F_NOMINAL = "auto"</code> reads it from the case.</li>
+    <li>A three phase channel is three channels. A channel titled <code>Vbus</code> on a three phase signal is recorded as <code>Vbus:1</code>, <code>Vbus:2</code> and <code>Vbus:3</code>. Analyse each phase, or the one the requirement names.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -404,7 +404,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PSCAD and EMTDC are trademarks of Manitoba Hydro International Ltd. This page is independent and not endorsed by MHI. Definition names, parameter names and their descriptions are as PSCAD itself reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

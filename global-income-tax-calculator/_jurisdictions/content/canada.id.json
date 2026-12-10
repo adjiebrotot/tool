@@ -287,7 +287,7 @@
   "strategies": [
     {
       "h3": "Registered Retirement Savings Plan (RRSP)",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang memperkirakan tarif pajaknya sekarang lebih tinggi daripada saat menarik dana, terutama di atas lapisan federal 20,5%.</p><p>Setoran RRSP mengurangi penghasilan kena pajak sehingga menghemat pajak pada tarif marginalmu, dan pertumbuhannya tidak dipajaki sampai ditarik. Batas setoranmu dihitung dari penghasilan tahun-tahun sebelumnya dan tercantum di <em>notice of assessment</em>. Rencana ini kira-kira setara DPLK di Indonesia.</p><p><strong>Catatan:</strong> penarikan dipajaki sebagai penghasilan, dan pendatang baru hanya punya ruang setor kecil pada tahun-tahun pertama. Kalau kamu meninggalkan Kanada, penarikan tetap dipajaki Kanada dengan tarif pemotongan (<em>withholding</em>).</p>",
+      "html": "<p>Cocok untuk: karyawan yang memperkirakan tarif pajaknya sekarang lebih tinggi daripada saat menarik dana, terutama di atas lapisan federal 20,5%.</p><p>Setoran RRSP mengurangi penghasilan kena pajak sehingga menghemat pajak pada tarif marginalmu, dan pertumbuhannya tidak dipajaki sampai ditarik. Batas setoranmu dihitung dari penghasilan tahun-tahun sebelumnya dan tercantum di <em>notice of assessment</em>. Rencana ini kira-kira setara DPLK di Indonesia.</p><p>Catatan: penarikan dipajaki sebagai penghasilan, dan pendatang baru hanya punya ruang setor kecil pada tahun-tahun pertama. Kalau kamu meninggalkan Kanada, penarikan tetap dipajaki Kanada dengan tarif pemotongan (<em>withholding</em>).</p>",
       "cite": [
         {
           "name": "CRA, batas MP, DB, RRSP, DPSP, ALDA, TFSA, YMPE dan YAMPE",
@@ -297,7 +297,7 @@
     },
     {
       "h3": "Tax-Free Savings Account (TFSA)",
-      "html": "<p><strong>Cocok untuk:</strong> setiap <em>resident</em> berusia 18 tahun ke atas, termasuk pendatang baru.</p><p>Ruang setornya baru mulai pada tahun kamu menjadi <em>resident</em>, dan pertumbuhan serta penarikannya bebas pajak.</p><p><strong>Catatan:</strong> setoran tidak bisa dikurangkan, jadi pajak tahun ini tidak turun, dan kelebihan setoran dikenai denda.</p>",
+      "html": "<p>Cocok untuk: setiap <em>resident</em> berusia 18 tahun ke atas, termasuk pendatang baru.</p><p>Ruang setornya baru mulai pada tahun kamu menjadi <em>resident</em>, dan pertumbuhan serta penarikannya bebas pajak.</p><p>Catatan: setoran tidak bisa dikurangkan, jadi pajak tahun ini tidak turun, dan kelebihan setoran dikenai denda.</p>",
       "cite": [
         {
           "name": "CRA, menghitung ruang iuran TFSA",
@@ -307,7 +307,7 @@
     },
     {
       "h3": "First Home Savings Account (FHSA)",
-      "html": "<p><strong>Cocok untuk:</strong> <em>resident</em> yang membeli rumah pertama.</p><p>Setorannya bisa dikurangkan seperti RRSP, dan penarikan untuk pembelian rumah yang memenuhi syarat bebas pajak.</p><p><strong>Catatan:</strong> kamu harus berstatus <em>resident</em> dan pembeli rumah pertama, dan ada batas setoran tahunan dan seumur hidup. Sebaiknya kamu memeriksa aturan CRA lebih dulu.</p>",
+      "html": "<p>Cocok untuk: <em>resident</em> yang membeli rumah pertama.</p><p>Setorannya bisa dikurangkan seperti RRSP, dan penarikan untuk pembelian rumah yang memenuhi syarat bebas pajak.</p><p>Catatan: kamu harus berstatus <em>resident</em> dan pembeli rumah pertama, dan ada batas setoran tahunan dan seumur hidup. Sebaiknya kamu memeriksa aturan CRA lebih dulu.</p>",
       "cite": [
         {
           "name": "CRA, First Home Savings Account (FHSA)",
@@ -317,7 +317,7 @@
     },
     {
       "h3": "RRSP kelompok dengan dana pendamping pemberi kerja",
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang pemberi kerjanya menyamai setoran.</p><p>Dana pendamping itu menjadi tambahan untuk hari tuamu, dan setoranmu sendiri bisa dikurangkan.</p><p><strong>Catatan:</strong> sebagian program mengunci dana atau mensyaratkan masa kerja tertentu (<em>vesting</em>). Sebaiknya kamu membaca ketentuan programnya sebelum ikut.</p>",
+      "html": "<p>Cocok untuk: karyawan yang pemberi kerjanya menyamai setoran.</p><p>Dana pendamping itu menjadi tambahan untuk hari tuamu, dan setoranmu sendiri bisa dikurangkan.</p><p>Catatan: sebagian program mengunci dana atau mensyaratkan masa kerja tertentu (<em>vesting</em>). Sebaiknya kamu membaca ketentuan programnya sebelum ikut.</p>",
       "cite": [
         {
           "name": "CRA, batas MP, DB, RRSP, DPSP, ALDA, TFSA, YMPE dan YAMPE",
@@ -327,13 +327,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari pekerjaan.</strong> Hitungan memakai satu gaji selama setahun penuh. Penghasilan investasi, <em>capital gains</em>, wirausaha, dan tahun kedatanganmu yang tidak penuh tidak dihitung.",
-    "<strong>Empat provinsi.</strong> Hanya Ontario, British Columbia, Alberta, dan Quebec yang dimuat. Provinsi dan wilayah lain belum.",
-    "<strong>Tanpa bonus dan saham.</strong> Opsi saham, bonus, dan tunjangan tidak dihitung terpisah.",
-    "<strong>Tanpa RRSP dan pengurang lain.</strong> Setoran RRSP, iuran serikat pekerja, biaya penitipan anak, dan pengurang sejenis tidak diterapkan. Tanggungan hanya berpengaruh pada keringanan penghasilan rendah di Ontario.",
-    "<strong>Beberapa pos Quebec tidak masuk.</strong> <em>Work premium</em>, <em>solidarity credit</em>, dan premi asuransi obat RAMQ tidak dihitung.",
-    "<strong>Tanpa persetujuan penghindaran pajak berganda (P3B) dan kredit pajak luar negeri.</strong> Penghasilan yang sudah dipajaki di Indonesia, atau pembagian hak pajak menurut P3B Indonesia dan Kanada, tidak diperhitungkan di sini.",
-    "<strong>Kamu yang memilih provinsi.</strong> <em>Tool</em> ini tidak memeriksa di provinsi mana kamu berstatus <em>resident</em> pada 31 Desember."
+    "Yang dihitung hanya penghasilan dari pekerjaan: hitungan memakai satu gaji selama setahun penuh, tanpa penghasilan usaha sendiri, penghasilan investasi atau <em>capital gains</em>, dan tanpa tahun pertama setelah kamu pindah ke Kanada, ketika kamu baru bekerja sebagian tahun.",
+    "Baru empat provinsi yang dimuat, yaitu Ontario, British Columbia, Alberta, dan Quebec, sedangkan provinsi dan wilayah lain belum.",
+    "Opsi saham, bonus, dan tunjangan tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "RRSP dan pengurang lain tidak diterapkan: setoran RRSP, iuran serikat pekerja, biaya penitipan anak, dan pengurang sejenis tidak dihitung, dan tanggungan hanya memengaruhi keringanan khusus untuk penghasilan rendah di Ontario.",
+    "Beberapa pos Quebec tidak masuk hitungan, yaitu <em>work premium</em>, <em>solidarity credit</em>, dan premi asuransi obat RAMQ.",
+    "Persetujuan penghindaran pajak berganda (P3B) dan kredit pajak luar negeri tidak dihitung: penghasilan yang sudah dipajaki di Indonesia, atau pembagian hak pajak menurut P3B Indonesia dan Kanada, tidak diperhitungkan di sini.",
+    "Provinsinya kamu yang memilih: <em>tool</em> ini tidak memeriksa di provinsi mana kamu berstatus <em>resident</em> pada 31 Desember."
   ],
   "faq": [
     {

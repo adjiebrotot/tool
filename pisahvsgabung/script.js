@@ -77,7 +77,7 @@ const LANG = {
     qsSingle: 'Single income family',
     qsSingleTip: 'Husband earns Rp 300 million a year, wife earns nothing, two children. With no income of hers to combine, both ways cost the same.',
     qsDouble: 'Double income family',
-    qsDoubleTip: 'Husband Rp 400 million a year, wife Rp 300 million, one child. Under Gabung her salary climbs its own bracket ladder, which saves Rp 33.5 million.',
+    qsDoubleTip: 'Husband Rp 400 million a year, wife Rp 300 million, one child. Under Gabung her salary climbs its own bracket ladder, which saves Rp 33.6 million.',
     kpiSavingLabel: 'Tax savings (cheaper option)',
     kpiPisahLabel: 'Gabung Harta: total tax',
     kpiPisahTip: "The husband's SPT with PTKP K, plus the wife's salary taxed final by her employer with her own PTKP. The effective rate is the tax as a share of gross salary.",
@@ -235,7 +235,7 @@ const LANG = {
     qsSingle: 'Keluarga satu penghasilan',
     qsSingleTip: 'Suami berpenghasilan Rp 300 juta per tahun, istri tidak berpenghasilan, dan mereka punya dua anak. Tidak ada penghasilan istri yang digabung, jadi kedua cara sama.',
     qsDouble: 'Keluarga dua penghasilan',
-    qsDoubleTip: 'Suami Rp 400 juta per tahun, istri Rp 300 juta, satu anak. Di Gabung Harta, gaji istri dikenai lapisan tarifnya sendiri, sehingga Gabung Harta menghemat Rp 33,5 juta.',
+    qsDoubleTip: 'Suami Rp 400 juta per tahun, istri Rp 300 juta, satu anak. Di Gabung Harta, gaji istri dikenai lapisan tarifnya sendiri, sehingga Gabung Harta menghemat Rp 33,6 juta.',
     kpiSavingLabel: 'Penghematan pajak (cara yang lebih murah)',
     kpiPisahLabel: 'Gabung Harta: total pajak',
     kpiPisahTip: 'SPT suami dengan PTKP K, ditambah pajak final atas gaji istri, yang dipotong pemberi kerja dengan PTKP istri sendiri. Tarif efektif adalah pajak dibagi gaji kotor.',
@@ -419,7 +419,8 @@ const fmt = {
     const words=compact==='words';
     const m=(words?MAG_WORDS:MAG)[lang]||MAG.en;
     // In words the Indonesian page drops a trailing zero (Rp 1,5 miliar, not 1,50).
-    const f=(x,d)=>{ const t=x.toFixed(d); return loc(words&&lang==='id'?String(+t):t); };
+    // Round half up in decimal: 33.55.toFixed(1) is "33.5" because 33.55 is stored as 33.5499…
+    const f=(x,d)=>{ const t=Number(Math.round(Number(x+'e'+d))+'e-'+d).toFixed(d); return loc(words&&lang==='id'?String(+t):t); };
     if(compact&&abs>=1e12) return sign+'Rp '+f(abs/1e12,2)+m.T;
     if(compact&&abs>=1e9) return sign+'Rp '+f(abs/1e9,2)+m.B;
     if(compact&&abs>=1e6) return sign+'Rp '+f(abs/1e6,1)+m.M;
@@ -1173,8 +1174,8 @@ function renderAssumptions(state){
 
   if (S.biayaJabatan && (c.husbandBJ > 0 || c.wifeBJ > 0)) {
     items.push(L(
-      `<strong>Biaya jabatan comes off each salary first:</strong> 5% of gross, at most Rp 6,000,000 a year, so ${rp(c.husbandBJ)} for the husband and ${rp(c.wifeBJ)} for the wife.`,
-      `<strong>Biaya jabatan dikurangkan dari tiap gaji lebih dulu:</strong> 5% dari gaji kotor, paling banyak Rp 6.000.000 per tahun, jadi ${rp(c.husbandBJ)} untuk suami dan ${rp(c.wifeBJ)} untuk istri.`));
+      `<strong>Biaya jabatan is 5% of gross, at most Rp 6,000,000 a year,</strong> and comes off each salary first: ${rp(c.husbandBJ)} for the husband and ${rp(c.wifeBJ)} for the wife.`,
+      `<strong>Biaya jabatan 5% dari gaji kotor, paling banyak Rp 6.000.000 per tahun,</strong> dikurangkan dari tiap gaji lebih dulu: ${rp(c.husbandBJ)} untuk suami dan ${rp(c.wifeBJ)} untuk istri.`));
   }
   const hDed = c.husbandGross - c.husbandNet - c.husbandBJ, wDed = c.wifeGross - c.wifeNet - c.wifeBJ;
   if (S.inputMode === 'total' && S.deduction > 0) {

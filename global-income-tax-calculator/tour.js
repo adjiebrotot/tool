@@ -15,7 +15,7 @@ function gitcTab(name){
   };
 }
 window.__TOUR = {
-  seenKey: 'gitc-tour-v1-seen',
+  seenKey: 'gitc-tour-v2-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   saveState: function () {
@@ -28,7 +28,7 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the Global Income Tax Calculator',
-      body: 'Take-home pay after income tax and social contributions in <strong>31 countries</strong>, ' +
+      body: 'Take-home pay after income tax and social contributions in 31 countries, ' +
             '39 US states and DC, each line with its source. About a minute.'
     },
     {
@@ -41,7 +41,7 @@ window.__TOUR = {
       target: '.jobs-bar',
       onEnter: gitcSeed,
       title: '② Up to four jobs',
-      body: '<ul><li>Each job keeps its own <strong>country</strong>, situation and currency</li>' +
+      body: '<ul><li>Each job keeps its own country, situation and currency</li>' +
             '<li>Click a job to edit it in the tabs below</li>' +
             '<li><strong>+ Add job</strong> starts as a copy of the one picked</li></ul>'
     },
@@ -49,8 +49,8 @@ window.__TOUR = {
       target: '#tab-salary',
       onEnter: gitcTab('salary'),
       title: '③ Where and how much',
-      body: '<ul><li>Type a few letters to <strong>search</strong> a country, state or province</li>' +
-            '<li><strong>I know my</strong>: gross pay, or the take-home pay you want</li>' +
+      body: '<ul><li>Type a few letters to search a country, state or province</li>' +
+            '<li>I know my: gross pay, or the take-home pay you want</li>' +
             '<li>Your residency or tax regime, where it matters</li></ul>'
     },
     {
@@ -70,8 +70,8 @@ window.__TOUR = {
       target: '.view-bar',
       onEnter: gitcSeed,
       title: '⑥ Currency and period',
-      body: '<ul><li><strong>Show amounts in</strong>: each job\'s own currency, or one for all</li>' +
-            '<li><strong>Per</strong>: a year or a month</li>' +
+      body: '<ul><li>Show amounts in: each job\'s own currency, or one for all</li>' +
+            '<li>Per: a year or a month</li>' +
             '<li>Rates are today\'s, for reading only</li></ul>'
     },
     {
@@ -79,20 +79,19 @@ window.__TOUR = {
       onEnter: gitcSeed,
       title: '⑦ Across the pay range',
       body: 'Each line is the share of gross a job takes home as pay rises; the dot is the job as entered. ' +
-            'Jobs in different currencies get <strong>one axis per currency</strong>, lined up at the exchange rate.'
+            'Jobs in different currencies get one axis per currency, lined up at the exchange rate.'
     },
     {
       target: '#linesSection',
       onEnter: gitcSeed,
       title: '⑧ Take-home pay breakdowns',
-      body: 'One job at a time, picked beside the title: every tax and contribution, its <strong>source</strong> and the date its rule took effect, ' +
+      body: 'One job at a time, picked beside the title: every tax and contribution, its source and the date its rule took effect, ' +
             'marked Official, Secondary or Assumption. Open it from its chevron.'
     },
     {
       target: null,
       title: '✅ You are all set',
       body: '<ul><li>Swap in your own jobs over the example</li>' +
-            '<li>Everything stays in your browser</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

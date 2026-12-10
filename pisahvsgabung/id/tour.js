@@ -4,7 +4,7 @@
    mengikuti v1 ditawari lagi. v3 meringkas tiap langkah menjadi satu kalimat
    pembuka dan daftar pendek. */
 window.__TOUR = {
-  seenKey: 'pvg-id-tour-v3-seen',
+  seenKey: 'pvg-id-tour-v4-seen',
   launchLabel: '🧭 Tur',
   guide: '../guides/id/',
   labels: { skip: 'Lewati tur', back: 'Kembali', next: 'Lanjut',

@@ -187,12 +187,12 @@
   <main>
     <nav class="dx-crumb" aria-label="Breadcrumb"><a href="../../">PowerFactory Scripter</a><span aria-hidden="true">›</span><a href="../">Python automation</a><span aria-hidden="true">›</span><span aria-current="page">Short circuit</span></nav>
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/><path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/><path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/></svg>Short-circuit automation in PowerFactory with Python</h1>
-    <p class="dx-lead">In Python, a short-circuit calculation is the study case's <code>ComShc</code> command: set the method (<code>iopt_mde = 1</code> for <strong>IEC 60909</strong>), the fault type (<code>iopt_shc = "3psc"</code>) and the location (<code>iopt_allbus = 2</code> for <strong>every busbar</strong>), call <code>Execute()</code>, then read <code>m:Ikss</code>, <code>m:ip</code> and <code>m:Skss</code> on each busbar.</p>
+    <p class="dx-lead">In Python, a short-circuit calculation is the study case's <code>ComShc</code> command: set the method (<code>iopt_mde = 1</code> for IEC 60909), the fault type (<code>iopt_shc = "3psc"</code>) and the location (<code>iopt_allbus = 2</code> for every busbar), call <code>Execute()</code>, then read <code>m:Ikss</code>, <code>m:ip</code> and <code>m:Skss</code> on each busbar.</p>
     <ul class="dx-toc" aria-label="On this page"><li><a href="#what">What a short-circuit calculation is</a></li><li><a href="#method">The method</a></li><li><a href="#builder">The full Python script</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#faq">Questions</a></li></ul>
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What a short-circuit calculation gives you</h2>
   <p>A short-circuit calculation gives the current that flows into a fault, and the currents and voltages around it. The maximum currents size equipment: the breaking capacity of breakers, the peak and thermal withstand of busbars and cables, and the fault level a new connection adds to. The minimum currents check that protection still sees a fault.</p>
-  <p>PowerFactory has several methods in one command, <code>ComShc</code>: <strong>IEC 60909</strong> and its German twin VDE 0102 (an equivalent voltage source at the fault with a voltage factor c, no load flow needed), <strong>ANSI</strong> (IEEE C37), and the <strong>complete method</strong>, which superimposes the fault on a load flow. The results on a faulted busbar include the initial symmetrical current <code>m:Ikss</code> (I<sub>k</sub>"), the peak current <code>m:ip</code> and the initial short-circuit power <code>m:Skss</code> (S<sub>k</sub>" = √3 U<sub>n</sub> I<sub>k</sub>").</p>
+  <p>PowerFactory has several methods in one command, <code>ComShc</code>: IEC 60909 and its German twin VDE 0102 (an equivalent voltage source at the fault with a voltage factor c, no load flow needed), ANSI (IEEE C37), and the complete method, which superimposes the fault on a load flow. The results on a faulted busbar include the initial symmetrical current <code>m:Ikss</code> (I<sub>k</sub>"), the peak current <code>m:ip</code> and the initial short-circuit power <code>m:Skss</code> (S<sub>k</sub>" = √3 U<sub>n</sub> I<sub>k</sub>").</p>
 </section>
     <div class="ad-slot">
       <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4587949325"></ins>
@@ -201,12 +201,12 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Activate the study case</strong> whose grids and operating state you want faulted.</li>
-    <li><strong>Get the command</strong> with <code>app.GetFromStudyCase("ComShc")</code> and keep its settings to put back.</li>
-    <li><strong>Choose the method and the fault</strong>: <code>iopt_mde</code> 1 for IEC 60909; <code>iopt_shc</code> <code>"3psc"</code> three-phase, <code>"2psc"</code> two-phase, <code>"spgf"</code> single-phase to ground, <code>"2pgf"</code> two-phase to ground; <code>iopt_cur</code> 0 for maximum or 1 for minimum currents.</li>
-    <li><strong>Choose where</strong>: <code>iopt_allbus = 2</code> faults every busbar in turn in one run, or <code>iopt_allbus = 0</code> with <code>shcobj</code> set to one busbar or line.</li>
-    <li><strong>Run</strong> with <code>Execute()</code> (0 means it worked) and read <code>m:Ikss</code>, <code>m:ip</code> and <code>m:Skss</code> on each faulted <code>ElmTerm</code>.</li>
-    <li><strong>Save</strong> the rows to CSV, and put the command's settings back.</li>
+    <li>Activate the study case whose grids and operating state you want faulted.</li>
+    <li>Get the command with <code>app.GetFromStudyCase("ComShc")</code> and keep its settings to put back.</li>
+    <li>Choose the method and the fault: <code>iopt_mde</code> 1 for IEC 60909; <code>iopt_shc</code> <code>"3psc"</code> three-phase, <code>"2psc"</code> two-phase, <code>"spgf"</code> single-phase to ground, <code>"2pgf"</code> two-phase to ground; <code>iopt_cur</code> 0 for maximum or 1 for minimum currents.</li>
+    <li>Choose where: <code>iopt_allbus = 2</code> faults every busbar in turn in one run, or <code>iopt_allbus = 0</code> with <code>shcobj</code> set to one busbar or line.</li>
+    <li>Run with <code>Execute()</code> (0 means it worked) and read <code>m:Ikss</code>, <code>m:ip</code> and <code>m:Skss</code> on each faulted <code>ElmTerm</code>.</li>
+    <li>Save the rows to CSV, and put the command's settings back.</li>
   </ol>
   <h3>The script</h3>
   <p class="dx-file"><span><code>short_circuit.py</code></span></p>
@@ -254,7 +254,7 @@ shc.<span class="py-f">SetAttribute</span>(<span class="py-s">&quot;iopt_allbus&
     out.<span class="py-f">writeheader</span>()
     out.<span class="py-f">writerows</span>(rows)</code></pre>
   <h3>Result on the Nine-bus example</h3>
-  <p>The highest fault level on the 230 kV network is at <strong>Bus 7: 3.08 kA, 1227 MVA</strong>. The generator terminals (13.8 to 18 kV) see around 50 kA, because the same power at a lower voltage is a larger current. As a check, Bus 5 gives S<sub>k</sub>" = √3 × 230 kV × 2.256 kA = 898.7 MVA, the 898.7 MVA PowerFactory reports.</p>
+  <p>The highest fault level on the 230 kV network is at Bus 7: 3.08 kA, 1227 MVA. The generator terminals (13.8 to 18 kV) see around 50 kA, because the same power at a lower voltage is a larger current. As a check, Bus 5 gives S<sub>k</sub>" = √3 × 230 kV × 2.256 kA = 898.7 MVA, the 898.7 MVA PowerFactory reports.</p>
   <figure class="dx-chart"><div class="dx-chart-sc"><svg viewBox="0 0 760 360" role="img" aria-labelledby="chxjoxbi" xmlns="http://www.w3.org/2000/svg"><title id="chxjoxbi">Initial three-phase short-circuit current at each 230 kV busbar of the Nine-bus example, IEC 60909 maximum</title><line class="ch-grid" x1="64" x2="742" y1="302.0" y2="302.0"/><text class="ch-t" x="56" y="306.0" text-anchor="end">0</text><line class="ch-grid" x1="64" x2="742" y1="230.5" y2="230.5"/><text class="ch-t" x="56" y="234.5" text-anchor="end">1</text><line class="ch-grid" x1="64" x2="742" y1="159.0" y2="159.0"/><text class="ch-t" x="56" y="163.0" text-anchor="end">2</text><line class="ch-grid" x1="64" x2="742" y1="87.5" y2="87.5"/><text class="ch-t" x="56" y="91.5" text-anchor="end">3</text><line class="ch-grid" x1="64" x2="742" y1="16.0" y2="16.0"/><text class="ch-t" x="56" y="20.0" text-anchor="end">4</text><rect class="ch-f1" x="82.1" y="83.7" width="76.8" height="218.3" rx="2"><title>Bus 4: 3.05 kA</title></rect><text class="ch-t" x="120.5" y="320" text-anchor="middle">Bus 4</text><rect class="ch-f1" x="195.1" y="140.7" width="76.8" height="161.3" rx="2"><title>Bus 5: 2.26 kA</title></rect><text class="ch-t" x="233.5" y="320" text-anchor="middle">Bus 5</text><rect class="ch-f1" x="308.1" y="148.5" width="76.8" height="153.5" rx="2"><title>Bus 6: 2.15 kA</title></rect><text class="ch-t" x="346.5" y="320" text-anchor="middle">Bus 6</text><rect class="ch-f1" x="421.1" y="81.7" width="76.8" height="220.3" rx="2"><title>Bus 7: 3.08 kA</title></rect><text class="ch-t" x="459.5" y="320" text-anchor="middle">Bus 7</text><rect class="ch-f1" x="534.1" y="126.4" width="76.8" height="175.6" rx="2"><title>Bus 8: 2.46 kA</title></rect><text class="ch-t" x="572.5" y="320" text-anchor="middle">Bus 8</text><rect class="ch-f1" x="647.1" y="103.9" width="76.8" height="198.1" rx="2"><title>Bus 9: 2.77 kA</title></rect><text class="ch-t" x="685.5" y="320" text-anchor="middle">Bus 9</text><line class="ch-axis" x1="64" x2="742" y1="302" y2="302"/><text class="ch-tt" transform="translate(16 159) rotate(-90)" text-anchor="middle">Initial short-circuit current Ikss (kA)</text></svg></div><figcaption>IEC 60909, maximum currents, a three-phase fault at each busbar in turn. Read with m:Ikss.</figcaption></figure>
   <div class="dx-tw"><table><thead><tr><th>Busbar</th><th class="num">Nominal <span class="th-unit">kV</span></th><th class="num">Ikss <span class="th-unit">kA</span></th><th class="num">ip <span class="th-unit">kA</span></th><th class="num">Skss <span class="th-unit">MVA</span></th></tr></thead><tbody>
 <tr><td>Bus 1</td><td class="num">16.5</td><td class="num">57.01</td><td class="num">147.98</td><td class="num">1629</td></tr>
@@ -269,7 +269,7 @@ shc.<span class="py-f">SetAttribute</span>(<span class="py-s">&quot;iopt_allbus&
 </tbody></table></div>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Short circuit at every busbar Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
+  <p>The Short circuit at every busbar Quick Start loads in the PowerFactory Workflow Builder, ready for your project. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=shc-buses">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -427,9 +427,9 @@ CHECK_ONLY = <span class="py-k">False</span>
   <p class="dx-note">The file goes on with 2,467 lines of helper functions copied from the Builder's runtime (connecting, logging, tables, graphs, putting values back), only those this workflow needs. The download has them all.</p>
   <h3>How the script works</h3>
   <ul class="dx-prose">
-    <li><strong>Step 2</strong> finds every busbar in service that matches <code>BUSBAR_EL</code> (<code>*</code> for all) and loops over them.</li>
-    <li><strong>Step 3</strong>, <code>run_short_circuit</code>, sets <code>ComShc</code> for this run only (IEC 60909, three-phase, maximum, the fault at this pass's busbar through <code>shcobj</code>) and puts the settings back.</li>
-    <li><strong>Steps 4 and 5</strong> read <code>m:Ikss</code> in kA and <code>m:Skss</code> in MVA at the faulted busbar; step 6 adds the row.</li>
+    <li>Step 2 finds every busbar in service that matches <code>BUSBAR_EL</code> (<code>*</code> for all) and loops over them.</li>
+    <li>Step 3, <code>run_short_circuit</code>, sets <code>ComShc</code> for this run only (IEC 60909, three-phase, maximum, the fault at this pass's busbar through <code>shcobj</code>) and puts the settings back.</li>
+    <li>Steps 4 and 5 read <code>m:Ikss</code> in kA and <code>m:Skss</code> in MVA at the faulted busbar; step 6 adds the row.</li>
     <li>After the loop, two "Table column" blocks pull the busbar names and the currents out of the table, and "Draw 2D graph" saves the bar chart as a PNG in the Adjie Brotools style.</li>
   </ul>
 </section>
@@ -440,12 +440,12 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>Set the method every time.</strong> The Nine-bus example's short-circuit command is set to VDE 0102 (<code>iopt_mde</code> 0). A script that does not set <code>iopt_mde</code> gets whatever the study case holds.</li>
-    <li><strong><code>iopt_shc</code> is text, not a number</strong>: <code>"3psc"</code>, <code>"2psc"</code>, <code>"spgf"</code>, <code>"2pgf"</code>.</li>
-    <li><strong>With one fault location, another busbar's <code>m:Ikss</code> is not its fault level.</strong> Only the faulted busbar carries its own fault current. Use <code>iopt_allbus = 2</code>, or loop and fault each busbar, to get a fault level everywhere.</li>
-    <li><strong>Maximum and minimum currents answer different questions.</strong> Maximum (<code>iopt_cur</code> 0) rates equipment; minimum (1) checks protection reaches. Run both when you need both.</li>
-    <li><strong>ANSI gives other result names</strong> than IEC 60909, so a script written for one method may raise <code>AttributeError</code> with the other. Check the busbar's short-circuit results in the <a href="../../reference/ElmTerm/#short-circuit">ElmTerm reference</a>.</li>
-    <li><strong>Put the command's settings back</strong> (the script does it in <code>finally</code>), or the next person to open the study case gets your method and fault type.</li>
+    <li>Set the method every time. The Nine-bus example's short-circuit command is set to VDE 0102 (<code>iopt_mde</code> 0). A script that does not set <code>iopt_mde</code> gets whatever the study case holds.</li>
+    <li><code>iopt_shc</code> is text, not a number: <code>"3psc"</code>, <code>"2psc"</code>, <code>"spgf"</code>, <code>"2pgf"</code>.</li>
+    <li>With one fault location, another busbar's <code>m:Ikss</code> is not its fault level. Only the faulted busbar carries its own fault current. Use <code>iopt_allbus = 2</code>, or loop and fault each busbar, to get a fault level everywhere.</li>
+    <li>Maximum and minimum currents answer different questions. Maximum (<code>iopt_cur</code> 0) rates equipment; minimum (1) checks protection reaches. Run both when you need both.</li>
+    <li>ANSI gives other result names than IEC 60909, so a script written for one method may raise <code>AttributeError</code> with the other. Check the busbar's short-circuit results in the <a href="../../reference/ElmTerm/#short-circuit">ElmTerm reference</a>.</li>
+    <li>Put the command's settings back (the script does it in <code>finally</code>), or the next person to open the study case gets your method and fault type.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -475,7 +475,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PowerFactory and DIgSILENT are trademarks of DIgSILENT GmbH. This page is independent and not endorsed by DIgSILENT. Attribute names and descriptions are as PowerFactory 2024 reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

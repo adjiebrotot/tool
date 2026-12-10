@@ -18,7 +18,7 @@ export default async function ({ results, script, builderScript, builderBlock, p
     title: 'PowerFactory RMS and EMT simulation with Python (ComSim)',
     h1: 'RMS and EMT simulations in PowerFactory with Python: batch runs and plots',
     desc: 'Run PowerFactory RMS and EMT simulations from Python with ComInc and ComSim, in a batch, record curves in ElmRes and plot them. Tested scripts.',
-    lead: `A dynamic simulation in Python is two commands: <code>ComInc</code> computes the initial conditions and <code>ComSim</code> runs to <code>tstop</code>. Record variables in a results object with <code>ElmRes.AddVariable</code> and read the curves back with <code>FindColumn</code> and <code>GetValue</code>. On the 39-bus example, four runs of one fault cleared after 0.10 to 0.25 s show the <strong>critical clearing time lies between ${f(stable[stable.length - 1]['Clearing time (s)'], 2)} and ${f(lost[0]['Clearing time (s)'], 2)} s</strong>.`,
+    lead: `A dynamic simulation in Python is two commands: <code>ComInc</code> computes the initial conditions and <code>ComSim</code> runs to <code>tstop</code>. Record variables in a results object with <code>ElmRes.AddVariable</code> and read the curves back with <code>FindColumn</code> and <code>GetValue</code>. On the 39-bus example, four runs of one fault cleared after 0.10 to 0.25 s show the critical clearing time lies between ${f(stable[stable.length - 1]['Clearing time (s)'], 2)} and ${f(lost[0]['Clearing time (s)'], 2)} s.`,
     whatTitle: 'What RMS and EMT simulations are',
     qs: 'rms-batch', qsTitle: 'RMS runs for several fault durations',
     refs: ['ElmRes', 'EvtShc', 'EvtSwitch', 'ElmSym', 'ElmTerm', 'ElmDsl'],
@@ -28,17 +28,17 @@ export default async function ({ results, script, builderScript, builderBlock, p
     sections: {
       what: `  <p>Both are time-domain simulations run by the same two commands, and differ in what they model:</p>
   <ul class="dx-prose">
-    <li><strong>RMS</strong> (<code>iopt_sim = "rms"</code>) solves the network as phasors at the fundamental frequency, with time steps of milliseconds. It is the tool for electromechanical behaviour over seconds to minutes: rotor angle stability, frequency after a trip, voltage recovery, controller tuning.</li>
-    <li><strong>EMT</strong> (<code>iopt_sim = "ins"</code>, instantaneous values) solves the instantaneous voltages and currents of every phase, with time steps of microseconds. It shows switching transients, fault waveforms with DC offset, harmonics and fast converter control.</li>
+    <li>RMS (<code>iopt_sim = "rms"</code>) solves the network as phasors at the fundamental frequency, with time steps of milliseconds. It is the tool for electromechanical behaviour over seconds to minutes: rotor angle stability, frequency after a trip, voltage recovery, controller tuning.</li>
+    <li>EMT (<code>iopt_sim = "ins"</code>, instantaneous values) solves the instantaneous voltages and currents of every phase, with time steps of microseconds. It shows switching transients, fault waveforms with DC offset, harmonics and fast converter control.</li>
   </ul>
   <p>In both, <code>ComInc</code> computes the initial conditions from a load flow, the study case's events (<code>EvtShc</code>, <code>EvtSwitch</code> and others in the event list <code>IntEvt</code>) disturb the system, and <code>ComSim</code> runs it to the stop time. What is recorded goes to a results object, <a href="../../reference/ElmRes/"><code>ElmRes</code></a>. A batch is a loop around them: one run per clearing time, fault location, dispatch or setting.</p>`,
       method: `  <ol class="dx-steps">
-    <li><strong>Activate a study case with dynamic models</strong>, and the events you need (here, the case's own fault at Bus 31 and its clearing).</li>
-    <li><strong>Make a results object</strong> in the study case and add what to record: <code>res.AddVariable(obj, "c:firel")</code> for a rotor angle, <code>"m:fehz"</code> for a busbar frequency, <code>"m:u:A"</code> for an EMT phase voltage. Point <code>ComInc</code>'s <code>p_resvar</code> to it.</li>
-    <li><strong>Set the simulation</strong>: <code>iopt_sim</code> <code>"rms"</code> or <code>"ins"</code> on <code>ComInc</code>, <code>tstop</code> on <code>ComSim</code>, in seconds after <code>app.SetAttributeModeInternal(1)</code>.</li>
-    <li><strong>For each run</strong>, change what the batch varies (the clearing event's <code>time</code>), run <code>ComInc</code> (it must return 0) and then <code>ComSim</code>. <code>sim.GetSimulationTime()</code> below <code>tstop</code> means the run stopped early.</li>
-    <li><strong>Read the curves</strong>: <code>res.Load()</code>, <code>FindColumn(obj, variable)</code>, <code>GetValue(row, column)</code> (column -1 is time), then <code>res.Release()</code>.</li>
-    <li><strong>Put the case back</strong> (settings, event times, <code>p_resvar</code>), reset the calculation, delete the results object, and plot.</li>
+    <li>Activate a study case with dynamic models, and the events you need (here, the case's own fault at Bus 31 and its clearing).</li>
+    <li>Make a results object in the study case and add what to record: <code>res.AddVariable(obj, "c:firel")</code> for a rotor angle, <code>"m:fehz"</code> for a busbar frequency, <code>"m:u:A"</code> for an EMT phase voltage. Point <code>ComInc</code>'s <code>p_resvar</code> to it.</li>
+    <li>Set the simulation: <code>iopt_sim</code> <code>"rms"</code> or <code>"ins"</code> on <code>ComInc</code>, <code>tstop</code> on <code>ComSim</code>, in seconds after <code>app.SetAttributeModeInternal(1)</code>.</li>
+    <li>For each run, change what the batch varies (the clearing event's <code>time</code>), run <code>ComInc</code> (it must return 0) and then <code>ComSim</code>. <code>sim.GetSimulationTime()</code> below <code>tstop</code> means the run stopped early.</li>
+    <li>Read the curves: <code>res.Load()</code>, <code>FindColumn(obj, variable)</code>, <code>GetValue(row, column)</code> (column -1 is time), then <code>res.Release()</code>.</li>
+    <li>Put the case back (settings, event times, <code>p_resvar</code>), reset the calculation, delete the results object, and plot.</li>
   </ol>
   <h3>The RMS batch script</h3>
   ${pre(script('rms_batch'), '<code>rms_batch.py</code>')}
@@ -53,21 +53,21 @@ export default async function ({ results, script, builderScript, builderBlock, p
       builder: builderBlock(b,
         'The Builder\'s Quick Start makes the same batch from blocks: a list of fault durations, a short circuit added at the busbar, an RMS run, the peak spread and a check, with every run drawn on one graph. On the 39-bus example it gives the same peaks within 2 degrees and the same unstable run. This is its file for the example (the fault at Bus 31):',
         [
-          '<strong>Step 2</strong> loops over <code>FAULT_DURATION_VALUES</code> (0.1, 0.15, 0.2 and 0.25 s).',
-          '<strong>Step 3</strong>, <code>add_short_circuit</code>, puts a three-phase fault at <code>FAULT_TARGET</code> at 1 s and its clearing (an <code>EvtShc</code> with <code>i_shc</code> 4) after the pass\'s duration; while the workflow\'s own events run, the study case\'s events are switched off.',
-          '<strong>Step 4</strong>, <code>run_rms</code>, makes a temporary results object, records the rotor angle spread of every <code>ElmSym</code>, runs <code>ComInc</code> and <code>ComSim</code> to 5 s, reads the curve with <code>GetColumnValues</code> and puts every setting back.',
-          '<strong>Step 5</strong> checks the spread against <code>ROTOR_ANGLE_SPREAD_HI</code> (180 degrees); a run that stops early goes on to the check too. <strong>Step 6</strong> adds the row, with the curve\'s peak from the Peak block.',
-          '<strong>Step 7</strong> collects one curve per pass and draws them together as a PNG when the loop ends.',
+          'Step 2 loops over <code>FAULT_DURATION_VALUES</code> (0.1, 0.15, 0.2 and 0.25 s).',
+          'Step 3, <code>add_short_circuit</code>, puts a three-phase fault at <code>FAULT_TARGET</code> at 1 s and its clearing (an <code>EvtShc</code> with <code>i_shc</code> 4) after the pass\'s duration; while the workflow\'s own events run, the study case\'s events are switched off.',
+          'Step 4, <code>run_rms</code>, makes a temporary results object, records the rotor angle spread of every <code>ElmSym</code>, runs <code>ComInc</code> and <code>ComSim</code> to 5 s, reads the curve with <code>GetColumnValues</code> and puts every setting back.',
+          'Step 5 checks the spread against <code>ROTOR_ANGLE_SPREAD_HI</code> (180 degrees); a run that stops early goes on to the check too. Step 6 adds the row, with the curve\'s peak from the Peak block.',
+          'Step 7 collects one curve per pass and draws them together as a PNG when the loop ends.',
         ], 'rms_runs_for_several_fault_durations.py'),
       pitfalls: [
-        '<strong>Times are in the unit the project shows.</strong> <code>SetAttribute("tstop", 5)</code> means 5 ms in a project that shows milliseconds. Call <code>app.SetAttributeModeInternal(1)</code> to write seconds, and set it back to 0.',
-        '<strong>Events must be in the event list <code>ComInc</code> reads</strong>, <code>inc.GetAttribute("p_event")</code>. An event made anywhere else does nothing.',
-        '<strong>A fault is cleared by a second <code>EvtShc</code></strong> with <code>i_shc</code> 4 at the clearing time. Its <code>i_clearShc</code> option does not clear a fault in an RMS or EMT run.',
-        '<strong>Run <code>ComInc</code> before every <code>ComSim</code></strong> and check it returned 0: after a failed initialisation there is nothing valid to simulate, so record the run as failed and go on.',
-        '<strong>A run can stop early</strong> when a machine loses synchronism or the solution fails. Compare <code>sim.GetSimulationTime()</code> with <code>tstop</code> and keep the run as a result.',
-        '<strong>Unbalanced faults need an unbalanced run.</strong> A balanced RMS simulation applies a single-phase fault as a three-phase one; set <code>iopt_net</code> on <code>ComInc</code> to <code>"rst"</code>.',
-        '<strong>Reading is slow value by value.</strong> <code>GetValue</code> is fine for a few curves; for many, <code>GetColumnValues</code> into an <code>IntVec</code> reads a whole column at once.',
-        '<strong>Clean up</strong>: <code>ResetCalculation()</code>, then delete the results object you made, and put <code>p_resvar</code> and the event times back.',
+        'Times are in the unit the project shows. <code>SetAttribute("tstop", 5)</code> means 5 ms in a project that shows milliseconds. Call <code>app.SetAttributeModeInternal(1)</code> to write seconds, and set it back to 0.',
+        'Events must be in the event list <code>ComInc</code> reads, <code>inc.GetAttribute("p_event")</code>. An event made anywhere else does nothing.',
+        'A fault is cleared by a second <code>EvtShc</code> with <code>i_shc</code> 4 at the clearing time. Its <code>i_clearShc</code> option does not clear a fault in an RMS or EMT run.',
+        'Run <code>ComInc</code> before every <code>ComSim</code> and check it returned 0: after a failed initialisation there is nothing valid to simulate, so record the run as failed and go on.',
+        'A run can stop early when a machine loses synchronism or the solution fails. Compare <code>sim.GetSimulationTime()</code> with <code>tstop</code> and keep the run as a result.',
+        'Unbalanced faults need an unbalanced run. A balanced RMS simulation applies a single-phase fault as a three-phase one; set <code>iopt_net</code> on <code>ComInc</code> to <code>"rst"</code>.',
+        'Reading is slow value by value. <code>GetValue</code> is fine for a few curves; for many, <code>GetColumnValues</code> into an <code>IntVec</code> reads a whole column at once.',
+        'Clean up: <code>ResetCalculation()</code>, then delete the results object you made, and put <code>p_resvar</code> and the event times back.',
       ],
       faq: [
         ['How do I run an RMS simulation in PowerFactory with Python?', 'Get <code>ComInc</code> and <code>ComSim</code> with <code>app.GetFromStudyCase</code>, set <code>iopt_sim</code> to <code>"rms"</code> on <code>ComInc</code> and <code>tstop</code> on <code>ComSim</code>, then call <code>inc.Execute()</code> and <code>sim.Execute()</code>.'],

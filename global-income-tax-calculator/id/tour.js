@@ -15,7 +15,7 @@ function gitcTab(name){
   };
 }
 window.__TOUR = {
-  seenKey: 'gitc-id-tour-v1-seen',
+  seenKey: 'gitc-id-tour-v2-seen',
   launchLabel: '🧭 Tur',
   guide: '../guides/id/',
   labels: { skip: 'Lewati tur', back: 'Kembali', next: 'Lanjut',
@@ -55,7 +55,7 @@ window.__TOUR = {
       title: '③ Tempat kerja dan gaji',
       body: '<ul><li>Ketik beberapa huruf untuk <strong>mencari</strong> negara, negara bagian, atau provinsi</li>' +
             '<li><strong>Hitung dari</strong>: gaji kotor, atau gaji bersih yang kamu inginkan</li>' +
-            '<li>Status penduduk atau rezim pajakmu, kalau berpengaruh</li></ul>'
+            '<li>Status penduduk atau skema pajakmu, kalau berpengaruh</li></ul>'
     },
     {
       target: '.ctrl-tabs',

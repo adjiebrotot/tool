@@ -164,15 +164,15 @@
   "strategies": [
     {
       "h3": "Check your home-country tax residency before you move",
-      "html": "<p><strong>Suits:</strong> every expat. Zero tax in the Gulf does not always mean zero tax overall: some countries tax citizens on worldwide income, and others treat you as resident until you meet their exit conditions.</p><p><strong>Caveat:</strong> the rules sit in your home country's law, not in the Gulf state's. Ask your home tax authority or an adviser, and keep records of your move.</p>"
+      "html": "<p>Suits: every expat. Zero tax in the Gulf does not always mean zero tax overall: some countries tax citizens on worldwide income, and others treat you as resident until you meet their exit conditions.</p><p>Caveat: the rules sit in your home country's law, not in the Gulf state's. Ask your home tax authority or an adviser, and keep records of your move.</p>"
     },
     {
       "h3": "Save and invest the extra take-home yourself",
-      "html": "<p><strong>Suits:</strong> expats who keep the whole salary. Without a pension deduction, retirement saving is your own job. Regular contributions to a pension or investment plan in your home country or a low-cost portfolio are the usual route.</p><p><strong>Caveat:</strong> a gratuity at the end of the contract is not a retirement plan, and where you invest decides the tax on the returns. Use the <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a> to see how much you need.</p>"
+      "html": "<p>Suits: expats who keep the whole salary. Without a pension deduction, retirement saving is your own job. Regular contributions to a pension or investment plan in your home country or a low-cost portfolio are the usual route.</p><p>Caveat: a gratuity at the end of the contract is not a retirement plan, and where you invest decides the tax on the returns. Use the <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a> to see how much you need.</p>"
     },
     {
       "h3": "Check which GOSI scheme applies (nationals)",
-      "html": "<p><strong>Suits:</strong> Saudi nationals changing jobs or starting their first one. The legacy and new-entrant schemes have different employee rates.</p><p><strong>Caveat:</strong> you cannot choose the scheme. It depends on your GOSI history, so confirm with GOSI or your employer.</p>",
+      "html": "<p>Suits: Saudi nationals changing jobs or starting their first one. The legacy and new-entrant schemes have different employee rates.</p><p>Caveat: you cannot choose the scheme. It depends on your GOSI history, so confirm with GOSI or your employer.</p>",
       "cite": [
         {
           "name": "GOSI, Annuities Branch (9% employee, SAR 45,000 cap)",
@@ -182,12 +182,12 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year, with no other income, bonuses or a part year.",
-    "<strong>Gratuity not modelled.</strong> End-of-service gratuity depends on your basic pay, length of service and contract, so it is not added to the figures.",
-    "<strong>Home-country tax.</strong> The calculator shows only what the Gulf state takes. Your home country may still tax you on worldwide income, depending on its rules and any treaty.",
-    "<strong>You choose the status.</strong> The calculator takes national or expat from you and does not test whether you qualify.",
-    "<strong>Package versus cash.</strong> The calculator takes the gross pay you enter. Housing, schooling or flight allowances in your contract are not split out.",
-    "<strong>Employer share for nationals.</strong> Only the employee side of GOSI is shown for nationals, not the employer's contribution."
+    "Employment income only. It models one salary for a full year, with no other income, bonuses or a part year.",
+    "Gratuity not modelled. End-of-service gratuity depends on your basic pay, length of service and contract, so it is not added to the figures.",
+    "Home-country tax. The calculator shows only what the Gulf state takes. Your home country may still tax you on worldwide income, depending on its rules and any treaty.",
+    "You choose the status. The calculator takes national or expat from you and does not test whether you qualify.",
+    "Package versus cash. The calculator takes the gross pay you enter. Housing, schooling or flight allowances in your contract are not split out.",
+    "Employer share for nationals. Only the employee side of GOSI is shown for nationals, not the employer's contribution."
   ],
   "faq": [
     {

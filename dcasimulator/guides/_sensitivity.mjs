@@ -32,7 +32,7 @@ const base = 'http://127.0.0.1:' + server.address().port + '/';
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => /cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
-await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); localStorage.setItem('dca-tour-v4-seen', '1'); localStorage.setItem('abt-consent', 'denied'); localStorage.setItem('abt:ctrl:/dcasimulator/', '1'); } catch (e) {} }, [CACHE_KEY, CACHE]);
+await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); localStorage.setItem('dca-tour-v5-seen', '1'); localStorage.setItem('abt-consent', 'denied'); localStorage.setItem('abt:ctrl:/dcasimulator/', '1'); } catch (e) {} }, [CACHE_KEY, CACHE]);
 const page = await ctx.newPage();
 await page.goto(base + 'dcasimulator/');
 await page.waitForFunction(() => document.querySelector('#summaryGrid .tile'));

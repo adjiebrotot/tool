@@ -249,7 +249,7 @@
           "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/deductions#:~:text=Personal%20deductions"
         }
       ],
-      "html": "<p><strong>Cocok untuk:</strong> semua karyawan. Pada Januari kamu mengumpulkan dokumen untuk potongan seperti biaya kesehatan, pendidikan, asuransi dan belanja kartu kredit dari Hometax, lalu menyerahkannya ke pemberi kerja, yang menyelesaikan pajakmu lewat gaji Februari. Prosesnya mirip menyiapkan bukti potong dan lampiran untuk SPT Tahunan, hanya saja kantor yang mengurusnya. <em>Tool</em> ini hanya memakai potongan standar.</p><p><strong>Catatan:</strong> tiap potongan punya aturan dan batas sendiri, jadi cek ke bagian <em>payroll</em> mana yang berlaku untukmu.</p>"
+      "html": "<p>Cocok untuk: semua karyawan. Pada Januari kamu mengumpulkan dokumen untuk potongan seperti biaya kesehatan, pendidikan, asuransi dan belanja kartu kredit dari Hometax, lalu menyerahkannya ke pemberi kerja, yang menyelesaikan pajakmu lewat gaji Februari. Prosesnya mirip menyiapkan bukti potong dan lampiran untuk SPT Tahunan, hanya saja kantor yang mengurusnya. <em>Tool</em> ini hanya memakai potongan standar.</p><p>Catatan: tiap potongan punya aturan dan batas sendiri, jadi cek ke bagian <em>payroll</em> mana yang berlaku untukmu.</p>"
     },
     {
       "h3": "Bandingkan tarif tunggal 19% dengan tarif standar",
@@ -263,7 +263,7 @@
           "url": "https://www.nts.go.kr/english/cm/cntnts/cntntsView.do?cntntsId=8664&mi=10791"
         }
       ],
-      "html": "<p><strong>Cocok untuk:</strong> pekerja asing bergaji tinggi dengan sedikit potongan. Dalam hitungan <em>tool</em> ini, orang lajang mulai untung dari gaji sekitar ₩162.000.000, sedangkan di bawah itu tarif standar lebih baik.</p><p><strong>Catatan:</strong> tarif tunggal adalah keringanan berjangka waktu, dan aturan kapan serta bagaimana kamu boleh memilih atau kembali ke tarif standar ditentukan National Tax Service. Pastikan dulu sebelum memutuskan.</p>"
+      "html": "<p>Cocok untuk: pekerja asing bergaji tinggi dengan sedikit potongan. Dalam hitungan <em>tool</em> ini, orang lajang mulai untung dari gaji sekitar ₩162.000.000, sedangkan di bawah itu tarif standar lebih baik.</p><p>Catatan: tarif tunggal adalah keringanan berjangka waktu, dan aturan kapan serta bagaimana kamu boleh memilih atau kembali ke tarif standar ditentukan National Tax Service. Pastikan dulu sebelum memutuskan.</p>"
     },
     {
       "h3": "Klaim tanggungan dan potongan keluarga",
@@ -273,7 +273,7 @@
           "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/deductions#:~:text=Personal%20deductions"
         }
       ],
-      "html": "<p><strong>Cocok untuk:</strong> karyawan yang punya tanggungan. Pasangan, anak atau orang tua harus memenuhi syarat penghasilan dan tempat tinggal. Tiap tanggungan menambah potongan pribadi (₩1.500.000 dalam hitungan ini), seperti tambahan PTKP untuk tanggungan, dan ada potongan lain untuk situasi tertentu.</p><p><strong>Catatan:</strong> tanggungan harus memenuhi syarat, dan anggota keluarga pekerja asing yang berada di luar Korea punya aturan sendiri. Potongan ini juga tidak berlaku kalau kamu memilih tarif tunggal.</p>"
+      "html": "<p>Cocok untuk: karyawan yang punya tanggungan. Pasangan, anak atau orang tua harus memenuhi syarat penghasilan dan tempat tinggal. Tiap tanggungan menambah potongan pribadi (₩1.500.000 dalam hitungan ini), seperti tambahan PTKP untuk tanggungan, dan ada potongan lain untuk situasi tertentu.</p><p>Catatan: tanggungan harus memenuhi syarat, dan anggota keluarga pekerja asing yang berada di luar Korea punya aturan sendiri. Potongan ini juga tidak berlaku kalau kamu memilih tarif tunggal.</p>"
     },
     {
       "h3": "Cek pengembalian dana pensiun saat pulang",
@@ -283,17 +283,17 @@
           "url": "https://www.nps.or.kr/html/download/guide_for_foreigners_3.pdf"
         }
       ],
-      "html": "<p><strong>Cocok untuk:</strong> pekerja asing yang meninggalkan Korea untuk seterusnya. Warga negara dari sebagian negara bisa mengajukan pengembalian iuran dana pensiun nasional sekaligus saat pergi, bergantung pada asas timbal balik (<em>reciprocity</em>) antara negaranya dan Korea. Fungsinya mirip klaim JHT saat berhenti bekerja.</p><p><strong>Catatan:</strong> hak ini bergantung pada kewarganegaraan, jadi tanyakan ke National Pension Service apakah warga negara Indonesia memenuhi syarat sebelum kamu menjadikannya bagian dari rencana.</p>"
+      "html": "<p>Cocok untuk: pekerja asing yang meninggalkan Korea untuk seterusnya. Warga negara dari sebagian negara bisa mengajukan pengembalian iuran dana pensiun nasional sekaligus saat pergi, bergantung pada asas timbal balik (<em>reciprocity</em>) antara negaranya dan Korea. Fungsinya mirip klaim JHT saat berhenti bekerja.</p><p>Catatan: hak ini bergantung pada kewarganegaraan, jadi tanyakan ke National Pension Service apakah warga negara Indonesia memenuhi syarat sebelum kamu menjadikannya bagian dari rencana.</p>"
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari gaji.</strong> Hitungannya satu gaji selama setahun penuh, tanpa penghasilan investasi, usaha sendiri atau tahun yang tidak penuh.",
-    "<strong>Tanpa bonus dan saham.</strong> Bonus, opsi saham dan tunjangan tidak dihitung terpisah.",
-    "<strong>Potongan standar saja.</strong> Yang dipakai hanya potongan penghasilan kerja, potongan pribadi per orang dan iuran jaminan sosial. Potongan dari penyesuaian akhir tahun, seperti belanja kartu, biaya berobat, pendidikan, asuransi dan perumahan, tidak dihitung.",
-    "<strong>Dianggap lajang.</strong> Tanggungan hanya menambah potongan pribadi, dan kredit pajak untuk pasangan serta anak tidak dihitung.",
-    "<strong>Status dipilih sendiri.</strong> Kamu yang menentukan metodenya. <em>Tool</em> tidak menguji apakah kamu penduduk pajak atau apakah tarif tunggal terbuka untukmu.",
-    "<strong>Iuran jaminan sosial disederhanakan.</strong> Batas iuran dana pensiun dan kesehatan serta pengecualian bagi warga negara asing mengikuti tarif umum, bukan kontrak kerjamu.",
-    "<strong>Tanpa P3B dan tanpa pajak Indonesia.</strong> <em>Tool</em> tidak menghitung persetujuan penghindaran pajak berganda (P3B) ataupun kewajiban pajak di Indonesia atas penghasilan di luar negeri. Yang tampil hanya pajak dan iuran di Korea."
+    "Yang dihitung hanya penghasilan dari gaji: satu gaji selama setahun penuh, tanpa penghasilan investasi, usaha sendiri atau tahun kerja yang tidak genap setahun.",
+    "Bonus, opsi saham dan tunjangan tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Yang dipakai hanya potongan standar, yaitu potongan penghasilan kerja, potongan pribadi per orang dan iuran jaminan sosial, sedangkan potongan dari penyesuaian akhir tahun, seperti belanja kartu, biaya berobat, pendidikan, asuransi dan perumahan, tidak dihitung.",
+    "Kamu dianggap lajang: tanggungan hanya menambah potongan pribadi, dan kredit pajak untuk pasangan serta anak tidak dihitung.",
+    "Statusnya kamu pilih sendiri: kamu yang menentukan metodenya, dan <em>tool</em> tidak memeriksa apakah kamu penduduk pajak atau berhak memakai tarif tunggal.",
+    "Iuran jaminan sosial disederhanakan: batas iuran dana pensiun dan kesehatan serta pengecualian bagi warga negara asing mengikuti tarif umum, bukan kontrak kerjamu.",
+    "P3B dan pajak Indonesia tidak dihitung: <em>tool</em> tidak menghitung persetujuan penghindaran pajak berganda (P3B) ataupun kewajiban pajak di Indonesia atas penghasilan di luar negeri, dan yang tampil hanya pajak dan iuran di Korea."
   ],
   "faq": [
     {

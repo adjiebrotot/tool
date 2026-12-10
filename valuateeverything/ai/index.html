@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-valuateeverything.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-valuateeverything.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>is a 2019 Toyota Corolla with 60,000 km at $24,500 fairly priced? here are 6 listings I found: 2019, 58,000 km, $24,990; 2019, 72,500 km, $22,990; 2018, 81,000 km, $21,500; 2020, 45,000 km, $27,490; 2020, 63,000 km, $25,500; 2018, 95,000 km, $19,990</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-valuateeverything</strong></span>
+          <span class="ai-chip">Using skill brotools-valuateeverything</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>Item: <strong>Toyota Corolla</strong></li></ul>
+          <ul><li>Item: Toyota Corolla</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Market data: only the six listings the user gave, each taken as seen this month, so the table has no Data year column and inflation does not apply. The Camry Quick Start's own listings and cars are replaced, not mixed in.</li><li>Columns: Year (turned into an age) and Odometer in km, the two features the user gave for every listing.</li><li>Item: the 2019 Corolla with 60,000 km, at the asking price of $24,500.</li><li>Currency $, and the linear model the Quick Start uses, since the user did not ask for another.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/valuateeverything/#load&amp;v=1&amp;qs=camry&amp;itemWhat=Toyota%20Corolla&amp;columns=Year:year,Odometer:number:km&amp;listings=24990:2019:58000%3B22990:2019:72500%3B21500:2018:81000%3B27490:2020:45000%3B25500:2020:63000%3B19990:2018:95000&amp;why.listings=The%20six%20listings%20the%20user%20gave,%20in%20dollars,%20with%20the%20price%20first,%20then%20the%20year%20and%20the%20odometer&amp;items=2019%20Corolla:24500:2019:60000&amp;why.items=The%20car%20the%20user%20is%20weighing%20up,%20at%20the%20asking%20price%20they%20gave&amp;note=Toyota%20Corolla,%20October%202026" target="_blank" rel="noopener">Open Valuate Everything on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/valuateeverything/#load&amp;v=1&amp;qs=camry&amp;itemWhat=Toyota%20Corolla&amp;columns=Year:year,Odometer:number:km&amp;listings=24990:2019:58000%3B22990:2019:72500%3B21500:2018:81000%3B27490:2020:45000%3B25500:2020:63000%3B19990:2018:95000&amp;why.listings=The%20six%20listings%20the%20user%20gave,%20in%20dollars,%20with%20the%20price%20first,%20then%20the%20year%20and%20the%20odometer&amp;items=2019%20Corolla:24500:2019:60000&amp;why.items=The%20car%20the%20user%20is%20weighing%20up,%20at%20the%20asking%20price%20they%20gave&amp;note=Toyota%20Corolla,%20October%202026</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/valuateeverything/#load&amp;v=1&amp;qs=camry&amp;itemWhat=Toyota%20Corolla&amp;columns=Year:year,Odometer:number:km&amp;listings=24990:2019:58000%3B22990:2019:72500%3B21500:2018:81000%3B27490:2020:45000%3B25500:2020:63000%3B19990:2018:95000&amp;why.listings=The%20six%20listings%20the%20user%20gave,%20in%20dollars,%20with%20the%20price%20first,%20then%20the%20year%20and%20the%20odometer&amp;items=2019%20Corolla:24500:2019:60000&amp;why.items=The%20car%20the%20user%20is%20weighing%20up,%20at%20the%20asking%20price%20they%20gave&amp;note=Toyota%20Corolla,%20October%202026" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

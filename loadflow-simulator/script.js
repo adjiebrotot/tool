@@ -553,31 +553,31 @@
   function renderAssumptions(){
     var res = shownResults(), m = app.model, o = solveOptions(), d = display(), li = [];
     var has = function(c, f){ return m.el.some(function(e){ return e.c === c && (!f || f(e)); }); };
-    li.push('A balanced three-phase network in steady state, one snapshot, solved by PSA.js as PyPSA solves it.');
+    li.push('<strong>The network is balanced three-phase,</strong> in steady state, one snapshot.');
     if(o.method === 'ac'){
-      li.push('Newton-Raphson stops at a mismatch of ' + String(o.tol).replace('e-', '×10<sup>−') + (String(o.tol).indexOf('e-') >= 0 ? '</sup>' : '') + ' MW or MVAr, after at most 100 iterations, starting from ' + (o.seed === 'dc' ? 'the DC load flow.' : 'a flat 1 p.u., 0° start.'));
-      li.push('Impedances are per unit on 1 MVA and each bus\'s nominal voltage; a transformer\'s own values are per unit on its rating.');
-      if(has('Load')) li.push('Loads draw constant power whatever the voltage.');
-      if(has('Generator', function(e){ return e.control !== 'PQ'; })) li.push('Generators have no reactive power limits: a PV unit holds its voltage whatever reactive power that takes.');
-      if(has('ShuntImpedance')) li.push('Shunts are constant impedances, so their power scales with the voltage squared.');
+      li.push('<strong>Newton-Raphson stops at a mismatch of ' + String(o.tol).replace('e-', '×10<sup>−') + (String(o.tol).indexOf('e-') >= 0 ? '</sup>' : '') + ' MW or MVAr,</strong> after at most 100 iterations, starting from ' + (o.seed === 'dc' ? 'the DC load flow.' : 'a flat 1 p.u., 0° start.'));
+      li.push('<strong>Impedances are per unit on 1 MVA</strong> and each bus\'s nominal voltage; a transformer\'s own values are per unit on its rating.');
+      if(has('Load')) li.push('<strong>Loads draw constant power</strong> whatever the voltage.');
+      if(has('Generator', function(e){ return e.control !== 'PQ'; })) li.push('<strong>Generators have no reactive power limits:</strong> a PV unit holds its voltage whatever reactive power that takes.');
+      if(has('ShuntImpedance')) li.push('<strong>Shunts are constant impedances,</strong> so their power scales with the voltage squared.');
     } else {
-      li.push('The DC load flow keeps every voltage at 1 p.u., ignores resistance, and has no losses or reactive power.');
+      li.push('<strong>The DC load flow keeps every voltage at 1 p.u.,</strong> ignores resistance, and has no losses or reactive power.');
     }
     if(res && res.report.islands){
       res.report.islands.forEach(function(isl){
         if(isl.slackBus === null) return;
         var b = name(isl.slackBus);
         var many = isl.buses.length > 1 ? ' and balances its island' : '';
-        if(isl.slackGen) li.push('<strong>' + esc(name(isl.slackGen)) + '</strong> at ' + esc(b) + ' is the slack' + many + '.');
-        else if(isl.buses.length > 1 || m.el.some(function(e){ return LF.DEVICE[e.c] && e.bus === isl.slackBus; })) li.push(esc(b) + ' has no generator in its island, so it is held at 1 p.u. as an ideal source' + many + '.');
+        if(isl.slackGen) li.push('<strong>' + esc(name(isl.slackGen)) + ' at ' + esc(b) + ' is the slack</strong>' + many + '.');
+        else if(isl.buses.length > 1 || m.el.some(function(e){ return LF.DEVICE[e.c] && e.bus === isl.slackBus; })) li.push('<strong>' + esc(b) + ' is held at 1 p.u.</strong> as an ideal source, because its island has no generator' + (many ? ' and it balances the island' : '') + '.');
       });
     }
-    if(o.method === 'ac' && o.distSlack) li.push('The slack is shared among each island\'s generators in proportion to their ' + (o.slackW === 'p_nom' ? 'ratings' : 'dispatch') + '.');
+    if(o.method === 'ac' && o.distSlack) li.push('<strong>The slack is shared</strong> among each island\'s generators in proportion to their ' + (o.slackW === 'p_nom' ? 'ratings' : 'dispatch') + '.');
     if(has('Line', function(e){ return !!LF.lineType(e); }) || has('Transformer', function(e){ return !!LF.trType(e); }))
-      li.push('Standard types use PyPSA\'s 50 Hz data. A typed line is rated √3 × voltage × rated current × circuits.');
-    if(has('Link')) li.push('HVDC links carry a fixed active power and lose (1 − efficiency) of it. They carry no reactive power and do not join islands.');
-    if(has('StorageUnit')) li.push('Storage units are fixed injections, positive when discharging.');
-    if(o.method === 'ac') li.push('Limits read the result only: ' + d.vmin + ' to ' + d.vmax + ' p.u. and ' + d.loadMax + '% loading.');
+      li.push('<strong>Standard types use 50 Hz data.</strong> A typed line is rated √3 × voltage × rated current × circuits.');
+    if(has('Link')) li.push('<strong>HVDC links carry a fixed active power</strong> and lose (1 − efficiency) of it. They carry no reactive power and do not join islands.');
+    if(has('StorageUnit')) li.push('<strong>Storage units are fixed injections,</strong> positive when discharging.');
+    if(o.method === 'ac') li.push('<strong>Limits are ' + d.vmin + ' to ' + d.vmax + ' p.u. and ' + d.loadMax + '% loading,</strong> and only read the result.');
     $('assumptions').innerHTML = li.map(function(x){ return '<li>' + x + '</li>'; }).join('');
   }
 

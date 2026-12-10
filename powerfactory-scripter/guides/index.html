@@ -136,7 +136,6 @@
           <p>Download gives a <code>.zip</code> with one <code>.py</code> script. It runs inside PowerFactory 2024 or from your own Python and saves results tables and graphs to a folder.</p>
         </li>
       </ol>
-      <p class="gd-note"><strong>Nothing is uploaded.</strong> The page runs in your browser, and the script runs on your own computer against your own project.</p>
       <nav class="gd-toc" aria-label="On this page">
         <a href="#screen">The screen</a>
         <a href="#add">Add a block</a>
@@ -167,7 +166,7 @@
         <ol class="gd-key">
           <li data-b="1">
             <h3>Toolbar</h3>
-            <p>Undo and redo, zoom, <strong>Fit view</strong>, <strong>Quick start</strong>, save, open, clear the canvas and <strong>Download</strong>. Its button shows how many problems are left.</p>
+            <p>Undo and redo, zoom, Fit view, Quick start, save, open, clear the canvas and Download. Its button shows how many problems are left.</p>
           </li>
           <li data-b="2">
             <h3>Blocks panel</h3>
@@ -175,15 +174,15 @@
           </li>
           <li data-b="3">
             <h3>Canvas</h3>
-            <p>Your workflow, read left to right. Every workflow begins at the <strong>Start</strong> block, which is always there. Near the bottom: a minimap and the <strong>Wire colours</strong> key.</p>
+            <p>Your workflow, read left to right. Every workflow begins at the Start block, which is always there. Near the bottom: a minimap and the Wire colours key.</p>
           </li>
           <li data-b="4">
             <h3>Settings, Python and Problems</h3>
-            <p><strong>Settings</strong> of the selected block, the <strong>Python</strong> script as it is written, and <strong>Problems</strong>, the list of what still needs fixing.</p>
+            <p>Settings of the selected block, the Python script as it is written, and Problems, the list of what still needs fixing.</p>
           </li>
         </ol>
       </div>
-      <p class="gd-sub">Top right, <strong>Tour</strong> replays a one minute walk through a worked example, and <strong>Guide</strong> opens this page. <strong>Other Tools</strong> leaves for the rest of the site.</p>
+      <p class="gd-sub">Top right, Tour replays a one minute walk through a worked example, and Guide opens this page. Other Tools leaves for the rest of the site.</p>
     </section>
 
     <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
@@ -195,12 +194,12 @@
     <!-- Add a block -->
     <section class="gd-sec card" id="add" aria-labelledby="add-h">
       <h2 id="add-h">Add a block</h2>
-      <p class="gd-sub">Search, then click a block to add it after the selected one, or drag it where you want it. <strong>Start</strong> is greyed in the panel because it is already on the canvas.</p>
-      <p class="gd-sub gd-phone-hint">On a phone, press <strong>Full screen</strong> under a demo and turn the phone sideways to read it.</p>
+      <p class="gd-sub">Search, then click a block to add it after the selected one, or drag it where you want it. Start is greyed in the panel because it is already on the canvas.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="add" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">Blocks panel and canvas</span></figure>
         <ol class="gd-steps">
-          <li><h3>Search</h3><p>Type a word such as <em>load flow</em>. The search looks at titles, keywords and descriptions.</p></li>
+          <li><h3>Search</h3><p>Type a word such as load flow. The search looks at titles, keywords and descriptions.</p></li>
           <li><h3>Click to add</h3><p>The block goes after the selected block (or the last one added), already wired to it.</p></li>
           <li><h3>Or drag</h3><p>Drop it anywhere on the canvas. Dropped on a flow wire, it goes between the two steps.</p></li>
         </ol>
@@ -214,55 +213,55 @@
       <div class="gd-demo" data-demo="wire" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">Flow wire, then data wire</span></figure>
         <ol class="gd-steps">
-          <li><h3>Flow wire</h3><p>A thick wire with an arrow: <strong>then do this</strong>. It runs from a block's flow output, such as <em>Converged</em>, to the next block.</p></li>
-          <li><h3>Data wire</h3><p>A thin coloured wire: <strong>use this value</strong>. It runs from a value output, such as <em>Highest</em>, into an input of another block.</p></li>
+          <li><h3>Flow wire</h3><p>A thick wire with an arrow: <strong>then do this</strong>. It runs from a block's flow output, such as Converged, to the next block.</p></li>
+          <li><h3>Data wire</h3><p>A thin coloured wire: <strong>use this value</strong>. It runs from a value output, such as Highest, into an input of another block.</p></li>
           <li><h3>Wire colours</h3><p>The colour is the kind of value: number, text, list, time series, element and so on.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Unwired flow output.</strong> The path ends there. A block says so on its card, for example <em>ends the workflow</em> or <em>skips to the next pass</em>, so no extra block is needed.</li>
-        <li><strong>Drop a wire on empty canvas.</strong> A short list opens with only the blocks that fit that wire.</li>
-        <li><strong>+N more.</strong> A block shows its main ports and the wired ones. This button on its card shows the rest.</li>
+        <li>An unwired flow output ends the path there. The block says so on its card, for example ends the workflow or skips to the next pass, so no extra block is needed.</li>
+        <li>Drop a wire on empty canvas and a short list opens with only the blocks that fit that wire.</li>
+        <li>A block shows its main ports and the wired ones. The +N more button on its card shows the rest.</li>
       </ul>
     </section>
 
     <!-- Loops -->
     <section class="gd-sec card" id="loops" aria-labelledby="loops-h">
       <h2 id="loops-h">Loops</h2>
-      <p class="gd-sub">A loop block repeats whatever is wired to its <strong>Each pass</strong> output, once per number, item, study case, scenario, variation, element or contingency. What is wired to <strong>After all passes</strong> runs once, when the loop is done.</p>
+      <p class="gd-sub">A loop block repeats whatever is wired to its Each pass output, once per number, item, study case, scenario, variation, element or contingency. What is wired to After all passes runs once, when the loop is done.</p>
       <div class="gd-demo" data-demo="loop" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">For a range of numbers</span></figure>
         <ol class="gd-steps">
-          <li><h3>Add the loop</h3><p><em>For a range of numbers</em> repeats from First to Last in steps. Its <em>Value</em> output is the number of the pass.</p></li>
-          <li><h3>Fill Each pass</h3><p>New blocks join <em>Each pass</em>. A dashed frame named after the loop shows what is inside it.</p></li>
+          <li><h3>Add the loop</h3><p>For a range of numbers repeats from First to Last in steps. Its Value output is the number of the pass.</p></li>
+          <li><h3>Fill Each pass</h3><p>New blocks join Each pass. A dashed frame named after the loop shows what is inside it.</p></li>
           <li><h3>Drag from After all passes</h3><p>Release on empty canvas to open the list of blocks that fit.</p></li>
           <li><h3>Pick the next step</h3><p>It runs once, after the last pass.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>A pass that cannot finish.</strong> If a block such as <em>Did not converge</em> is not wired on, that pass ends and the loop goes to the next one.</li>
-        <li><strong>Contingencies.</strong> <em>For each contingency</em> works the same way: the base case first, then each outage on its <em>Each pass</em>.</li>
+        <li>If a block such as Did not converge is not wired on, that pass ends and the loop goes to the next one.</li>
+        <li>For each contingency works the same way: the base case first, then each outage on its Each pass.</li>
       </ul>
     </section>
 
     <!-- Settings -->
     <section class="gd-sec card" id="settings" aria-labelledby="settings-h">
       <h2 id="settings-h">Settings and problems</h2>
-      <p class="gd-sub">Select a block to change its settings. A setting that must be filled in is marked <strong>Required</strong>. The block shows <strong>To do</strong> until it is, and the Download button counts what is left.</p>
+      <p class="gd-sub">Select a block to change its settings. A setting that must be filled in is marked <strong>Required</strong>. The block shows To do until it is, and the Download button counts what is left.</p>
       <div class="gd-demo" data-demo="settings" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">Settings and Problems</span></figure>
         <ol class="gd-steps">
-          <li><h3>See what is missing</h3><p>The <strong>Problems</strong> tab lists to-dos, errors and warnings. Click one to jump to its block.</p></li>
-          <li><h3>Select a block</h3><p>Its settings open in the <strong>Settings</strong> tab. Select nothing to see the whole workflow's settings.</p></li>
-          <li><h3>Fill in what is required</h3><p>On Start, type the <strong>Project</strong> exactly as the Data Manager shows it. Letter case counts.</p></li>
+          <li><h3>See what is missing</h3><p>The Problems tab lists to-dos, errors and warnings. Click one to jump to its block.</p></li>
+          <li><h3>Select a block</h3><p>Its settings open in the Settings tab. Select nothing to see the whole workflow's settings.</p></li>
+          <li><h3>Fill in what is required</h3><p>On Start, type the Project exactly as the Data Manager shows it. Letter case counts.</p></li>
           <li><h3>Choose from what fits</h3><p>Pick the kind of element, then its name. The attribute box suggests results and parameters for that kind, with their units.</p></li>
           <li><h3>Nothing left to do</h3><p>The Download button loses its count. Until then, the script stops before it connects to PowerFactory.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Only what can be chosen.</strong> A setting appears only where it can change the script, and a list leaves out options that cannot apply.</li>
-        <li><strong>Attribute names.</strong> The <span class="gd-i">i</span> beside an Attribute or Variable opens the <a href="../reference/">attribute reference</a> for that element: input parameters and results, with units and the study that fills each.</li>
-        <li><strong>Pin.</strong> The pin beside a setting puts it at the top of the Python file, in its SETTINGS section, to change later without the Builder.</li>
+        <li>A setting appears only where it can change the script, and a list leaves out options that cannot apply.</li>
+        <li>The <span class="gd-i">i</span> beside an Attribute or Variable opens the <a href="../reference/">attribute reference</a> for that element: input parameters and results, with units and the study that fills each.</li>
+        <li>The pin beside a setting puts it at the top of the Python file, in its SETTINGS section, to change later without the Builder.</li>
       </ul>
     </section>
 
@@ -275,7 +274,7 @@
         <ol class="gd-steps">
           <li><h3>Double-click the name</h3><p>The title on the block turns into a text box.</p></li>
           <li><h3>Type, then press Enter</h3><p>Escape keeps the old name.</p></li>
-          <li><h3>Or use Settings</h3><p>The same name is in <strong>Name on the canvas</strong>, the first setting of every block.</p></li>
+          <li><h3>Or use Settings</h3><p>The same name is in Name on the canvas, the first setting of every block.</p></li>
         </ol>
       </div>
     </section>
@@ -289,17 +288,17 @@
     <!-- Quick start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick start</h2>
-      <p class="gd-sub">Ten worked examples to start from: headroom study, load flow on every study case, N-1 screening, short circuit at every busbar, the largest dispatch with a safe nadir, fault ride-through, critical clearing time, hosting capacity at every busbar, a PV curve by load scaling and RMS runs for several fault durations. An empty canvas offers the same list on its <strong>Start a workflow</strong> card, next to <strong>Start blank</strong>.</p>
+      <p class="gd-sub">Ten worked examples to start from: headroom study, load flow on every study case, N-1 screening, short circuit at every busbar, the largest dispatch with a safe nadir, fault ride-through, critical clearing time, hosting capacity at every busbar, a PV curve by load scaling and RMS runs for several fault durations. An empty canvas offers the same list on its Start a workflow card, next to Start blank.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">N-1 screening</span></figure>
         <ol class="gd-steps">
           <li><h3>Open Quick start</h3><p>It is in the toolbar. Hover an example to read what it does.</p></li>
-          <li><h3>Pick an example</h3><p>It replaces the canvas as one undo step, and a message offers <strong>Undo</strong>. The Builder asks first if you have unsaved work.</p></li>
+          <li><h3>Pick an example</h3><p>It replaces the canvas as one undo step, and a message offers Undo. The Builder asks first if you have unsaved work.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Then make it yours.</strong> Type your project on Start, and change the element names, limits and table names to fit your network.</li>
-        <li><strong>Want the method behind an example?</strong> The <a href="../python/">Python study guides</a> explain each study, show its results on PowerFactory's example projects and open its Quick start in one click.</li>
+        <li>Then make it yours: type your project on Start, and change the element names, limits and table names to fit your network.</li>
+        <li>For the method behind an example, the <a href="../python/">Python study guides</a> explain each study, show its results on PowerFactory's example projects and open its Quick start.</li>
       </ul>
     </section>
 
@@ -315,9 +314,9 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li><strong>Skipped passes stay visible.</strong> A pass that ends early still gets a row, with the reason in a Status column.</li>
-        <li><strong>File format.</strong> On Start, <em>Save the results tables as</em> offers CSV (opens in Excel), Excel (.xlsx) or both. <em>Save results table</em> saves one partway, under another name.</li>
-        <li><strong>One look for every graph.</strong> With nothing selected, <em>Graph style</em> in Settings opens templates, from the Adjie Brotools style to IEEE, Elsevier and slides.</li>
+        <li>A pass that ends early still gets a row, with the reason in a Status column.</li>
+        <li>On Start, Save the results tables as offers CSV (opens in Excel), Excel (.xlsx) or both. Save results table saves one partway, under another name.</li>
+        <li>With nothing selected, Graph style in Settings opens templates, from the Adjie Brotools style to IEEE, Elsevier and slides.</li>
       </ul>
     </section>
 
@@ -328,8 +327,8 @@
       <div class="gd-demo" data-demo="download" data-w="1280" data-h="720">
         <figure class="gd-screen"><span class="gd-cap">Save, Python tab, Download</span></figure>
         <ol class="gd-steps">
-          <li><h3>Save</h3><p>Writes the workflow as a <code>.json</code> file. <strong>Open</strong> reads it back. It also opens a <code>.py</code> made here, or a file dropped on the canvas.</p></li>
-          <li><h3>Read the Python</h3><p>The <strong>Python</strong> tab is written as you build. Copy it, or save only the script with <strong>.py</strong>.</p></li>
+          <li><h3>Save</h3><p>Writes the workflow as a <code>.json</code> file. Open reads it back. It also opens a <code>.py</code> made here, or a file dropped on the canvas.</p></li>
+          <li><h3>Read the Python</h3><p>The Python tab is written as you build. Copy it, or save only the script with .py.</p></li>
           <li><h3>Download</h3><p>Saves the study package as one <code>.zip</code>, ready to unpack and run.</p></li>
         </ol>
       </div>
@@ -343,7 +342,7 @@
           <li><code>README.txt</code> how to run it</li>
         </ul>
       </div>
-      <p class="gd-sub">The bin in the toolbar clears the canvas. It asks first, and <strong>Undo</strong> brings the work back.</p>
+      <p class="gd-sub">The bin in the toolbar clears the canvas. It asks first, and Undo brings the work back.</p>
     </section>
 
     <!-- Run -->
@@ -351,7 +350,7 @@
       <h2 id="run-h">Run the script</h2>
       <ol class="gd-run">
         <li><h3>Unpack the zip</h3><p>Keep the files together: the script looks for its data files next to itself.</p></li>
-        <li><h3>Choose how to run it</h3><p>Either close PowerFactory and run the script with Python (it starts PowerFactory in the background), or run it from inside PowerFactory. The default, <em>Automatic</em> in Start's <em>How to run</em> setting, handles both.</p></li>
+        <li><h3>Choose how to run it</h3><p>Either close PowerFactory and run the script with Python (it starts PowerFactory in the background), or run it from inside PowerFactory. The default, Automatic in Start's How to run setting, handles both.</p></li>
         <li><h3>Run it with Python 3.12</h3><p>Use the one that comes with PowerFactory 2024, or any Python 3.12 that can import the <code>powerfactory</code> module.</p></li>
         <li><h3>Collect the results</h3><p>Each run writes its tables, graphs and <code>run.log</code> to a new folder beside the script, or inside the Output folder you set on Start.</p></li>
       </ol>
@@ -389,7 +388,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

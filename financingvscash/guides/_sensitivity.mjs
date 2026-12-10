@@ -40,7 +40,7 @@ const INPUTS = [
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => /cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
-await ctx.addInitScript(() => { try { localStorage.setItem('fvc-tour-v7-seen', '1'); localStorage.setItem('abt-consent', 'denied'); localStorage.setItem('abt:ctrl:/financingvscash/', '1'); } catch (e) {} });
+await ctx.addInitScript(() => { try { localStorage.setItem('fvc-tour-v8-seen', '1'); localStorage.setItem('abt-consent', 'denied'); localStorage.setItem('abt:ctrl:/financingvscash/', '1'); } catch (e) {} });
 const page = await ctx.newPage();
 
 // The preset, then each edit in turn on a fresh copy of it; null edits read the preset itself.

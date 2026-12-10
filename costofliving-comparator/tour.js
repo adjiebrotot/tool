@@ -15,7 +15,7 @@ function colSeedDetailed(){
   if (window.__COL_TOUR) window.__COL_TOUR.seedDetailed();
 }
 window.__TOUR = {
-  seenKey: 'col-tour-v3-seen',
+  seenKey: 'col-tour-v4-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   // Opened from the Global Income Tax Calculator with the reader's own figures
@@ -33,23 +33,23 @@ window.__TOUR = {
     {
       target: null,
       title: '👋 Welcome to the Cost of Living Comparator',
-      body: 'See how far your salary goes in <strong>another city</strong>. We will use ' +
+      body: 'See how far your salary goes in another city. We will use ' +
             'Jakarta \u2192 Perth as the example. About a minute.'
     },
     {
       target: '#modeCard',
       onEnter: colSeedSimple,
       title: '① Choose the question',
-      body: '<ul><li><strong>Detail</strong>: Simple or Detailed</li>' +
-            '<li>How much you <strong>can save</strong>, or how much you ' +
-            '<strong>need to earn</strong></li>' +
+      body: '<ul><li>Detail: Simple or Detailed</li>' +
+            '<li>How much you can save, or how much you ' +
+            'need to earn</li>' +
             '<li>Include housing or leave it out</li></ul>'
     },
     {
       target: '#simpleCityCard',
       onEnter: colSeedSimple,
       title: '② Pick two cities',
-      body: '<ul><li>A <strong>From</strong> and a <strong>To</strong> city, from 500+</li>' +
+      body: '<ul><li>A From and a To city, from 500+</li>' +
             '<li>Currencies convert automatically</li></ul>'
     },
     {
@@ -73,7 +73,6 @@ window.__TOUR = {
       target: null,
       title: '✅ You are all set',
       body: '<ul><li>Swap in your own cities over the example</li>' +
-            '<li>Everything stays in your browser</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

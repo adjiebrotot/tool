@@ -144,15 +144,15 @@
   "strategies": [
     {
       "h3": "Urus status pajak Indonesiamu sebelum berangkat",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang sudah punya NPWP dan akan bekerja di Kuwait lebih dari enam bulan dalam 12 bulan. Tanyakan ke KPP atau DJP apakah statusmu berubah menjadi subjek pajak luar negeri, dan simpan kontrak serta bukti tanggal berangkat dan pulang.</p>"
+      "html": "<p>Cocok untuk: siapa pun yang sudah punya NPWP dan akan bekerja di Kuwait lebih dari enam bulan dalam 12 bulan. Tanyakan ke KPP atau DJP apakah statusmu berubah menjadi subjek pajak luar negeri, dan simpan kontrak serta bukti tanggal berangkat dan pulang.</p>"
     },
     {
       "h3": "Siapkan sendiri dana pensiun dan tabunganmu",
-      "html": "<p><strong>Cocok untuk:</strong> pekerja asing yang menerima gaji penuh tanpa potongan jaminan sosial. Karena tidak ada iuran pensiun yang dipotong, menabung untuk hari tua menjadi urusanmu sendiri, misalnya lewat DPLK, reksa dana, atau portofolio berbiaya rendah. Berapa yang perlu kamu kumpulkan bisa dihitung dengan <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a>.</p><p><strong>Catatan:</strong> uang akhir masa kerja bukan rencana pensiun, dan tempat kamu menaruh dana menentukan pajak atas imbal hasilnya.</p>"
+      "html": "<p>Cocok untuk: pekerja asing yang menerima gaji penuh tanpa potongan jaminan sosial. Karena tidak ada iuran pensiun yang dipotong, menabung untuk hari tua menjadi urusanmu sendiri, misalnya lewat DPLK, reksa dana, atau portofolio berbiaya rendah. Berapa yang perlu kamu kumpulkan bisa dihitung dengan <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a>.</p><p>Catatan: uang akhir masa kerja bukan rencana pensiun, dan tempat kamu menaruh dana menentukan pajak atas imbal hasilnya.</p>"
     },
     {
       "h3": "Pahami uang akhir masa kerja sebelum meneken kontrak",
-      "html": "<p><strong>Cocok untuk:</strong> kamu yang sedang membandingkan beberapa tawaran. Uang akhir masa kerja adalah pembayaran dari pemberi kerja saat kamu berhenti bekerja.</p><p><strong>Catatan:</strong> besarnya bergantung pada gaji, lama bekerja, dan kontrak, jadi tanyakan cara menghitungnya dan minta jawabannya tertulis.</p>",
+      "html": "<p>Cocok untuk: kamu yang sedang membandingkan beberapa tawaran. Uang akhir masa kerja adalah pembayaran dari pemberi kerja saat kamu berhenti bekerja.</p><p>Catatan: besarnya bergantung pada gaji, lama bekerja, dan kontrak, jadi tanyakan cara menghitungnya dan minta jawabannya tertulis.</p>",
       "cite": [
         {
           "name": "PwC Worldwide Tax Summaries, Kuwait: pajak lain, indemnitas akhir masa kerja bagi ekspatriat",
@@ -162,16 +162,16 @@
     },
     {
       "h3": "Kirim uang pulang lewat jalur resmi dan simpan buktinya",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang mengirim sebagian gaji ke keluarga di Indonesia. Transfer lewat bank atau penyedia jasa kiriman uang berizin meninggalkan catatan yang berguna kalau suatu saat kamu perlu menunjukkan asal penghasilanmu, termasuk untuk SPT Tahunan.</p><p><strong>Catatan:</strong> biaya transfer dan kurs berbeda antarpenyedia, dan <em>tool</em> ini tidak memperhitungkannya.</p>"
+      "html": "<p>Cocok untuk: siapa pun yang mengirim sebagian gaji ke keluarga di Indonesia. Transfer lewat bank atau penyedia jasa kiriman uang berizin meninggalkan catatan yang berguna kalau suatu saat kamu perlu menunjukkan asal penghasilanmu, termasuk untuk SPT Tahunan.</p><p>Catatan: biaya transfer dan kurs berbeda antarpenyedia, dan <em>tool</em> ini tidak memperhitungkannya.</p>"
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari kerja.</strong> Hitungannya satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun yang tidak penuh.",
-    "<strong>Uang akhir masa kerja tidak dihitung.</strong> Besarnya bergantung pada gaji pokok, lama bekerja, dan kontrak, jadi tidak ditambahkan ke angka di halaman ini.",
-    "<strong>Pajak Indonesia tidak dihitung.</strong> <em>Tool</em> ini hanya menghitung potongan di Kuwait. Kewajiban SPT Tahunan, status subjek pajak, dan P3B tidak masuk hitungan.",
-    "<strong>Status sesuai pilihanmu.</strong> <em>Tool</em> ini mengikuti pilihanmu antara warga negara dan pekerja asing, dan tidak menguji apakah kamu memenuhi syaratnya.",
-    "<strong>Tunjangan di kontrak.</strong> Hitungan memakai gaji kotor yang kamu masukkan. Tunjangan rumah, sekolah, atau tiket pulang di kontrakmu tidak dipisahkan dari gaji itu.",
-    "<strong>Iuran pemberi kerja.</strong> Bagian PIFSS yang dibayar pemberi kerja tidak ditampilkan."
+    "Yang dihitung hanya penghasilan dari kerja: satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun kerja yang tidak genap setahun.",
+    "Uang akhir masa kerja tidak dihitung, karena besarnya bergantung pada gaji pokok, lama bekerja, dan kontrak, sehingga tidak ditambahkan ke angka di halaman ini.",
+    "Pajak Indonesia tidak dihitung: <em>tool</em> ini hanya menghitung potongan di Kuwait, sedangkan kewajiban SPT Tahunan, status subjek pajak, dan persetujuan penghindaran pajak berganda (P3B) tidak masuk hitungan.",
+    "Status yang dipakai adalah pilihanmu antara warga negara dan pekerja asing, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya.",
+    "Tunjangan di kontrak tidak dipisahkan: hitungan memakai gaji kotor yang kamu masukkan, sehingga tunjangan rumah, sekolah, atau tiket pulang di kontrakmu tetap menjadi bagian dari gaji itu.",
+    "Iuran PIFSS yang dibayar pemberi kerja tidak ditampilkan."
   ],
   "faq": [
     {

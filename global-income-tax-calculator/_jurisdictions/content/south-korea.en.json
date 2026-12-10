@@ -91,32 +91,32 @@
     {
       "h3": "Use the year-end settlement to claim deductions",
       "cite": [{"name": "PwC Worldwide Tax Summaries, Korea: tax administration and year-end settlement", "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/tax-administration#:~:text=Year%2Dend%20settlement"}, {"name": "PwC Worldwide Tax Summaries, Korea: deductions", "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/deductions#:~:text=Personal%20deductions"}],
-      "html": "<p><strong>Suits:</strong> any employee. In January you collect documents for deductions such as health care, education, insurance and credit card spending from Hometax and hand them to your employer, who settles your tax in the February payroll. The calculator only models the standard deductions.</p><p><strong>Caveat:</strong> each deduction has its own rules and thresholds, so check what applies to you with your payroll team.</p>"
+      "html": "<p>Suits: any employee. In January you collect documents for deductions such as health care, education, insurance and credit card spending from Hometax and hand them to your employer, who settles your tax in the February payroll. The calculator only models the standard deductions.</p><p>Caveat: each deduction has its own rules and thresholds, so check what applies to you with your payroll team.</p>"
     },
     {
       "h3": "Compare the 19% flat election with the standard scale",
       "cite": [{"name": "PwC Worldwide Tax Summaries, Korea: flat 19% for foreign employees", "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/income-determination#:~:text=Special%20tax%20concession%20for%20foreigners%20working%20in%20Korea"}, {"name": "NTS English, Forms (Application of Flat Tax Rate for Foreign Employees)", "url": "https://www.nts.go.kr/english/cm/cntnts/cntntsView.do?cntntsId=8664&mi=10791"}],
-      "html": "<p><strong>Suits:</strong> foreign employees on high salaries and few deductions. In the calculator a single person gains from about ₩162,000,000 of salary, while the standard scale is better below that.</p><p><strong>Caveat:</strong> the election is a time-limited relief, and the rules on how and when you may choose it or switch back are the National Tax Service's. Confirm them before you decide.</p>"
+      "html": "<p>Suits: foreign employees on high salaries and few deductions. In the calculator a single person gains from about ₩162,000,000 of salary, while the standard scale is better below that.</p><p>Caveat: the election is a time-limited relief, and the rules on how and when you may choose it or switch back are the National Tax Service's. Confirm them before you decide.</p>"
     },
     {
       "h3": "Claim dependants and family deductions",
       "cite": [{"name": "PwC Worldwide Tax Summaries, Korea: deductions", "url": "https://taxsummaries.pwc.com/republic-of-korea/individual/deductions#:~:text=Personal%20deductions"}],
-      "html": "<p><strong>Suits:</strong> employees with a spouse, children or parents who meet the income and residency tests. Each dependant adds a personal deduction (₩1,500,000 in the calculator), and more deductions apply to some situations.</p><p><strong>Caveat:</strong> dependants must meet the tests, and the foreign family members of a foreign worker are subject to their own rules. They also do not apply under the flat election.</p>"
+      "html": "<p>Suits: employees with a spouse, children or parents who meet the income and residency tests. Each dependant adds a personal deduction (₩1,500,000 in the calculator), and more deductions apply to some situations.</p><p>Caveat: dependants must meet the tests, and the foreign family members of a foreign worker are subject to their own rules. They also do not apply under the flat election.</p>"
     },
     {
       "h3": "Check the pension refund when you leave",
       "cite": [{"name": "NPS, Guide to the National Pension for Foreigners (PDF)", "url": "https://www.nps.or.kr/html/download/guide_for_foreigners_3.pdf"}],
-      "html": "<p><strong>Suits:</strong> foreign workers who leave Korea for good. Foreign nationals from some countries can claim a lump-sum refund of national pension contributions when they leave, depending on their country's agreement with Korea.</p><p><strong>Caveat:</strong> eligibility depends on your nationality, so check with the National Pension Service before you rely on it.</p>"
+      "html": "<p>Suits: foreign workers who leave Korea for good. Foreign nationals from some countries can claim a lump-sum refund of national pension contributions when they leave, depending on their country's agreement with Korea.</p><p>Caveat: eligibility depends on your nationality, so check with the National Pension Service before you rely on it.</p>"
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, a business or a part year.",
-    "<strong>No bonuses or equity.</strong> Bonuses, stock options and allowances are not modelled separately.",
-    "<strong>Standard deductions only.</strong> It applies the earned income deduction, a personal deduction per person and social insurance. Card spending, medical, education, insurance and housing deductions from the year-end settlement are not included.",
-    "<strong>Single person by default.</strong> Dependants only add a personal deduction, and spouse and child tax credits are not modelled.",
-    "<strong>Simplified residency.</strong> You choose the method. The calculator does not test whether you are a resident or whether the flat election is open to you.",
-    "<strong>Social insurance simplified.</strong> The national pension cap, the health insurance cap and any exemptions for foreign nationals follow the rates listed above, not your contract.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, a business or a part year.",
+    "No bonuses or equity. Bonuses, stock options and allowances are not modelled separately.",
+    "Standard deductions only. It applies the earned income deduction, a personal deduction per person and social insurance. Card spending, medical, education, insurance and housing deductions from the year-end settlement are not included.",
+    "Single person by default. Dependants only add a personal deduction, and spouse and child tax credits are not modelled.",
+    "Simplified residency. You choose the method. The calculator does not test whether you are a resident or whether the flat election is open to you.",
+    "Social insurance simplified. The national pension cap, the health insurance cap and any exemptions for foreign nationals follow the rates listed above, not your contract.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

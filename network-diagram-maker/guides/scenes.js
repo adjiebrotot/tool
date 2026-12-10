@@ -6,7 +6,7 @@
 //   node _ref/guide-check.mjs network-diagram-maker
 export const TOOL = {
   path: '../',
-  seen: ['network-tour-v1-seen'],
+  seen: ['network-tour-v2-seen'],
   storage: {},
   ready: (win) => win.PSApp && win.PSApp.schedule && win.PSApp.schedule(),
 };

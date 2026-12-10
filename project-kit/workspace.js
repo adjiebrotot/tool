@@ -1754,30 +1754,30 @@
     if (codes.length > 12) return codes.slice(0, 6).join(' → ') + ' → … → ' + codes.slice(-3).join(' → ');
     return codes.join(' → ');
   }
+  /* What this assumes: only what this plan uses, each line led by its figure (adjie-writing-style,
+     "What this assumes"). No line restates an input, defines a field or names the method the tool
+     is built on. */
   function renderAssumes() {
     var L = [], g = gran(), C = cal();
+    var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     if (C.biz) {
-      var we = C.cal.weekend.map(function (w) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w]; });
-      L.push('Durations, lags and float are <strong>working days</strong>: ' + esc(we.join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' are the weekend' +
-        (C.cal.hol.length ? ', and the ' + C.cal.hol.length + ' holiday' + (C.cal.hol.length === 1 ? '' : 's') + ' in the calendar are days off' : '') +
-        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '')+ '.');
-    } else L.push('Durations are <strong>calendar days</strong>, weekends and holidays included.');
-    if (S.acts.length) L.push('A task with no predecessor begins on the project start, <strong>' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? '.' : ' (today).'));
-    var types = {};
-    S.links.forEach(function (e) { types[e.type] = 1; });
-    var lag = S.links.some(function (e) { return e.lag; });
-    L.push('Links are ' + (Object.keys(types).length ? 'as entered (' + Object.keys(types).join(', ') + ')' : 'finish-to-start unless you write SS, FF or SF') + (lag ? ', with lags and leads counted in ' + (C.biz ? 'working' : 'calendar') + ' days.' : '.'));
-    L.push('The critical path is found with the <strong>CPM</strong>: a forward pass for the earliest dates, a backward pass for the latest. A task is critical when its total float is 0 or less.');
-    if (deadlineCount()) L.push('A <strong>Deadline</strong> is a target, not a planned date: a missed one shows as days late and negative float.');
-    L.push('The actuals are true at the end of the <strong>status date</strong>, ' + esc(PS.fmt(S.status)) + (S.statusToday ? ' (today)' : '') + '. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves. Successors move with it: that is the forecast.');
-    if (S.res.length) L.push('Resources are checked, not levelled: a task never moves to free one up. Man and Machine count units per ' + (C.biz ? 'working ' : '') + 'day against their capacity; Money spreads each cost evenly over its task.');
+      var we = C.cal.weekend.map(function (w) { return DAYS[w]; });
+      L.push('<strong>Durations, lags and float are working days:</strong> ' + esc(we.join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' ' + (we.length === 1 ? 'is' : 'are') + ' the weekend' +
+        (C.cal.hol.length ? ', and the ' + C.cal.hol.length + ' holiday' + (C.cal.hol.length === 1 ? '' : 's') + ' in the calendar ' + (C.cal.hol.length === 1 ? 'is a day' : 'are days') + ' off' : '') +
+        (C.cal.lieu ? ', a holiday on the weekend taken on the next working day' : '') + '.');
+    } else L.push('<strong>Durations are calendar days,</strong> weekends and holidays included.');
+    if (S.acts.length) L.push('<strong>The project starts on ' + esc(PS.fmt(S.p0)) + '</strong>' + (P.start && PS.parseDate(P.start) != null ? '' : ' (today)') + ': a task with no predecessor begins then.');
+    if (S.anyActual) L.push('<strong>The actuals are as of ' + esc(PS.fmt(S.status)) + '</strong>' + (S.statusToday ? ' (today)' : '') + ', the end of the status date. A task not started by then cannot start before the day after it; one under way finishes after it by the days its % complete leaves. Successors move with it: that is the forecast.');
+    if (S.res.length) L.push('<strong>Resources are checked, not levelled:</strong> a task never moves to free one up. Man and Machine count units per ' + (C.biz ? 'working ' : '') + 'day against their capacity; Money spreads each cost evenly over its task.');
     if (S.acts.length) L.push(S.weightBy === 'cost'
-      ? 'Tasks are <strong>weighted by cost</strong>. A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the cost-weighted average of its tasks’, a blank counting as 0.'
-      : (S.weightAsked === 'cost' ? 'Nothing has a cost yet, so tasks are <strong>weighted by duration</strong>.' : 'Tasks are <strong>weighted by duration</strong>.') + ' A phase’s % complete, and the project’s (<strong>' + esc(pctText(S.pct)) + '%</strong>), is the weighted average of its tasks’, a blank counting as 0.');
-    if (anyCost()) L.push('The work left is costed by the forecast method on the <strong>Metrics</strong> side: ETC = (BAC − EV) ÷ 1, CPI or CPI × SPI, the whole project\'s index. Blank Actual resources count as planned.');
-    if (g !== 'day') L.push('Shown in <strong>' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + '</strong>. Dates and durations are still kept in days.');
-    if (S.acts.length) L.push('The arrow and node diagrams count time from <strong>' + esc(D.dayTag(0, g)) + ', ' + esc(PS.fmt(S.start)) + '</strong>' + (C.biz ? ' in working days' : '') + '.');
-    L.push('Nothing leaves your browser.');
+      ? '<strong>Tasks are weighted by cost:</strong> a phase’s % complete, and the project’s ' + esc(pctText(S.pct)) + '%, is the cost-weighted average of its tasks’, a blank counting as 0.'
+      : '<strong>Tasks are weighted by duration' + (S.weightAsked === 'cost' ? ', as nothing has a cost yet' : '') + ':</strong> a phase’s % complete, and the project’s ' + esc(pctText(S.pct)) + '%, is the weighted average of its tasks’, a blank counting as 0.');
+    if (anyCost()) {
+      var e = S.evm, by = e.etcBy, div = by === 'budget' || e.fallback ? '1' : by === 'cpi' ? 'CPI' : 'CPI × SPI';
+      L.push('<strong>The work left is costed at ' + (div === '1' ? 'the budget rate' : div) + ':</strong> ETC = (BAC − EV) ÷ ' + div +
+        (div === '1' ? '' : ', the whole project’s index') + (by !== 'budget' && e.fallback ? ', as there is no index to use yet' : '') + '. A blank actual resource counts as planned.');
+    }
+    if (g !== 'day') L.push('<strong>Shown in ' + (g === 'week' ? 'weeks of 7 days' : 'months of 30.44 days on average') + ':</strong> dates and durations are still kept in days.');
     $('assumptions').innerHTML = L.map(function (s) { return '<li>' + s + '</li>'; }).join('');
   }
 

@@ -36,7 +36,7 @@ const browser = await pw.chromium.launch();
 async function open(sgd) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-  const seed = { 'abt-consent': 'denied', 'col-tour-v3-seen': '1' };
+  const seed = { 'abt-consent': 'denied', 'col-tour-v4-seen': '1' };
   if (sgd) {
     const rates = {};
     RATES.data.forEach(r => { rates[r.currency] = r.usd_rate * (r.currency === 'SGD' ? sgd : 1); });

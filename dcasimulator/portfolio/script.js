@@ -3255,8 +3255,7 @@ function optAssumptionLines(){
     return t;
   });
   return [
-    '<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.',
-    '<strong>The best setting is the best for these past prices,</strong> not a forecast: a sweep finds what suited this stretch, and the next one can differ.'
+    '<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.'
   ];
 }
 
@@ -3869,7 +3868,7 @@ function renderAssumptions(){
   const list=a=>a.length<2 ? a.join('') : a.slice(0,-1).join(', ')+' and '+a[a.length-1];
   const pc=v=>(+(Number(v)||0).toFixed(2))+'%';
   const ran=simResults.length ? portfolios.filter(p=>simResults.some(r=>r.id===p.id)) : portfolios;
-  if(!ran.length){ el.innerHTML='<li><strong>Add a portfolio and simulate</strong> to see what the run rests on.</li>'; return; }
+  if(!ran.length){ el.innerHTML='<li>Add a portfolio and simulate to see what the run rests on.</li>'; return; }
   // A sweep says what it varied first; the lines below then describe what stayed
   // fixed, so a line about a swept setting is left to it.
   const items=optResult ? optAssumptionLines() : [];
@@ -3905,7 +3904,7 @@ function renderAssumptions(){
 
   const FILL={ 'close':'that day\'s close', 'next-open':'the next day\'s open', 'next-close':'the next day\'s close' };
   if(!swept.has('execTiming'))
-    items.push('<strong>Every top-up, trigger and rebalance decides on a day\'s close and fills at '+escapeHtml(FILL[currentExecTiming]||FILL['next-open'])+'.</strong>');
+    items.push('<strong>Every top-up, trigger and rebalance decides on a day\'s close</strong> and fills at '+escapeHtml(FILL[currentExecTiming]||FILL['next-open'])+'.');
 
   if(!swept.has('rebal.buyFee') && !swept.has('rebal.sellFee')) byKey(p=>(p.rebal.buyFee||0)+'|'+(p.rebal.sellFee||0)).forEach((ps,k)=>{
     const [b,sl]=k.split('|').map(Number);

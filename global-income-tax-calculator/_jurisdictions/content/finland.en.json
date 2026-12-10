@@ -6,7 +6,7 @@
   "description": "Finnish income tax 2026 for Helsinki: state and municipal tax, church tax, the earned income credit, the 25% key employee regime and two worked examples.",
   "lede": "<p>Finland taxes residents with a progressive state income tax (12.64% to 37.5%), a flat municipal tax (5.30% in Helsinki), a health care contribution and a Yle tax, less an earned income credit. On €55,000 a Helsinki resident pays about €10,300 in tax plus about €5,000 in pension and insurance contributions, keeping about €39,700 (72.2%). Key employees on a flat 25% regime keep about €59,300 on €90,000.</p>",
   "law": {
-    "intro": "<p>The figures below are the 2026 rates as the calculator models them, in euros. The page models <strong>Helsinki</strong>, with a municipal tax rate of 5.30%. Municipal rates differ across Finland, and the calculator lets you change it between 4% and 11%.</p>",
+    "intro": "<p>The figures below are the 2026 rates as the calculator models them, in euros. The page models Helsinki, with a municipal tax rate of 5.30%. Municipal rates differ across Finland, and the calculator lets you change it between 4% and 11%.</p>",
     "blocks": [
       {
         "h3": "State and municipal income tax",
@@ -170,7 +170,7 @@
   "strategies": [
     {
       "h3": "Apply for the key employee regime if you qualify",
-      "html": "<p><strong>Suits:</strong> foreign experts and key employees with monthly pay above the threshold, recruited from abroad.</p><p><strong>Caveat:</strong> it is a time-limited regime with conditions, and a flat 25% gives no deductions or credits. Confirm eligibility with the Finnish Tax Administration.</p>",
+      "html": "<p>Suits: foreign experts and key employees with monthly pay above the threshold, recruited from abroad.</p><p>Caveat: it is a time-limited regime with conditions, and a flat 25% gives no deductions or credits. Confirm eligibility with the Finnish Tax Administration.</p>",
       "cite": [
         {
           "name": "Vero.fi, Key employees from other countries",
@@ -184,7 +184,7 @@
     },
     {
       "h3": "Set the withholding percentage on your tax card",
-      "html": "<p><strong>Suits:</strong> anyone with several jobs or a changing income. The tax card carries a withholding percentage your employer uses. A card that is too low causes a tax bill the following year, and one that is too high gives a refund.</p><p><strong>Caveat:</strong> changing the card changes only when you pay, not your final tax.</p>",
+      "html": "<p>Suits: anyone with several jobs or a changing income. The tax card carries a withholding percentage your employer uses. A card that is too low causes a tax bill the following year, and one that is too high gives a refund.</p><p>Caveat: changing the card changes only when you pay, not your final tax.</p>",
       "cite": [
         {
           "name": "Vero.fi, Tax rate and income ceiling",
@@ -194,7 +194,7 @@
     },
     {
       "h3": "Claim travel and work expense deductions",
-      "html": "<p><strong>Suits:</strong> employees with long commutes or work costs above the standard deduction. The calculator applies a flat €750 deduction, and a larger amount can be claimed when you can document it.</p><p><strong>Caveat:</strong> deductions apply above set thresholds and you need records.</p>",
+      "html": "<p>Suits: employees with long commutes or work costs above the standard deduction. The calculator applies a flat €750 deduction, and a larger amount can be claimed when you can document it.</p><p>Caveat: deductions apply above set thresholds and you need records.</p>",
       "cite": [
         {
           "name": "Vero.fi, Commuting expenses",
@@ -208,7 +208,7 @@
     },
     {
       "h3": "Think about church membership",
-      "html": "<p><strong>Suits:</strong> people who belong to a church only by registration. Church tax is a percentage of taxable income, set by the parish, and leaving the church ends it.</p><p><strong>Caveat:</strong> membership has religious and civic consequences you may want to consider before changing it.</p>",
+      "html": "<p>Suits: people who belong to a church only by registration. Church tax is a percentage of taxable income, set by the parish, and leaving the church ends it.</p><p>Caveat: membership has religious and civic consequences you may want to consider before changing it.</p>",
       "cite": [
         {
           "name": "Vero.fi, Earned income (municipal and church tax)",
@@ -218,12 +218,12 @@
     }
   ],
   "limits": [
-    "<strong>Helsinki only.</strong> The default municipal rate is 5.30%. Change it in the calculator for another municipality.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. Capital income, a business and a part year are not included.",
-    "<strong>Church tax is optional.</strong> It is zero unless you enter a rate.",
-    "<strong>Simplified deductions.</strong> The calculator applies the standard work expense deduction, not your real deductions.",
-    "<strong>You choose the regime.</strong> It does not test whether you qualify as a key employee or a Finnish tax resident.",
-    "<strong>No bonuses, equity or tax treaties.</strong> Share options and foreign tax credits are not modelled."
+    "Helsinki only. The default municipal rate is 5.30%. Change it in the calculator for another municipality.",
+    "Employment income only. It models one salary for a full year. Capital income, a business and a part year are not included.",
+    "Church tax is optional. It is zero unless you enter a rate.",
+    "Simplified deductions. The calculator applies the standard work expense deduction, not your real deductions.",
+    "You choose the regime. It does not test whether you qualify as a key employee or a Finnish tax resident.",
+    "No bonuses, equity or tax treaties. Share options and foreign tax credits are not modelled."
   ],
   "faq": [
     {

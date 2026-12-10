@@ -56,7 +56,7 @@
       },
       {
         "h3": "Tax classes (Steuerklassen)",
-        "html": "<p>Employees are placed in a tax class that decides how much wage tax is withheld each month. Your employer retrieves your class electronically from the tax office. <strong>Class I</strong> is for single people. <strong>Class II</strong> is for single parents. <strong>Class III and class V</strong> are a pair for married couples: III withholds as if the couple's income were split in half (the splitting tariff), and V, for the partner with the lower income, withholds more. <strong>Class IV for both partners</strong> taxes each as if single. <strong>Class VI</strong> applies to a second job.</p><p>The class changes only the monthly withholding. The final tax for the year comes from the tax return. The calculator models class I and class III, and in class III it applies the splitting tariff to a household with one earner.</p>",
+        "html": "<p>Employees are placed in a tax class that decides how much wage tax is withheld each month. Your employer retrieves your class electronically from the tax office. Class I is for single people. Class II is for single parents. Class III and class V are a pair for married couples: III withholds as if the couple's income were split in half (the splitting tariff), and V, for the partner with the lower income, withholds more. Class IV for both partners taxes each as if single. Class VI applies to a second job.</p><p>The class changes only the monthly withholding. The final tax for the year comes from the tax return. The calculator models class I and class III, and in class III it applies the splitting tariff to a household with one earner.</p>",
         "cite": [
           {
             "name": "EStG § 38b, Lohnsteuerklassen",
@@ -256,7 +256,7 @@
   "strategies": [
     {
       "h3": "Pay into an employer pension (Entgeltumwandlung)",
-      "html": "<p><strong>Suits:</strong> employees whose employer offers a company pension (betriebliche Altersvorsorge). Contributions come out of gross pay, so they are free of wage tax and, up to limits, of social insurance, and your take-home pay falls by less than the contribution. Many employers add a subsidy.</p><p><strong>Caveat:</strong> the money is for retirement and is taxed when paid out. Ask your employer for the exact terms and limits.</p>",
+      "html": "<p>Suits: employees whose employer offers a company pension (betriebliche Altersvorsorge). Contributions come out of gross pay, so they are free of wage tax and, up to limits, of social insurance, and your take-home pay falls by less than the contribution. Many employers add a subsidy.</p><p>Caveat: the money is for retirement and is taxed when paid out. Ask your employer for the exact terms and limits.</p>",
       "cite": [
         {
           "name": "BetrAVG § 1a, Anspruch auf Entgeltumwandlung",
@@ -270,7 +270,7 @@
     },
     {
       "h3": "Claim work costs above the €1,230 lump sum",
-      "html": "<p><strong>Suits:</strong> anyone with higher work costs, for example a long commute, a home office, tools, training or the costs of a job-related move. The tax office applies the €1,230 lump sum automatically, and you only gain by filing a return with proof of costs above it.</p><p><strong>Caveat:</strong> you need receipts and the costs must relate to your job. The calculator only applies the lump sum.</p>",
+      "html": "<p>Suits: anyone with higher work costs, for example a long commute, a home office, tools, training or the costs of a job-related move. The tax office applies the €1,230 lump sum automatically, and you only gain by filing a return with proof of costs above it.</p><p>Caveat: you need receipts and the costs must relate to your job. The calculator only applies the lump sum.</p>",
       "cite": [
         {
           "name": "EStG § 9a, Arbeitnehmer-Pauschbetrag €1.230",
@@ -284,7 +284,7 @@
     },
     {
       "h3": "Choose the tax class combination with care (married couples)",
-      "html": "<p><strong>Suits:</strong> married couples where the two incomes differ. The class III and V pair gives the higher earner more cash each month, and class IV for both is closer to what each owes. Either way, the return applies the same joint result, and a III and V pair means you must file a return.</p><p><strong>Caveat:</strong> a class V partner has a high monthly withholding, and a couple who choose III and V can owe tax afterwards. Plan for that and check your own numbers.</p>",
+      "html": "<p>Suits: married couples where the two incomes differ. The class III and V pair gives the higher earner more cash each month, and class IV for both is closer to what each owes. Either way, the return applies the same joint result, and a III and V pair means you must file a return.</p><p>Caveat: a class V partner has a high monthly withholding, and a couple who choose III and V can owe tax afterwards. Plan for that and check your own numbers.</p>",
       "cite": [
         {
           "name": "EStG § 38b, Lohnsteuerklassen",
@@ -298,7 +298,7 @@
     },
     {
       "h3": "Private pension saving with state support (Riester)",
-      "html": "<p><strong>Suits:</strong> employees who pay into the statutory pension and want a supported private pension. The state adds allowances, and the contributions can also be deducted up to a ceiling.</p><p><strong>Caveat:</strong> contracts differ in cost and flexibility, so compare providers and read the terms before you sign.</p>",
+      "html": "<p>Suits: employees who pay into the statutory pension and want a supported private pension. The state adds allowances, and the contributions can also be deducted up to a ceiling.</p><p>Caveat: contracts differ in cost and flexibility, so compare providers and read the terms before you sign.</p>",
       "cite": [
         {
           "name": "EStG § 10a, Altersvorsorgebeiträge (Riester)",
@@ -308,13 +308,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, capital gains, a business, rental income or a part year.",
-    "<strong>No bonuses or equity.</strong> Bonuses, a 13th salary, share options and benefits in kind are not modelled separately.",
-    "<strong>Classes I and III only.</strong> Classes II, IV, V and VI change monthly withholding and are not modelled. Class III assumes a partner with no income of their own.",
-    "<strong>Children are simplified.</strong> The children toggle lowers the long-term care rate. Child allowances and child benefit (Kindergeld) are not modelled.",
-    "<strong>Statutory health insurance only.</strong> Private health insurance, which some higher earners and self-employed people use, is not covered. The fund add-on is an input you can change.",
-    "<strong>Flat deductions.</strong> It applies the €1,230 lump sum for work costs. Your real deductions, including church tax as a deduction, will differ.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income, capital gains, a business, rental income or a part year.",
+    "No bonuses or equity. Bonuses, a 13th salary, share options and benefits in kind are not modelled separately.",
+    "Classes I and III only. Classes II, IV, V and VI change monthly withholding and are not modelled. Class III assumes a partner with no income of their own.",
+    "Children are simplified. The children toggle lowers the long-term care rate. Child allowances and child benefit (Kindergeld) are not modelled.",
+    "Statutory health insurance only. Private health insurance, which some higher earners and self-employed people use, is not covered. The fund add-on is an input you can change.",
+    "Flat deductions. It applies the €1,230 lump sum for work costs. Your real deductions, including church tax as a deduction, will differ.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

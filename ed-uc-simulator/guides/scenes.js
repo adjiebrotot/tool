@@ -6,7 +6,7 @@
 //   node _ref/guide-check.mjs ed-uc-simulator
 export const TOOL = {
   path: '../',
-  seen: ['educ-tour-v1-seen'],
+  seen: ['educ-tour-v2-seen'],
   storage: { 'abt:ctrl:/ed-uc-simulator/': '1' },   // the Inputs card left open
   ready: (win) => win.EDApp && win.EDApp.res,
 };

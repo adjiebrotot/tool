@@ -51,7 +51,7 @@ async function fetchCsv(){
     if(!r.ok) throw new Error('HTTP '+r.status);
     parseCsv(await r.text());
   }catch(e){
-    pill(E.spCsv,'wn','CSV not auto-loaded — ');
+    pill(E.spCsv,'wn','CSV not auto-loaded: ');
     const lbl=document.createElement('label');
     lbl.className='fallback-inp'; lbl.setAttribute('data-no-abbr',''); lbl.textContent='📁 Upload CSV';
     const inp=document.createElement('input');
@@ -96,7 +96,7 @@ async function fetchGenData(){
     if(!r.ok) throw new Error('HTTP '+r.status);
     parseGenData(await r.text());
   }catch(e){
-    pill(E.spGen,'wn','Generator_Data.csv not found — ');
+    pill(E.spGen,'wn','Generator_Data.csv not found: ');
     const lbl=document.createElement('label');
     lbl.className='fallback-inp'; lbl.setAttribute('data-no-abbr',''); lbl.textContent='📁 Upload Generator_Data.csv';
     const inp=document.createElement('input');
@@ -507,10 +507,10 @@ function buildRow(r,idx,pfx){
 
 /* ── Equation Panel ── */
 function buildPanel(r){
-  const note=r.rhs&&r.rhs.fromDefault?'<div class="miss-note">RHS script not evaluable — Default RHS used.</div>':'';
+  const note=r.rhs&&r.rhs.fromDefault?'<div class="miss-note">RHS script not evaluable. Default RHS used.</div>':'';
   const opTxt=r.violated?`<span style="color:var(--neg)">&#62; VIOLATED</span>`:'≤';
   return `${note}
-<div class="eq-sec"><div class="eq-lbl">LHS — Generator Dispatch Sensitivity Terms (energy only)</div>
+<div class="eq-sec"><div class="eq-lbl">LHS: Generator Dispatch Sensitivity Terms (energy only)</div>
   <div class="eq-terms">${buildLhsHtml(r.lhs.terms)}</div>
   <div class="eq-tot">Σ LHS = ${f4(r.lhs.total)} MW</div>
 </div>

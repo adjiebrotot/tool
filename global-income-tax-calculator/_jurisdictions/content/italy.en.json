@@ -112,38 +112,38 @@
   "strategies": [
     {
       "h3": "Check eligibility for the impatriate regime before you move",
-      "html": "<p><strong>Suits:</strong> people moving their tax residence to Italy for work, as in the €80,000 examples. The exclusion is the largest lever in the page.</p><p><strong>Caveat:</strong> it has conditions on your earlier residence, how long you stay and the type of work, and some of them are easier to meet if you plan ahead. The calculator does not test them.</p>",
+      "html": "<p>Suits: people moving their tax residence to Italy for work, as in the €80,000 examples. The exclusion is the largest lever in the page.</p><p>Caveat: it has conditions on your earlier residence, how long you stay and the type of work, and some of them are easier to meet if you plan ahead. The calculator does not test them.</p>",
       "cite": [
         { "name": "Agenzia delle Entrate, Lavoratori impatriati: nuovo regime (dal 2024)", "url": "https://www.agenziaentrate.gov.it/portale/lavoratori-impatriati-209-2023/infogen-lavoratori-impatriati-209-2023-cittadini#:~:text=limite%20annuo%20di%20600.000%20euro" }
       ]
     },
     {
       "h3": "Supplementary pension fund contributions",
-      "html": "<p><strong>Suits:</strong> employees on the 33% band or above. Contributions to a supplementary pension fund (<em>previdenza complementare</em>) can be deducted from income up to an annual limit, so check the current cap with the Agenzia delle Entrate.</p><p><strong>Caveat:</strong> the money is tied up until retirement apart from limited early-access rules, and the benefit is taxed when paid.</p>",
+      "html": "<p>Suits: employees on the 33% band or above. Contributions to a supplementary pension fund (<em>previdenza complementare</em>) can be deducted from income up to an annual limit, so check the current cap with the Agenzia delle Entrate.</p><p>Caveat: the money is tied up until retirement apart from limited early-access rules, and the benefit is taxed when paid.</p>",
       "cite": [
         { "name": "Agenzia delle Entrate, Previdenza complementare: deducibilità entro 5.164,57 euro", "url": "https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-previdenza#:~:text=5.164%2C57%20euro" }
       ]
     },
     {
       "h3": "Company welfare and fringe benefits",
-      "html": "<p><strong>Suits:</strong> employees whose employer offers welfare benefits such as meal vouchers, transport passes or contributions to health funds. Many of these are exempt from income tax up to thresholds.</p><p><strong>Caveat:</strong> the thresholds change and depend on your family situation, so confirm with your employer's payroll.</p>"
+      "html": "<p>Suits: employees whose employer offers welfare benefits such as meal vouchers, transport passes or contributions to health funds. Many of these are exempt from income tax up to thresholds.</p><p>Caveat: the thresholds change and depend on your family situation, so confirm with your employer's payroll.</p>"
     },
     {
       "h3": "Claim deductions and credits in the 730",
-      "html": "<p><strong>Suits:</strong> any resident employee. Medical costs, mortgage interest on a main home, dependants and some education costs give a tax credit or a deduction when you file.</p><p><strong>Caveat:</strong> you need receipts, and each item has its own limit. The calculator does not include these items.</p>",
+      "html": "<p>Suits: any resident employee. Medical costs, mortgage interest on a main home, dependants and some education costs give a tax credit or a deduction when you file.</p><p>Caveat: you need receipts, and each item has its own limit. The calculator does not include these items.</p>",
       "cite": [
         { "name": "Agenzia delle Entrate, Quando e come presentare il 730 2026", "url": "https://www.agenziaentrate.gov.it/portale/quando-e-come-presentare-il-730-2026-cittadini#:~:text=30%20settembre" }
       ]
     }
   ],
   "limits": [
-    "<strong>Milan and Lombardy only.</strong> The regional and municipal surtaxes are the ones for Lombardy and Milan. Other regions and cities charge different rates.",
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income, property income, freelance work or a part year.",
-    "<strong>No bonuses or equity.</strong> Bonuses, stock options and extra payments are not modelled separately.",
-    "<strong>No eligibility test for the impatriate regime.</strong> You choose the 50% or 60% option. The calculator does not check your residence history or family situation.",
-    "<strong>Single person, no dependants.</strong> Family credits and deductions are not included.",
-    "<strong>No deductions in the 730.</strong> Medical costs, mortgage interest and similar items are not modelled.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Milan and Lombardy only. The regional and municipal surtaxes are the ones for Lombardy and Milan. Other regions and cities charge different rates.",
+    "Employment income only. It models one salary for a full year. It does not cover investment income, property income, freelance work or a part year.",
+    "No bonuses or equity. Bonuses, stock options and extra payments are not modelled separately.",
+    "No eligibility test for the impatriate regime. You choose the 50% or 60% option. The calculator does not check your residence history or family situation.",
+    "Single person, no dependants. Family credits and deductions are not included.",
+    "No deductions in the 730. Medical costs, mortgage interest and similar items are not modelled.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

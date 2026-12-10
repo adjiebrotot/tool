@@ -125,15 +125,15 @@
   "strategies": [
     {
       "h3": "Urus status pajak Indonesiamu sebelum berangkat",
-      "html": "<p><strong>Cocok untuk:</strong> siapa pun yang sudah punya NPWP dan akan bekerja di Oman lebih dari enam bulan dalam 12 bulan. Tanyakan ke KPP atau DJP apakah statusmu berubah menjadi subjek pajak luar negeri, dan simpan kontrak serta bukti tanggal berangkat dan pulang.</p>"
+      "html": "<p>Cocok untuk: siapa pun yang sudah punya NPWP dan akan bekerja di Oman lebih dari enam bulan dalam 12 bulan. Tanyakan ke KPP atau DJP apakah statusmu berubah menjadi subjek pajak luar negeri, dan simpan kontrak serta bukti tanggal berangkat dan pulang.</p>"
     },
     {
       "h3": "Siapkan sendiri dana pensiun dan tabunganmu",
-      "html": "<p><strong>Cocok untuk:</strong> pekerja asing yang menerima gaji penuh tanpa potongan jaminan sosial. Karena tidak ada iuran pensiun yang dipotong, menabung untuk hari tua menjadi urusanmu sendiri, misalnya lewat DPLK, reksa dana, atau portofolio berbiaya rendah. Berapa yang perlu kamu kumpulkan bisa dihitung dengan <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a>.</p><p><strong>Catatan:</strong> uang akhir masa kerja bukan rencana pensiun, dan tempat kamu menaruh dana menentukan pajak atas imbal hasilnya.</p>"
+      "html": "<p>Cocok untuk: pekerja asing yang menerima gaji penuh tanpa potongan jaminan sosial. Karena tidak ada iuran pensiun yang dipotong, menabung untuk hari tua menjadi urusanmu sendiri, misalnya lewat DPLK, reksa dana, atau portofolio berbiaya rendah. Berapa yang perlu kamu kumpulkan bisa dihitung dengan <a href=\"https://tool.adjiebrotots.com/financialfreedom/\">Financial Freedom Calculator</a>.</p><p>Catatan: uang akhir masa kerja bukan rencana pensiun, dan tempat kamu menaruh dana menentukan pajak atas imbal hasilnya.</p>"
     },
     {
       "h3": "Pahami uang akhir masa kerja sebelum meneken kontrak",
-      "html": "<p><strong>Cocok untuk:</strong> kamu yang sedang membandingkan beberapa tawaran. Uang ini adalah pembayaran dari pemberi kerja saat kamu berhenti bekerja.</p><p><strong>Catatan:</strong> besarnya bergantung pada gaji, lama bekerja, dan kontrak, jadi tanyakan cara menghitungnya dan minta jawabannya tertulis.</p>",
+      "html": "<p>Cocok untuk: kamu yang sedang membandingkan beberapa tawaran. Uang ini adalah pembayaran dari pemberi kerja saat kamu berhenti bekerja.</p><p>Catatan: besarnya bergantung pada gaji, lama bekerja, dan kontrak, jadi tanyakan cara menghitungnya dan minta jawabannya tertulis.</p>",
       "cite": [
         {
           "name": "Dekret Kerajaan 53/2023, UU Ketenagakerjaan (pesangon akhir masa kerja)",
@@ -143,12 +143,12 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari kerja.</strong> Hitungannya satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun yang tidak penuh.",
-    "<strong>Uang akhir masa kerja tidak dihitung.</strong> Besarnya bergantung pada gaji pokok, lama bekerja, dan kontrak, jadi tidak ditambahkan ke angka di halaman ini.",
-    "<strong>Pajak Indonesia tidak dihitung.</strong> <em>Tool</em> ini hanya menghitung potongan di Oman. Kewajiban SPT Tahunan, status subjek pajak, dan P3B tidak masuk hitungan.",
-    "<strong>Status sesuai pilihanmu.</strong> <em>Tool</em> ini mengikuti pilihanmu antara warga negara dan pekerja asing, dan tidak menguji apakah kamu memenuhi syaratnya.",
-    "<strong>Tunjangan di kontrak.</strong> Hitungan memakai gaji kotor yang kamu masukkan. Tunjangan rumah, sekolah, atau tiket pulang di kontrakmu tidak dipisahkan dari gaji itu.",
-    "<strong>Rencana pajak 2028 belum dihitung.</strong> Pajak 5% yang direncanakan mulai 1 Januari 2028 hanya muncul sebagai catatan bernilai nol, karena baru berlaku setelah 2026."
+    "Yang dihitung hanya penghasilan dari kerja: satu gaji untuk satu tahun penuh, tanpa penghasilan lain, bonus, atau tahun kerja yang tidak genap setahun.",
+    "Uang akhir masa kerja tidak dihitung, karena besarnya bergantung pada gaji pokok, lama bekerja, dan kontrak, sehingga tidak ditambahkan ke angka di halaman ini.",
+    "Pajak Indonesia tidak dihitung: <em>tool</em> ini hanya menghitung potongan di Oman, sedangkan kewajiban SPT Tahunan, status subjek pajak, dan persetujuan penghindaran pajak berganda (P3B) tidak masuk hitungan.",
+    "Status yang dipakai adalah pilihanmu antara warga negara dan pekerja asing, dan <em>tool</em> ini tidak memeriksa apakah kamu memenuhi syaratnya.",
+    "Tunjangan di kontrak tidak dipisahkan: hitungan memakai gaji kotor yang kamu masukkan, sehingga tunjangan rumah, sekolah, atau tiket pulang di kontrakmu tetap menjadi bagian dari gaji itu.",
+    "Rencana pajak 2028 belum dihitung: pajak 5% yang direncanakan mulai 1 Januari 2028 hanya tampil sebagai baris dengan nilai nol, karena baru berlaku setelah 2026."
   ],
   "faq": [
     {

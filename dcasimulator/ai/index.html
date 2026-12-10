@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-dcasimulator.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-dcasimulator.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>I want to put $500 a month into VOO and QQQ from 2015 to now; how would it have gone?</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-dcasimulator</strong></span>
+          <span class="ai-chip">Using skill brotools-dcasimulator</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>amount: <strong>500</strong></li></ul>
+          <ul><li>amount: 500</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Tickers: VOO and QQQ, one scenario each, with the same plan, because the user named the two funds.</li><li>Schedule: 500 invested on the 1st of every month, the tool's default day, since the user gave no day.</li><li>Start date: 2015-01-01, the first day of 2015.</li><li>End date: left out, so the tool uses today, which is what "to now" means.</li><li>Currency: the default $, since both funds trade in US dollars.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/dcasimulator/#load&amp;v=1&amp;tickers=VOO,QQQ&amp;why.tickers=The%20two%20funds%20the%20user%20named,%20each%20as%20its%20own%20scenario%20so%20they%20can%20be%20compared&amp;amount=500&amp;why.amount=The%20user%27s%20$500,%20invested%20once%20a%20month&amp;startDate=2015-01-01&amp;why.startDate=The%20user%20said%20from%202015,%20so%20the%20first%20day%20of%20that%20year&amp;note=VOO%20and%20QQQ,%20monthly%20from%202015%20to%20now" target="_blank" rel="noopener">Open DCA Scenario Explorer on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/dcasimulator/#load&amp;v=1&amp;tickers=VOO,QQQ&amp;why.tickers=The%20two%20funds%20the%20user%20named,%20each%20as%20its%20own%20scenario%20so%20they%20can%20be%20compared&amp;amount=500&amp;why.amount=The%20user%27s%20$500,%20invested%20once%20a%20month&amp;startDate=2015-01-01&amp;why.startDate=The%20user%20said%20from%202015,%20so%20the%20first%20day%20of%20that%20year&amp;note=VOO%20and%20QQQ,%20monthly%20from%202015%20to%20now</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/dcasimulator/#load&amp;v=1&amp;tickers=VOO,QQQ&amp;why.tickers=The%20two%20funds%20the%20user%20named,%20each%20as%20its%20own%20scenario%20so%20they%20can%20be%20compared&amp;amount=500&amp;why.amount=The%20user%27s%20$500,%20invested%20once%20a%20month&amp;startDate=2015-01-01&amp;why.startDate=The%20user%20said%20from%202015,%20so%20the%20first%20day%20of%20that%20year&amp;note=VOO%20and%20QQQ,%20monthly%20from%202015%20to%20now" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

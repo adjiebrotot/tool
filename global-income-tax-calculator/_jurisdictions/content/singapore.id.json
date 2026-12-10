@@ -224,11 +224,11 @@
   "strategies": [
     {
       "h3": "Sisihkan dana untuk tagihan pajak tahun depan",
-      "html": "<p><strong>Cocok untuk:</strong> semua orang yang baru mulai bekerja di Singapura. Karena tidak ada pemotongan di slip gaji, gaji bersihmu di tahun pertama terasa besar, padahal tagihannya datang kemudian. Sisihkan setiap bulan sebagian gaji ke rekening terpisah.</p><p><strong>Catatan:</strong> tagihan bisa dicicil lewat GIRO, tetapi sebaiknya tidak sampai kamu terpaksa menjual tabungan atau berutang untuk membayarnya.</p>"
+      "html": "<p>Cocok untuk: semua orang yang baru mulai bekerja di Singapura. Karena tidak ada pemotongan di slip gaji, gaji bersihmu di tahun pertama terasa besar, padahal tagihannya datang kemudian. Sisihkan setiap bulan sebagian gaji ke rekening terpisah.</p><p>Catatan: tagihan bisa dicicil lewat GIRO, tetapi sebaiknya tidak sampai kamu terpaksa menjual tabungan atau berutang untuk membayarnya.</p>"
     },
     {
       "h3": "Setoran Supplementary Retirement Scheme (SRS)",
-      "html": "<p><strong>Cocok untuk:</strong> penduduk pajak dengan tarif marginal tinggi, termasuk orang asing, yang ingin punya rekening pensiun sukarela. Setoran dikurangkan dari penghasilan sampai batas tahunan yang lebih tinggi untuk orang asing daripada warga negara dan PR, jadi cek batas terbarunya di IRAS.</p><p><strong>Catatan:</strong> uangnya terkunci sampai usia pensiun menurut aturan, dan penarikannya sebagian dikenai pajak. Penarikan lebih awal dikenai pajak penuh dan denda.</p>",
+      "html": "<p>Cocok untuk: penduduk pajak dengan tarif marginal tinggi, termasuk orang asing, yang ingin punya rekening pensiun sukarela. Setoran dikurangkan dari penghasilan sampai batas tahunan yang lebih tinggi untuk orang asing daripada warga negara dan PR, jadi cek batas terbarunya di IRAS.</p><p>Catatan: uangnya terkunci sampai usia pensiun menurut aturan, dan penarikannya sebagian dikenai pajak. Penarikan lebih awal dikenai pajak penuh dan denda.</p>",
       "cite": [
         {
           "name": "IRAS, SRS contributions",
@@ -238,7 +238,7 @@
     },
     {
       "h3": "Setoran tunai tambahan ke CPF untuk diri sendiri atau keluarga",
-      "html": "<p><strong>Cocok untuk:</strong> warga negara dan PR. Setoran tunai ke rekening pensiun CPF milikmu atau anggota keluarga bisa memberi keringanan pajak sampai batas tahunan, dan uangnya memperoleh bunga CPF.</p><p><strong>Catatan:</strong> dana terkunci di CPF dan tidak bebas ditarik. Batas keringanan dan syaratnya ditetapkan CPF Board dan IRAS.</p>",
+      "html": "<p>Cocok untuk: warga negara dan PR. Setoran tunai ke rekening pensiun CPF milikmu atau anggota keluarga bisa memberi keringanan pajak sampai batas tahunan, dan uangnya memperoleh bunga CPF.</p><p>Catatan: dana terkunci di CPF dan tidak bebas ditarik. Batas keringanan dan syaratnya ditetapkan CPF Board dan IRAS.</p>",
       "cite": [
         {
           "name": "IRAS, Tax reliefs",
@@ -248,7 +248,7 @@
     },
     {
       "h3": "Klaim semua pengurang pajak yang berhak kamu dapat",
-      "html": "<p><strong>Cocok untuk:</strong> semua penduduk pajak. Ada pengurang untuk pasangan, anak, orang tua, kursus yang disetujui dan lainnya. Tiap pengurang menurunkan penghasilan kena pajak, sehingga menghemat pajak sebesar tarif marginalmu. Bedanya dengan PTKP di Indonesia, yang melekat otomatis pada statusmu, sebagian besar pengurang di sini harus kamu klaim sendiri.</p><p><strong>Catatan:</strong> tiap pengurang punya syarat dan batas tahunan, dan total semua pengurang dibatasi S$80.000. <em>Tool</em> hanya memakai <em>earned income relief</em> dan pengurang CPF.</p>",
+      "html": "<p>Cocok untuk: semua penduduk pajak. Ada pengurang untuk pasangan, anak, orang tua, kursus yang disetujui dan lainnya. Tiap pengurang menurunkan penghasilan kena pajak, sehingga menghemat pajak sebesar tarif marginalmu. Bedanya dengan PTKP di Indonesia, yang melekat otomatis pada statusmu, sebagian besar pengurang di sini harus kamu klaim sendiri.</p><p>Catatan: tiap pengurang punya syarat dan batas tahunan, dan total semua pengurang dibatasi S$80.000. <em>Tool</em> hanya memakai <em>earned income relief</em> dan pengurang CPF.</p>",
       "cite": [
         {
           "name": "IRAS, Tax reliefs",
@@ -258,7 +258,7 @@
     },
     {
       "h3": "Hitung jumlah hari tinggalmu sebelum tiba atau pergi",
-      "html": "<p><strong>Cocok untuk:</strong> orang yang memulai atau mengakhiri penempatan di tengah tahun. Masa tinggal yang cukup lama membuatmu menjadi penduduk pajak, dan tarif penduduk dengan pengurang menghasilkan tagihan yang jauh lebih rendah daripada perlakuan non-resident.</p><p><strong>Catatan:</strong> yang dihitung adalah hari tinggal sebenarnya, bukan tanggal di kontrak. Pemberi kerja juga wajib memberi tahu IRAS sebelum pekerja asing berhenti, dan pajak bisa ditahan sampai urusannya selesai.</p>",
+      "html": "<p>Cocok untuk: orang yang memulai atau mengakhiri penempatan di tengah tahun. Masa tinggal yang cukup lama membuatmu menjadi penduduk pajak, dan tarif penduduk dengan pengurang menghasilkan tagihan yang jauh lebih rendah daripada perlakuan non-resident.</p><p>Catatan: yang dihitung adalah hari tinggal sebenarnya, bukan tanggal di kontrak. Pemberi kerja juga wajib memberi tahu IRAS sebelum pekerja asing berhenti, dan pajak bisa ditahan sampai urusannya selesai.</p>",
       "cite": [
         {
           "name": "IRAS, Working out my tax residency",
@@ -268,13 +268,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari kerja.</strong> <em>Tool</em> menghitung satu gaji untuk satu tahun penuh, tanpa pendapatan sewa, investasi, usaha sendiri atau tahun yang hanya sebagian.",
-    "<strong>Tanpa bonus dan saham.</strong> Bonus, hadiah saham dan tunjangan tidak dihitung terpisah.",
-    "<strong>Status sesuai isianmu.</strong> <em>Tool</em> tidak memeriksa apakah kamu penduduk pajak atau non-resident, dan tidak menghitung perpindahan status di tengah tahun. Employment Pass dan S Pass dihitung sama.",
-    "<strong>Pengurang pajak dasar.</strong> Pengurang untuk pasangan, anak, orang tua, biaya kursus, SRS dan setoran tambahan CPF tidak dihitung. <em>Tool</em> memakai <em>earned income relief</em> S$1.000 ditambah CPF.",
-    "<strong>CPF disederhanakan.</strong> <em>Tool</em> memakai satu tarif bagian karyawan dan batas gaji S$8.000 sebulan, tanpa batas tahunan CPF, bagian pemberi kerja dan setoran sukarela.",
-    "<strong>Pajak Indonesia dan P3B tidak dihitung.</strong> <em>Tool</em> tidak menghitung pajak di Indonesia atas penghasilan dari luar negeri, Persetujuan Penghindaran Pajak Berganda (P3B) maupun kredit pajak luar negeri.",
-    "<strong>Angka setahun penuh.</strong> Singapura tidak memotong pajak dari gaji, jadi hasilnya adalah tagihan akhir, bukan jumlah di slip gaji."
+    "Yang dihitung hanya penghasilan dari kerja: <em>tool</em> menghitung satu gaji untuk satu tahun penuh, tanpa pendapatan sewa, investasi, usaha sendiri atau tahun kerja yang tidak genap setahun.",
+    "Bonus, hadiah saham dan tunjangan tidak dihitung tersendiri; semuanya dianggap bagian dari gaji kotor yang kamu isi.",
+    "Statusnya sesuai isianmu: <em>tool</em> tidak memeriksa apakah kamu penduduk pajak atau <em>non-resident</em>, dan tidak menghitung perpindahan status di tengah tahun, sedangkan Employment Pass dan S Pass dihitung sama.",
+    "Pengurang pajaknya hanya yang dasar: pengurang untuk pasangan, anak, orang tua, biaya kursus, SRS dan setoran tambahan CPF tidak dihitung, dan <em>tool</em> memakai <em>earned income relief</em> S$1.000 ditambah CPF.",
+    "CPF disederhanakan: <em>tool</em> memakai satu tarif bagian karyawan dan batas gaji S$8.000 sebulan, tanpa batas tahunan CPF, bagian pemberi kerja dan setoran sukarela.",
+    "Pajak Indonesia dan P3B tidak dihitung: <em>tool</em> tidak menghitung pajak di Indonesia atas penghasilan dari luar negeri, persetujuan penghindaran pajak berganda (P3B) maupun kredit pajak luar negeri.",
+    "Hasilnya angka setahun penuh: gajimu di Singapura tidak dipotong pajak tiap bulan, jadi hasilnya adalah tagihan akhir, bukan jumlah di slip gaji."
   ],
   "faq": [
     {

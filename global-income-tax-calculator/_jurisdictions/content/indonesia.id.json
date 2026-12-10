@@ -283,13 +283,13 @@
     }
   ],
   "limits": [
-    "<strong>Hanya penghasilan dari satu pekerjaan setahun penuh.</strong> Penghasilan dari beberapa pemberi kerja, kerja paruh waktu, atau usaha sampingan tidak dihitung.",
-    "<strong>THR dan bonus tidak dihitung.</strong> Keduanya ikut dipotong PPh 21 di bulan diterimanya dan menaikkan penghasilan bruto bulan itu, jadi potongan bulan tersebut bisa lebih besar dari angka di sini.",
-    "<strong>Zakat dan DPLK belum dihitung.</strong> Keduanya bisa menurunkan PKP, tetapi <em>tool</em> ini belum punya isian untuk keduanya.",
-    "<strong>Potongan bulanan tidak dihitung.</strong> <em>Tool</em> ini menghitung angka setahun penuh, jadi slip gaji bulananmu yang memakai TER bisa berbeda.",
-    "<strong>P3B tidak dihitung.</strong> Pajak WNA bisa berubah menurut perjanjian penghindaran pajak berganda antara Indonesia dan negara asalnya.",
-    "<strong>Penghasilan dari luar negeri dan perubahan status tidak dihitung.</strong> Kalau kamu pindah kerja ke luar negeri, status pajakmu bisa berubah menjadi subjek pajak luar negeri, dan itu perlu kamu urus sendiri di DJP. Untuk gambaran pajak di negara tujuan, lihat halaman <a href=\"https://tool.adjiebrotots.com/global-income-tax-calculator/australia/id/\">Australia</a> atau <a href=\"https://tool.adjiebrotots.com/global-income-tax-calculator/singapore/id/\">Singapura</a> di <em>tool</em> ini.",
-    "<strong>Hasil ini perkiraan.</strong> Aturan bisa berubah, jadi cek bukti potong dan DJP untuk angka resminya."
+    "Yang dihitung hanya penghasilan dari satu pekerjaan setahun penuh, sedangkan penghasilan dari beberapa pemberi kerja, kerja paruh waktu, atau usaha sampingan tidak dihitung.",
+    "THR dan bonus tidak dihitung, padahal keduanya ikut dipotong PPh 21 di bulan diterimanya dan menaikkan penghasilan bruto bulan itu, jadi potongan bulan tersebut bisa lebih besar daripada angka di halaman ini.",
+    "Zakat dan DPLK belum dihitung karena <em>tool</em> ini belum punya isian untuk keduanya, padahal keduanya bisa menurunkan PKP.",
+    "Potongan bulanan tidak dihitung: <em>tool</em> ini menghitung angka setahun penuh, jadi slip gaji bulananmu yang memakai TER bisa berbeda.",
+    "Persetujuan penghindaran pajak berganda (P3B) tidak dihitung, padahal pajak WNA bisa berubah menurut persetujuan itu antara Indonesia dan negara asalnya.",
+    "Penghasilan dari luar negeri dan perubahan status tidak dihitung. Kalau kamu pindah kerja ke luar negeri, status pajakmu bisa berubah menjadi subjek pajak luar negeri, dan itu perlu kamu urus sendiri di DJP. Untuk gambaran pajak di negara tujuan, lihat halaman <a href=\"https://tool.adjiebrotots.com/global-income-tax-calculator/australia/id/\">Australia</a> atau <a href=\"https://tool.adjiebrotots.com/global-income-tax-calculator/singapore/id/\">Singapura</a> di <em>tool</em> ini.",
+    "Untuk angka resminya, lihat bukti potong dan situs DJP, karena aturan bisa berubah."
   ],
   "faq": [
     {

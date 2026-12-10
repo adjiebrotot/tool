@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-gantt-chart-maker.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-gantt-chart-maker.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>plan our kitchen renovation starting Monday 1 March 2027, working weekdays only. Strip-out takes 3 days with both builders. Then the plumber (4 days) and the electrician (3 days) do their rough-in at the same time. Plasterboard follows both, 5 days, then cabinets 4 days. The benchtops take 2 days and can start 2 days after the cabinets start. Tiling 3 days after the benchtops, then a final clean of 1 day. We need it done by 2 April. Builders cost $480 a day each.</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-gantt-chart-maker</strong></span>
+          <span class="ai-chip">Using skill brotools-gantt-chart-maker</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>name: <strong>Kitchen renovation</strong></li></ul>
+          <ul><li>name: Kitchen renovation</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Tasks: the eight steps you gave, with your durations, grouped into three phases (Preparation, Rough-in, Fit-out) and closed by a Handover milestone.</li><li>Business days: Saturday and Sunday off, with no public holidays; add yours with holidays if any fall in March (or pick a region's list, such as nsw-2027).</li><li>Order: the plumbing and electrical rough-ins both wait for the strip-out and run side by side; plasterboard waits for both; the benchtops start 2 days after the cabinets start (start-to-start, lag 2).</li><li>Deadline: Handover is a milestone with a Deadline of 2 April 2027, and the tool flags it if the plan runs past it.</li><li>Cost: only the builders have a rate, so the plumber's and electrician's work shows no cost until you give theirs.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/gantt-chart-maker/#load&amp;v=1&amp;name=Kitchen%20renovation&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays%20only,%20so%20durations%20count%20working%20days&amp;tasks=1:Preparation%3B1.1:Strip-out:3::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:Plumber%3B2.2:Electrical%20rough-in:3:1.1:Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:Builders%5B2%5D%3B3.2:Cabinets:4:3.1:Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5::2027-04-02&amp;why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&amp;resources=Builders:Man:2:::480%3BPlumber:Man:1%3BElectrician:Man:1&amp;why.resources=The%20two%20builders%20at%20$480%20a%20day%20each,%20and%20the%20plumber%20and%20electrician%20the%20user%20named,%20with%20no%20rate%20given&amp;note=Kitchen%20renovation,%20March%202027" target="_blank" rel="noopener">Open Gantt Chart Maker on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/gantt-chart-maker/#load&amp;v=1&amp;name=Kitchen%20renovation&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays%20only,%20so%20durations%20count%20working%20days&amp;tasks=1:Preparation%3B1.1:Strip-out:3::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:Plumber%3B2.2:Electrical%20rough-in:3:1.1:Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:Builders%5B2%5D%3B3.2:Cabinets:4:3.1:Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5::2027-04-02&amp;why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&amp;resources=Builders:Man:2:::480%3BPlumber:Man:1%3BElectrician:Man:1&amp;why.resources=The%20two%20builders%20at%20$480%20a%20day%20each,%20and%20the%20plumber%20and%20electrician%20the%20user%20named,%20with%20no%20rate%20given&amp;note=Kitchen%20renovation,%20March%202027</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/gantt-chart-maker/#load&amp;v=1&amp;name=Kitchen%20renovation&amp;start=2027-03-01&amp;days=business&amp;why.days=The%20user%20works%20weekdays%20only,%20so%20durations%20count%20working%20days&amp;tasks=1:Preparation%3B1.1:Strip-out:3::Builders%5B2%5D%3B2:Rough-in%3B2.1:Plumbing%20rough-in:4:1.1:Plumber%3B2.2:Electrical%20rough-in:3:1.1:Electrician%3B3:Fit-out%3B3.1:Plasterboard:5:2.1,2.2:Builders%5B2%5D%3B3.2:Cabinets:4:3.1:Builders%5B2%5D%3B3.3:Benchtops:2:3.2SS%2B2%3B3.4:Tiling:3:3.3:Builders%3B3.5:Final%20clean:1:3.4%3B3.6:Handover:0:3.5::2027-04-02&amp;why.tasks=The%20steps,%20durations%20and%20order%20the%20user%20gave,%20with%20the%20two%20rough-ins%20side%20by%20side%20after%20the%20strip-out%20and%20the%20benchtops%20starting%202%20days%20into%20the%20cabinets&amp;resources=Builders:Man:2:::480%3BPlumber:Man:1%3BElectrician:Man:1&amp;why.resources=The%20two%20builders%20at%20$480%20a%20day%20each,%20and%20the%20plumber%20and%20electrician%20the%20user%20named,%20with%20no%20rate%20given&amp;note=Kitchen%20renovation,%20March%202027" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

@@ -50,7 +50,7 @@ const STEPS = [
 const browser = await pw.chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => /cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
-await ctx.addInitScript(() => { try { localStorage.setItem('pvg-tour-v3-seen', '1'); localStorage.setItem('abt-consent', 'denied'); } catch (e) {} });
+await ctx.addInitScript(() => { try { localStorage.setItem('pvg-tour-v4-seen', '1'); localStorage.setItem('abt-consent', 'denied'); } catch (e) {} });
 const page = await ctx.newPage();
 await page.goto(base + 'pisahvsgabung/');
 await page.waitForFunction(() => window.__PVG);

@@ -5,14 +5,14 @@
    Show table), so readers who took v1 are offered it again. v3 trims every
    step to a lead line and a short list. */
 window.__TOUR = {
-  seenKey: 'pvg-tour-v3-seen',
+  seenKey: 'pvg-tour-v4-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
     {
       target: null,
       title: '👋 Welcome to Pisah vs Gabung Harta',
-      body: 'Find which way a married couple files PPh 21 for <strong>less tax</strong>: ' +
+      body: 'Find which way a married couple files PPh 21 for less tax: ' +
             'Pisah Harta or Gabung Harta. About a minute.'
     },
     {
@@ -30,7 +30,7 @@ window.__TOUR = {
         if (tab) tab.click();
       },
       title: '② Your household',
-      body: '<ul><li>Number of <strong>dependants</strong></li>' +
+      body: '<ul><li>Number of dependants</li>' +
             '<li>Income as a total and the wife\'s share, or per spouse</li>' +
             '<li>Any deductions (pengurang); all in rupiah a year</li></ul>'
     },
@@ -53,7 +53,7 @@ window.__TOUR = {
         if (tab && !tab.classList.contains('active')) tab.click();
       },
       title: '④ The answer',
-      body: '<ul><li>Which scheme is <strong>cheaper</strong>, and by how much a year</li>' +
+      body: '<ul><li>Which scheme is cheaper, and by how much a year</li>' +
             '<li>Where the crossover sits</li></ul>'
     },
     {
@@ -73,13 +73,12 @@ window.__TOUR = {
       target: '#detailSection',
       title: '⑦ The detail',
       body: '<ul><li>The chevron opens tax at each salary</li>' +
-            '<li><strong>CSV</strong> downloads it either way</li></ul>'
+            '<li>CSV downloads it either way</li></ul>'
     },
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>Free, private, no account</li>' +
-            '<li>Replay this tour with the 🧭 button</li></ul>'
+      body: '<ul><li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]
 };

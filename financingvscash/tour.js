@@ -5,15 +5,15 @@
    offered it again. v6 gives the optimise gauge a step of its own. v7 trims
    every step to a lead line and a short list. */
 window.__TOUR = {
-  seenKey: 'fvc-tour-v7-seen',
+  seenKey: 'fvc-tour-v8-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
     {
       target: null,
       title: '👋 Welcome to Finance vs Cash',
-      body: 'Should you <strong>pay cash</strong>, or <strong>finance and invest the ' +
-            'difference</strong>? This compares what each path leaves you with. About a minute.'
+      body: 'Should you pay cash, or finance and invest the ' +
+            'difference? This compares what each path leaves you with. About a minute.'
     },
     {
       target: '.quick-start-row',
@@ -31,8 +31,8 @@ window.__TOUR = {
         if (tab) tab.click();
       },
       title: '② The purchase',
-      body: '<ul><li><strong>Purchase</strong>: the cash price and the cash you have</li>' +
-            '<li>Assumptions: the <strong>risk-free rate</strong> your cash earns, and inflation</li></ul>'
+      body: '<ul><li>Purchase: the cash price and the cash you have</li>' +
+            '<li>Assumptions: the risk-free rate your cash earns, and inflation</li></ul>'
     },
     {
       target: '#tab-scenarios',
@@ -45,7 +45,7 @@ window.__TOUR = {
       title: '③ Loan offers',
       body: 'Each offer is a tab on the bar; <strong>+</strong> adds one.' +
             '<ul><li>Double-click to rename, click the dot to recolour</li>' +
-            '<li><strong>Loan Type</strong>: flat rate, interest-only, balloon, unknown rate</li>' +
+            '<li>Loan Type: flat rate, interest-only, balloon, unknown rate</li>' +
             '<li>Rate Basis: fixed for a while, then floating</li></ul>'
     },
     {
@@ -65,7 +65,7 @@ window.__TOUR = {
       target: '.controls .btn-row',
       title: '⑤ Simulate',
       body: 'Edits do not rerun the comparison; the button lights up instead. Press ' +
-            '<strong>▶ Simulate</strong> to compare every offer against cash.'
+            '▶ Simulate to compare every offer against cash.'
     },
     {
       target: '#verdict',
@@ -82,7 +82,7 @@ window.__TOUR = {
       target: '.metrics',
       title: '⑦ The figures',
       body: '<ul><li>Best strategy, by the Optimization Target you choose</li>' +
-            '<li><strong>Net benefit</strong> vs cash: positive means financing wins</li>' +
+            '<li>Net benefit vs cash: positive means financing wins</li>' +
             '<li>Total interest, and the wealth a cash purchase leaves</li></ul>'
     },
     {
@@ -95,8 +95,7 @@ window.__TOUR = {
     {
       target: null,
       title: '✅ You are all set',
-      body: '<ul><li>Free, private, no account</li>' +
-            '<li>Replay this tour with the 🧭 button</li></ul>'
+      body: '<ul><li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]
 };

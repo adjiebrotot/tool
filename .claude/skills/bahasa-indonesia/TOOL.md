@@ -40,9 +40,11 @@ line in the footer, an empty-state joke).
 
 These blog parts do not apply to tool pages: the post order (`Singkatnya`, the TOC), the
 heading shapes for effect sections, the abbreviation lines (the tool site has
-`<tool>/abbr.js` instead), `_data/i18n.yml`, `adjie-writing-style` and its
-`editorial-safeguards.md` and `voice-preferences.md` (blog-only files; when the skill
-points at them, read them in `../blog/` if that repo is present, and skip them if not).
+`<tool>/abbr.js` instead), `_data/i18n.yml`, and the blog's `editorial-safeguards.md` and `voice-preferences.md`
+(blog-only files; when the skill points at them, read them in `../blog/` if that repo is
+present, and skip them if not). The tool site has its own `adjie-writing-style`
+(`.claude/skills/adjie-writing-style/`): its rules on bold, italic, underline, What this
+assumes and visual layout apply to Indonesian pages too.
 The two-writer flow of `ai-assisted-blog-post` is replaced by the rule below: one writer
 per string is fine, but it writes the Indonesian from the meaning, not from the English
 sentence, and someone else reviews it.

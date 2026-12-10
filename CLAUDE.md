@@ -22,6 +22,17 @@ frame and an embed; a table cell coloured on purpose keeps its colour under the 
 See "Day and night" in the design reference; check with `node _ref/theme-check.mjs <tool>`
 (site-wide after a change to `theme.js`, `shared.css`, `shared.js` or `guide-live.js`).
 
+## Words on the pages
+
+Every English sentence on a tool's subpages (guide, learning page, AI page, FAQ, tour, notes,
+What this assumes) is written under `.claude/skills/adjie-writing-style/` (Adjie's voice for
+tool pages, no AI slop): bold only for a focus object (at most one a paragraph, usually none;
+never a common-sense control such as Run or Simulate), italic only for a title, a foreign term
+on an Indonesian page or a rare stress, never an underline (links are told by colour), What
+this assumes built from the reader's own plan with no boilerplate, and a visual component only
+where it shows what prose cannot. Before committing, a page you touched passes
+`python3 .claude/skills/adjie-writing-style/scripts/check-copy.py <file>` (no ERROR).
+
 ## Indonesian pages
 
 Search engines learn the site is also in Indonesian from its pairs: a page and its `id/` twin

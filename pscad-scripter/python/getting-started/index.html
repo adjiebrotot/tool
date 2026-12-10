@@ -192,9 +192,9 @@
     <section class="dx-sec dx-answer" aria-labelledby="what">
   <h2 id="what">What PSCAD automation is</h2>
   <p>The Automation Library is not part of the PSCAD install. It is a Python package, published on PyPI as <code>mhi-pscad</code>, that connects to the automation server inside PSCAD and drives it: load a workspace, open a project, read and write a component's parameters, build, run, read the result files. Any Python 3.7 or newer can do it, and PSCAD itself needs a licence certificate before a run will start.</p>
-  <p>What matters most is what PSCAD <em>is</em>. PSCAD is an electromagnetic transient simulator, so <strong>there is no load flow to call, no short-circuit calculation and no frequency-domain harmonic scan</strong>. There is one calculation: build the case into Fortran, run it in the time domain, and read the waveforms it recorded. Everything a study asks for comes out of those waveforms.</p>
-  <p>That also changes what a script does to the model. There is no event list to fill: <strong>a fault, a trip or a set-point change is a component already drawn in the case</strong>, and a study changes when it happens by writing that component's parameters. A harmonic spectrum, an RMS voltage and a damping ratio are all read out of the recorded waveform afterwards.</p>
-  <p>So every PSCAD automation, whatever the study, is the same seven steps: <strong>connect, change, build, run, read, check, record</strong>.</p>
+  <p>What matters most is what PSCAD <em>is</em>. PSCAD is an electromagnetic transient simulator, so there is no load flow to call, no short-circuit calculation and no frequency-domain harmonic scan. There is one calculation: build the case into Fortran, run it in the time domain, and read the waveforms it recorded. Everything a study asks for comes out of those waveforms.</p>
+  <p>That also changes what a script does to the model. There is no event list to fill: a fault, a trip or a set-point change is a component already drawn in the case, and a study changes when it happens by writing that component's parameters. A harmonic spectrum, an RMS voltage and a damping ratio are all read out of the recorded waveform afterwards.</p>
+  <p>So every PSCAD automation, whatever the study, is the same seven steps: connect, change, build, run, read, check, record.</p>
 </section>
     <div class="ad-slot">
       <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4587949325"></ins>
@@ -203,13 +203,13 @@
     <section class="dx-sec" aria-labelledby="method">
   <h2 id="method">The method</h2>
   <ol class="dx-steps">
-    <li><strong>Install the Automation Library</strong> into the Python you will run the script with: <code>py -3.12 -m pip install mhi-pscad</code>. The generated scripts check this before they connect, and end with the exact pip line when something is missing, rather than failing halfway through a study.</li>
-    <li><strong>Connect.</strong> <code>px_connect()</code> reads the script's own settings: <code>RUN_MODE</code> <code>"auto"</code> uses the PSCAD that is already open, starts one when there is none, and uses the host PSCAD when the file is run from inside it.</li>
-    <li><strong>Open the case.</strong> <code>PROJECT</code> is a <code>.pscx</code> path or the name of a case already in the workspace; <code>WORKSPACE</code> loads a <code>.pswx</code> first and <code>LIBRARIES</code> any <code>.pslx</code> the model's components live in.</li>
-    <li><strong>Find what you want to change</strong> by definition name, by the component's Name, or both.</li>
-    <li><strong>Read and write parameters</strong>, in the unit PSCAD holds them in.</li>
-    <li><strong>Build</strong>, because a PSCAD case is Fortran that EMTDC compiles before it can run.</li>
-    <li><strong>Run, then read a channel</strong> and take a number off it.</li>
+    <li>Install the Automation Library into the Python you will run the script with: <code>py -3.12 -m pip install mhi-pscad</code>. The generated scripts check this before they connect, and end with the exact pip line when something is missing, rather than failing halfway through a study.</li>
+    <li>Connect. <code>px_connect()</code> reads the script's own settings: <code>RUN_MODE</code> <code>"auto"</code> uses the PSCAD that is already open, starts one when there is none, and uses the host PSCAD when the file is run from inside it.</li>
+    <li>Open the case. <code>PROJECT</code> is a <code>.pscx</code> path or the name of a case already in the workspace; <code>WORKSPACE</code> loads a <code>.pswx</code> first and <code>LIBRARIES</code> any <code>.pslx</code> the model's components live in.</li>
+    <li>Find what you want to change by definition name, by the component's Name, or both.</li>
+    <li>Read and write parameters, in the unit PSCAD holds them in.</li>
+    <li>Build, because a PSCAD case is Fortran that EMTDC compiles before it can run.</li>
+    <li>Run, then read a channel and take a number off it.</li>
   </ol>
   <h3>Connecting</h3>
   <p>These are the three ways in. A generated script does not call them directly: it calls <code>px_connect()</code>, which picks one from <code>RUN_MODE</code>, installs the compatibility shim an older PSCAD needs, times the attempt out, and turns a failure into a message that names the installed versions it found.</p>
@@ -273,7 +273,7 @@ worst = <span class="py-f">peak</span>(voltage, kind=<span class="py-s">&quot;ab
   <p class="dx-note">These are the Builder's runtime helpers, the functions it copies into the file it writes. Each one is a thin layer over the Automation Library that adds the parts a study needs: the units, the error messages that name what the case actually holds, and the record of every change so the case is left as it was found.</p>
 </section>
 <div class="dx-cta">
-  <p><strong>Open this in the Builder.</strong> The Build the case and report its errors Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
+  <p>The Build the case and report its errors Quick Start loads in the PSCAD Workflow Builder, ready for your own case. Change any block and download the Python file.</p>
   <a class="btn-primary" href="../../builder/#qs=build-check">Open in the Builder</a>
 </div>
     <section class="dx-sec" aria-labelledby="builder">
@@ -376,11 +376,11 @@ CHECK_ONLY = <span class="py-k">False</span>
   <p class="dx-note">The file goes on with 1,409 lines of helper functions copied from the Builder's runtime (connecting, building, running, reading the channels, the checks, tables, graphs, putting values back), only those this workflow needs. The download has them all.</p>
   <h3>How the script works</h3>
   <ul class="dx-prose">
-    <li><strong>SETTINGS</strong> at the top are the only lines to edit. <code>PROJECT</code> is the case; <code>RUN_MODE</code>, <code>PSCAD_VERSION</code> and <code>FORTRAN_VERSION</code> say which PSCAD and which compiler to use; <code>OUTPUT_DIR</code> is where the run folder goes; <code>TABLE_FORMAT</code> is <code>"csv"</code>, <code>"xlsx"</code> or <code>"both"</code>.</li>
+    <li>SETTINGS at the top are the only lines to edit. <code>PROJECT</code> is the case; <code>RUN_MODE</code>, <code>PSCAD_VERSION</code> and <code>FORTRAN_VERSION</code> say which PSCAD and which compiler to use; <code>OUTPUT_DIR</code> is where the run folder goes; <code>TABLE_FORMAT</code> is <code>"csv"</code>, <code>"xlsx"</code> or <code>"both"</code>.</li>
     <li><code>preflight([])</code> runs before anything else: it imports every package the script needs and ends with the pip line for whatever is missing.</li>
     <li><code>CHECK_ONLY = True</code> connects, finds every component the workflow names, says what it found and stops without building or running. It is the safe first run on a case you have not scripted before.</li>
     <li><code>px_build(app, None, True, False)</code> is a clean build: the previous build is thrown away first, which is the honest thing after a component definition has changed.</li>
-    <li>The <strong>Built</strong> output of the build decides which table row is written, so a case that does not build still leaves a row, with the compiler errors in it, instead of a traceback.</li>
+    <li>The Built output of the build decides which table row is written, so a case that does not build still leaves a row, with the compiler errors in it, instead of a traceback.</li>
     <li><code>finish(app)</code> in the <code>finally</code> puts back everything the workflow changed, saves the results table into a new run folder and writes <code>run.log</code> beside it.</li>
   </ul>
 </section>
@@ -391,12 +391,12 @@ CHECK_ONLY = <span class="py-k">False</span>
     <section class="dx-sec" aria-labelledby="pitfalls">
   <h2 id="pitfalls">Pitfalls</h2>
   <ul class="dx-prose">
-    <li><strong>An Automation Library from 2.3 on needs a shim to drive PSCAD 5.0.0.</strong> That PSCAD sends objects back in the <code>mhi.pscad.common</code> namespace, which the library moved to <code>mhi.common</code>. Without an alias the library's receive thread dies with <code>ModuleNotFoundError</code> on the first call that returns such an object (<code>Project.scenarios()</code> is one), and the whole connection goes with it. The generated scripts alias the modules before importing <code>mhi.pscad</code>, which costs nothing on a newer PSCAD.</li>
-    <li><strong><code>pscad.settings()</code> is not safe to depend on.</strong> Under Automation Library 3.x on an install with no <code>ProductList.xml</code> it raises, so nothing in the runtime reads or writes PSCAD's own settings through it. Set the compiler and the version when you connect instead.</li>
-    <li><strong>A build that works and a run that does not.</strong> When <code>NoDefaultCurrentDirectoryInExePath</code> is set in the environment, PSCAD inherits it and so do the <code>.bat</code> files EMTDC generates, which call <code>&lt;case&gt;.exe</code> with no path. The case compiles and the run dies with "is not recognized". The generated scripts clear that variable for the run.</li>
-    <li><strong>Everything a script writes is written in the case.</strong> There is no read-only session: <code>px_set</code>, enabling a component and changing a substitution all change the model on disk when it is saved. Keep <code>UNDO_CHANGES = True</code>, or work on a copy of the case.</li>
-    <li><strong>A licence is checked at the run, not at the connect.</strong> <code>app.licensed()</code> false means PSCAD holds no certificate: the script connects and builds, then the run fails. Open PSCAD and check the licence, or acquire a certificate before running.</li>
-    <li><strong>A built case leaves a build folder beside the <code>.pscx</code>.</strong> It holds the generated Fortran, the object files and the executable, and it is large. Keep cases you script outside a repository, or ignore the build folder.</li>
+    <li>An Automation Library from 2.3 on needs a shim to drive PSCAD 5.0.0. That PSCAD sends objects back in the <code>mhi.pscad.common</code> namespace, which the library moved to <code>mhi.common</code>. Without an alias the library's receive thread dies with <code>ModuleNotFoundError</code> on the first call that returns such an object (<code>Project.scenarios()</code> is one), and the whole connection goes with it. The generated scripts alias the modules before importing <code>mhi.pscad</code>, which costs nothing on a newer PSCAD.</li>
+    <li><code>pscad.settings()</code> is not safe to depend on. Under Automation Library 3.x on an install with no <code>ProductList.xml</code> it raises, so nothing in the runtime reads or writes PSCAD's own settings through it. Set the compiler and the version when you connect instead.</li>
+    <li>A build that works and a run that does not. When <code>NoDefaultCurrentDirectoryInExePath</code> is set in the environment, PSCAD inherits it and so do the <code>.bat</code> files EMTDC generates, which call <code>&lt;case&gt;.exe</code> with no path. The case compiles and the run dies with "is not recognized". The generated scripts clear that variable for the run.</li>
+    <li>Everything a script writes is written in the case. There is no read-only session: <code>px_set</code>, enabling a component and changing a substitution all change the model on disk when it is saved. Keep <code>UNDO_CHANGES = True</code>, or work on a copy of the case.</li>
+    <li>A licence is checked at the run, not at the connect. <code>app.licensed()</code> false means PSCAD holds no certificate: the script connects and builds, then the run fails. Open PSCAD and check the licence, or acquire a certificate before running.</li>
+    <li>A built case leaves a build folder beside the <code>.pscx</code>. It holds the generated Fortran, the object files and the executable, and it is large. Keep cases you script outside a repository, or ignore the build folder.</li>
   </ul>
 </section>
     <section class="dx-sec" aria-labelledby="faq">
@@ -426,7 +426,7 @@ CHECK_ONLY = <span class="py-k">False</span>
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <p>PSCAD and EMTDC are trademarks of Manitoba Hydro International Ltd. This page is independent and not endorsed by MHI. Definition names, parameter names and their descriptions are as PSCAD itself reports them.</p>
     <p>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed. Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>

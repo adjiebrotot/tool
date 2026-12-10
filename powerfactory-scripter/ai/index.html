@@ -122,7 +122,7 @@
           <ol class="gd-steps ai-steps"></ol>
         </div>
       </div>
-      <p class="gd-note">Menus move as these apps update: look for <strong>Skills</strong> (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-powerfactory-scripter.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
+      <p class="gd-note">Menus move as these apps update: look for Skills (Claude: Settings, Customize; ChatGPT and Grok: Plugins; Gemini: Customise; Copilot: inside an agent). Gemini takes the unzipped folder; the others take the zip as it is. No skill support on your plan? Attach <code>brotools-powerfactory-scripter.zip</code> or its <code>SKILL.md</code> to the chat and say "use this skill".</p>
       <p class="ai-asof">Effective 7 November 2026. AI changes quickly: the UI, plans and features may be different by the time you see this.</p>
     </section>
 
@@ -138,26 +138,26 @@
       <div class="ai-chat" aria-label="An example conversation">
         <div class="ai-msg ai-user"><p>using tool.adjiebrotots.com/powerfactory-scripter/builder, write me a PowerFactory script for the Nine-bus System project that runs an N-1 screening on the lines only and saves the results tables as Excel files</p></div>
         <div class="ai-work">
-          <span class="ai-chip">Using skill <strong>brotools-powerfactory-scripter</strong></span>
+          <span class="ai-chip">Using skill brotools-powerfactory-scripter</span>
           
           <span class="ai-chip">Ran <code>scripts/build_link.py</code>: link checked</span>
         </div>
         <div class="ai-msg ai-bot">
           <h3>Your inputs</h3>
-          <ul><li>blk.n1.project: <strong>Nine-bus System</strong></li></ul>
+          <ul><li>blk.n1.project: Nine-bus System</li></ul>
           <h3>Assumptions</h3>
           <ol><li>Study: the N-1 screening Quick Start (qs=n-1): a base load flow, then each outage in turn with a load flow after it, and a results table of the highest line loading and lowest busbar voltage.</li><li>Outages: lines only, so the transformers are not taken out (blk.n5.trafos).</li><li>Project: Nine-bus System, exactly as the user wrote it.</li><li>Tables: saved as Excel files rather than CSV (blk.n1.tableFmt).</li><li>Study case, output folder and the rest of the Start block: left as the Quick Start has them, so the script uses the project's active study case and writes next to itself.</li></ol>
           <h3>Your scenario</h3>
           <p><a class="ai-link" href="https://tool.adjiebrotots.com/powerfactory-scripter/builder/#load&amp;v=1&amp;qs=n-1&amp;blk.n1.project=Nine-bus%20System&amp;why.blk.n1.project=The%20project%20the%20user%20named,%20as%20they%20wrote%20it&amp;blk.n5.trafos=false&amp;why.blk.n5.trafos=The%20user%20wants%20lines%20only,%20so%20transformers%20are%20not%20taken%20out&amp;blk.n1.tableFmt=xlsx&amp;why.blk.n1.tableFmt=The%20user%20wants%20the%20results%20as%20Excel%20files&amp;note=N-1%20screening%20of%20the%20lines,%20Nine-bus%20System,%20Excel%20tables" target="_blank" rel="noopener">Open PowerFactory Scripter on this scenario</a></p>
           <pre class="ai-code"><code>https://tool.adjiebrotots.com/powerfactory-scripter/builder/#load&amp;v=1&amp;qs=n-1&amp;blk.n1.project=Nine-bus%20System&amp;why.blk.n1.project=The%20project%20the%20user%20named,%20as%20they%20wrote%20it&amp;blk.n5.trafos=false&amp;why.blk.n5.trafos=The%20user%20wants%20lines%20only,%20so%20transformers%20are%20not%20taken%20out&amp;blk.n1.tableFmt=xlsx&amp;why.blk.n1.tableFmt=The%20user%20wants%20the%20results%20as%20Excel%20files&amp;note=N-1%20screening%20of%20the%20lines,%20Nine-bus%20System,%20Excel%20tables</code></pre>
-          <p><strong>Open the link to see the result.</strong></p>
+          <p>Open the link to see the result.</p>
         </div>
         <div class="ai-chat-bar"><button type="button" class="btn-sm btn-theme ai-replay">Replay</button><a class="btn-sm btn-primary" href="https://tool.adjiebrotots.com/powerfactory-scripter/builder/#load&amp;v=1&amp;qs=n-1&amp;blk.n1.project=Nine-bus%20System&amp;why.blk.n1.project=The%20project%20the%20user%20named,%20as%20they%20wrote%20it&amp;blk.n5.trafos=false&amp;why.blk.n5.trafos=The%20user%20wants%20lines%20only,%20so%20transformers%20are%20not%20taken%20out&amp;blk.n1.tableFmt=xlsx&amp;why.blk.n1.tableFmt=The%20user%20wants%20the%20results%20as%20Excel%20files&amp;note=N-1%20screening%20of%20the%20lines,%20Nine-bus%20System,%20Excel%20tables" target="_blank" rel="noopener">Open this scenario</a></div>
       </div>
       <ul class="gd-facts">
-        <li><strong>Your figures stay yours.</strong> Anything you state goes in as you said it; correct any assumption and the AI sends a new link.</li>
-        <li><strong>Checked before you see it.</strong> The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
-        <li><strong>The tool shows what the AI chose.</strong> When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
+        <li>Anything you state goes in as you said it. Correct an assumption and the AI sends a new link.</li>
+        <li>The skill's script checks every input's name, range and choices before the AI sends the link, so it opens the scenario listed.</li>
+        <li>When the link opens, a banner lists each value the AI set and why, with an Undo back to your own inputs.</li>
       </ul>
     </section>
 
@@ -177,7 +177,7 @@
   </main>
 
   <footer>
-    <p class="footer-collab"><strong>A hobby project, open to collaboration.</strong> This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
     <div class="gd-made">
       <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">

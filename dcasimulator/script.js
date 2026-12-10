@@ -2351,8 +2351,7 @@ function optAssumptionLines(){
     return t;
   });
   return [
-    '<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.',
-    '<strong>The best setting is the best for these past prices,</strong> not a forecast: a sweep finds what suited this stretch, and the next one can differ.'
+    '<strong>Only '+nm(R.name)+' runs, '+R.grid.length+' times,</strong> with '+parts.join(' and ')+'. Everything else stays as set.'
   ];
 }
 
@@ -3003,7 +3002,7 @@ function renderAssumptions(){
   const runs=optResult ? [optResult.S0] : simResults.length ? simResults.map(r=>r.sec) : securities;
   const items=optResult ? optAssumptionLines() : [];
   const swept=new Set(optResult ? optResult.vars.map(v=>v.key) : []);
-  if(!runs.length){ el.innerHTML='<li><strong>Add a scenario and simulate</strong> to see what the run rests on.</li>'; return; }
+  if(!runs.length){ el.innerHTML='<li>Add a scenario and simulate to see what the run rests on.</li>'; return; }
 
   const tickers=[...new Set(runs.filter(s=>s.type==='ticker').map(s=>String(s.ticker||'').toUpperCase()).filter(Boolean))];
   if(tickers.length){

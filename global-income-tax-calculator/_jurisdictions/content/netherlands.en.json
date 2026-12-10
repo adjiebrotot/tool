@@ -172,7 +172,7 @@
   "strategies": [
     {
       "h3": "Apply for the 30% ruling with your employer",
-      "html": "<p><strong>Suits:</strong> people recruited from abroad who meet the 150 km, 16 of 24 months and salary norm conditions. The ruling is requested by you and your employer together. Applying within four months of your start date lets it run from the day you started.</p><p><strong>Caveat:</strong> it lasts up to five years, the rate is due to fall to 27% from 2027, and the conditions can change, so check the current rules with the Belastingdienst before counting on it in an offer.</p>",
+      "html": "<p>Suits: people recruited from abroad who meet the 150 km, 16 of 24 months and salary norm conditions. The ruling is requested by you and your employer together. Applying within four months of your start date lets it run from the day you started.</p><p>Caveat: it lasts up to five years, the rate is due to fall to 27% from 2027, and the conditions can change, so check the current rules with the Belastingdienst before counting on it in an offer.</p>",
       "cite": [
         {
           "name": "Belastingdienst, Expat Scheme (30% facility): conditions",
@@ -190,7 +190,7 @@
     },
     {
       "h3": "Check the young master's norm",
-      "html": "<p><strong>Suits:</strong> graduates under 30 with a master's degree whose salary is below the standard norm. They can qualify at the lower €36,497 norm, as in the last example.</p><p><strong>Caveat:</strong> the degree and its level must meet the legal requirements. Confirm that your qualification counts before you accept a salary based on it.</p>",
+      "html": "<p>Suits: graduates under 30 with a master's degree whose salary is below the standard norm. They can qualify at the lower €36,497 norm, as in the last example.</p><p>Caveat: the degree and its level must meet the legal requirements. Confirm that your qualification counts before you accept a salary based on it.</p>",
       "cite": [
         {
           "name": "Belastingdienst, Deskundigheidsvereiste (salarisnorm)",
@@ -200,17 +200,17 @@
     },
     {
       "h3": "Use an employer pension scheme",
-      "html": "<p><strong>Suits:</strong> employees whose employer runs a pension scheme. Your own contribution is deducted before tax, so you save tax at your top rate. The calculator has an input for your pension share.</p><p><strong>Caveat:</strong> pension contributions reduce take-home pay now and are a long-term saving. Schemes that start above a threshold take less than the percentage you enter.</p>"
+      "html": "<p>Suits: employees whose employer runs a pension scheme. Your own contribution is deducted before tax, so you save tax at your top rate. The calculator has an input for your pension share.</p><p>Caveat: pension contributions reduce take-home pay now and are a long-term saving. Schemes that start above a threshold take less than the percentage you enter.</p>"
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. It does not cover investment income in box 3, a business or a part year.",
-    "<strong>No bonuses or equity.</strong> Bonuses, a 13th month, share options and benefits are not modelled separately.",
-    "<strong>Health insurance not included.</strong> Everyone in the Netherlands takes out basic health insurance with a private insurer and pays a monthly premium that this calculator does not include, nor the care allowance (zorgtoeslag).",
-    "<strong>Ruling conditions are not tested.</strong> You choose whether the 30% ruling applies. The calculator does not check the 150 km rule, the 16 of 24 months rule or whether your role qualifies.",
-    "<strong>Simplified credits.</strong> It does not model a partner, children or other credits, and it does not include the mortgage interest deduction.",
-    "<strong>Below state pension age.</strong> The rates assume you are below the state pension age.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full year. It does not cover investment income in box 3, a business or a part year.",
+    "No bonuses or equity. Bonuses, a 13th month, share options and benefits are not modelled separately.",
+    "Health insurance not included. Everyone in the Netherlands takes out basic health insurance with a private insurer and pays a monthly premium that this calculator does not include, nor the care allowance (zorgtoeslag).",
+    "Ruling conditions are not tested. You choose whether the 30% ruling applies. The calculator does not check the 150 km rule, the 16 of 24 months rule or whether your role qualifies.",
+    "Simplified credits. It does not model a partner, children or other credits, and it does not include the mortgage interest deduction.",
+    "Below state pension age. The rates assume you are below the state pension age.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {

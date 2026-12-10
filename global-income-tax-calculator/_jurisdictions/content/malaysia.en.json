@@ -188,7 +188,7 @@
   "strategies": [
     {
       "h3": "Claim every personal relief you qualify for",
-      "html": "<p><strong>Suits:</strong> any tax resident. Reliefs for a spouse, children, medical expenses, education, lifestyle spending and insurance each lower chargeable income and so save tax at your marginal rate.</p><p><strong>Caveat:</strong> each has a cap and conditions, and you need receipts. The calculator only models the personal, EPF, SOCSO, spouse and child reliefs.</p>",
+      "html": "<p>Suits: any tax resident. Reliefs for a spouse, children, medical expenses, education, lifestyle spending and insurance each lower chargeable income and so save tax at your marginal rate.</p><p>Caveat: each has a cap and conditions, and you need receipts. The calculator only models the personal, EPF, SOCSO, spouse and child reliefs.</p>",
       "cite": [
         {
           "name": "LHDN, Tax reliefs",
@@ -198,7 +198,7 @@
     },
     {
       "h3": "Private Retirement Scheme (PRS) and life insurance contributions",
-      "html": "<p><strong>Suits:</strong> residents who want extra retirement savings. Contributions to an approved PRS and some life insurance premiums qualify for relief up to a cap, so check the current limits with LHDN.</p><p><strong>Caveat:</strong> PRS money is meant for retirement, and withdrawals before that attract a charge.</p>",
+      "html": "<p>Suits: residents who want extra retirement savings. Contributions to an approved PRS and some life insurance premiums qualify for relief up to a cap, so check the current limits with LHDN.</p><p>Caveat: PRS money is meant for retirement, and withdrawals before that attract a charge.</p>",
       "cite": [
         {
           "name": "LHDN, Tax reliefs",
@@ -208,7 +208,7 @@
     },
     {
       "h3": "Voluntary EPF contributions",
-      "html": "<p><strong>Suits:</strong> residents whose mandatory EPF is below the relief limit, for example lower-paid employees whose 11% share is under RM4,000. Extra contributions can earn relief up to the limit (RM4,000 as the calculator models it) and build retirement savings.</p><p><strong>Caveat:</strong> the relief stops at the limit, and the money is locked until retirement age.</p>",
+      "html": "<p>Suits: residents whose mandatory EPF is below the relief limit, for example lower-paid employees whose 11% share is under RM4,000. Extra contributions can earn relief up to the limit (RM4,000 as the calculator models it) and build retirement savings.</p><p>Caveat: the relief stops at the limit, and the money is locked until retirement age.</p>",
       "cite": [
         {
           "name": "KWSP, Contribute as a member",
@@ -218,7 +218,7 @@
     },
     {
       "h3": "Plan your arrival and departure dates around residency",
-      "html": "<p><strong>Suits:</strong> expats starting or ending an assignment mid-year. Reaching 182 days gives you resident rates and reliefs, which cost far less than the 30% non-resident rate.</p><p><strong>Caveat:</strong> only days actually spent in Malaysia count, and LHDN applies other tests as well. Confirm your status before you rely on it.</p>",
+      "html": "<p>Suits: expats starting or ending an assignment mid-year. Reaching 182 days gives you resident rates and reliefs, which cost far less than the 30% non-resident rate.</p><p>Caveat: only days actually spent in Malaysia count, and LHDN applies other tests as well. Confirm your status before you rely on it.</p>",
       "cite": [
         {
           "name": "PwC Worldwide Tax Summaries, Malaysia individual residence",
@@ -228,13 +228,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full year. Rental income, investments, a business or a part year are not included.",
-    "<strong>No bonuses or benefits.</strong> Bonuses, allowances and benefits in kind are not modelled separately.",
-    "<strong>You choose the status.</strong> The calculator does not test the 182-day rule or the other residence tests.",
-    "<strong>Reliefs are basic.</strong> Only the personal, EPF, SOCSO, spouse and child reliefs are included. Medical, lifestyle, education and insurance reliefs are not.",
-    "<strong>Citizen, expat or non-resident.</strong> Other statuses, such as permanent residents with special treatment, are not modelled separately.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Tax paid in your home country is not offset here.",
-    "<strong>A full-year figure.</strong> Monthly PCB deductions are an estimate, so a payslip can differ from the result."
+    "Employment income only. It models one salary for a full year. Rental income, investments, a business or a part year are not included.",
+    "No bonuses or benefits. Bonuses, allowances and benefits in kind are not modelled separately.",
+    "You choose the status. The calculator does not test the 182-day rule or the other residence tests.",
+    "Reliefs are basic. Only the personal, EPF, SOCSO, spouse and child reliefs are included. Medical, lifestyle, education and insurance reliefs are not.",
+    "Citizen, expat or non-resident. Other statuses, such as permanent residents with special treatment, are not modelled separately.",
+    "No tax treaties or foreign tax credits. Tax paid in your home country is not offset here.",
+    "A full-year figure. Monthly PCB deductions are an estimate, so a payslip can differ from the result."
   ],
   "faq": [
     {

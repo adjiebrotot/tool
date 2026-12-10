@@ -9,7 +9,7 @@
 // with it (engine.js, 10 Nov 2026), so the figures the guide quotes are the ones every reader sees.
 export const TOOL = {
   path: '../',
-  seen: ['gitc-tour-v1-seen'],
+  seen: ['gitc-tour-v2-seen'],
   // The Inputs card open, as on a first visit at this width.
   storage: { 'abt:ctrl:/global-income-tax-calculator/': '1' },
   ready: (win) => win.__GSC && win.__GSC_TOUR && win.document.querySelector('#country + .combo-input'),

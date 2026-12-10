@@ -63,17 +63,14 @@ body:not(.light) .lx-sheet-dark { display: block; }
 .lx-refs li { margin: 0 0 6px; overflow-wrap: anywhere; }
 .lx-open { margin: 10px 0 0; font-size: .92rem; }
 .lx-open a { font-weight: 700; text-decoration: none; }
-.lx-open a:hover { text-decoration: underline; }
+.lx-open a:hover { color: var(--text); }
 
 /* The parts of a diagram, and the symbols, each drawn beside a line on what it means. */
 .lx-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; max-width: 62rem; margin: 4px 0 6px; }
 .lx-term { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
 .lx-term svg { flex: 0 0 auto; width: 80px; height: auto; }
-.lx-term b, .lx-uses b { display: block; font-size: .92rem; margin: 0 0 2px; }
-.lx-term span, .lx-uses span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
-/* What it is for: four short tiles. */
-.lx-uses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 62rem; }
-.lx-uses > div { padding: 10px 12px; border-top: 3px solid var(--accent); border-radius: 8px; background: var(--input-bg); }
+.lx-term b { display: block; font-size: .92rem; margin: 0 0 2px; }
+.lx-term span { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
 /* Where it comes from: a timeline. */
 .lx-tl { list-style: none; margin: 6px 0 0; padding: 0; max-width: 62rem; }
 .lx-tl li { display: grid; grid-template-columns: 62px 1fr; gap: 12px; position: relative; padding: 0 0 12px; font-size: .9rem; line-height: 1.55; }
@@ -93,7 +90,6 @@ body:not(.light) .lx-sheet-dark { display: block; }
 
 @media (max-width: 760px) {
   .lx-twin, .lx-pc { grid-template-columns: 1fr; }
-  .lx-uses { grid-template-columns: 1fr 1fr; }
   .lx-lede { font-size: 1rem; }
   .lx-steps > li { padding-left: 34px; }
   .lx-nine { grid-template-columns: 1fr; }

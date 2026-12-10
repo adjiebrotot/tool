@@ -14,7 +14,7 @@ export default async function ({ builderScript, builderBlock, builderExtra, pre 
     title: 'Sweep a PSCAD parameter with Python: values, layers and substitution sets',
     h1: 'Sweep a PSCAD parameter with Python',
     desc: 'Run a PSCAD case once per value of a component parameter from Python, then once per layer and once per global substitution set, and table what a channel did.',
-    lead: 'A sweep is the simplest study there is: <strong>write a value, run, read, put it back</strong>, once for each value. PSCAD adds two ways of holding variants that a sweep can go over as well: <strong>layers</strong>, which switch whole groups of components in and out, and <strong>global substitution sets</strong>, which give every <code>$(name)</code> in the case a different value at once.',
+    lead: 'A sweep is the simplest study there is: write a value, run, read, put it back, once for each value. PSCAD adds two ways of holding variants that a sweep can go over as well: layers, which switch whole groups of components in and out, and global substitution sets, which give every <code>$(name)</code> in the case a different value at once.',
     whatTitle: 'What a parameter sweep in PSCAD is',
     qsTitle: 'Sweep one parameter',
     level: 'Beginner',
@@ -22,12 +22,12 @@ export default async function ({ builderScript, builderBlock, builderExtra, pre 
     about: ['PSCAD', 'Parameter sweep', 'Sensitivity analysis', 'Python'],
     sections: {
       what: `  <p>Every component in a PSCAD case has parameters, read and written from Python as a dictionary: <code>comp.parameters()</code> gives them, <code>comp.parameters(R="12.5 [ohm]")</code> writes one. A sweep writes one parameter over a range of values and runs the case for each, recording what an output channel did.</p>
-  <p>Two things make a sweep in PSCAD different from a hand edit. A value that carries a unit is written with it, and PSCAD keeps the unit it is given. And each write <strong>changes the case on disk</strong> when it is saved, so the script records each value it replaces and puts it back.</p>
+  <p>Two things make a sweep in PSCAD different from a hand edit. A value that carries a unit is written with it, and PSCAD keeps the unit it is given. And each write changes the case on disk when it is saved, so the script records each value it replaces and puts it back.</p>
   <p>PSCAD's own <a href="../../reference/master-mrun/">Multiple Run</a> component sweeps up to six variables inside one run of the executable. A Python sweep is slower to start each run, but it can change anything in the case, including what Multiple Run cannot reach: a layer, a substitution set, a component's definition, the run settings.</p>`,
       method: `  <ol class="dx-steps">
-    <li><strong>Find the component</strong> by definition and Name, and check the parameter's name and unit in the <a href="../../reference/">component reference</a>.</li>
-    <li><strong>Loop over the values.</strong> Each pass opens a mark, writes the value, runs, reads, records a row, and undoes the mark.</li>
-    <li><strong>Graph the result</strong> against the swept value from the table.</li>
+    <li>Find the component by definition and Name, and check the parameter's name and unit in the <a href="../../reference/">component reference</a>.</li>
+    <li>Loop over the values. Each pass opens a mark, writes the value, runs, reads, records a row, and undoes the mark.</li>
+    <li>Graph the result against the swept value from the table.</li>
   </ol>
   <h3>One parameter over a range</h3>
   ${pre(`resistor = px_find(app, "master:resistor", "Rload")
@@ -60,11 +60,11 @@ plot_table("Sweep", "R (ohm)", ["Peak"])`)}
         'The Run every network arrangement Quick Start goes over the layers instead: each layer in turn is enabled and the others disabled, and each arrangement is run and tabled:',
         'run_every_arrangement.py'),
       pitfalls: [
-        '<strong>A unit you did not mean.</strong> PSCAD stores a written unit as given: write <code>"2500 [mohm]"</code> and the parameter is in mohm from then on. <code>px_set</code> writes in the unit the parameter already carries, converting from the one you name.',
-        '<strong>A value read as a plain number loses its unit.</strong> A unit-carrying value comes back as a number whose unit is only in its text. Read it as text first, or use <code>px_get</code> with a unit.',
-        '<strong>A Choice written as its words.</strong> A Choice takes its symbol, the capitals in the reference, such as <code>"YES"</code> or <code>"RR_L"</code>, not the words in the dialog.',
-        '<strong>A component that is in the case twice.</strong> <code>find_all</code> gives every instance, on every page and inside every module. Name the one to change, or the sweep writes on all of them.',
-        '<strong>Enabling a component needs PSCAD 5.0.2.</strong> <code>Component.enabled</code> is not there on 5.0.0; <code>enable()</code> and <code>disable()</code> are, which is what the runtime uses.',
+        'A unit you did not mean. PSCAD stores a written unit as given: write <code>"2500 [mohm]"</code> and the parameter is in mohm from then on. <code>px_set</code> writes in the unit the parameter already carries, converting from the one you name.',
+        'A value read as a plain number loses its unit. A unit-carrying value comes back as a number whose unit is only in its text. Read it as text first, or use <code>px_get</code> with a unit.',
+        'A Choice written as its words. A Choice takes its symbol, the capitals in the reference, such as <code>"YES"</code> or <code>"RR_L"</code>, not the words in the dialog.',
+        'A component that is in the case twice. <code>find_all</code> gives every instance, on every page and inside every module. Name the one to change, or the sweep writes on all of them.',
+        'Enabling a component needs PSCAD 5.0.2. <code>Component.enabled</code> is not there on 5.0.0; <code>enable()</code> and <code>disable()</code> are, which is what the runtime uses.',
       ],
       faq: [
         ['How do I change a component parameter in PSCAD from Python?', 'Find the component with <code>project.find_all("master:resistor")</code> (or by its Name), then call <code>comp.parameters(R="12.5 [ohm]")</code>. <code>comp.parameters()</code> with no arguments gives every parameter and its current value.'],

@@ -230,7 +230,7 @@
   "strategies": [
     {
       "h3": "Pension contributions through salary sacrifice",
-      "html": "<p><strong>Suits:</strong> employees whose employer offers salary sacrifice or a net-pay scheme, above all those between £100,000 and £125,140. In the £120,000 example, a £20,000 contribution would bring adjusted income to £100,000 and restore the full allowance, cutting income tax by about £12,000. Salary sacrifice can also save the 2% National Insurance.</p><p><strong>Caveat:</strong> the money stays in the pension until you reach the minimum access age, and an annual allowance caps what you can pay in with tax relief. Check the current limit on GOV.UK. If you leave the UK, the pension stays there.</p>",
+      "html": "<p>Suits: employees whose employer offers salary sacrifice or a net-pay scheme, above all those between £100,000 and £125,140. In the £120,000 example, a £20,000 contribution would bring adjusted income to £100,000 and restore the full allowance, cutting income tax by about £12,000. Salary sacrifice can also save the 2% National Insurance.</p><p>Caveat: the money stays in the pension until you reach the minimum access age, and an annual allowance caps what you can pay in with tax relief. Check the current limit on GOV.UK. If you leave the UK, the pension stays there.</p>",
       "cite": [
         {
           "name": "HMRC, Salary sacrifice and the effects on PAYE",
@@ -244,7 +244,7 @@
     },
     {
       "h3": "Check your tax code",
-      "html": "<p><strong>Suits:</strong> anyone starting a job or changing job. Employers use the code HMRC supplies, and 1257L gives the full allowance. A temporary emergency code, common in the first payslips, can over- or under-tax you until HMRC updates it.</p><p><strong>Caveat:</strong> a wrong code does not change what you owe for the year, only when you pay it. Check your payslip and your HMRC online account, and tell HMRC about changes.</p>",
+      "html": "<p>Suits: anyone starting a job or changing job. Employers use the code HMRC supplies, and 1257L gives the full allowance. A temporary emergency code, common in the first payslips, can over- or under-tax you until HMRC updates it.</p><p>Caveat: a wrong code does not change what you owe for the year, only when you pay it. Check your payslip and your HMRC online account, and tell HMRC about changes.</p>",
       "cite": [
         {
           "name": "GOV.UK, Emergency tax codes",
@@ -258,7 +258,7 @@
     },
     {
       "h3": "Use the Scottish bands in your decision",
-      "html": "<p><strong>Suits:</strong> people choosing where in the UK to live. Scottish bands tax pay above about £43,000 more heavily than England, as the £60,000 example shows (£1,750 a year). Lower pay can leave you better off in Scotland.</p><p><strong>Caveat:</strong> Scottish rates apply only if Scotland is your main place of residence, so you cannot pick them for tax reasons alone. Compare rent and living costs as well, in the <a href=\"https://tool.adjiebrotots.com/costofliving-comparator/\">Cost of Living Comparator</a>.</p>",
+      "html": "<p>Suits: people choosing where in the UK to live. Scottish bands tax pay above about £43,000 more heavily than England, as the £60,000 example shows (£1,750 a year). Lower pay can leave you better off in Scotland.</p><p>Caveat: Scottish rates apply only if Scotland is your main place of residence, so you cannot pick them for tax reasons alone. Compare rent and living costs as well, in the <a href=\"https://tool.adjiebrotots.com/costofliving-comparator/\">Cost of Living Comparator</a>.</p>",
       "cite": [
         {
           "name": "GOV.UK, Income Tax in Scotland: who pays",
@@ -268,7 +268,7 @@
     },
     {
       "h3": "Plan student loan repayments",
-      "html": "<p><strong>Suits:</strong> people with a UK student loan, for example those who studied in the UK before starting work.</p><p><strong>Caveat:</strong> repayments are automatic through PAYE and are not tax-deductible. Paying extra voluntarily is rarely better than keeping the cash unless the loan will clearly be repaid in full, so check your plan before overpaying.</p>",
+      "html": "<p>Suits: people with a UK student loan, for example those who studied in the UK before starting work.</p><p>Caveat: repayments are automatic through PAYE and are not tax-deductible. Paying extra voluntarily is rarely better than keeping the cash unless the loan will clearly be repaid in full, so check your plan before overpaying.</p>",
       "cite": [
         {
           "name": "GOV.UK, Repaying your student loan: extra repayments",
@@ -278,13 +278,13 @@
     }
   ],
   "limits": [
-    "<strong>Employment income only.</strong> It models one salary for a full tax year. Self-employment, rental income, savings, dividends and capital gains are not included.",
-    "<strong>No bonuses or equity.</strong> Share options, bonuses and benefits in kind are not modelled separately, and no pension contribution is deducted.",
-    "<strong>England and Scotland.</strong> You choose either the England table or the Scottish one. Wales and Northern Ireland use the England table. The calculator does not test where you live for tax.",
-    "<strong>Residency is assumed.</strong> It treats you as a UK tax resident for the full year and does not apply the Statutory Residence Test or any special regime for new arrivals.",
-    "<strong>Single person, no allowances.</strong> The standard personal allowance and the taper are applied. Marriage Allowance, blind person's allowance and other reliefs are not.",
-    "<strong>Costs outside tax are left out.</strong> The Immigration Health Surcharge and visa fees are not included.",
-    "<strong>No tax treaties or foreign tax credits.</strong> Income taxed in your home country is not offset here."
+    "Employment income only. It models one salary for a full tax year. Self-employment, rental income, savings, dividends and capital gains are not included.",
+    "No bonuses or equity. Share options, bonuses and benefits in kind are not modelled separately, and no pension contribution is deducted.",
+    "England and Scotland. You choose either the England table or the Scottish one. Wales and Northern Ireland use the England table. The calculator does not test where you live for tax.",
+    "Residency is assumed. It treats you as a UK tax resident for the full year and does not apply the Statutory Residence Test or any special regime for new arrivals.",
+    "Single person, no allowances. The standard personal allowance and the taper are applied. Marriage Allowance, blind person's allowance and other reliefs are not.",
+    "Costs outside tax are left out. The Immigration Health Surcharge and visa fees are not included.",
+    "No tax treaties or foreign tax credits. Income taxed in your home country is not offset here."
   ],
   "faq": [
     {
