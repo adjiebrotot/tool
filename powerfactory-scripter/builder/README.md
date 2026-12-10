@@ -159,7 +159,7 @@ it still draws as it did and is still named after it.
 - Templates: `brotools` (default), `brotools-night`, `minimal`, `report` (serif, framed, 300 dpi,
   colour-blind safe lines), `slides` (16:9, large text), and the standard ones: `ieee` (3.5 in,
   Times 8 pt, box with ticks inside, varied line patterns, 600 dpi and a PDF copy), `elsevier`
-  (90 mm, Arial 8 pt), `matlab`, `matplotlib`, `office` (Excel and PowerPoint). Retired: `classic`.
+  (90 mm, Arial 8 pt), `matlab`, `matplotlib`, `office` (Excel and PowerPoint), and the firm styles `engineering`, `consulting`, `accounting`, `utilities` (firm-styles.js). Retired: `classic`.
 - `line_styles`: `solid` (the default, the look before it) or `vary` (solid, dashed, dotted,
   dash-dot ... in turn, for black and white print), on time series and 2D lines.
 - A marked point's label ("Nadir 49.26 Hz") is placed by `_po_place_marks` after the layout:

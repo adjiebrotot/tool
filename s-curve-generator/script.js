@@ -20,7 +20,9 @@
   var R = null, chart = null, app = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function cssVar(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  // A colour token as the chart sees it: the Style picker's firm (project-kit/draw.js), else the page's.
+  function cssVar(n) { return window.PSDraw && PSDraw.styleVar ? PSDraw.styleVar(n) : getComputedStyle(document.body).getPropertyValue(n).trim(); }
+  function sans() { return window.PSDraw && PSDraw.sans ? PSDraw.sans() : '"DM Sans", sans-serif'; }
 
   /* ── The curve's fields ── */
   function val(id) { var el = $(id); return el ? el.value : ''; }
@@ -172,7 +174,7 @@
           ctx.strokeStyle = cssVar('--muted'); ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
           ctx.beginPath(); ctx.moveTo(a.left, by); ctx.lineTo(a.right, by); ctx.stroke();
           ctx.setLineDash([]); ctx.globalAlpha = 1;
-          ctx.fillStyle = cssVar('--muted'); ctx.font = '600 10.5px "DM Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = cssVar('--muted'); ctx.font = '600 10.5px ' + sans(); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
           ctx.fillText('BAC ' + compact(R.total, unit()), a.left + 6, by - 3);
         }
       }
@@ -185,7 +187,7 @@
           ctx.setLineDash([]);
           // The tag sits in the band kept clear over the plot (layout.padding.top), not on the lines.
           var txt = 'Status ' + PS.fmt(R.status, true);
-          ctx.font = '600 10.5px "DM Sans", sans-serif';
+          ctx.font = '600 10.5px ' + sans();
           var w = ctx.measureText(txt).width + 12, h = 17, ty = Math.max(0, a.top - h - 5), px = Math.max(a.left, Math.min(a.right - w, sx - w / 2));
           ctx.fillStyle = acc;
           if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(px, ty, w, h, 8); ctx.fill(); } else ctx.fillRect(px, ty, w, h);
@@ -259,6 +261,7 @@
     // Zoom is bounded by the data, and opens on all of it.
     delete options.scales.x.min; delete options.scales.x.max;
     if (chart) chart.destroy();
+    Chart.defaults.font.family = sans();
     chart = new Chart($('chartCanvas'), { type: 'line', data: { datasets: ds }, options: options, plugins: [SharedZoom.plugin, markers] });
     renderLegend(ds);
   }
@@ -324,13 +327,13 @@
     var ctx = out.getContext('2d');
     ctx.scale(OUT, OUT);
     ctx.fillStyle = cssVar('--panel') || '#fff'; ctx.fillRect(0, 0, outW, outH);
-    ctx.fillStyle = cssVar('--text'); ctx.font = '700 26px "DM Sans", sans-serif';
+    ctx.fillStyle = cssVar('--text'); ctx.font = '700 26px ' + sans();
     ctx.fillText(chartTitle(), pad, pad + 22);
-    ctx.fillStyle = cssVar('--muted'); ctx.font = '400 15px "DM Sans", sans-serif';
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '400 15px ' + sans();
     ctx.fillText(subLine(), pad, pad + 48);
     ctx.drawImage(src, pad, headH, plotW, plotH);
     if (items.length) {
-      ctx.font = '500 15px "DM Sans", sans-serif'; ctx.textBaseline = 'middle';
+      ctx.font = '500 15px ' + sans(); ctx.textBaseline = 'middle';
       var widths = items.map(function (it) { return markW + gap + ctx.measureText(it.label).width; });
       var totalW = widths.reduce(function (a, b) { return a + b; }, 0) + itemGap * (items.length - 1);
       var x = Math.max(pad, (outW - totalW) / 2), cy = headH + plotH + legendH / 2;
@@ -341,7 +344,7 @@
       });
       ctx.textBaseline = 'alphabetic';
     }
-    ctx.fillStyle = cssVar('--muted'); ctx.font = '400 13px "DM Sans", sans-serif';
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '400 13px ' + sans();
     ctx.fillText(CREDIT, pad, outH - 14);
     return out;
   }
@@ -356,7 +359,7 @@
     svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     function text(s, x, y, size, weight, fill, base) {
       var t = document.createElementNS(NSV, 'text');
-      t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('font-family', '"DM Sans", sans-serif');
+      t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('font-family', sans());
       t.setAttribute('font-size', size); t.setAttribute('font-weight', weight); t.setAttribute('fill', fill);
       if (base) t.setAttribute('dominant-baseline', base);
       t.textContent = s; svg.appendChild(t);
@@ -370,7 +373,7 @@
     img.setAttribute('href', href); img.setAttributeNS(XL, 'href', href); svg.appendChild(img);
     if (items.length) {
       var mc = document.createElement('canvas').getContext('2d');
-      mc.font = '500 11px "DM Sans", sans-serif';
+      mc.font = '500 11px ' + sans();
       var widths = items.map(function (it) { return markW + gap + mc.measureText(it.label).width; });
       var totalW = widths.reduce(function (a, b) { return a + b; }, 0) + itemGap * (items.length - 1);
       var x = Math.max(pad, (W - totalW) / 2), cy = headH + plotH + legendH / 2;

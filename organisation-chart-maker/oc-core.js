@@ -290,7 +290,11 @@
     light: { bg: '#FFFFFF', panel: '#FFFFFF', ink: '#14203A', muted: '#4C5B76', line: '#9AA8C0', coord: '#B45309', inv: '#FFFFFF', grid: '#DCE3F0', head: '#F1F4FA' },
     dark: { bg: '#162033', panel: '#162033', ink: '#EAF1FF', muted: '#A8B6CF', line: '#5D6E8C', coord: '#E0A458', inv: '#0F1728', grid: '#2C3A52', head: '#1F2A3E' }
   };
-  var FONTS = { dm: "'DM Sans', sans-serif", arial: 'Arial, Helvetica, sans-serif', segoe: "'Segoe UI', system-ui, -apple-system, sans-serif", times: "'Times New Roman', Times, serif" };
+  var FONTS = { dm: "'DM Sans', sans-serif", arial: 'Arial, Helvetica, sans-serif', segoe: "'Segoe UI', system-ui, -apple-system, sans-serif", times: "'Times New Roman', Times, serif",
+    inter: "Inter, 'Helvetica Neue', Arial, sans-serif", opensans: "'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif", poppins: 'Poppins, Inter, Arial, sans-serif' };
+  /* The firm styles (firm-styles.js): each brings its own sheet, palette (subject, peers, then
+     the equal series), typeface and card corners. */
+  var FS = global.FirmStyles || (typeof require === 'function' ? (function () { try { require('../firm-styles.js'); return globalThis.FirmStyles; } catch (e) { return null; } })() : null);
   var TINT = { none: 0, soft: 0.08, tint: 0.2 };
   var STYLE_DEFAULT = { sheet: 'page', palette: 'brotools', tint: 'soft', font: 'dm', big: false };
   var STYLES = [
@@ -301,6 +305,20 @@
     { id: 'report', name: 'Report', s: { sheet: 'light', palette: 'okabe', font: 'times' } },
     { id: 'slides', name: 'Presentation', s: { sheet: 'light', palette: 'vivid', tint: 'tint', font: 'segoe', big: true } }
   ];
+  if (FS) FS.ids.forEach(function (id) {
+    var f = FS.get(id);
+    PALETTES[id] = FS.palette(id, 8);
+    SHEETS[id] = { bg: f.panel, panel: f.panel, ink: f.text, muted: f.muted, line: f.borderStrong === '#000000' ? '#4D4D4D' : f.borderStrong, coord: f.hl, inv: '#FFFFFF', grid: f.grid, head: f.baseSoft,
+      r: f.boxR, corners: f.boxCorners };
+    STYLES.push({ id: id, name: f.label, s: { sheet: id, palette: id, tint: id === 'utilities' ? 'tint' : id === 'consulting' ? 'none' : 'soft', font: f.fontId } });
+  });
+  /* A card at 0,0: a rounded rect, or, for a firm with corners of its own, a path. */
+  function cardShape(th, w, h, paint, small) {
+    var r = small != null ? Math.min(small, th.r) : th.r;
+    var o = th.corners && th.corners !== 'rrrr' && r && FS ? { t: 'path', d: FS.cornerPath(th.corners, 0, 0, w, h, r) } : { t: 'rect', x: 0, y: 0, w: w, h: h, rx: r };
+    Object.keys(paint).forEach(function (k) { o[k] = paint[k]; });
+    return o;
+  }
   /* The colours a chart is drawn with. page: the page's own (script.js reads them from its CSS,
      with pal its palette); without it, the light sheet. */
   function look(id, page) {
@@ -315,6 +333,7 @@
     th.font = FONTS[s.font];
     th.big = !!s.big;
     th.style = t.id;
+    if (th.r == null) th.r = 10;
     return th;
   }
   // Text on a colour: white or ink, whichever reads better (WCAG contrast).
@@ -838,8 +857,8 @@
     var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, measure = o.measure, big = th.big;
     var g = { t: 'g', k: 'p:' + p.id, x: at.x, y: at.y, items: [] }, it = g.items;
     var S = o.S || shows(o), T = (o.texts && o.texts[i]) || cardText(i, A, th, o, S);
-    it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: th.panel, stroke: col, sw: 1.5 });
-    if (th.tint) it.push({ t: 'rect', x: 0, y: 0, w: CW, h: CH, rx: 10, fill: col, fo: th.tint });
+    it.push(cardShape(th, CW, CH, { fill: th.panel, stroke: col, sw: 1.5 }));
+    if (th.tint) it.push(cardShape(th, CW, CH, { fill: col, fo: th.tint }));
     // The picture, or the initials: on the page, a click on it chooses a picture.
     if (S.photo) it.push(avatar(p, 30, CH / 2, 20, 13, 4.5, col, pc.inv, o));
     var tx = T.tx, tw = T.tw;
@@ -1172,8 +1191,8 @@
     var p = A.m.people[i], pc = keys.paint(keys.of(i), th), col = pc.c, w = MCOL - 12;
     var S = o.S || shows(o), T = (o.texts && o.texts[i]) || chipText(i, A, th, o, S);
     var g = { t: 'g', k: 'p:' + p.id, x: x, y: y, items: [] }, it = g.items;
-    it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: th.panel, stroke: p.lead ? col : th.grid, sw: p.lead ? 1.4 : 1 });
-    if (th.chipTint) it.push({ t: 'rect', x: 0, y: 0, w: w, h: CHIP, rx: 8, fill: col, fo: th.chipTint });
+    it.push(cardShape(th, w, CHIP, { fill: th.panel, stroke: p.lead ? col : th.grid, sw: p.lead ? 1.4 : 1 }, 8));
+    if (th.chipTint) it.push(cardShape(th, w, CHIP, { fill: col, fo: th.chipTint }, 8));
     if (S.photo) it.push(avatar(p, 17, CHIP / 2, 12, 9.5, 3.6, col, pc.inv, o));
     T.name.forEach(function (s, j) { it.push({ t: 'text', x: T.tx, y: 15 + 13 * j, s: s, size: T.fn, weight: 700, fill: th.ink }); });
     T.sub.forEach(function (s, j) { it.push({ t: 'text', x: T.tx, y: T.ys + 12 * j, s: s, size: T.ft, weight: 400, fill: th.muted }); });
@@ -1246,7 +1265,7 @@
         g.beginPath(); g.arc(x.cx, x.cy, x.r, 0, Math.PI * 2); fillStroke(x);
       } else if (x.t === 'path') {
         var p = new Path2D(x.d);
-        if (x.fill && x.fill !== 'none') { g.fillStyle = x.fill; g.fill(p); }
+        if (x.fill && x.fill !== 'none') { g.save(); if (x.fo != null) g.globalAlpha *= x.fo; g.fillStyle = x.fill; g.fill(p); g.restore(); }
         if (x.stroke) { g.strokeStyle = x.stroke; g.lineWidth = x.sw || 1; g.lineCap = 'round'; g.lineJoin = 'round'; if (x.dash) g.setLineDash(x.dash.split(' ').map(Number)); if (x.so != null) g.globalAlpha *= x.so; g.stroke(p); }
       } else if (x.t === 'text') {
         g.font = (x.weight || 400) + ' ' + x.size + 'px ' + font;

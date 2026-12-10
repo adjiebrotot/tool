@@ -138,6 +138,17 @@ lfLoadMax: Highest loading  (most important)
   the default; use a lower figure when the user wants headroom.
   Tip on the page: A branch carrying more than this share of its rating is flagged in red.
 
+[Style: Style template]
+lfStyle: Template
+  One of: brotools (Adjie Brotools), engineering (Engineering firm), consulting (Consulting firm),
+  accounting (Accounting firm), utilities (Utilities firm). Default brotools.
+  Display only: the look of the single-line diagram. brotools (the default) follows the page;
+  engineering, consulting, accounting or utilities draws a light figure in that firm style's colours
+  and typeface. It changes no result. Leave it out unless the user asks for a look.
+  Tip on the page: The look of the single-line diagram and every chart: colours, typeface and the
+  colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a
+  light figure in that firm's colours and typeface. It changes no result.
+
 [Beside the results]
 colourBy: Colour by
   One of: none (Nothing), voltage (Bus voltage), loading (Branch loading), both (Both). Default
@@ -188,7 +199,7 @@ QUICK START FIGURES (what each qs sets, as a link would carry them)
 A heading line holds what all the Quick Starts under it share; each Quick Start's own line holds the
 rest.
 
-Every Quick Start sets: lfMethod=ac lfTol=1e-6 lfSeed=dc lfDistSlack=false lfSlackW=p_set lfVmin=0.95 lfVmax=1.05 lfLoadMax=100 colourBy=both
+Every Quick Start sets: lfMethod=ac lfTol=1e-6 lfSeed=dc lfDistSlack=false lfSlackW=p_set lfVmin=0.95 lfVmax=1.05 lfLoadMax=100 lfStyle=brotools colourBy=both
 
 wscc9: WSCC 9-bus. Parts: Buses: Bus 1 (16.5 kV, holds 1.04 p.u.), Bus 2 (18 kV, holds 1.025 p.u.), Bus 3 (13.8 kV, holds 1.025 p.u.), Bus 4 (230 kV), Bus 5 (230 kV), Bus 6 (230 kV), Bus 7 (230 kV), Bus 8 (230 kV), Bus 9 (230 kV).
     Lines: Line 4-5 (Bus 4 to Bus 5), Line 4-6 (Bus 4 to Bus 6), Line 5-7 (Bus 5 to Bus 7), Line 6-9 (Bus 6 to Bus 9), Line 7-8 (Bus 7 to Bus 8), Line 8-9 (Bus 8 to Bus 9).

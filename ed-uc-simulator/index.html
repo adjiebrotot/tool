@@ -199,7 +199,7 @@
   <div class="ctrl-tabs">
     <button class="ctrl-tab active" data-tab="element"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M12 6v4"/><circle cx="12" cy="15" r="5"/></svg><span>Element</span></button>
     <button class="ctrl-tab" data-tab="dispatch"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20h17"/><path d="M6.5 20v-5.5M11 20v-9M15.5 20v-6.5"/><path d="M19.5 4v5M17 6.5h5"/></svg><span>Dispatch</span></button>
-    <button class="ctrl-tab" data-tab="display"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9M4 12h16M4 17.5h11"/><circle cx="17.5" cy="6.5" r="2.2"/></svg><span>Labels</span></button>
+    <button class="ctrl-tab" data-tab="display"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9M4 12h16M4 17.5h11"/><circle cx="17.5" cy="6.5" r="2.2"/></svg><span>Style</span></button>
   </div>
 
   <!-- ── Element: the inspector. Its fields edit the network, which the
@@ -290,8 +290,24 @@
 
   <!-- ── Labels: what the diagram shows at each kind of element ── -->
   <div class="ctrl-panel" id="tab-display">
-    <p class="note">What each kind of element shows on the diagram. An element can override this in its own panel.</p>
-    <div id="labelMatrix"></div>
+    <div class="field-group">
+      <div class="group-title">Style template</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" data-tip="The look of the single-line diagram and every chart: colours, typeface and the colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a light figure in that firm&#39;s colours and typeface. It changes no result.">?</i></span></div>
+        <select class="sel-input" id="edStyle" aria-label="Style template">
+        <option value="brotools">Adjie Brotools</option>
+        <option value="engineering">Engineering firm</option>
+        <option value="consulting">Consulting firm</option>
+        <option value="accounting">Accounting firm</option>
+        <option value="utilities">Utilities firm</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="group-title">Labels</div>
+      <p class="note">What each kind of element shows on the diagram. An element can override this in its own panel.</p>
+      <div id="labelMatrix"></div>
+    </div>
   </div>
   </div><!-- /ctrl-scroll -->
   <div class="btn-row">
@@ -524,6 +540,7 @@
 <script src="../chart-kit.js"></script>
 <script src="chart-kit.js"></script>
 <script src="../shared.js?v=20261204"></script>
+<script src="../firm-styles.js"></script>
 <script src="abbr.js"></script>
 <script src="../solve-cache.js"></script>
 <script src="ed-core.js"></script>

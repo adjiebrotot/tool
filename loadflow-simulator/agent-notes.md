@@ -33,6 +33,7 @@ How a power network behaves at one operating point: the voltage at every bus, th
 - lfVmax: The highest bus voltage before a bus is flagged, in p.u. 1.05 is the default; same note as lfVmin.
 - lfLoadMax: The share of its rating a line, transformer or link may carry before it is flagged, in %. 100 is the default; use a lower figure when the user wants headroom.
 - colourBy: Display only: what the diagram colours. Leave it out.
+- lfStyle: Display only: the look of the single-line diagram. brotools (the default) follows the page; engineering, consulting, accounting or utilities draws a light figure in that firm style's colours and typeface. It changes no result. Leave it out unless the user asks for a look.
 
 ## Hide
 

@@ -9,7 +9,7 @@
    arguments or the chart's own options. */
 (function(global){
   var K = global.ChartKit;
-  var FONT = '"DM Sans", sans-serif';
+  function fam(){ return (global.FirmStyles && global.FirmStyles.font()) || '"DM Sans", sans-serif'; }
   function two(n){ return (n < 10 ? '0' : '') + n; }
   // MW as the planner writes it (CX.fmt.mw): whole above 100, one place below.
   function fmtMw(x){
@@ -28,7 +28,7 @@
     return function(scale){
       var lo = Math.max(0, Math.ceil(scale.min)), hi = Math.min(n - 1, Math.floor(scale.max)), pick = [], i, m = 1;
       var g = scale.ctx;
-      g.save(); g.font = '700 11px ' + FONT;
+      g.save(); g.font = '700 11px ' + fam();
       var each = g.measureText(String(last)).width + 10;
       g.restore();
       var room = Math.max(2, Math.floor((scale.width || 600) / Math.max(24, each)));
@@ -102,7 +102,7 @@
       var x = chart.scales.x, area = chart.chartArea, g = chart.ctx, sets = chart.data.datasets;
       g.save();
       g.beginPath(); g.rect(area.left, 0, area.right - area.left, area.bottom); g.clip();
-      g.font = '600 10.5px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.font = '600 10.5px ' + fam(); g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = o.halo; g.fillStyle = o.text;
       o.dec.forEach(function(i){
         var k = o.at[i], mw = 0, top = area.bottom;
@@ -204,7 +204,7 @@
         groups.push({ name: bl.group, short: bl.short, from: bl.from, to: bl.from + bl.len, first: i });
       });
       g.save();
-      g.font = '600 11px "DM Sans", sans-serif';
+      g.font = '600 11px ' + fam();
       g.textBaseline = 'top';
       groups.forEach(function(gr, i){
         var x0 = x.getPixelForValue(gr.from - 0.5), x1 = x.getPixelForValue(gr.to - 0.5);

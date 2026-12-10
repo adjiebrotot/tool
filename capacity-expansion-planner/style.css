@@ -210,3 +210,7 @@ html.abt-embed .chart-panel.abt-embed-card{padding:18px 20px;}
   .legend-group-label{flex-basis:100%;}
   .legend-group+.legend-group{margin-top:6px;}
 }
+
+/* A firm Style template draws a light figure (firm-styles.js): its diagram and
+   charts keep a white panel, day or night. */
+html[data-firm] .sld-stage,html[data-firm] .canvas-wrap{background:#FFFFFF;}

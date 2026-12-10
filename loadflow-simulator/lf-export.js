@@ -62,15 +62,15 @@
     var key = '';
     keyItems(P).forEach(function(it, i){
       key += LF.laneSvg([P.keyLanes[i]], true) +
-        '<text x="' + (it.x + 38) + '" y="' + (it.y + 4) + '" font-family="\'DM Sans\',system-ui,sans-serif" font-size="11.5" font-weight="500" fill="' + C.text + '">' + it.label + '</text>';
+        '<text x="' + (it.x + 38) + '" y="' + (it.y + 4) + '" font-family="' + esc(LF.sans()) + '" font-size="11.5" font-weight="500" fill="' + C.text + '">' + it.label + '</text>';
     });
     var wmX = W - 12 - WM_PATH_W, wmY = P.H - 11;
     var wm = '<path d="' + WM_PATH + '" transform="translate(' + r2(wmX) + ' ' + wmY + ')" fill="' + C.text + '" opacity="0.22"/>' +
       '<image href="' + WM_LOGO_SRC + '" x="' + r2(wmX - 4 - 13) + '" y="' + (wmY - 13 + 2) + '" width="13" height="13" opacity="0.22"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + P.H + '" viewBox="0 0 ' + W + ' ' + P.H + '">' +
       '<rect width="' + W + '" height="' + P.H + '" fill="' + P.bg + '"/>' +
-      '<text x="' + W / 2 + '" y="34" text-anchor="middle" font-family="\'DM Sans\',system-ui,sans-serif" font-size="15" font-weight="700" fill="' + C.title + '">' + esc(P.title) + '</text>' +
-      (P.sub ? '<text x="' + W / 2 + '" y="53" text-anchor="middle" font-family="\'DM Sans\',system-ui,sans-serif" font-size="11.5" fill="' + C.muted + '">' + esc(P.sub) + '</text>' : '') +
+      '<text x="' + W / 2 + '" y="34" text-anchor="middle" font-family="' + esc(LF.sans()) + '" font-size="15" font-weight="700" fill="' + C.title + '">' + esc(P.title) + '</text>' +
+      (P.sub ? '<text x="' + W / 2 + '" y="53" text-anchor="middle" font-family="' + esc(LF.sans()) + '" font-size="11.5" fill="' + C.muted + '">' + esc(P.sub) + '</text>' : '') +
       inner + key + wm + '</svg>';
   }
   function r2(x){ return Math.round(x * 100) / 100; }
@@ -90,7 +90,8 @@
   function fonts(){
     if(!document.fonts || !document.fonts.load) return Promise.resolve();
     return Promise.all([document.fonts.load('700 12px "DM Sans"'), document.fonts.load('500 12px "DM Sans"'),
-                        document.fonts.load('500 12px "DM Mono"'), document.fonts.load('400 12px "DM Sans"')]).catch(function(){});
+                        document.fonts.load('500 12px "DM Mono"'), document.fonts.load('400 12px "DM Sans"'),
+                        window.FirmStyles ? FirmStyles.fontsReady() : null]).catch(function(){});
   }
   // The network without its text: one SVG image.
   function underImage(P, S){
@@ -100,16 +101,16 @@
     return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
   }
   function canvas(w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function fontOf(l){ return (l.bold ? '700 ' : l.mono ? '500 ' : '400 ') + l.size + 'px ' + (l.mono ? '"DM Mono", ui-monospace, monospace' : '"DM Sans", system-ui, sans-serif'); }
+  function fontOf(l){ return (l.bold ? '700 ' : l.mono ? '500 ' : '400 ') + l.size + 'px ' + (l.mono ? '"DM Mono", ui-monospace, monospace' : LF.sans()); }
   // Everything that does not move: the text, the key and the watermark.
   function overCanvas(P, S, logoImg){
     var c = canvas(Math.round(W * S), Math.round(P.H * S)), g = c.getContext('2d'), C = P.C;
     g.scale(S, S);
     g.textBaseline = 'alphabetic';
     g.fillStyle = C.title; g.textAlign = 'center';
-    g.font = '700 15px "DM Sans", system-ui, sans-serif';
+    g.font = '700 15px ' + LF.sans();
     g.fillText(P.title, W / 2, 34);
-    if(P.sub){ g.fillStyle = C.muted; g.font = '400 11.5px "DM Sans", system-ui, sans-serif'; g.fillText(P.sub, W / 2, 53); }
+    if(P.sub){ g.fillStyle = C.muted; g.font = '400 11.5px ' + LF.sans(); g.fillText(P.sub, W / 2, 53); }
     g.save();
     g.translate(P.ox, P.oy); g.scale(P.k, P.k); g.translate(-P.bb.x, -P.bb.y);
     g.lineJoin = 'round';
@@ -120,7 +121,7 @@
       g.fillStyle = l.fill; g.fillText(l.t, l.x, l.y);
     });
     g.restore();
-    g.textAlign = 'left'; g.font = '500 11.5px "DM Sans", system-ui, sans-serif';
+    g.textAlign = 'left'; g.font = '500 11.5px ' + LF.sans();
     keyItems(P).forEach(function(it){ g.fillStyle = C.text; g.fillText(it.label, it.x + 38, it.y + 4); });
     g.save();
     g.globalAlpha = 0.22;

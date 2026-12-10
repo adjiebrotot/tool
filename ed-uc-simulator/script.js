@@ -84,8 +84,9 @@
   }
 
   /* ── Colours come from the theme's tokens, read once per drawing ── */
+  // The Style template's firm (firm-styles.js) in place of the page's tokens, when one is picked.
   function paint(){
-    var cs = getComputedStyle(document.body), cache = {};
+    var cs = window.FirmStyles ? FirmStyles.cs('sld') : getComputedStyle(document.body), cache = {};
     return function(t){ return cache[t] || (cache[t] = cs.getPropertyValue(t).trim() || '#888'); };
   }
   app.paint = paint;
@@ -864,7 +865,7 @@
     var res = app.res;
     var digest = !res ? '' : res.report && res.report.ok ? JSON.stringify(res.raw, function(k, v){ return typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v; }) : 'err';
     if(!res){ stage.removeAttribute('data-share-sig'); return; }
-    stage.setAttribute('data-share-sig', ED.hash(JSON.stringify(ED.compact(app.model)) + JSON.stringify(d) + digest + (isStale() ? 'stale' : '')));
+    stage.setAttribute('data-share-sig', ED.hash(JSON.stringify(ED.compact(app.model)) + JSON.stringify(d) + (window.FirmStyles ? FirmStyles.current() : '') + digest + (isStale() ? 'stale' : '')));
   }
 
   /* ── Hover readout, at the hour shown ── */
@@ -1890,6 +1891,11 @@
     $(id).addEventListener('change', function(){ if(id === 'colourBy') syncDispatchForm(); render(); });
   });
   $('labelMatrix').addEventListener('change', function(){ render(); });
+  // The Style template: the diagram's (and the charts') colours and typeface. It solves nothing again.
+  if(window.FirmStyles){
+    FirmStyles.bind($('edStyle'));
+    $('edStyle').addEventListener('change', function(){ FirmStyles.sync(); render(); if(app.res) renderCharts(); });
+  }
   $('tplCsvBtn').addEventListener('click', function(){ downloadTemplate('csv'); });
   $('profAllBtn').addEventListener('click', function(){ openProfileFile(null); });
 

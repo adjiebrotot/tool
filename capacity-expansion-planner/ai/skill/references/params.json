@@ -411,6 +411,35 @@
       }
      ],
      "default": "0.001"
+    },
+    {
+     "key": "cxStyle",
+     "label": "Template",
+     "group": "Assumptions: Style template",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "brotools",
+       "label": "Adjie Brotools"
+      },
+      {
+       "value": "engineering",
+       "label": "Engineering firm"
+      },
+      {
+       "value": "consulting",
+       "label": "Consulting firm"
+      },
+      {
+       "value": "accounting",
+       "label": "Accounting firm"
+      },
+      {
+       "value": "utilities",
+       "label": "Utilities firm"
+      }
+     ],
+     "default": "brotools"
     }
    ],
    "lists": [

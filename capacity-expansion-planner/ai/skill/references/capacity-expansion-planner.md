@@ -233,6 +233,17 @@ cxGap: Optimality gap
   Tip on the page: With unit sizes the plan is a mixed-integer problem. HiGHS stops once its plan is
   proven within this share of the best possible cost.
 
+[Assumptions: Style template]
+cxStyle: Template
+  One of: brotools (Adjie Brotools), engineering (Engineering firm), consulting (Consulting firm),
+  accounting (Accounting firm), utilities (Utilities firm). Default brotools.
+  Display only: the look of every chart. brotools (the default) follows the page; engineering,
+  consulting, accounting or utilities draws a light figure in that firm style's colours and
+  typeface. It changes no result. Leave it out unless the user asks for a look.
+  Tip on the page: The look of every chart: its colours, typeface and the colour of each technology.
+  Adjie Brotools follows the page by day and night; each firm style draws a light chart in that
+  firm's colours and typeface. It changes no result.
+
 COMPACT LISTS
 - `tech.<name>.<param>=<value>`
 - `loadShape=<shape>`

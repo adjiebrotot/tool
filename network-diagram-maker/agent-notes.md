@@ -31,6 +31,7 @@ What depends on what, and which chain sets the finish: from a list of activities
 - nActual: true draws the node diagram as it stands on the status date: each task's % complete as a ring in its box, whole with a tick when done, and the ES, EF, LS, LF and float that moved struck through with the new figure beside. Send it with viewSel=node when the tasks carry actuals; otherwise leave it out.
 - aCodes: No longer needed: the arrow diagram always labels each arrow with its WBS code ahead of its name, whatever this is. Leave it out.
 - scaleSel: How time is counted on screen: day, week or month. It changes the units the summary shows, never a date or a duration. Leave it out unless the project runs for many months (month) or the user asks.
+- chartStyle: The look of both diagrams: brotools (the site's own, following the page's day or night, which the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial), consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless the user asks for a look.
 
 ## Hide
 

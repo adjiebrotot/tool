@@ -105,7 +105,8 @@ export const SCENES = [
       await S.wait(1500);
       S.mark('Time scale');
       await S.focus('#toolbar', { pad: 60 });
-      await S.click('#toolbar .seg-btn[data-val="week"]', { after: 1300 });
+      await S.choose('#scaleSel', 'Weekly');
+      await S.wait(1300);
       await S.focus();
       await park(S);
       await S.wait(1200);

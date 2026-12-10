@@ -52,6 +52,7 @@ Which plants and batteries to build, how big and in which year, so that a growin
 - cxStress: On adds a still, overcast peak day to each period, so the plan also has to serve demand with almost no sun or wind. Leave it out unless the user asks for a dunkelflaute or a worst case.
 - cxTime: The solver's time limit, in seconds (10, 30, 60 or 300). Leave it out.
 - cxGap: How close to the best possible cost the solver must prove its answer when plants come in whole units. 0.0001 is 0.01%, 0.001 is 0.1%, 0.01 is 1%. Leave it out.
+- cxStyle: Display only: the look of every chart. brotools (the default) follows the page; engineering, consulting, accounting or utilities draws a light figure in that firm style's colours and typeface. It changes no result. Leave it out unless the user asks for a look.
 
 ## Hide
 

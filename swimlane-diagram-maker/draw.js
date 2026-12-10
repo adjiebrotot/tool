@@ -24,7 +24,10 @@
     georgia: "Georgia, 'Times New Roman', serif",
     mono: "'DM Mono', 'Courier New', monospace",
     segoe: "'Segoe UI', system-ui, Arial, sans-serif",
-    times: "'Times New Roman', Times, serif"
+    times: "'Times New Roman', Times, serif",
+    inter: "Inter, 'Helvetica Neue', Arial, sans-serif",
+    opensans: "'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+    poppins: 'Poppins, Inter, Arial, sans-serif'
   };
   function hex(c) {
     c = String(c || '').trim();

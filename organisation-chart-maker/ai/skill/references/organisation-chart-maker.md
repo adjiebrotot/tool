@@ -115,11 +115,16 @@ viewSel: View  (most important)
   people by team and role; table when they want to check or fill in the list.
 chartStyle: Style
   One of: brotools (Adjie Brotools), brotools-night (Adjie Brotools, night), tinted (Tinted cards),
-  minimal (Minimal), report (Report), slides (Presentation). Default brotools.
+  minimal (Minimal), report (Report), slides (Presentation), engineering (Engineering firm),
+  consulting (Consulting firm), accounting (Accounting firm), utilities (Utilities firm). Default
+  brotools.
   The look of both charts: brotools (the site's own, which the tool opens with, following the page's
   day or night), brotools-night (a dark sheet), tinted (cards tinted in their colour), minimal
-  (greys, Arial), report (a print palette, Times) or slides (vivid colours, larger text). Send
-  report for a document and slides for a presentation when the user says where the chart is going.
+  (greys, Arial), report (a print palette, Times) slides (vivid colours, larger text), or a firm
+  style: engineering (purple and turquoise, black keylines, Arial), consulting (electric blue and
+  navy, square cards, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange
+  hero, purple, rounded cards, Poppins). Send report for a document and slides for a presentation
+  when the user says where the chart is going.
 tFit: Compact to
   One of: (blank) (Automatic layout), 1:1, 4:3, 16:9, 21:9. Default blank.
   Compact: lays the hierarchy out to fit a shape, 1:1, 4:3, 16:9 or 21:9, by stacking reports,

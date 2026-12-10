@@ -105,6 +105,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
+<script src="../firm-styles.js"></script>
 <script src="../shared.js?v=20261204"></script>
 </head>
 <body class="light">
@@ -217,6 +218,10 @@
                 <option value="minimal">Minimal</option>
                 <option value="report">Report</option>
                 <option value="slides">Presentation</option>
+                <option value="engineering">Engineering firm</option>
+                <option value="consulting">Consulting firm</option>
+                <option value="accounting">Accounting firm</option>
+                <option value="utilities">Utilities firm</option>
                 <option value="custom">Custom</option>
               </select>
             </div>
@@ -232,7 +237,7 @@
             <div class="fg-sub" id="seriesColourSection" style="display:none">
             <div class="field-row">
               <div class="field-label"><span class="tip-wrap">Palette <span class="tip-icon" data-tip="The starting colour of each series. Picking a palette resets the colours below.">?</span></span></div>
-              <select class="sel-input" id="gPalette"><option value="brotools">Adjie Brotools</option><option value="tableau">Tableau 10</option><option value="okabe">Colour-blind safe</option><option value="vivid">Vivid</option></select>
+              <select class="sel-input" id="gPalette"><option value="brotools">Adjie Brotools</option><option value="tableau">Tableau 10</option><option value="okabe">Colour-blind safe</option><option value="vivid">Vivid</option><option value="engineering">Engineering firm</option><option value="consulting">Consulting firm</option><option value="accounting">Accounting firm</option><option value="utilities">Utilities firm</option></select>
             </div>
               <div class="fg-body">
                 <div class="color-series-list" id="colorSeriesList" data-no-abbr>
@@ -256,7 +261,7 @@
             </div>
             <div class="field-row">
               <div class="field-label"><span class="tip-wrap">Font</span></div>
-              <select class="sel-input" id="gFont"><option value="dm">DM Sans</option><option value="arial">Arial</option><option value="segoe">Segoe UI</option><option value="times">Times New Roman</option></select>
+              <select class="sel-input" id="gFont"><option value="dm">DM Sans</option><option value="arial">Arial</option><option value="segoe">Segoe UI</option><option value="times">Times New Roman</option><option value="inter">Inter</option><option value="opensans">Open Sans</option><option value="poppins">Poppins</option></select>
             </div>
             <div class="field-row">
               <div class="field-label"><span class="tip-wrap">Text size</span></div>

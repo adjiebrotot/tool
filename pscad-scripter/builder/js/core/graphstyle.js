@@ -81,6 +81,10 @@ export const PALETTES = [
   { id: 'vivid', name: 'Vivid', colors: ['#2563EB', '#F97316', '#10B981', '#E11D48', '#8B5CF6', '#EAB308', '#0EA5E9', '#64748B'] },
   { id: 'classic', name: 'Builder classic', colors: ['#2A78D6', '#EB6834', '#1BAF7A', '#EDA100', '#E87BA4', '#008300', '#6250D6', '#E34948'] },
   { id: 'greys', name: 'Greys (for print)', colors: ['#111111', '#555555', '#888888', '#B0B0B0'] },
+  { id: 'engineering', name: 'Engineering firm', colors: ['#8254FD', '#03BFBF', '#0097FF', '#9AD248', '#FF6707', '#FFD41C', '#CCCCCC'] },
+  { id: 'consulting', name: 'Consulting firm', colors: ['#2251FF', '#051C2C', '#00A9F4', '#AAE6F0', '#E6A0C8', '#B3B3B3'] },
+  { id: 'accounting', name: 'Accounting firm', colors: ['#007CB0', '#53565A', '#7FBED8', '#C4E9AD', '#000000', '#D0D0CE'] },
+  { id: 'utilities', name: 'Utilities firm', colors: ['#D76B00', '#2B0D55', '#7C9AA1', '#005E66', '#F2CB89', '#D1D3D4'] },
 ];
 
 // The line patterns in turn when line_styles is "vary" (null: solid), as dash and gap lengths
@@ -97,6 +101,9 @@ export const FONTS = [
   { value: 'Times New Roman', label: 'Times New Roman (serif)', css: "'Times New Roman', Times, serif" },
   { value: 'Cambria', label: 'Cambria (serif, Office)', css: "Cambria, Caladea, Georgia, serif" },
   { value: 'DejaVu Sans', label: 'DejaVu Sans (matplotlib\u2019s own)', css: "'DejaVu Sans', Verdana, sans-serif" },
+  { value: 'Inter', label: 'Inter', css: "Inter, 'Helvetica Neue', Arial, sans-serif" },
+  { value: 'Open Sans', label: 'Open Sans', css: "'Open Sans', 'Helvetica Neue', Arial, sans-serif" },
+  { value: 'Poppins', label: 'Poppins', css: 'Poppins, Inter, Arial, sans-serif' },
 ];
 const SERIF = ['times new roman', 'times', 'cambria', 'georgia', 'garamond', 'book antiqua', 'palatino linotype', 'liberation serif', 'nimbus roman', 'stixgeneral', 'dejavu serif', 'serif'];
 export const fontCss = (name) => {
@@ -230,6 +237,53 @@ export const TEMPLATES = [
       font: 'Calibri', font_size: 9, title_size: 14, title_bold: false,
       grid_axes: 'y', frame: 'bottom', ticks: 'none', line_width: 2.25,
       width: 6, height: 3.6,
+    },
+  },
+
+  // The firm styles (firm-styles.js at the site's root, written out here since a saved style is
+  // kept in full): the subject colour first, its peers second, then the equal series.
+  {
+    id: 'engineering', name: 'Engineering firm',
+    desc: 'Purple for the subject, turquoise for its peers, then blue, green, orange and yellow, on a light grid with a black frame. Set in Arial.',
+    style: {
+      ...BROTOOLS, template: 'engineering',
+      colors: ['#8254FD', '#03BFBF', '#0097FF', '#9AD248', '#FF6707', '#FFD41C', '#CCCCCC'], ramp: 'viridis',
+      text: '#000000', muted: '#4D4D4D', grid: '#D9D9D9', axis: '#000000',
+      font: 'Arial', font_size: 9.5, title_size: 13.5, title_bold: true, title_align: 'left',
+      grid_axes: 'y', frame: 'box', ticks: 'none', line_width: 2, legend: 'top',
+    },
+  },
+  {
+    id: 'consulting', name: 'Consulting firm',
+    desc: 'Electric blue for the subject, deep navy for its peers and cool grey for the rest, value lines only, a light title in Inter.',
+    style: {
+      ...BROTOOLS, template: 'consulting',
+      colors: ['#2251FF', '#051C2C', '#00A9F4', '#AAE6F0', '#E6A0C8', '#B3B3B3'], ramp: 'blue',
+      text: '#000000', muted: '#666666', grid: '#E6E6E6', axis: '#000000',
+      font: 'Inter', font_size: 9.5, title_size: 17, title_bold: false, title_align: 'left',
+      grid_axes: 'y', frame: 'bottom', ticks: 'none', line_width: 2, legend: 'top',
+    },
+  },
+  {
+    id: 'accounting', name: 'Accounting firm',
+    desc: 'Teal-blue for the subject, charcoal for its peers, a pastel green third line and warm grey for the rest, with a bold title in Open Sans.',
+    style: {
+      ...BROTOOLS, template: 'accounting',
+      colors: ['#007CB0', '#53565A', '#7FBED8', '#C4E9AD', '#000000', '#D0D0CE'], ramp: 'blue',
+      text: '#000000', muted: '#53565A', grid: '#EDEDED', axis: '#707070',
+      font: 'Open Sans', font_size: 9.5, title_size: 14, title_bold: true, title_align: 'left',
+      grid_axes: 'y', frame: 'bottom', ticks: 'none', line_width: 2, legend: 'top',
+    },
+  },
+  {
+    id: 'utilities', name: 'Utilities firm',
+    desc: 'One orange line as the hero against deep purple, grey-teal and teal, charcoal text and a semibold title in Poppins.',
+    style: {
+      ...BROTOOLS, template: 'utilities',
+      colors: ['#D76B00', '#2B0D55', '#7C9AA1', '#005E66', '#F2CB89', '#D1D3D4'], ramp: 'magma',
+      text: '#414042', muted: '#58595B', grid: '#E2DFDB', axis: '#58595B',
+      font: 'Poppins', font_size: 9.5, title_size: 15, title_bold: true, title_align: 'left',
+      grid_axes: 'y', frame: 'bottom', ticks: 'none', line_width: 2.25, legend: 'top',
     },
   },
 ];

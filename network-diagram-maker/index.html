@@ -220,6 +220,16 @@
         <option value="node">Node (AON)</option>
       </select>
     </div>
+    <div class="tb-group tb-style" id="styleGroup">
+      <span class="tb-label" id="styleLabel">Style</span>
+      <select id="chartStyle" aria-labelledby="styleLabel" aria-label="Style">
+        <option value="brotools">Adjie Brotools</option>
+        <option value="engineering">Engineering firm</option>
+        <option value="consulting">Consulting firm</option>
+        <option value="accounting">Accounting firm</option>
+        <option value="utilities">Utilities firm</option>
+      </select>
+    </div>
     <div class="tb-group tb-scale">
       <span class="tb-label" id="scaleLabel" title="Dates and durations are always kept in days.">Scale</span>
       <select id="scaleSel" aria-labelledby="scaleLabel" aria-label="Time scale">
@@ -433,6 +443,7 @@
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261204"></script>
+<script src="../firm-styles.js"></script>
 <script src="abbr.js"></script>
 <script>window.PS_PAGE = { tool: 'network-diagram-maker', ns: 'network-diagram-maker', summary: 'network', preset: 'textbook' };</script>
 <script src="../project-kit/engine.js"></script>

@@ -141,6 +141,35 @@
      "important": true
     },
     {
+     "key": "lfStyle",
+     "label": "Template",
+     "group": "Style: Style template",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "brotools",
+       "label": "Adjie Brotools"
+      },
+      {
+       "value": "engineering",
+       "label": "Engineering firm"
+      },
+      {
+       "value": "consulting",
+       "label": "Consulting firm"
+      },
+      {
+       "value": "accounting",
+       "label": "Accounting firm"
+      },
+      {
+       "value": "utilities",
+       "label": "Utilities firm"
+      }
+     ],
+     "default": "brotools"
+    },
+    {
      "key": "colourBy",
      "label": "Colour by",
      "group": "Beside the results",

@@ -28,6 +28,7 @@ How the project is going against its plan, to a status date, as earned value: th
 
 - viewSel: Which view the tool opens on: scurve (the S-curve, the answer) or table (the project's Plan and Actuals tables, where the schedule and progress are typed). Leave it out: the tool opens on the S-curve.
 - scaleSel: The periods of the curve: day, week or month. Use week unless the project is under a month long (day) or runs for more than a year (month).
+- chartStyle: The look of the S-curve: brotools (the site's own, following the page's day or night, which the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial), consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless the user asks for a look.
 - vtype: What is measured: nominal (Cost: money, each task's budget from its resources, with the actual cost beside the planned and earned value) or weighted (% complete: the project's percent complete, planned against done, each task weighted as weight says). Send weighted when the user asks for progress in percent, or the tasks have no costs.
 
 ## Hide

@@ -1448,6 +1448,11 @@
   $('cxDetail').addEventListener('change', function(){ renderTechs(); });
   $('cxStart').addEventListener('change', function(){ renderTechs(); });
   $('cxCur').addEventListener('change', function(){ renderTechs(); if(app.res) showResults(); });
+  // The Style template: every chart's colours and typeface. It changes no result, so nothing is solved again.
+  if(window.FirmStyles){
+    FirmStyles.bind($('cxStyle'));
+    $('cxStyle').addEventListener('change', function(){ FirmStyles.sync(); if(app.res) renderCharts(); });
+  }
   Object.keys(FIELD).forEach(function(k){
     var el = $(FIELD[k]);
     el.addEventListener('input', changed);

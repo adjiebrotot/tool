@@ -404,6 +404,8 @@
   }
   ED.mix = mix;
 
+  // The diagram's typeface: the Style template's firm (firm-styles.js), else DM Sans.
+  ED.sans = function(){ return (root.FirmStyles && root.FirmStyles.font()) || "'DM Sans',system-ui,sans-serif"; };
   function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   ED.esc = esc;
 
@@ -744,7 +746,7 @@
     labels.forEach(function(l){
       if(filter && !filter(l)) return;
       s += '<text x="' + r1(l.x) + '" y="' + r1(l.y) + '"' + (l.anchor !== 'start' ? ' text-anchor="' + l.anchor + '"' : '') +
-        ' font-family="' + (l.mono ? "'DM Mono',ui-monospace,monospace" : "'DM Sans',system-ui,sans-serif") + '"' +
+        ' font-family="' + (l.mono ? "'DM Mono',ui-monospace,monospace" : ED.sans()) + '"' +
         ' font-size="' + l.size + '"' + (l.bold ? ' font-weight="700"' : (l.mono ? ' font-weight="500"' : '')) +
         ' fill="' + l.fill + '" stroke="' + C.bg + '" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' +
         (l.id !== undefined ? ' data-id="' + l.id + '"' : '') + '>' + esc(l.t) + '</text>';
