@@ -186,6 +186,10 @@ export const PAGES = [
     // On the default office fit-out, 1.1 takes 3 working days and 1.2 takes 10.
     virtual: [{ key: 'dur.1.1', min: 0, max: 3650, value: '3' }, { key: 'dur.1.2', min: 0, max: 3650, value: '10' }],
     virtualRead: psVirtualRead, virtualWrite: psVirtualWrite },
+  // The Organisation Chart Maker: the organisation in JS state (People, Roles and Team), which people=, roles= and
+  // teams= replace sheet by sheet or json carries whole; the view and the chart options are ordinary fields.
+  { page: 'organisation-chart-maker', url: '/organisation-chart-maker/', lang: 'en', notes: 'organisation-chart-maker/agent-notes.md',
+    insertBefore: '<!-- THE ORGANISATION: a sample to start from, and its name -->', quickStarts: ocQuickStarts, probe: ocProbe },
   // The workflow builder has no form fields: the workflow is one saved blob. A Quick Start (a worked example) is patched block by
   // block (blk.<id>.<setting>), restyled (graph.<key>) or replaced whole in json; it writes its Python as soon as the workflow is in.
   // Two compact keys stand in as number boxes for the checks' hand edits (virtual, see agent-check.mjs).
@@ -451,6 +455,30 @@ export function psQuickStarts() {
     groups: [{ title: '', items }],
     short: ['qs takes one of: ' + keys.join(', ') + '. Each loads a whole worked project; tasks and resources in the link replace its tables whole.']
   };
+}
+// Organisation Chart Maker: each Quick Start's sheets in the link's own syntax (window.OC_QS, script.js),
+// written from the same organisation its button loads.
+export function ocQuickStarts() {
+  const Q = window.OC_QS;
+  if (!Q) return null;
+  const keys = Q.keys();
+  const items = keys.map(key => {
+    const o = Q.preset(key);
+    return {
+      key, title: Q.label(key), values: {},
+      extra: o.name + ': ' + o.persons + ' people in ' + o.rows + ' rows, ' + o.teamCount + ' teams, ' + o.roleCount + ' roles; ' +
+        (o.tops.length === 1 ? o.tops[0] + ' at the top' : o.tops.join(' and ') + ' at the top') + '. Its sheets: roles=' + o.roles + ' teams=' + o.teams,
+      extraLabel: 'Organisation'
+    };
+  });
+  return {
+    groups: [{ title: '', items }],
+    short: ['qs takes one of: ' + keys.join(', ') + '. Each loads a whole worked organisation; people, roles and teams in the link replace its sheets whole.']
+  };
+}
+// Organisation Chart Maker: the organisation as loaded, each sheet in the link's syntax, and the view (window.OC_AGENT).
+export function ocProbe() {
+  return window.OC_AGENT ? window.OC_AGENT.state() : null;
 }
 // Project Scheduler: a dur.<WBS> key as the project holds it, and typed into its row's Duration cell.
 export function psVirtualRead(key) { return window.PS_AGENT ? window.PS_AGENT.get(key) : ''; }

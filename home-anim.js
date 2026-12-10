@@ -443,7 +443,24 @@
         '<path class="sc2 sg" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92C44 92 52 70 62 62"/>' +
         '<path class="sc3 ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M62 30V94"/>' +
         '<circle class="sc4 oc fg" cx="62" cy="62" r="4"/>' +
-        '<path class="sc5 ob sm t" d="M66 51.5H71M68.5 51.5V61.5M66 61.5H71"/></g>'
+        '<path class="sc5 ob sm t" d="M66 51.5H71M68.5 51.5V61.5M66 61.5H71"/></g>',
+
+    // An org chart grows from the top: the top card pops, its lines run down to three managers (the middle
+    // one first), a rail drops from the left manager and its two reports pop in a column, then a dashed
+    // coordination line runs out from the lower report to the right manager, of another team, and the two
+    // nod. Cards are coloured by team (avatar and outline). The whole chart fades as one group to reset.
+    'organisation-chart-maker':
+      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
+        '<path class="cd sB t" pathLength="10" stroke-dasharray=".3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 11.5" d="M47 91C70 91 91 84 91 61"/>' +
+        '<g class="sb t" stroke-dasharray="10 12"><path class="l1" pathLength="10" d="M60 37V43H29V49"/>' +
+          '<path class="l2" pathLength="10" d="M60 37V43H91V49"/><path class="l3" pathLength="10" d="M60 37V49"/>' +
+          '<path class="rl" pathLength="10" d="M23 61V73H27H23V91H27"/></g>' +
+        '<g class="c0 oc"><rect class="w t" x="47" y="23" width="26" height="14" rx="3"/><circle class="fb" cx="54" cy="30" r="3.5"/><path class="sq t" d="M61 30H67"/></g>' +
+        '<g class="c1 oc"><rect class="w sm t" x="18" y="49" width="22" height="12" rx="3"/><circle class="fm" cx="24" cy="55" r="3"/><path class="sq t" d="M30.5 55H35"/></g>' +
+        '<g class="c2 oc"><rect class="w t" x="49" y="49" width="22" height="12" rx="3"/><circle class="fb" cx="55" cy="55" r="3"/><path class="sq t" d="M61.5 55H66"/></g>' +
+        '<g class="c3 oc"><rect class="w sg t" x="80" y="49" width="22" height="12" rx="3"/><circle class="fg" cx="86" cy="55" r="3"/><path class="sq t" d="M92.5 55H97"/></g>' +
+        '<g class="r1 oc"><rect class="w sm t" x="27" y="67" width="20" height="12" rx="3"/><circle class="fm" cx="32.5" cy="73" r="3"/><path class="sq t" d="M38.5 73H42"/></g>' +
+        '<g class="r2 oc"><rect class="w sm t" x="27" y="85" width="20" height="12" rx="3"/><circle class="fm" cx="32.5" cy="91" r="3"/><path class="sq t" d="M38.5 91H42"/></g></g>'
   };
 
   var CSS = {
@@ -649,7 +666,25 @@
       '@keyframes taPs9{0%,41%{transform:scale(0)}45%{transform:scale(1.3)}49%,60%{transform:none}63%{transform:scale(1.18)}66%,100%{transform:none}}' +
       '@keyframes taPsA{0%,51%{opacity:0}53.5%,100%{opacity:1}}' +
       '@keyframes taPsB{0%,54%{opacity:0}56.5%,100%{opacity:1}}' +
-      '@keyframes taPsC{0%,57%{opacity:0}59.5%,100%{opacity:1}}'
+      '@keyframes taPsC{0%,57%{opacity:0}59.5%,100%{opacity:1}}',
+
+    // Lines draw by dash as in the charts above; the rail runs out to the first report and back before it
+    // goes on, so it waits there while that card pops. The coordination line is a dash pattern (9 dashes,
+    // then a gap longer than the path) slid in by its offset, so the dashed line pulls out of the report.
+    'organisation-chart-maker': '&{--d:7.5s}&.al{animation-name:taOg0}&.c0{animation-name:taOg1}&.l3{animation-name:taOg2}' +
+      '&.l1,&.l2{animation-name:taOg3}&.c2{animation-name:taOg4}&.c1{animation-name:taOg5}&.c3{animation-name:taOg6}' +
+      '&.rl{animation-name:taOg7}&.r1{animation-name:taOg8}&.r2{animation-name:taOg9}&.cd{animation-name:taOgA}' +
+      '@keyframes taOg0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
+      '@keyframes taOg1{0%,2%{transform:scale(0)}6%{transform:scale(1.2)}9%,100%{transform:none}}' +
+      '@keyframes taOg2{0%,9%{stroke-dashoffset:11}12%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taOg3{0%,9%{stroke-dashoffset:11}19%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taOg4{0%,12%{transform:scale(0)}16%{transform:scale(1.2)}19%,100%{transform:none}}' +
+      '@keyframes taOg5{0%,19%{transform:scale(0)}23%{transform:scale(1.2)}26%,100%{transform:none}}' +
+      '@keyframes taOg6{0%,19%{transform:scale(0)}23%{transform:scale(1.2)}26%,62%{transform:none}65%{transform:scale(1.12)}68%,100%{transform:none}}' +
+      '@keyframes taOg7{0%,26%{stroke-dashoffset:11}31%,33%{stroke-dashoffset:6.2}38%,100%{stroke-dashoffset:0}}' +
+      '@keyframes taOg8{0%,31%{transform:scale(0)}35%{transform:scale(1.2)}38%,100%{transform:none}}' +
+      '@keyframes taOg9{0%,38%{transform:scale(0)}42%{transform:scale(1.2)}45%,62%{transform:none}65%{transform:scale(1.12)}68%,100%{transform:none}}' +
+      '@keyframes taOgA{0%,47%{stroke-dashoffset:11}61%,100%{stroke-dashoffset:0}}'
   };
 
   var SVG_OPEN = '" viewBox="0 0 120 120" fill="none" stroke-width="3" stroke-linecap="round" ' +

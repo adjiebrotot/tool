@@ -1,0 +1,177 @@
+{
+ "skill": "brotools-organisation-chart-maker",
+ "tool": "Organisation Chart Maker",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "organisation-chart-maker",
+   "url": "/organisation-chart-maker/",
+   "base": "https://tool.adjiebrotots.com/organisation-chart-maker/",
+   "lang": "en",
+   "title": "Organisation Chart Maker",
+   "reference": "references/organisation-chart-maker.md",
+   "decides": "Who reports to whom and who does what in an organisation, from a list of its people: each person's title, role, team, whether they lead that team, their line manager, the people they coordinate with, a photo and a location. It draws the reporting lines as a hierarchy (an org chart), each person's card under their line manager, with the people who coordinate joined by dashed lines; and a team and role matrix, the teams across and the roles down (grouped by role group), each person in the cell where their team and role meet, team leaders first. Either chart is coloured by team, role group or location. It works out each team's leaders, members and headcount and how many hold each role, and checks every row: a name, role or team left out, a role or team not on its list, a line manager or coordinator who is not in the organisation, someone who is their own line manager, a duplicate row, and line managers that go round in a circle. A person in two teams, or holding two roles, has a row for each, and appears once for each. The user can download either chart as SVG or PNG, and the organisation as an Excel workbook that checks itself (dropdowns for role, team and line manager, a team leader checkbox, each team's leaders and members filled in by formula).",
+   "important": [
+    "name",
+    "people",
+    "roles",
+    "teams",
+    "viewSel"
+   ],
+   "fields": [
+    {
+     "key": "viewSel",
+     "label": "View",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "table",
+       "label": "Table"
+      },
+      {
+       "value": "tree",
+       "label": "Hierarchy"
+      },
+      {
+       "value": "matrix",
+       "label": "Matrix"
+      }
+     ],
+     "default": "tree",
+     "important": true
+    },
+    {
+     "key": "tColour",
+     "label": "Colour by",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "team",
+       "label": "Team"
+      },
+      {
+       "value": "group",
+       "label": "Role group"
+      },
+      {
+       "value": "loc",
+       "label": "Location"
+      },
+      {
+       "value": "none",
+       "label": "None"
+      }
+     ],
+     "default": "team"
+    },
+    {
+     "key": "tCoord",
+     "label": "Coordination",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "tStack",
+     "label": "Stack reports",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "tLevels",
+     "label": "Levels",
+     "group": "",
+     "kind": "number",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "default": ""
+    },
+    {
+     "key": "mAxis",
+     "label": "Across",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "teams",
+       "label": "Teams"
+      },
+      {
+       "value": "roles",
+       "label": "Roles"
+      }
+     ],
+     "default": "teams"
+    },
+    {
+     "key": "mColour",
+     "label": "Colour by",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "team",
+       "label": "Team"
+      },
+      {
+       "value": "group",
+       "label": "Role group"
+      },
+      {
+       "value": "loc",
+       "label": "Location"
+      },
+      {
+       "value": "none",
+       "label": "None"
+      }
+     ],
+     "default": "team"
+    },
+    {
+     "key": "mCell",
+     "label": "Per cell",
+     "group": "",
+     "kind": "number",
+     "min": 1,
+     "max": 50,
+     "step": 1,
+     "default": ""
+    }
+   ],
+   "lists": [
+    "name",
+    "people",
+    "roles",
+    "teams"
+   ],
+   "families": [],
+   "json": true,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "software",
+     "title": "Software company"
+    },
+    {
+     "key": "hospital",
+     "title": "Hospital ward"
+    },
+    {
+     "key": "school",
+     "title": "School"
+    },
+    {
+     "key": "projects",
+     "title": "Project matrix"
+    }
+   ]
+  }
+ ]
+}

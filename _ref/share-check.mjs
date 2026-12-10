@@ -508,6 +508,39 @@ const PAGES = [
     },
   },
   {
+    // An SVG chart drawn from the organisation (People, Roles and Team in JS
+    // state). The construction matrix organisation's hierarchy, coloured by
+    // role group and drawn to three levels.
+    name: 'organisation-chart-maker', url: '/organisation-chart-maker/', charts: ['treeStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="projects"]');
+      await page.evaluate(() => {
+        for (const [id, v] of [['tColour', 'group'], ['tLevels', '3']]) {
+          const el = document.getElementById(id); el.value = v;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      await page.waitForFunction(() => /\S/.test(document.getElementById('treeStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
+    // Its team and role matrix: the hospital ward turned round (teams down),
+    // two people a cell.
+    name: 'organisation-chart-maker (matrix)', url: '/organisation-chart-maker/', charts: ['matrixStage'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="hospital"]');
+      await page.evaluate(() => {
+        for (const [id, v] of [['viewSel', 'matrix'], ['mAxis', 'roles'], ['mCell', '2']]) {
+          const el = document.getElementById(id); el.value = v;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      await page.waitForFunction(() => /\S/.test(document.getElementById('matrixStage').getAttribute('data-share-sig') || ''), null, { timeout: 20000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     // The project workspace's SVG views, drawn from one table: the Gantt chart
     // in the Gantt Chart Maker, the arrow and node diagrams in the Network
     // Diagram Maker. The house build: phases, links, float, a missed deadline

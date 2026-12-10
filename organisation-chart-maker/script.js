@@ -1,0 +1,1138 @@
+/* Organisation Chart Maker: the page.
+
+   The organisation (M) is three lists, People, Roles and Team, the same as the workbook's
+   three sheets (oc-file.js). The Table edits them a side at a time; the Hierarchy and the
+   Matrix draw them (oc-core.js), redrawn as they change. Undo keeps each committed state.
+
+   What is kept, and where:
+     mini cache    the organisation (Persist's extra) and the page's fields: the view, the
+                   table side and each chart's options. The organisation's name is in the
+                   organisation, so its field is data-no-persist.
+     Share link    the same blob, with pictures chosen from the device left out (they would
+                   make the link too long); a picture's web address travels.
+     AI link       name=, people=, roles=, teams= or json= (SharedAgent, below), with the
+                   chart options as plain fields.
+     Excel         the three sheets, written and read by oc-file.js.                        */
+(function () {
+  'use strict';
+  var TOOL = 'organisation-chart-maker';
+  var MARK = 'Made using tool.adjiebrotots.com/organisation-chart-maker';
+  var $ = function (id) { return document.getElementById(id); };
+  var EMBED = document.documentElement.classList.contains('abt-embed');
+  var Q = window.OCPresets, F = window.OCFile;
+  var key = OC.key, tidy = OC.tidy;
+  var NEW = '\u0001new';
+
+  var M = Q.build('software'), A = OC.analyse(M);
+  var persist = null, side = 'people', sel = { people: 0, roles: 0, teams: 0 };
+  var tableDirty = true;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function andList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function uniq(list) { var out = [], seen = {}; list.forEach(function (v) { var k = key(v); if (k && !seen[k]) { seen[k] = 1; out.push(tidy(v)); } }); return out; }
+  function rows() { return M[side]; }
+
+  /* ══ The table ═════════════════════════════════════════════════════════ */
+  var COLS = {
+    people: [
+      { f: 'name', h: 'Name', c: 'c-name', kind: 'text', ph: 'Full name' },
+      { f: 'title', h: 'Title', c: 'c-title', kind: 'text' },
+      { f: 'role', h: 'Role', c: 'c-pick', kind: 'pick' },
+      { f: 'team', h: 'Team', c: 'c-pick', kind: 'pick' },
+      { f: 'lead', h: 'Team leader', c: 'c-lead', kind: 'check' },
+      { f: 'mgr', h: 'Line manager', c: 'c-pick', kind: 'pick' },
+      { f: 'coord', h: 'Coordinates with', c: 'c-coord', kind: 'text', ph: 'Names, separated by ;' },
+      { f: 'photo', h: 'Photo', c: 'c-photo', kind: 'photo' },
+      { f: 'loc', h: 'Location', c: 'c-loc', kind: 'text' },
+      { f: 'group', h: 'Role group', c: 'c-out c-group', kind: 'out' },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+    ],
+    roles: [
+      { f: 'name', h: 'Role name', c: 'c-name', kind: 'text' },
+      { f: 'group', h: 'Role group', c: 'c-group', kind: 'text', list: 'groupList' },
+      { f: 'count', h: 'People', c: 'c-out c-n', kind: 'out' },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+    ],
+    teams: [
+      { f: 'name', h: 'Team name', c: 'c-name', kind: 'text' },
+      { f: 'leaders', h: 'Team leader(s)', c: 'c-out c-wide', kind: 'out' },
+      { f: 'members', h: 'Team member(s)', c: 'c-out c-wide', kind: 'out' },
+      { f: 'count', h: 'Headcount', c: 'c-out c-n', kind: 'out' },
+      { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks' }
+    ]
+  };
+  var NOUN = { people: 'person', roles: 'role', teams: 'team' };
+  var SHEET = { people: 'People', roles: 'Roles', teams: 'Team' };
+
+  // A pick's choices: the roles, the teams or the people's names, as the workbook's dropdowns list them.
+  function choices(f) {
+    if (f === 'role') return uniq(M.roles.map(function (r) { return r.name; }));
+    if (f === 'team') return uniq(M.teams.map(function (t) { return t.name; }));
+    return uniq(M.people.map(function (p) { return p.name; }));
+  }
+  function pickHtml(f, cur, full) {
+    var names = full ? choices(f) : [], has = false, h = '<option value=""></option>';
+    names.forEach(function (n) { if (key(n) === key(cur)) has = n; });
+    if (!full) { if (tidy(cur)) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>'; return h; }
+    names.forEach(function (n) { h += '<option value="' + esc(n) + '"' + (n === has ? ' selected' : '') + '>' + esc(n) + '</option>'; });
+    if (tidy(cur) && !has) h += '<option value="' + esc(cur) + '" selected>' + esc(cur) + (f === 'mgr' ? ' (not in People)' : f === 'role' ? ' (not on Roles)' : ' (not on Team)') + '</option>';
+    if (f !== 'mgr') h += '<option value="' + NEW + '">' + (f === 'role' ? 'New role…' : 'New team…') + '</option>';
+    return h;
+  }
+  // A pick is filled the moment it is opened or reached, so its list is always the current one.
+  function fillPick(s) {
+    if (!s || !s.hasAttribute('data-pick')) return;
+    var f = s.getAttribute('data-f'), cur = s.getAttribute('data-cur') || '';
+    s.innerHTML = pickHtml(f, cur, true);
+  }
+  function photoHtml(v) {
+    var ok = OC.safePhoto(v), data = /^data:/i.test(String(v || ''));
+    var h = '<div class="photo-cell">';
+    if (data) h += (ok ? '<img class="photo-thumb" alt="" src="' + esc(ok) + '">' : '') + '<span class="photo-name">' + (ok ? 'Picture' : 'Picture too large') + '</span>';
+    else h += '<input class="cell" data-f="photo" value="' + esc(v) + '" placeholder="https://…" aria-label="Photo web address" autocomplete="off" spellcheck="false">';
+    h += SharedIcon.button('open', 'Choose a picture from this device', '', 'data-act="pick-photo"');
+    if (tidy(v)) h += SharedIcon.button('clear', 'Remove the photo', '', 'data-act="clear-photo"');
+    return h + '</div>';
+  }
+  function cellHtml(col, r) {
+    var v = r[col.f];
+    if (col.kind === 'text') return '<input class="cell" data-f="' + col.f + '" value="' + esc(v) + '"' + (col.ph ? ' placeholder="' + esc(col.ph) + '"' : '') +
+      (col.list ? ' list="' + col.list + '"' : '') + ' aria-label="' + esc(col.h) + '" autocomplete="off" spellcheck="false">';
+    if (col.kind === 'pick') return '<select class="cell" data-f="' + col.f + '" data-pick data-cur="' + esc(v) + '" aria-label="' + esc(col.h) + '">' + pickHtml(col.f, v, false) + '</select>';
+    if (col.kind === 'check') return '<input type="checkbox" data-f="lead"' + (v ? ' checked' : '') + ' aria-label="Team leader">';
+    if (col.kind === 'photo') return photoHtml(v);
+    if (col.kind === 'checks') return '<div class="chips"></div>';
+    return '';
+  }
+  function rowHtml(r, i) {
+    var h = '<tr data-i="' + i + '"><td class="c-num">' + (i + 1) + '</td>';
+    COLS[side].forEach(function (col) { h += '<td class="' + col.c + '" data-col="' + col.f + '">' + cellHtml(col, r) + '</td>'; });
+    return h + '</tr>';
+  }
+  function renderTable() {
+    tableDirty = false;
+    var cols = COLS[side];
+    $('sheetHead').innerHTML = '<tr><th class="c-num" aria-label="Row">#</th>' + cols.map(function (c) { return '<th class="' + c.c + '">' + esc(c.h) + '</th>'; }).join('') + '</tr>';
+    $('sheetBody').innerHTML = rows().map(rowHtml).join('');
+    var word = NOUN[side];
+    $('addRowBtn').textContent = '+ Add ' + word;
+    $('addRowEnd').textContent = '+ Add ' + word;
+    $('addRowBtn').title = 'Add a ' + word + ' under the selected row (Ctrl+Enter)';
+    $('dupBtn').title = side === 'people' ? 'Duplicate the selected row (a second team or role for the same person)' : 'Duplicate the selected row';
+    $('groupList').innerHTML = uniq(M.roles.map(function (r) { return r.group; })).map(function (g) { return '<option value="' + esc(g) + '">'; }).join('');
+    if (sel[side] >= rows().length) sel[side] = Math.max(0, rows().length - 1);
+    updateCalc();
+    markSel();
+  }
+  // What the table works out, put in its cells without building them again.
+  function outVal(f, i) {
+    var r = rows()[i];
+    if (side === 'people') return key(r.role) ? A.groupOf(i) : '';
+    if (side === 'roles') { var ro = A.roles.filter(function (x) { return x.k === key(r.name); })[0]; return ro ? String(ro.count) : ''; }
+    var t = A.teams.filter(function (x) { return x.k === key(r.name); })[0];
+    if (!t) return '';
+    return f === 'leaders' ? t.leaders.join('; ') : f === 'members' ? t.members.join('; ') : String(t.count);
+  }
+  function updateCalc() {
+    var body = $('sheetBody'), checks = A.rowChecks[side];
+    Array.prototype.forEach.call(body.rows, function (tr) {
+      var i = +tr.getAttribute('data-i'), list = checks[i] || [], bad = {};
+      list.forEach(function (c) { bad[c.field] = 1; });
+      Array.prototype.forEach.call(tr.cells, function (td) {
+        var f = td.getAttribute('data-col');
+        if (!f) return;
+        if (td.classList.contains('c-out')) td.textContent = outVal(f, i);
+        else if (f === 'checks') td.firstChild.innerHTML = list.map(function (c) { return '<span class="chip err">' + esc(c.msg) + '</span>'; }).join('');
+        else td.classList.toggle('is-err', !!bad[f]);
+      });
+      if (side === 'people') tr.classList.toggle('is-lead', !!M.people[i].lead);
+    });
+  }
+  function markSel() {
+    Array.prototype.forEach.call($('sheetBody').rows, function (tr) { tr.classList.toggle('is-sel', +tr.getAttribute('data-i') === sel[side]); });
+    var n = rows().length, i = sel[side];
+    $('upBtn').disabled = !n || i <= 0;
+    $('downBtn').disabled = !n || i >= n - 1;
+    $('dupBtn').disabled = $('delBtn').disabled = !n;
+  }
+  function focusCell(i, f) {
+    var tr = $('sheetBody').querySelector('tr[data-i="' + i + '"]');
+    if (!tr) return;
+    var el = tr.querySelector('[data-f="' + f + '"]') || tr.querySelector('[data-f]');
+    if (el) { el.focus(); if (el.select && el.type !== 'checkbox') try { el.select(); } catch (e) {} }
+    tr.scrollIntoView({ block: 'nearest' });
+  }
+  function blankRow() {
+    return side === 'people' ? OC.person({}) : side === 'roles' ? { id: OC.uid('r'), name: '', group: '' } : { id: OC.uid('t'), name: '' };
+  }
+  function addRow(at, focusF) {
+    var list = rows();
+    at = at == null ? list.length : Math.max(0, Math.min(at, list.length));
+    list.splice(at, 0, blankRow());
+    sel[side] = at;
+    commit();
+    refresh(true);
+    focusCell(at, focusF || 'name');
+  }
+  function moveRow(d) {
+    var list = rows(), i = sel[side], j = i + d;
+    if (j < 0 || j >= list.length) return;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    sel[side] = j;
+    commit();
+    refresh(true);
+  }
+  function dupRow() {
+    var list = rows(), i = sel[side];
+    if (!list[i]) return;
+    var c = JSON.parse(JSON.stringify(list[i]));
+    c.id = OC.uid(side === 'people' ? 'p' : side === 'roles' ? 'r' : 't');
+    if (side === 'people') c.lead = false;
+    list.splice(i + 1, 0, c);
+    sel[side] = i + 1;
+    commit();
+    refresh(true);
+    focusCell(i + 1, side === 'people' ? 'team' : 'name');
+  }
+  function delRow(i) {
+    var list = rows();
+    i = i == null ? sel[side] : i;
+    if (!list[i]) return;
+    list.splice(i, 1);
+    if (sel[side] >= list.length) sel[side] = Math.max(0, list.length - 1);
+    commit();
+    refresh(true);
+  }
+  // Typing into a pick: a new role or team, written in its cell and added to its list.
+  function newInCell(s) {
+    var f = s.getAttribute('data-f'), td = s.parentNode, i = +td.parentNode.getAttribute('data-i');
+    td.innerHTML = '<input class="cell" data-new="' + f + '" placeholder="' + (f === 'role' ? 'New role' : 'New team') + '" aria-label="' + (f === 'role' ? 'New role' : 'New team') + '" autocomplete="off">';
+    var inp = td.firstChild, done = false;
+    function finish(keep) {
+      if (done) return;
+      done = true;
+      var v = tidy(inp.value);
+      if (keep && v) {
+        var list = f === 'role' ? M.roles : M.teams;
+        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '' } : { id: OC.uid('t'), name: v });
+        M.people[i][f] = v;
+        commit();
+      }
+      refresh(true);
+      focusCell(i, f);
+    }
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', function () { finish(true); });
+    inp.focus();
+  }
+  function setField(i, f, v) {
+    var r = rows()[i];
+    if (!r) return;
+    r[f] = f === 'lead' ? !!v : v;
+  }
+  function wireTable() {
+    var body = $('sheetBody');
+    body.addEventListener('input', function (e) {
+      var t = e.target, f = t.getAttribute('data-f');
+      if (!f || t.tagName === 'SELECT') return;
+      setField(+t.closest('tr').getAttribute('data-i'), f, t.type === 'checkbox' ? t.checked : t.value);
+      softSoon();
+    });
+    body.addEventListener('change', function (e) {
+      var t = e.target, f = t.getAttribute('data-f');
+      if (!f) return;
+      var i = +t.closest('tr').getAttribute('data-i');
+      if (t.tagName === 'SELECT') {
+        if (t.value === NEW) { newInCell(t); return; }
+        setField(i, f, t.value);
+        t.setAttribute('data-cur', t.value);
+      } else setField(i, f, t.type === 'checkbox' ? t.checked : t.value);
+      commit();
+      refresh(f === 'name' && side !== 'people');
+    });
+    body.addEventListener('focusin', function (e) {
+      var tr = e.target.closest('tr');
+      if (tr) { sel[side] = +tr.getAttribute('data-i'); markSel(); }
+      if (e.target.tagName === 'SELECT') fillPick(e.target);
+    });
+    body.addEventListener('pointerdown', function (e) {
+      var s = e.target.closest && e.target.closest('select[data-pick]');
+      if (s && document.activeElement !== s) fillPick(s);
+    }, true);
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var i = +b.closest('tr').getAttribute('data-i');
+      sel[side] = i;
+      if (b.getAttribute('data-act') === 'pick-photo') pickPhoto(i);
+      else { M.people[i].photo = ''; commit(); refresh(true); focusCell(i, 'photo'); }
+    });
+    body.addEventListener('keydown', function (e) {
+      var t = e.target, tr = t.closest('tr');
+      if (!tr || t.hasAttribute('data-new')) return;
+      var i = +tr.getAttribute('data-i'), f = t.getAttribute('data-f');
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addRow(i + 1); return; }
+      if (e.key === 'Enter' && t.tagName === 'INPUT' && t.type !== 'checkbox') {
+        e.preventDefault();
+        var d = e.shiftKey ? -1 : 1;
+        if (i + d >= rows().length) addRow(rows().length, f);
+        else if (i + d >= 0) focusCell(i + d, f);
+      } else if (e.key === 'Escape') t.blur();
+    });
+    body.addEventListener('paste', onPaste);
+    $('addRowBtn').addEventListener('click', function () { addRow(rows().length ? sel[side] + 1 : 0); });
+    $('addRowEnd').addEventListener('click', function () { addRow(rows().length); });
+    $('upBtn').addEventListener('click', function () { moveRow(-1); });
+    $('downBtn').addEventListener('click', function () { moveRow(1); });
+    $('dupBtn').addEventListener('click', dupRow);
+    $('delBtn').addEventListener('click', function () { delRow(); });
+    $('undoBtn').addEventListener('click', undo);
+    $('redoBtn').addEventListener('click', redo);
+    $('sideSel').addEventListener('change', function () { setSide($('sideSel').value); });
+  }
+  // Rows copied from a spreadsheet: pasted from the cell they land on, across and down.
+  var PASTE = { people: ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc'], roles: ['name', 'group'], teams: ['name'] };
+  function onPaste(e) {
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-f'), text = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (!f || !text || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;
+    e.preventDefault();
+    var cols = PASTE[side], c0 = Math.max(0, cols.indexOf(f)), i0 = +t.closest('tr').getAttribute('data-i');
+    var lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+    lines.forEach(function (line, r) {
+      var i = i0 + r;
+      while (rows().length <= i) rows().push(blankRow());
+      line.split('\t').forEach(function (v, c) {
+        var fc = cols[c0 + c];
+        if (!fc) return;
+        setField(i, fc, fc === 'lead' ? OC.truthy(v) : fc === 'coord' ? OC.splitNames(v).join('; ') : v.trim());
+      });
+    });
+    commit();
+    refresh(true);
+    focusCell(i0, f);
+  }
+  function setSide(s) {
+    if (!COLS[s]) s = 'people';
+    side = s;
+    if ($('sideSel').value !== s) $('sideSel').value = s;
+    tableDirty = true;
+    if (view() === 'table') renderTable();
+  }
+
+  /* ══ A picture from the device: cut square, 96 pixels, kept as a data URL ══ */
+  var photoFor = -1;
+  function pickPhoto(i) { photoFor = i; $('photoInput').value = ''; $('photoInput').click(); }
+  function readPhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = 96, cv = document.createElement('canvas'), g = cv.getContext('2d'), w = im.naturalWidth, h = im.naturalHeight, d = Math.min(w, h);
+        cv.width = cv.height = s;
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, s, s);
+        g.drawImage(im, (w - d) / 2, (h - d) / 2, d, d, 0, 0, s, s);
+        URL.revokeObjectURL(url);
+        res(cv.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('That file is not a picture this browser can open.')); };
+      im.src = url;
+    });
+  }
+
+  /* ══ Checks and the summary ════════════════════════════════════════════ */
+  function updateChecks() {
+    var list = A.checks, box = $('checks');
+    box.hidden = !list.length;
+    $('checkCount').textContent = list.length ? plural(list.length, 'to fix', 'to fix') : '';
+    $('checkList').innerHTML = list.slice(0, 300).map(function (c) {
+      var fix = '', m = /^(Role|Team) "(.+)" is not on the (Roles|Team) sheet$/.exec(c.msg);
+      if (m) fix = ' <button type="button" data-fix="' + (m[1] === 'Role' ? 'role' : 'team') + '" data-name="' + esc(m[2]) + '">Add to ' + m[3] + '</button>';
+      return '<li><button type="button" data-go="' + c.sheet + ':' + c.row + ':' + c.field + '">' + SHEET[c.sheet] + ' row ' + (c.row + 1) + '</button><span>' + esc(c.msg) + fix + '</span></li>';
+    }).join('') + (list.length > 300 ? '<li>and ' + (list.length - 300) + ' more</li>' : '');
+    var note = list.length ? plural(list.length, 'check') + ' to fix in the table. ' : '';
+    ['treeNote', 'matrixNote'].forEach(function (id) {
+      var el = $(id);
+      el.hidden = !note;
+      el.innerHTML = note ? esc(note) + '<button type="button" data-show-checks>Show them</button>' : '';
+    });
+  }
+  function goTo(sheet, row, field) {
+    setView('table');
+    setSide(sheet);
+    sel[sheet] = row;
+    markSel();
+    focusCell(row, field || 'name');
+  }
+  function updateSummary() {
+    var n = A.persons, el = $('orgSum'), tb = $('tbSummary');
+    if (!n) {
+      el.innerHTML = 'No people yet. Add them in the table, or open a workbook.';
+      tb.textContent = '';
+    } else {
+      var s = '<strong>' + plural(n, 'person', 'people') + '</strong>' + (A.entries !== n ? ' in ' + plural(A.entries, 'row') : '') + ', ' +
+        plural(A.teams.filter(function (t) { return t.entries; }).length, 'team') + ' and ' + plural(A.roles.filter(function (r) { return r.count; }).length, 'role') + '.';
+      if (A.checks.length) s += ' <span class="bad">' + plural(A.checks.length, 'check') + ' to fix.</span>';
+      el.innerHTML = s;
+      tb.innerHTML = (tidy(M.name) ? '<strong>' + esc(M.name) + '</strong> · ' : '') + s;
+    }
+    $('treeTitle').textContent = tidy(M.name) || 'Organisation chart';
+    $('matrixTitle').textContent = tidy(M.name) ? tidy(M.name) + (turned() ? ', by role and team' : ', by team and role') : 'Team and role matrix';
+  }
+  // What this assumes, said of this organisation: each line leads with its figure.
+  function updateAssumptions() {
+    var P = M.people, L = [];
+    function nameOf(i) { return tidy(P[i].name); }
+    function more(list, n) { return andList(list.slice(0, n)) + (list.length > n ? ' and ' + (list.length - n) + ' more' : ''); }
+    if (A.multi.length) {
+      var g0 = A.multi[0];
+      L.push([A.multi.length === 1 ? nameOf(g0[0]) + ' has ' + g0.length + ' rows' : plural(A.multi.length, 'person', 'people') + ' have more than one row',
+        (A.multi.length === 1 ? ' (' + g0.map(function (i) { return tidy(P[i].team) || tidy(P[i].role) || 'no team'; }).join(', ') + '), one for each team or role,' : ' (' + more(A.multi.map(function (g) { return nameOf(g[0]); }), 3) + '),') +
+        ' so each row is a card of its own and counts in its own team. A report sits under the row in their own team, or else under the first row.']);
+    } else if (A.persons) L.push(['Every person has one row,', ' so one team and one role. A second team or role is a second row with the same name.']);
+    if (A.roots.length === 1) L.push([nameOf(A.roots[0]) + ' has no line manager,', ' so the hierarchy starts with them.']);
+    else if (A.roots.length > 1) L.push([plural(A.roots.length, 'person', 'people') + ' have no line manager', ' (' + more(A.roots.map(nameOf), 6) + '), so the hierarchy has ' + A.roots.length + ' tops, side by side.']);
+    var noLead = A.teams.filter(function (t) { return t.entries && !t.leaders.length; }).map(function (t) { return t.name; });
+    if (noLead.length) L.push([more(noLead, 4) + (noLead.length === 1 ? ' has' : ' have') + ' no team leader,', ' so line managers alone place ' + (noLead.length === 1 ? 'its' : 'their') + ' people.']);
+    var lv = levels(), hid = belowLevels(lv);
+    if (hid) L.push(['The hierarchy stops at level ' + lv + ',', ' and the ' + plural(hid, 'card') + ' below it ' + (hid === 1 ? 'is' : 'are') + ' counted on ' + (lv === 1 ? 'the top' : 'the cards at that level') + '. The matrix still shows everyone.']);
+    var pc = perCell(), past = pastCells(pc);
+    if (past) L.push(['A matrix cell shows ' + plural(pc, 'person', 'people') + ',', ' team leaders first, and counts the other ' + past + ' as more. The hierarchy still shows everyone.']);
+    if (A.coords.length) L.push([plural(A.coords.length, 'pair') + ' of people coordinate', ' with each other' + ($('tCoord').checked ? '' : ' (hidden in the hierarchy now)') + '. Coordinating never changes who reports to whom.']);
+    if (A.loops.length) L.push([plural(A.loops.length, 'circle') + ' of line managers', ' (each reports to the next, round to the first) ' + (A.loops.length === 1 ? 'has' : 'have') + ' no top, so the hierarchy starts ' + (A.loops.length === 1 ? 'it' : 'each') + ' at its first row.']);
+    var unnamed = A.rows.filter(function (r) { return r.on && !r.k; }).length;
+    if (unnamed) L.push([plural(unnamed, 'row') + ' without a name', ' ' + (unnamed === 1 ? 'is' : 'are') + ' left out of both charts.']);
+    $('assumptions').innerHTML = L.length ? L.map(function (x) { return '<li><strong>' + esc(x[0]) + '</strong>' + esc(x[1]) + '</li>'; }).join('')
+      : '<li>Add people with a name, a role and a team, and give each their line manager.</li>';
+  }
+
+  /* ══ Changes, undo and redo ════════════════════════════════════════════ */
+  var hist = [], at = -1;
+  function resetHistory() { hist = [JSON.stringify(M)]; at = 0; syncUndo(); }
+  function commit() {
+    var s = JSON.stringify(M);
+    if (s === hist[at]) return;
+    hist = hist.slice(0, at + 1);
+    hist.push(s);
+    if (hist.length > 120) hist.shift();
+    at = hist.length - 1;
+    syncUndo();
+    if (persist) persist.schedule();
+  }
+  function syncUndo() { $('undoBtn').disabled = at <= 0; $('redoBtn').disabled = at >= hist.length - 1; }
+  function back(d) {
+    var j = at + d;
+    if (j < 0 || j >= hist.length) return;
+    at = j;
+    M = OC.clean(JSON.parse(hist[at]));
+    markPreset('');
+    syncName();
+    syncUndo();
+    refresh(true);
+    if (persist) persist.schedule();
+  }
+  function undo() { back(-1); }
+  function redo() { back(1); }
+  var softT = 0;
+  function softSoon() { clearTimeout(softT); softT = setTimeout(function () { refresh(false); }, 140); }
+  // Everything read again from M: the table's worked-out cells (or the whole table), the checks,
+  // the words about it, and the chart on show.
+  function refresh(full) {
+    clearTimeout(softT);
+    A = OC.analyse(M);
+    if (full) tableDirty = true;
+    if (view() === 'table') { if (tableDirty) renderTable(); else updateCalc(); }
+    updateChecks();
+    updateSummary();
+    updateAssumptions();
+    CH.tree.dirty = CH.matrix.dirty = true;
+    drawShown();
+    if (pop.id) fillPopWarn();
+    if (persist) persist.schedule();
+  }
+
+  /* ══ The views ═════════════════════════════════════════════════════════ */
+  function view() { var v = $('viewSel').value; return v === 'table' || v === 'matrix' ? v : 'tree'; }
+  function setView(v) {
+    if (v !== 'table' && v !== 'matrix') v = 'tree';
+    if ($('viewSel').value !== v) { $('viewSel').value = v; if (persist) persist.schedule(); }
+    document.querySelectorAll('#workspace [data-view]').forEach(function (c) { c.hidden = c.getAttribute('data-view') !== v; });
+    closePop();
+    if (v === 'table') { if (tableDirty) renderTable(); else updateCalc(); }
+    else drawShown();
+  }
+  function turned() { return $('mAxis').value === 'roles'; }
+
+  /* ══ The charts ════════════════════════════════════════════════════════ */
+  var CH = {
+    tree: { stage: $('treeStage'), scroll: $('treeScroll'), zoom: 1, user: false, sc: null, dirty: true },
+    matrix: { stage: $('matrixStage'), scroll: $('matrixScroll'), zoom: 1, user: false, sc: null, dirty: true }
+  };
+  function theme() {
+    var cs = getComputedStyle(document.body), g = function (n) { return cs.getPropertyValue(n).trim(); };
+    var pal = [];
+    for (var j = 1; j <= 10; j++) pal.push(g('--oc-c' + j) || '#3A71C8');
+    return { bg: g('--panel') || '#ffffff', panel: g('--panel') || '#ffffff', ink: g('--text') || '#14203A', muted: g('--muted') || '#4C5B76', line: g('--oc-line') || '#9AA8C0',
+      coord: g('--oc-coord') || '#B45309', inv: g('--text-inv') || '#ffffff', grid: g('--border') || '#DCE3F0', head: g('--input-bg') || '#F0F4FF', pal: pal };
+  }
+  var mctx = document.createElement('canvas').getContext('2d'), mcache = {};
+  function measure(s, size, weight) {
+    var k = weight + '|' + size + '|' + s;
+    if (mcache[k] == null) { mctx.font = weight + ' ' + size + "px 'DM Sans', sans-serif"; mcache[k] = mctx.measureText(s).width; }
+    return mcache[k];
+  }
+  // Levels and Per cell: blank (or anything below 1) draws everyone.
+  function capOf(id, max) {
+    var el = $(id), n = Math.floor(Number(el.value));
+    return el.value.trim() && n >= 1 ? Math.min(max, n) : 0;
+  }
+  function levels() { return capOf('tLevels', 20); }
+  function perCell() { return capOf('mCell', 50); }
+  // The people a matrix cell leaves out at Per cell n.
+  function pastCells(n) {
+    if (!n) return 0;
+    var per = {}, hid = 0, turned = $('mAxis').value === 'roles';
+    A.rows.forEach(function (r) {
+      if (!r.on || !r.k) return;
+      var p = M.people[r.i], c = key(turned ? p.team : p.role) + '\u0001' + key(turned ? p.role : p.team);
+      per[c] = (per[c] || 0) + 1;
+    });
+    Object.keys(per).forEach(function (c) { if (per[c] > n) hid += per[c] - n; });
+    return hid;
+  }
+  // The people below the last level drawn.
+  function belowLevels(n) {
+    if (!n) return 0;
+    var hid = 0;
+    (function walk(list, d) { list.forEach(function (i) { if (d > n) hid++; walk(A.kids[i], d + 1); }); })(A.roots, 1);
+    return hid;
+  }
+  function opts(which) {
+    return which === 'tree' ? { colour: $('tColour').value, coord: $('tCoord').checked, stack: $('tStack').checked, levels: levels() }
+      : { axis: $('mAxis').value, colour: $('mColour').value, perCell: perCell() };
+  }
+  function scene(which, th) {
+    var o = Object.assign({ measure: measure }, opts(which));
+    return which === 'tree' ? OC.tree(A, th || theme(), o) : OC.matrix(A, th || theme(), o);
+  }
+  function fitZoom(c) {
+    var w = c.scroll.clientWidth - 2;
+    if (!c.sc || w <= 0) return 1;
+    var z = w / c.sc.W;
+    return EMBED ? Math.min(z, 1.5) : Math.max(0.3, Math.min(1, z));
+  }
+  function draw(which) {
+    var c = CH[which];
+    c.sc = scene(which);
+    c.dirty = false;
+    if (!c.user) c.zoom = fitZoom(c);
+    var label = which === 'tree' ? 'Organisation chart' : 'Team and role matrix';
+    c.stage.innerHTML = OC.toSvg(c.sc, { size: c.zoom, idPrefix: which, attrs: ' role="img" aria-label="' + esc(label) + '"' });
+    c.stage.setAttribute('data-share-sig', hash(JSON.stringify([M.name, M.people, M.roles, M.teams, opts(which)])));
+    if (pick) markPicked();
+  }
+  var drawT = 0;
+  function drawShown() {
+    var v = view();
+    if (v === 'table' || !CH[v].dirty) return;
+    draw(v);
+  }
+  function zoomTo(which, z, cx, cy) {
+    var c = CH[which], s = c.scroll, svg = c.stage.firstChild;
+    if (!svg || !c.sc) return;
+    z = Math.max(0.15, Math.min(3, z));
+    var r = s.getBoundingClientRect();
+    if (cx == null) { cx = r.left + s.clientWidth / 2; cy = r.top + s.clientHeight / 2; }
+    var px = (s.scrollLeft + cx - r.left - svg.offsetLeft) / c.zoom, py = (s.scrollTop + cy - r.top - svg.offsetTop) / c.zoom;
+    c.zoom = z;
+    svg.setAttribute('width', Math.round(c.sc.W * z));
+    svg.setAttribute('height', Math.round(c.sc.H * z));
+    s.scrollLeft = px * z + svg.offsetLeft - (cx - r.left);
+    s.scrollTop = py * z + svg.offsetTop - (cy - r.top);
+  }
+  function resetZoom(which) { var c = CH[which]; c.user = false; c.dirty = true; if (view() === which) draw(which); c.scroll.scrollLeft = c.scroll.scrollTop = 0; }
+
+  // The person a card or chip stands for.
+  function personAt(el) {
+    var g = el && el.closest && el.closest('[data-k^="p:"]');
+    if (!g) return -1;
+    var id = g.getAttribute('data-k').slice(2);
+    for (var i = 0; i < M.people.length; i++) if (M.people[i].id === id) return i;
+    return -1;
+  }
+  var pick = '';
+  function markPicked() {
+    ['tree', 'matrix'].forEach(function (w) {
+      CH[w].stage.querySelectorAll('.is-picked').forEach(function (g) { g.classList.remove('is-picked'); });
+      if (pick) CH[w].stage.querySelectorAll('[data-k="p:' + pick + '"]').forEach(function (g) { g.classList.add('is-picked'); });
+    });
+  }
+  function tipHtml(i) {
+    var p = M.people[i], h = '<strong>' + esc(tidy(p.name)) + '</strong>';
+    var line = [tidy(p.title), tidy(p.role)].filter(Boolean);
+    if (line.length) h += '<div>' + esc(uniq(line).join(' · ')) + '</div>';
+    h += '<div class="t-mute">' + esc(tidy(p.team) || 'No team') + (p.lead ? ' · team leader' : '') + (tidy(p.loc) ? ' · ' + esc(tidy(p.loc)) : '') + '</div>';
+    if (tidy(p.mgr)) h += '<div>Line manager: ' + esc(tidy(p.mgr)) + '</div>';
+    if (A.kids[i] && A.kids[i].length) h += '<div>' + plural(A.kids[i].length, 'report') + '</div>';
+    var co = OC.splitNames(p.coord);
+    if (co.length) h += '<div>Coordinates with ' + esc(andList(co)) + '</div>';
+    var bad = A.rowChecks.people[i];
+    if (bad && bad.length) h += '<div class="t-mute">' + esc(bad.map(function (c) { return c.msg; }).join('. ')) + '</div>';
+    return h;
+  }
+  function wireChart(which) {
+    var c = CH[which], s = c.scroll, tip = $('ocTip'), drag = null;
+    s.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop, moved: false, id: e.pointerId };
+    });
+    s.addEventListener('pointermove', function (e) {
+      if (drag && drag.id === e.pointerId && e.pointerType === 'mouse') {
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; s.classList.add('is-panning'); try { s.setPointerCapture(e.pointerId); } catch (x) {} }
+        if (drag.moved) { s.scrollLeft = drag.l - dx; s.scrollTop = drag.t - dy; tip.classList.remove('is-on'); return; }
+      }
+      var i = personAt(e.target);
+      if (i < 0 || e.pointerType !== 'mouse') { tip.classList.remove('is-on'); return; }
+      tip.innerHTML = tipHtml(i);
+      tip.classList.add('is-on');
+      var w = tip.offsetWidth, h = tip.offsetHeight, x = e.clientX + 14, y = e.clientY + 16;
+      if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+      if (y + h > innerHeight - 8) y = e.clientY - h - 12;
+      tip.style.left = Math.max(8, x) + 'px';
+      tip.style.top = Math.max(8, y) + 'px';
+    });
+    function end(e) {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      s.classList.remove('is-panning');
+      if (moved || EMBED || e.type === 'pointercancel') return;
+      var i = personAt(e.target);
+      if (i >= 0) { tip.classList.remove('is-on'); openPop(i, e.target.closest('[data-k^="p:"]')); }
+    }
+    s.addEventListener('pointerup', end);
+    s.addEventListener('pointercancel', end);
+    s.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); });
+    s.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      c.user = true;
+      var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      zoomTo(which, c.zoom * Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.01), e.clientX, e.clientY);
+    }, { passive: false });
+    var p = which === 'tree' ? 't' : 'm';
+    $(p + 'ZoomIn').addEventListener('click', function () { c.user = true; zoomTo(which, c.zoom * 1.2); });
+    $(p + 'ZoomOut').addEventListener('click', function () { c.user = true; zoomTo(which, c.zoom / 1.2); });
+    $(which + 'ResetBtn').addEventListener('click', function () { resetZoom(which); });
+    $(which + 'SvgBtn').addEventListener('click', function () { exportSvg(which); });
+    $(which + 'PngBtn').addEventListener('click', function () { exportPng(which); });
+    $(which + 'CopyBtn').addEventListener('click', function () {
+      if (window.SharedShare && SharedShare.copyImage) SharedShare.copyImage(function () { return pngCanvas(which); }, this);
+    });
+  }
+
+  /* ══ A person, edited where they are drawn ═════════════════════════════ */
+  var pop = { id: '' };
+  function popField(f, label, wide) {
+    var p = M.people[popIndex()], v = p[f], ctl;
+    if (f === 'role' || f === 'team' || f === 'mgr') ctl = '<span class="pop-ctl"><select class="cell" data-f="' + f + '" data-cur="' + esc(v) + '" aria-label="' + label + '">' + pickHtml(f, v, true) + '</select></span>';
+    else ctl = '<span class="pop-ctl"><input class="cell" data-f="' + f + '" value="' + esc(/^data:/i.test(String(v)) ? '' : v) + '" aria-label="' + label + '" autocomplete="off" spellcheck="false"' +
+      (f === 'coord' ? ' placeholder="Names, separated by ;"' : f === 'photo' ? ' placeholder="' + (/^data:/i.test(String(v)) ? 'A picture from this device' : 'https://…') + '"' : '') + '></span>';
+    return '<label class="pop-f' + (wide ? ' pop-wide' : '') + '"><span class="pop-l">' + label + '</span>' + ctl + '</label>';
+  }
+  function popIndex() { for (var i = 0; i < M.people.length; i++) if (M.people[i].id === pop.id) return i; return -1; }
+  function openPop(i, anchor) {
+    var el = $('personPop'), p = M.people[i];
+    pop.id = p.id;
+    pick = p.id;
+    markPicked();
+    el.innerHTML = '<div class="pop-head"><span class="pop-kind">Person</span><strong data-pop-name>' + esc(tidy(p.name) || 'No name') + '</strong>' +
+      SharedIcon.button('close', 'Close', 'pop-x', 'data-act="close"') + '</div><div class="pop-grid">' +
+      popField('name', 'Name', true) + popField('title', 'Title', true) + popField('role', 'Role') + popField('team', 'Team') +
+      popField('mgr', 'Line manager') + '<label class="pop-f pop-ms"><input type="checkbox" data-f="lead"' + (p.lead ? ' checked' : '') + '> Team leader</label>' +
+      popField('coord', 'Coordinates with', true) + popField('loc', 'Location') + popField('photo', 'Photo') +
+      '</div><ul class="pop-warn"></ul><div class="pop-foot">' +
+      '<button type="button" class="btn-bare" data-act="table">Show in the table</button>' +
+      '<button type="button" class="btn-bare" data-act="dup" data-icon="duplicate" title="A second row for this person, for another team or role">Add a team or role</button>' +
+      '<button type="button" class="btn-bare pop-del" data-act="del" data-icon="trash" title="Delete this row">Delete</button></div>';
+    SharedIcon.hydrate(el);
+    fillPopWarn();
+    el.hidden = false;
+    var small = innerWidth < 600;
+    el.classList.toggle('is-sheet', small);
+    if (!small) {
+      var r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: 80 }, w = el.offsetWidth, h = el.offsetHeight;
+      var x = r.right + 12;
+      if (x + w > innerWidth - 8) x = r.left - w - 12;
+      if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left));
+      el.style.left = x + 'px';
+      el.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top - 10)) + 'px';
+    } else { el.style.left = ''; el.style.top = ''; }
+    var first = el.querySelector('[data-f="name"]');
+    if (first && !small) first.focus({ preventScroll: true });
+  }
+  function closePop() {
+    if (!pop.id) return;
+    pop.id = '';
+    pick = '';
+    $('personPop').hidden = true;
+    markPicked();
+  }
+  function fillPopWarn() {
+    var i = popIndex(), ul = $('personPop').querySelector('.pop-warn');
+    if (i < 0) { closePop(); return; }
+    if (ul) ul.innerHTML = (A.rowChecks.people[i] || []).map(function (c) { return '<li>' + esc(c.msg) + '</li>'; }).join('');
+    var nm = $('personPop').querySelector('[data-pop-name]');
+    if (nm) nm.textContent = tidy(M.people[i].name) || 'No name';
+  }
+  function wirePop() {
+    var el = $('personPop'), t = 0;
+    el.addEventListener('input', function (e) {
+      var f = e.target.getAttribute('data-f'), i = popIndex();
+      if (!f || i < 0 || e.target.tagName === 'SELECT') return;
+      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      clearTimeout(t);
+      t = setTimeout(function () { refresh(true); }, 160);
+    });
+    el.addEventListener('change', function (e) {
+      var f = e.target.getAttribute('data-f'), i = popIndex();
+      if (!f || i < 0) return;
+      if (e.target.tagName === 'SELECT' && e.target.value === NEW) {
+        var v = tidy(window.prompt(f === 'role' ? 'New role' : 'New team', '') || '');
+        if (!v) { e.target.value = e.target.getAttribute('data-cur') || ''; return; }
+        var list = f === 'role' ? M.roles : M.teams;
+        if (!list.some(function (x) { return key(x.name) === key(v); })) list.push(f === 'role' ? { id: OC.uid('r'), name: v, group: '' } : { id: OC.uid('t'), name: v });
+        M.people[i][f] = v;
+        e.target.innerHTML = pickHtml(f, v, true);
+      } else M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (e.target.tagName === 'SELECT') e.target.setAttribute('data-cur', M.people[i][f]);
+      clearTimeout(t);
+      commit();
+      refresh(true);
+    });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'), i = popIndex();
+      if (!b || i < 0) return;
+      var act = b.getAttribute('data-act');
+      if (act === 'close') closePop();
+      else if (act === 'table') { closePop(); goTo('people', i, 'name'); }
+      else if (act === 'del') { closePop(); M.people.splice(i, 1); commit(); refresh(true); }
+      else if (act === 'dup') {
+        var c = JSON.parse(JSON.stringify(M.people[i]));
+        c.id = OC.uid('p'); c.lead = false;
+        M.people.splice(i + 1, 0, c);
+        commit();
+        refresh(true);
+        openPop(i + 1, null);
+        var tm = $('personPop').querySelector('[data-f="team"]');
+        if (tm) tm.focus();
+      }
+    });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closePop(); } });
+    document.addEventListener('pointerdown', function (e) {
+      if (!pop.id || el.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('.oc-stage [data-k^="p:"]')) return;
+      closePop();
+    }, true);
+  }
+
+  /* ══ Downloads: the chart as SVG or PNG, the organisation as Excel ═════ */
+  function fileBase() { return (tidy(M.name) || 'organisation-chart').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'organisation-chart'; }
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function fontsReady() { return document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(); }
+  function exportTitle(which) { return which === 'tree' ? $('treeTitle').textContent : $('matrixTitle').textContent; }
+  function framed(which) {
+    var th = theme();
+    return OC.framed(scene(which, th), th, { title: exportTitle(which), mark: MARK });
+  }
+  function exportSvg(which) {
+    var svg = '<?xml version="1.0" encoding="UTF-8"?>\n' + OC.toSvg(framed(which), { title: exportTitle(which), keys: false, idPrefix: 'x' + which });
+    download(new Blob([svg], { type: 'image/svg+xml' }), fileBase() + (which === 'matrix' ? '-matrix' : '') + '.svg');
+  }
+  // Each picture loaded for the canvas; one that cannot be read there is left out, its initials showing.
+  function loadImages(list) {
+    var out = {};
+    return Promise.all(list.map(function (src) {
+      return new Promise(function (res) {
+        var im = new Image();
+        if (!/^data:/i.test(src)) im.crossOrigin = 'anonymous';
+        var done = function (ok) { if (ok) out[src] = im; res(); };
+        im.onload = function () { done(true); };
+        im.onerror = function () { done(false); };
+        setTimeout(function () { done(false); }, 6000);
+        im.src = src;
+      });
+    })).then(function () { return out; });
+  }
+  function pngCanvas(which) {
+    var fr = framed(which);
+    return fontsReady().then(function () { return loadImages(OC.images(fr)); }).then(function (imgs) {
+      var cv = OC.toCanvas(fr, 2, imgs);
+      try { cv.getContext('2d').getImageData(0, 0, 1, 1); return cv; } catch (e) { return OC.toCanvas(fr, 2, {}); }
+    });
+  }
+  function exportPng(which) {
+    pngCanvas(which).then(function (cv) { cv.toBlob(function (b) { if (b) download(b, fileBase() + (which === 'matrix' ? '-matrix' : '') + '.png'); }, 'image/png'); });
+  }
+  function report(cls, title, items, undoTo) {
+    var el = $('fileReport');
+    el.className = 'file-report' + (cls ? ' ' + cls : '');
+    el.innerHTML = '<h3>' + esc(title) + '</h3>' + (items.length ? '<ul>' + items.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') +
+      (undoTo ? '<button type="button" class="btn-secondary btn-sm fr-undo" data-act="undo">↶ Put back the organisation I had</button>' : '') +
+      SharedIcon.button('close', 'Close', 'fr-close', 'data-act="close"');
+    el.hidden = false;
+    el.onclick = function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.getAttribute('data-act') === 'undo' && undoTo) { M = OC.clean(JSON.parse(undoTo)); markPreset(''); syncName(); commit(); refresh(true); }
+      el.hidden = true;
+    };
+  }
+  function wireFiles() {
+    $('templateBtn').addEventListener('click', function () {
+      var m = OC.blank();
+      F.writeXlsx(m).then(function (b) { download(b, 'organisation-chart-template.xlsx'); });
+    });
+    $('downloadBtn').addEventListener('click', function () {
+      F.writeXlsx(M).then(function (b) { download(b, fileBase() + '.xlsx'); }, function (e) { report('bad', 'The workbook could not be written.', [String(e && e.message || e)]); });
+    });
+    $('uploadBtn').addEventListener('click', function () { $('fileInput').value = ''; $('fileInput').click(); });
+    $('fileInput').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var before = JSON.stringify(M);
+      $('uploadBtn').classList.add('is-busy');
+      F.readFile(file).then(function (out) {
+        M = OC.clean(out.m);
+        markPreset('');
+        syncName();
+        commit();
+        refresh(true);
+        var r = out.report, items = r.errors.concat(r.warns, r.notes.slice(1));
+        report(r.errors.length || r.warns.length ? 'warn' : '', r.notes[0] || 'Read.', items, before);
+      }, function (e) {
+        report('bad', 'This file could not be opened.', [String(e && e.message || e)]);
+      }).then(function () { $('uploadBtn').classList.remove('is-busy'); });
+    });
+    $('photoInput').addEventListener('change', function () {
+      var file = this.files && this.files[0], i = photoFor;
+      if (!file || !M.people[i]) return;
+      readPhoto(file).then(function (url) {
+        M.people[i].photo = url;
+        commit();
+        refresh(true);
+        if (pop.id && popIndex() === i) openPop(i, null);
+      }, function (e) { report('bad', 'The picture could not be used.', [e.message]); });
+    });
+  }
+
+  /* ══ Quick Starts, the name, full screen ═══════════════════════════════ */
+  function markPreset(k) {
+    document.querySelectorAll('.quick-start-btn[data-preset]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-preset') === k); });
+  }
+  function syncName() { $('orgName').value = M.name || ''; }
+  function loadPreset(k) {
+    if (Q.keys.indexOf(k) < 0) return false;
+    M = Q.build(k);
+    markPreset(k);
+    syncName();
+    sel = { people: 0, roles: 0, teams: 0 };
+    CH.tree.user = CH.matrix.user = false;
+    commit();
+    refresh(true);
+    return true;
+  }
+  function toggleFull(on) {
+    var ws = $('workspace');
+    on = on == null ? !ws.classList.contains('is-full') : on;
+    ws.classList.toggle('is-full', on);
+    document.documentElement.classList.toggle('ws-full-open', on);
+    $('fullBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    CH.tree.dirty = CH.matrix.dirty = true;
+    if (!CH.tree.user || !CH.matrix.user) drawShown();
+  }
+  function wirePage() {
+    document.querySelectorAll('.quick-start-btn[data-preset]').forEach(function (b) {
+      b.addEventListener('click', function () { closePop(); loadPreset(b.getAttribute('data-preset')); });
+    });
+    $('clearBtn').addEventListener('click', function () {
+      closePop();
+      M = OC.blank();
+      M.people.push(OC.person({}));
+      markPreset('');
+      syncName();
+      side = 'people';
+      $('sideSel').value = 'people';
+      commit();
+      refresh(true);
+      setView('table');
+      focusCell(0, 'name');
+    });
+    $('orgName').addEventListener('input', function () { M.name = this.value.slice(0, 120); updateSummary(); CH.tree.dirty = CH.matrix.dirty = true; if (persist) persist.schedule(); });
+    $('orgName').addEventListener('change', commit);
+    $('viewSel').addEventListener('change', function () { setView($('viewSel').value); });
+    ['tColour', 'tCoord', 'tStack'].forEach(function (id) { $(id).addEventListener('change', function () { CH.tree.dirty = true; drawShown(); updateAssumptions(); }); });
+    // Levels and Per cell redraw as they are typed, and tidy the box when it is left.
+    [['tLevels', 'tree', levels], ['mCell', 'matrix', perCell]].forEach(function (b) {
+      var el = $(b[0]);
+      el.addEventListener('input', function () { CH[b[1]].dirty = true; drawShown(); updateAssumptions(); });
+      el.addEventListener('change', function () {
+        var n = b[2]();
+        if (String(n || '') !== el.value) { el.value = n ? String(n) : ''; if (persist) persist.schedule(); }
+        CH[b[1]].dirty = true; drawShown(); updateAssumptions();
+      });
+    });
+    ['mAxis', 'mColour'].forEach(function (id) { $(id).addEventListener('change', function () { CH.matrix.dirty = true; updateSummary(); drawShown(); updateAssumptions(); }); });
+    $('fullBtn').addEventListener('click', function () { toggleFull(); });
+    $('checkList').addEventListener('click', function (e) {
+      var g = e.target.closest('[data-go]'), fx = e.target.closest('[data-fix]');
+      if (fx) {
+        var nm = fx.getAttribute('data-name'), f = fx.getAttribute('data-fix');
+        (f === 'role' ? M.roles : M.teams).push(f === 'role' ? { id: OC.uid('r'), name: nm, group: '' } : { id: OC.uid('t'), name: nm });
+        commit();
+        refresh(true);
+        return;
+      }
+      if (g) { var p = g.getAttribute('data-go').split(':'); goTo(p[0], +p[1], p[2]); }
+    });
+    ['treeNote', 'matrixNote'].forEach(function (id) {
+      $(id).addEventListener('click', function (e) { if (e.target.closest('[data-show-checks]')) { setView('table'); $('checks').scrollIntoView({ block: 'nearest' }); } });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('workspace').classList.contains('is-full') && !pop.id) { toggleFull(false); return; }
+      var a = document.activeElement, tag = a && a.tagName;
+      if (a && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable)) return;
+      var mod = e.ctrlKey || e.metaKey, lower = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (mod && lower === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (mod && lower === 'y') { e.preventDefault(); redo(); }
+    });
+    var rq = false;
+    window.addEventListener('resize', function () {
+      if (rq) return;
+      rq = true;
+      requestAnimationFrame(function () { rq = false; ['tree', 'matrix'].forEach(function (w) { if (!CH[w].user) CH[w].dirty = true; }); drawShown(); });
+    });
+    // Day and night: the charts take the page's colours.
+    new MutationObserver(function () { CH.tree.dirty = CH.matrix.dirty = true; drawShown(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* ══ An AI assistant's link (SharedAgent): name, people, roles, teams or json ══
+     people=Name:Title:Role:Team:Lead:Line manager:Coordinates with:Location;...
+       (Lead 1 for a team leader; Coordinates with names separated by ,)
+     roles=Role name:Role group;...   teams=Team;Team;...
+     Each list replaces its sheet whole. Without qs or json, people= starts an organisation of
+     its own; roles and teams the people name but the lists leave out are added to them.   */
+  var AGENT_MAX = 2000, agentJob = null;
+  function agentLine(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120); }
+  function agentDecode(s) {
+    s = String(s == null ? '' : s).replace(/\+/g, ' ');
+    try { return decodeURIComponent(s).trim(); } catch (e) {
+      return s.replace(/(?:%[0-9A-Fa-f]{2})+/g, function (m) { try { return decodeURIComponent(m); } catch (e2) { return m; } }).trim();
+    }
+  }
+  function agentList(raw) {
+    return String(raw == null ? '' : raw).replace(/%3A/gi, ':').replace(/%3B/gi, ';').split(';')
+      .map(function (it) { return it.split(':').map(agentDecode); })
+      .filter(function (parts) { return parts.join('') !== ''; });
+  }
+  function agentDefer(kind) {
+    return function (raw) { var res = { value: '' }; (agentJob = agentJob || {})[kind] = { raw: String(raw == null ? '' : raw), res: res }; return res; };
+  }
+  function agentSum(m) {
+    var a = OC.analyse(m);
+    return plural(a.entries, 'row') + ': ' + plural(a.persons, 'person', 'people') + ' in ' + plural(a.teams.filter(function (t) { return t.entries; }).length, 'team');
+  }
+  function agentKeep(m, extra) {
+    Object.keys(extra).forEach(function (k) { delete extra[k]; });
+    Object.assign(extra, JSON.parse(JSON.stringify(m)));
+  }
+  function agentAdded(m, api, res) {
+    var add = OC.addMissing(m), bits = [];
+    if (add.roles.length) bits.push('added to Roles: ' + andList(add.roles.slice(0, 6)) + (add.roles.length > 6 ? ' and ' + (add.roles.length - 6) + ' more' : ''));
+    if (add.teams.length) bits.push('added to Team: ' + andList(add.teams.slice(0, 6)) + (add.teams.length > 6 ? ' and ' + (add.teams.length - 6) + ' more' : ''));
+    if (bits.length && res) res.value += '; ' + bits.join('; ');
+  }
+  function agentJson(obj, extra, api) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.people)) {
+      api.error('json: needs the organisation as the tool saves it, {"name","people":[...],"roles":[...],"teams":[...]}');
+      return false;
+    }
+    var m = OC.clean(obj);
+    if (m.people.length > AGENT_MAX) { api.error('json: only the first ' + AGENT_MAX + ' people rows were used'); m.people = m.people.slice(0, AGENT_MAX); }
+    var res = { value: agentSum(m) };
+    agentAdded(m, api, res);
+    agentKeep(m, extra);
+    return res;
+  }
+  function agentPatch(extra, api) {
+    var job = agentJob;
+    agentJob = null;
+    if (!job) return;
+    var m = OC.clean(extra);
+    if (job.people && !api.given('qs') && !api.given('json')) m = OC.blank();
+    if (job.name) { m.name = agentLine(agentDecode(job.name.raw), 120); job.name.res.value = m.name || '(no name)'; }
+    if (job.roles) {
+      var rl = agentList(job.roles.raw);
+      if (rl.length > 400) { api.error('roles: only the first 400 were used'); rl = rl.slice(0, 400); }
+      m.roles = [];
+      rl.forEach(function (p, i) {
+        if (p.length > 2) { api.error('roles row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 2 (Role name, Role group), so it was skipped. A name may not hold : or ;'); return; }
+        m.roles.push({ id: OC.uid('r'), name: agentLine(p[0], 80), group: agentLine(p[1] || '', 80) });
+      });
+      job.roles.res.value = plural(m.roles.length, 'role') + ' in ' + plural(uniq(m.roles.map(function (r) { return r.group; })).length, 'group');
+    }
+    if (job.teams) {
+      var tl = agentList(job.teams.raw);
+      if (tl.length > 400) { api.error('teams: only the first 400 were used'); tl = tl.slice(0, 400); }
+      m.teams = [];
+      tl.forEach(function (p, i) {
+        if (p.length > 1) { api.error('teams row ' + (i + 1) + ' holds a : and a team is only its name, so it was skipped'); return; }
+        m.teams.push({ id: OC.uid('t'), name: agentLine(p[0], 80) });
+      });
+      job.teams.res.value = plural(m.teams.length, 'team');
+    }
+    if (job.people) {
+      var pl = agentList(job.people.raw);
+      if (pl.length > AGENT_MAX) { api.error('people: only the first ' + AGENT_MAX + ' rows were used'); pl = pl.slice(0, AGENT_MAX); }
+      m.people = [];
+      pl.forEach(function (p, i) {
+        if (p.length > 8) { api.error('people row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 8 (Name, Title, Role, Team, Lead, Line manager, Coordinates with, Location), so it was skipped. A name may not hold : or ;'); return; }
+        var c = p.concat(['', '', '', '', '', '', '', '']), lead = c[4].trim();
+        if (lead && !OC.truthy(lead) && !/^(0|no|n|false|-)$/i.test(lead)) api.error('people row ' + (i + 1) + ': Lead "' + agentLine(lead, 20) + '" is not 1 or empty, so it was read as not a team leader');
+        m.people.push(OC.person({ name: agentLine(c[0], 80), title: agentLine(c[1], 120), role: agentLine(c[2], 80), team: agentLine(c[3], 80), lead: OC.truthy(lead),
+          mgr: agentLine(c[5], 80), coord: c[6].split(/[,;]/).map(function (x) { return agentLine(x, 80); }).filter(Boolean).join('; '), loc: agentLine(c[7], 80) }));
+      });
+      job.people.res.value = agentSum(m);
+    }
+    agentAdded(m, api, job.people ? job.people.res : job.roles ? job.roles.res : job.teams ? job.teams.res : null);
+    agentKeep(m, extra);
+  }
+  function agentDescribe(k) {
+    var d = { name: ['Organisation name', 'orgName'], people: ['People', 'workspace'], roles: ['Roles', 'workspace'], teams: ['Teams', 'workspace'], json: ['Organisation', 'workspace'] };
+    return Object.prototype.hasOwnProperty.call(d, k) ? { label: d[k][0], el: $(d[k][1]) } : null;
+  }
+  if (window.SharedAgent) SharedAgent.register({
+    tool: TOOL,
+    preset: function (k) { return loadPreset(k) ? Q.label(k) : false; },
+    compact: { name: agentDefer('name'), people: agentDefer('people'), roles: agentDefer('roles'), teams: agentDefer('teams') },
+    json: agentJson,
+    patch: agentPatch,
+    describe: agentDescribe
+  });
+  // The organisation in the link's own syntax: the AI docs print the Quick Starts so, and the checks read it back.
+  function compactOf(m) {
+    function cell(v) { return String(v == null ? '' : v); }
+    return {
+      name: m.name,
+      people: m.people.map(function (p) { return [p.name, p.title, p.role, p.team, p.lead ? '1' : '', p.mgr, OC.splitNames(p.coord).join(','), p.loc].map(cell).join(':').replace(/:+$/, ''); }).join(';'),
+      roles: m.roles.map(function (r) { return (cell(r.name) + ':' + cell(r.group)).replace(/:+$/, ''); }).join(';'),
+      teams: m.teams.map(function (t) { return cell(t.name); }).join(';')
+    };
+  }
+  window.OC_QS = {
+    keys: function () { return Q.keys.slice(); },
+    label: function (k) { return Q.label(k); },
+    preset: function (k) { var m = Q.build(k), a = OC.analyse(m); return Object.assign(compactOf(m), { rows: a.entries, persons: a.persons, teamCount: a.teams.length, roleCount: a.roles.length, tops: a.roots.map(function (i) { return tidy(m.people[i].name); }) }); }
+  };
+  window.OC_AGENT = { state: function () { var a = OC.analyse(M); return Object.assign(compactOf(M), { rows: a.entries, persons: a.persons, view: view() }); } };
+
+  /* ══ Start ═════════════════════════════════════════════════════════════ */
+  SharedIcon.hydrate(document);
+  if (window.SharedSeg) [['viewSel', 'View'], ['sideSel', 'Sheet'], ['mAxis', 'Across']].forEach(function (p) {
+    var seg = SharedSeg.fromSelect($(p[0]), { labelOf: function (o) { return o.textContent; }, ariaLabel: p[1], className: 'ps-seg' });
+    if (seg) seg.group.setAttribute('data-seg-fit', 'off');
+  });
+  wireTable();
+  ['tree', 'matrix'].forEach(wireChart);
+  wirePop();
+  wireFiles();
+  wirePage();
+
+  var restored = false;
+  function afterLoad() {
+    A = OC.analyse(M);
+    syncName();
+    side = COLS[$('sideSel').value] ? $('sideSel').value : 'people';
+    CH.tree.user = CH.matrix.user = false;
+    resetHistory();
+    tableDirty = true;
+    refresh(true);
+    setView(view());
+  }
+  if (window.Persist) {
+    persist = Persist.init(TOOL, {
+      extra: {
+        save: function () { return M; },
+        restore: function (o) { if (o && typeof o === 'object' && Array.isArray(o.people)) { M = OC.clean(o); restored = true; markPreset(''); } }
+      },
+      onRestore: afterLoad
+    });
+  }
+  if (window.SharedShare) {
+    // A Share link or an embed carries the organisation; a picture from the device stays behind.
+    SharedShare.state({
+      save: function () {
+        var s = persist ? persist.snapshot() : { __extra: JSON.parse(JSON.stringify(M)) };
+        if (s.__extra && Array.isArray(s.__extra.people)) s.__extra.people.forEach(function (p) { if (/^data:/i.test(String(p.photo || ''))) p.photo = ''; });
+        return s;
+      },
+      load: function (blob) { if (persist) persist.load(blob); },
+      sync: true
+    });
+    ['tree', 'matrix'].forEach(function (w) {
+      SharedShare.view(w + 'Stage', { save: function () { return {}; }, load: function () { setView(w); } });
+      if (SharedShare.fit) SharedShare.fit(w + 'Stage', function (width) {
+        var c = CH[w];
+        if (!c.sc || c.dirty) c.sc = scene(w);
+        return (c.sc.H + 56) * Math.min(width / (c.sc.W + 56), 1.5);
+      });
+    });
+  }
+  if (!restored) {
+    markPreset('software');
+    syncName();
+    side = COLS[$('sideSel').value] ? $('sideSel').value : 'people';
+    resetHistory();
+    refresh(true);
+    setView(view());
+  }
+  // A guide's link opens a Quick Start (#preset=<key>); the address then drops it, so a reload keeps the reader's changes.
+  function presetFromHash() {
+    var h = /(?:^#|&)preset=([\w-]+)/.exec(location.hash);
+    if (!h || EMBED || Q.keys.indexOf(h[1]) < 0) return;
+    loadPreset(h[1]);
+    try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/([#&])preset=[\w-]+&?/, '$1').replace(/[#&]$/, '')); } catch (x) {}
+  }
+  presetFromHash();
+  window.addEventListener('hashchange', presetFromHash);
+  fontsReady().then(function () { mcache = {}; CH.tree.dirty = CH.matrix.dirty = true; drawShown(); });
+
+  // What the tour (tour.js) and the guide's demos read and set.
+  window.OCApp = {
+    model: function () { return JSON.parse(JSON.stringify(M)); },
+    load: function (o) { closePop(); M = OC.clean(o); markPreset(''); syncName(); resetHistory(); refresh(true); return true; },
+    preset: function (k) { closePop(); return loadPreset(k); },
+    view: function (v) { if (v) setView(v); return view(); },
+    side: function (s) { if (s) { setView('table'); setSide(s); } return side; },
+    openPerson: function (name) {
+      var i = M.people.findIndex(function (p) { return key(p.name) === key(name); });
+      if (i < 0) return false;
+      if (view() === 'table') setView('tree');
+      var g = CH[view()].stage.querySelector('[data-k="p:' + M.people[i].id + '"]');
+      if (g) g.scrollIntoView({ block: 'center', inline: 'center' });
+      openPop(i, g);
+      return true;
+    },
+    closePerson: closePop
+  };
+})();

@@ -39,7 +39,7 @@ const LABELS = {
   'Time Zones': 'Zona waktu', 'Meetings': 'Rapat', 'Groceries': 'Belanja bulanan', 'Pricing': 'Harga',
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
   'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres', 'Critical Path': 'Jalur Kritis',
-  'Workflow': 'Alur Kerja',
+  'Workflow': 'Alur Kerja', 'Organisation': 'Organisasi',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -94,6 +94,7 @@ const CARDS = {
   'borrowingcapacity': { desc: 'Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.' },
   'gantt-chart-maker': { desc: 'Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, hari kerja dan hari libur, tenggat waktu, serta progres terhadap rencana. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.' },
   'network-diagram-maker': { desc: 'Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya. Dengan realisasi sampai tanggal status, waktu terbarunya tampil di samping rencananya.' },
+  'organisation-chart-maker': { desc: 'Siapa atasan siapa, dan siapa mengerjakan apa? Gambar struktur organisasi beserta matriks tim dan peran dari satu daftar nama. Datanya bisa dibuka dan disimpan sebagai Excel.' },
   's-curve-generator': { desc: 'Buat kurva S gratis dari jadwal proyekmu: <em>planned value</em>, <em>earned value</em>, dan biaya aktual dari waktu ke waktu sampai tanggal status, lengkap dengan perkiraan sisa biaya (ETC) dan biaya akhir (EAC).' },
   'valuateeverything': { desc: 'Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.' },
   'superdasp': { desc: 'Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.' },

@@ -1,0 +1,34 @@
+{
+  "en": [
+    {
+      "q": "Where does someone in two teams sit in the hierarchy?",
+      "a": [
+        "Once under each row. A person in two teams, or with two roles, has a row for each, and every row is a card of its own. A report sits under their line manager's row in the report's own team, or under the manager's first row when no team matches. In the Software company example, Ken Watanabe leads Platform and Mobile, so Aisha Rahman sits under his Platform card and Mateo Silva under his Mobile card."
+      ]
+    },
+    {
+      "q": "How does the workbook fill in each team's leaders and members?",
+      "a": [
+        "From the People sheet, by formula. A row whose Team leader box is ticked puts that name in Team leader(s) for its team; every other name in the team goes in Team member(s), each person once. Headcount adds the two. The formulas use TEXTJOIN, so they need Excel 2019, 2021 or Microsoft 365, and the Team leader box is a checkbox only in Microsoft 365 (older versions show TRUE or FALSE). Rows are formula-ready to 500 and read to 2,000."
+      ]
+    },
+    {
+      "q": "What do the checks look for?",
+      "a": [
+        "On People, nine things: a name, role or team left out; a role or team that is not on its own sheet; a line manager or a coordinator who is not in People; someone who is their own line manager; and the same name, role and team on two rows. On Roles and Team, a name listed twice. The workbook's Checks column words them as the table does. Two more are only in the tool: a circle of line managers, and a photo that is not a web address or a picture."
+      ]
+    },
+    {
+      "q": "Does every team need a team leader?",
+      "a": [
+        "No. A role and a team are required on every row, but a team leader is not. The hierarchy comes from Line manager alone, so a leadership team with no leader still draws, each executive under the chief executive. The Software company example's Leadership team has none. A team can also have two leaders: tick Team leader on both rows, and the Team sheet lists both names in Team leader(s)."
+      ]
+    },
+    {
+      "q": "How is the team and role matrix laid out?",
+      "a": [
+        "Teams run across in the Team sheet's order and roles run down in the Roles sheet's order, grouped under their role group when there is more than one group. Each row of People is a chip in the cell where its team and role meet, team leaders first. Roles across turns it round. A row with no team or no role gets a last column or row of its own, so no one is lost."
+      ]
+    }
+  ]
+}
