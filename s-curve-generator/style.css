@@ -64,3 +64,9 @@
 
 /* ── Display: the cards and the table left out ── */
 .sc-card .metrics[hidden],.sc-result[hidden]{display:none;}
+
+/* ── Measure Both: the amount over its share of the budget, in one cell ── */
+.sc-result .result-table.is-dual td.r-num{line-height:1.25;}
+.sc-result .result-table.is-dual .r-amt,.sc-result .result-table.is-dual .r-pct{display:block;}
+.sc-result .result-table.is-dual .r-pct{font-size:.72rem;color:var(--muted);}
+.sc-result .result-table.is-dual tr.is-status .r-pct{color:var(--text);opacity:.75;}

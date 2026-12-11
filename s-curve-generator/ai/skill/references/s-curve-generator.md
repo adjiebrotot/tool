@@ -121,11 +121,14 @@ scaleSel: Time scale
   The periods of the curve: day, week or month. Use week unless the project is under a month long
   (day) or runs for more than a year (month).
 vtype: Measure  (most important)
-  One of: nominal (Cost), weighted (% complete). Default nominal.
+  One of: nominal (Cost), weighted (% complete), both (Both). Default nominal.
   What is measured: nominal (Cost: money, each task's budget from its resources, with the actual
   cost beside the planned and earned value) or weighted (% complete: the project's percent complete,
   planned against done, each task weighted as weight says). Send weighted when the user asks for
-  progress in percent, or the tasks have no costs.
+  progress in percent, or the tasks have no costs. Or both (Both: the Cost curve with a second axis
+  on the right reading each amount as a percent of the budget, BAC, and every table cell giving the
+  amount over its percent): send both when the user wants to see what a percent is worth in money,
+  or the other way round. With no costs, both draws % complete.
 scActual: Actuals
   Checkbox: true or false. Default true.
   false draws the plan alone: the EV and AC curves left off the S-curve. Leave it out (true) unless

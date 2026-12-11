@@ -102,6 +102,10 @@
       {
        "value": "weighted",
        "label": "% complete"
+      },
+      {
+       "value": "both",
+       "label": "Both"
       }
      ],
      "default": "nominal",
