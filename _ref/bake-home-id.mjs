@@ -139,8 +139,8 @@ const SUBGROUPS = [
 // Their cards still list under Project Management in the structured data (by data-domain).
 const PM_SUBGROUPS = [
   { id: 'project-management-scheduling', en: 'Project Scheduling', idName: 'Penjadwalan Proyek',
-    enNote: 'All three open and save the same project schedule template, so one file moves between them. <a href="https://tool.adjiebrotots.com/filling-pm-template/" target="_blank" rel="noopener noreferrer">How to fill in the template</a>',
-    idNote: 'Ketiga <em>tool</em> ini memakai <em>template</em> jadwal proyek yang sama, sehingga berkas yang kamu simpan dari salah satunya bisa langsung dibuka di <em>tool</em> yang lain. <a href="https://tool.adjiebrotots.com/filling-pm-template/" hreflang="en" target="_blank" rel="noopener noreferrer">Cara mengisi <em>template</em>-nya</a> (dalam bahasa Inggris)' },
+    enNote: 'All three use the same <a href="https://tool.adjiebrotots.com/filling-pm-template/" target="_blank" rel="noopener noreferrer">Project Schedule Template ↗</a>',
+    idNote: 'Ketiga <em>tool</em> ini memakai <a href="https://tool.adjiebrotots.com/filling-pm-template/" hreflang="en" target="_blank" rel="noopener noreferrer"><em>template</em> jadwal proyek ↗</a> yang sama (panduan pengisiannya hanya tersedia dalam bahasa Inggris).' },
   { id: 'project-management-other', en: 'Other PM Tools', idName: 'Tool Manajemen Proyek Lainnya' },
 ];
 
