@@ -135,12 +135,43 @@ aActual: Actuals
   true draws the arrow diagram as it stands on the status date: each task's % complete on its arrow
   (a tick when done) and the event times that moved struck through with the new one beside. Send it
   with viewSel=arrow when the tasks carry actuals; otherwise leave it out.
+aCrit: Critical path
+  Checkbox: true or false. Default true.
+  false draws the critical path on the arrow diagram in the ordinary colour instead of red. Leave it
+  out unless the user asks for a diagram without the critical path picked out.
+  Tip on the page: Critical arrows and events in red. Off, they are drawn like the rest.
+aStatus: Status date
+  Checkbox: true or false. Default true.
+  false leaves the tint off the events the work has reached by the status date on the arrow diagram.
+  Leave it out unless the user asks.
+  Tip on the page: The tint on each event the work has reached by the status date.
 nActual: Actuals
   Checkbox: true or false. Default false.
   true draws the node diagram as it stands on the status date: each task's % complete as a ring in
   its box, whole with a tick when done, and the ES, EF, LS, LF and float that moved struck through
   with the new figure beside. Send it with viewSel=node when the tasks carry actuals; otherwise
   leave it out.
+nCrit: Critical path
+  Checkbox: true or false. Default true.
+  false draws the critical path on the node diagram in the ordinary colour instead of red. Leave it
+  out unless the user asks.
+  Tip on the page: Critical boxes and links in red. Off, they are drawn like the rest.
+nStatus: Status date
+  Checkbox: true or false. Default true.
+  false leaves the status date off the node diagram: the tint on tasks under way and the date in its
+  key. Leave it out unless the user asks.
+  Tip on the page: The tint on each task under way on the status date, and the date in the key.
+nFlags: Warning rings
+  Checkbox: true or false. Default true.
+  false leaves off the dashed ring round a task that is late, over a resource or needs a look on the
+  node diagram. Leave it out unless the user asks.
+  Tip on the page: The dashed ring round a task that is late, over a resource or, with Actuals,
+  needs a look.
+nLags: Lag tags
+  Checkbox: true or false. Default true.
+  false leaves the type and lag tags (SS+2d) off the node diagram's links. Leave it out unless the
+  user asks.
+  Tip on the page: The type and lag on a link that is not finish-to-start with no lag, such as SS+2.
 
 COMPACT LISTS
 - `name=<project name>`

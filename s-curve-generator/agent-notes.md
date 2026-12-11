@@ -30,6 +30,12 @@ How the project is going against its plan, to a status date, as earned value: th
 - scaleSel: The periods of the curve: day, week or month. Use week unless the project is under a month long (day) or runs for more than a year (month).
 - chartStyle: The look of the S-curve: brotools (the site's own, following the page's day or night, which the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial), consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless the user asks for a look.
 - vtype: What is measured: nominal (Cost: money, each task's budget from its resources, with the actual cost beside the planned and earned value) or weighted (% complete: the project's percent complete, planned against done, each task weighted as weight says). Send weighted when the user asks for progress in percent, or the tasks have no costs.
+- scActual: false draws the plan alone: the EV and AC curves left off the S-curve. Leave it out (true) unless the user wants only the planned curve.
+- scFc: false leaves the forecast curve off. Leave it out unless the user asks.
+- scStatus: false leaves the status date's line and tag off the chart. Leave it out unless the user asks.
+- scBac: false leaves the dotted BAC line off a cost S-curve. Leave it out unless the user asks.
+- scKpi: false hides the metric cards over the chart. Leave it out unless the user wants the chart alone.
+- scTable: false hides the Period by period table under the chart. Leave it out unless the user wants the chart alone.
 
 ## Hide
 

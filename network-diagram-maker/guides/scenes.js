@@ -118,8 +118,12 @@ export const SCENES = [
       await S.wait(1400);
       await S.key('Escape', { after: 500 });
       S.mark('Progress');
+      await S.scrollTo('#nodeCard .chart-opts', 150, 500);
       await S.focus('#nodeCard .chart-opts', { pad: 90 });
-      await S.click(label('nActual'), { after: 1200 });
+      await S.click('#nodeCard [data-display]', { after: 700 });
+      await S.focus('#displayModal .ps-dialog', { pad: 60 });
+      await S.click(label('nActual'), { after: 900 });
+      await S.click('#displayModal .ps-dialog-foot [data-act="close"]', { after: 900 });
       await S.focus('#nodeStage', { pad: 20 });
       await S.wait(1600);
       await S.focus();

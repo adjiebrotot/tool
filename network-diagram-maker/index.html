@@ -153,7 +153,7 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261204">
 <link rel="stylesheet" href="../tour-shared.css">
-<link rel="stylesheet" href="../project-kit/workspace.css?v=20261209">
+<link rel="stylesheet" href="../project-kit/workspace.css?v=20261211b">
 </head>
 <body class="light">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -337,7 +337,7 @@
     <div class="chart-opts">
       <!-- Codes are always on the arrows now. Kept, hidden and ticked, so a link or saved state that names aCodes still loads. -->
       <input type="checkbox" id="aCodes" checked hidden aria-label="WBS codes (always on)">
-      <label class="opt chk-opt" title="Show progress at the status date"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
+      <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose what the arrow diagram shows: actuals, the critical path and the status date" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
       <div class="legend" id="arrowLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="arrowNote" role="status" hidden></div>
@@ -363,7 +363,7 @@
       </div>
     </div>
     <div class="chart-opts">
-      <label class="opt chk-opt" title="Show progress at the status date"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
+      <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose what the node diagram shows: actuals, the critical path, the status date, warning rings and lag tags" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
       <div class="legend" id="nodeLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="nodeNote" role="status" hidden></div>
@@ -376,6 +376,38 @@
 
   <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
   <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
+
+  <!-- Display: what each diagram shows; a set shows for the diagram it was opened from (its fields are kept like any other) -->
+  <div class="ps-modal" id="displayModal" hidden>
+    <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="displayTitle">
+      <div class="ps-dialog-head">
+        <h2 id="displayTitle">Display</h2>
+        <button type="button" class="btn-bare" data-icon="close" data-act="close" title="Close" aria-label="Close"></button>
+      </div>
+      <fieldset class="disp-set" data-for="arrow">
+        <legend>Arrows and events</legend>
+        <div class="disp-grid">
+          <label class="chk-opt" title="Show progress at the status date"><input type="checkbox" id="aActual" data-embed-mode><span>Actuals</span></label>
+          <label class="chk-opt"><input type="checkbox" id="aCrit" checked><span><span class="tip-wrap">Critical path <span class="tip-icon" data-tip="Critical arrows and events in red. Off, they are drawn like the rest.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="aStatus" checked><span><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The tint on each event the work has reached by the status date.">?</span></span></span></label>
+        </div>
+      </fieldset>
+      <fieldset class="disp-set" data-for="node">
+        <legend>Boxes and links</legend>
+        <div class="disp-grid">
+          <label class="chk-opt" title="Show progress at the status date"><input type="checkbox" id="nActual" data-embed-mode><span>Actuals</span></label>
+          <label class="chk-opt"><input type="checkbox" id="nCrit" checked><span><span class="tip-wrap">Critical path <span class="tip-icon" data-tip="Critical boxes and links in red. Off, they are drawn like the rest.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="nStatus" checked><span><span class="tip-wrap">Status date <span class="tip-icon" data-tip="The tint on each task under way on the status date, and the date in the key.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="nFlags" checked><span><span class="tip-wrap">Warning rings <span class="tip-icon" data-tip="The dashed ring round a task that is late, over a resource or, with Actuals, needs a look.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="nLags" checked><span><span class="tip-wrap">Lag tags <span class="tip-icon" data-tip="The type and lag on a link that is not finish-to-start with no lag, such as SS+2.">?</span></span></span></label>
+        </div>
+      </fieldset>
+      <div class="ps-dialog-foot">
+        <button type="button" class="btn-bare disp-reset" data-act="reset" title="Show everything on the diagram again">Show all</button>
+        <button type="button" class="btn-secondary btn-sm" data-act="close">Done</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->

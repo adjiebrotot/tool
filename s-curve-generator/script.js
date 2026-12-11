@@ -168,7 +168,7 @@
       if (!R) return;
       var a = ch.chartArea, x = ch.scales.x, y = ch.scales.y, ctx = ch.ctx;
       ctx.save();
-      if (R.measure === 'cost' && R.total > 0) {
+      if (R.measure === 'cost' && R.total > 0 && shows('scBac')) {
         var by = y.getPixelForValue(R.total);
         if (by >= a.top - 1 && by <= a.bottom) {
           ctx.strokeStyle = cssVar('--muted'); ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
@@ -178,7 +178,7 @@
           ctx.fillText('BAC ' + compact(R.total, unit()), a.left + 6, by - 3);
         }
       }
-      if (R.statusIn) {
+      if (R.statusIn && shows('scStatus')) {
         var sx = x.getPixelForValue(R.dd);
         if (sx >= a.left - 1 && sx <= a.right + 1) {
           var acc = cssVar('--accent');
@@ -199,8 +199,12 @@
       ctx.restore();
     }
   };
+  // Display: a box left out of the page (or state saved before it existed) shows its part, as the chart always did.
+  function shows(id) { var el = document.getElementById(id); return el ? el.checked : true; }
   function drawChart() {
     $('chartTitle').textContent = chartTitle();
+    $('metrics').hidden = !shows('scKpi');
+    $('resultCard').hidden = !shows('scTable');
     if (typeof Chart === 'undefined') { $('hoverBox').textContent = 'The chart library could not be loaded, so the chart is unavailable. The table below is still correct.'; return; }
     var u = unit(), pts = R.points, cost = R.measure === 'cost';
     var grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
@@ -212,15 +216,18 @@
       Object.keys(extra || {}).forEach(function (k) { d[k] = extra[k]; });
       return d;
     }
-    var ds = [line('Planned value (PV)', 'pv', cPv, { order: 3, group: 'Plan' }), line('Earned value (EV)', 'ev', cEv, { order: 1, group: 'Actuals' })];
-    if (cost) ds.push(line('Actual cost (AC)', 'ac', cAc, { order: 2, group: 'Actuals' }));
-    ds.push(line(cost ? 'Forecast (to EAC)' : 'Forecast', 'fc', cost ? cAc : cEv, { borderDash: [6, 4], borderWidth: 2.2, order: 4, group: 'Outlook' }));
+    var ds = [line('Planned value (PV)', 'pv', cPv, { order: 3, group: 'Plan' })];
+    if (shows('scActual')) {
+      ds.push(line('Earned value (EV)', 'ev', cEv, { order: 1, group: 'Actuals' }));
+      if (cost) ds.push(line('Actual cost (AC)', 'ac', cAc, { order: 2, group: 'Actuals' }));
+    }
+    if (shows('scFc')) ds.push(line(cost ? 'Forecast (to EAC)' : 'Forecast', 'fc', cost ? cAc : cEv, { borderDash: [6, 4], borderWidth: 2.2, order: 4, group: 'Outlook' }));
     var xs = pts.map(function (p) { return p.x; }), x0 = xs[0], x1 = xs[xs.length - 1];
     var bounds = R.periods.map(function (r) { return r.from; }).concat([x1]);
     var options = {
       responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
       interaction: { mode: 'index', intersect: false },
-      layout: { padding: { top: R.statusIn ? 24 : 4 } },
+      layout: { padding: { top: R.statusIn && shows('scStatus') ? 24 : 4 } },
       plugins: {
         legend: { display: false },
         tooltip: SharedChartTip.options({
@@ -477,6 +484,8 @@
   /* ══ The page, for the shared workspace ═══════════════════════════════ */
   window.PS_PAGE = {
     tool: 's-curve-generator', ns: 's-curve-generator', summary: false, legacyCur: '$', preset: 'fitout',
+    // The Display dialog's boxes for the S-curve (workspace.js counts what is hidden; drawChart reads them).
+    display: { scurve: ['scActual', 'scFc', 'scStatus', 'scBac', 'scKpi', 'scTable'] },
     views: { scurve: { draw: function (P, S, api) { app = api; if (!R) compute(); drawChart(); } } },
     // The project changed (or was opened): the answer again.
     onView: function (v, api) { app = api; },

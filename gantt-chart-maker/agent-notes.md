@@ -29,6 +29,10 @@ When each task happens and when the project finishes, in calendar days or in bus
 
 - viewSel: Which view the tool opens on: gantt (the bar chart against time, which the tool opens on) or table (the Plan and Actuals tables, with the scheduled dates, float and what needs a look). Leave it out for the Gantt chart; send table when the user asks only for a task list, a schedule table or the figures, or will type their progress in. The arrow and node diagrams are drawn by the Project Schedule Network Diagram Maker, its own link.
 - gActual: true draws the Gantt chart as it stands on the status date: each bar where the work really ran or now will, filled solid as far as its % complete, striped where it runs later than planned, its links from the actual finish. Send it, with viewSel=gantt, when the tasks carry actuals and the user wants to see progress or slippage; otherwise leave it out (false: the plan).
+- gLevels: How many WBS levels the Gantt chart shows: 1 draws only the top phases, each as one bar, 2 the phases and the rows under them, and so on. Leave it out for every row; send it when the user wants a summary or a one-page overview of a long plan.
+- gCrit: false draws the critical tasks and links in the ordinary colour instead of red. Leave it out (true) unless the user asks for a chart without the critical path picked out.
+- gStatus: false leaves the status date's line and tag off the Gantt chart. Leave it out unless the user asks for a clean plan without it.
+- gDeadline: false leaves the Deadline flags off the Gantt chart (work past a deadline stays marked). Leave it out unless the user asks.
 - scaleSel: How time is drawn on screen: day, week or month. It changes the Gantt chart's grid and the units the summary shows, never a date or a duration. Leave it out unless the project runs for many months (month) or the user asks.
 - chartStyle: The look of the Gantt chart: brotools (the site's own, following the page's day or night, which the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial), consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless the user asks for a look.
 
@@ -37,6 +41,8 @@ When each task happens and when the project finishes, in calendar days or in bus
 - gLinks
 - gFloat
 - gRes
+- gDaysOff
+- gCodes
 - sideSel
 
 ## Quick Starts
