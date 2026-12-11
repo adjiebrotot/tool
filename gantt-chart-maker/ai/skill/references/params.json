@@ -120,6 +120,64 @@
      "default": true
     },
     {
+     "key": "gStartDate",
+     "label": "Start date",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "gFinishDate",
+     "label": "Finish date",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "gDeadlineDate",
+     "label": "Deadline date",
+     "group": "",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "gDateFmt",
+     "label": "Date format",
+     "group": "",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "dm",
+       "label": "25/05"
+      },
+      {
+       "value": "dmmm",
+       "label": "25 May"
+      },
+      {
+       "value": "dmy2",
+       "label": "25/05/27"
+      },
+      {
+       "value": "dmmmy2",
+       "label": "25 May 27"
+      },
+      {
+       "value": "dmy",
+       "label": "25/05/2027"
+      },
+      {
+       "value": "dmmmy",
+       "label": "25 May 2027"
+      },
+      {
+       "value": "iso",
+       "label": "2027-05-25"
+      }
+     ],
+     "default": "dmmm"
+    },
+    {
      "key": "gLevels",
      "label": "WBS levels",
      "group": "",

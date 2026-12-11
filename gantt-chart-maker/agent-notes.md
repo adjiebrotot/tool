@@ -33,6 +33,10 @@ When each task happens and when the project finishes, in calendar days or in bus
 - gCrit: false draws the critical tasks and links in the ordinary colour instead of red. Leave it out (true) unless the user asks for a chart without the critical path picked out.
 - gStatus: false leaves the status date's line and tag off the Gantt chart. Leave it out unless the user asks for a clean plan without it.
 - gDeadline: false leaves the Deadline flags off the Gantt chart (work past a deadline stays marked). Leave it out unless the user asks.
+- gStartDate: true writes each bar's start date just before it on the Gantt chart. Leave it out (false) unless the user asks to see the dates on the chart.
+- gFinishDate: true writes each bar's finish date just after it, before the resources. Leave it out (false) unless the user asks to see the dates on the chart.
+- gDeadlineDate: true writes each task's Deadline after its finish, with a small flag, orange when the task finishes after it. Leave it out (false) unless the user asks.
+- gDateFmt: How those dates are written: dm (25/05), dmmm (25 May, the default), dmy2 (25/05/27), dmmmy2 (25 May 27), dmy (25/05/2027), dmmmy (25 May 2027) or iso (2027-05-25). Send it only with one of the three above, and only when the user names a format or the chart spans more than one year.
 - scaleSel: How time is drawn on screen: day, week or month. It changes the Gantt chart's grid and the units the summary shows, never a date or a duration. Leave it out unless the project runs for many months (month) or the user asks.
 - chartStyle: The look of the Gantt chart: brotools (the site's own, following the page's day or night, which the tool opens with) or a firm style: engineering (purple and turquoise, square bars, Arial), consulting (electric blue and navy, square bars, Inter), accounting (teal-blue and charcoal, Open Sans) or utilities (an orange hero and deep purple, rounded bars, Poppins). Leave it out unless the user asks for a look.
 

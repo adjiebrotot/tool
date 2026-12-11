@@ -246,6 +246,19 @@
   };
   function ymd(d) { return PS.ymd(d); }
   function monday(d) { var w = ymd(d).w; return d - ((w + 6) % 7); }
+  /* A date beside a bar, in the format the reader chose in Display (its key
+     is saved, so a key never changes; an unknown one reads as 'dmmm'). */
+  var DATE_FMT = {
+    dm:     function (p) { return pad2(p.d) + '/' + pad2(p.m); },
+    dmmm:   function (p) { return p.d + ' ' + PS.MONTHS[p.m - 1]; },
+    dmy2:   function (p) { return pad2(p.d) + '/' + pad2(p.m) + '/' + pad2(p.y % 100); },
+    dmmmy2: function (p) { return p.d + ' ' + PS.MONTHS[p.m - 1] + ' ' + pad2(p.y % 100); },
+    dmy:    function (p) { return pad2(p.d) + '/' + pad2(p.m) + '/' + p.y; },
+    dmmmy:  function (p) { return p.d + ' ' + PS.MONTHS[p.m - 1] + ' ' + p.y; },
+    iso:    function (p) { return p.y + '-' + pad2(p.m) + '-' + pad2(p.d); }
+  };
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dateText(day, f) { return day == null || !isFinite(day) ? '' : (DATE_FMT[f] || DATE_FMT.dmmm)(ymd(day)); }
   function monthStart(d) { var p = ymd(d); return PS.dayOf(p.y, p.m, 1); }
   function nextMonth(d) { var p = ymd(d); return p.m === 12 ? PS.dayOf(p.y + 1, 1, 1) : PS.dayOf(p.y, p.m + 1, 1); }
   function yearStart(d) { return PS.dayOf(ymd(d).y, 1, 1); }
@@ -404,6 +417,9 @@
      path's red, the status date's line and tag, the Deadline flags, the days
      off shading and the WBS code column (left out, each is drawn).
      levels: the WBS levels shown (1 the top phases alone; 0 or none: all).
+     dates: { start, finish, deadline, fmt } writes those dates beside each
+     bar (start on its left, finish and deadline after it, before the
+     resources), in fmt (a DATE_FMT key); none, or each false, writes none.
      res: false leaves out what the resources add (their names beside the
      bars come in tags; a conflict's dashed ring is drawn unless res is false).
      actual: the chart as it stands on the status date. Each bar is drawn
@@ -422,6 +438,30 @@
     var R = S.rows, rowH = 26, labelW = view.labelW || 290;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
+    var DT = view.dates || {}, dtS = !!DT.start, dtF = !!DT.finish, dtD = !!DT.deadline, DTF = 9.5;
+    var dates = {};
+    // The dates each row writes, and the days the chart takes on to hold them.
+    if (dtS || dtF || dtD) {
+      var needL = t0, needR = t1;
+      vis.forEach(function (k) {
+        var x = R[k];
+        if (x.es == null) return;
+        var o = act && x.u ? x.u : x, q = o === x || x.isParent ? o : Object.assign({}, o, { D: x.D });
+        var sd = PS.startShown(q), fd = PS.finishShown(q), ms = x.D === 0 && !x.isParent;
+        var e = { s: dtS && !(ms && dtF) ? dateText(sd, DT.fmt) : '', f: dtF ? dateText(fd, DT.fmt) : '',
+                  d: dtD && !x.isParent && x.deadline != null ? dateText(x.deadline, DT.fmt) : '' };
+        if (!e.s && !e.f && !e.d) return;
+        dates[k] = e;
+        var gap = ms ? 12 : 10;
+        if (e.s) needL = Math.min(needL, o.es - (measure(e.s, DTF, 500, true) + gap + 4) / ppd);
+        var w = (e.f ? measure(e.f, DTF, 500, true) + 8 : 0) + (e.d ? measure(e.d, DTF, 600, true) + 19 : 0);
+        var end = act ? Math.max(o.ef, x.ef) : o.ef;
+        if (view.float && o.tf > 0 && o.lf != null) end = Math.max(end, o.lf);
+        needR = Math.max(needR, end + (w + (ms ? 12 : 6) + 4) / ppd);
+      });
+      if (needL < t0) t0 = gran === 'month' ? monthStart(Math.floor(needL)) : monday(Math.floor(needL));
+      if (needR > t1) { var r1 = Math.ceil(needR); t1 = gran === 'month' ? (monthStart(r1) === r1 ? r1 : nextMonth(r1)) : monday(r1 + 6); }
+    }
     // On the page the plot always reaches the stage's right edge: more days, never blank space.
     if (view.fillW && (t1 - t0) * ppd < view.fillW) t1 = t0 + Math.ceil(view.fillW / ppd);
     // The status date, when it falls on the chart, has a band of its own above the scale, so its tag never covers a day.
@@ -430,6 +470,13 @@
     var W = labelW + plotW + 1, H = headH + Math.max(vis.length, 1) * rowH + 8;
     var sc = new Scene(W, H);
     function X(d) { return labelW + (d - t0) * ppd; }
+    // A date beside a bar, on a faint ground of its own: a link under it still shows, but never cuts the digits.
+    function dateLabel(x, cy, s, anchor, fill, weight) {
+      var w = measure(s, DTF, weight, true), x0 = anchor === 'end' ? x - w : x;
+      sc.add({ t: 'rect', x: x0 - 2, y: cy - 5.5, w: w + 4, h: 11, rx: 2, fill: C.panel, op: 0.6, layer: 'body' });
+      sc.add({ t: 'text', x: x, y: cy + 3.5, s: s, size: DTF, weight: weight, anchor: anchor, fill: fill, mono: true, layer: 'body' });
+      return w;
+    }
     var yOf = {};
     vis.forEach(function (k, i) { yOf[k] = headH + i * rowH; });
     var bodyBottom = headH + vis.length * rowH;
@@ -555,6 +602,9 @@
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         sc.add({ t: 'poly', pts: [[x1, cy + 2], [x1 - 6, cy + 2], [x1, cy + 8]], fill: col, op: 0.85, layer: 'body' });
+        var pe = dates[k];
+        if (pe && pe.s) dateLabel(x0 - 10, cy, pe.s, 'end', C['chart-text'], 500);
+        if (pe && pe.f) dateLabel(Math.max(x1, view.float && o.tf > 0 && o.lf != null ? X(o.lf) : 0) + 6, cy, pe.f, 'start', C['chart-text'], 500);
         return;
       }
       var fill = cr ? C.negative : C['line-a'];
@@ -612,13 +662,24 @@
         sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rowH - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
         sc.add({ t: 'poly', pts: [[dx - 4.5, y + 1], [dx + 4.5, y + 1], [dx, y + 7]], fill: dc, layer: 'body' });
       }
+      // Its dates, when Display asks for them: the start before the bar, the finish and the deadline after it.
+      var de = dates[k];
+      var end = act ? Math.max(o.ef, x.ef) : o.ef;
+      var tx = Math.max(X(end), view.float && tf > 0 && o.lf != null ? X(o.lf) : 0) + (x.D === 0 ? 12 : 6);
+      if (de) {
+        if (de.s) dateLabel(X(o.es) - (x.D === 0 ? 12 : 10), cy, de.s, 'end', C['chart-text'], 500);
+        if (de.f) tx += dateLabel(tx, cy, de.f, 'start', C['chart-text'], 500) + 8;
+        if (de.d) {
+          // The deadline's flag, small, then its date: orange once the task finishes after it.
+          var fc = lateD ? C.caution : C.text;
+          sc.add({ t: 'rect', x: tx - 2, y: cy - 5.5, w: 13, h: 11, fill: C.panel, op: 0.6, layer: 'body' });
+          sc.add({ t: 'poly', pts: [[tx, cy - 3.5], [tx + 8, cy - 3.5], [tx + 4, cy + 2.5]], fill: fc, layer: 'body' });
+          tx += dateLabel(tx + 11, cy, de.d, 'start', fc, 600) + 19;
+        }
+      }
       // Who does it, beside the bar.
       var tag = view.tags && view.tags[k];
-      if (tag) {
-        var end = act ? Math.max(o.ef, x.ef) : o.ef;
-        var tx = Math.max(X(end), view.float && tf > 0 && o.lf != null ? X(o.lf) : 0) + (x.D === 0 ? 12 : 6);
-        sc.add({ t: 'text', x: tx, y: cy + 4, s: fit(tag, 180, 10.5, 400), size: 10.5, fill: C['chart-text'], layer: 'body' });
-      }
+      if (tag) sc.add({ t: 'text', x: tx, y: cy + 4, s: fit(tag, 180, 10.5, 400), size: 10.5, fill: C['chart-text'], layer: 'body' });
     });
 
     // Hit areas for hovering a row.
@@ -1577,7 +1638,7 @@
 
   global.PSDraw = {
     palette: palette, styleVar: styleVar, sans: sans, style: readStyle, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
-    gantt: gantt, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
+    gantt: gantt, dateText: dateText, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
     snap: snap, gridAfter: gridAfter, stripePath: stripePath
   };

@@ -1859,12 +1859,19 @@
     o.tags = withRes ? tags() : null;
     o.crit = gOn('gCrit'); o.status = gOn('gStatus'); o.deadline = gOn('gDeadline'); o.daysOff = gOn('gDaysOff'); o.codes = gOn('gCodes');
     o.levels = gLevels();
+    o.dates = gDates();
     return o;
   }
   function arrowView(o) { o.actual = $('aActual').checked; o.crit = gOn('aCrit'); o.status = gOn('aStatus'); return o; }
   function nodeView(o) { o.actual = $('nActual').checked; o.crit = gOn('nCrit'); o.status = gOn('nStatus'); o.flags = gOn('nFlags'); o.lags = gOn('nLags'); return o; }
+  // The dates written beside the bars: each off until its box is ticked (state saved before them draws none).
+  function gDates() {
+    function on(id) { return has(id) && $(id).checked; }
+    return { start: on('gStartDate'), finish: on('gFinishDate'), deadline: on('gDeadlineDate'), fmt: has('gDateFmt') ? $('gDateFmt').value : 'dmmm' };
+  }
   function gDispSig() {
-    return ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes', 'aCrit', 'aStatus', 'nCrit', 'nStatus', 'nFlags', 'nLags'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
+    var dt = gDates();
+    return ':' + (dt.start ? 1 : 0) + (dt.finish ? 1 : 0) + (dt.deadline ? 1 : 0) + dt.fmt + ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes', 'aCrit', 'aStatus', 'nCrit', 'nStatus', 'nFlags', 'nLags'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
   }
   function hiddenCount(v) {
     var d = DISP[v];
@@ -1924,6 +1931,7 @@
     Object.keys(DISP).forEach(function (v) {
       DISP[v].ids.forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged(v); }); });
     });
+    ['gStartDate', 'gFinishDate', 'gDeadlineDate', 'gDateFmt'].forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged('gantt'); }); });
     // WBS levels redraws as it is typed, and is tidied when it is left.
     if (has('gLevels')) {
       var lv = $('gLevels');

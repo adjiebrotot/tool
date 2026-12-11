@@ -153,6 +153,26 @@ gDeadline: Deadlines
   false leaves the Deadline flags off the Gantt chart (work past a deadline stays marked). Leave it
   out unless the user asks.
   Tip on the page: The flag at each task's Deadline. Work past its deadline stays orange either way.
+gStartDate: Start date
+  Checkbox: true or false. Default false.
+  true writes each bar's start date just before it on the Gantt chart. Leave it out (false) unless
+  the user asks to see the dates on the chart.
+gFinishDate: Finish date
+  Checkbox: true or false. Default false.
+  true writes each bar's finish date just after it, before the resources. Leave it out (false)
+  unless the user asks to see the dates on the chart.
+gDeadlineDate: Deadline date
+  Checkbox: true or false. Default false.
+  true writes each task's Deadline after its finish, with a small flag, orange when the task
+  finishes after it. Leave it out (false) unless the user asks.
+  Tip on the page: Written after the finish with a small flag, orange when the task finishes after
+  it.
+gDateFmt: Date format
+  One of: dm (25/05), dmmm (25 May), dmy2 (25/05/27), dmmmy2 (25 May 27), dmy (25/05/2027), dmmmy
+  (25 May 2027), iso (2027-05-25). Default dmmm.
+  How those dates are written: dm (25/05), dmmm (25 May, the default), dmy2 (25/05/27), dmmmy2 (25
+  May 27), dmy (25/05/2027), dmmmy (25 May 2027) or iso (2027-05-25). Send it only with one of the
+  three above, and only when the user names a format or the chart spans more than one year.
 gLevels: WBS levels
   Number. 1 to 20, step 1. Default blank.
   How many WBS levels the Gantt chart shows: 1 draws only the top phases, each as one bar, 2 the
