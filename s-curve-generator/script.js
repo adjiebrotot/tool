@@ -26,8 +26,12 @@
 
   /* ── The curve's fields ── */
   function val(id) { var el = $(id); return el ? el.value : ''; }
-  // Cost, or % complete. The handles (vtype: nominal, weighted) are the field's from before.
+  // Cost, % complete, or Both (cost, with each amount also read as a share of the budget). The
+  // handles (vtype: nominal, weighted) are the field's from before; both was added beside them.
   function measureAsked() { return val('vtype') === 'weighted' ? 'pct' : 'cost'; }
+  // Both, and a budget to read the amounts against (with nothing costed the curve is % complete alone).
+  function dual() { return val('vtype') === 'both' && !!R && R.measure === 'cost' && R.total > 0; }
+  function pctOf(v) { return v / R.total * 100; }
   function scale() { var s = val('scaleSel'); return s === 'day' || s === 'month' ? s : 'week'; }
   function name() { return app ? app.project().name || '' : ''; }
   // The money the curve is drawn in is the project's own currency (the project card), written by the
@@ -60,6 +64,14 @@
     s = s.replace(/\.0(?=[kmb]?$)/, '');
     return PS.moneyWrap(s, u.sym, v < 0);
   }
+  // A percent of the budget, with its decimals while it is small.
+  function fmtPct(v) {
+    if (v == null || !isFinite(v)) return '–';
+    var a = Math.abs(v);
+    return (v < -1e-9 ? '−' : '') + nf(a, a > 0 && a < 0.95 ? 2 : 1) + '%';
+  }
+  // An amount and its share of the budget, for one line of text (Both).
+  function fmtDual(v, u) { return v == null || !isFinite(v) ? '–' : fmtV(v, u) + ' (' + fmtPct(pctOf(v)) + ')'; }
   function days(n) { n = Math.abs(n); return n + (n === 1 ? ' day' : ' days'); }
   function wdays(n) { var S = app && app.schedule(); return days(n).replace('day', S && S.cal.biz ? 'working day' : 'day'); }
 
@@ -83,7 +95,9 @@
       var M = m;
       setKpi('mAc', act ? fmtV(E.ac, M) : fmtV(0, M), act ? (Math.abs(E.ac - E.ev) < 0.5 ? 'as much as the value earned' : fmtV(Math.abs(E.ac - E.ev), M) + (E.ac > E.ev ? ' more' : ' less') + ' than the value earned') : 'nothing spent yet',
         act && E.ac > E.ev + 0.5 ? 'is-bad' : '');
-      setKpi('mEtc', fmtV(E.etc, M), E.etcBy === 'budget' || E.fallback ? 'at the budget rate' : 'at ' + (E.etcBy === 'cpi' ? 'CPI ' : 'CPI × SPI ') + E.div.toFixed(2));
+      var ofBac = function (v) { return dual() && E.bac > 0 ? nf(v / E.bac * 100, 1) + '% of the budget, ' : ''; };
+      if (dual() && act) $('mAcSub').innerHTML = esc(ofBac(E.ac)) + $('mAcSub').innerHTML;
+      setKpi('mEtc', fmtV(E.etc, M), ofBac(E.etc) + (E.etcBy === 'budget' || E.fallback ? 'at the budget rate' : 'at ' + (E.etcBy === 'cpi' ? 'CPI ' : 'CPI × SPI ') + E.div.toFixed(2)));
       var over = E.eac - E.bac;
       setKpi('mEac', fmtV(E.eac, M), 'against a budget (BAC) of ' + fmtV(E.bac, M) + (Math.abs(over) >= 0.5 ? ': ' + fmtVar(over, M) : ''), over >= 0.5 ? 'is-bad' : '');
     } else {
@@ -127,12 +141,20 @@
     return c;
   }
   function renderTable() {
-    var u = unit(), C = cols();
-    $('resultHead').innerHTML = '<tr>' + th('Period', '', 'r-per') + C.map(function (c) { return th(c.h, c.u, 'r-num', c.tip); }).join('') + '</tr>';
+    var u = unit(), C = cols(), two = dual();
+    // Both: each cell is the amount over its share of the budget, so a column reads either way down.
+    var unitLine = two ? (u.sym || 'cost') + ' and % of BAC' : '';
+    $('resultTable').classList.toggle('is-dual', two);
+    $('resultHead').innerHTML = '<tr>' + th('Period', '', 'r-per') + C.map(function (c) { return th(c.h, unitLine, 'r-num', c.tip); }).join('') + '</tr>';
+    function cell(v) {
+      if (v == null) return '<span class="r-none">–</span>';
+      if (!two) return fmtV(v, u);
+      return '<span class="r-amt">' + fmtV(v, u) + '</span><span class="r-pct">' + fmtPct(pctOf(v)) + '</span>';
+    }
     $('resultBody').innerHTML = R.periods.length ? R.periods.map(function (r) {
       var st = r.isStatus ? ' class="is-status"' : '';
       return '<tr' + st + '><td class="r-per">' + esc(r.label) + (r.isStatus ? ' <span class="r-tag">status date</span>' : '') + '</td>' +
-        C.map(function (c) { return '<td class="r-num">' + (r[c.k] == null ? '<span class="r-none">–</span>' : fmtV(r[c.k], u)) + '</td>'; }).join('') + '</tr>';
+        C.map(function (c) { return '<td class="r-num">' + cell(r[c.k]) + '</td>'; }).join('') + '</tr>';
     }).join('') : '<tr><td class="r-empty" colspan="' + (C.length + 1) + '">The table fills in once the plan has a task.</td></tr>';
   }
   function renderAssumptions() {
@@ -145,6 +167,8 @@
     items.push('<strong>Earned value is a task\'s ' + (R.measure === 'cost' ? 'budget' : 'weight') + ' × its % complete</strong>, spread evenly from its Actual start to its Actual finish, or to the status date while it runs.');
     if (R.measure === 'cost') items.push('<strong>Actual cost comes from the Actual resources</strong>: a blank one is taken as planned.');
     items.push('<strong>The forecast costs the work left as planned</strong> (ETC = BAC − EV) and spreads it over the dates the updated schedule gives it' + (R.measure === 'cost' ? ', no performance index.' : '.'));
+    if (dual()) items.push('<strong>Each percent is a share of the budget</strong>: the amount beside it divided by the BAC, so the two axes and the two figures in a cell say the same thing' +
+      (S.weightBy === 'cost' ? '.' : '. With Weight by on duration, that is not the % complete that Measure % complete draws.'));
     items.push('<strong>Everything is counted to the end of the status date, ' + PS.fmt(S.status) + '</strong>' + (S.statusToday ? ' (today)' : '') + '.');
     el.innerHTML = items.map(function (t) { return '<li>' + t + '</li>'; }).join('');
   }
@@ -175,7 +199,7 @@
           ctx.beginPath(); ctx.moveTo(a.left, by); ctx.lineTo(a.right, by); ctx.stroke();
           ctx.setLineDash([]); ctx.globalAlpha = 1;
           ctx.fillStyle = cssVar('--muted'); ctx.font = '600 10.5px ' + sans(); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-          ctx.fillText('BAC ' + compact(R.total, unit()), a.left + 6, by - 3);
+          ctx.fillText('BAC ' + compact(R.total, unit()) + (dual() ? ' = 100%' : ''), a.left + 6, by - 3);
         }
       }
       if (R.statusIn && shows('scStatus')) {
@@ -199,6 +223,15 @@
       ctx.restore();
     }
   };
+  // The top of a money axis: the highest point of any line (and the BAC), up to a round step.
+  function niceTop(pts) {
+    var m = R.total;
+    pts.forEach(function (p) { ['pv', 'ev', 'ac', 'fc'].forEach(function (key) { if (p[key] != null && p[key] > m) m = p[key]; }); });
+    if (!(m > 0)) return 1;
+    var raw = m / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    return Math.ceil(m / step - 1e-9) * step;
+  }
   // Display: a box left out of the page (or state saved before it existed) shows its part, as the chart always did.
   function shows(id) { var el = document.getElementById(id); return el ? el.checked : true; }
   function drawChart() {
@@ -206,7 +239,8 @@
     $('metrics').hidden = !shows('scKpi');
     $('resultCard').hidden = !shows('scTable');
     if (typeof Chart === 'undefined') { $('hoverBox').textContent = 'The chart library could not be loaded, so the chart is unavailable. The table below is still correct.'; return; }
-    var u = unit(), pts = R.points, cost = R.measure === 'cost';
+    var u = unit(), pts = R.points, cost = R.measure === 'cost', two = dual();
+    var fv = two ? fmtDual : fmtV;
     var grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
     var cPv = cssVar('--line-a'), cEv = cssVar('--gold'), cAc = cssVar('--line-c'); // blue, gold, teal: the design system's series order, apart for colour-blind readers (AC in red sat too near EV's gold)
     var few = pts.length <= 60;
@@ -235,13 +269,13 @@
           filter: function (it) { return it.parsed.y != null && !isNaN(it.parsed.y); },
           callbacks: {
             title: function (items) { return items.length ? pointTitle(pts[items[0].dataIndex]) : ''; },
-            label: function (ctx) { return '  ' + ctx.dataset.label + ': ' + fmtV(ctx.parsed.y, u); },
+            label: function (ctx) { return '  ' + ctx.dataset.label + ': ' + fv(ctx.parsed.y, u); },
             afterBody: function (items) {
               if (!items.length) return;
-              var p = pts[items[0].dataIndex], bits = [pointTitle(p), 'PV ' + fmtV(p.pv, u)];
-              if (p.ev != null) bits.push('EV ' + fmtV(p.ev, u));
-              if (p.ac != null) bits.push('AC ' + fmtV(p.ac, u));
-              if (p.fc != null && p.kind !== 'status') bits.push('Forecast ' + fmtV(p.fc, u));
+              var p = pts[items[0].dataIndex], bits = [pointTitle(p), 'PV ' + fv(p.pv, u)];
+              if (p.ev != null) bits.push('EV ' + fv(p.ev, u));
+              if (p.ac != null) bits.push('AC ' + fv(p.ac, u));
+              if (p.fc != null && p.kind !== 'status') bits.push('Forecast ' + fv(p.fc, u));
               $('hoverBox').textContent = bits.join('  |  ');
               return [];
             }
@@ -265,6 +299,20 @@
       }
     };
     if (!cost) { options.scales.y.min = 0; options.scales.y.max = 100; options.scales.y.ticks.stepSize = 20; }
+    /* Both: a second axis on the right, the left one's money read as a share of the budget. Both
+       open on the same round top and stay there through a zoom, as % complete's 0 to 100 does, so
+       they are in step wherever the reader looks; written into the options, an embed (which keeps
+       no callbacks) draws them in step too. */
+    if (two) {
+      var k = 100 / R.total, top = niceTop(pts);
+      options.scales.y.min = 0; options.scales.y.max = top;
+      options.plugins.sharedYFit = { auto: { axes: ['y', 'y2'], fixed: ['y', 'y2'] } };
+      options.scales.y2 = { position: 'right', bounds: 'data', min: 0, max: top * k,
+        title: { display: true, text: 'Cumulative (% of BAC)', color: muted, font: { size: 11 } },
+        grid: { drawOnChartArea: false, color: grid },
+        // Round percents only (includeBounds): the axis's own top, 118% say, is left unmarked.
+        ticks: { color: muted, font: { size: 11 }, includeBounds: false, callback: function (v) { return nf(v, Math.abs(v - Math.round(v)) > 1e-6 ? 1 : 0) + '%'; } } };
+    }
     // Zoom is bounded by the data, and opens on all of it.
     delete options.scales.x.min; delete options.scales.x.max;
     if (chart) chart.destroy();
@@ -401,16 +449,26 @@
     var num = function (v) { return v == null ? '' : String(Math.round(v * 1e6) / 1e6); };
     var S = app.schedule();
     var lines = [q('Created with tool.adjiebrotots.com') + (name().trim() ? ',' + q(name().trim()) : ''), q('Status date') + ',' + q(PS.iso(S.status)), ''];
-    lines.push([q('Period'), q('From'), q('To')].concat(C.map(function (c) { return q(c.h + ' (' + (u.pct ? '%' : u.sym || 'cost') + ')'); })).join(','));
-    R.periods.forEach(function (r) { lines.push([q(r.label), q(PS.iso(r.from)), q(PS.iso(r.to - 1))].concat(C.map(function (c) { return num(r[c.k]); })).join(',')); });
+    // Both: each amount followed by its share of the budget.
+    var two = dual(), pct = function (v) { return v == null ? '' : num(pctOf(v)); };
+    lines.push([q('Period'), q('From'), q('To')].concat([].concat.apply([], C.map(function (c) {
+      var h = [q(c.h + ' (' + (u.pct ? '%' : u.sym || 'cost') + ')')];
+      return two ? h.concat(q(c.h + ' (% of BAC)')) : h;
+    }))).join(','));
+    R.periods.forEach(function (r) {
+      lines.push([q(r.label), q(PS.iso(r.from)), q(PS.iso(r.to - 1))].concat([].concat.apply([], C.map(function (c) {
+        return two ? [num(r[c.k]), pct(r[c.k])] : [num(r[c.k])];
+      }))).join(','));
+    });
     downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), fileBase() + '.csv');
   }
 
   /* ══ The fields ═══════════════════════════════════════════════════════ */
-  var VTYPE_TIP = { nominal: 'Money from the Resources, forecast to the EAC.', weighted: 'Progress, each task weighed by Weight by, forecast to 100%.' };
+  var VTYPE_TIP = { nominal: 'Money from the Resources, forecast to the EAC.', weighted: 'Progress, each task weighed by Weight by, forecast to 100%.',
+    both: 'Money, each amount also as a percent of the budget (BAC): a second axis on the right and both figures in every cell.' };
   function syncUI() {
     mirrorCur();
-    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[measureAsked() === 'cost' ? 'nominal' : 'weighted']);
+    $('vtypeTip').setAttribute('data-tip', VTYPE_TIP[VTYPE_TIP[val('vtype')] ? val('vtype') : 'nominal']);
   }
   /* ── The currency: the project's own (the project card), kept in this page's old fields too ──
      Before the currency was the project's, this page had its own Currency (#unit, with #unitOther
