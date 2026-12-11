@@ -223,6 +223,35 @@
 .gd-tn-val span + span::before { background: var(--accent); }
 .gd-tn-note { margin: 12px 0 0; font-size: .82rem; line-height: 1.55; color: var(--muted); }
 
+/* A single-line diagram of a worked example's network (.gd-sld), drawn inline in the page's own
+   colours so it turns with day and night: bus bars, units, transformers and loads in the tools'
+   own symbols, each labelled with the figures the example works through. On a narrow screen it
+   scrolls sideways rather than shrinking its labels past reading. */
+.gd-sld { margin: 16px 0 0; padding: 16px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.gd-sld figcaption { margin: 0 0 10px; font-size: .95rem; font-weight: 700; color: var(--text); }
+.gd-sld figcaption small { display: block; margin-top: 2px; font-size: .82rem; font-weight: 400; color: var(--muted); }
+.gd-sld-scroll { overflow-x: auto; }
+.gd-sld svg { display: block; width: 100%; min-width: var(--w, 600px); height: auto; margin: 0 auto; font-family: 'DM Sans', sans-serif; font-size: 12px; }
+.gd-sld text { fill: var(--text); }
+.gd-sld .s-nm { font-weight: 700; }
+.gd-sld .s-v { font-family: 'DM Mono', monospace; font-size: 11px; fill: var(--muted); }
+.gd-sld .s-k { font-size: 11px; fill: var(--muted); }
+.gd-sld .s-bus { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
+.gd-sld .s-ln { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gd-sld .s-dev, .gd-sld .s-ring { fill: var(--panel); stroke: var(--text); stroke-width: 1.8; }
+.gd-sld .s-ring { fill: none; }
+.gd-sld .s-in { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
+.gd-sld .s-in.s-thick { stroke-width: 2.4; }
+.gd-sld .s-fill { fill: var(--text); stroke: var(--text); stroke-width: .8; stroke-linejoin: round; }
+.gd-sld .s-arr { fill: var(--accent); }
+.gd-sld .s-hot, .gd-sld .s-ring.s-hot { stroke: var(--negative-em); }
+.gd-sld .s-arr.s-hot-f, .gd-sld .s-hot-t, .gd-sld .s-low-t { fill: var(--negative-em); }
+.gd-sld .s-bus.s-low { stroke: var(--negative-em); }
+.gd-sld .s-new { stroke: var(--accent); }
+.gd-sld .s-fill.s-new { fill: var(--accent); }
+.gd-sld .s-old { stroke: var(--muted); stroke-dasharray: 3 3; }
+.gd-sld .s-in.s-old { stroke-dasharray: none; }
+
 /* Two pages on the same inputs, side by side: each screen outlines the same fields with the
    same numbers, and one key under both names them (pointing at a line lights both boxes). */
 .gd-twin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 14px; align-items: start; }
