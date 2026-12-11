@@ -288,11 +288,13 @@
     return d + 1;
   }
 
-  /* The rows the chart shows: every row whose phases are all open. */
-  function visibleRows(S, project) {
+  /* The rows the chart shows: every row whose phases are all open, and with
+     levels (WBS levels, 1 the top) no row deeper than that. */
+  function visibleRows(S, project, levels) {
     var out = [], rows = project.rows, hideUnder = -1;
     for (var i = 0; i < rows.length; i++) {
       var lv = S.rows[i].level;
+      if (levels > 0 && lv >= levels) continue;
       if (hideUnder >= 0 && lv > hideUnder) continue;
       hideUnder = -1;
       out.push(i);
@@ -396,7 +398,12 @@
   }
 
   /* ══ The Gantt chart ════════════════════════════════════════════════════
-     view: { gran, ppd, labelW, links, float, res, actual, page, tags }
+     view: { gran, ppd, labelW, links, float, res, actual, page, tags,
+             crit, status, deadline, daysOff, codes, levels }
+     crit, status, deadline, daysOff and codes: false leaves out the critical
+     path's red, the status date's line and tag, the Deadline flags, the days
+     off shading and the WBS code column (left out, each is drawn).
+     levels: the WBS levels shown (1 the top phases alone; 0 or none: all).
      res: false leaves out what the resources add (their names beside the
      bars come in tags; a conflict's dashed ring is drawn unless res is false).
      actual: the chart as it stands on the status date. Each bar is drawn
@@ -410,14 +417,15 @@
      Business days, the days off are shaded.                               */
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
-    var vis = visibleRows(S, project);
+    var vis = visibleRows(S, project, view.levels);
+    var showCrit = view.crit !== false, showSD = view.status !== false, showDL = view.deadline !== false, showOff = view.daysOff !== false, showCode = view.codes !== false;
     var R = S.rows, rowH = 26, labelW = view.labelW || 290;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
     // On the page the plot always reaches the stage's right edge: more days, never blank space.
     if (view.fillW && (t1 - t0) * ppd < view.fillW) t1 = t0 + Math.ceil(view.fillW / ppd);
     // The status date, when it falls on the chart, has a band of its own above the scale, so its tag never covers a day.
-    var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = dd >= t0 && dd <= t1, SB = sdOn ? 19 : 0, headH = 46 + SB;
+    var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = showSD && dd >= t0 && dd <= t1, SB = sdOn ? 19 : 0, headH = 46 + SB;
     var plotW = (t1 - t0) * ppd;
     var W = labelW + plotW + 1, H = headH + Math.max(vis.length, 1) * rowH + 8;
     var sc = new Scene(W, H);
@@ -428,7 +436,7 @@
     var Cal = S.cal || { biz: false, isWork: function () { return true; } };
     // What a bar shows: the plan, or with Actual on the schedule as it stands.
     function shown(x) { return act && x.u ? x.u : x; }
-    function crit(x) { return act ? !!(x.u && x.u.critical) : x.critical; }
+    function crit(x) { return showCrit && (act ? !!(x.u && x.u.critical) : x.critical); }
 
     // The plot's ground: stripes, days off, unit lines.
     sc.add({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: C.panel, layer: 'body' });
@@ -438,7 +446,7 @@
     });
     var d;
     function dayOff(d0) { var w = ymd(d0).w; return Cal.biz ? !Cal.isWork(d0) : (w === 0 || w === 6); }
-    if (gran === 'day' && ppd >= 6) {
+    if (showOff && gran === 'day' && ppd >= 6) {
       for (d = t0; d < t1; d++) {
         if (dayOff(d)) sc.add({ t: 'rect', x: X(d), y: headH, w: ppd, h: bodyBottom - headH, fill: C['input-bg'], layer: 'body' });
       }
@@ -484,7 +492,7 @@
         if (R[b].D === 0) xb = X(Q.es) + (toEnd ? 6 : -6);
         var ca = ya + rowH / 2, cb = yb + rowH / 2;
         if (ya === yb) return;
-        var ec = act ? e.criticalU : e.critical;
+        var ec = showCrit && (act ? e.criticalU : e.critical);
         var col = ec ? C.negative : C['chart-text'], op = ec ? 0.95 : 0.55;
         var dir = cb > ca ? 1 : -1, pts;
         var out = fromEnd ? xa + 8 : xa - 8;
@@ -598,7 +606,7 @@
         sc.add({ t: 'line', x1: fx1, y1: cy - 4, x2: fx1, y2: cy + 4, stroke: C['chart-text'], sw: 1.2, op: 0.7, layer: 'body' });
       }
       // The task's Deadline, the target its bar is measured against.
-      if (x.deadline != null) {
+      if (showDL && x.deadline != null) {
         var dx = x.D === 0 && !o.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
         var dc = lateD ? C.caution : C.text;
         sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rowH - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
@@ -643,7 +651,7 @@
       if (span < 12) return;
       var cx = gran === 'day' && lowerStep === 1 ? X(d0) + ppd / 2 : X(d0) + Math.min(span, 30) / 2;
       sc.add({ t: 'text', x: gran === 'day' && lowerStep === 1 ? cx : X(d0) + 4, y: SB + 38, s: lab, size: 10.5, anchor: gran === 'day' && lowerStep === 1 ? 'middle' : 'start',
-               fill: gran === 'day' && dayOff(d0) ? C.muted : C['chart-text'], mono: true, layer: 'scale' });
+               fill: showOff && gran === 'day' && dayOff(d0) ? C.muted : C['chart-text'], mono: true, layer: 'scale' });
     });
     // The status date's tag, in its own band over the scale (the tag says the date), over the line.
     if (sdOn) {
@@ -658,12 +666,12 @@
       var x = R[k], y = yOf[k];
       if (x.isParent) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['input-bg'], layer: 'labels' });
       else if (i % 2) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['bg-subtle'], op: 0.55, layer: 'labels' });
-      var codeW = 46, ind = Math.min(x.level, 6) * 12;
+      var codeW = showCode ? 46 : 0, ind = Math.min(x.level, 6) * 12;
       // With Actual on, a task that needs a look has a mark at the end of its name's room.
       var flag = act && !x.isParent && x.problem, flagW = flag ? 18 : 0;
-      sc.add({ t: 'text', x: 10, y: y + 17, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
+      if (showCode) sc.add({ t: 'text', x: 10, y: y + 17, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
       var nm = x.name || '(no name)';
-      var mark = x.isParent && project.rows[k].col ? '▸ ' : '';
+      var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
       // A name too long for the row's one line takes two, a size smaller, before anything is cut.
       var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
       if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + 17, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
@@ -679,8 +687,8 @@
     sc.add({ t: 'line', x1: labelW - 0.5, y1: headH, x2: labelW - 0.5, y2: H, stroke: C.border, sw: 1, layer: 'labels' });
     // The corner over the names.
     sc.add({ t: 'rect', x: 0, y: 0, w: labelW, h: headH, fill: C.panel, layer: 'corner' });
-    sc.add({ t: 'text', x: 10, y: SB + 38, s: 'WBS', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
-    sc.add({ t: 'text', x: 56, y: SB + 38, s: 'Task', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
+    if (showCode) sc.add({ t: 'text', x: 10, y: SB + 38, s: 'WBS', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
+    sc.add({ t: 'text', x: showCode ? 56 : 10, y: SB + 38, s: 'Task', size: 10.5, weight: 600, fill: C.muted, layer: 'corner' });
     sc.add({ t: 'line', x1: 0, y1: headH - 0.5, x2: labelW, y2: headH - 0.5, stroke: C.border, sw: 1, layer: 'corner' });
     sc.add({ t: 'line', x1: labelW - 0.5, y1: 0, x2: labelW - 0.5, y2: headH, stroke: C.border, sw: 1, layer: 'corner' });
 

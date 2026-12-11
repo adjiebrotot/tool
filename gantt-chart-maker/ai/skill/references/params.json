@@ -99,6 +99,37 @@
      "default": false
     },
     {
+     "key": "gCrit",
+     "label": "Critical path",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "gStatus",
+     "label": "Status date",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "gDeadline",
+     "label": "Deadlines",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "gLevels",
+     "label": "WBS levels",
+     "group": "",
+     "kind": "number",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "default": ""
+    },
+    {
      "key": "dur.1.1",
      "label": "dur.1.1",
      "group": "",

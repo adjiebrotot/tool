@@ -1831,10 +1831,84 @@
   }
   function sig(kind) {
     return kind + ':' + gran() + ':' + S.acts.length + ':' + S.start + ':' + S.finish + ':' + S.counts.critical + ':' + S.counts.late + ':' +
-      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
+      ($('gLinks').checked ? 1 : 0) + ($('gFloat').checked ? 1 : 0) + ($('gRes').checked ? 1 : 0) + gDispSig() + ':' + document.body.classList.contains('light') + ':' + P.rows.length + ':' + P.links.length +
       ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
       ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c') + (has('chartStyle') && $('chartStyle').value !== 'brotools' ? ':' + $('chartStyle').value : '');
   }
+  /* ══ Display: what the Gantt chart shows (a dialog, so the options row stays short) ══
+     Each option is drawn when its box is ticked; a page without the box (or state saved before it
+     existed) draws it, as the chart always did. WBS levels blank shows every row. */
+  var G_SHOW = ['gCrit', 'gLinks', 'gFloat', 'gRes', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes'];
+  function gOn(id) { return has(id) ? $(id).checked : true; }
+  function gLevels() {
+    if (!has('gLevels')) return 0;
+    var el = $('gLevels'), n = Math.floor(Number(el.value));
+    return String(el.value).trim() && n >= 1 ? Math.min(20, n) : 0;
+  }
+  function ganttView(o) {
+    var withRes = $('gRes').checked;
+    o.links = $('gLinks').checked; o.float = $('gFloat').checked; o.res = withRes; o.actual = $('gActual').checked;
+    o.tags = withRes ? tags() : null;
+    o.crit = gOn('gCrit'); o.status = gOn('gStatus'); o.deadline = gOn('gDeadline'); o.daysOff = gOn('gDaysOff'); o.codes = gOn('gCodes');
+    o.levels = gLevels();
+    return o;
+  }
+  function gDispSig() {
+    return ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
+  }
+  function gHiddenCount() { return G_SHOW.filter(function (id) { return has(id) && !$(id).checked; }).length + (gLevels() ? 1 : 0); }
+  function syncDisplay() {
+    var n = gHiddenCount();
+    document.querySelectorAll('[data-display] [data-o="hidden"]').forEach(function (el) { el.textContent = n ? ' · ' + n + ' hidden' : ''; });
+  }
+  var dispFrom = null;
+  function openDisplay(btn) {
+    if (pop) closePop();
+    dispFrom = btn || null;
+    $('displayModal').hidden = false;
+    var first = $('displayModal').querySelector('input');
+    if (first) first.focus();
+  }
+  function closeDisplay() {
+    if (!has('displayModal') || $('displayModal').hidden) return;
+    $('displayModal').hidden = true;
+    if (dispFrom && document.body.contains(dispFrom)) dispFrom.focus();
+    dispFrom = null;
+  }
+  function displayChanged() { drawGantt(); syncDisplay(); }
+  function wireDisplay() {
+    if (!has('displayModal')) return;
+    var md = $('displayModal');
+    document.querySelectorAll('[data-display]').forEach(function (b) { b.addEventListener('click', function () { openDisplay(b); }); });
+    md.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (e.target === md || (b && b.getAttribute('data-act') === 'close')) { closeDisplay(); return; }
+      if (b && b.getAttribute('data-act') === 'reset') {
+        G_SHOW.forEach(function (id) { if (has(id)) $(id).checked = true; });
+        if (has('gLevels')) $('gLevels').value = '';
+        displayChanged();
+        if (persist) persist.schedule();
+      }
+    });
+    md.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDisplay(); return; }
+      if (e.key !== 'Tab') return;
+      // Focus stays in the dialog while it is open.
+      var f = Array.prototype.filter.call(md.querySelectorAll('button, input, select'), function (x) { return !x.disabled && x.offsetParent; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    // WBS levels redraws as it is typed, and is tidied when it is left.
+    var lv = $('gLevels');
+    lv.addEventListener('input', displayChanged);
+    lv.addEventListener('change', function () {
+      var n = gLevels();
+      if (String(n || '') !== lv.value) { lv.value = n ? String(n) : ''; if (persist) persist.schedule(); }
+      displayChanged();
+    });
+  }
+
   var lastG = null;
   function drawGantt() {
     var host = $('ganttStage'), scroll = $('ganttScroll');
@@ -1845,8 +1919,7 @@
     var ppd = gz.base * gZoom[g];
     var rgDays = Math.max(1, (S.finish - S.start) + 60);
     if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
-    var withRes = $('gRes').checked;
-    lastG = D.gantt(S, P, { gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, actual: $('gActual').checked, page: true, tags: withRes ? tags() : null }, C);
+    lastG = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, page: true }), C);
     host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: 'Gantt chart of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('g'));
     stick();
@@ -1901,6 +1974,7 @@
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }]
       : [{ kind: 'bar', color: C['line-a'], label: 'Activity' }, { kind: 'bar', color: C.negative, label: 'Critical' },
          { kind: 'diamond', color: C['line-a'], label: 'Milestone' }];
+    if (!gOn('gCrit')) k = k.filter(function (it) { return it.label !== 'Critical'; });
     if (S.rows.some(function (x) { return x.isParent; })) k.push({ kind: 'line', color: C.text, sw: 5, label: 'Phase' });
     k.forEach(function (it) { it.group = 'Bars'; });
     function add(g, it) { it.group = g; k.push(it); }
@@ -1911,10 +1985,10 @@
       if (S.counts.flagged) add('Actuals', { kind: 'mark', color: C.caution, label: 'Needs a look' });
     }
     if ($('gFloat').checked && acts.some(function (x) { return (on ? x.u.tf : x.tf) > 0; })) add('Limits', { kind: 'line', color: C['chart-text'], label: on ? 'Float left' : 'Total float' });
-    if (deadlineCount()) add('Limits', { kind: 'flag', color: C.text, label: 'Deadline' });
+    if (gOn('gDeadline') && deadlineCount()) add('Limits', { kind: 'flag', color: C.text, label: 'Deadline' });
     if (on ? S.counts.lateU : S.counts.late) add('Limits', { kind: on ? 'box' : 'bar', color: C.caution, label: 'Past deadline' });
     if ($('gRes').checked && acts.some(function (x) { return x.over.length; })) add('Limits', { kind: 'ring', color: C.caution, label: 'Resource conflict' });
-    add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
+    if (gOn('gStatus')) add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
   // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
@@ -3252,8 +3326,7 @@
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
-      var withRes = $('gRes').checked;
-      body = D.gantt(S, P, { gran: g, ppd: ppd, labelW: 290, links: $('gLinks').checked, float: $('gFloat').checked, res: withRes, actual: $('gActual').checked, page: false, tags: withRes ? tags() : null }, C).scene;
+      body = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: 290, page: false }), C).scene;
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
     } else if (kind === 'node') {
@@ -3811,10 +3884,9 @@
 
     // Gantt.
     $('ganttScroll').addEventListener('scroll', stick, { passive: true });
-    $('gLinks').addEventListener('change', drawGantt);
-    $('gFloat').addEventListener('change', drawGantt);
-    $('gRes').addEventListener('change', drawGantt);
+    G_SHOW.forEach(function (id) { $(id).addEventListener('change', displayChanged); });
     $('gActual').addEventListener('change', drawGantt);
+    wireDisplay();
     $('gZoomIn').addEventListener('click', function () { zoomGanttAt(1.4, null); });
     $('gZoomOut').addEventListener('click', function () { zoomGanttAt(1 / 1.4, null); });
     $('ganttResetBtn').addEventListener('click', function () { gZoom[gran()] = 1; drawGantt(); $('ganttScroll').scrollLeft = 0; $('ganttScroll').scrollTop = 0; stick(); });
@@ -4385,7 +4457,7 @@
       },
       onRestore: function (saved) {
         if (typeof PAGE.onRestore === 'function') { try { PAGE.onRestore(saved || {}, API); } catch (e) { if (window.console) console.error(e); } }
-        syncProj(); refresh(true); setView(view());
+        syncProj(); refresh(true); setView(view()); syncDisplay();
       },
       onSave: writeShared
     });

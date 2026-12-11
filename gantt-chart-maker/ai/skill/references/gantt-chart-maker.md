@@ -139,6 +139,27 @@ gActual: Actuals
   now will, filled solid as far as its % complete, striped where it runs later than planned, its
   links from the actual finish. Send it, with viewSel=gantt, when the tasks carry actuals and the
   user wants to see progress or slippage; otherwise leave it out (false: the plan).
+gCrit: Critical path
+  Checkbox: true or false. Default true.
+  false draws the critical tasks and links in the ordinary colour instead of red. Leave it out
+  (true) unless the user asks for a chart without the critical path picked out.
+  Tip on the page: Critical tasks and links in red. Off, they are drawn like the rest.
+gStatus: Status date
+  Checkbox: true or false. Default true.
+  false leaves the status date's line and tag off the Gantt chart. Leave it out unless the user asks
+  for a clean plan without it.
+gDeadline: Deadlines
+  Checkbox: true or false. Default true.
+  false leaves the Deadline flags off the Gantt chart (work past a deadline stays marked). Leave it
+  out unless the user asks.
+  Tip on the page: The flag at each task's Deadline. Work past its deadline stays orange either way.
+gLevels: WBS levels
+  Number. 1 to 20, step 1. Default blank.
+  How many WBS levels the Gantt chart shows: 1 draws only the top phases, each as one bar, 2 the
+  phases and the rows under them, and so on. Leave it out for every row; send it when the user wants
+  a summary or a one-page overview of a long plan.
+  Tip on the page: How deep the rows go. 1 shows only the top phases, each as one bar; blank shows
+  every row.
 
 COMPACT LISTS
 - `name=<project name>`

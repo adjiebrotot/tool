@@ -96,7 +96,10 @@ export const SCENES = [
       await S.key('Escape', { after: 500 });
       S.mark('Actuals');
       await S.focus('#ganttCard .chart-opts', { pad: 90 });
-      await S.click((S) => S.doc.getElementById('gActual').closest('label'), { after: 1400 });
+      await S.click('#ganttCard [data-display]', { after: 700 });
+      await S.focus('#displayModal .ps-dialog', { pad: 60 });
+      await S.click((S) => S.doc.getElementById('gActual').closest('label'), { after: 900 });
+      await S.click('#displayModal .ps-dialog-foot [data-act="close"]', { after: 900 });
       await S.focus('#ganttStage', { pad: 30 });
       await S.wait(1600);
       S.mark('Status date');
