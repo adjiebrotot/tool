@@ -99,6 +99,10 @@
     var cap = opts.maxHeight || 280;
     var below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
     // Its whole height, so a list that fits over the anchor but not under it goes over, unscrolled.
+    // Lifting the cap lets the list grow to its full height, which drops its scroll to the top,
+    // so the scroll is put back once the cap is set again: a list placed again while the reader
+    // scrolls it (an owner that follows every scroll, the list's own too) stays where they had it.
+    var keep = list.scrollTop;
     list.style.maxHeight = 'none';
     var need = Math.min(cap, list.scrollHeight || cap);
     if (below < Math.max(Math.min(cap, 160), need) && above > below) {
@@ -110,6 +114,7 @@
       list.style.top = (r.bottom + gap) + 'px';
       list.style.maxHeight = Math.min(cap, Math.max(below, 120)) + 'px';
     }
+    if (keep) list.scrollTop = keep;
     return true;
   }
 

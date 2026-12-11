@@ -1049,6 +1049,7 @@
       el.hidden = true;
       document.body.appendChild(el);
       el.addEventListener('pointerdown', onPickDown);
+      el.addEventListener('click', onPickTap);
       el.addEventListener('change', onPickChange);
       el.addEventListener('input', onPickLagInput);
       el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); pkClose(true); } });
@@ -1161,6 +1162,15 @@
   function onPickDown(e) {
     if (pk && pk.menu && e.target.closest('.pk-lag')) { var li = e.target.closest('.pk-lag').querySelector('input'); if (e.target !== li) { e.preventDefault(); li.focus(); li.select(); } return; }
     e.preventDefault();                       // the search keeps its focus
+    // A mouse picks on press; a finger picks on its tap (onPickTap), so a swipe scrolls the list.
+    pickTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (!pickTouch) pickAt(e);
+  }
+  var pickTouch = false;
+  function onPickTap(e) {
+    if (pickTouch) { pickTouch = false; pickAt(e); }
+  }
+  function pickAt(e) {
     if (!pk) return;
     if (pk.menu) { onMenuDown(e); return; }
     var ss = e.target.closest('[data-ss]');
@@ -3796,7 +3806,7 @@
       if ((el && el.contains(e.target)) || pk.chip.contains(e.target)) return;
       pkClose();
     }, true);
-    window.addEventListener('scroll', pkPlace, { passive: true, capture: true });
+    window.addEventListener('scroll', function (e) { var el = pickEl(); if (!(el && e.target && el.contains(e.target))) pkPlace(); }, { passive: true, capture: true });   // the list's own scroll leaves it be
     window.addEventListener('resize', pkPlace, { passive: true });
 
     // Gantt.

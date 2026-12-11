@@ -241,7 +241,7 @@
     return pkValues(r, f).map(function (v) {
       var ok = pkKnown(f, v);
       return '<span class="pk-chip' + (ok ? '' : ' is-bad') + '" data-v="' + esc(v) + '"><span class="pk-lab" title="' + esc(ok ? v : v + ': not on the ' + (f === 'role' ? 'Roles sheet' : f === 'team' ? 'Team sheet' : 'People sheet')) + '">' + esc(v) + '</span>' +
-        SharedIcon.button('close', 'Remove ' + v, 'pk-x', 'data-act="pk-del" tabindex="-1"') + '</span>';
+        SharedIcon.button('trash', 'Remove ' + v, 'pk-x sm', 'data-act="pk-del" tabindex="-1"') + '</span>';
     }).join('');
   }
   function fillPickers(root, sheet, i) {
@@ -263,7 +263,7 @@
   var pk = null;   // { input, f, opts, at } while a list is open
   function pickEl() { return document.getElementById('ocPick'); }
   function pkEl() {
-    var el = pickEl();
+    var el = pickEl(), touch = false;
     if (!el) {
       el = document.createElement('div');
       el.id = 'ocPick';
@@ -273,8 +273,17 @@
       el.setAttribute('data-no-persist', '');
       el.hidden = true;
       document.body.appendChild(el);
+      // A mouse picks on press; a finger picks on its tap (click), so a swipe scrolls the list.
       el.addEventListener('pointerdown', function (e) {
         e.preventDefault();                   // the search keeps its focus
+        touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+        if (touch) return;
+        var o = e.target.closest('[data-i]');
+        if (o && pk) pkPick(+o.getAttribute('data-i'));
+      });
+      el.addEventListener('click', function (e) {
+        if (!touch) return;
+        touch = false;
         var o = e.target.closest('[data-i]');
         if (o && pk) pkPick(+o.getAttribute('data-i'));
       });
@@ -499,7 +508,7 @@
       } else if (e.key === 'Escape') t.blur();
     });
     body.addEventListener('paste', onPaste);
-    window.addEventListener('scroll', pkPlace, { passive: true, capture: true });
+    window.addEventListener('scroll', function (e) { var el = pickEl(); if (!(el && e.target && el.contains(e.target))) pkPlace(); }, { passive: true, capture: true });   // the list's own scroll leaves it be
     window.addEventListener('resize', pkPlace, { passive: true });
     $('addRowBtn').addEventListener('click', function () { addRow(rows().length ? sel[side] + 1 : 0); });
     $('addRowEnd').addEventListener('click', function () { addRow(rows().length); });
