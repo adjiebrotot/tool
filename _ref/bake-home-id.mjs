@@ -135,6 +135,14 @@ const SUBGROUPS = [
   { id: 'utilities-converters', subgroup: 'Converters &amp; Media', en: 'Converters &amp; Media', idName: 'Konverter &amp; Media' },
   { id: 'utilities-everyday', subgroup: 'Fun &amp; Everyday', en: 'Fun &amp; Everyday', idName: 'Seru &amp; Sehari-hari' },
 ];
+// Project Management's two subsections: the scheduling tools that share one template, and the rest.
+// Their cards still list under Project Management in the structured data (by data-domain).
+const PM_SUBGROUPS = [
+  { id: 'project-management-scheduling', en: 'Project Scheduling', idName: 'Penjadwalan Proyek',
+    enNote: 'All three open and save the same project schedule template, so one file moves between them. <a href="https://tool.adjiebrotots.com/filling-pm-template/" target="_blank" rel="noopener noreferrer">How to fill in the template</a>',
+    idNote: 'Ketiga <em>tool</em> ini memakai <em>template</em> jadwal proyek yang sama, sehingga berkas yang kamu simpan dari salah satunya bisa langsung dibuka di <em>tool</em> yang lain. <a href="https://tool.adjiebrotots.com/filling-pm-template/" hreflang="en" target="_blank" rel="noopener noreferrer">Cara mengisi <em>template</em>-nya</a> (dalam bahasa Inggris)' },
+  { id: 'project-management-other', en: 'Other PM Tools', idName: 'Tool Manajemen Proyek Lainnya' },
+];
 
 // ---- Fixed text: [English as it stands in index.html, Indonesian]. Each must occur exactly
 // once, so a change to the English page is noticed here.
@@ -172,6 +180,8 @@ const TEXT = [
   ...GROUPS.map(g => [`id="${g.id}-heading">${g.en}</h3>`, `id="${g.id}-heading">${g.idName}</h3>`]),
   ...GROUPS.filter(g => g.enLede).map(g => [`<p class="group-lede">${g.enLede}</p>`, `<p class="group-lede">${g.idLede}</p>`]),
   ...SUBGROUPS.map(g => [`id="${g.id}-heading">${g.en}</h4>`, `id="${g.id}-heading">${g.idName}</h4>`]),
+  ...PM_SUBGROUPS.map(g => [`id="${g.id}-heading">${g.en}</h4>`, `id="${g.id}-heading">${g.idName}</h4>`]),
+  ...PM_SUBGROUPS.filter(g => g.enNote).map(g => [`<p class="subgroup-note">${g.enNote}</p>`, `<p class="subgroup-note">${g.idNote}</p>`]),
   ['<h2 id="filter-heading" class="visually-hidden">Filter tools</h2>', '<h2 id="filter-heading" class="visually-hidden">Saring tool</h2>'],
   ['<label for="searchFilter">Keyword</label>', '<label for="searchFilter">Kata kunci</label>'],
   ['placeholder="Search tools"', 'placeholder="Cari tool"'],

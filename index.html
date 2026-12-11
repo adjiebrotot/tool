@@ -582,6 +582,16 @@
       text-transform: uppercase;
     }
 
+    /* A field's subsection can say in one line what its tools share (the Project
+       Scheduling tools' one template), above its cards. */
+    .subgroup-note {
+      margin: -0.2rem 0 0.7rem;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+    }
+
     /* The in-article ad between two groups (.ad-slot in shared.css), shown only while
        every group is (no filter), so it never sits among a few results. */
     .tool-groups > .ad-slot.is-hidden {
@@ -2121,7 +2131,8 @@
 
       <!--
         The directory leads with the fields the site is about, Engineering, Finance and
-        Project Management, each a <section> of full cards. Everything else is a Quick Utility: a smaller card
+        Project Management, each a <section> of full cards (Project Management in two subsections:
+        Project Scheduling, the tools that share one project schedule template, and Other PM Tools). Everything else is a Quick Utility: a smaller card
         in one of the Quick Utilities subsections (Visualisation, Converters & Media,
         Fun & Everyday), so the utilities never read as a third specialism. Search engines
         and AI crawlers read this order and these headings as they stand, without the script.
@@ -2130,12 +2141,12 @@
         update these fields only:
         - data-status
         - data-domain: Engineering, Finance, Project Management, or Quick Utilities
-        - data-subgroup (Quick Utilities only): the subsection's name
+        - data-subgroup (Quick Utilities and Project Management): the subsection's name
         - data-geography
         - data-tags (other tags only)
         - data-anim on .tool-anim: the tool's folder name; the tool-animator
           agent (.claude/agents/tool-animator.md) draws it in home-anim.js
-        - title (h4 in a field, h5 in a Quick Utilities subsection) and its link
+        - title (h4 in a field, h5 in a subsection) and its link
         - status-badge class and title (status-active, status-coming-soon, status-deprecated)
         - description paragraph: one or two short sentences, what it does in the
           words people search for, no em-dashes
@@ -2645,12 +2656,17 @@
             <h3 class="group-heading" id="project-management-heading">Project Management</h3>
             <p class="group-lede">Plan, schedule and track a project from one task table, and show it in the view each audience needs.</p>
           </div>
-          <div class="tool-grid">
+
+          <section class="tool-subgroup" id="project-management-scheduling" aria-labelledby="project-management-scheduling-heading">
+            <h4 class="subgroup-heading" id="project-management-scheduling-heading">Project Scheduling</h4>
+            <p class="subgroup-note">All three open and save the same project schedule template, so one file moves between them. <a href="https://tool.adjiebrotots.com/filling-pm-template/" target="_blank" rel="noopener noreferrer">How to fill in the template</a></p>
+            <div class="tool-grid">
 
         <article
           class="tool-card"
           data-status="Active"
           data-domain="Project Management"
+          data-subgroup="Project Scheduling"
           data-geography="Universal"
           data-tags="Scheduling"
           itemscope
@@ -2659,7 +2675,7 @@
           <div class="tool-anim" data-anim="gantt-chart-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/gantt-chart-maker/" target="_blank" rel="noopener noreferrer">Gantt Chart Maker</a></h4>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/gantt-chart-maker/" target="_blank" rel="noopener noreferrer">Gantt Chart Maker</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
@@ -2681,6 +2697,7 @@
           class="tool-card"
           data-status="Active"
           data-domain="Project Management"
+          data-subgroup="Project Scheduling"
           data-geography="Universal"
           data-tags="Scheduling"
           itemscope
@@ -2689,7 +2706,7 @@
           <div class="tool-anim" data-anim="network-diagram-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/network-diagram-maker/" target="_blank" rel="noopener noreferrer">Project Schedule Network Diagram Maker</a></h4>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/network-diagram-maker/" target="_blank" rel="noopener noreferrer">Project Schedule Network Diagram Maker</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
@@ -2711,6 +2728,7 @@
           class="tool-card"
           data-status="Active"
           data-domain="Project Management"
+          data-subgroup="Project Scheduling"
           data-geography="Universal"
           data-tags="Scheduling"
           itemscope
@@ -2719,7 +2737,7 @@
           <div class="tool-anim" data-anim="s-curve-generator" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/s-curve-generator/" target="_blank" rel="noopener noreferrer">S-Curve Generator</a></h4>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/s-curve-generator/" target="_blank" rel="noopener noreferrer">S-Curve Generator</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
@@ -2736,11 +2754,18 @@
             </div>
           </div>
         </article>
+            </div>
+          </section>
+
+          <section class="tool-subgroup" id="project-management-other" aria-labelledby="project-management-other-heading">
+            <h4 class="subgroup-heading" id="project-management-other-heading">Other PM Tools</h4>
+            <div class="tool-grid">
 
         <article
           class="tool-card"
           data-status="Active"
           data-domain="Project Management"
+          data-subgroup="Other PM Tools"
           data-geography="Universal"
           data-tags="Workflow"
           itemscope
@@ -2749,7 +2774,7 @@
           <div class="tool-anim" data-anim="swimlane-diagram-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/swimlane-diagram-maker/" target="_blank" rel="noopener noreferrer">Swimlane Diagram Maker</a></h4>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/swimlane-diagram-maker/" target="_blank" rel="noopener noreferrer">Swimlane Diagram Maker</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
@@ -2766,10 +2791,12 @@
             </div>
           </div>
         </article>
+
         <article
           class="tool-card"
           data-status="Active"
           data-domain="Project Management"
+          data-subgroup="Other PM Tools"
           data-geography="Universal"
           data-tags="Organisation"
           itemscope
@@ -2778,7 +2805,7 @@
           <div class="tool-anim" data-anim="organisation-chart-maker" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/organisation-chart-maker/" target="_blank" rel="noopener noreferrer">Organisation Chart Maker</a></h4>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/organisation-chart-maker/" target="_blank" rel="noopener noreferrer">Organisation Chart Maker</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
@@ -2795,7 +2822,8 @@
             </div>
           </div>
         </article>
-          </div>
+            </div>
+          </section>
         </section>
 
         <section class="tool-group tool-group-utilities" id="utilities" aria-labelledby="utilities-heading">
