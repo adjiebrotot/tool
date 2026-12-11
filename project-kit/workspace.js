@@ -1835,10 +1835,18 @@
       ($('gActual').checked || $('aActual').checked || $('nActual').checked ? ':a' + ($('gActual').checked ? 1 : 0) + ($('aActual').checked ? 1 : 0) + ($('nActual').checked ? 1 : 0) + ':' + Math.round(S.pct * 100) + ':' + S.upd.finish : '') +
       ':' + S.status + ':' + (S.cal.biz ? 'b' + S.cal.offDays.length + S.cal.cal.weekend.join('') : 'c') + (has('chartStyle') && $('chartStyle').value !== 'brotools' ? ':' + $('chartStyle').value : '');
   }
-  /* ══ Display: what the Gantt chart shows (a dialog, so the options row stays short) ══
-     Each option is drawn when its box is ticked; a page without the box (or state saved before it
-     existed) draws it, as the chart always did. WBS levels blank shows every row. */
-  var G_SHOW = ['gCrit', 'gLinks', 'gFloat', 'gRes', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes'];
+  /* ══ Display: what each chart shows (a dialog, so the options row stays short) ══
+     One dialog, its sets marked data-for the view they belong to: opened from a chart, it shows
+     that chart's. Each option is drawn when its box is ticked; a page without the box (or state
+     saved before it existed) draws it, as the chart always did. WBS levels blank shows every row.
+     A page's own view (the S-curve) lists its boxes in PAGE.display and draws them itself. */
+  var DISP = {
+    gantt: { ids: ['gCrit', 'gLinks', 'gFloat', 'gRes', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes'], levels: 'gLevels', draw: function () { drawGantt(); } },
+    arrow: { ids: ['aCrit', 'aStatus'], draw: function () { drawArrow(); } },
+    node: { ids: ['nCrit', 'nStatus', 'nFlags', 'nLags'], draw: function () { drawNode(); } }
+  };
+  Object.keys(PAGE.display || {}).forEach(function (v) { DISP[v] = { ids: PAGE.display[v], draw: function () { drawView(); } }; });
+  var G_SHOW = DISP.gantt.ids;
   function gOn(id) { return has(id) ? $(id).checked : true; }
   function gLevels() {
     if (!has('gLevels')) return 0;
@@ -1853,20 +1861,32 @@
     o.levels = gLevels();
     return o;
   }
+  function arrowView(o) { o.actual = $('aActual').checked; o.crit = gOn('aCrit'); o.status = gOn('aStatus'); return o; }
+  function nodeView(o) { o.actual = $('nActual').checked; o.crit = gOn('nCrit'); o.status = gOn('nStatus'); o.flags = gOn('nFlags'); o.lags = gOn('nLags'); return o; }
   function gDispSig() {
-    return ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
+    return ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes', 'aCrit', 'aStatus', 'nCrit', 'nStatus', 'nFlags', 'nLags'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
   }
-  function gHiddenCount() { return G_SHOW.filter(function (id) { return has(id) && !$(id).checked; }).length + (gLevels() ? 1 : 0); }
+  function hiddenCount(v) {
+    var d = DISP[v];
+    if (!d) return 0;
+    return d.ids.filter(function (id) { return has(id) && !$(id).checked; }).length + (d.levels && gLevels() ? 1 : 0);
+  }
   function syncDisplay() {
-    var n = gHiddenCount();
-    document.querySelectorAll('[data-display] [data-o="hidden"]').forEach(function (el) { el.textContent = n ? ' · ' + n + ' hidden' : ''; });
+    document.querySelectorAll('[data-display]').forEach(function (b) {
+      var card = b.closest('[data-view]'), n = hiddenCount(card ? card.getAttribute('data-view') : 'gantt'), el = b.querySelector('[data-o="hidden"]');
+      if (el) el.textContent = n ? ' · ' + n + ' hidden' : '';
+    });
   }
-  var dispFrom = null;
+  var dispFrom = null, dispView = null;
   function openDisplay(btn) {
     if (pop) closePop();
     dispFrom = btn || null;
-    $('displayModal').hidden = false;
-    var first = $('displayModal').querySelector('input');
+    var card = btn && btn.closest('[data-view]');
+    dispView = card ? card.getAttribute('data-view') : view();
+    var md = $('displayModal');
+    md.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for').split(' ').indexOf(dispView) < 0; });
+    md.hidden = false;
+    var first = Array.prototype.filter.call(md.querySelectorAll('input'), function (x) { return x.offsetParent; })[0];
     if (first) first.focus();
   }
   function closeDisplay() {
@@ -1875,7 +1895,7 @@
     if (dispFrom && document.body.contains(dispFrom)) dispFrom.focus();
     dispFrom = null;
   }
-  function displayChanged() { drawGantt(); syncDisplay(); }
+  function displayChanged(v) { var d = DISP[v]; if (d && view() === v) d.draw(); syncDisplay(); }
   function wireDisplay() {
     if (!has('displayModal')) return;
     var md = $('displayModal');
@@ -1884,9 +1904,11 @@
       var b = e.target.closest('[data-act]');
       if (e.target === md || (b && b.getAttribute('data-act') === 'close')) { closeDisplay(); return; }
       if (b && b.getAttribute('data-act') === 'reset') {
-        G_SHOW.forEach(function (id) { if (has(id)) $(id).checked = true; });
-        if (has('gLevels')) $('gLevels').value = '';
-        displayChanged();
+        var d = DISP[dispView];
+        if (!d) return;
+        d.ids.forEach(function (id) { if (has(id)) $(id).checked = true; });
+        if (d.levels && has(d.levels)) $(d.levels).value = '';
+        displayChanged(dispView);
         if (persist) persist.schedule();
       }
     });
@@ -1899,14 +1921,19 @@
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
-    // WBS levels redraws as it is typed, and is tidied when it is left.
-    var lv = $('gLevels');
-    lv.addEventListener('input', displayChanged);
-    lv.addEventListener('change', function () {
-      var n = gLevels();
-      if (String(n || '') !== lv.value) { lv.value = n ? String(n) : ''; if (persist) persist.schedule(); }
-      displayChanged();
+    Object.keys(DISP).forEach(function (v) {
+      DISP[v].ids.forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged(v); }); });
     });
+    // WBS levels redraws as it is typed, and is tidied when it is left.
+    if (has('gLevels')) {
+      var lv = $('gLevels');
+      lv.addEventListener('input', function () { displayChanged('gantt'); });
+      lv.addEventListener('change', function () {
+        var n = gLevels();
+        if (String(n || '') !== lv.value) { lv.value = n ? String(n) : ''; if (persist) persist.schedule(); }
+        displayChanged('gantt');
+      });
+    }
   }
 
   var lastG = null;
@@ -1997,25 +2024,27 @@
   function arrowKey(C, exp) {
     var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.negative, sw: 2.4, label: 'Critical' },
             { kind: 'line', color: C['chart-text'], dash: '5 4', label: 'Dummy or link' }];
+    if (!gOn('aCrit')) k = k.filter(function (it) { return it.label !== 'Critical'; });
     k.forEach(function (it) { it.group = 'Arrows'; });
     if ($('aActual').checked) {
       k.push({ kind: 'pill', color: C['line-a'], label: '% complete', group: 'Actuals' });
       if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', color: C.accent, label: 'Reached', group: 'Time' });
+    if (gOn('aStatus')) k.push({ kind: 'tint', color: C.accent, label: 'Reached', group: 'Time' });
     return k;
   }
   function nodeKey(C) {
     var k = [{ kind: 'box', color: C['chart-text'], sw: 1.2, label: 'Activity' }, { kind: 'box', color: C.negative, sw: 2.2, label: 'Critical' },
              { kind: 'line', color: C['chart-text'], label: 'Link' }];
     var on = $('nActual').checked;
+    if (!gOn('nCrit')) k = k.filter(function (it) { return it.label !== 'Critical'; });
     k.forEach(function (it) { it.group = 'Boxes'; });
-    if (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); })) k.push({ kind: 'box', color: C.caution, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
+    if (gOn('nFlags') && (on ? S.counts.flagged : S.acts.some(function (a) { var x = S.rows[a]; return x.late > 0 || (x.over && x.over.length); }))) k.push({ kind: 'box', color: C.caution, dash: '3 2', label: on ? 'Needs a look' : 'Late or over a resource', group: on ? 'Actuals' : 'Limits' });
     if (on) {
       k.push({ kind: 'progress', color: C['line-a'], label: '% complete', group: 'Actuals' });
       if (S.anyActual) k.push({ kind: 'strike', color: C['negative-em'], label: 'Plan → update', group: 'Actuals' });
     }
-    k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way', group: 'Time' });
+    if (gOn('nStatus')) k.push({ kind: 'tint', box: true, color: C.accent, label: 'Under way', group: 'Time' });
     return k;
   }
   // The key on the page, drawn as small SVGs from the same items as the export's.
@@ -2205,7 +2234,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the arrow diagram.</div>'; host.setAttribute('data-share-sig', ''); lastA = null; syncCompact(); syncOv('arrow'); renderPin(); return; }
     var C = D.palette();
     if (!AOA) AOA = PS.aoa(S);
-    var R = D.arrow(AOA, S, P, { gran: gran(), page: true, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C);
+    var R = D.arrow(AOA, S, P, arrowView({ gran: gran(), page: true, layout: layoutFor('arrow', AOA), labPos: labPos() }), C);
     var z = nZoom.arrow == null ? netFitZoom('arrow', R) : Math.max(netZoomMin('arrow', R), nZoom.arrow);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'arrowSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Arrow diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('a') + ':' + AOA.nodes.length + ':' + AOA.arrows.length + laySig('arrow'));
@@ -2221,7 +2250,7 @@
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the node diagram.</div>'; host.setAttribute('data-share-sig', ''); lastN = null; syncCompact(); syncOv('node'); renderPin(); return; }
     var C = D.palette();
     if (!AON) AON = PS.aon(S);
-    var R = D.node(AON, S, P, { gran: gran(), page: true, actual: $('nActual').checked, layout: layoutFor('node', AON) }, C);
+    var R = D.node(AON, S, P, nodeView({ gran: gran(), page: true, layout: layoutFor('node', AON) }), C);
     var z = nZoom.node == null ? netFitZoom('node', R) : Math.max(netZoomMin('node', R), nZoom.node);
     host.innerHTML = D.toSvg(R.scene, { page: true, id: 'nodeSvg', width: R.scene.w * z, height: R.scene.h * z, role: 'Node diagram of ' + (P.name || 'the project') });
     host.setAttribute('data-share-sig', sig('n') + ':' + AON.nodes.length + ':' + AON.arrows.length + laySig('node'));
@@ -3331,13 +3360,13 @@
       key = ganttKey(C, true);
     } else if (kind === 'node') {
       if (!AON) AON = PS.aon(S);
-      body = D.node(AON, S, P, { gran: g, page: false, actual: $('nActual').checked, layout: layoutFor('node', AON) }, C).scene;
+      body = D.node(AON, S, P, nodeView({ gran: g, page: false, layout: layoutFor('node', AON) }), C).scene;
       title = (P.name || 'Project') + ': node diagram';
       sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
-      body = D.arrow(AOA, S, P, { gran: g, page: false, actual: $('aActual').checked, layout: layoutFor('arrow', AOA), labPos: labPos() }, C).scene;
+      body = D.arrow(AOA, S, P, arrowView({ gran: g, page: false, layout: layoutFor('arrow', AOA), labPos: labPos() }), C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
       sub = 'Activity on arrow · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
       key = arrowKey(C, true);
@@ -3884,7 +3913,6 @@
 
     // Gantt.
     $('ganttScroll').addEventListener('scroll', stick, { passive: true });
-    G_SHOW.forEach(function (id) { $(id).addEventListener('change', displayChanged); });
     $('gActual').addEventListener('change', drawGantt);
     wireDisplay();
     $('gZoomIn').addEventListener('click', function () { zoomGanttAt(1.4, null); });

@@ -109,11 +109,53 @@
      "default": false
     },
     {
+     "key": "aCrit",
+     "label": "Critical path",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "aStatus",
+     "label": "Status date",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
      "key": "nActual",
      "label": "Actuals",
      "group": "",
      "kind": "checkbox",
      "default": false
+    },
+    {
+     "key": "nCrit",
+     "label": "Critical path",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "nStatus",
+     "label": "Status date",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "nFlags",
+     "label": "Warning rings",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "nLags",
+     "label": "Lag tags",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
     },
     {
      "key": "dur.1",

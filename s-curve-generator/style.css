@@ -61,3 +61,6 @@
 .project-card .quick-start-btns{flex:1 1 0;min-width:0;}
 .project-card .quick-start-row .btn-clear{margin-left:0;}
 .sc-card .metrics.sc-metrics{margin:14px 0 0;}
+
+/* ── Display: the cards and the table left out ── */
+.sc-card .metrics[hidden],.sc-result[hidden]{display:none;}

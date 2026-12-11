@@ -157,8 +157,8 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261204">
 <link rel="stylesheet" href="../tour-shared.css">
-<link rel="stylesheet" href="../project-kit/workspace.css?v=20261211">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../project-kit/workspace.css?v=20261211b">
+<link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body class="light">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -379,6 +379,7 @@
     </div>
 
     <div class="chart-opts">
+      <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose what the S-curve card shows: actuals, the forecast, the status date, the BAC line, the cards and the table" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
       <div class="legend" id="chartLegend"></div>
     </div>
     <div class="canvas-wrap"><canvas id="chartCanvas"></canvas></div>
@@ -405,6 +406,41 @@
 
   <!-- A task clicked on a chart: its fields to edit, over the chart (filled by script.js) -->
   <div class="ps-pop" id="taskPop" role="dialog" aria-label="Edit task" hidden data-no-abbr data-no-persist></div>
+
+  <!-- Display: what the S-curve card shows (its fields are kept like any other) -->
+  <div class="ps-modal" id="displayModal" hidden>
+    <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="displayTitle">
+      <div class="ps-dialog-head">
+        <h2 id="displayTitle">Display</h2>
+        <button type="button" class="btn-bare" data-icon="close" data-act="close" title="Close" aria-label="Close"></button>
+      </div>
+      <fieldset class="disp-set" data-for="scurve">
+        <legend>Curves</legend>
+        <div class="disp-grid">
+          <label class="chk-opt"><input type="checkbox" id="scActual" checked><span><span class="tip-wrap">Actuals <span class="tip-icon" data-tip="The EV curve, and the AC curve when the measure is cost. Off, the plan alone.">?</span></span></span></label>
+          <label class="chk-opt"><input type="checkbox" id="scFc" checked><span>Forecast</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="disp-set" data-for="scurve">
+        <legend>Markers</legend>
+        <div class="disp-grid">
+          <label class="chk-opt"><input type="checkbox" id="scStatus" checked><span>Status date</span></label>
+          <label class="chk-opt"><input type="checkbox" id="scBac" checked><span><span class="tip-wrap">BAC line <span class="tip-icon" data-tip="The dotted line across at the budget at completion, when the measure is cost.">?</span></span></span></label>
+        </div>
+      </fieldset>
+      <fieldset class="disp-set" data-for="scurve">
+        <legend>Around the chart</legend>
+        <div class="disp-grid">
+          <label class="chk-opt"><input type="checkbox" id="scKpi" checked><span>Metric cards</span></label>
+          <label class="chk-opt"><input type="checkbox" id="scTable" checked><span>Period by period</span></label>
+        </div>
+      </fieldset>
+      <div class="ps-dialog-foot">
+        <button type="button" class="btn-bare disp-reset" data-act="reset" title="Show everything on the card again">Show all</button>
+        <button type="button" class="btn-secondary btn-sm" data-act="close">Done</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->

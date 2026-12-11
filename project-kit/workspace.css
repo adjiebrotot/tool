@@ -329,6 +329,9 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 /* Checks: every problem, each one a jump to its cell. */
 .checks{margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);}
 .checks h3{margin:0 0 8px;font-size:.95rem;}
+/* On a chart, under its heading: clear of the heading's buttons, its title a step smaller (as the S-curve's). */
+.chart-card > .checks{margin:16px 0 6px;}
+.chart-card > .checks h3{margin:0 0 6px;font-size:.9rem;}
 .check-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;}
 .check-list li{font-size:.82rem;line-height:1.45;color:var(--text);display:flex;gap:8px;align-items:baseline;}
 .ck-kind{flex:0 0 auto;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;}

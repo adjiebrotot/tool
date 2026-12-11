@@ -988,7 +988,9 @@
   }
   function arrow(A, S, project, view, C) {
     var gran = view.gran || 'day', geo = arrowGeom(A, gran), NR = geo.NR, act = !!view.actual, M = 40;
-    function aCrit(a) { return act ? !!a.criticalU : a.critical; }
+    // crit and status: false draws the critical path like the rest and leaves the status date's tint off.
+    var showCrit = view.crit !== false;
+    function aCrit(a) { return showCrit && (act ? !!a.criticalU : a.critical); }
     var L = view.layout || aoaLayout(A, S, { colW: geo.colW, gapY: geo.gapY, padX: geo.pad, padY: geo.pad, top: geo.top }), V = L.V, R = S.rows;
     var sc = new Scene(Math.max(L.W, 470), Math.max(L.H, 200));
     sc.add({ t: 'rect', x: 0, y: 0, w: sc.w, h: sc.h, fill: C.panel });
@@ -1159,7 +1161,7 @@
       if (a.kind === 'act' && lb.box) labOut[a.row] = { x: lb.x, y: lb.y, box: lb.box, path: lb.path, frac: lb.frac };
     });
     // The events. One the work has reached by the status date is tinted.
-    var now = S.ddW != null ? S.ddW - S.startW : null;
+    var now = view.status !== false && S.ddW != null ? S.ddW - S.startW : null;
     /* An event: its ring, its number over the divider, and in the halves below
        the earliest time (left) and the latest (right). A time that moved with
        the Actuals is the plan struck through over the time it now is; where the
@@ -1184,7 +1186,7 @@
       time(x + cx, o.l, o.lu, o.lcol, o.act ? C.text : o.crit ? C.negative : C.muted);
     }
     A.nodes.forEach(function (N) {
-      var v = V[N.key], crit = act ? !!N.criticalU : N.critical, tg = evTags(A, N, gran);
+      var v = V[N.key], crit = showCrit && (act ? !!N.criticalU : N.critical), tg = evTags(A, N, gran);
       var tt = act && N.eetU != null ? N.eetU : N.eet;
       event(v.x, v.y, { crit: crit, k: 'n' + N.num, num: String(N.num), tint: now != null && tt <= now, act: act, e: tg.e, eu: tg.eu, l: tg.l, lu: tg.lu,
         ecol: N.eetU > N.eet ? C['negative-em'] : C['positive-em'], lcol: N.letU > N.let ? C['negative-em'] : C['positive-em'] });
@@ -1353,6 +1355,9 @@
   }
   function nodeDiagram(A, S, project, view, C) {
     var R = S.rows, gran = view.gran || 'day', o0 = S.start, M = 40, act = !!view.actual;
+    // crit, status, flags and lags: false draws the critical path like the rest, leaves the status date
+    // (its tint and its line in the key), the ring round a task that needs a look, or the links' lag tags off.
+    var showCrit = view.crit !== false, showSD = view.status !== false, showFlag = view.flags !== false, showLag = view.lags !== false;
     var L = view.layout || aoaLayout(A, S, { colW: NB.w + 86, gapY: NB.h + 34, padX: NB.w / 2 + 8, padY: NB.h / 2 + 8 });
     var keyH = NB.h + 30;
     var W = Math.max(L.W, 600), H = L.H + keyH;
@@ -1366,7 +1371,7 @@
       pct: act ? 60 : null, pctLabel: '%' },
       { C: C, ring: C['chart-text'], sw: 1.2, key: true, nameCol: C.muted, pctCol: C['line-a'] }, null);
     var kx = M + NB.w + 16, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
-    var now = S.ddW != null ? S.ddW - S.startW : null;
+    var now = showSD && S.ddW != null ? S.ddW - S.startW : null;
     var keyLines = [['ES, EF', 'Earliest start, finish'], ['LS, LF', 'Latest start, finish'], [dayTag(0, gran), PS.fmt(o0)]];
     if (now != null) keyLines.push(['Status', PS.fmt(S.status)]);
     if (act) keyLines.push(['%', 'Complete']);
@@ -1405,12 +1410,12 @@
         if (r) { q = r; ch = q.map(function (p, i) { return i && i < q.length - 1 ? { lane: true } : {}; }); }
       }
       var rt = route(q, ch, !L.manual), d = rt.d;
-      var ac = act ? !!a.criticalU : a.critical, col = ac ? C.negative : C['chart-text'];
+      var ac = showCrit && (act ? !!a.criticalU : a.critical), col = ac ? C.negative : C['chart-text'];
       sc.add({ t: 'path', d: d, stroke: col, sw: ac ? 2.2 : 1.3, op: ac ? 1 : 0.8, cap: 'round', k: 'l' + a.src, cls: 'n-link' });
       head(sc, en, [1, 0], col);
       if (view.page) sc.add({ t: 'path', d: d, stroke: 'transparent', sw: 11, hit: true, cls: 'n-lhit', k: 'l' + a.src });
       var tag = linkTag(a.type, a.lag * wScale(A, gran), gran);
-      if (tag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: ac ? C.negative : C['chart-text'] });
+      if (tag && showLag) tags.push({ s: tag, x: rt.best[0], y: rt.best[1], col: ac ? C.negative : C['chart-text'] });
     });
     tags.forEach(function (t) { sc.add({ t: 'text', x: t.x, y: t.y - 5, s: t.s, size: 10.5, weight: 600, anchor: 'middle', fill: t.col, mono: true, halo: C.panel }); });
 
@@ -1429,8 +1434,8 @@
       var x0 = c[0] - NB.w / 2, y0 = c[1] - NB.h / 2;
       boxes[k] = { x0: x0, y0: y0, x1: x0 + NB.w, y1: y0 + NB.h, cx: c[0], cy: c[1] };
       // With Actuals, the critical path as it stands, and a task that needs a look ringed.
-      var crit = act ? !!u.critical : x.critical, bad = act ? x.problem : x.late > 0 || (x.over && x.over.length);
-      var o = act ? u : x, tint = x.D > 0 && S.status != null && o.es <= S.status && o.ef > S.status;
+      var crit = showCrit && (act ? !!u.critical : x.critical), bad = showFlag && (act ? x.problem : x.late > 0 || (x.over && x.over.length));
+      var o = act ? u : x, tint = showSD && x.D > 0 && S.status != null && o.es <= S.status && o.ef > S.status;
       if (bad) sc.add({ t: 'rect', x: x0 - 4, y: y0 - 4, w: NB.w + 8, h: NB.h + 8, rx: 8, stroke: C.caution, sw: 1.4, dash: '3 2' });
       var esW = x.esW, uTf = x.st === 'done' ? 'done' : u.tf == null ? null : wDur(A, u.tf, gran);
       nodeBox(sc, x0, y0, { es: pair(T(esW), T(u.esW), esW, u.esW), dur: pair(wDur(A, x.D, gran), wDur(A, u.dW != null ? u.dW : x.D, gran), x.D, u.dW),

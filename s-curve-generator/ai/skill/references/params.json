@@ -108,6 +108,48 @@
      "important": true
     },
     {
+     "key": "scActual",
+     "label": "Actuals",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "scFc",
+     "label": "Forecast",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "scStatus",
+     "label": "Status date",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "scBac",
+     "label": "BAC line",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "scKpi",
+     "label": "Metric cards",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "scTable",
+     "label": "Period by period",
+     "group": "",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
      "key": "dur.1.1",
      "label": "dur.1.1",
      "group": "",

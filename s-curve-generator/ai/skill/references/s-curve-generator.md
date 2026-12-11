@@ -126,6 +126,28 @@ vtype: Measure  (most important)
   cost beside the planned and earned value) or weighted (% complete: the project's percent complete,
   planned against done, each task weighted as weight says). Send weighted when the user asks for
   progress in percent, or the tasks have no costs.
+scActual: Actuals
+  Checkbox: true or false. Default true.
+  false draws the plan alone: the EV and AC curves left off the S-curve. Leave it out (true) unless
+  the user wants only the planned curve.
+  Tip on the page: The EV curve, and the AC curve when the measure is cost. Off, the plan alone.
+scFc: Forecast
+  Checkbox: true or false. Default true.
+  false leaves the forecast curve off. Leave it out unless the user asks.
+scStatus: Status date
+  Checkbox: true or false. Default true.
+  false leaves the status date's line and tag off the chart. Leave it out unless the user asks.
+scBac: BAC line
+  Checkbox: true or false. Default true.
+  false leaves the dotted BAC line off a cost S-curve. Leave it out unless the user asks.
+  Tip on the page: The dotted line across at the budget at completion, when the measure is cost.
+scKpi: Metric cards
+  Checkbox: true or false. Default true.
+  false hides the metric cards over the chart. Leave it out unless the user wants the chart alone.
+scTable: Period by period
+  Checkbox: true or false. Default true.
+  false hides the Period by period table under the chart. Leave it out unless the user wants the
+  chart alone.
 
 COMPACT LISTS
 - `name=<project name>`
