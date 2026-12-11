@@ -151,7 +151,7 @@ td.is-err .photo-up,td.is-err .photo-chip{border-color:var(--negative);}
 .sheet tr:hover .pk-chip .pk-x,.sheet tr.is-sel .pk-chip .pk-x,.pk:focus-within .pk-chip .pk-x,.oc-pop .pk-chip .pk-x{opacity:.6;}
 .sheet tr .pk-chip .pk-x:hover,.sheet tr .pk-chip .pk-x:focus-visible,.oc-pop .pk-chip .pk-x:hover{opacity:1;}
 @media (hover:none){.pk-chip .pk-x{opacity:.6;}}
-.pk-chip .pk-x .ico{width:11px;height:11px;}
+.pk-chip .pk-x .ico{width:12px;height:12px;}
 .pk-ro{padding-right:8px;}
 .pk-ro-list{display:flex;flex-wrap:wrap;gap:3px;padding:4px 0;}
 td.is-err .pk{box-shadow:inset 0 0 0 1.5px var(--negative);background:var(--negative-bg);}
