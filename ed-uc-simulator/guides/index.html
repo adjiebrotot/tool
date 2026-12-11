@@ -111,6 +111,7 @@
       <div class="gd-hero-btns">
         <a class="btn-primary gd-open" href="../">Open the tool</a>
         <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#how">How the numbers work</a>
       </div>
     </header>
 
@@ -142,6 +143,10 @@
         <a href="#charts">The charts</a>
         <a href="#results">Results</a>
         <a href="#share">Save and share</a>
+        <a href="#how">How the numbers work</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#limits">What it leaves out</a>
       </nav>
     </section>
 
@@ -360,6 +365,185 @@
         <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> nudge (with <kbd>Shift</kbd>, further)</li>
         <li><kbd>Esc</kbd> stop drawing, clear the selection</li>
       </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>The problem the simulator hands to the solver, as the tool builds it: what it minimises, what it must respect, where the nodal prices come from, and what moving an input does to the cost and the prices.</p>
+    </div>
+
+    <!-- The model -->
+    <section class="gd-sec card" id="model" aria-labelledby="model-h">
+      <h2 id="model-h">The optimisation in one picture</h2>
+      <p class="gd-sub">One problem for the whole horizon. The solver picks which committable units are on in each hour and how much every unit, storage and link gives, so that the operating cost over all the hours is the least it can be while every bus balances and no branch goes past its rating. It is PyPSA's operational problem, built by PSA.js and solved by HiGHS.</p>
+      <div class="gd-eq"><span class="gd-eq-l">Minimise</span> <span class="gd-sum">Σ</span><sub><var>t</var></sub> [ <span class="gd-sum">Σ</span><sub><var>g</var></sub> ( <var>m</var><sub><var>g</var></sub> <var>p</var><sub><var>g</var>,<var>t</var></sub> + SU<sub><var>g</var></sub> <var>y</var><sub><var>g</var>,<var>t</var></sub> + SD<sub><var>g</var></sub> <var>z</var><sub><var>g</var>,<var>t</var></sub> + NL<sub><var>g</var></sub> <var>u</var><sub><var>g</var>,<var>t</var></sub> ) + <var>V</var> <span class="gd-sum">Σ</span><sub><var>b</var></sub> <var>s</var><sub><var>b</var>,<var>t</var></sub> ]<small>operating cost of the horizon</small></div>
+      <div class="gd-eq"><span class="gd-sum">Σ</span><sub><var>g</var> at <var>b</var></sub> <var>p</var><sub><var>g</var>,<var>t</var></sub> + discharge − charge + <var>s</var><sub><var>b</var>,<var>t</var></sub> − <var>D</var><sub><var>b</var>,<var>t</var></sub> = <span class="gd-sum">Σ</span><sub><var>ℓ</var> leaving <var>b</var></sub> <var>f</var><sub><var>ℓ</var>,<var>t</var></sub><small>every bus balances; its dual is the price <var>π</var><sub><var>b</var>,<var>t</var></sub></small></div>
+      <div class="gd-eq"><span class="gd-sum">Σ</span><sub><var>ℓ</var> around a loop</sub> <var>x</var><sub><var>ℓ</var></sub> <var>f</var><sub><var>ℓ</var>,<var>t</var></sub> = 0,  −<var>F</var><sub><var>ℓ</var></sub> ≤ <var>f</var><sub><var>ℓ</var>,<var>t</var></sub> ≤ <var>F</var><sub><var>ℓ</var></sub><small>DC power flow and branch ratings</small></div>
+      <div class="gd-eq"><var>u</var><sub><var>g</var>,<var>t</var></sub> × <var>P̲</var><sub><var>g</var></sub> ≤ <var>p</var><sub><var>g</var>,<var>t</var></sub> ≤ <var>u</var><sub><var>g</var>,<var>t</var></sub> × <var>a</var><sub><var>g</var>,<var>t</var></sub> × <var>P̄</var><sub><var>g</var></sub><small>off, or between the minimum and what is available</small></div>
+      <div class="gd-eq"><var>y</var><sub><var>g</var>,<var>t</var></sub> − <var>z</var><sub><var>g</var>,<var>t</var></sub> = <var>u</var><sub><var>g</var>,<var>t</var></sub> − <var>u</var><sub><var>g</var>,<var>t</var>−1</sub>,  <span class="gd-sum">Σ</span><sub>last UT hours</sub> <var>y</var> ≤ <var>u</var><sub><var>g</var>,<var>t</var></sub>,  <span class="gd-sum">Σ</span><sub>last DT hours</sub> <var>z</var> ≤ 1 − <var>u</var><sub><var>g</var>,<var>t</var></sub><small>start-ups, shut-downs, minimum up and down times</small></div>
+      <div class="gd-eq">−RD<sub><var>g</var></sub> × <var>P̄</var><sub><var>g</var></sub> ≤ <var>p</var><sub><var>g</var>,<var>t</var></sub> − <var>p</var><sub><var>g</var>,<var>t</var>−1</sub> ≤ RU<sub><var>g</var></sub> × <var>P̄</var><sub><var>g</var></sub><small>ramp limits</small></div>
+      <ul class="gd-where">
+        <li><var>t</var>an hour of the horizon</li>
+        <li><var>g</var>, <var>b</var>, <var>ℓ</var>a unit, a bus, a line or transformer</li>
+        <li><var>m</var><sub><var>g</var></sub>marginal cost per MWh</li>
+        <li><var>p</var><sub><var>g</var>,<var>t</var></sub>output in that hour, MW</li>
+        <li><var>u</var>, <var>y</var>, <var>z</var>on (1) or off (0), started this hour, stopped this hour</li>
+        <li>SU, SD, NLstart-up and shut-down cost per event, no-load cost per hour on</li>
+        <li><var>s</var>, <var>V</var>load shed, and the value of lost load</li>
+        <li><var>D</var><sub><var>b</var>,<var>t</var></sub>the loads at the bus: peak × profile in that hour</li>
+        <li><var>f</var>, <var>x</var>, <var>F</var>flow, reactance and rating of a branch</li>
+        <li><var>P̄</var>, <var>P̲</var>rating, and minimum stable loading × rating</li>
+        <li><var>a</var><sub><var>g</var>,<var>t</var></sub>availability: the solar or wind profile, or 1</li>
+        <li>UT, DT, RU, RDminimum up and down times; ramp limits as a share of the rating</li>
+      </ul>
+      <p class="gd-sub" style="margin-top:16px">The loop rule is Kirchhoff's voltage law with every voltage at 1 p.u. and no losses. It is what makes power take every path at once, in shares set by reactance, so the cheapest unit cannot always reach the load that wants it. With <var>u</var> held at 0 or 1 the problem is mixed-integer, solved to the optimality gap on the Dispatch tab. Storage and HVDC links add their own rows: a store's charge carries from hour to hour and loses its round-trip efficiency half each way, and a link carries up to its rating and loses (1 − efficiency) of it.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Field</th><th>In the maths</th><th>Raise it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Rating</th><td data-l="In the maths"><var>P̄</var>: the most a unit gives</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ cost, if it is cheap</span></td></tr>
+          <tr><th scope="row">Minimum stable loading</th><td data-l="In the maths"><var>P̲</var> ÷ <var>P̄</var>: the least a unit gives while on</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▲ cost, fewer units on</span></td></tr>
+          <tr><th scope="row">Marginal cost, cost curve</th><td data-l="In the maths"><var>m</var>, or 16 straight pieces of a rising curve, filled cheapest first</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▼ that unit's output</span></td></tr>
+          <tr><th scope="row">Start-up, shut-down, no-load cost</th><td data-l="In the maths">SU, SD and NL: paid per start, per stop and per hour on</td><td data-l="Raise it"><span class="gd-eff">longer runs, fewer starts</span></td></tr>
+          <tr><th scope="row">Minimum up and down time</th><td data-l="In the maths">UT and DT</td><td data-l="Raise it"><span class="gd-eff">units stay on, or off, longer</span></td></tr>
+          <tr><th scope="row">Ramp up and down limits</th><td data-l="In the maths">RU and RD, a share of the rating per hour</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ cost, follows load faster</span></td></tr>
+          <tr><th scope="row">Before the first hour</th><td data-l="In the maths"><var>u</var> in the hour before the horizon; running has met UT, off has met DT</td><td data-l="Raise it"><span class="gd-eff">saves or costs a start</span></td></tr>
+          <tr><th scope="row">Peak and profile</th><td data-l="In the maths"><var>D</var><sub><var>b</var>,<var>t</var></sub> = peak × profile, a unit's <var>a</var><sub><var>g</var>,<var>t</var></sub> the same way</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▲ cost, ▲ prices</span></td></tr>
+          <tr><th scope="row">Reactance</th><td data-l="In the maths"><var>x</var>: the higher it is, the smaller a branch's share of the flow</td><td data-l="Raise it"><span class="gd-eff">power moves to other paths</span></td></tr>
+          <tr><th scope="row">Rating of a line</th><td data-l="In the maths"><var>F</var>, or none with line limits off</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ cost, prices closer together</span></td></tr>
+          <tr><th scope="row">Load shedding, VoLL</th><td data-l="In the maths"><var>s</var> at <var>V</var> per MWh; off, every MW must be served</td><td data-l="Raise it"><span class="gd-eff">the cap on every price</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- Modes and prices -->
+    <section class="gd-sec card" id="m-price" aria-labelledby="m-price-h">
+      <h2 id="m-price-h">Four ways to solve it, and where prices come from</h2>
+      <p class="gd-sub">Solve as on the Dispatch tab decides how <var>u</var> is treated. The same network can give four answers, and the gap between them is the cost of a unit's on-off nature.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Solve as</th><th>What changes</th><th>Three units, day cost</th><th>Price at 18:00</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Unit commitment, mixed-integer</th><td data-l="What changes"><var>u</var> is 0 or 1; every commitment row holds</td><td data-l="Three units, day cost">$427,686</td><td data-l="Price at 18:00">$52.00</td></tr>
+          <tr><th scope="row">Unit commitment, linear</th><td data-l="What changes"><var>u</var> anywhere from 0 to 1, so a unit can be partly on</td><td data-l="Three units, day cost">$419,961</td><td data-l="Price at 18:00">$122.50</td></tr>
+          <tr><th scope="row">Economic dispatch with minimums</th><td data-l="What changes"><var>u</var> = 1 in every hour: no starts, never below the minimum</td><td data-l="Three units, day cost">$471,219</td><td data-l="Price at 18:00">$52.00</td></tr>
+          <tr><th scope="row">Economic dispatch from zero</th><td data-l="What changes">No commitment and no minimum: every unit from 0 to its rating</td><td data-l="Three units, day cost">$416,811</td><td data-l="Price at 18:00">$115.00</td></tr>
+        </tbody>
+      </table></div>
+      <div class="gd-eq"><span class="gd-eq-l">Nodal price</span> <var>π</var><sub><var>b</var>,<var>t</var></sub> = the change in the least cost when one more MW is used at bus <var>b</var> in hour <var>t</var></div>
+      <div class="gd-eq"><span class="gd-eq-l">With one full line</span> <var>π</var><sub><var>b</var></sub> = <var>π</var><sub>ref</sub> + <var>μ</var> × PTDF<sub><var>b</var></sub><small>PTDF: the share of a MW used at <var>b</var> that would cross that line</small></div>
+      <ul class="gd-facts">
+        <li>A linear problem has a dual for every row, and the dual of a bus's balance is its price. A mixed-integer one has none, so after the commitment is found the tool solves a second, linear run with every <var>u</var> held as found, and the prices are that run's duals.</li>
+        <li>Holding the commitment is why the mixed-integer price at 18:00 is $52, not the peaker's $115. The peaker is on at its 24 MW minimum, so it cannot give one MW less, and the extra MW comes from the combined cycle at $52. With the commitment held, start-up and no-load costs never enter the price.</li>
+        <li>The linear relaxation's $122.50 is $115 plus $7.50: one more MW needs another 1/120 of the 120 MW peaker on, and with it 1/120 of its $900 start. That is why its cost, $419,961, is a lower bound on the true one and its prices run high.</li>
+        <li>Economic dispatch from zero lets the peaker give 20 MW, and the price is its $115. With minimums, every unit runs all day at least at its minimum, so the peaker burns 24 MW at $115 through the night and the day costs $43,533 more than unit commitment.</li>
+        <li>A congested line is what makes prices differ. Its shadow price <var>μ</var> is what one more MW of rating would save in that hour, and each bus's price is the reference bus's plus <var>μ</var> times how much a MW used there would load the line.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Worked example -->
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: PJM 5-bus at 18:00</h2>
+      <p class="gd-sub">The Quick Start as it loads, the PJM 5-bus system from Li and Bo (2010): five buses, six lines, five units, solved as economic dispatch with minimums over a day. At 18:00 demand peaks at 1,000 MW: 300 MW at B, 300 at C and 400 at D. Line D-E is rated 240 MW and A-B 400 MW; the rest have no limit.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Unit</th><th>Bus</th><th>Rating</th><th>Marginal cost</th><th>At 18:00</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Brighton</th><td data-l="Bus">E</td><td data-l="Rating">600 MW</td><td data-l="Marginal cost">$10</td><td data-l="At 18:00">466.51 MW</td></tr>
+          <tr><th scope="row">Alta</th><td data-l="Bus">A</td><td data-l="Rating">40 MW</td><td data-l="Marginal cost">$14</td><td data-l="At 18:00">40 MW</td></tr>
+          <tr><th scope="row">Park City</th><td data-l="Bus">A</td><td data-l="Rating">170 MW</td><td data-l="Marginal cost">$15</td><td data-l="At 18:00">170 MW</td></tr>
+          <tr><th scope="row">Solitude</th><td data-l="Bus">C</td><td data-l="Rating">520 MW</td><td data-l="Marginal cost">$30</td><td data-l="At 18:00">323.49 MW</td></tr>
+          <tr><th scope="row">Sundance</th><td data-l="Bus">D</td><td data-l="Rating">200 MW</td><td data-l="Marginal cost">$40</td><td data-l="At 18:00">0 MW</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">With no line limits the answer is merit order: Brighton's 600 MW, then Alta and Park City, and 190 MW from Solitude to make 1,000, every price $30. The network says otherwise. Brighton's power leaves E by two lines, E-D and E-A, in shares set by reactance, and E-D fills at 240 MW first. Brighton stops at 466.51 MW and Solitude covers the rest. Two units are now at the margin, Brighton at E with room to give and Solitude at C, and the line's limit ties them together.</p>
+      <div class="gd-calc">
+        <h3>The five prices from one full line</h3>
+        <p>Shift factors from the line reactances, with E as the reference: the share of a MW used at each bus, brought from Brighton, that would cross D-E.</p>
+        <ol>
+          <li><span class="gd-calc-l">Shift factors on D-E</span><span class="gd-calc-w">A 0.1120, B 0.2629, C 0.3209, D 0.4805, E 0</span><b>PTDF</b></li>
+          <li><span class="gd-calc-l">Price at E</span><span class="gd-calc-w">Brighton has room and is the cheapest MW there</span><b>$10.00</b></li>
+          <li><span class="gd-calc-l">Line's shadow price</span><span class="gd-calc-w">Solitude sets C at $30: (30 − 10) ÷ 0.3209</span><b>$62.32 per MW</b></li>
+          <li><span class="gd-calc-l">Price at A</span><span class="gd-calc-w">10 + 62.32 × 0.1120</span><b>$16.98</b></li>
+          <li><span class="gd-calc-l">Price at B</span><span class="gd-calc-w">10 + 62.32 × 0.2629</span><b>$26.38</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Price at D</span><span class="gd-calc-w">10 + 62.32 × 0.4805: more than Solitude's $30, less than Sundance's $40</span><b>$39.94</b></li>
+        </ol>
+      </div>
+      <p class="gd-sub" style="margin-top:16px">D is dearest though nothing there costs more than $30 to run. One more MW at D, if Brighton sent it, would put 0.48 MW on the full line. The cheapest way to serve it is 1.50 MW more from Solitude and 0.50 MW less from Brighton, which leaves D-E where it is: 1.50 × $30 − 0.50 × $10 = $39.95, the same price within rounding. The tool shows the same five prices, the same flows (A-B 249.72 MW, A-E 226.51 MW from E to A, D-E 240 MW from E to D) and a day costing $268,001 at an average price of $28.37/MWh.</p>
+      <div class="gd-calc">
+        <h3>Three units at 18:00: a unit at its minimum does not set the price</h3>
+        <p>One bus, 640 MW of demand, solved as unit commitment.</p>
+        <ol>
+          <li><span class="gd-calc-l">Coal and combined cycle at full</span><span class="gd-calc-w">380 + 240 MW, 20 MW short</span><b>620 MW</b></li>
+          <li><span class="gd-calc-l">Peaker starts</span><span class="gd-calc-w">120 MW × 0.2 minimum stable loading</span><b>24 MW</b></li>
+          <li><span class="gd-calc-l">Combined cycle backs off</span><span class="gd-calc-w">640 − 380 − 24</span><b>236 MW</b></li>
+          <li><span class="gd-calc-l">Hour's running cost</span><span class="gd-calc-w">380 × $28 + 236 × $52 + 24 × $115, plus the $900 start</span><b>$26,572</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Price</span><span class="gd-calc-w">the combined cycle has room either way</span><b>$52.00</b></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The day costs $427,686: $423,786 of running and $3,900 of starts, the combined cycle's $3,000 and the peaker's $900.</li>
+        <li>The price is $28 from 23:00 to 06:00, when the combined cycle is off or at its 96 MW minimum, because then coal is the unit with room to move. From 07:00 to 22:00 it is $52.</li>
+        <li>The peaker is paid $52 for power that costs it $115. A market would make up the gap with an uplift payment; the tool reports the price and the cost as they are.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad (Multiplex 2): after the worked example, before Sensitivity; a long way from the
+         last in-article unit and clear of every demo and button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Sensitivity -->
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar moves one input of PJM 5-bus by a step worth arguing about, solves the day again and keeps the rest where it was. The bars show the day's operating cost.</p>
+      <figure class="gd-tornado">
+        <figcaption>Day cost when one input moves<small>Base case: PJM 5-bus, $268,001. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised</span></div>
+        <ol>
+          <li style="--lo:-1;--hi:.9"><span class="gd-tn-name">Brighton marginal cost<small>$10 → $5 / $15</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$68,822</span><span>+$61,615</span></span></li>
+          <li style="--lo:-.75;--hi:.8"><span class="gd-tn-name">Demand<small>every load −10% / +10%</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$51,834</span><span>+$54,911</span></span></li>
+          <li style="--lo:.69;--hi:-.52"><span class="gd-tn-name">D-E rating<small>240 → 200 / 280 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+$47,496</span><span>−$35,880</span></span></li>
+          <li style="--lo:-.22;--hi:0"><span class="gd-tn-name">Solitude marginal cost<small>$30 → $25 / $35</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$15,292</span><span>+$299</span></span></li>
+          <li style="--lo:-.21;--hi:.09"><span class="gd-tn-name">Park City marginal cost<small>$15 → $10 / $20</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$14,474</span><span>+$5,889</span></span></li>
+          <li style="--lo:-.14;--hi:0"><span class="gd-tn-name">Sundance marginal cost<small>$40 → $35 / $45</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$9,976</span><span>$0</span></span></li>
+          <li style="--lo:.04;--hi:0"><span class="gd-tn-name">Brighton rating<small>600 → 500 / 700 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+$2,956</span><span>−$80</span></span></li>
+          <li style="--lo:0;--hi:0"><span class="gd-tn-name">A-B rating<small>400 → 300 / 500 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>$0</span><span>$0</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <ul class="gd-facts">
+        <li>The cheapest unit's cost moves the day most, because Brighton gives about two thirds of the energy. A $5 change on 12,367 MWh is $61,835; the bars differ from that a little because the dispatch shifts too.</li>
+        <li>The one full line is worth nearly as much as demand. 40 MW more room on D-E saves $35,880 a day, and lifting every limit saves $36,241, so past 280 MW the line barely binds. 40 MW less costs more than 40 MW more saves: at 240 MW the line is full for 18 hours of the day, at 200 MW for all 24, and at 280 MW for only 4 hours around the peak.</li>
+        <li>A dearer Solitude costs almost nothing. At $35, Sundance at $40 takes over from 07:00 to 22:00. Sundance sits at D, at the far end of the full line, so a MW there eases D-E half as much again as a MW from Solitude at C (shift factors 0.48 and 0.32). That room lets Brighton's output rise from 12,367 MWh to 13,370 MWh, and the mix costs $299 more for the day.</li>
+        <li>Sundance never runs in the base case, yet making it $5 cheaper saves $9,976: at $35 it beats the $39.94 price at D and does the same job.</li>
+        <li>A line that never fills is worth nothing. A-B carries at most 290 MW against its 400 MW rating, so neither step moves the cost.</li>
+        <li>On Three units, the peaker's minimum is what keeps the price at $52. With no minimum it gives 20 MW at 18:00 and sets the price at $115, and the day costs $423,980. At 680 MW of demand the peaker gives 60 MW, sets $115 itself, and the day costs $476,001.</li>
+      </ul>
+    </section>
+
+    <!-- Limits -->
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">A day-ahead scheduling model: the least-cost dispatch of a known day on a simplified network. An operator's real tools add security, reserves and the AC network.</p>
+      <ul class="gd-facts">
+        <li>The power flow is DC. Every voltage is 1 p.u., there are no losses and no reactive power, so voltage limits, reactive support and the cost of losses do not appear. The load flow simulator solves the full AC case.</li>
+        <li>No contingencies. The dispatch respects every rating with all branches in service, not after a line or unit trips (no N-1 security).</li>
+        <li>No reserve is held. Every unit may run to its rating, with no spinning or standby margin for a unit that fails or a forecast that misses.</li>
+        <li>Everything is known in advance. Demand, solar and wind are fixed for every hour; the schedule is perfect foresight over the horizon, with no rolling re-dispatch.</li>
+        <li>The horizon has edges. Nothing after the last hour is counted, so a unit may shut down late in the horizon though it would be needed the next morning, and storage set to cyclic must end where it started.</li>
+        <li>Hourly steps. What happens inside an hour, like a fast ramp or a frequency dip, is averaged away.</li>
+        <li>Prices are marginal costs, not a market. They come from the units' true costs with the commitment held; there are no bids, no uplift payments for start-ups or minimum output, and no price for capacity.</li>
+        <li>A rising cost curve is 16 straight pieces. Exact at the breakpoints and a little above the curve between them, so prices step from piece to piece.</li>
+      </ul>
+      <p class="gd-note gd-note-warn">When not to lean on it. A network where voltage or reactive power limits the transfer, a dispatch that must survive the loss of a line or unit, or a price that depends on how start-up costs are recovered. Then treat the result as the energy-only, no-loss answer, and check it with a load flow and a security-constrained run.</p>
     </section>
 
     <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->

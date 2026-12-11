@@ -111,6 +111,7 @@
       <div class="gd-hero-btns">
         <a class="btn-primary gd-open" href="../">Open the tool</a>
         <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#how">How the numbers work</a>
       </div>
     </header>
 
@@ -140,6 +141,10 @@
         <a href="#read">Read the diagram</a>
         <a href="#results">Results</a>
         <a href="#share">Save and share</a>
+        <a href="#how">How the numbers work</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#limits">What it leaves out</a>
       </nav>
     </section>
 
@@ -328,6 +333,176 @@
         <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> nudge (with <kbd>Shift</kbd>, further)</li>
         <li><kbd>Esc</kbd> stop drawing, clear the selection</li>
       </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>The equations the simulator solves, as the tool sets them up: what each bus holds and what it leaves open, how Newton-Raphson closes the gap, what the DC load flow drops, and what moving an input does to the flows, voltages and losses.</p>
+    </div>
+
+    <!-- The model -->
+    <section class="gd-sec card" id="model" aria-labelledby="model-h">
+      <h2 id="model-h">The equations in one picture</h2>
+      <p class="gd-sub">An AC load flow is a set of equations, not an optimisation. Every bus must take in exactly what its units give and its loads draw, and the power that flows between two buses is set by their voltages and the impedance between them. The solver looks for the voltages and angles that make both true at once. It is PyPSA's Newton-Raphson load flow, run by PSA.js.</p>
+      <div class="gd-eq"><var>P</var><sub><var>i</var></sub> = <var>V</var><sub><var>i</var></sub> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>V</var><sub><var>k</var></sub> ( <var>G</var><sub><var>ik</var></sub> cos <var>θ</var><sub><var>ik</var></sub> + <var>B</var><sub><var>ik</var></sub> sin <var>θ</var><sub><var>ik</var></sub> )<small>active power leaving bus <var>i</var> into the network</small></div>
+      <div class="gd-eq"><var>Q</var><sub><var>i</var></sub> = <var>V</var><sub><var>i</var></sub> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>V</var><sub><var>k</var></sub> ( <var>G</var><sub><var>ik</var></sub> sin <var>θ</var><sub><var>ik</var></sub> − <var>B</var><sub><var>ik</var></sub> cos <var>θ</var><sub><var>ik</var></sub> )<small>reactive power, the same way</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Mismatch</span> Δ<var>P</var><sub><var>i</var></sub> = <var>P</var><sub><var>i</var></sub> − ( generation − load )<sub><var>i</var></sub>,  Δ<var>Q</var><sub><var>i</var></sub> the same<small>zero when the bus balances</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Newton step</span> <var>J</var> × [ Δ<var>θ</var> ; Δ<var>V</var> ] = −[ Δ<var>P</var> ; Δ<var>Q</var> ],  repeat until max |Δ<var>P</var>, Δ<var>Q</var>| &lt; tolerance<small><var>J</var>: the Jacobian, how each mismatch moves with each unknown</small></div>
+      <ul class="gd-where">
+        <li><var>V</var><sub><var>i</var></sub>, <var>θ</var><sub><var>i</var></sub>voltage magnitude in p.u. and angle at bus <var>i</var></li>
+        <li><var>θ</var><sub><var>ik</var></sub><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></li>
+        <li><var>G</var> + j<var>B</var>the admittance matrix, built from every line's resistance, reactance and susceptance and every transformer's impedance, tap and phase shift</li>
+        <li><var>J</var>the partial derivatives of <var>P</var> and <var>Q</var> by <var>θ</var> and <var>V</var>, worked out again each iteration</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Bus type</th><th>Held</th><th>Found</th><th>Equations it adds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Slack</th><td data-l="Held"><var>V</var> at its set point, <var>θ</var> = 0</td><td data-l="Found"><var>P</var> and <var>Q</var>: whatever balances the island, losses included</td><td data-l="Equations it adds">none</td></tr>
+          <tr><th scope="row">PV</th><td data-l="Held"><var>P</var> and <var>V</var></td><td data-l="Found"><var>θ</var>, and the <var>Q</var> that holds the voltage</td><td data-l="Equations it adds">Δ<var>P</var></td></tr>
+          <tr><th scope="row">PQ</th><td data-l="Held"><var>P</var> and <var>Q</var></td><td data-l="Found"><var>V</var> and <var>θ</var></td><td data-l="Equations it adds">Δ<var>P</var> and Δ<var>Q</var></td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>A bus's type comes from what is on it: a slack unit makes it the slack, a PV unit a PV bus, and loads or PQ units alone a PQ bus. A second slack unit in an island holds its voltage as a PV unit; an island with no slack hands it to its first generator, and one with no generator holds a bus at 1 p.u. as an ideal source.</li>
+        <li>Impedances are per unit on 1 MVA and each bus's nominal voltage, so the mismatch and the tolerance are in MW and MVAr.</li>
+        <li>Newton-Raphson converges fast once it is close: each iteration roughly squares the error. It stops at the tolerance on the Load flow tab, or after 100 iterations with a warning that it did not converge.</li>
+      </ul>
+    </section>
+
+    <!-- DC and slack -->
+    <section class="gd-sec card" id="m-dc" aria-labelledby="m-dc-h">
+      <h2 id="m-dc-h">The DC load flow, the start, and the slack</h2>
+      <p class="gd-sub">Hold every voltage at 1 p.u., drop resistance, and take sin <var>θ</var> ≈ <var>θ</var>. The AC equations for active power become linear, and reactive power drops out.</p>
+      <div class="gd-eq"><span class="gd-eq-l">DC load flow</span> <var>P</var><sub><var>i</var></sub> = <span class="gd-sum">Σ</span><sub><var>k</var></sub> <span class="gd-frac"><span><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></span><span><var>x</var><sub><var>ik</var></sub></span></span>,  flow on a branch = <span class="gd-frac"><span><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></span><span><var>x</var><sub><var>ik</var></sub></span></span><small>one linear solve, no iteration</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Distributed slack</span> <var>P</var><sub><var>g</var></sub> = <var>P</var><sub><var>g</var>,set</sub> + <var>w</var><sub><var>g</var></sub> × ( load + losses − <span class="gd-sum">Σ</span> <var>P</var><sub>set</sub> ),  <var>w</var><sub><var>g</var></sub> = <span class="gd-frac"><span>dispatch or rating of <var>g</var></span><span>the island's total</span></span></div>
+      <ul class="gd-facts">
+        <li>The DC answer has no losses, so its slack supplies load less dispatch, and its flows split by reactance alone. Flows and angles come out close to the AC ones on a transmission network, where reactance is several times resistance; voltages, reactive power and losses do not come out at all.</li>
+        <li>The Initial guess decides where Newton-Raphson starts. DC load flow takes the angles from the linear answer, with voltages at 1 p.u. or their set points; flat start begins at 1 p.u. and 0° everywhere, PyPSA's default. The DC start is usually an iteration closer, and it lets a network with phase-shifting transformers converge.</li>
+        <li>With one slack, a single unit covers the losses and any gap between load and dispatch. Distributed slack shares it among the island's generators in proportion to their dispatch or their rating, which is closer to how a real system's governors share a change.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Worked example -->
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: WSCC 9-bus</h2>
+      <p class="gd-sub">The Quick Start as it loads, from Anderson and Fouad: three generators behind step-up transformers, six 230 kV lines, three loads. G1 at bus 1 is the slack at 1.04 p.u.; G2 gives 163 MW at 1.025 p.u. and G3 85 MW at 1.025 p.u. Loads A, B and C take 125 + j50, 90 + j30 and 100 + j35 at buses 5, 6 and 8.</p>
+      <div class="gd-calc">
+        <h3>Counting the unknowns</h3>
+        <p>What Newton-Raphson has to find, and the equations it has to close.</p>
+        <ol>
+          <li><span class="gd-calc-l">Angles</span><span class="gd-calc-w">every bus but the slack: two PV buses and six PQ buses</span><b>8</b></li>
+          <li><span class="gd-calc-l">Voltages</span><span class="gd-calc-w">the six PQ buses, 4 to 9</span><b>6</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Equations</span><span class="gd-calc-w">Δ<var>P</var> at 8 buses and Δ<var>Q</var> at 6: a 14 × 14 Jacobian</span><b>14</b></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Iteration</th><th>From the DC load flow</th><th>From a flat start</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0</th><td data-l="From the DC load flow">93.4 MW</td><td data-l="From a flat start">163 MW</td></tr>
+          <tr><th scope="row">1</th><td data-l="From the DC load flow">2.88 MW</td><td data-l="From a flat start">18.8 MW</td></tr>
+          <tr><th scope="row">2</th><td data-l="From the DC load flow">0.0041 MW</td><td data-l="From a flat start">0.21 MW</td></tr>
+          <tr><th scope="row">3</th><td data-l="From the DC load flow">0.0000000098 MW</td><td data-l="From a flat start">0.000034 MW</td></tr>
+          <tr><th scope="row">4</th><td data-l="From the DC load flow">stopped</td><td data-l="From a flat start">0.0000000000018 MW</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">The largest mismatch at any bus after each iteration, 0 being the start. The flat start's first mismatch is G2's whole 163 MW, because with every angle at 0° almost no active power flows. From iteration 1 on, each step roughly squares the error, so the digits that are right double. At the default 0.000001 MW the tool stops after 3 iterations from the DC start and 4 from a flat one.</p>
+      <div class="gd-calc">
+        <h3>Where the slack's 71.64 MW comes from</h3>
+        <p>The units at PV buses give what they are set to; the slack gives the rest.</p>
+        <ol>
+          <li><span class="gd-calc-l">Load</span><span class="gd-calc-w">125 + 90 + 100 MW</span><b>315 MW</b></li>
+          <li><span class="gd-calc-l">Dispatch at PV buses</span><span class="gd-calc-w">G2 163 + G3 85 MW</span><b>248 MW</b></li>
+          <li><span class="gd-calc-l">Slack with no losses</span><span class="gd-calc-w">315 − 248: the DC load flow's answer</span><b>67.00 MW</b></li>
+          <li><span class="gd-calc-l">Losses</span><span class="gd-calc-w">Line 5-7 2.300 + Line 6-9 1.354 + Line 7-8 0.475 + Line 4-5 0.258 + Line 4-6 0.166 + Line 8-9 0.088; the transformers have no resistance</span><b>4.641 MW</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">G1</span><span class="gd-calc-w">67.00 + 4.641</span><b>71.641 MW</b></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The tool shows the same: G1 at 71.64 MW and 27.05 MVAr, G2 6.65 MVAr, G3 −10.86 MVAr, the lowest voltage 0.9956 p.u. at bus 5, and T2 the most loaded branch at 85.0%. The voltages and angles match the values Anderson and Fouad publish.</li>
+        <li>Half the losses are on Line 5-7. A line's loss grows with resistance × current², and Line 5-7 carries 84 MW from G2 toward Load A with the second-highest resistance of the six. Line 6-9 has the highest but carries 59 MW.</li>
+        <li>The units give 22.84 MVAr between them and the loads take 115 MVAr. The lines' charging susceptance supplies the rest, more than the lines and transformers absorb in their reactance at this loading.</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Line</th><th>DC load flow</th><th>AC load flow</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Line 4-5</th><td data-l="DC load flow">38.03 MW</td><td data-l="AC load flow">40.94 MW</td></tr>
+          <tr><th scope="row">Line 4-6</th><td data-l="DC load flow">28.97 MW</td><td data-l="AC load flow">30.70 MW</td></tr>
+          <tr><th scope="row">Line 5-7</th><td data-l="DC load flow">86.97 MW</td><td data-l="AC load flow">84.32 MW</td></tr>
+          <tr><th scope="row">Line 6-9</th><td data-l="DC load flow">61.03 MW</td><td data-l="AC load flow">59.46 MW</td></tr>
+          <tr><th scope="row">Line 7-8</th><td data-l="DC load flow">76.03 MW</td><td data-l="AC load flow">76.38 MW</td></tr>
+          <tr><th scope="row">Line 8-9</th><td data-l="DC load flow">23.97 MW</td><td data-l="AC load flow">24.10 MW</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">AC flows are measured at each line's first-named bus, and directions are left out. The DC answer is within 3 MW of the AC one on every line here, and its slack is 4.64 MW short, the losses it leaves out.</p>
+    </section>
+
+    <!-- Multiplex ad (Multiplex 2): after the worked example, before Sensitivity; a long way from the
+         last in-article unit and clear of every demo and button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Sensitivity -->
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar moves one input of WSCC 9-bus, solves the load flow again and keeps the rest where it was. The bars show the network's losses, the one figure that depends on every flow at once.</p>
+      <figure class="gd-tornado">
+        <figcaption>Losses when one input moves<small>Base case: WSCC 9-bus, 4.641 MW. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised (or changed)</span></div>
+        <ol>
+          <li style="--lo:0;--hi:1"><span class="gd-tn-name">Line 5-7<small>in service → out</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>+8.567 MW</span></span></li>
+          <li style="--lo:0;--hi:.55"><span class="gd-tn-name">Slack<small>G1 alone → shared by dispatch</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>+4.678 MW</span></span></li>
+          <li style="--lo:-.13;--hi:.19"><span class="gd-tn-name">G2 output<small>163 → 133 / 193 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−1.127 MW</span><span>+1.611 MW</span></span></li>
+          <li style="--lo:.05;--hi:.03"><span class="gd-tn-name">All loads<small>−20% / +20%</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+0.471 MW</span><span>+0.271 MW</span></span></li>
+          <li style="--lo:-.02;--hi:.04"><span class="gd-tn-name">Load A reactive power<small>50 → 20 / 80 MVAr</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.140 MW</span><span>+0.346 MW</span></span></li>
+          <li style="--lo:-.02;--hi:.03"><span class="gd-tn-name">Load A active power<small>125 → 100 / 150 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.163 MW</span><span>+0.287 MW</span></span></li>
+          <li style="--lo:.02;--hi:0"><span class="gd-tn-name">G1 voltage<small>1.04 → 1.00 / 1.08 p.u.</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+0.146 MW</span><span>+0.042 MW</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Change</th><th>Bus 5</th><th>G1</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Base case</th><td data-l="Bus 5">0.9956 p.u., −3.99°</td><td data-l="G1">71.64 MW, 27.05 MVAr</td><td data-l="Why">as above</td></tr>
+          <tr><th scope="row">Load A +25 MW</th><td data-l="Bus 5">0.9919 p.u., −5.84°</td><td data-l="G1">96.93 MW, 29.98 MVAr</td><td data-l="Why"><span class="gd-eff">active power moves the angle</span></td></tr>
+          <tr><th scope="row">Load A +30 MVAr</th><td data-l="Bus 5">0.9676 p.u., −4.00°</td><td data-l="G1">71.99 MW, 46.10 MVAr</td><td data-l="Why"><span class="gd-eff">reactive power moves the voltage</span></td></tr>
+          <tr><th scope="row">G1 at 1.00 p.u.</th><td data-l="Bus 5">0.9718 p.u., −4.32°</td><td data-l="G1">71.79 MW, 10.17 MVAr</td><td data-l="Why"><span class="gd-eff">G2 and G3 make up the reactive power</span></td></tr>
+          <tr><th scope="row">Line 5-7 out</th><td data-l="Bus 5">0.9380 p.u., −8.83°</td><td data-l="G1">80.21 MW, 81.98 MVAr</td><td data-l="Why"><span class="gd-eff gd-eff-neg">Load A fed from one side</span></td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Active and reactive power act on different things. 25 MW more at Load A turns bus 5's angle 1.85° further and barely touches its voltage; 30 MVAr more drops the voltage by 0.028 p.u. and leaves the angle where it was. Most of the extra MVAr comes from G1 and G2, the units nearest bus 5 electrically. This split is what lets a planner treat angles and voltages as two separate problems.</li>
+        <li>Losing Line 5-7 nearly triples the losses. Load A can now be reached only through bus 4, Line 6-9 carries 137 MW instead of 59, G1's reactive power rises to 82 MVAr, and bus 5 still falls to 0.938 p.u. The solve takes one iteration more.</li>
+        <li>A distributed slack is not free. Shared by dispatch, G1's weight is 0 (its set point is 0 MW), so G2 and G3 pick up the 67 MW that G1 gave, and the losses. Power travels further, the losses double to 9.319 MW, and G2 runs at 213 MW, loading T2 to 111.6%.</li>
+        <li>Less load can mean more losses. At −20%, G2 and G3 still give 248 MW, so G1 falls to 9 MW and Loads A and B are fed from the far side, over Lines 5-7 and 6-9, the two lines with the most resistance.</li>
+        <li>G1's voltage set point sits near the bottom of a shallow curve. At 1.00 p.u. currents rise for the same power; at 1.08 p.u. reactive power circulates between G1 and G3, which absorbs 21.6 MVAr. Both lose a little more than 1.04.</li>
+      </ul>
+    </section>
+
+    <!-- Limits -->
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">A steady-state load flow of one moment, on a balanced network. A planning study adds the limits real equipment has, what happens over time, and what happens when something fails.</p>
+      <ul class="gd-facts">
+        <li>No reactive power limits. A PV unit holds its voltage whatever reactive power that takes, even past what the machine can give. Check each unit's MVAr against its capability yourself, and treat a unit far outside it as a PQ unit.</li>
+        <li>No automatic controls. Transformer taps, switched shunts and phase shifters stay where you set them; nothing moves to bring a voltage or a flow back inside its limit.</li>
+        <li>Loads draw constant power. A real load drops as its voltage drops, so at low voltages the tool overstates the demand, and the losses with it. Shunts are constant impedance.</li>
+        <li>Balanced three-phase, positive sequence. No unbalanced loads, single-phase feeders or harmonics.</li>
+        <li>One snapshot. No time, no dynamics, no stability: a result that converges can still be unstable after a fault.</li>
+        <li>No contingencies. One case at a time; to test the loss of a line or unit, delete it and run again.</li>
+        <li>Limits only flag. A bus or branch past its limit turns amber or red, but the load flow does not stop or change it. The dispatch is yours; it is not optimised, and nothing redispatches around an overload.</li>
+        <li>HVDC links and storage are fixed injections. A link sends its set power and loses (1 − efficiency) of it, with no reactive power; it does not join two islands into one load flow.</li>
+      </ul>
+      <p class="gd-note gd-note-warn">When not to lean on it. A weak network near its voltage limit, where reactive power limits and voltage-dependent loads decide whether it holds; a study of faults, motor starting or stability; or a distribution feeder with unbalanced phases. Then treat the result as a first check before a full study in a tool built for it.</p>
     </section>
 
     <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->

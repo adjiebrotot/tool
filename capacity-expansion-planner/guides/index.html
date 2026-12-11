@@ -111,6 +111,7 @@
       <div class="gd-hero-btns">
         <a class="btn-primary gd-open" href="../">Open the tool</a>
         <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#how">How the numbers work</a>
       </div>
     </header>
 
@@ -141,6 +142,10 @@
         <a href="#charts">The answer and the charts</a>
         <a href="#results">Results by year</a>
         <a href="#share">Save and share</a>
+        <a href="#how">How the numbers work</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#limits">What it leaves out</a>
       </nav>
     </section>
 
@@ -322,6 +327,185 @@
       <ul class="gd-kbd">
         <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> run the plan</li>
       </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>The problem the planner hands to the solver, as the tool builds it: what it minimises, what it must respect, how a year becomes a few typical days, and what moving an input does to the plan.</p>
+    </div>
+
+    <!-- The model -->
+    <section class="gd-sec card" id="model" aria-labelledby="model-h">
+      <h2 id="model-h">The optimisation in one picture</h2>
+      <p class="gd-sub">One linear program for the whole plan. Every decision year is an investment period. The solver picks how many MW of each technology to build in each one, and how every plant runs in every sampled hour, so that the present cost of the whole plan is the least it can be. It is PyPSA's multi-period investment problem, built by PSA.js and solved by HiGHS.</p>
+      <div class="gd-eq"><span class="gd-eq-l">Minimise</span> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>d</var><sub><var>k</var></sub> × [ <span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>c</var><sub><var>g</var></sub> <var>P</var><sub><var>g</var>,<var>k</var></sub> + <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> ( <span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>m</var><sub><var>g</var>,<var>k</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> + <var>V</var> <var>s</var><sub><var>t</var>,<var>k</var></sub> ) ]<small>present cost of the plan</small></div>
+      <div class="gd-eq"><span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> + discharge − charge + <var>s</var><sub><var>t</var>,<var>k</var></sub> = <var>D</var><sub><var>k</var></sub> × <var>ℓ</var><sub><var>t</var></sub><small>every hour balances</small></div>
+      <div class="gd-eq">0 ≤ <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> ≤ <var>a</var><sub><var>g</var>,<var>t</var></sub> × <var>P</var><sub><var>g</var>,<var>k</var></sub><small>no plant gives more than is available</small></div>
+      <div class="gd-eq"><var>e</var><sub><var>t</var></sub> = <var>e</var><sub><var>t</var>−1</sub> + √<var>η</var> × charge − discharge ÷ √<var>η</var>,  0 ≤ <var>e</var><sub><var>t</var></sub> ≤ <var>h</var> × <var>P</var><sub>store</sub><small>storage, cyclic in each year</small></div>
+      <div class="gd-eq"><var>P</var><sub><var>g</var>,<var>k</var></sub> ≤ max<sub><var>g</var></sub>,  <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> <span class="gd-sum">Σ</span><sub><var>g</var></sub> CO2<sub><var>g</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> ≤ 0 from the net-zero year<small>policy</small></div>
+      <ul class="gd-where">
+        <li><var>k</var>a decision year (an investment period)</li>
+        <li><var>t</var>an hour of the typical days</li>
+        <li><var>g</var>a plant: what is in service, and each year's new build</li>
+        <li><var>d</var><sub><var>k</var></sub>the discount factor of decision year <var>k</var></li>
+        <li><var>c</var><sub><var>g</var></sub>capital annuity plus fixed O&amp;M, per MW a year</li>
+        <li><var>P</var><sub><var>g</var>,<var>k</var></sub>MW in service in year <var>k</var>: the build decision</li>
+        <li><var>w</var><sub><var>t</var></sub>hours of the year that hour stands for</li>
+        <li><var>m</var><sub><var>g</var>,<var>k</var></sub>running cost per MWh: fuel, variable O&amp;M and carbon</li>
+        <li><var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub>output in that hour, MW</li>
+        <li><var>s</var>, <var>V</var>load shed, and the value of lost load</li>
+        <li><var>D</var><sub><var>k</var></sub>, <var>ℓ</var><sub><var>t</var></sub>that year's peak, and the profile in that hour (1 at the peak)</li>
+        <li><var>a</var><sub><var>g</var>,<var>t</var></sub>availability: the sun or wind shape, or a firm plant's availability</li>
+        <li><var>η</var>, <var>h</var>storage round-trip efficiency and hours at full power</li>
+      </ul>
+      <p class="gd-sub" style="margin-top:16px">Building and running are decided together. A plant is built only if what it saves, in running cost or in load that would otherwise go unserved, beats its yearly charge <var>c</var> over the years it serves inside the plan. Every quantity is linear in the decisions, so the solver finds the true least-cost plan, not a good guess. With unit sizes on, <var>P</var> becomes a whole number of units and the problem turns mixed-integer, solved to the optimality gap set on the Assumptions tab.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Field</th><th>In the maths</th><th>Raise it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Peak demand, Demand growth</th><td data-l="In the maths"><var>D</var><sub><var>k</var></sub> = peak × (1 + growth)<sup>year − first year</sup></td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▲ build, ▲ cost</span></td></tr>
+          <tr><th scope="row">Profile, Climate</th><td data-l="In the maths">The shape <var>ℓ</var><sub><var>t</var></sub> of each typical day, and each season's level and weight <var>w</var><sub><var>t</var></sub></td><td data-l="Raise it"><span class="gd-eff">when energy is needed</span></td></tr>
+          <tr><th scope="row">First year, Last year, Every</th><td data-l="In the maths">The decision years <var>k</var>; each stands for the years up to the next</td><td data-l="Raise it"><span class="gd-eff">more periods to solve</span></td></tr>
+          <tr><th scope="row">In service, Retires</th><td data-l="In the maths">An existing plant: <var>P</var> fixed at its MW until its retirement year, with no capital cost</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ new build</span></td></tr>
+          <tr><th scope="row">Capital cost, Cost change a year</th><td data-l="In the maths">Overnight cost in each decision year: capex × (1 + change)<sup>year − first year</sup>, turned into <var>c</var> by the annuity</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▼ that technology's build</span></td></tr>
+          <tr><th scope="row">Lifetime</th><td data-l="In the maths">The annuity's term, and the years a new plant stays in service</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ <var>c</var></span></td></tr>
+          <tr><th scope="row">Fixed O&amp;M</th><td data-l="In the maths">Added to <var>c</var> for new plants; for existing ones a fixed cost outside the choice</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▲ cost</span></td></tr>
+          <tr><th scope="row">Running cost, CO2, Carbon price</th><td data-l="In the maths"><var>m</var> = running cost + CO2 × carbon price, the price rising by its growth each year</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▼ that plant's output</span></td></tr>
+          <tr><th scope="row">Capacity factor</th><td data-l="In the maths">Solar and wind shapes scaled so the year's output is CF × 8,760 h per MW, never above 1 in an hour</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▲ that technology's build</span></td></tr>
+          <tr><th scope="row">Availability</th><td data-l="In the maths">A firm plant's <var>a</var> in every hour</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▼ firm MW needed</span></td></tr>
+          <tr><th scope="row">Hours, Round-trip efficiency</th><td data-l="In the maths">Energy a storage MW holds, and the loss, half each way</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▲ storage use</span></td></tr>
+          <tr><th scope="row">Earliest year, Most in service</th><td data-l="In the maths">No candidate before that year; MW in service, existing included, at most the cap</td><td data-l="Raise it"><span class="gd-eff">a constraint on build</span></td></tr>
+          <tr><th scope="row">Allow load shedding, VoLL</th><td data-l="In the maths">Unserved energy <var>s</var> at <var>V</var> per MWh; off, every MW must be served</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▲ firm capacity</span></td></tr>
+          <tr><th scope="row">No CO2 from</th><td data-l="In the maths">Zero emissions in every decision year from then on</td><td data-l="Raise it"><span class="gd-eff">later: ▼ cost</span></td></tr>
+          <tr><th scope="row">Discount rate</th><td data-l="In the maths">Sets both <var>d</var><sub><var>k</var></sub> and the annuity in <var>c</var>; a nominal rate is turned into a real one first</td><td data-l="Raise it"><span class="gd-eff">favours cheap-to-build plants</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- Time and money -->
+    <section class="gd-sec card" id="m-time" aria-labelledby="m-time-h">
+      <h2 id="m-time-h">A year in a few days, and money across the years</h2>
+      <p class="gd-sub">A 25-year plan run hour by hour would be 219,000 hours. The planner runs each decision year over typical days instead, and weights each hour by the share of the year it stands for.</p>
+      <div class="gd-eq"><span class="gd-eq-l">Hour weight</span> <var>w</var><sub><var>t</var></sub> = days of the year its typical day stands for,  <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> = 8,760</div>
+      <div class="gd-eq"><span class="gd-eq-l">Solar and wind</span> <var>a</var><sub><var>t</var></sub> = min( 1, <var>κ</var> × shape<sub><var>t</var></sub> ),  <var>κ</var> so that <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> <var>a</var><sub><var>t</var></sub> = CF × 8,760<small>found by bisection</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Discount factor</span> <var>d</var><sub><var>k</var></sub> = <span class="gd-sum">Σ</span><sub><var>j</var> = 0 … <var>Y</var><sub><var>k</var></sub>−1</sub> <span class="gd-frac"><span>1</span><span>(1 + <var>r</var>)<sup><var>y</var><sub><var>k</var></sub> − <var>y</var><sub>0</sub> + <var>j</var></sup></span></span><small>the years decision year <var>k</var> stands for</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Yearly charge</span> <var>c</var> = capex × 1,000 × <span class="gd-frac"><span><var>r</var></span><span>1 − (1 + <var>r</var>)<sup>−<var>L</var></sup></span></span> + fixed O&amp;M × 1,000<small>per MW a year</small></div>
+      <ul class="gd-where">
+        <li><var>κ</var>the scale that hits the capacity factor</li>
+        <li><var>r</var>the real discount rate</li>
+        <li><var>y</var><sub><var>k</var></sub>, <var>y</var><sub>0</sub>the decision year and the first year</li>
+        <li><var>Y</var><sub><var>k</var></sub>years it stands for: the step, or fewer at the end</li>
+        <li><var>L</var>the plant's lifetime</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>The default climate (summer peak) has four seasons of 91.25 days, each one typical day, at 100%, 86%, 90% and 84% of the peak level from summer to spring, so a decision year is 96 hours and every hour weighs 91.25. A weekday and a weekend day per season doubles that; a typical week makes it seven times.</li>
+        <li>Storage sees each sampled hour as one hour. Its charge carries from one typical day into the next and must end each year where it started, so a battery moves energy within days, not from summer to winter.</li>
+        <li>A plant pays its annuity only for the years it serves inside the plan. A plant built in the last decision year pays a few years of charges, not its whole overnight cost, which is how the plan avoids an end effect where nothing is built late.</li>
+        <li>The tool reports two figures from the same sums. Present cost is <span class="gd-sum">Σ</span> <var>d</var><sub><var>k</var></sub> × the year's cost, existing plants' fixed O&amp;M included. LCOE is that present cost divided by the discounted energy served, <span class="gd-sum">Σ</span> <var>d</var><sub><var>k</var></sub> × MWh.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Worked example -->
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: Growing grid</h2>
+      <p class="gd-sub">The Quick Start as it loads: a 1,000 MW summer-peaking grid growing 3% a year, planned 2026 to 2050 in five-year steps at a 7% real rate. 700 MW of coal retires in 2036. Gas, solar, wind (up to 1,500 MW) and batteries can be built.</p>
+      <div class="gd-calc">
+        <h3>What one MW of solar built in 2036 costs a year</h3>
+        <p>The yearly charge <var>c</var> the solver weighs against the running cost it saves.</p>
+        <ol>
+          <li><span class="gd-calc-l">Overnight cost in 2036</span><span class="gd-calc-w">$1,000/kW × (1 − 0.02)<sup>10</sup></span><b>$817.07/kW</b></li>
+          <li><span class="gd-calc-l">Annuity factor</span><span class="gd-calc-w">0.07 ÷ (1 − 1.07<sup>−30</sup>)</span><b>0.080586</b></li>
+          <li><span class="gd-calc-l">Capital a year</span><span class="gd-calc-w">$817.07 × 1,000 × 0.080586</span><b>$65,845</b></li>
+          <li><span class="gd-calc-l">Fixed O&amp;M</span><span class="gd-calc-w">$15/kW a year × 1,000</span><b>$15,000</b></li>
+          <li><span class="gd-calc-l">Yearly charge <var>c</var></span><span class="gd-calc-w">per MW in service, each year it serves</span><b>$80,845</b></li>
+          <li><span class="gd-calc-l">Energy a MW gives</span><span class="gd-calc-w">22% capacity factor × 8,760 h</span><b>1,927 MWh</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Cost per MWh used</span><span class="gd-calc-w">$80,845 ÷ 1,927 MWh, against $60/MWh of fuel for the CCGT it replaces</span><b>$41.95/MWh</b></li>
+        </ol>
+      </div>
+      <p class="gd-sub" style="margin-top:16px">Wind built in 2036 works out the same way at $53.55/MWh ($164,169 a year over 3,066 MWh). Both are cheaper than burning gas, so the plan builds wind up to its 1,500 MW cap. Solar stops at 809 MW in 2036: past that, another MW's output falls in midday hours solar already covers, and it is only worth having with a battery to carry it to the evening. The solver finds that edge exactly.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Decision year</th><th>Peak</th><th>Built</th><th>Cost that year</th><th>× <var>d</var><sub><var>k</var></sub></th><th>Present value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">2026</th><td data-l="Peak">1,000 MW</td><td data-l="Built">solar 229, OCGT 107</td><td data-l="Cost that year">$295.8m</td><td data-l="× d">4.387</td><td data-l="Present value">$1,297.6m</td></tr>
+          <tr><th scope="row">2031</th><td data-l="Peak">1,159 MW</td><td data-l="Built">wind 301, solar 230, OCGT 43</td><td data-l="Cost that year">$355.2m</td><td data-l="× d">3.128</td><td data-l="Present value">$1,111.1m</td></tr>
+          <tr><th scope="row">2036</th><td data-l="Peak">1,344 MW</td><td data-l="Built">wind 1,199, solar 809, battery 266, CCGT 39, OCGT 21</td><td data-l="Cost that year">$500.0m</td><td data-l="× d">2.230</td><td data-l="Present value">$1,115.2m</td></tr>
+          <tr><th scope="row">2041</th><td data-l="Peak">1,558 MW</td><td data-l="Built">solar 392, battery 159, CCGT 40</td><td data-l="Cost that year">$589.3m</td><td data-l="× d">1.590</td><td data-l="Present value">$937.0m</td></tr>
+          <tr><th scope="row">2046</th><td data-l="Peak">1,806 MW</td><td data-l="Built">solar 695, battery 233, CCGT 41</td><td data-l="Cost that year">$692.4m</td><td data-l="× d">1.134</td><td data-l="Present value">$785.1m</td></tr>
+        </tbody>
+      </table></div>
+      <div class="gd-calc">
+        <h3>From yearly costs to present cost and LCOE</h3>
+        <p>Each year's cost is capital annuities, fixed O&amp;M and running costs, at 2026 prices.</p>
+        <ol>
+          <li><span class="gd-calc-l">2036 discount factor</span><span class="gd-calc-w">1.07<sup>−10</sup> + 1.07<sup>−11</sup> + 1.07<sup>−12</sup> + 1.07<sup>−13</sup> + 1.07<sup>−14</sup></span><b>2.2302</b></li>
+          <li><span class="gd-calc-l">Present cost</span><span class="gd-calc-w">the five present values above, added</span><b>$5.246bn</b></li>
+          <li><span class="gd-calc-l">Energy served each year</span><span class="gd-calc-w">peak × 71.2% average load × 8,760 h: 6,235 GWh in 2026 to 11,261 GWh in 2046</span><b>×</b></li>
+          <li><span class="gd-calc-l">Discounted energy</span><span class="gd-calc-w">4.387 × 6,235 + 3.128 × 7,228 + 2.230 × 8,379 + 1.590 × 9,714 + 1.134 × 11,261 GWh</span><b>96,864 GWh</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">LCOE</span><span class="gd-calc-w">$5,245.9m ÷ 96,864 GWh</span><b>$54.16/MWh</b></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The tool shows the same: 4,803 MW of new capacity, present cost $5.246bn, LCOE $54.16/MWh, and a clean share of 79% in 2046.</li>
+        <li>The coal retirement drives 2036. 700 MW leaves, the year's running cost falls from $207m to $86m as wind replaces coal, and capital annuities rise from $84m to $317m. Emissions drop from 4.78 Mt to 0.53 Mt with no carbon price at all, because new wind is cheaper than the gas that would otherwise fill the gap.</li>
+        <li>Gas stays as the firm backstop. Its capacity rises from 407 MW in 2026 to 590 MW in 2046 and runs mostly in the evening. On the 2036 summer day the batteries charge from midday solar and give back up to 266 MW from 6 pm to 10 pm.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad (Multiplex 2): after the worked example, before Sensitivity; a long way from the
+         last in-article unit and clear of every demo and button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Sensitivity -->
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar moves one input of the Growing grid by a step worth arguing about, solves the whole plan again and keeps the rest where it was. The bars show the LCOE, the fairest single number for comparing plans that serve different amounts of energy.</p>
+      <figure class="gd-tornado">
+        <figcaption>LCOE when one input moves<small>Base case: Growing grid, $54.16/MWh. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered (or off)</span><span class="gd-tn-k-hi">Input raised (or on)</span></div>
+        <ol>
+          <li style="--lo:0;--hi:1"><span class="gd-tn-name">Carbon price<small>$0 → $40 a tonne</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>$0.00</span><span>+$11.71</span></span></li>
+          <li style="--lo:-.48;--hi:.36"><span class="gd-tn-name">Discount rate (real)<small>7% → 4% / 10%</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$5.66</span><span>+$4.26</span></span></li>
+          <li style="--lo:0;--hi:.37"><span class="gd-tn-name">No CO2 from 2041<small>off → on</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>$0.00</span><span>+$4.34</span></span></li>
+          <li style="--lo:-.14;--hi:.12"><span class="gd-tn-name">Solar capital cost<small>$1,000 → $800 / $1,200 a kW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$1.70</span><span>+$1.35</span></span></li>
+          <li style="--lo:-.10;--hi:.10"><span class="gd-tn-name">Demand growth<small>3% → 2% / 4% a year</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$1.18</span><span>+$1.21</span></span></li>
+          <li style="--lo:0;--hi:-.08"><span class="gd-tn-name">Wind, most in service<small>1,500 → 3,000 MW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>$0.00</span><span>−$0.89</span></span></li>
+          <li style="--lo:-.05;--hi:.03"><span class="gd-tn-name">Battery capital cost<small>$1,200 → $900 / $1,500 a kW</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−$0.62</span><span>+$0.40</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <ul class="gd-facts">
+        <li>A carbon price moves cost and plan together. At $40 a tonne the coal runs a third as much before it retires (1.7 TWh in 2026 against 5.0), 1,025 MW of wind arrives in 2026 instead of 2031, and by 2046 the plan holds 314 MW more batteries and 221 MW less gas. Emissions in 2026 fall from 5.07 Mt to 1.58 Mt, and over the 25 years from about 60 Mt to 25 Mt. The LCOE rises by $11.71 because the coal and gas that still run pay for every tonne.</li>
+        <li>The discount rate cuts both ways. A lower rate makes capital cheaper, so the plan builds 273 MW more, most of it solar and batteries, and the LCOE falls; but later years weigh more, so the present cost rises, from $5.25bn to $6.37bn. Compare plans on LCOE, or on present cost at one rate.</li>
+        <li>A cap can bind harder than a price. Doubling the room for wind lowers the LCOE more than a $300/kW cheaper battery, because wind at $53.55/MWh is the cheapest energy the plan cannot get enough of.</li>
+        <li>Net zero from 2041 costs $4.34/MWh. Gas can no longer run, so the plan holds 5,200 MW of solar and 2,048 MW of batteries by 2046 to cover still nights, more than twice the base case.</li>
+      </ul>
+    </section>
+
+    <!-- Limits -->
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">A screening model: the least-cost shape of a plan on a few typical days. A planning study adds the network, reliability and the detail of how plants run.</p>
+      <ul class="gd-facts">
+        <li>The grid is one copper plate. Every plant serves every load with no line limits or losses, so it cannot tell a cheap remote wind farm from one beside the city.</li>
+        <li>Typical days are averages. A week of still, cloudy winter weather, or a heat wave, is not in them unless you add the stress day. Without it the plan can hold too little firm capacity for the worst week.</li>
+        <li>No reserve margin. Only the sampled hours must balance; no spare capacity is held for a plant failing or a forecast missing.</li>
+        <li>Firm plants run like a tap. Anywhere from zero to their availability in any hour, with no start-up cost, minimum output, ramp limit or efficiency loss at part load. Coal and nuclear look more flexible than they are.</li>
+        <li>Storage moves energy within days. Each year starts and ends at the same charge, and seasons are not linked, so no plant stores summer sun for winter.</li>
+        <li>Plants retire only on their own dates. The plan never closes a plant early, even when running it costs more than replacing it.</li>
+        <li>Everything is known in advance. Demand, costs and weather are fixed; the plan is perfect foresight, with no uncertainty and no hedging.</li>
+        <li>Money is real and flat. All costs are at first-year prices; no tax, financing structure, revenue or market price enters.</li>
+      </ul>
+      <p class="gd-note gd-note-warn">When not to lean on it. A system with long transmission between where power is made and used, one that depends on hydro reservoirs or seasonal storage, or a plan whose answer swings on the last few hundred MW of firm capacity. Then treat the result as a first sketch for a full production cost and reliability study.</p>
     </section>
 
     <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
