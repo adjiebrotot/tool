@@ -252,6 +252,19 @@
       '<g class="ds ob cf" fill-opacity=".45"><circle cx="36" cy="91" r="9"/><circle cx="56" cy="88" r="12"/>' +
         '<circle cx="77" cy="91" r="10"/><circle cx="66" cy="95" r="6"/></g>',
 
+    // Two substations with a lake and a stand of trees on the straight line between them (dashed):
+    // the route draws itself round both, an angle tower popping up at each bend, holds, then fades.
+    'transmission-line-router':
+      '<path class="sq" stroke-width="2" stroke-dasharray="3 5" stroke-opacity=".7" d="M24 92L96 28"/>' +
+      '<ellipse class="fb sb" fill-opacity=".16" stroke-opacity=".45" stroke-width="2" cx="49" cy="68" rx="15" ry="9"/>' +
+      '<path class="sb" stroke-width="2" stroke-opacity=".5" d="M42 68q3.5-3 7 0t7 0"/>' +
+      '<g class="fm" fill-opacity=".5"><circle cx="70" cy="40" r="7"/><circle cx="80" cy="49" r="6"/><circle cx="66" cy="52" r="5.5"/></g>' +
+      '<path class="rt sB" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92L58 84L90 66L96 28"/>' +
+      '<circle class="t1 oc fg sB" stroke-width="2" cx="58" cy="84" r="3.5"/>' +
+      '<circle class="t2 oc fg sB" stroke-width="2" cx="90" cy="66" r="3.5"/>' +
+      '<rect class="w t" x="15" y="87" width="12" height="12" rx="2"/><path class="sB" stroke-width="2" d="M18 93H24"/>' +
+      '<rect class="w t" x="93" y="18" width="12" height="12" rx="2"/><path class="sB" stroke-width="2" d="M96 24H102"/>',
+
     // Two circles drift apart (separate) and slide into overlap (joint); a heart when joined.
     pisahvsgabung:
       '<g class="cl"><circle class="fb sb" cx="46" cy="58" r="24" fill-opacity=".14"/>' +
@@ -540,6 +553,13 @@
       '@keyframes taCe4{0%,42%{transform:scaleY(0)}52%{transform:scaleY(1.04)}56%,86%{transform:none;opacity:1}93%,100%{transform:none;opacity:0}}' +
       '@keyframes taCe5{0%,50%{transform:scale(0);opacity:0}56%{transform:scale(1.15);opacity:1}60%,86%{transform:none;opacity:1}93%,100%{transform:none;opacity:0}}' +
       '@keyframes taCe6{to{transform:rotate(720deg)}}',
+
+    // The route draws in, holds and fades; at offset 104 its round cap is clear of the start, so the loop never jumps.
+    // Each tower pops up as the route reaches its bend.
+    'transmission-line-router': '&{--d:6s}&.rt{animation-name:taTl1}&.t1{animation-name:taTl2}&.t2{animation-name:taTl3}' +
+      '@keyframes taTl1{0%,6%{stroke-dashoffset:104;opacity:1}46%,82%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:0;opacity:0}93%,100%{stroke-dashoffset:104;opacity:0}}' +
+      '@keyframes taTl2{0%,17%{transform:scale(0)}22%{transform:scale(1.3)}26%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
+      '@keyframes taTl3{0%,30%{transform:scale(0)}35%{transform:scale(1.3)}39%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
 
     pisahvsgabung: '&{--d:6s}&.cl{animation-name:taPg1}&.cr{animation-name:taPg2}&.ht{animation-name:taPg3}' +
       '@keyframes taPg1{0%,10%,90%,100%{transform:translateX(-11px)}40%{transform:translateX(1.5px)}48%,68%{transform:none}}' +
