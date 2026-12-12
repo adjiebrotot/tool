@@ -45,62 +45,96 @@ async function loadData(src) {
     stage('data', 1, 'Quick Start data');
     return TLR.decode(JSON.parse(text));
   }
-  // Live: ask each Overpass server in turn until one answers.
-  var q = TLR.overpassQuery(src.bbox, src.buildings);
-  var last = '';
-  for (var i = 0; i < MIRRORS.length; i++) {
-    var host = MIRRORS[i].split('/')[2];
-    stage('data', 0, 'Asking ' + host + ' for the land use');
-    try {
-      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 200000);
-      var r = await fetch(MIRRORS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) { clearTimeout(timer); last = host + ' answered ' + r.status + (r.status === 429 ? ' (busy)' : ''); continue; }
-      var started = Date.now();
-      var body = await readAll(r, function (b) {
-        var s = (Date.now() - started) / 1000;
-        stage('data', 0.5, mb(b) + ' downloaded from ' + host + (s > 1 ? ' (' + (b / 1e6 / s).toFixed(1) + ' MB/s)' : ''));
+  // Live: one box, or a long corridor's boxes one after another (src.tiles), each from the
+  // first Overpass server that answers.
+  var boxes = src.tiles || [src.bbox], n = boxes.length, merged = { f: [], b: [] }, seen = new Set();
+  for (var t = 0; t < n; t++) {
+    var part = n > 1 ? 'Part ' + (t + 1) + ' of ' + n + ': ' : '';
+    if (t) await sleep(1000);   // a breath between parts, so a server does not see a burst
+    var data = await fetchBox(boxes[t], src.buildings, part, t / n, 1 / n);
+    if (n === 1) merged = data;
+    else {
+      // Neighbouring boxes overlap, so a feature in both comes twice: keep it once.
+      data.f.forEach(function (f) {
+        var r = f[2][0] || [], k = f[0] + ':' + r.length + ':' + r[0] + ',' + r[1] + ':' + r[r.length - 2] + ',' + r[r.length - 1];
+        if (!seen.has(k)) { seen.add(k); merged.f.push(f); }
       });
-      clearTimeout(timer);
-      if (body.charAt(0) !== '{') { last = host + ' sent an error page'; continue; }
-      stage('data', 0.9, 'Reading ' + mb(body.length) + ' of map data');
-      var json = JSON.parse(body);
-      if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) { last = host + ': ' + json.remark.slice(0, 80); continue; }
-      var data = TLR.parseOverpass(json);
-      stage('data', 1, (data.f.length + data.b.length / 3).toLocaleString('en') + ' map features');
-      return data;
-    } catch (e) {
-      last = host + (e && e.name === 'AbortError' ? ' took too long' : ' could not be reached');
+      for (var i = 0; i < data.b.length; i++) merged.b.push(data.b[i]);
     }
   }
-  throw Object.assign(new Error('No OpenStreetMap server answered (' + last + '). Try again in a minute, or narrow the corridor.'), { code: 'fetch' });
+  stage('data', 1, (merged.f.length + merged.b.length / 3).toLocaleString('en') + ' map features' + (n > 1 ? ' in ' + n + ' parts' : ''));
+  return merged;
+}
+var lastMirror = 0;
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// One box from the first server that answers. When none does (often a busy server turning
+// away quick requests), wait and go round them again, twice at most.
+async function fetchBox(bbox, buildings, part, f0, share) {
+  var q = TLR.overpassQuery(bbox, buildings), fails = [];
+  for (var round = 0; round < 3; round++) {
+    if (round) {
+      for (var w = round * 15; w > 0; w--) { stage('data', f0, part + 'servers busy, asking again in ' + w + ' s'); await sleep(1000); }
+    }
+    fails = [];
+    for (var k = 0; k < MIRRORS.length; k++) {
+      var mi = (lastMirror + k) % MIRRORS.length, host = MIRRORS[mi].split('/')[2];
+      stage('data', f0, part + 'asking ' + host + ' for the land use');
+      var ctl = new AbortController(), timer = setTimeout(ctl.abort.bind(ctl), 200000);
+      try {
+        var r = await fetch(MIRRORS[mi], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!r.ok) { fails.push(host + ' answered ' + r.status + (r.status === 429 ? ' (busy)' : '')); continue; }
+        var started = Date.now();
+        var body = await readAll(r, function (b) {
+          var s = (Date.now() - started) / 1000;
+          stage('data', f0 + share * 0.5, part + mb(b) + ' from ' + host + (s > 1 ? ' (' + (b / 1e6 / s).toFixed(1) + ' MB/s)' : ''));
+        });
+        if (body.charAt(0) !== '{') { fails.push(host + ' sent an error page'); continue; }
+        stage('data', f0 + share * 0.9, part + 'reading ' + mb(body.length));
+        var json = JSON.parse(body);
+        if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) { fails.push(host + ': ' + json.remark.slice(0, 80)); continue; }
+        lastMirror = mi;
+        return TLR.parseOverpass(json);
+      } catch (e) {
+        fails.push(host + (e && e.name === 'AbortError' ? ' took too long' : ' could not be reached'));
+      } finally { clearTimeout(timer); }
+    }
+  }
+  throw Object.assign(new Error('No OpenStreetMap server answered' + (part ? ' for ' + part.replace(/: $/, '').toLowerCase() : '') + ' (' + fails.join('; ') + '). Try again in a minute, or narrow the corridor.'), { code: 'fetch' });
 }
 
-// A picture of the grid at most `max` pixels across, one colour a land type (avoided ones darker).
-function frameSize(g, max) { var s = Math.max(1, Math.ceil(Math.max(g.W, g.H) / max)); return { s: s, w: Math.ceil(g.W / s), h: Math.ceil(g.H / s) }; }
+// A picture of the grid at most `max` pixels across, north up over the corridor's box in
+// latitude and longitude. A long corridor's grid is turned to lie along the line, so each
+// pixel looks up the cell under its centre (idx, -1 where no cell is).
+function frameSize(g, max) {
+  var b = g.cor.bbox, P = g.cor.P, wm = (b[3] - b[1]) * P.kx, hm = (b[2] - b[0]) * P.ky;
+  var s = Math.max(g.cell, Math.max(wm, hm) / max), w = Math.max(1, Math.round(wm / s)), h = Math.max(1, Math.round(hm / s));
+  var idx = new Int32Array(w * h).fill(-1);
+  for (var y = 0; y < h; y++) {
+    var lat = b[2] - (y + 0.5) / h * (b[2] - b[0]);
+    for (var x = 0; x < w; x++) {
+      var q = P.fwd(lat, b[1] + (x + 0.5) / w * (b[3] - b[1]));
+      var cx = Math.floor((q[0] - g.x0) / g.cell), cy = Math.floor((q[1] - g.y0) / g.cell);
+      if (cx >= 0 && cy >= 0 && cx < g.W && cy < g.H) idx[y * w + x] = cy * g.W + cx;
+    }
+  }
+  return { w: w, h: h, idx: idx, bounds: [[b[0], b[1]], [b[2], b[3]]] };
+}
 // The land type under each pixel (255: outside the corridor) and whether it is avoided. The
 // page paints it in its own colours, so a change of theme repaints it without a run.
 function landPicture(g, cst, layers) {
   var f = frameSize(g, 1400), n = f.w * f.h, types = new Uint8Array(n).fill(255), off = new Uint8Array(n), present = new Array(TLR.LAND.length).fill(0);
   for (var i0 = 0; i0 < g.N; i0++) if (layers.inside[i0]) present[cst.type[i0]]++;
-  for (var y = 0; y < f.h; y++) for (var x = 0; x < f.w; x++) {
-    var i = Math.min(g.H - 1, y * f.s + (f.s >> 1)) * g.W + Math.min(g.W - 1, x * f.s + (f.s >> 1));
-    if (!layers.inside[i]) continue;
-    var j = (f.h - 1 - y) * f.w + x;
+  for (var j = 0; j < n; j++) {
+    var i = f.idx[j];
+    if (i < 0 || !layers.inside[i]) continue;
     types[j] = cst.type[i]; off[j] = cst.cost[i] === Infinity ? 1 : 0;
   }
-  return { w: f.w, h: f.h, types: types, off: off, bounds: picBounds(g, f), present: present };
-}
-function picBounds(g, f) {
-  var P = g.cor.P, sw = P.inv(g.x0, g.y0), ne = P.inv(g.x0 + f.w * f.s * g.cell, g.y0 + f.h * f.s * g.cell);
-  return [[sw[0], sw[1]], [ne[0], ne[1]]];
+  return { w: f.w, h: f.h, types: types, off: off, bounds: f.bounds, present: present };
 }
 function frontPicture(g, done, f) {
   var px = new Uint8ClampedArray(f.w * f.h * 4);
-  for (var y = 0; y < f.h; y++) for (var x = 0; x < f.w; x++) {
-    var i = Math.min(g.H - 1, y * f.s + (f.s >> 1)) * g.W + Math.min(g.W - 1, x * f.s + (f.s >> 1));
-    if (done[i]) px[((f.h - 1 - y) * f.w + x) * 4 + 3] = 255;
-  }
+  for (var j = 0; j < f.idx.length; j++) { var i = f.idx[j]; if (i >= 0 && done[i]) px[j * 4 + 3] = 255; }
   return px;
 }
 
@@ -114,7 +148,7 @@ self.onmessage = async function (ev) {
     } else stage('data', 1, 'Map data already loaded');
     var p = m.params, g = TLR.plan(p);
     stage('raster', 0, g.W.toLocaleString('en') + ' × ' + g.H.toLocaleString('en') + ' cells of ' + g.cell + ' m');
-    var f = frameSize(g, 600), fb = picBounds(g, f), lastPost = 0, N = g.N;
+    var f = frameSize(g, 600), fb = f.bounds, lastPost = 0, N = g.N;
     var r = TLR.route(p, cache.data, {
       stage: function (name, frac) {
         if (name === 'raster') stage(name, frac, g.W.toLocaleString('en') + ' × ' + g.H.toLocaleString('en') + ' cells of ' + g.cell + ' m');

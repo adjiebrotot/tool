@@ -107,6 +107,40 @@ function pin(th, x, y, label) {
   ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke();
   text(label, x, y + 1, { size: 13, weight: 700, color: th.bg, align: 'center', base: 'middle' });
 }
+// Where north is on a Bunbury strip, which is turned so that A is on the left. Plane x runs
+// east and y north; the strip's x runs along A to B and its y down, so north points along (uy, -ux).
+// Drawn as a compass: a thin ring with N set in a gap on the north side, and an arrowhead inside,
+// its east half filled and its west half drawn in outline.
+function north(th) {
+  const B = D.qs, dx = B.uy, dy = -B.ux, cx = W - 50, cy = 34, r = 21, gap = 0.5;
+  const up = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = th.text; ctx.fillStyle = th.text; ctx.lineWidth = 1.6; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.arc(cx, cy, r, up + gap, up - gap + Math.PI * 2); ctx.stroke();
+  ctx.translate(cx, cy); ctx.rotate(Math.atan2(dx, -dy));
+  const tip = [0, -r * 0.6], left = [-r * 0.4, r * 0.52], notch = [0, r * 0.24], right = [r * 0.4, r * 0.52];
+  ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...right); ctx.lineTo(...notch); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...left); ctx.lineTo(...notch); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  text('N', cx + dx * r, cy + dy * r + 1, { size: 13, weight: 700, color: th.text, align: 'center', base: 'middle' });
+}
+// The A* search on a strip picture: cells not yet reached keep `base`, the newest ones show as
+// the front, and the ones settled earlier take a tint of the route's colour.
+function spread(th, base, tint) {
+  const B = D.qs, when = unb64(B.when), seen = rgb(th.route), front = rgb(th.front), pic = new ImageData(W, B.h);
+  return (k) => {
+    for (let p = 0; p < W * B.h; p++) {
+      const w = when[p], q = p * 4;
+      let c;
+      if (w === 255 || w > k) c = base.data.subarray(q, q + 3);
+      else if (w === k) c = front;
+      else c = mix(Array.from(base.data.subarray(q, q + 3)), seen, tint);
+      pic.data[q] = c[0]; pic.data[q + 1] = c[1]; pic.data[q + 2] = c[2]; pic.data[q + 3] = 255;
+    }
+    ctx.putImageData(pic, 0, STRIP_Y);
+  };
+}
 function poly(pts, color, width, halo, n) {
   n = n == null ? pts.length : n;
   if (n < 2) return;
@@ -243,6 +277,7 @@ function renderGrid(th) {
       ctx.putImageData(L.cost, 0, STRIP_Y, 0, 0, Math.max(0, Math.round(wipeX)), B.h);
     } else ctx.putImageData(img, 0, STRIP_Y);
     pin(th, B.a[0], STRIP_Y + B.a[1], 'A'); pin(th, B.b[0], STRIP_Y + B.b[1], 'B');
+    north(th);
     // The close-up and where it sits.
     ctx.strokeStyle = th.text; ctx.lineWidth = 1.5; ctx.strokeRect(foot.x, foot.y, foot.w, foot.h);
     ctx.globalAlpha = 0.5; ctx.beginPath();
@@ -372,7 +407,7 @@ function renderMoves(th) {
 
 /* ── 3. The search ────────────────────────────────────────────────────────── */
 function renderSearch(th) {
-  const B = D.qs, F = film(), L = stripLayers(th), when = unb64(B.when);
+  const B = D.qs, F = film(), L = stripLayers(th);
   // The cost picture, faded toward the background so the search shows on it.
   const base = new ImageData(W, B.h), bg = rgb(th.bg), out = rgb(th.out);
   for (let p = 0; p < W * B.h; p++) {
@@ -380,19 +415,7 @@ function renderSearch(th) {
     const c = ty === 255 ? out : mix(Array.from(L.cost.data.subarray(p * 4, p * 4 + 3)), bg, 0.45);
     base.data.set([c[0], c[1], c[2], 255], p * 4);
   }
-  const seen = rgb(th.route), front = rgb(th.front);
-  const pic = new ImageData(W, B.h);
-  const draw = (k) => {
-    for (let p = 0; p < W * B.h; p++) {
-      const w = when[p], q = p * 4;
-      let c;
-      if (w === 255 || w > k) c = base.data.subarray(q, q + 3);
-      else if (w === k) c = front;
-      else c = mix(Array.from(base.data.subarray(q, q + 3)), seen, 0.42);
-      pic.data[q] = c[0]; pic.data[q + 1] = c[1]; pic.data[q + 2] = c[2]; pic.data[q + 3] = 255;
-    }
-    ctx.putImageData(pic, 0, STRIP_Y);
-  };
+  const draw = spread(th, base, 0.42);
   const BX = 28, BY = STRIP_Y + B.h + 62, BW = 640;
   const bars = (settled, dij) => {
     const scale = BW / B.inside;
@@ -410,14 +433,14 @@ function renderSearch(th) {
   };
   for (let k = 0; k < B.frames; k++) {
     clear(th); title(th, 'A* settles the cheapest cell first, leaning toward B', null);
-    draw(k);
+    draw(k); north(th);
     pin(th, B.a[0], STRIP_Y + B.a[1], 'A'); pin(th, B.b[0], STRIP_Y + B.b[1], 'B');
     bars(k < B.frames - 1 ? (k + 1) * B.every : B.explored, null);
     F.add(k === 0 ? 900 : 110);
   }
   for (let s = 1; s <= 10; s++) {
     clear(th); title(th, 'B is settled: the cheapest path on the grid', null);
-    draw(B.frames - 1);
+    draw(B.frames - 1); north(th);
     poly(partOf(B.path, ease(s / 10)).map((p) => inStrip(p[0], p[1])), th.route, 3, th.halo);
     pin(th, B.a[0], STRIP_Y + B.a[1], 'A'); pin(th, B.b[0], STRIP_Y + B.b[1], 'B');
     bars(B.explored, s === 10 ? B.dijkstra : null);
@@ -500,6 +523,134 @@ function renderBends(th) {
   return F.encode();
 }
 
+/* ── 5. The worked example: Bunbury ───────────────────────────────────────── */
+function renderWorked(th) {
+  const B = D.qs, Wk = B.worked, F = film(), type = unb64(B.type), open = unb64(B.open);
+  // The land, faded a little so the lines show on it, with avoided land hatched.
+  const base = new ImageData(W, B.h), bg = rgb(th.bg), out = rgb(th.out);
+  for (let p = 0; p < W * B.h; p++) {
+    const ty = type[p], px = p % W, py = (p - px) / W;
+    let c;
+    if (ty === 255) c = out;
+    else if (D.land[ty].perM < 0 && !open[p]) c = costRGB(th, ty, 0, px, py);
+    else c = mix(landRGB(th, ty), bg, 0.4);
+    base.data.set([c[0], c[1], c[2], 255], p * 4);
+  }
+  // The A* search spreading over that land, as in the search animation.
+  const TINT = 0.45, draw = spread(th, base, TINT), last = B.frames - 1;
+  const searched = mix(mix(landRGB(th, D.land.findIndex((t) => t.key === 'open')), bg, 0.4), rgb(th.route), TINT);
+  const settled = (k) => (k < last ? (k + 1) * B.every : B.explored);
+  const a = inStrip(B.a[0], B.a[1]), b = inStrip(B.b[0], B.b[1]);
+  const grid = B.path.map((p) => inStrip(p[0], p[1]));
+  const line = B.line.map((p) => inStrip(p[0], p[1]));
+  const corners = Wk.corners.map((p) => inStrip(p[0], p[1]));
+  const km = (m) => (m / 1000).toFixed(2) + ' km';
+  // The tally under the strip, one row a figure, as the guide's own sums show it.
+  const TX = 28, TW = 600, TY = STRIP_Y + B.h + 44, RH = 31;
+  const row = (i, label, what, value, o) => {
+    o = o || {};
+    const y = TY + i * RH;
+    if (o.total) { ctx.fillStyle = th.border; ctx.fillRect(TX, y - 21, TW, 1.5); }
+    text(label, TX, y, { size: 15, weight: o.total ? 700 : 600, color: th.text });
+    if (what) text(what, TX + 190, y, { size: 13.5, color: th.muted });
+    text(value, TX + TW, y, { size: 15, weight: o.total ? 700 : 500, color: o.color || th.text, align: 'right', mono: true });
+  };
+  const key = () => {
+    const x = 690, y = STRIP_Y + B.h + 44;
+    ctx.setLineDash([7, 5]); poly([[x, y - 5], [x + 30, y - 5]], th.text, 2); ctx.setLineDash([]);
+    text('Straight line', x + 40, y, { size: 13.5, color: th.muted });
+    poly([[x, y + 26], [x + 30, y + 26]], th.neg, 4);
+    text('Through avoided land', x + 40, y + 31, { size: 13.5, color: th.muted });
+    ctx.fillStyle = hex(searched); ctx.fillRect(x, y + 50, 30, 14);
+    text('Searched by A*', x + 40, y + 62, { size: 13.5, color: th.muted });
+    poly([[x, y + 88], [x + 30, y + 88]], th.ghost, 2);
+    text('Grid path', x + 40, y + 93, { size: 13.5, color: th.muted });
+    poly([[x, y + 119], [x + 30, y + 119]], th.route, 3, th.halo);
+    text('Route', x + 40, y + 124, { size: 13.5, color: th.muted });
+    dot(x + 15, y + 150);
+    text('Angle point', x + 40, y + 155, { size: 13.5, color: th.muted });
+  };
+  function dot(x, y) { ctx.fillStyle = th.bg; ctx.strokeStyle = th.route; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+  // How far the straight line has run, in strip pixels, and the avoided runs it has passed.
+  const straight = (f) => {
+    const xe = a[0] + (b[0] - a[0]) * f;
+    ctx.setLineDash([7, 5]); poly([a, [xe, a[1]]], th.text, 2); ctx.setLineDash([]);
+    let px = 0;
+    Wk.avoid.forEach(([x0, x1]) => {
+      const e = Math.min(x1, xe);
+      if (e <= x0) return;
+      poly([[x0, a[1]], [e, a[1]]], th.neg, 4);
+      px += e - x0;
+    });
+    return px;
+  };
+  const avoidPx = Wk.avoid.reduce((t, r) => t + r[1] - r[0], 0);
+  // A frame: the land, or the land with the search up to snapshot `k`.
+  const frame = (step, titleText, k) => {
+    clear(th); title(th, titleText, step);
+    if (k == null) ctx.putImageData(base, 0, STRIP_Y); else draw(k);
+    north(th); key();
+  };
+  const ends = () => { pin(th, a[0], a[1], 'A'); pin(th, b[0], b[1], 'B'); };
+  const T1 = 'The straight line runs through Eaton and Australind';
+  const T2s = 'A* searches out from A, cheapest cells first';
+  const T2 = 'The cheapest path on the grid keeps to their east';
+  const T3 = 'Straightened into ' + (Wk.angles + 1) + ' spans with ' + Wk.angles + ' angle points';
+  frame(1, T1); ends(); F.add(1400);
+  for (let i = 1; i <= 12; i++) {
+    const f = ease(i / 12);
+    frame(1, T1);
+    const got = straight(f);
+    ends();
+    row(0, 'Straight line', 'A to B', km(Wk.straight * f));
+    row(1, 'Through avoided land', 'villages, houses and their clearance', km(Wk.blocked * (avoidPx ? got / avoidPx : 0)), { color: th.neg });
+    F.add(i === 12 ? 2600 : 80);
+  }
+  const rows1 = () => {
+    row(0, 'Straight line', 'A to B', km(Wk.straight));
+    row(1, 'Through avoided land', 'villages, houses and their clearance', km(Wk.blocked), { color: th.neg });
+  };
+  const search = (k) => row(2, 'A* search', 'of ' + fmt(B.inside) + ' cells in the corridor', fmt(settled(k)) + ' cells');
+  // Every second snapshot of the search, and the last, to keep the file small.
+  const ks = [];
+  for (let k = 0; k < last; k += 2) ks.push(k);
+  ks.push(last);
+  ks.forEach((k, i) => {
+    frame(2, T2s, k);
+    straight(1);
+    ends(); rows1(); search(k);
+    F.add(i === 0 ? 900 : i === ks.length - 1 ? 1200 : 120);
+  });
+  const gridRow = () => row(3, 'Grid path', km(Wk.gridLength) + ' with ' + [8, 16, 32][Wk.k - 1] + ' moves', money(Wk.gridCost));
+  for (let i = 1; i <= 14; i++) {
+    frame(2, T2, last);
+    straight(1);
+    poly(partOf(grid, ease(i / 14)), th.route, 2.5, th.halo);
+    ends(); rows1(); search(last);
+    if (i === 14) gridRow();
+    F.add(i === 14 ? 2600 : 80);
+  }
+  const steps = 14;
+  for (let i = 1; i <= steps; i++) {
+    const f = ease(i / steps);
+    frame(3, T3, last);
+    ctx.globalAlpha = 0.5; straight(1); ctx.globalAlpha = 1;
+    poly(grid, th.ghost, 2);
+    const part = partOf(line, f);
+    poly(part, th.route, 3, th.halo);
+    // An angle point shows once the line has passed it.
+    corners.slice(0, Math.max(0, part.length - 2)).forEach((p) => dot(p[0], p[1]));
+    ends(); rows1(); search(last); gridRow();
+    if (i === steps) {
+      row(4, 'Straightened', km(Wk.length) + ' in ' + (Wk.angles + 1) + ' spans', money(Wk.lineCost));
+      row(5, 'Angle points', Wk.angles + ' × ' + money(Wk.bend), money(Wk.bendCost));
+      row(6, 'Route', null, money(Wk.cost), { total: true });
+    }
+    F.add(i === steps ? 5200 : 80);
+  }
+  return F.encode();
+}
+
 /* ── Entry ────────────────────────────────────────────────────────────────── */
 const fonts = [
   new FontFace('DM Sans', 'url(/assets/fonts/dm-sans.woff2)', { weight: '100 1000' }),
@@ -511,6 +662,6 @@ window.GIFS = {
   setData(p) { D = p; },
   render(name, theme) {
     const th = THEME[theme];
-    return ({ grid: renderGrid, moves: renderMoves, search: renderSearch, bends: renderBends })[name](th);
+    return ({ grid: renderGrid, moves: renderMoves, search: renderSearch, bends: renderBends, worked: renderWorked })[name](th);
   },
 };

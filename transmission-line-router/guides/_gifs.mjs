@@ -1,5 +1,5 @@
-// The guide's animations in "How the numbers work": four looping GIFs drawn from the tool's own
-// engine, each in the light and the dark theme, with its last frame alone for a reader who
+// The guide's animations: four looping GIFs in "How the numbers work" and one in the worked
+// example, drawn from the tool's own engine, each in the light and the dark theme, with its last frame alone for a reader who
 // turns motion off (prefers-reduced-motion).
 //   node transmission-line-router/guides/_gifs.mjs              # all four
 //   node transmission-line-router/guides/_gifs.mjs search bends # some
@@ -10,6 +10,7 @@
 //   moves   the 8, 16 and 32 moves from a cell, what one step costs, a step refused
 //   search  the A* search spreading from A to B over the Bunbury corridor, then the grid path
 //   bends   a grid path's corners, and the line straightened at three costs of an angle point
+//   worked  the Bunbury worked example: the straight line through avoided land, the grid path, the route
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,13 +94,33 @@ function quickStart() {
     ptype[y * PN + x] = r.cst.type[i]; popen[y * PN + x] = isFinite(r.cst.cost[i]) ? 1 : 0;
   }
   const patch = { n: PN, type: b64(ptype), open: b64(popen), x: g.x0 + c0 * g.cell - a[0], y: g.y0 + r0 * g.cell - a[1] };
+  // The worked example: where the straight line A to B crosses avoided land, as runs of strip pixels.
+  const avoid = [];
+  let run = null;
+  for (let px = 0; px < W; px++) {
+    const along = x0 + (px + 0.5) * s;
+    let hit = false;
+    if (along >= 0 && along <= L) {
+      const c = Math.floor((a[0] + ux * along - g.x0) / g.cell), rr = Math.floor((a[1] + uy * along - g.y0) / g.cell);
+      hit = c >= 0 && rr >= 0 && c < g.W && rr < g.H && !isFinite(r.cst.cost[rr * g.W + c]);
+    }
+    if (hit && !run) run = [px, px + 1];
+    else if (hit) run[1] = px + 1;
+    else if (run) { avoid.push(run); run = null; }
+  }
+  if (run) avoid.push(run);
+  const worked = {
+    avoid, straight: L, blocked: o.straight.blocked, gridLength: o.gridLength, gridCost: o.gridCost,
+    length: o.length, lineCost: o.lineCost, angles: o.angles.count, bendCost: o.bendCost, bend: QS.bendCost, cost: o.cost, k: QS.k,
+    corners: o.line.slice(1, -1).map((ll) => toPx(g.cor.P.fwd(ll[0], ll[1]))),
+  };
   const si = r.res.path[0], fi = r.res.path[r.res.path.length - 1];
   const dij = T.search(g, r.cst.cost, 0, si, fi, QS.k);
   return {
     h: hh, type: b64(type), when: b64(when), open: b64(open), frames,
     path: r.res.path.map((i) => toPx(T.centre(g, i))),
     line: o.line.map((ll) => toPx(g.cor.P.fwd(ll[0], ll[1]))),
-    patch, ux, uy, s, x0, a: toPx(a), b: toPx(b), every: hooks.every, explored: o.explored, dijkstra: dij.explored, inside: o.grid.inside, cell: g.cell,
+    patch, worked, ux, uy, s, x0, a: toPx(a), b: toPx(b), every: hooks.every, explored: o.explored, dijkstra: dij.explored, inside: o.grid.inside, cell: g.cell,
   };
 }
 
@@ -151,16 +172,17 @@ function bendsCase() {
 }
 
 /* ── Render ─────────────────────────────────────────────────────────────────── */
-const NAMES = ['grid', 'moves', 'search', 'bends'];
+const NAMES = ['grid', 'moves', 'search', 'bends', 'worked'];
 const todo = want.length ? NAMES.filter((n) => want.includes(n)) : NAMES;
 if (!todo.length) { console.error('Unknown animation: ' + want.join(' ')); process.exit(1); }
 
 const payload = { land: T.LAND.map((t, i) => ({ key: t.key, name: t.name, perM: PERM[i] })) };
-if (todo.includes('grid') || todo.includes('search')) { console.log('Solving Bunbury…'); payload.qs = quickStart(); }
+if (todo.includes('grid') || todo.includes('search') || todo.includes('worked')) { console.log('Solving Bunbury…'); payload.qs = quickStart(); }
 if (todo.includes('bends')) payload.bends = bendsCase();
 if (todo.includes('moves')) payload.moves = [1, 2, 3].map((k) => T.moves(k).map((m) => ({ dx: m.dx, dy: m.dy, mid: m.mid })));
 if (process.env.DRY) {
   const p = payload;
+  if (p.qs) console.log('Worked: straight', Math.round(p.qs.worked.straight), 'm, avoided', Math.round(p.qs.worked.blocked), 'm in', p.qs.worked.avoid.length, 'runs | grid', Math.round(p.qs.worked.gridLength), Math.round(p.qs.worked.gridCost), '| line', Math.round(p.qs.worked.length), Math.round(p.qs.worked.lineCost), '|', p.qs.worked.angles, 'angle points, route', Math.round(p.qs.worked.cost));
   if (p.qs) console.log('Bunbury', p.qs.frames, 'frames,', p.qs.explored, 'settled, Dijkstra', p.qs.dijkstra, 'of', p.qs.inside, '| strip', W + '×' + p.qs.h);
   if (p.bends) console.log('Bends', p.bends.path.length, 'cells,', p.bends.corners.length, 'corners, grid', Math.round(p.bends.gridCost), p.bends.lines.map((l) => `${l.bend}: ${l.bends} bends, line ${Math.round(l.line)} total ${Math.round(l.total)}`).join(' | '));
   process.exit(0);
