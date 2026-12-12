@@ -110,17 +110,21 @@ function pin(th, x, y, label) {
 }
 // Where north is on a Bunbury strip, which is turned so that A is on the left. Plane x runs
 // east and y north; the strip's x runs along A to B and its y down, so north points along (uy, -ux).
+// Drawn as a compass: a thin ring with N set in a gap on the north side, and an arrowhead inside,
+// its east half filled and its west half drawn in outline.
 function north(th) {
-  const B = D.qs, dx = B.uy, dy = -B.ux, cx = W - 64, cy = 34, r = 15;
-  const tip = [cx + dx * r, cy + dy * r], tail = [cx - dx * r, cy - dy * r];
-  ctx.strokeStyle = th.text; ctx.fillStyle = th.text; ctx.lineWidth = 2; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(tail[0], tail[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
-  const ang = Math.atan2(dy, dx), hl = 8;
-  ctx.beginPath(); ctx.moveTo(tip[0] + dx * 3, tip[1] + dy * 3);
-  ctx.lineTo(tip[0] - hl * Math.cos(ang - 0.5), tip[1] - hl * Math.sin(ang - 0.5));
-  ctx.lineTo(tip[0] - hl * Math.cos(ang + 0.5), tip[1] - hl * Math.sin(ang + 0.5));
-  ctx.closePath(); ctx.fill();
-  text('N', tip[0] + dx * 15, tip[1] + dy * 15 + 1, { size: 15, weight: 700, color: th.text, align: 'center', base: 'middle' });
+  const B = D.qs, dx = B.uy, dy = -B.ux, cx = W - 48, cy = 34, r = 19, gap = 0.44;
+  const up = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = th.text; ctx.fillStyle = th.text; ctx.lineWidth = 1.6; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.arc(cx, cy, r, up + gap, up - gap + Math.PI * 2); ctx.stroke();
+  ctx.translate(cx, cy); ctx.rotate(Math.atan2(dx, -dy));
+  const tip = [0, -r * 0.66], left = [-r * 0.42, r * 0.5], notch = [0, r * 0.24], right = [r * 0.42, r * 0.5];
+  ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...right); ctx.lineTo(...notch); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...left); ctx.lineTo(...notch); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  text('N', cx + dx * r, cy + dy * r + 1, { size: 13, weight: 700, color: th.text, align: 'center', base: 'middle' });
 }
 // The A* search on a strip picture: cells not yet reached keep `base`, the newest ones show as
 // the front, and the ones settled earlier take a tint of the route's colour.
