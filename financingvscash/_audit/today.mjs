@@ -123,7 +123,9 @@ async function board(){
       chart[m]=ch?{y:ch.options.scales.y.title.text,ds:ch.data.datasets.map(d=>({label:d.label,band:!!d.isBand,pts:d.data.map(p=>[p.x,p.y])}))}:null;
     }
     sel.value=was;sel.dispatchEvent(new Event('change',{bubbles:true}));
-    const k={};['kpiBest','kpiNetBenefit','kpiInterest','kpiIntSub','kpiCashWealth'].forEach(id=>k[id]=txt(id));
+    const k={};['kpiInterest','kpiIntSub','kpiCashWealth'].forEach(id=>k[id]=txt(id));
+    // The best strategy and its Net Benefit are in the verdict now.
+    const vn=document.querySelector('#verdict .v-name');k.kpiBest=vn?vn.textContent.trim():'—';k.kpiNetBenefit=document.getElementById('verdict').dataset.nb||'—';
     return {comp,amort,csv,chart,kpi:k,verdict:txt('verdict'),stale:document.body.classList.contains('is-stale'),
       assumptions:[...document.querySelectorAll('#assumptions li')].map(li=>li.textContent.trim()),
       notes:[txt('compUnitNote'),txt('amortUnitNote')]};
@@ -245,8 +247,8 @@ console.log('\n════ Show in today\'s money, against an independent repla
   const top=nbs.reduce((a,b)=>b[1]>a[1]?b:a);
   const best=T.kpi.kpiBest;
   if(top[1]>0.005){
-    if(best!==top[0]) bad.push(`Best tile ${best}, highest Net Benefit on show ${top[0]}`);
-    if(!near(money(T.kpi.kpiNetBenefit),top[1],Math.max(1,Math.abs(top[1])*0.01))) bad.push('Net Benefit tile '+T.kpi.kpiNetBenefit+' vs '+top[1]);
+    if(best!==top[0]) bad.push(`Best in the verdict ${best}, highest Net Benefit on show ${top[0]}`);
+    if(!near(money(T.kpi.kpiNetBenefit),top[1],Math.max(1,Math.abs(top[1])*0.01))) bad.push('Net Benefit in the verdict '+T.kpi.kpiNetBenefit+' vs '+top[1]);
   }
   // The Cash Purchase column runs to the longest horizon, ten years.
   const fCash=money(F.comp['Ending Wealth'][0]);

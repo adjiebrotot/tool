@@ -53,7 +53,7 @@ p,.muted{color:var(--muted);line-height:1.55;margin:0;}
 input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
 .help{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.4;}
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;padding:14px 18px 18px;border-top:1px solid var(--border);}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
 .metric{padding:18px 20px;}
 .metric .label{color:var(--muted);font-size:.84rem;margin-bottom:6px;}
 .metric .value{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;font-family:'DM Mono','DM Sans',monospace;}

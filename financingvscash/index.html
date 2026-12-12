@@ -395,20 +395,18 @@
   </div>
 
   <section class="metrics" id="simMetrics">
-    <div class="metric card"><div class="label"><span class="tip-wrap">Best Strategy</span></div><div class="value" id="kpiBest">—</div><div class="sub" id="kpiBestSub"></div>
+    <div class="metric card"><div class="label"><span class="tip-wrap">Effective Rate (Best) <i class="tip-icon" data-tip="The best option's yearly cost of borrowing, fees and compounding included. Financing pays when your cash earns more than this at the risk-free rate.">?</i></span></div><div class="value" id="kpiRate">—</div><div class="sub" id="kpiRateSub"></div>
       <div class="kpi-opt">
         <div class="kpi-opt-label"><span class="tip-wrap">Optimization Target <i class="tip-icon" id="tipOptTarget" data-tip="" data-tip-options>?</i></span></div>
         <select class="sel-input sel-sm" id="optTarget" aria-label="Optimization Target"><option value="netBenefit">Highest Net Benefit</option><option value="lowestInterest">Lowest Total Interest</option><option value="lowestCost">Lowest Financing Cost</option></select>
       </div>
     </div>
-    <div class="metric card"><div class="label"><span class="tip-wrap">Net Benefit vs Cash <i class="tip-icon" data-tip="How much better off you end up than paying cash. Negative means paying cash is better.">?</i></span></div><div class="value" id="kpiNetBenefit">—</div><div class="sub" id="kpiNetSub"></div></div>
     <div class="metric card"><div class="label"><span class="tip-wrap">Total Interest (Best) <i class="tip-icon" data-tip="All the interest paid on the best option's loan. Fees are not included.">?</i></span></div><div class="value" id="kpiInterest">—</div><div class="sub" id="kpiIntSub"></div></div>
     <div class="metric card"><div class="label"><span class="tip-wrap">Cash Purchase Wealth <i class="tip-icon" data-tip="The cash you would have left after paying cash, grown at the risk-free rate.">?</i></span></div><div class="value" id="kpiCashWealth">—</div><div class="sub" id="kpiCashSub"></div></div>
   </section>
   <!-- In Optimise the tiles are the sweep's: its best and worst tested setting
        against the setting on the form, and the cash purchase they all face. -->
   <section class="metrics" id="optMetrics" hidden>
-    <div class="metric card opt-tile" id="optTileBest"><div class="label"><span class="tip-wrap"><span id="optBestLabel">Best</span></span></div><div class="value" id="optBestVal">—</div><div class="sub" id="optBestSub"></div></div>
     <div class="metric card opt-tile" id="optTileBase"><div class="label"><span class="tip-wrap">Your current setting</span></div><div class="value" id="optBaseVal">—</div><div class="sub" id="optBaseSub"></div></div>
     <div class="metric card opt-tile" id="optTileWorst"><div class="label"><span class="tip-wrap"><span id="optWorstLabel">Worst</span></span></div><div class="value" id="optWorstVal">—</div><div class="sub" id="optWorstSub"></div></div>
     <div class="metric card opt-tile" id="optTileCash"><div class="label"><span class="tip-wrap">Cash Purchase Wealth <i class="tip-icon" data-tip="The cash you would have left after paying cash, grown at the risk-free rate over your current setting's term.">?</i></span></div><div class="value" id="optCashVal">—</div><div class="sub" id="optCashSub"></div></div>
