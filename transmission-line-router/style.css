@@ -49,6 +49,12 @@ body.light{
 .end-pick[aria-pressed="true"]{color:var(--text-inv);background:var(--accent-strong);}
 .end-list{position:absolute;left:0;right:0;top:calc(100% + 4px);}
 .end-list[hidden]{display:none;}
+/* A suggestion: a pin, the place in bold where it matches what was typed, and where it is under it. */
+.end-opt{justify-content:flex-start;gap:10px;padding:8px 10px;}
+.end-opt-ico{flex-shrink:0;color:var(--muted);}
+.end-opt:hover .end-opt-ico,.end-opt.focused .end-opt-ico{color:inherit;}
+.end-opt .combo-main{font-weight:500;}
+.end-opt .combo-main b{font-weight:800;}
 .end-sub:empty{display:none;}
 .end-sub.neg{color:var(--negative-em);}
 

@@ -83,7 +83,8 @@
   /* ── The ends ──
      Each end is its field (what saved state keeps) and, once known, a point and a name.
      A field that reads as "latitude, longitude" is the point itself; anything else is a
-     place, looked up on OpenStreetMap's Nominatim when the reader presses find or runs. */
+     place: suggestions show as the reader types, and the field becomes a point once one is
+     picked (or found when the reader presses Enter, find, or runs). */
   var ends = { start: null, finish: null };     // { lat, lon, name }
   var labels = { start: '', finish: '' };       // the place names, kept with the save
   var COORD = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
@@ -117,58 +118,187 @@
     } else ends[which] = null;
   }
 
-  // Nominatim: one request at a time, only when asked (its usage policy forbids search-as-you-type).
-  var geoBusy = false;
+  /* Place search, as a map app does it: suggestions under the field as the reader types,
+     the likeliest first. Photon (komoot's search over OpenStreetMap, free and keyless, made
+     for search-as-you-type) answers; its results are biased toward the other end, or this
+     end, or the map, then ranked again here: a city or town before a street of the same
+     name, and a place near the other end before one across the world. Typing "Brisbane"
+     with A on the Sunshine Coast puts Brisbane, Queensland first, not Brisbane, California.
+     Nominatim stays as the fallback for Enter and the magnifier when Photon does not answer
+     (its usage policy forbids search-as-you-type, so it is never called while typing). */
+  var PHOTON = 'https://photon.komoot.io/api/';
+  // How much a kind of place weighs: settlements and substations first, streets and shops last.
+  var KIND_W = { country: 6, state: 5.2, city: 5, county: 4, town: 4.2, district: 3.4, village: 3.2, suburb: 3, locality: 2.6, hamlet: 2.4, island: 3.2, substation: 3.8, plant: 3.2, airport: 3.4, aerodrome: 3.4 };
+  function kindOf(pr) {
+    if (pr.osm_key === 'power') return pr.osm_value === 'substation' ? 'substation' : pr.osm_value === 'plant' ? 'plant' : 'power';
+    if (pr.osm_key === 'aeroway') return pr.osm_value;
+    if (pr.osm_key === 'place') return pr.osm_value;
+    return pr.type || pr.osm_value || '';
+  }
+  // The point the search leans toward: the other end, else this one, else the map's centre.
+  function biasFor(which) {
+    var other = ends[which === 'start' ? 'finish' : 'start'];
+    if (other) return { lat: other.lat, lon: other.lon, w: 1 };
+    if (ends[which]) return { lat: ends[which].lat, lon: ends[which].lon, w: 0.8 };
+    if (map) { var c = map.getCenter(); return { lat: c.lat, lon: c.lng, w: 0.5, zoom: map.getZoom() }; }
+    return null;
+  }
+  function distKm(a, b) {
+    var r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function photon(q, bias, signal) {
+    var url = PHOTON + '?limit=10&lang=en&q=' + encodeURIComponent(q);
+    if (bias) url += '&lat=' + bias.lat.toFixed(4) + '&lon=' + bias.lon.toFixed(4) + '&zoom=' + (bias.zoom ? Math.max(4, Math.min(12, bias.zoom)) : 9) + '&location_bias_scale=0.4';
+    return fetch(url, { signal: signal }).then(function (r) {
+      if (!r.ok) throw new Error('Place search answered ' + r.status);
+      return r.json();
+    }).then(function (fc) { return rank(q, (fc && fc.features) || [], bias); });
+  }
+  function rank(q, feats, bias) {
+    var ql = q.trim().toLowerCase(), seen = {}, out = [];
+    feats.forEach(function (f, i) {
+      var pr = f.properties || {}, g = f.geometry && f.geometry.coordinates;
+      if (!g || !pr.name) return;
+      var lat = +g[1], lon = +g[0], kind = kindOf(pr);
+      var where = [pr.city || pr.county, pr.state, pr.country].filter(function (x, j, all) { return x && x !== pr.name && all.indexOf(x) === j; });
+      var key = (pr.name + '|' + where.join('|')).toLowerCase();
+      if (seen[key] && distKm(seen[key], { lat: lat, lon: lon }) < 3) return;
+      seen[key] = { lat: lat, lon: lon };
+      var nl = pr.name.toLowerCase();
+      var score = (KIND_W[kind] || 1.5) - 0.25 * i +
+        (nl === ql ? 2 : nl.indexOf(ql) === 0 ? 1.5 : nl.indexOf(ql) >= 0 ? 0.5 : 0);
+      var d = bias ? distKm(bias, { lat: lat, lon: lon }) : 0;
+      if (bias) score -= 1.5 * bias.w * Math.log10(1 + d / 50);
+      var kindLabel = kind === 'substation' ? 'Substation' : kind === 'plant' ? 'Power station' : '';
+      out.push({ lat: lat, lon: lon, main: pr.name, sub: (kindLabel ? kindLabel + ' · ' : '') + where.join(', '),
+                 name: [pr.name].concat(where).join(', '), score: score, d: d, near: !!bias && bias.w === 1 });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 6);
+  }
+  // Nominatim: the fallback, one request at a time, only when asked.
+  var geoBusy = {};
   function geocode(q) {
     var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(q);
     return fetch(url, { headers: { 'Accept-Language': 'en' } }).then(function (r) {
       if (!r.ok) throw new Error('Place search answered ' + r.status);
       return r.json();
     }).then(function (list) {
-      return (list || []).map(function (x) { return { lat: +x.lat, lon: +x.lon, name: x.display_name }; });
+      return (list || []).map(function (x) { var n = shortName(x.display_name); return { lat: +x.lat, lon: +x.lon, name: n, main: n.split(',')[0], sub: n.split(',').slice(1).join(',').trim() }; });
     });
   }
   function shortName(n) { return String(n || '').split(',').slice(0, 3).join(',').trim(); }
+
+  // The suggestions under a field, kept per end so Enter and the arrows know what is shown.
+  var sugg = { start: null, finish: null }, suggTimer = {}, suggSeq = { start: 0, finish: 0 }, suggCtl = {};
+  function suggest(which) {
+    clearTimeout(suggTimer[which]);
+    var raw = $(which).value.trim();
+    if (raw.length < 2 || parseCoord(raw)) { hideList(which); return; }
+    suggTimer[which] = setTimeout(function () {
+      if (suggCtl[which]) suggCtl[which].abort();
+      var ctl = window.AbortController ? new AbortController() : null, seq = ++suggSeq[which];
+      suggCtl[which] = ctl;
+      photon(raw, biasFor(which), ctl && ctl.signal).then(function (list) {
+        if (seq !== suggSeq[which]) return;
+        if ($(which).value.trim() !== raw || document.activeElement !== $(which)) return;
+        if (!list.length) { showEmpty(which, 'No place found yet. Keep typing, or click the map.'); return; }
+        showList(which, list, -1);
+      }, function (e) { if (!e || e.name !== 'AbortError') hideList(which); });
+    }, 220);
+  }
   function findEnd(which) {
     var raw = $(which).value.trim();
+    clearTimeout(suggTimer[which]);
+    var shown = sugg[which];
+    if (shown && shown.list.length && !$(which + 'List').hidden) {
+      var pick = shown.list[Math.max(0, shown.at)];
+      pickEnd(which, pick);
+      return Promise.resolve(true);
+    }
     closeLists();
     if (!raw) { showEndSub(which, 'Type a place, or a latitude and longitude.', true); return Promise.resolve(false); }
     var c = parseCoord(raw);
     if (c) { setEnd(which, c[0], c[1], labels[which]); return Promise.resolve(true); }
-    if (geoBusy) return Promise.resolve(false);
-    geoBusy = true;
+    if (geoBusy[which]) return Promise.resolve(false);
+    geoBusy[which] = true;
     showEndSub(which, 'Searching OpenStreetMap…');
-    return geocode(raw).then(function (list) {
-      geoBusy = false;
+    return photon(raw, biasFor(which)).catch(function () { return geocode(raw); }).then(function (list) {
+      geoBusy[which] = false;
       if (!list.length) { showEndSub(which, 'No place found for “' + raw.slice(0, 60) + '”. Try a town, or click the map.', true); return false; }
-      if (list.length === 1) { setEnd(which, list[0].lat, list[0].lon, shortName(list[0].name)); return true; }
-      setEnd(which, list[0].lat, list[0].lon, shortName(list[0].name));
-      showList(which, list);
+      setEnd(which, list[0].lat, list[0].lon, list[0].name);
+      if (list.length > 1 && document.activeElement === $(which)) showList(which, list, 0);
       return true;
     }, function () {
-      geoBusy = false;
+      geoBusy[which] = false;
       showEndSub(which, 'Place search did not answer. Type a latitude and longitude, or click the map.', true);
       return false;
     });
   }
-  function showList(which, list) {
-    var el = $(which + 'List');
+  function pickEnd(which, x) {
+    setEnd(which, x.lat, x.lon, x.name);
+    closeLists();
+    fitEnds();
+  }
+  var PIN = '<svg class="end-opt-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>';
+  function markMatch(text, q) {
+    var i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (!q || i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<b>' + esc(text.slice(i, i + q.length)) + '</b>' + esc(text.slice(i + q.length));
+  }
+  function showList(which, list, at) {
+    var el = $(which + 'List'), q = $(which).value.trim();
+    sugg[which] = { list: list, at: at };
     el.innerHTML = list.map(function (x, i) {
-      return '<div class="combo-opt' + (i === 0 ? ' selected' : '') + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">' +
-        esc(shortName(x.name)) + '</span><span class="combo-sub">' + esc(x.name) + '</span></span></div>';
+      return '<div class="combo-opt end-opt" role="option" id="' + which + 'Opt' + i + '" aria-selected="' + (i === at) + '" data-i="' + i + '">' + PIN +
+        '<span class="combo-text"><span class="combo-main">' + markMatch(x.main, parseCoord(q) ? '' : q) + '</span>' +
+        (x.sub ? '<span class="combo-sub">' + esc(x.sub) + '</span>' : '') + '</span></div>';
     }).join('');
     el.hidden = false;
+    $(which).setAttribute('aria-expanded', 'true');
+    markAt(which);
     Array.prototype.forEach.call(el.children, function (o) {
       o.addEventListener('mousedown', function (e) {
         e.preventDefault();
-        var x = list[+o.getAttribute('data-i')];
-        setEnd(which, x.lat, x.lon, shortName(x.name));
-        closeLists();
-        fitEnds();
+        pickEnd(which, list[+o.getAttribute('data-i')]);
       });
     });
   }
-  function closeLists() { ['startList', 'finishList'].forEach(function (id) { $(id).hidden = true; }); }
+  function showEmpty(which, msg) {
+    var el = $(which + 'List');
+    sugg[which] = null;
+    el.innerHTML = '<div class="combo-empty">' + esc(msg) + '</div>';
+    el.hidden = false;
+    $(which).setAttribute('aria-expanded', 'true');
+  }
+  function markAt(which) {
+    var s = sugg[which], el = $(which + 'List');
+    if (!s) return;
+    Array.prototype.forEach.call(el.children, function (o, i) {
+      var on = i === s.at;
+      o.classList.toggle('focused', on);
+      o.setAttribute('aria-selected', String(on));
+      if (on) o.scrollIntoView({ block: 'nearest' });
+    });
+    if (s.at >= 0) $(which).setAttribute('aria-activedescendant', which + 'Opt' + s.at); else $(which).removeAttribute('aria-activedescendant');
+  }
+  function moveAt(which, step) {
+    var s = sugg[which];
+    if (!s || $(which + 'List').hidden) return false;
+    var n = s.list.length;
+    s.at = s.at < 0 ? (step > 0 ? 0 : n - 1) : (s.at + step + n) % n;
+    markAt(which);
+    return true;
+  }
+  function hideList(which) {
+    $(which + 'List').hidden = true;
+    sugg[which] = null;
+    $(which).setAttribute('aria-expanded', 'false');
+    $(which).removeAttribute('aria-activedescendant');
+  }
+  function closeLists() { ['start', 'finish'].forEach(hideList); }
   document.addEventListener('mousedown', function (e) { if (!e.target.closest('.end-wrap')) closeLists(); });
 
   /* ── Tabs ── */
@@ -726,7 +856,19 @@
     b.addEventListener('click', function () { var w = b.getAttribute('data-end'); setPicking(picking === w ? null : w); });
   });
   ['start', 'finish'].forEach(function (w) {
-    $(w).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); } });
+    var inp = $(w);
+    inp.setAttribute('role', 'combobox');
+    inp.setAttribute('aria-autocomplete', 'list');
+    inp.setAttribute('aria-controls', w + 'List');
+    inp.setAttribute('aria-expanded', 'false');
+    inp.addEventListener('input', function () { suggest(w); });
+    inp.addEventListener('focus', function () { if (inp.value.trim() && !parseCoord(inp.value)) suggest(w); });
+    inp.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== inp) hideList(w); }, 120); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (moveAt(w, e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault(); return; }
+      if (e.key === 'Escape') { if (!$(w + 'List').hidden) { e.preventDefault(); e.stopPropagation(); hideList(w); } return; }
+      if (e.key === 'Enter') { e.preventDefault(); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); }
+    });
     $(w).addEventListener('change', function () { readEnd(w); if (ends[w]) placeMarker(w); else { placeMarker(w); showEndSub(w, 'Press Enter or the magnifier to find this place.'); } });
   });
   var form = document.querySelector('.controls');
