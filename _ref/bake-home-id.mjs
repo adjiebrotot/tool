@@ -40,6 +40,7 @@ const LABELS = {
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
   'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres', 'Critical Path': 'Jalur Kritis',
   'Workflow': 'Alur Kerja', 'Organisation': 'Organisasi',
+  'Transmission': 'Transmisi', 'Generation': 'Pembangkitan', 'Simulator': 'Simulator', 'Scripter': 'Pembuat skrip',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -53,6 +54,7 @@ const CARDS = {
   'pscad-scripter': { desc: 'Buat skrip Python untuk otomasi PSCAD dalam hitungan menit: rangkai blok <em>build</em>, <em>run</em>, dan pengecekan EMT, lalu unduh hasilnya sebagai satu berkas yang siap dijalankan.' },
   'loadflow-simulator': { desc: 'Gambar <em>single line diagram</em>, lalu jalankan <em>load flow</em> langsung di <em>browser</em>. Tegangan di setiap <em>bus</em> dan animasi aliran dayanya bisa kamu ekspor atau <em>embed</em> di situs lain.' },
   'ed-uc-simulator': { desc: 'Simulasikan <em>economic dispatch</em> dan <em>unit commitment</em> di <em>browser</em>: gambar jaringannya, lihat pembangkit mana yang menyala di setiap jam beserta biayanya, lalu cek harga listrik di setiap <em>node</em>.' },
+  'transmission-line-router': { desc: 'Lewat mana sebaiknya saluran transmisi baru dibangun? Di peta OpenStreetMap, hubungkan dua gardu induk dengan rute paling murah yang sebisa mungkin menghindari permukiman, hutan, dan perairan.' },
   'capacity-expansion-planner': { desc: 'Pembangkit apa yang perlu dibangun, dan kapan? Temukan bauran pembangkit surya, angin, gas, dan baterai yang paling murah untuk memenuhi kebutuhan listrik yang terus naik dari tahun ke tahun.' },
   'pisahvsgabung': { id: `${T}pisahvsgabung/id/`, desc: 'Pisah harta atau gabung harta? Bandingkan pajak penghasilan suami istri untuk kedua pilihan itu dan lihat mana yang lebih hemat bagi keluargamu.' },
   'financingvscash': { desc: 'Lebih baik bayar tunai, atau ambil kredit lalu investasikan uangnya? Hitung apakah cicilan itu benar-benar menguntungkanmu atau justru hanya menguntungkan bank.' },

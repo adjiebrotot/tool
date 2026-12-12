@@ -335,7 +335,7 @@ Tax, property, lending and investing decisions, modelled year by year.
 
 ## Engineering tools
 
-Power system studies and automation: load flow, economic dispatch and unit commitment, capacity expansion, WEM constraint equations, and PowerFactory and PSCAD scripting.
+Power system studies and automation: load flow, economic dispatch and unit commitment, capacity expansion, transmission line routing, WEM constraint equations, and PowerFactory and PSCAD scripting.
 
 ### PowerFactory Scripter
 

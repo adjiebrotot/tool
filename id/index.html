@@ -1253,7 +1253,7 @@
       "@type": "ItemList",
       "@id": "https://tool.adjiebrotots.com/id/#engineering",
       "name": "Teknik",
-      "numberOfItems": 5,
+      "numberOfItems": 6,
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -1296,6 +1296,18 @@
           "position": 4,
           "item": {
             "@type": "WebApplication",
+            "name": "Transmission Line Optimal Router",
+            "url": "https://tool.adjiebrotots.com/transmission-line-router/",
+            "description": "Lewat mana sebaiknya saluran transmisi baru dibangun? Di peta OpenStreetMap, hubungkan dua gardu induk dengan rute paling murah yang sebisa mungkin menghindari permukiman, hutan, dan perairan.",
+            "inLanguage": "en",
+            "isAccessibleForFree": true
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "item": {
+            "@type": "WebApplication",
             "name": "PSCAD Scripter",
             "url": "https://tool.adjiebrotots.com/pscad-scripter/",
             "description": "Buat skrip Python untuk otomasi PSCAD dalam hitungan menit: rangkai blok build, run, dan pengecekan EMT, lalu unduh hasilnya sebagai satu berkas yang siap dijalankan.",
@@ -1305,7 +1317,7 @@
         },
         {
           "@type": "ListItem",
-          "position": 5,
+          "position": 6,
           "item": {
             "@type": "WebApplication",
             "name": "PowerFactory Scripter",
@@ -1783,6 +1795,9 @@
         - description paragraph: one or two short sentences, what it does in the
           words people search for, no em-dashes
         - A field (Engineering, Finance, Project Management): visible tags list and link/button.
+          The visible tags are the geography, only when it is not Universal (a tool tied to one
+          country shows it), then data-tags. Never the domain, which the group heading already
+          says, and never Universal: both stay in the data-* attributes for the filters and search.
           A Quick Utility has neither: its title link (itemprop="url") opens it.
         Then place it in the CollectionPage structured data in <head> (the same list as
         its section) and in llms.txt under the same heading.
@@ -1801,7 +1816,7 @@
           data-status="Active"
           data-domain="Engineering"
           data-geography="Universal"
-          data-tags="Power Systems"
+          data-tags="Generation, Simulator"
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
@@ -1815,9 +1830,8 @@
             <p class="tool-description" itemprop="description">Pembangkit apa yang perlu dibangun, dan kapan? Temukan bauran pembangkit surya, angin, gas, dan baterai yang paling murah untuk memenuhi kebutuhan listrik yang terus naik dari tahun ke tahun.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Teknik</li>
-              <li>Global</li>
-              <li>Sistem tenaga listrik</li>
+              <li>Pembangkitan</li>
+              <li>Simulator</li>
             </ul>
 
             <div class="tool-footer">
@@ -1832,7 +1846,7 @@
           data-status="Active"
           data-domain="Engineering"
           data-geography="Universal"
-          data-tags="Power Systems"
+          data-tags="Power Systems, Simulator"
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
@@ -1846,9 +1860,8 @@
             <p class="tool-description" itemprop="description">Simulasikan <em>economic dispatch</em> dan <em>unit commitment</em> di <em>browser</em>: gambar jaringannya, lihat pembangkit mana yang menyala di setiap jam beserta biayanya, lalu cek harga listrik di setiap <em>node</em>.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Teknik</li>
-              <li>Global</li>
               <li>Sistem tenaga listrik</li>
+              <li>Simulator</li>
             </ul>
 
             <div class="tool-footer">
@@ -1863,7 +1876,7 @@
           data-status="Active"
           data-domain="Engineering"
           data-geography="Universal"
-          data-tags="Power Systems"
+          data-tags="Power Systems, Simulator"
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
@@ -1877,9 +1890,8 @@
             <p class="tool-description" itemprop="description">Gambar <em>single line diagram</em>, lalu jalankan <em>load flow</em> langsung di <em>browser</em>. Tegangan di setiap <em>bus</em> dan animasi aliran dayanya bisa kamu ekspor atau <em>embed</em> di situs lain.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Teknik</li>
-              <li>Global</li>
               <li>Sistem tenaga listrik</li>
+              <li>Simulator</li>
             </ul>
 
             <div class="tool-footer">
@@ -1894,7 +1906,37 @@
           data-status="Active"
           data-domain="Engineering"
           data-geography="Universal"
-          data-tags="Power Systems"
+          data-tags="Transmission, Simulator"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="transmission-line-router" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name" lang="en"><a href="https://tool.adjiebrotots.com/transmission-line-router/" hreflang="en" target="_blank" rel="noopener noreferrer">Transmission Line Optimal Router</a></h4>
+              <span class="status-badge status-active" title="Aktif"><span class="visually-hidden">Aktif</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Lewat mana sebaiknya saluran transmisi baru dibangun? Di peta OpenStreetMap, hubungkan dua gardu induk dengan rute paling murah yang sebisa mungkin menghindari permukiman, hutan, dan perairan.</p>
+
+            <ul class="tool-tags" aria-label="Kategori">
+              <li>Transmisi</li>
+              <li>Simulator</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/transmission-line-router/" hreflang="en" target="_blank" rel="noopener noreferrer" itemprop="url">Buka tool</a>
+              <span class="tool-lang" lang="en" title="Hanya tersedia dalam bahasa Inggris">EN</span>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Engineering"
+          data-geography="Universal"
+          data-tags="Power Systems, Scripter"
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
@@ -1908,9 +1950,8 @@
             <p class="tool-description" itemprop="description">Buat skrip Python untuk otomasi PSCAD dalam hitungan menit: rangkai blok <em>build</em>, <em>run</em>, dan pengecekan EMT, lalu unduh hasilnya sebagai satu berkas yang siap dijalankan.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Teknik</li>
-              <li>Global</li>
               <li>Sistem tenaga listrik</li>
+              <li>Pembuat skrip</li>
             </ul>
 
             <div class="tool-footer">
@@ -1925,7 +1966,7 @@
           data-status="Active"
           data-domain="Engineering"
           data-geography="Universal"
-          data-tags="Power Systems"
+          data-tags="Power Systems, Scripter"
           itemscope
           itemtype="https://schema.org/WebApplication"
         >
@@ -1939,9 +1980,8 @@
             <p class="tool-description" itemprop="description">Buat skrip Python untuk DIgSILENT PowerFactory dalam hitungan menit tanpa menulis kode dari nol, karena sebagian besar studi sebenarnya hanya rangkaian <em>input</em>, simulasi, dan <em>output</em>.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Teknik</li>
-              <li>Global</li>
               <li>Sistem tenaga listrik</li>
+              <li>Pembuat skrip</li>
             </ul>
 
             <div class="tool-footer">
@@ -1979,7 +2019,6 @@
             <p class="tool-description" itemprop="description">Berapa plafon KPR yang bisa kamu dapat dari bank di Australia, dan syarat mana yang membatasinya? Hitung dengan rumus yang dipakai bank-bank di sana.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
               <li>Australia</li>
               <li>Properti</li>
               <li>Leverage</li>
@@ -2011,8 +2050,6 @@
             <p class="tool-description" itemprop="description">Gaji lebih besar di kota baru belum tentu membuat tabunganmu lebih tebal. Bandingkan daya beli gajimu di kota tujuan dengan kotamu sekarang.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Geo-arbitrage</li>
             </ul>
 
@@ -2049,8 +2086,6 @@
             <p class="tool-description" itemprop="description">Pasar yang naik turun tidak lagi terasa menakutkan kalau kamu rutin membeli setiap bulan. Uji strategi <em>dollar-cost averaging</em> dengan data harga historis.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Investasi</li>
             </ul>
 
@@ -2087,8 +2122,6 @@
             <p class="tool-description" itemprop="description">Lebih baik bayar tunai, atau ambil kredit lalu investasikan uangnya? Hitung apakah cicilan itu benar-benar menguntungkanmu atau justru hanya menguntungkan bank.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Investasi</li>
               <li>Leverage</li>
             </ul>
@@ -2119,8 +2152,6 @@
             <p class="tool-description" itemprop="description">Berapa dana yang kamu perlukan untuk berhenti bekerja, dan di usia berapa dana itu terkumpul? Hitung target <em>financial freedom</em>-mu, lalu uji rencanamu dengan ribuan simulasi kondisi pasar.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Investasi</li>
             </ul>
 
@@ -2150,8 +2181,6 @@
             <p class="tool-description" itemprop="description">Hitung gaji bersih setelah pajak di 31 negara, termasuk 39 negara bagian AS dan Washington DC. Bandingkan beberapa tawaran kerja sekaligus, lengkap dengan penjelasan aturan pajak tiap negara dalam bahasa Indonesia.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Pajak</li>
               <li>Geo-arbitrage</li>
             </ul>
@@ -2181,7 +2210,6 @@
             <p class="tool-description" itemprop="description">Pisah harta atau gabung harta? Bandingkan pajak penghasilan suami istri untuk kedua pilihan itu dan lihat mana yang lebih hemat bagi keluargamu.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
               <li>Indonesia</li>
               <li>Pajak</li>
             </ul>
@@ -2211,8 +2239,6 @@
             <p class="tool-description" itemprop="description">Benarkah beli rumah selalu lebih baik daripada sewa? Simulasikan keduanya selama bertahun-tahun dan lihat pilihan mana yang membuat kekayaan bersihmu lebih besar.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Properti</li>
               <li>Leverage</li>
             </ul>
@@ -2249,7 +2275,6 @@
             <p class="tool-description" itemprop="description">Berencana pulang dari Australia suatu hari nanti? Cek apakah <em>salary sacrifice</em> ke <em>super</em> masih menguntungkan setelah dipotong pajak DASP.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
               <li>Australia</li>
               <li>Pajak</li>
             </ul>
@@ -2279,8 +2304,6 @@
             <p class="tool-description" itemprop="description">Semua penjual pasti mengaku harganya sudah pas. Kumpulkan data dari iklan-iklan yang kamu temukan, lalu hitung berapa harga wajarnya.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Keuangan</li>
-              <li>Global</li>
               <li>Harga</li>
               <li>Keputusan</li>
             </ul>
@@ -2325,8 +2348,6 @@
             <p class="tool-description" itemprop="description">Buat <em>Gantt chart</em> gratis dari satu tabel dan lihat kapan setiap pekerjaan berlangsung, lengkap dengan jalur kritis, <em>float</em>, hari kerja dan hari libur, tenggat waktu, serta progres terhadap rencana. Bisa dibuka dan disimpan sebagai Excel dengan rumus yang tetap hidup.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Manajemen Proyek</li>
-              <li>Global</li>
               <li>Penjadwalan</li>
             </ul>
 
@@ -2357,8 +2378,6 @@
             <p class="tool-description" itemprop="description">Gambar diagram <em>activity on arrow</em> (AOA) dan <em>activity on node</em> (AON) dari daftar aktivitas, lengkap dengan <em>event</em>, <em>dummy</em>, waktu mulai dan selesai paling awal dan paling lambat, serta jalur kritisnya. Dengan realisasi sampai tanggal status, waktu terbarunya tampil di samping rencananya.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Manajemen Proyek</li>
-              <li>Global</li>
               <li>Penjadwalan</li>
             </ul>
 
@@ -2389,8 +2408,6 @@
             <p class="tool-description" itemprop="description">Buat kurva S gratis dari jadwal proyekmu: <em>planned value</em>, <em>earned value</em>, dan biaya aktual dari waktu ke waktu sampai tanggal status, lengkap dengan perkiraan sisa biaya (ETC) dan biaya akhir (EAC).</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Manajemen Proyek</li>
-              <li>Global</li>
               <li>Penjadwalan</li>
             </ul>
 
@@ -2427,8 +2444,6 @@
             <p class="tool-description" itemprop="description">Siapa mengerjakan setiap langkah? Gambar diagram <em>swimlane</em> atau <em>cross-functional flowchart</em> dengan lajur, fase, dan bentuk BPMN.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Manajemen Proyek</li>
-              <li>Global</li>
               <li>Alur Kerja</li>
             </ul>
 
@@ -2459,8 +2474,6 @@
             <p class="tool-description" itemprop="description">Siapa atasan siapa, dan siapa mengerjakan apa? Gambar struktur organisasi beserta matriks tim dan peran dari satu daftar nama. Datanya bisa dibuka dan disimpan sebagai Excel.</p>
 
             <ul class="tool-tags" aria-label="Kategori">
-              <li>Manajemen Proyek</li>
-              <li>Global</li>
               <li>Organisasi</li>
             </ul>
 
@@ -2768,7 +2781,7 @@
 </div>
   </footer>
 
-  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Project Management":"Manajemen Proyek","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle","Scheduling":"Penjadwalan","Planning":"Perencanaan","Progress Tracking":"Pemantauan Progres","Critical Path":"Jalur Kritis","Workflow":"Alur Kerja","Organisation":"Organisasi"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
+  <script>window.HOME_I18N = {"labels":{"Active":"Aktif","Coming soon":"Segera hadir","Deprecated":"Tidak dilanjutkan","Engineering":"Teknik","Finance":"Keuangan","Project Management":"Manajemen Proyek","Quick Utilities":"Tool Praktis","Visualisation":"Visualisasi","Others":"Lainnya","Universal":"Global","Indonesia":"Indonesia","Australia":"Australia","Converter":"Konverter","Documents":"Dokumen","Power Systems":"Sistem tenaga listrik","Tax":"Pajak","Financing":"Pembiayaan","Investment":"Investasi","Leveraging":"Leverage","Property":"Properti","Graphing":"Grafik","Brainstorming Tool":"Brainstorming","3D":"3D","CAD":"CAD","Geoarbitrage":"Geo-arbitrage","Randomiser":"Acak","Decision":"Keputusan","Time Zones":"Zona waktu","Meetings":"Rapat","Groceries":"Belanja bulanan","Pricing":"Harga","Superannuation":"Superannuation","Video":"Video","Captions":"Subtitle","Scheduling":"Penjadwalan","Planning":"Perencanaan","Progress Tracking":"Pemantauan Progres","Critical Path":"Jalur Kritis","Workflow":"Alur Kerja","Organisation":"Organisasi","Transmission":"Transmisi","Generation":"Pembangkitan","Simulator":"Simulator","Scripter":"Pembuat skrip"},"everydayWork":"pekerjaan sehari-hari","advertisement":"Iklan","showingOne":"Menampilkan 1 tool.","showingMany":"Menampilkan {n} tool.","moreFilters":"Filter lainnya","fewerFilters":"Sembunyikan filter"};</script>
   <script>
     // The words this script writes. The Indonesian home (id/) sets window.HOME_I18N before
     // this script (_ref/bake-home-id.mjs); the English home leaves it unset. A card's data-*
@@ -3015,7 +3028,11 @@
           const status = card.dataset.status.trim().toLowerCase();
           const domain = card.dataset.domain.trim().toLowerCase();
           const geography = card.dataset.geography.trim().toLowerCase();
-          const text = card.textContent.toLowerCase();
+          // The card's words plus its data, so a search still finds the domain and the geography
+          // (Engineering, Universal) that the visible tags leave out, in either language.
+          const data = [card.dataset.domain, card.dataset.subgroup, card.dataset.geography, card.dataset.tags]
+            .join(',').split(',').map(part => part.trim()).filter(Boolean);
+          const text = [card.textContent, ...data, ...data.map(homeLabel)].join(' ').toLowerCase();
 
           const matchesStatus = selectedStatus === 'all' || status === selectedStatus;
           const matchesDomain = selectedDomain === 'all' || domain === selectedDomain;
