@@ -113,7 +113,7 @@ export const SCENES = [
       await S.click('#showLand', { after: 2200 });
       await S.click('#showLand', { after: 300 });
       await S.click('#showFront', { after: 800 });
-      S.mark('Land crossed');
+      S.mark('Cost breakdown');
       await S.focus(null, { ms: 600 });
       await S.scrollTo('#tableCard', 12, 1000);
       await S.focus('#tableCard', { pad: 20 });

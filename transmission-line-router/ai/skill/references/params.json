@@ -12,7 +12,7 @@
    "lang": "en",
    "title": "Transmission Line Optimal Router",
    "reference": "references/transmission-line-router.md",
-   "decides": "The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided, and every angle point costs extra. It gives the route's length, cost, angle points and the length and cost on each land type, against the straight line.",
+   "decides": "The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided (crossed only where nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type (construction, slope, easement and angle points) against the straight line.",
    "important": [
     "start",
     "finish",

@@ -7,10 +7,11 @@
  *   2. A search corridor around the straight line from start to finish is cut into square
  *      cells, and each cell takes the land type under its centre (rasterise).
  *   3. Each cell costs (construction cost a metre x the land type's build factor)
- *      + (land price a square metre x the easement width), or is avoided.
+ *      + (land price a square metre x the easement width), and avoided land adds
+ *      AVOID_PENALTY a metre on top (below): crossed only where nothing goes round it.
  *   4. Every cell is a node of a graph, joined to the cells a move of its neighbourhood
  *      reaches (8, 16 or 32 moves). A move costs its length times the mean cost of the
- *      cells it passes, the two end cells counting half; one avoided cell blocks it.
+ *      cells it passes, the two end cells counting half; a cell outside the corridor blocks it.
  *   5. A least-cost search (A*, with a heuristic that never overestimates, so the answer is
  *      Dijkstra's) finds the cheapest chain of moves from start to finish.
  *   6. The grid path is straightened wherever a straight span costs no more, then measured
@@ -487,15 +488,26 @@
      buildCost: construction a metre of line, row: easement width in metres.
      A cell's type: a building (and its clearance) over everything; else a line over an area,
      unless the area is avoided (a road through a town does not open the town); else the area.
-     Returns the type of each cell (Uint8) and its cost a metre (Float32, Infinity = avoided). */
+     Returns the type of each cell (Uint8), its cost a metre (Float32, Infinity outside the
+     corridor) and what it is penalised for (pen: 0 nothing, 1 avoided land, 2 too steep).
+
+     Avoid is a soft rule. A metre of avoided land (or of ground over Too steep) costs its own
+     construction and easement plus AVOID_PENALTY, one figure in every currency. 10^15 a metre
+     is some 25,000 times the dearest metre of line in rials (a 765 kV line at factor 2.5 on
+     mountainous ground, at 1.5 million rials to the dollar, is about 4 x 10^10), so no detour
+     a corridor allows costs as much as a metre across avoided land: the route crosses it only
+     where nothing goes round, at the shortest place. The penalty steers the search only: the
+     route's cost is what the line costs to build (measure() leaves the penalty out), and the
+     crossing is marked on the map. */
+  var AVOID_PENALTY = 1e15;
   function landTable(land, buildCost, row) {
     return LAND.map(function (t) {
       var u = (land && land[t.key]) || {};
       var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : t.factor;
       var price = isFinite(+u.price) ? Math.max(0, +u.price) : t.price;
       var avoid = typeof u.avoid === 'boolean' ? u.avoid : t.avoid;
-      var build = buildCost * factor, landM = price * row, open = build + landM;
-      return { key: t.key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, perM: avoid ? Infinity : open };
+      var build = buildCost * factor, landM = price * row, open = build + landM, pen = avoid ? AVOID_PENALTY : 0;
+      return { key: t.key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, pen: pen, perM: open + pen };
     });
   }
   // terr (optional): { slope: Float32Array (rise over run, each cell), classes, max } from
@@ -503,7 +515,7 @@
   // terrain class (flat ground is 1), and a cell steeper than max (rise over run, 0 for no
   // limit) is avoided. Lakes and rivers keep no slope: the line spans them.
   function costs(layers, table, terr) {
-    var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N);
+    var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N), pen = new Uint8Array(N);
     var slope = terr && terr.slope, max = slope ? terr.max : 0, cls = slope ? terr.classes : null;
     var mult = slope ? new Float32Array(N) : null, steep = slope ? new Uint8Array(N) : null;
     var minCost = Infinity;
@@ -513,18 +525,23 @@
       else if (l !== 255 && !table[a].avoid) ty = l;
       else ty = a;
       type[i] = ty;
-      var t = table[ty], c;
+      var t = table[ty], c, m = 1;
       if (slope) {
-        var sl = NO_SLOPE[ty] ? 0 : slope[i], m = 1;
+        var sl = NO_SLOPE[ty] ? 0 : slope[i];
         for (var q = 0; q < cls.length; q++) if (sl >= cls[q].from) m = cls[q].factor;
         mult[i] = m;
         if (max > 0 && sl > max) steep[i] = 1;
-        c = layers.inside[i] && !t.avoid && !steep[i] ? t.build * m + t.land : Infinity;
-      } else c = layers.inside[i] ? t.perM : Infinity;
+      }
+      if (!layers.inside[i]) c = Infinity;
+      else {
+        c = slope ? t.build * m + t.land : t.open;
+        if (t.avoid) pen[i] = 1; else if (steep && steep[i]) pen[i] = 2;
+        if (pen[i]) c += AVOID_PENALTY;
+      }
       cost[i] = c;
       if (c < minCost) minCost = c;
     }
-    return { type: type, cost: cost, minCost: minCost, table: table, mult: mult, steep: steep, slope: slope || null, classes: cls };
+    return { type: type, cost: cost, pen: pen, minCost: minCost, table: table, mult: mult, steep: steep, slope: slope || null, classes: cls };
   }
 
   /* ── The ground: elevation and slope ───────────────────────────────────────
@@ -693,7 +710,8 @@
 
   /* A line has to reach its substation, and substations stand among buildings and in
      industrial land. Within TERMINAL metres of the start and of the finish, avoided land is
-     allowed at its own cost (as if it were not avoided); the corridor's edge still holds. */
+     crossed at its own cost, without the penalty (as if it were not avoided), and so is a
+     cell no line may cross (the first pass's sea); the corridor's edge still holds. */
   var TERMINAL = 300;
   function openEnds(g, cst, layers, table, ends, radius) {
     var rc = radius / g.cell;
@@ -702,9 +720,10 @@
       for (var r = Math.max(0, Math.floor(cy - rc)); r <= Math.min(g.H - 1, Math.ceil(cy + rc)); r++)
         for (var c = Math.max(0, Math.floor(cx - rc)); c <= Math.min(g.W - 1, Math.ceil(cx + rc)); c++) {
           var dx = c + 0.5 - cx, dy = r + 0.5 - cy, i = r * g.W + c;
-          if (dx * dx + dy * dy > rc * rc || !layers.inside[i] || cst.cost[i] !== Infinity) continue;
+          if (dx * dx + dy * dy > rc * rc || !layers.inside[i] || (cst.cost[i] !== Infinity && !cst.pen[i])) continue;
           var t = table[cst.type[i]];
           cst.cost[i] = cst.mult ? t.build * cst.mult[i] + t.land : t.open;
+          cst.pen[i] = 0;
         }
     });
   }
@@ -818,42 +837,88 @@
   }
 
   /* ── Measure a polyline (plane metres) on the cost grid ────────────────────
-     Sampled every quarter of a cell: the length in each land type, the cost, and the
-     length through cells that are avoided or outside the corridor. */
+     Sampled every quarter of a cell: the length in each land type, the cost, and the length
+     through cells outside the corridor (blocked) and through penalised cells (avoided).
+     With the cost table, each sample's cost is built from its parts, so the parts add up to
+     the cost: construction on flat ground (build), the slope's extra construction (slope),
+     the easement (land) and the penalty for avoided land or too-steep ground (pen), each by
+     land type (byBuild, bySlope, byLand, byPen) and the slope's extra by terrain class
+     (byClassSlope). The cost is what the line costs to build: construction and easement, not the
+     penalty, which only steers the search (penalty, byPen, for choosing between tries).
+     hits: points on avoided land (not too-steep ground), two cells apart or more (at most 400 of
+     them), for the first pass to learn from. runs: the stretches of the line on penalised
+     cells, each a polyline in plane metres, for the map. */
   function measure(g, cst, pts) {
-    var byType = new Float64Array(LAND.length), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
-    var byCost = new Float64Array(LAND.length), build = 0, slopeX = 0, maxSlope = 0, steep = 0;
-    var table = cst.table, mult = cst.mult, slope = cst.slope, cls = cst.classes, byClass = cls ? new Float64Array(cls.length + 1) : null;
+    var NL = LAND.length, byType = new Float64Array(NL), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
+    var byCost = new Float64Array(NL), byBuild = new Float64Array(NL), bySlope = new Float64Array(NL), byLand = new Float64Array(NL), byPen = new Float64Array(NL);
+    var maxSlope = 0, steep = 0, avoided = 0, hits = [], lastHit = -Infinity, hitStep = 2 * g.cell, runs = [], run = null;
+    var table = cst.table, mult = cst.mult, slope = cst.slope, pen = cst.pen, cls = cst.classes;
+    var byClass = cls ? new Float64Array(cls.length + 1) : null, byClassSlope = cls ? new Float64Array(cls.length + 1) : null;
     for (var i = 0; i + 1 < pts.length; i++) {
       var ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
       var L = Math.hypot(bx - ax, by - ay);
       if (!L) continue;
-      length += L;
       var n = Math.max(1, Math.ceil(L / (g.cell / 4))), dl = L / n;
       for (var s = 0; s < n; s++) {
-        var f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay);
+        var f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay), along = length + f * L;
         var c = Math.floor((x - g.x0) / g.cell), r = Math.floor((y - g.y0) / g.cell);
+        var onPen = c >= 0 && r >= 0 && c < W && r < H && pen && pen[r * W + c] && cst.cost[r * W + c] !== Infinity;
+        if (onPen) {
+          var e0 = [ax + s / n * (bx - ax), ay + s / n * (by - ay)], e1 = [ax + (s + 1) / n * (bx - ax), ay + (s + 1) / n * (by - ay)];
+          if (!run) { run = [e0]; runs.push(run); }
+          if (run.length > 1 && run.seg === i) run[run.length - 1] = e1; else run.push(e1);
+          run.seg = i;
+        } else run = null;
         if (c < 0 || r < 0 || c >= W || r >= H) { blocked += dl; continue; }
-        var idx = r * W + c, cc = cst.cost[idx], ty = cst.type[idx];
+        var idx = r * W + c, cc = cst.cost[idx], ty = cst.type[idx], ci = 0;
         byType[ty] += dl;
         if (slope) {
-          var sv = NO_SLOPE[ty] ? 0 : slope[idx], ci = 0;
+          var sv = NO_SLOPE[ty] ? 0 : slope[idx];
           if (sv > maxSlope) maxSlope = sv;
           if (cst.steep[idx]) steep += dl;
           for (var q = 0; q < cls.length; q++) if (sv >= cls[q].from) ci = q + 1;
           byClass[ci] += dl;
         }
-        if (cc === Infinity) blocked += dl;
-        else {
-          costSum += cc * dl; byCost[ty] += cc * dl;
-          if (table) { var m = mult ? mult[idx] : 1, b = table[ty].build; build += b * m * dl; slopeX += b * (m - 1) * dl; }
-        }
+        if (cc === Infinity) { blocked += dl; continue; }
+        var part;
+        if (table) {
+          var t = table[ty], m = mult ? mult[idx] : 1, pk = pen ? pen[idx] : 0;
+          var b0 = t.build * dl, sx = t.build * (m - 1) * dl, ld = t.land * dl, pn = pk ? AVOID_PENALTY * dl : 0;
+          byBuild[ty] += b0; bySlope[ty] += sx; byLand[ty] += ld; byPen[ty] += pn;
+          if (byClassSlope) byClassSlope[ci] += sx;
+          part = b0 + sx + ld;
+          if (pk) {
+            avoided += dl;
+            if (pk === 1 && along - lastHit >= hitStep) {
+              hits.push([x, y]); lastHit = along;
+              // Past 400 points, every other one goes and the step doubles: a long crossing keeps points all along.
+              if (hits.length >= 400) { hits = hits.filter(function (h, k) { return k % 2 === 0; }); hitStep *= 2; }
+            }
+          }
+        } else part = (pen && pen[idx] ? cc - AVOID_PENALTY : cc) * dl;
+        costSum += part; byCost[ty] += part;
       }
+      length += L;
     }
-    return { length: length, cost: costSum, byType: byType, byCost: byCost, blocked: blocked, build: build, slope: slopeX, maxSlope: maxSlope, steep: steep,
-             byClass: byClass ? Array.prototype.slice.call(byClass) : null };
+    var sum = function (a) { var t = 0; for (var k = 0; k < a.length; k++) t += a[k]; return t; };
+    var build = sum(byBuild), slopeX = sum(bySlope), land = sum(byLand), penalty = sum(byPen);
+    return { length: length, cost: costSum, byType: byType, byCost: byCost, byBuild: byBuild, bySlope: bySlope, byLand: byLand, byPen: byPen,
+             blocked: blocked, avoided: avoided, hits: hits, runs: runs.filter(function (q) { return q.length > 1; }),
+             build: build + slopeX, slope: slopeX, land: land, penalty: penalty, maxSlope: maxSlope, steep: steep,
+             byClass: byClass ? Array.prototype.slice.call(byClass) : null, byClassSlope: byClassSlope ? Array.prototype.slice.call(byClassSlope) : null };
   }
-  // The cost of a straight span, or Infinity if it touches an avoided cell.
+  // Whether a straight span touches a cell outside the corridor or a penalised one.
+  function spanHits(g, cst, ax, ay, bx, by) {
+    var L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (g.cell / 4))), W = g.W, H = g.H;
+    for (var s = 0; s < n; s++) {
+      var f = (s + 0.5) / n, c = Math.floor((ax + f * (bx - ax) - g.x0) / g.cell), r = Math.floor((ay + f * (by - ay) - g.y0) / g.cell);
+      if (c < 0 || r < 0 || c >= W || r >= H) return true;
+      var i = r * W + c;
+      if (cst.cost[i] === Infinity || cst.pen[i]) return true;
+    }
+    return false;
+  }
+  // The cost of a straight span, or Infinity if it touches a cell outside the corridor.
   function spanCost(g, cost, ax, ay, bx, by) {
     var L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (g.cell / 4))), dl = L / n, sum = 0, W = g.W, H = g.H;
     for (var s = 0; s < n; s++) {
@@ -870,7 +935,7 @@
      A grid path turns only at the neighbourhood's angles, in many small steps. Its corners
      (where the move changes) are the candidate bends. A short dynamic programme picks the
      bends that make the cheapest line: the cost of each straight span between two kept
-     corners (sampled on the land, and impossible across an avoided cell) plus `bendCost` for
+     corners (sampled on the land, the penalty in it, impossible outside the corridor) plus `bendCost` for
      every bend kept. Keeping every corner gives the grid path back, so the result is never
      dearer than it. Past MAX_CAND corners (a long path, or 8 moves and its staircases), each
      corner first looks back over its nearest few only, and the programme runs again on the
@@ -888,7 +953,7 @@
         if (c >= best[j]) continue;
         var sc = spanCost(g, cost, pk[0], pk[1], pj[0], pj[1]);
         // Two neighbouring corners are a run of the grid path itself, so always joined.
-        if (sc === Infinity && k === j - 1) sc = 1e18;
+        if (sc === Infinity && k === j - 1) sc = 1e30;
         if (c + sc < best[j]) { best[j] = c + sc; from[j] = k; }
       }
     }
@@ -985,17 +1050,19 @@
       if (mask.get(ll[0], ll[1]) === MASK_SEA) layers.area[i] = water;
     }
   }
-  // The centre of the nearest cell the line may cross, within maxM of a point (plane metres),
-  // or the point itself where it already may, or none is near.
-  function snapEnd(g, cost, pt, maxM) {
+  // The centre of the nearest cell the line may cross without a penalty, within maxM of a
+  // point (plane metres), or the point itself where it already may, or none is near.
+  // pen (optional): the cells' penalties (costs().pen).
+  function snapEnd(g, cost, pt, maxM, pen) {
+    var bad = function (i) { return cost[i] === Infinity || (pen && pen[i]); };
     var c0 = cellOf(g, pt[0], pt[1]);
-    if (cost[c0[1] * g.W + c0[0]] !== Infinity) return pt;
+    if (!bad(c0[1] * g.W + c0[0])) return pt;
     var R = Math.ceil(maxM / g.cell), best = null, bd = Infinity;
     for (var r = 1; r <= R && !best; r++) {
       for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         var c = c0[0] + dx, w = c0[1] + dy;
-        if (c < 0 || w < 0 || c >= g.W || w >= g.H || cost[w * g.W + c] === Infinity) continue;
+        if (c < 0 || w < 0 || c >= g.W || w >= g.H || bad(w * g.W + c)) continue;
         var q = centre(g, w * g.W + c), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]);
         if (d < bd) { bd = d; best = q; }
       }
@@ -1008,11 +1075,12 @@
      that lies across it. So a long line is searched twice. First on a very wide corridor
      (a quarter of the line's length either side) in large cells, where the only land types are
      the sea (never crossed), the big lakes (Lakes and rivers) and the large protected areas
-     (Nature reserves), with everything else open land; the path it finds is straightened at a
-     high cost a bend, so it keeps only the turns that matter. Then each straight span of that
-     path is a section, searched in detail in its own corridor of the reader's width, and the
-     sections are joined end to end. parks: features ([key, width, rings]) of large protected
-     areas, or none. */
+     (Nature reserves, avoided), with everything else open land; the path it finds is
+     straightened at a high cost a bend, so it keeps only the turns that matter. Then each
+     straight span of that path is a section, searched in detail in its own corridor of the
+     reader's width, and the sections are joined end to end. parks: features ([key, width,
+     rings]) of large protected areas, or none. hooks.learned: avoided areas the detailed search
+     ran into on an earlier try (learnAvoided), which the first pass now goes round as well. */
   var COARSE_KM = 60;            // Auto runs the first pass for a line longer than this
   var COARSE_CELLS = 1500000;    // the first pass's grid is about this many cells
   function coarseBuffer(L) { return Math.max(10000, Math.min(800000, L / 4)); }
@@ -1026,6 +1094,8 @@
   }
   // The large protected areas worth asking for: a boundary at least this long, in metres.
   function parkMinLength(g) { return Math.max(20000, 8 * g.cell); }
+  // IUCN classes 1 to 4 as OpenStreetMap writes them (classify() reads 1a and 1b as 1).
+  var PROTECT_CLASSES = '^(1|1a|1b|2|3|4)$';
   function parksQuery(boxes, minLen) {
     var bs = (Array.isArray(boxes[0]) ? boxes : [boxes]).map(function (x) {
       return '(' + [x[0], x[1], x[2], x[3]].map(function (v) { return (+v).toFixed(4); }).join(',') + ')';
@@ -1034,7 +1104,7 @@
     bs.forEach(function (bb) {
       ['way', 'relation'].forEach(function (t) {
         parts.push(t + '["boundary"="national_park"]' + bb + f,
-                   t + '["boundary"="protected_area"]["protect_class"~"^[1-4]$"]' + bb + f,
+                   t + '["boundary"="protected_area"]["protect_class"~"' + PROTECT_CLASSES + '"]' + bb + f,
                    t + '["leisure"="nature_reserve"]' + bb + f);
       });
     });
@@ -1043,27 +1113,45 @@
   function coarse(p, mask, parks, hooks) {
     hooks = hooks || {};
     var g = coarsePlan(p.start, p.finish), P = g.cor.P;
-    var feats = (parks || []).map(function (f) {
-      return [f[0], f[1], f[2].map(function (r) { return simplify(r, g.cell / 3); })];
+    var simp = function (f) { return [f[0], f[1], f[2].map(function (r) { return simplify(r, g.cell / 3); })]; };
+    var feats = (parks || []).map(simp), learned = (hooks.learned || []).map(simp);
+    var layers = rasterise(g, { f: feats.concat(learned), b: [] }, { clearance: 0 }, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
+    var table = landTable(p.land, p.buildCost, p.row);
+    // A learned area also takes every cell its outline passes through, so one narrower than a
+    // cell, or a string of them, still stands in the first pass's way.
+    learned.forEach(function (f) {
+      var id = BY_KEY[f[0]] ? BY_KEY[f[0]].id : -1;
+      if (id < 0 || !table[id].avoid) return;
+      f[2].forEach(function (ring) {
+        var n = ring.length / 2;
+        for (var k = 0; k < n; k++) {
+          var k2 = (k + 1) % n, a = P.fwd(ring[2 * k + 1], ring[2 * k]), b = P.fwd(ring[2 * k2 + 1], ring[2 * k2]);
+          var steps = Math.max(1, Math.ceil(2 * Math.hypot(b[0] - a[0], b[1] - a[1]) / g.cell));
+          for (var s = 0; s <= steps; s++) {
+            var x = a[0] + (b[0] - a[0]) * s / steps, y = a[1] + (b[1] - a[1]) * s / steps;
+            var cc = Math.floor((x - g.x0) / g.cell), rr = Math.floor((y - g.y0) / g.cell), q = rr * g.W + cc;
+            if (cc < 0 || rr < 0 || cc >= g.W || rr >= g.H || !layers.inside[q] || table[layers.area[q]].avoid) continue;
+            layers.area[q] = id;
+          }
+        }
+      });
     });
-    var layers = rasterise(g, { f: feats, b: [] }, { clearance: 0 }, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
     // Every other land type is open land here: the first pass steers round the sea, the big
-    // lakes and the parks, and leaves the rest to the detailed search.
-    var protectedId = BY_KEY['protected'].id, water = BY_KEY.water.id, open = BY_KEY.open.id;
+    // lakes, the parks and the areas it learned, and leaves the rest to the detailed search.
+    var water = BY_KEY.water.id, open = BY_KEY.open.id;
     var sea = new Uint8Array(g.N);
     for (var r = 0; r < g.H; r++) for (var c = 0; c < g.W; c++) {
       var i = r * g.W + c;
       layers.line[i] = 255; layers.bld[i] = 0;
-      if (layers.area[i] !== protectedId) layers.area[i] = open;
+      if (!table[layers.area[i]].avoid) layers.area[i] = open;
       if (!layers.inside[i]) continue;
       var ll = P.inv(g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell), m = mask.get(ll[0], ll[1]);
       if (m === MASK_SEA) { sea[i] = 1; layers.area[i] = water; }
       else if (m === MASK_LAKE && layers.area[i] === open) layers.area[i] = water;
     }
     if (hooks.stage) hooks.stage(0.65);
-    var table = landTable(p.land, p.buildCost, p.row);
     var cst = costs(layers, table);
-    for (i = 0; i < g.N; i++) if (sea[i]) cst.cost[i] = Infinity;
+    for (i = 0; i < g.N; i++) if (sea[i]) { cst.cost[i] = Infinity; cst.pen[i] = 0; }
     var sa = g.cor.a, fb = g.cor.b;
     // An end on the coast may fall in a sea cell this coarse: open a few cells round each end.
     openEnds(g, cst, layers, table, [sa, fb], Math.max(+p.approach || 0, 3 * g.cell));
@@ -1086,7 +1174,7 @@
       return out;
     }
     // Straightened at the cost of ten cells of open line a bend, so only the turns that matter stay.
-    var perM = table[open].perM, bc = Math.max(+p.bendCost || 0, 10 * g.cell * (isFinite(perM) ? perM : 1));
+    var bc = Math.max(+p.bendCost || 0, 10 * g.cell * Math.max(1, table[open].open));
     var pts = straighten(g, cst.cost, res.path, bc);
     pts[0] = sa.slice(); pts[pts.length - 1] = fb.slice();
     out.line = pts.map(function (q) { var ll = P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
@@ -1095,14 +1183,14 @@
     return out;
   }
   // The sections of a first-pass line: each straight span, the very short ones merged into the
-  // next while the merged span still clears the first pass's avoided cells.
+  // next while the merged span still clears the first pass's sea and avoided cells.
   function sections(c) {
     var line = c.line, out = [], g = c.g, P = g.cor.P, i = 0;
     while (i < line.length - 1) {
       var j = i + 1;
       while (j < line.length - 1) {
         var a = P.fwd(line[i][0], line[i][1]), b = P.fwd(line[j + 1][0], line[j + 1][1]);
-        if (haversine(line[i], line[j]) > 4 * g.cell || spanCost(g, c.cst.cost, a[0], a[1], b[0], b[1]) === Infinity) break;
+        if (haversine(line[i], line[j]) > 4 * g.cell || spanHits(g, c.cst, a[0], a[1], b[0], b[1])) break;
         j++;
       }
       out.push([line[i], line[j]]);
@@ -1110,15 +1198,61 @@
     }
     return out;
   }
+  /* What the first pass learns. A section of a long line crossed avoided land (its measure's
+     hits, as [lat, lon]): the avoided areas of the section's land use (decoded features) under
+     those points, kept whole, so the first pass can go round all of each and not just the
+     part inside the section's corridor. Lines and buildings are left out: a road or a railway
+     crosses every corridor, and a house never closes one on its own. */
+  var BOXES = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function ringsBox(rings) {
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    rings.forEach(function (r) { for (var i = 0; i < r.length; i += 2) { if (r[i] < b[0]) b[0] = r[i]; if (r[i] > b[2]) b[2] = r[i]; if (r[i + 1] < b[1]) b[1] = r[i + 1]; if (r[i + 1] > b[3]) b[3] = r[i + 1]; } });
+    return b;
+  }
+  function insideRings(rings, x, y) {
+    var odd = false;
+    rings.forEach(function (r) {
+      for (var i = 0, n = r.length; i < n; i += 2) {
+        var j = (i + 2) % n, yi = r[i + 1], yj = r[j + 1];
+        if ((yi > y) !== (yj > y) && x < r[i] + (y - yi) / (yj - yi) * (r[j] - r[i])) odd = !odd;
+      }
+    });
+    return odd;
+  }
+  function learnAvoided(data, table, pts) {
+    var out = [];
+    if (!pts || !pts.length || !data) return out;
+    (data.f || []).forEach(function (f) {
+      var t = BY_KEY[f[0]];
+      if (!t || t.kind !== 'area' || !table[t.id].avoid) return;
+      var bb = BOXES && BOXES.get(f);
+      if (!bb) { bb = ringsBox(f[2]); if (BOXES) BOXES.set(f, bb); }
+      for (var k = 0; k < pts.length; k++) {
+        var lat = pts[k][0], lon = pts[k][1];
+        if (lon < bb[0] || lon > bb[2] || lat < bb[1] || lat > bb[3]) continue;
+        if (insideRings(f[2], lon, lat)) { out.push(f); return; }
+      }
+    });
+    return out;
+  }
+
   // The detailed results of the sections (route's out, in order) as one route.
   function joinRoutes(parts, bendCost) {
-    var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0,
-              byType: new Array(LAND.length).fill(0), byCost: new Array(LAND.length).fill(0), buildPart: 0, landPart: 0, slopePart: 0, line: [] };
+    var zero = function () { return new Array(LAND.length).fill(0); };
+    var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0, avoided: 0,
+              byType: zero(), byCost: zero(), byBuild: zero(), bySlope: zero(), byLand: zero(), byPen: zero(),
+              buildPart: 0, landPart: 0, slopePart: 0, penaltyPart: 0, avoidPts: [], avoidRuns: [], line: [] };
     var cells = 0, inside = 0, cellMin = Infinity, cellMax = 0, at = 0, terr = null, lineZ = [];
     parts.forEach(function (q, k) {
       o.length += q.length; o.lineCost += q.lineCost; o.gridCost += q.gridCost; o.gridLength += q.gridLength;
       o.explored += q.explored; o.blocked += q.blocked; o.buildPart += q.buildPart; o.landPart += q.landPart; o.slopePart += q.slopePart || 0;
-      for (var t = 0; t < LAND.length; t++) { o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t]; }
+      o.avoided += q.avoided || 0; o.penaltyPart += q.penaltyPart || 0;
+      if (q.avoidPts) o.avoidPts = o.avoidPts.concat(q.avoidPts);
+      if (q.avoidRuns) o.avoidRuns = o.avoidRuns.concat(q.avoidRuns);
+      for (var t = 0; t < LAND.length; t++) {
+        o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t];
+        o.byBuild[t] += q.byBuild[t]; o.bySlope[t] += q.bySlope[t]; o.byLand[t] += q.byLand[t]; o.byPen[t] += q.byPen[t];
+      }
       o.line = o.line.concat(k ? q.line.slice(1) : q.line);
       cells += q.grid.N; inside += q.grid.inside; cellMin = Math.min(cellMin, q.grid.cell); cellMax = Math.max(cellMax, q.grid.cell);
       // The ground: every section's terrain, its profile laid end to end.
@@ -1127,8 +1261,9 @@
       if (tq.status !== 'on') { if (terr.status === 'on') terr.status = 'part'; }
       else {
         if (k && terr.status !== 'on' && terr.status !== 'part') terr.status = 'part';
-        if (!terr.profile) { terr.profile = { d: [], z: [] }; terr.maxSlope = 0; terr.steep = 0; terr.climb = 0; terr.zmin = Infinity; terr.zmax = -Infinity; terr.limit = tq.limit; terr.classes = tq.classes; terr.byClass = tq.byClass.map(function () { return 0; }); terr.z = tq.z; terr.pixel = tq.pixel; terr.missing = 0; }
+        if (!terr.profile) { terr.profile = { d: [], z: [] }; terr.maxSlope = 0; terr.steep = 0; terr.climb = 0; terr.zmin = Infinity; terr.zmax = -Infinity; terr.limit = tq.limit; terr.classes = tq.classes; terr.byClass = tq.byClass.map(function () { return 0; }); terr.byClassSlope = tq.byClass.map(function () { return 0; }); terr.z = tq.z; terr.pixel = tq.pixel; terr.missing = 0; }
         tq.byClass.forEach(function (v, j) { terr.byClass[j] += v; });
+        (tq.byClassSlope || []).forEach(function (v, j) { terr.byClassSlope[j] += v; });
         tq.profile.d.forEach(function (d, j) { if (k && !j) return; terr.profile.d.push(at + d); terr.profile.z.push(tq.profile.z[j]); });
         terr.maxSlope = Math.max(terr.maxSlope, tq.maxSlope); terr.steep += tq.steep; terr.climb += tq.climb;
         if (tq.zmin != null) terr.zmin = Math.min(terr.zmin, tq.zmin);
@@ -1158,8 +1293,9 @@
 
   /* The sections of a long line searched in detail, one after another, each starting where
      the last one ended. hooks.section(i, n) runs before each; hooks is passed on to route.
-     Returns { found, out (joined), parts } or, where a section has no route, { found: false,
-     section: i, out: that section's out }. */
+     hooks.memo (an object, optional) keeps each section's result by its ends, so a second try
+     that keeps a section searches it once. Returns { found, out (joined), parts } or, where a
+     section has no route, { found: false, section: i, out: that section's out }. */
   function routeSections(p, secs, feats, mask, hooks) {
     hooks = hooks || {};
     var parts = [], at = p.start, n = secs.length;
@@ -1168,11 +1304,16 @@
       for (var k in p) q[k] = p[k];
       q.via = secs[i]; q.start = at; q.finish = i === n - 1 ? p.finish : secs[i][1];
       q.snap = [i > 0, i < n - 1];
-      if (hooks.section) hooks.section(i, n, q);
-      var h = {};
-      for (k in hooks) h[k] = hooks[k];
-      h.mask = mask;
-      var r = route(q, feats, h, null);
+      var mkey = hooks.memo ? JSON.stringify([q.via, q.start, q.finish, q.snap]) : null;
+      var r = mkey && hooks.memo[mkey];
+      if (!r) {
+        if (hooks.section) hooks.section(i, n, q);
+        var h = {};
+        for (k in hooks) h[k] = hooks[k];
+        h.mask = mask;
+        r = { out: route(q, feats, h, null).out };
+        if (mkey) hooks.memo[mkey] = r;
+      }
       if (!r.out.found) return { found: false, section: i, sections: n, out: r.out, parts: parts };
       parts.push(r.out);
       at = r.out.ends[1];
@@ -1227,8 +1368,8 @@
     // the line may cross, and open only a cell and a half round them; a real end opens the
     // approach zone.
     var snap = p.snap || [false, false], ap = Math.max(p.approach == null ? TERMINAL : +p.approach, 1.5 * g.cell);
-    if (snap[0]) sa = snapEnd(g, cst.cost, sa, p.buffer * 0.6);
-    if (snap[1]) fb = snapEnd(g, cst.cost, fb, p.buffer * 0.6);
+    if (snap[0]) sa = snapEnd(g, cst.cost, sa, p.buffer * 0.6, cst.pen);
+    if (snap[1]) fb = snapEnd(g, cst.cost, fb, p.buffer * 0.6, cst.pen);
     var s = cellOf(g, sa[0], sa[1]), f = cellOf(g, fb[0], fb[1]);
     var si = s[1] * g.W + s[0], fi = f[1] * g.W + f[0];
     var openAt = [], openSnap = [];
@@ -1263,19 +1404,28 @@
     var gridPts = res.path.map(function (i) { return centre(g, i); });
     var m = measure(g, cst, pts), mg = measure(g, cst, gridPts);
     // Straightening never costs more: if the ends moved the line onto dearer ground, keep the grid's figure as the bound.
-    out.gridCost = res.cost; out.gridLength = mg.length;
+    // The search's cost carries the penalty; a grid path across avoided land is measured as built.
+    out.gridCost = mg.avoided ? mg.cost : res.cost; out.gridLength = mg.length;
     out.angles = anglePoints(pts);
     out.length = m.length; out.lineCost = m.cost; out.blocked = m.blocked;
-    out.byType = Array.prototype.slice.call(m.byType); out.byCost = Array.prototype.slice.call(m.byCost);
+    var arr = function (a) { return Array.prototype.slice.call(a); };
+    out.byType = arr(m.byType); out.byCost = arr(m.byCost);
+    out.byBuild = arr(m.byBuild); out.bySlope = arr(m.bySlope); out.byLand = arr(m.byLand); out.byPen = arr(m.byPen);
     out.bendCost = Math.max(0, +p.bendCost || 0) * out.angles.count;
     out.cost = out.lineCost + out.bendCost;
-    // How much of the line cost is construction (and of that, the slope's share) and how much is land (the easement).
-    out.buildPart = m.build; out.landPart = out.lineCost - m.build; out.slopePart = m.slope;
+    // The line cost's parts, which add up to it: construction (and of that, the slope's share)
+    // and land (the easement). The penalty for avoided land crossed is kept apart: it only
+    // chooses between a long line's tries.
+    out.buildPart = m.build; out.landPart = m.land; out.slopePart = m.slope; out.penaltyPart = m.penalty;
+    out.avoided = m.avoided;
+    var toLL = function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; };
+    out.avoidPts = m.hits.map(toLL);
+    out.avoidRuns = m.runs.map(function (q) { return q.map(toLL); });
     out.line = pts.map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
     if (terr) {
       var pr = profile(dem, out.line, 200);
       out.lineZ = pr.vertexZ;
-      out.terrain.maxSlope = m.maxSlope * 100; out.terrain.steep = m.steep; out.terrain.byClass = m.byClass;
+      out.terrain.maxSlope = m.maxSlope * 100; out.terrain.steep = m.steep; out.terrain.byClass = m.byClass; out.terrain.byClassSlope = m.byClassSlope;
       out.terrain.profile = { d: pr.d, z: pr.z }; out.terrain.zmin = pr.min; out.terrain.zmax = pr.max; out.terrain.climb = pr.climb;
     }
     out.ms.total = Date.now() - t0;
@@ -1283,15 +1433,15 @@
   }
 
   var TLR = {
-    TERMINAL: TERMINAL, LAND: LAND, BY_KEY: BY_KEY, AREA_IDS: AREA_IDS, LINE_IDS: LINE_IDS, CELL_STEPS: CELL_STEPS, AUTO_CELLS: AUTO_CELLS, MAX_CELLS: MAX_CELLS,
+    TERMINAL: TERMINAL, AVOID_PENALTY: AVOID_PENALTY, LAND: LAND, BY_KEY: BY_KEY, AREA_IDS: AREA_IDS, LINE_IDS: LINE_IDS, CELL_STEPS: CELL_STEPS, AUTO_CELLS: AUTO_CELLS, MAX_CELLS: MAX_CELLS,
     classify: classify, overpassQuery: overpassQuery, parseOverpass: parseOverpass, joinWays: joinWays,
     encode: encode, decode: decode, simplify: simplify,
     makeProj: makeProj, haversine: haversine, corridor: corridor, tiles: tiles, boxKm2: boxKm2, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
     cellOf: cellOf, centre: centre, rasterise: rasterise, landTable: landTable, costs: costs, moves: moves,
-    search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route,
+    search: search, measure: measure, spanCost: spanCost, spanHits: spanHits, straighten: straighten, anglePoints: anglePoints, route: route,
     MASK_SEA: MASK_SEA, MASK_LAND: MASK_LAND, MASK_LAKE: MASK_LAKE, maskTiles: maskTiles, decodeMaskTile: decodeMaskTile, makeMask: makeMask,
     paintSea: paintSea, snapEnd: snapEnd, COARSE_KM: COARSE_KM, coarsePlan: coarsePlan, parkMinLength: parkMinLength, parksQuery: parksQuery,
-    coarse: coarse, sections: sections, joinRoutes: joinRoutes, routeSections: routeSections,
+    coarse: coarse, sections: sections, joinRoutes: joinRoutes, routeSections: routeSections, learnAvoided: learnAvoided, PROTECT_CLASSES: PROTECT_CLASSES,
     DEM_URL: DEM_URL, DEM_ZMAX: DEM_ZMAX, TERRAIN: TERRAIN, SLOPE_MAX: SLOPE_MAX, lonPx: lonPx, latPx: latPx, pixelM: pixelM, demZoom: demZoom, demTiles: demTiles,
     terrarium: terrarium, demMosaic: demMosaic, demAt: demAt, elevation: elevation, cellSlopes: cellSlopes,
     decodeDem: decodeDem, encodeDem: encodeDem, profile: profile, terrainOpts: terrainOpts

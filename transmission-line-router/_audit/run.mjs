@@ -3,7 +3,7 @@
 // Each section rebuilds what the engine computes by a separate, plainer route and compares:
 //   moves      the neighbourhood: 8, 16, 32 moves, each a primitive vector on its ring
 //   cells      the cells a move passes through, against a fine walk along the segment
-//   cost       a metre on each land: building × factor + price × easement, avoided = Infinity
+//   cost       a metre on each land: building × factor + price × easement, avoided adds 10^15
 //   search     A* against a textbook Dijkstra on random grids with walls: the same least cost
 //   measure    a polyline's length and cost on a uniform grid
 //   straight   straightening on open ground: one span, no angle points; never dearer than the grid path
@@ -12,6 +12,8 @@
 //   slope      the ground's slope: Terrarium decoding, a tilted plane's slope, the cost model, the baked files, the Quick Starts
 //   mask       the baked land and sea file: known land, sea and lake points read right
 //   first      the first pass: Perth to Sydney goes round the Bight, its sections join end to end
+//   avoid      avoided land closing the corridor is crossed at its narrowest; the cost is as built, the stretch marked
+//   learn      the first pass learns a reserve it did not know from a section that crossed it
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,7 +86,8 @@ if (run('cost')) {
   const tab = T.landTable({ forest: { factor: 2, price: 7 }, crop: { avoid: true } }, 1000, 40);
   const f = tab.find((t) => t.key === 'forest'), c = tab.find((t) => t.key === 'crop'), o = tab.find((t) => t.key === 'open');
   check('forest with its own factor and price', f.perM === 1000 * 2 + 7 * 40, String(f.perM));
-  check('crop avoided costs Infinity, keeps its open price', c.perM === Infinity && c.open === 1000 * 1.1 + 6 * 40, String(c.open));
+  check('crop avoided adds the penalty, keeps its open price', c.pen === T.AVOID_PENALTY && c.perM === c.open + T.AVOID_PENALTY && c.open === 1000 * 1.1 + 6 * 40, String(c.open));
+  check('the penalty is at least 10^15, more than any detour in rials', T.AVOID_PENALTY >= 1e15 && f.pen === 0);
   check('open land at the defaults', o.perM === 1120, String(o.perM));
   const def = T.landTable({}, 1000, 40);
   check('residential, special, protected and building avoided by default',
@@ -213,7 +216,9 @@ if (run('quickstart')) {
         if (avoided.has(ty) && Math.min(Math.hypot(x - A[0], y - A[1]), Math.hypot(x - B[0], y - B[1])) > q.approach + 2 * g.cell) outside += L / n;
       }
     }
-    check(`${k}: the engine's own measure finds no avoided cell on the line`, o.blocked === 0, o.blocked + ' m');
+    check(`${k}: the engine's own measure finds no avoided cell on the line`, o.blocked === 0 && o.avoided === 0 && o.penaltyPart === 0, o.avoided + ' m');
+    const rows = o.byBuild.reduce((x, y) => x + y, 0) + o.bySlope.reduce((x, y) => x + y, 0) + o.byLand.reduce((x, y) => x + y, 0);
+    check(`${k}: the cost breakdown's rows add up to the line's cost`, close(rows, o.lineCost, 1e-9), `${rows} vs ${o.lineCost}`);
     // Replayed from the exported coordinates (rounded), a span may graze a cell corner: allow one cell.
     check(`${k}: replayed, no avoided land crossed outside the approach zones`, outside < g.cell, outside.toFixed(1) + ' m');
   }
@@ -291,7 +296,7 @@ if (run('slope')) {
   check('slope: just under rolling costs what flat ground did', c.cost[0] === Math.fround(1000 + 3 * 40), String(c.cost[0]));
   check('slope: 8% is rolling, ×1.2 on construction only', c.cost[1] === Math.fround(1200 + 120), String(c.cost[1]));
   check('slope: 20% is hilly and 30% mountainous', c.cost[2] === Math.fround(1350 + 120) && c.cost[3] === Math.fround(1500 + 120), c.cost[2] + ', ' + c.cost[3]);
-  check('slope: 50% over a 40% limit is avoided', c.cost[4] === Infinity && c.steep[4] === 1);
+  check('slope: 50% over a 40% limit adds the penalty', c.cost[4] === Math.fround(1500 + 120 + T.AVOID_PENALTY) && c.steep[4] === 1 && c.pen[4] === 2, String(c.cost[4]));
   check('slope: a lake keeps no slope', c.cost[5] === Math.fround(2500) && !c.steep[5], String(c.cost[5]));
   check('slope: no terrain is the flat cost table', T.costs(layers, tab).cost[1] === Math.fround(1120));
   // The Quick Starts over their baked ground.
@@ -311,7 +316,8 @@ if (run('slope')) {
     const r = T.route(Object.assign({ slope: 'on', maxSlope: 40 }, base), data, { dem: dm }), o = r.out;
     check(`${k}: a route over the ground is found`, o.found, o.reason || '');
     if (!o.found) continue;
-    check(`${k}: construction (slope in it) + land + bends = the total`, close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9) && o.slopePart >= 0 && o.slopePart < o.buildPart);
+    check(`${k}: construction (slope in it) + land + bends = the total`, close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9) && o.penaltyPart === 0 && o.slopePart >= 0 && o.slopePart < o.buildPart);
+    check(`${k}: the slope rows by ground add up to the slope part`, close(o.terrain.byClassSlope.reduce((x, y) => x + y, 0), o.slopePart, 1e-6));
     check(`${k}: the slope costs at least nothing, so the ground never makes the line cheaper`, o.cost >= flat.cost - 1e-6, Math.round(o.cost - flat.cost) + ' more');
     // Steep ground on the line lies inside the approach zones only.
     const P = T.makeProj((q.start[0] + q.finish[0]) / 2, (q.start[1] + q.finish[1]) / 2);
@@ -424,6 +430,54 @@ if (run('first')) {
       check('first: construction + land + bends = the total', close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9));
     }
   }
+}
+
+/* ── avoid ── */
+// A reserve wall 400 m thick across the whole corridor: the line crosses it once, at its narrowest,
+// and the penalty for every metre across stays in the cost.
+if (run('avoid')) {
+  const a = [-33.0, 115.0], b = [-33.0, 115.1];
+  const cor = T.corridor(a, b, 2000), P = cor.P;
+  const box = (x0, y0, x1, y1) => { const p = P.inv(x0, y0), q = P.inv(x1, y1); return [p[1], p[0], q[1], p[0], q[1], q[0], p[1], q[0], p[1], p[0]]; };
+  const mx = (cor.a[0] + cor.b[0]) / 2;
+  // Thicker (1,000 m) on one side, so the narrowest crossing is the other half.
+  const data = { f: [['protected', 0, [box(mx - 200, -5000, mx + 200, 0)]], ['protected', 0, [box(mx - 500, 0, mx + 500, 5000)]]], b: [] };
+  const p = { start: a, finish: b, buffer: 2000, approach: 300, clearance: 0, cell: 50, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {} };
+  const r = T.route(p, data, {}), o = r.out;
+  check('avoid: a corridor closed by avoided land still has a route', o.found, o.reason || '');
+  if (o.found) {
+    check('avoid: it crosses at the narrowest place, about 400 m', o.avoided > 300 && o.avoided < 600, o.avoided.toFixed(0) + ' m');
+    check('avoid: the search counts 10^15 for each metre across', close(o.penaltyPart, T.AVOID_PENALTY * o.avoided, 1e-6), o.penaltyPart.toExponential(4));
+    check('avoid: the estimated cost is as built, no penalty in it', close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9) && o.cost < 1e9, String(Math.round(o.cost)));
+    const runLen = o.avoidRuns.reduce((s, r) => s + r.slice(1).reduce((t, q, i) => t + T.haversine(r[i], q), 0), 0);
+    check('avoid: the stretch across is marked for the map, as long as the crossing', o.avoidRuns.length === 1 && Math.abs(runLen - o.avoided) < 20, runLen.toFixed(0) + ' m');
+    check('avoid: the crossing is marked for the first pass to learn', o.avoidPts.length > 0, o.avoidPts.length + ' points');
+    check('avoid: nothing is blocked outright', o.blocked === 0);
+  }
+  // With a gap in the wall the route takes the gap, and pays no penalty.
+  const gap = { f: [['protected', 0, [box(mx - 200, -5000, mx + 200, -300)]], ['protected', 0, [box(mx - 200, 300, mx + 200, 5000)]]], b: [] };
+  const og = T.route(p, gap, {}).out;
+  check('avoid: with a gap it goes through the gap, no penalty', og.found && og.avoided === 0 && og.penaltyPart === 0, og.found ? og.avoided + ' m' : og.reason);
+}
+
+/* ── learn ── */
+// A reserve the first pass does not know (as when the parks download fails) on a 190 km line:
+// the first try crosses it, the reserve is learnt from the section's land use, and the second try goes round.
+if (run('learn')) {
+  if (!maskOf) maskOf = loadMask([-45, 110, -10, 155]);
+  const a = [-31.85, 119.0], b = [-31.85, 121.0];
+  const reserve = ['protected', 0, [[119.64, -32.04, 120.05, -32.04, 120.05, -31.48, 119.64, -31.48, 119.64, -32.04]]];
+  const data = { f: [reserve], b: [] };
+  const p = { start: a, finish: b, buffer: 3000, approach: 500, clearance: 15, cell: 0, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {}, slope: 'off' };
+  const table = T.landTable(p.land, p.buildCost, p.row);
+  const c1 = T.coarse(p, maskOf, []), r1 = T.routeSections(p, T.sections(c1), data, maskOf, {});
+  check('learn: the first try finds a route through the reserve', r1.found && r1.out.avoided > 10000, r1.found ? (r1.out.avoided / 1000).toFixed(1) + ' km' : 'none');
+  const learned = T.learnAvoided(data, table, r1.out.avoidPts);
+  check('learn: the reserve is learnt from the crossing', learned.length === 1 && learned[0] === reserve, learned.length + ' learnt');
+  const c2 = T.coarse(p, maskOf, [], { learned }), r2 = T.routeSections(p, T.sections(c2), data, maskOf, {});
+  check('learn: the second try goes round it', r2.found && r2.out.avoided === 0 && r2.out.avoidRuns.length === 0, r2.found ? (r2.out.length / 1000).toFixed(1) + ' km, ' + r2.out.avoided + ' m avoided' : 'none');
+  check('learn: going round costs less than 10% more length', r2.found && r2.out.length < 1.1 * r1.out.length);
+  check('learn: open land is never learnt', T.learnAvoided({ f: [['crop', 0, reserve[2]]], b: [] }, table, r1.out.avoidPts).length === 0);
 }
 
 console.log(`\naudit: ${pass} passed, ${fail} failed`);

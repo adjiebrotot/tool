@@ -90,6 +90,7 @@ body.light{
 /* ── Results ─────────────────────────────────────────────────────────── */
 .results{min-width:0;}
 .metrics{grid-template-columns:repeat(4,1fr);}
+.metric .sub{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.35;}
 .metric .value.neg{color:var(--negative-em);}
 .map-card{padding:18px 20px 14px;margin-bottom:18px;}
 .detail-section{padding:20px;margin-bottom:18px;}
@@ -116,6 +117,7 @@ body.light{
 .lg-line{width:18px;height:0;border-top:3px solid var(--tl-route);flex-shrink:0;}
 .lg-line.straight{border-top:2px dashed var(--tl-straight);}
 .lg-line.first{border-top:3px dotted var(--tl-straight);}
+.lg-line.avoid{border-top-color:var(--negative);}
 .map-foot{font-size:.76rem;color:var(--muted);margin-top:8px;}
 
 .map-wrap{position:relative;width:100%;height:clamp(440px,70vh,800px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);background:var(--input-bg);}
@@ -175,13 +177,19 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .run-close{display:none;margin-top:10px;width:100%;}
 .run-panel.is-failed .run-close{display:block;}
 
-/* ── Table ───────────────────────────────────────────────────────────── */
+/* ── Cost breakdown ──────────────────────────────────────────────────── */
 .land-table{font-size:.84rem;}
-.land-table td.num{text-align:right;}
+.land-table td.num{text-align:right;white-space:nowrap;}
 .land-table td.name{font-family:'DM Sans',sans-serif;font-weight:600;white-space:nowrap;}
 .land-table .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0;}
 .land-table tr.total td{font-weight:700;border-top:2px solid var(--border);}
+/* The angle points and the estimated cost under the line's total: the last row is the figure in the Estimated cost card. */
+.land-table tr.sub-row td.name{font-weight:500;color:var(--muted);}
+.land-table tr.grand td{font-weight:800;border-top:2px solid var(--border);}
 .land-table td.off{color:var(--negative-em);}
+.cost-sub{margin:18px 0 6px;}
+/* The cost table shows every row, so the estimated cost at its foot is never scrolled away. */
+.cost-wrap{max-height:none;}
 .assumptions{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;line-height:1.55;}
 .assumptions li{margin:4px 0;}
 

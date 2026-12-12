@@ -187,7 +187,8 @@ function frameSize(g, max) {
   }
   return { w: w, h: h, idx: idx, bounds: [[b[0], b[1]], [b[2], b[3]]] };
 }
-// The land type under each pixel (255: outside the corridor) and whether it is avoided. The
+// The land type under each pixel (255: outside the corridor) and whether it is avoided (1, or 2
+// too steep: penalised unless in an approach zone, or the first pass's sea). The
 // page paints it in its own colours, so a change of theme repaints it without a run.
 // skip (optional): cells left clear, such as the first pass's sea, which the map shows already.
 function landPicture(g, cst, layers, skip) {
@@ -196,10 +197,10 @@ function landPicture(g, cst, layers, skip) {
   for (var j = 0; j < n; j++) {
     var i = f.idx[j];
     if (i < 0 || !layers.inside[i] || (skip && skip[i])) continue;
-    types[j] = cst.type[i]; off[j] = cst.cost[i] === Infinity ? (cst.steep && cst.steep[i] && !cst.table[cst.type[i]].avoid ? 2 : 1) : 0;
+    types[j] = cst.type[i]; off[j] = cst.pen[i] || (cst.cost[i] === Infinity ? 1 : 0);
   }
   var steep = 0;
-  if (cst.steep) for (var k = 0; k < g.N; k++) if (cst.steep[k] && layers.inside[k] && !cst.table[cst.type[k]].avoid) steep++;
+  for (var k = 0; k < g.N; k++) if (cst.pen[k] === 2 && layers.inside[k]) steep++;
   return { w: f.w, h: f.h, types: types, off: off, bounds: f.bounds, present: present, steep: steep };
 }
 function frontPicture(g, done, f) {
@@ -228,7 +229,8 @@ async function loadMask(bbox) {
   return TLR.makeMask(maskIndex, maskBytes);
 }
 // The large protected areas round the first pass's corridor, in one request. A failure is no
-// reason to stop: the first pass then steers round the sea and the lakes alone.
+// reason to stop: the first pass then steers round the sea and the lakes, and learns any
+// reserve that closes a section from the section's own land use (runLong).
 async function loadParks(g) {
   var t = TLR.tiles(g.cor, 400000, 60), boxes = t ? t.boxes : [g.cor.bbox], key = boxes.join(';') + ':' + TLR.parkMinLength(g);
   if (parksCache.key === key) return parksCache.parks;
@@ -236,6 +238,24 @@ async function loadParks(g) {
   var parks = data.f.filter(function (f) { return f[0] === 'protected'; });
   parksCache = { key: key, parks: parks };
   return parks;
+}
+/* The land use of a long line's sections, kept for one pair of ends (and corridor width)
+   across tries and runs: the boxes already downloaded, and their features, each once. A try
+   that moves a section downloads only the boxes its new corridor needs. */
+var longCache = { key: null, boxes: [], data: { f: [], b: [] }, seen: null };
+/* Tries: the first pass and its sections, then, while the detailed search still has to cross
+   avoided land, up to two more. Before each, the first pass learns the avoided areas the last
+   try crossed (TLR.learnAvoided: a reserve the parks request missed or never fetched, a town
+   across a section) and goes round them too. The first pass stays as light as it was: its
+   cells, the sea, the lakes, the parks, and only the areas a section ran into. */
+var TRIES = 3;
+function featKey(f) { var r = f[2][0] || []; return f[0] + ':' + r.length + ':' + r[0] + ',' + r[1] + ':' + r[r.length - 2] + ',' + r[r.length - 1]; }
+function heldBox(b, boxes) { var e = 1e-6; return boxes.some(function (h) { return b[0] >= h[0] - e && b[1] >= h[1] - e && b[2] <= h[2] + e && b[3] <= h[3] + e; }); }
+function sameLine(a, b) { return !!a && !!b && a.length === b.length && a.every(function (q, i) { return q[0] === b[i][0] && q[1] === b[i][1]; }); }
+function postCoarseLand(c) {
+  var sk = new Uint8Array(c.g.N); for (var q = 0; q < c.g.N; q++) sk[q] = c.sea[q];
+  var land = landPicture(c.g, c.cst, c.layers, sk);
+  post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present, steep: 0 }, [land.types.buffer, land.off.buffer]);
 }
 async function runLong(m) {
   var p = m.params, src = m.source, lim = src.limits;
@@ -246,79 +266,108 @@ async function runLong(m) {
     try { parks = await loadParks(g0); parksNote = parks.length; }
     catch (e) { parks = null; stage('coarse', 0.4, 'No answer for the parks: steering round the sea and lakes only'); }
   }
-  stage('coarse', 0.45, 'Searching ' + (g0.W * g0.H).toLocaleString('en') + ' cells of ' + (g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m'));
-  var c = TLR.coarse(p, mask, parks || [], { stage: function (f) { stage('coarse', 0.45 + 0.4 * f, ''); } });
-  var info = { cell: c.cell, buffer: c.buffer, parks: parksNote, parkMin: TLR.parkMinLength(g0), sea: c.straight.sea, straightLength: c.straight.length };
-  var sk = new Uint8Array(c.g.N); for (var q = 0; q < c.g.N; q++) sk[q] = c.sea[q];
-  var land = landPicture(c.g, c.cst, c.layers, sk);
-  post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present, steep: 0 }, [land.types.buffer, land.off.buffer]);
-  if (!c.found) {
-    post({ type: 'done', out: { found: false, reason: 'coarse', coarseReason: c.reason, coarse: info, explored: c.res.explored,
-      grid: { N: c.g.N, inside: c.layers.nInside || c.g.N, cell: c.g.cell }, table: TLR.landTable(p.land, p.buildCost, p.row), straight: c.straight } });
-    return;
-  }
-  var secs = TLR.sections(c);
-  info.line = c.line; info.length = c.length; info.sections = secs.length;
-  stage('coarse', 1, (c.length / 1000).toFixed(0) + ' km in ' + secs.length + ' section' + (secs.length === 1 ? '' : 's'));
-  post({ type: 'first', line: c.line });
-  // The land use for every section's corridor, in boxes along each, a few boxes a request.
-  var boxes = [], total = 0;
-  for (var i = 0; i < secs.length; i++) {
-    var t = TLR.tiles(TLR.corridor(secs[i][0], secs[i][1], p.buffer), lim.box, 200);
-    if (!t) { total = Infinity; break; }
-    t.boxes.forEach(function (b) { boxes.push(b); }); total += t.km2;
-  }
-  var parts = [], sum = Infinity;
-  boxes.forEach(function (b) { var k = TLR.boxKm2(b); if (sum + k > lim.part) { parts.push([]); sum = 0; } parts[parts.length - 1].push(b); sum += k; });
-  if (total > lim.total || parts.length > lim.parts) {
-    throw Object.assign(new Error('The first pass found a path of ' + Math.round(c.length / 1000).toLocaleString('en') + ' km round the sea and the parks, but its corridor would take ' +
-      (isFinite(total) ? Math.round(total).toLocaleString('en') + ' km² of downloads' : 'too many downloads') + ', more than one run handles (' + lim.total.toLocaleString('en') + ' km² in ' + lim.parts +
-      ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.'), { code: 'data' });
-  }
-  var key = 'long:' + boxes.map(function (b) { return b.join(','); }).join(';');
-  if (cache.dataKey !== key) {
-    cache.data = await loadData({ kind: 'live', tiles: parts, buildings: false });
-    cache.dataKey = key; cache.layersKey = null; cache.layers = null;
-  } else stage('data', 1, 'Map data already loaded');
-  // Elevation for every section, at the zoom of the finest section's cells.
-  var dem = { dem: null };
-  if (p.slope !== 'off') {
-    var grids = secs.map(function (sc, i) { var q = {}; for (var k in p) q[k] = p[k]; q.via = sc; q.start = sc[0]; q.finish = sc[1]; return TLR.plan(q); });
-    var lat = (p.start[0] + p.finish[0]) / 2, z = TLR.demZoom(lat, Math.min.apply(null, grids.map(function (gg) { return gg.cell; })));
-    var count = function (zz) { var u = {}; grids.forEach(function (gg) { TLR.demTiles(gg.cor.bbox, zz).forEach(function (t) { u[t[0] + '/' + t[1]] = 1; }); }); return Object.keys(u).length; };
-    while (z > 5 && count(z) > 500) z--;
-    try { dem = await loadTiles(z, grids.map(function (gg) { return gg.cor.bbox; })); stage('dem', 1, Math.round(TLR.pixelM(lat, z)) + ' m a pixel' + (dem.fails ? ', ' + dem.fails + ' tiles missing' : '')); }
-    catch (e) { dem = { dem: null, why: 'failed' }; stage('dem', 1, 'Not loaded: flat ground'); }
-  }
-  var n = secs.length, at = 0, gi = null, fi = null, lastPost = 0;
-  var r = TLR.routeSections(p, secs, cache.data, mask, {
-    dem: dem.dem, demKey: dem.key,
-    section: function (i, nn, qp) {
-      at = i; gi = TLR.plan(qp); fi = frameSize(gi, 600);
-      var d = 'Section ' + (i + 1) + ' of ' + n + ': ' + gi.W.toLocaleString('en') + ' × ' + gi.H.toLocaleString('en') + ' cells of ' + gi.cell + ' m';
-      stage(i ? 'search' : 'raster', i ? i / n : 0, d);
-    },
-    stage: function (name, frac) { if (name === 'raster' && !at) stage('raster', frac, ''); },
-    every: 20000,
-    search: function (explored, reach, done) {
-      var now = Date.now();
-      if (now - lastPost < 140) return;
-      lastPost = now;
-      var px = frontPicture(gi, done, fi);
-      post({ type: 'front', w: fi.w, h: fi.h, px: px, bounds: fi.bounds, explored: explored, reach: (at + reach) / n, cells: gi.N, section: at + 1, sections: n }, [px.buffer]);
+  var table = TLR.landTable(p.land, p.buildCost, p.row), cellText = g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m';
+  var lkey = JSON.stringify([p.start, p.finish, p.buffer]);
+  if (longCache.key !== lkey) longCache = { key: lkey, boxes: [], data: { f: [], b: [] }, seen: new Set() };
+  var memo = {}, learned = [], best = null, tried = 0, lastLine = null, why = '';
+  for (var round = 0; round < TRIES; round++) {
+    var label = round ? 'Try ' + (round + 1) + ': round ' + learned.length + ' avoided area' + (learned.length === 1 ? '' : 's') + ' met on the way'
+      : 'Searching ' + (g0.W * g0.H).toLocaleString('en') + ' cells of ' + cellText;
+    stage('coarse', 0.45, label);
+    var c = TLR.coarse(p, mask, parks || [], { learned: learned, stage: function (f) { stage('coarse', 0.45 + 0.4 * f, label); } });
+    if (!c.found) {
+      if (best) break;
+      postCoarseLand(c);
+      post({ type: 'done', out: { found: false, reason: 'coarse', coarseReason: c.reason, coarse: { cell: c.cell, buffer: c.buffer, parks: parksNote, parkMin: TLR.parkMinLength(g0), sea: c.straight.sea, straightLength: c.straight.length },
+        explored: c.res.explored, grid: { N: c.g.N, inside: c.layers.nInside || c.g.N, cell: c.g.cell }, table: table, straight: c.straight } });
+      return;
     }
-  });
-  var o = r.out;
-  if (dem.why && o.terrain) o.terrain.why = dem.why;
-  o.table = TLR.landTable(p.land, p.buildCost, p.row);
-  o.straight = c.straight; o.coarse = info;
-  if (!r.found) {
-    var km0 = 0;
-    for (i = 0; i < r.section; i++) km0 += TLR.haversine(secs[i][0], secs[i][1]);
-    o.found = false; o.section = r.section + 1; o.sections = n;
-    o.sectionKm = [km0, km0 + TLR.haversine(secs[r.section][0], secs[r.section][1])];
+    if (sameLine(lastLine, c.line)) break;          // nothing learned moved the path
+    var secs = TLR.sections(c);
+    // The land use for every section's corridor, in boxes along each; the boxes not held yet,
+    // a few boxes a request.
+    var boxes = [], total = 0;
+    for (var i = 0; i < secs.length; i++) {
+      var t = TLR.tiles(TLR.corridor(secs[i][0], secs[i][1], p.buffer), lim.box, 200);
+      if (!t) { total = Infinity; break; }
+      t.boxes.forEach(function (b) { boxes.push(b); }); total += t.km2;
+    }
+    var need = isFinite(total) ? boxes.filter(function (b) { return !heldBox(b, longCache.boxes); }) : [];
+    var needKm2 = need.reduce(function (s, b) { return s + TLR.boxKm2(b); }, 0), parts = [], sum = Infinity;
+    need.forEach(function (b) { var k = TLR.boxKm2(b); if (sum + k > lim.part) { parts.push([]); sum = 0; } parts[parts.length - 1].push(b); sum += k; });
+    if (!isFinite(total) || (round ? needKm2 : total) > lim.total || parts.length > lim.parts) {
+      if (best) { why = 'download'; break; }       // a later try too big to download keeps the last route
+      throw Object.assign(new Error('The first pass found a path of ' + Math.round(c.length / 1000).toLocaleString('en') + ' km round the sea and the parks, but its corridor would take ' +
+        (isFinite(total) ? Math.round(total).toLocaleString('en') + ' km² of downloads' : 'too many downloads') + ', more than one run handles (' + lim.total.toLocaleString('en') + ' km² in ' + lim.parts +
+        ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.'), { code: 'data' });
+    }
+    lastLine = c.line;
+    postCoarseLand(c);
+    stage('coarse', 1, (round ? 'Try ' + (round + 1) + ': ' : '') + (c.length / 1000).toFixed(0) + ' km in ' + secs.length + ' section' + (secs.length === 1 ? '' : 's'));
+    post({ type: 'first', line: c.line });
+    if (need.length) {
+      try {
+        var got = await loadData({ kind: 'live', tiles: parts, buildings: false });
+        got.f.forEach(function (f) { var k = featKey(f); if (!longCache.seen.has(k)) { longCache.seen.add(k); longCache.data.f.push(f); } });
+        need.forEach(function (b) { longCache.boxes.push(b); });
+      } catch (e) {
+        if (best) { why = 'download'; break; }      // a later try whose download fails keeps the last route
+        throw e;
+      }
+    } else stage('data', 1, 'Map data already loaded');
+    // Elevation for every section, at the zoom of the finest section's cells.
+    var dem = { dem: null };
+    if (p.slope !== 'off') {
+      var grids = secs.map(function (sc) { var q = {}; for (var k in p) q[k] = p[k]; q.via = sc; q.start = sc[0]; q.finish = sc[1]; return TLR.plan(q); });
+      var lat = (p.start[0] + p.finish[0]) / 2, z = TLR.demZoom(lat, Math.min.apply(null, grids.map(function (gg) { return gg.cell; })));
+      var count = function (zz) { var u = {}; grids.forEach(function (gg) { TLR.demTiles(gg.cor.bbox, zz).forEach(function (t) { u[t[0] + '/' + t[1]] = 1; }); }); return Object.keys(u).length; };
+      while (z > 5 && count(z) > 500) z--;
+      try { dem = await loadTiles(z, grids.map(function (gg) { return gg.cor.bbox; })); stage('dem', 1, Math.round(TLR.pixelM(lat, z)) + ' m a pixel' + (dem.fails ? ', ' + dem.fails + ' tiles missing' : '')); }
+      catch (e) { dem = { dem: null, why: 'failed' }; stage('dem', 1, 'Not loaded: flat ground'); }
+    }
+    var n = secs.length, at = 0, gi = null, fi = null, lastPost = 0, pre = round ? 'Try ' + (round + 1) + ' · ' : '';
+    var r = TLR.routeSections(p, secs, longCache.data, mask, {
+      dem: dem.dem, demKey: dem.key, memo: memo,
+      section: function (i, nn, qp) {
+        at = i; gi = TLR.plan(qp); fi = frameSize(gi, 600);
+        var d = pre + 'Section ' + (i + 1) + ' of ' + n + ': ' + gi.W.toLocaleString('en') + ' × ' + gi.H.toLocaleString('en') + ' cells of ' + gi.cell + ' m';
+        stage(i ? 'search' : 'raster', i ? i / n : 0, d);
+      },
+      stage: function (name, frac) { if (name === 'raster' && !at) stage('raster', frac, ''); },
+      every: 20000,
+      search: function (explored, reach, done) {
+        var now = Date.now();
+        if (now - lastPost < 140) return;
+        lastPost = now;
+        var px = frontPicture(gi, done, fi);
+        post({ type: 'front', w: fi.w, h: fi.h, px: px, bounds: fi.bounds, explored: explored, reach: (at + reach) / n, cells: gi.N, section: at + 1, sections: n, round: round + 1 }, [px.buffer]);
+      }
+    });
+    tried = round + 1;
+    var cand = { r: r, c: c, secs: secs, dem: dem, learned: learned.length, round: round };
+    // Keep the cheapest try, penalty in: the one that crosses least avoided land, then the cheapest to build.
+    var score = function (x) { return x.out.cost + (x.out.penaltyPart || 0); };
+    if (!best || (r.found && (!best.r.found || score(r) < score(best.r)))) best = cand;
+    if (!r.found || !(r.out.avoided > 0)) break;
+    var nf = TLR.learnAvoided(longCache.data, table, r.out.avoidPts).filter(function (f) { return learned.indexOf(f) < 0; });
+    if (!nf.length) { why = 'nothing'; break; }
+    learned = learned.concat(nf);
   }
-  stage('straight', 1, r.found ? (o.angles.count + ' angle points') : '');
+  var bc = best.c, bsecs = best.secs, rr = best.r, o = rr.out;
+  // The route shown is the best try's: put its first pass back on the map if a later try moved it.
+  if (!sameLine(bc.line, lastLine)) { postCoarseLand(bc); post({ type: 'first', line: bc.line }); }
+  var info = { cell: bc.cell, buffer: bc.buffer, parks: parksNote, parkMin: TLR.parkMinLength(g0), sea: bc.straight.sea, straightLength: bc.straight.length,
+               line: bc.line, length: bc.length, sections: bsecs.length, tries: tried, learned: best.learned, stopped: why };
+  if (best.dem.why && o.terrain) o.terrain.why = best.dem.why;
+  o.table = table;
+  o.straight = bc.straight; o.coarse = info;
+  if (!rr.found) {
+    var km0 = 0;
+    for (i = 0; i < rr.section; i++) km0 += TLR.haversine(bsecs[i][0], bsecs[i][1]);
+    o.found = false; o.section = rr.section + 1; o.sections = bsecs.length;
+    o.sectionKm = [km0, km0 + TLR.haversine(bsecs[rr.section][0], bsecs[rr.section][1])];
+  }
+  stage('straight', 1, rr.found ? (o.angles.count + ' angle points') : '');
   post({ type: 'done', out: o });
 }
 
