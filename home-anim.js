@@ -252,18 +252,21 @@
       '<g class="ds ob cf" fill-opacity=".45"><circle cx="36" cy="91" r="9"/><circle cx="56" cy="88" r="12"/>' +
         '<circle cx="77" cy="91" r="10"/><circle cx="66" cy="95" r="6"/></g>',
 
-    // Two substations with a lake and a stand of trees on the straight line between them (dashed):
-    // the route draws itself round both, an angle tower popping up at each bend, holds, then fades.
+    // Two ends, A and B, with a striped area between them that the router avoids (striped as the tool's
+    // map stripes avoided land). The straight line (dashed) runs through it; the route draws itself round
+    // it, an angle point popping up at each bend, holds, then fades.
     'transmission-line-router':
-      '<path class="sq" stroke-width="2" stroke-dasharray="3 5" stroke-opacity=".7" d="M24 92L96 28"/>' +
-      '<ellipse class="fb sb" fill-opacity=".16" stroke-opacity=".45" stroke-width="2" cx="49" cy="68" rx="15" ry="9"/>' +
-      '<path class="sb" stroke-width="2" stroke-opacity=".5" d="M42 68q3.5-3 7 0t7 0"/>' +
-      '<g class="fm" fill-opacity=".5"><circle cx="70" cy="40" r="7"/><circle cx="80" cy="49" r="6"/><circle cx="66" cy="52" r="5.5"/></g>' +
-      '<path class="rt sB" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92L58 84L90 66L96 28"/>' +
-      '<circle class="t1 oc fg sB" stroke-width="2" cx="58" cy="84" r="3.5"/>' +
-      '<circle class="t2 oc fg sB" stroke-width="2" cx="90" cy="66" r="3.5"/>' +
-      '<rect class="w t" x="15" y="87" width="12" height="12" rx="2"/><path class="sB" stroke-width="2" d="M18 93H24"/>' +
-      '<rect class="w t" x="93" y="18" width="12" height="12" rx="2"/><path class="sB" stroke-width="2" d="M96 24H102"/>',
+      '<clipPath id="ta-tl-clip"><rect x="34" y="36" width="42" height="40" rx="9"/></clipPath>' +
+      '<rect class="fb" fill-opacity=".14" x="34" y="36" width="42" height="40" rx="9"/>' +
+      '<path class="sb" clip-path="url(#ta-tl-clip)" stroke-width="2.5" stroke-linecap="butt" stroke-opacity=".6" ' +
+        'd="M30 42L36 36M30 50L44 36M30 58L52 36M30 66L60 36M30 74L68 36M32 80L76 36M40 80L80 40M48 80L80 48M56 80L80 56M64 80L80 64M72 80L80 72"/>' +
+      '<rect class="sb" fill="none" stroke-width="2" stroke-opacity=".7" x="34" y="36" width="42" height="40" rx="9"/>' +
+      '<path class="sq" stroke-width="2" stroke-dasharray="3 5" d="M24 92L96 28"/>' +
+      '<path class="rt sB" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92L84 86L92 52L96 28"/>' +
+      '<circle class="t1 oc fw sB" stroke-width="2" cx="84" cy="86" r="3.5"/>' +
+      '<circle class="t2 oc fw sB" stroke-width="2" cx="92" cy="52" r="3.5"/>' +
+      '<circle class="fB sw" stroke-width="2" cx="24" cy="92" r="8"/><text class="fw" x="24" y="95.6" font-size="10">A</text>' +
+      '<circle class="fm sw" stroke-width="2" cx="96" cy="28" r="8"/><text class="fw" x="96" y="31.6" font-size="10">B</text>',
 
     // Two circles drift apart (separate) and slide into overlap (joint); a heart when joined.
     pisahvsgabung:
@@ -555,11 +558,11 @@
       '@keyframes taCe6{to{transform:rotate(720deg)}}',
 
     // The route draws in, holds and fades; at offset 104 its round cap is clear of the start, so the loop never jumps.
-    // Each tower pops up as the route reaches its bend.
+    // Each angle point pops up as the route reaches its bend.
     'transmission-line-router': '&{--d:6s}&.rt{animation-name:taTl1}&.t1{animation-name:taTl2}&.t2{animation-name:taTl3}' +
       '@keyframes taTl1{0%,6%{stroke-dashoffset:104;opacity:1}46%,82%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:0;opacity:0}93%,100%{stroke-dashoffset:104;opacity:0}}' +
-      '@keyframes taTl2{0%,17%{transform:scale(0)}22%{transform:scale(1.3)}26%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
-      '@keyframes taTl3{0%,30%{transform:scale(0)}35%{transform:scale(1.3)}39%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
+      '@keyframes taTl2{0%,25%{transform:scale(0)}30%{transform:scale(1.3)}34%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
+      '@keyframes taTl3{0%,36%{transform:scale(0)}41%{transform:scale(1.3)}45%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
 
     pisahvsgabung: '&{--d:6s}&.cl{animation-name:taPg1}&.cr{animation-name:taPg2}&.ht{animation-name:taPg3}' +
       '@keyframes taPg1{0%,10%,90%,100%{transform:translateX(-11px)}40%{transform:translateX(1.5px)}48%,68%{transform:none}}' +
