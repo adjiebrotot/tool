@@ -18,7 +18,7 @@ const tab = (S, name) => S.click(`.ctrl-tab[data-tab="${name}"]`, { after: 500 }
 const simulate = async (S, after) => {
   await S.focus('.btn-row', { pad: 120 });
   await S.click('#simBtn', { after: 500 });
-  await S.focus(['#verdict', '.metrics-3'], { pad: 24, after: after == null ? 2200 : after });
+  await S.focus(['#verdict', '.metrics-1'], { pad: 24, after: after == null ? 2200 : after });
 };
 const toggle = (sel) => (S) => { const e = S.doc.querySelector(sel); return e && e.closest('.toggle-switch'); };
 const park = (S, x = 1150, y = 760) => S.glide(x, y, 500);
@@ -218,13 +218,11 @@ export const SCENES = [
       await plan(S, 'moderate');
       S.begin();
       S.mark('The answer');
-      await S.focus(['#verdict', '.metrics-3'], { pad: 20 });
-      await S.moveTo('#mFreeAge', { ms: 700 });
-      await S.wait(1000);
+      await S.focus(['#verdict', '.metrics-1'], { pad: 20 });
+      await S.moveTo('#verdict h2', { ms: 700 });
+      await S.wait(1200);
       await S.moveTo('#mFreePot', { ms: 600 });
-      await S.wait(1000);
-      await S.moveTo('#mRealRet', { ms: 600 });
-      await S.wait(1000);
+      await S.wait(1200);
       S.mark('The chart');
       await S.focus();
       await S.scrollTo('#boardPath .chart-card', 12, 900);
@@ -238,7 +236,7 @@ export const SCENES = [
       await S.scrollTop(800);
       await S.focus('.money-toggle', { pad: 160 });
       await S.click(toggle('#showReal'), { after: 600 });
-      await S.focus(['.money-toggle', '.metrics-3'], { pad: 20, after: 2000 });
+      await S.focus(['.money-toggle', '.metrics-1'], { pad: 20, after: 2000 });
       await S.click(toggle('#showReal'), { after: 1400 });
     },
   },

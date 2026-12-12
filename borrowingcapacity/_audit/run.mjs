@@ -241,7 +241,7 @@ const engine  = () => page.evaluate(() => {
 });
 const kpis = () => page.evaluate(() => {
   const t = id => document.getElementById(id).textContent.trim();
-  return { loan:t('kpiLoan'), bind:t('kpiBind'), price:t('kpiPrice'), repay:t('kpiRepay'),
+  return { loan:(document.querySelector('#verdict .v-num') || { textContent:'' }).textContent.trim(), bind:t('kpiBind'), price:t('kpiPrice'), repay:t('kpiRepay'),
            nsr:t('kpiNsr'), umi:t('kpiUmi'), warn:document.getElementById('warnBanner').textContent.trim() };
 });
 // The page ships with progressive disclosure on: Simple mode everywhere, and

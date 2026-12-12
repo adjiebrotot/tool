@@ -64,8 +64,7 @@ window.__TOUR = {
       target: '#verdict',
       title: '④ The answer',
       body: '<ul><li>How much he could likely borrow</li>' +
-            '<li>Whether that buys the home he priced</li>' +
-            '<li>Which cap sets the limit</li></ul>'
+            '<li>Whether that buys the home he priced</li></ul>'
     },
     {
       target: '.metrics',

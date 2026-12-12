@@ -9,7 +9,7 @@ export const TOOL = {
   seen: ['bc-tour-v4-seen'],
   storage: { 'abt:ctrl:/borrowingcapacity/': '1' },   // the Inputs card left open
   // script.js exposes window.__BC once it has drawn its first answer.
-  ready: (win) => win.__BC && win.document.getElementById('kpiLoan').textContent !== '—',
+  ready: (win) => win.__BC && win.document.getElementById('kpiBind').textContent !== '—',
 };
 
 const tab = (name) => `.ctrl-tab[data-tab="${name}"]`;
@@ -101,7 +101,7 @@ export const SCENES = [
       S.mark('Who is applying');
       await S.click(tab('house'), { after: 500 });
       await S.reveal('#incSplitRow', 0.4);
-      await S.focus(['#adults + .seg-group', '#incSplitRow', '#kpiLoan'], { pad: 30 });
+      await S.focus(['#adults + .seg-group', '#incSplitRow', '#verdict'], { pad: 30 });
       await S.slide('#incSplit', 0, { ms: 1400, after: 1600 });
       await S.slide('#incSplit', 50, { ms: 1200, after: 1000 });
       S.mark('Living costs and HEM');
@@ -240,7 +240,7 @@ export const SCENES = [
     },
   },
   {
-    // The answer: the sentence, the six figures, the chart, the caps and the working.
+    // The answer: the sentence, the five figures, the chart, the caps and the working.
     name: 'results',
     async run(S) {
       await preset(S, 'couple');
@@ -249,7 +249,7 @@ export const SCENES = [
       await S.focus('#verdict', { pad: 30 });
       await S.moveTo('#verdict', { ms: 700 });
       await S.wait(2000);
-      S.mark('Six figures');
+      S.mark('Five figures');
       await S.focus('.metrics', { pad: 20 });
       await S.moveTo('#kpiBind', { ms: 800 });
       await S.wait(1400);
@@ -323,20 +323,20 @@ export const SCENES = [
       await S.reveal('#deps', 0.5, 0);
       await park(S);
       S.begin();
-      await S.focus(['#deps + .seg-group', '#kpiLoan', '#kpiBind'], { pad: 30, after: 400 });
+      await S.focus(['#deps + .seg-group', '#verdict', '#kpiBind'], { pad: 30, after: 400 });
       S.mark('One more dependant');
       await S.click(deps(3), { after: 1600 });
       await S.focus();
       await park(S, 1000, 640);
       await S.wait(2200);
       S.mark('One fewer');
-      await S.focus(['#deps + .seg-group', '#kpiLoan', '#kpiBind'], { pad: 30 });
+      await S.focus(['#deps + .seg-group', '#verdict', '#kpiBind'], { pad: 30 });
       await S.click(deps(1), { after: 1600 });
       await S.focus();
       await park(S, 1000, 640);
       await S.wait(2400);
       S.mark('Back to two');
-      await S.focus(['#deps + .seg-group', '#kpiLoan', '#kpiBind'], { pad: 30 });
+      await S.focus(['#deps + .seg-group', '#verdict', '#kpiBind'], { pad: 30 });
       await S.click(deps(2), { after: 1400 });
       await S.focus();
       await S.wait(1800);

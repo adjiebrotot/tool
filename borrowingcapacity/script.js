@@ -644,9 +644,6 @@ function syncUI(){
 }
 
 function renderKpis(r, p){
-  $('kpiLoan').textContent = fmt.money0(r.maxLoan);
-  $('kpiLoanSub').textContent = `assessed at ${fmt.pct(r.assessRate)} over ${Math.round(r.nMonths/12)} years`;
-
   $('kpiBind').textContent = r.binding.label;
   $('kpiBind').className = 'value small';
   const secondLowest = r.caps.filter(c=>c.key!==r.binding.key).reduce((a,c)=>Math.min(a,c.value), Infinity);
@@ -659,7 +656,7 @@ function renderKpis(r, p){
 
   $('kpiRepay').textContent = fmt.money0(r.repayAtMax)+'/mo';
   const actualRepay = amortPayment(r.maxLoan*r.lmiFactor, p.prodRate/100/12, Math.max(1,p.termYears)*12);
-  $('kpiRepaySub').textContent = `${fmt.money0(actualRepay)}/mo at the ${fmt.pct(p.prodRate)} product rate`;
+  $('kpiRepaySub').textContent = `at ${fmt.pct(r.assessRate)} over ${Math.round(r.nMonths/12)} years; ${fmt.money0(actualRepay)}/mo at the ${fmt.pct(p.prodRate)} product rate`;
 
   $('kpiNsr').textContent = fmt.ratio(r.nsr);
   $('kpiNsr').className = 'value ' + (r.nsrPass ? 'pos' : 'neg');
@@ -670,17 +667,10 @@ function renderKpis(r, p){
   $('kpiUmiSub').textContent = (r.umiPass ? 'passes' : 'fails') + ` the ${fmt.money0(p.umiReq)} minimum surplus`;
 }
 
-/* What each cap means, in the words the verdict uses. */
-const CAP_WHY = {
-  serv: 'serviceability: what your income can repay after tax, living costs and debts',
-  dti:  'debt to income: total debt as a multiple of income',
-  lvr:  'loan to value: the loan as a share of the property',
-  dep:  'your deposit: the loan it can support at the loan to value limit'
-};
-
 /* The answer in one sentence: what a lender would lend, and whether that buys
    the home the reader priced. A pass or a miss against their own price, so
-   the tone says which; the figures underneath say why. */
+   the tone says which. The cards say which cap binds, the price it buys and
+   how tight it is, so the sentence repeats none of them. */
 function renderVerdict(r, p){
   const loan = fmt.money0(r.maxLoan), price = fmt.money0(p.price);
   let tone, title;
@@ -697,11 +687,8 @@ function renderVerdict(r, p){
     tone = '';
     title = `A lender would likely lend you up to <span class="v-num">${loan}</span>.`;
   }
-  const body = [];
-  if(r.maxLoan >= 1) body.push(`With your deposit that buys a home of up to ${fmt.money0(r.maxPrice)}.`);
-  body.push(`The limit is set by ${CAP_WHY[r.binding.key] || r.binding.label.toLowerCase()}.`);
-  if(r.maxRepay <= 0) body.push('Income left after tax, living costs and debts does not cover any repayment at the assessment rate.');
-  SharedVerdict.set('verdict', { tone, title, body: body.join(' ') });
+  const body = r.maxRepay <= 0 ? 'Income left after tax, living costs and debts does not cover any repayment at the assessment rate.' : '';
+  SharedVerdict.set('verdict', { tone, title, body });
 }
 
 function table(head, rows){
