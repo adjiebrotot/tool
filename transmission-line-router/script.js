@@ -368,7 +368,7 @@
   function fitEnds() {
     if (!map) return;
     var pts = [];
-    if (layers.route) pts = layers.route.getLatLngs();
+    if (layers.route && !isStale()) pts = layers.route.getLatLngs();
     else if (ends.start && ends.finish) {
       var cor = TLR.corridor([ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon], (+$('corridor').value || 3) * 1000);
       pts = [[cor.bbox[0], cor.bbox[1]], [cor.bbox[2], cor.bbox[3]]];
@@ -524,19 +524,28 @@
     return true;
   }
   // Where the land use comes from: a Quick Start's baked file when the corridor lies inside
-  // it, else Overpass (a box a little larger than the corridor, kept for small moves).
+  // it, else Overpass: a box a little larger than the corridor, kept for small moves, or for
+  // a long corridor whose box is too big, boxes along the line downloaded one after another.
   function sourceFor(p) {
     var cor = TLR.corridor(p.start, p.finish, p.buffer), b = cor.bbox, eps = 1e-4;
     var inside = function (o) { return b[0] >= o[0] - eps && b[1] >= o[1] - eps && b[2] <= o[2] + eps && b[3] <= o[3] + eps; };
     for (var k in QUICK) if (inside(QUICK[k].bbox)) return { kind: 'qs', url: 'qs/' + k + '.json', key: 'qs:' + k, bbox: QUICK[k].bbox, qs: k };
-    if (workerData && workerData.kind === 'live' && inside(workerData.bbox)) return workerData;
+    if (workerData && workerData.kind === 'live' && !workerData.tiles && inside(workerData.bbox)) return workerData;
     var dLat = (b[2] - b[0]) * 0.08, dLon = (b[3] - b[1]) * 0.08;
     var box = [b[0] - dLat, b[1] - dLon, b[2] + dLat, b[3] + dLon];
-    var areaKm2 = (box[2] - box[0]) * 111.32 * (box[3] - box[1]) * 111.32 * Math.cos((box[0] + box[2]) / 2 * Math.PI / 180);
+    var areaKm2 = TLR.boxKm2(box);
+    if (areaKm2 > MAX_KM2) {
+      var t = TLR.tiles(cor, PART_KM2, MAX_PARTS);
+      if (!t || t.km2 > MAX_TOTAL_KM2) return { kind: 'live', tooBig: true, length: cor.length, area: t ? t.km2 : null };
+      return { kind: 'live', tiles: t.boxes, bbox: cor.bbox, buildings: false, area: t.km2,
+               key: 'parts:' + t.boxes.map(function (q) { return q.join(','); }).join(';') };
+    }
     return { kind: 'live', bbox: box.map(function (x) { return +x.toFixed(5); }), buildings: areaKm2 <= BUILDINGS_KM2, area: areaKm2,
              key: 'live:' + box.map(function (x) { return x.toFixed(5); }).join(',') + (areaKm2 <= BUILDINGS_KM2 ? ':b' : '') };
   }
-  var BUILDINGS_KM2 = 700, MAX_KM2 = 8000;
+  // One box up to MAX_KM2; past that, parts of at most PART_KM2 each, MAX_PARTS of them and
+  // MAX_TOTAL_KM2 in all.
+  var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, PART_KM2 = 3000, MAX_PARTS = 25, MAX_TOTAL_KM2 = 60000;
 
   function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
   var STAGES = ['geo', 'data', 'raster', 'search', 'straight'];
@@ -557,7 +566,8 @@
   }
   function openPanel(geo) {
     var panel = $('runPanel');
-    panel.hidden = false; panel.classList.remove('is-done');
+    panel.hidden = false; panel.classList.remove('is-done', 'is-failed');
+    $('runMsg').hidden = true; $('runMsg').textContent = '';
     STAGES.forEach(function (s) { var li = stageEl(s); li.className = ''; li.querySelector('.run-detail').textContent = ''; });
     stageEl('geo').hidden = !geo;
     $('runBar').style.width = '0%';
@@ -570,6 +580,7 @@
     $('runTime').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s';
     var panel = $('runPanel');
     panel.classList.add('is-done');
+    panel.classList.toggle('is-failed', !ok);
     if (ok) {
       STAGES.forEach(function (s) { var li = stageEl(s); li.classList.remove('now'); if (!li.classList.contains('fail')) li.classList.add('ok'); });
       $('runBar').style.width = '100%';
@@ -577,12 +588,16 @@
       setTimeout(function () { if (!running) panel.hidden = true; }, 1600);
     }
   }
-  function failStage(msg) {
-    var now = document.querySelector('#runSteps li.now');
-    if (now) { now.classList.remove('now'); now.classList.add('fail'); }
+  // A run that stops says why in the panel and keeps it open until Close, on the stage it
+  // stopped at (`at`, else the one under way).
+  function failStage(msg, at) {
+    var li = at ? stageEl(at) : document.querySelector('#runSteps li.now');
+    STAGES.forEach(function (s) { stageEl(s).classList.remove('now'); });
+    if (li) { li.hidden = false; li.classList.remove('ok'); li.classList.add('fail'); }
     $('runTitle').textContent = 'Stopped';
+    $('runMsg').textContent = msg || ''; $('runMsg').hidden = !msg;
     closePanel(false);
-    setTimeout(function () { if (!running) $('runPanel').hidden = true; }, 4000);
+    if (!msg) { $('runPanel').classList.remove('is-failed'); setTimeout(function () { if (!running) $('runPanel').hidden = true; }, 4000); }
   }
 
   var pending = null;
@@ -608,14 +623,14 @@
       geo.then(function (ok) {
         if (myJob !== job) return;
         p = params();
-        if (!ok || !p.start || !p.finish) return finish(null, 'Set both ends first: a place, a latitude and longitude, or a click on the map.');
+        if (!ok || !p.start || !p.finish) return finish(null, 'Set both ends first: a place, a latitude and longitude, or a click on the map.', 'geo');
         var d = TLR.haversine(p.start, p.finish);
-        if (d < 50) return finish(null, 'The start and the finish are less than 50 m apart.');
+        if (d < 50) return finish(null, 'The start and the finish are less than 50 m apart.', needGeo ? 'geo' : 'data');
         var src = sourceFor(p);
-        if (src.kind === 'live' && src.area > MAX_KM2) return finish(null, 'The corridor box is ' + grp(src.area) + ' km², too much land use to download at once (' + grp(MAX_KM2) + ' km² at most). Narrow the corridor, or split the line in two.');
+        if (src.tooBig) return finish(null, 'This corridor is ' + grp(Math.round(src.length / 1000)) + ' km long, and its land use would take ' + (src.area ? grp(src.area) + ' km² of downloads' : 'more than ' + MAX_PARTS + ' downloads') + ', more than one run handles (' + grp(MAX_TOTAL_KM2) + ' km² in ' + MAX_PARTS + ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.', 'data');
         if (!worker && !newWorker()) return finish(null, 'The route engine could not start in this browser. Open the tool from its web address, not a saved file.');
         p._src = src;
-        setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : '');
+        setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : src.tiles ? src.tiles.length + ' parts along the line' : '');
         worker.postMessage({ type: 'run', params: p, source: src, dataKey: src.key });
         current = { job: myJob, p: p, src: src };
       });
@@ -640,19 +655,19 @@
       finish(m.out);
     } else if (m.type === 'error') {
       if (m.code === 'fetch' || m.code === 'data') workerData = null;
-      finish(null, m.message);
+      finish(null, m.message, m.code === 'fetch' || m.code === 'data' ? 'data' : null);
     }
   }
-  function finish(o, err) {
+  function finish(o, err, at) {
     var p = current ? current.p : params();
     var src = current ? current.src : null;
     current = null;
     running = false;
     $('runBtn').disabled = false;
     if (err) {
-      failStage(err);
+      failStage(err, at);
       $('mapSub').textContent = err; $('mapSub').classList.add('neg');
-      updateStale(); syncPics();
+      updateStale(); syncPics(); fitEnds();
       if (pendingResolve) pendingResolve(null);
       return;
     }
@@ -682,6 +697,7 @@
   }
   $('runBtn').addEventListener('click', function () { run(); });
   $('runCancel').addEventListener('click', cancel);
+  $('runClose').addEventListener('click', function () { $('runPanel').hidden = true; });
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
     if (e.key === 'Escape' && picking) setPicking(null);
@@ -862,7 +878,10 @@
     inp.setAttribute('aria-controls', w + 'List');
     inp.setAttribute('aria-expanded', 'false');
     inp.addEventListener('input', function () { suggest(w); });
-    inp.addEventListener('focus', function () { if (inp.value.trim() && !parseCoord(inp.value)) suggest(w); });
+    inp.addEventListener('focus', function () {
+      if (parseCoord(inp.value)) setTimeout(function () { inp.select(); }, 0);   // typing a place replaces the coordinates
+      else if (inp.value.trim()) suggest(w);
+    });
     inp.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== inp) hideList(w); }, 120); });
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (moveAt(w, e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault(); return; }

@@ -221,5 +221,37 @@ function gridXY(g, r, x, y, q) {
   return g.cor.P.fwd(la, lo);
 }
 
+/* ── long: a long diagonal corridor turns its grid, and its land use comes in parts ── */
+if (run('long')) {
+  const a = [-31.9559, 115.8606], b = [-30.7464, 121.4732];   // Perth to Kalgoorlie
+  const cor = T.corridor(a, b, 3000), flat = T.corridor([-31.95, 115.86], [-31.80, 115.90], 3000);
+  check('long: a long diagonal corridor turns its plane', Math.abs(cor.P.rot) > 0.1, cor.P.rot.toFixed(3) + ' rad');
+  check('long: a short corridor keeps it north up', flat.P.rot === 0);
+  const q = cor.P.inv(...cor.P.fwd(-31.1, 119.2));
+  check('long: the turned plane maps back to the same place', close(q[0], -31.1, 1e-12) && close(q[1], 119.2, 1e-12));
+  check('long: the ends lie on the plane\'s x axis', Math.abs(cor.a[1]) < 1e-6 && Math.abs(cor.b[1]) < 1e-6);
+  const g = T.makeGrid(cor, T.autoCell(cor));
+  check('long: the turned grid stays under the cell budget', g.N <= 2e6, g.W + ' × ' + g.H + ' of ' + g.cell + ' m');
+  const t = T.tiles(cor, 3000, 25);
+  check('long: the land use comes in parts of at most 3,000 km²', t && t.boxes.every((x) => T.boxKm2(x) <= 3000), t && t.boxes.length + ' parts, ' + Math.round(t.km2) + ' km²');
+  let missed = 0;
+  for (let i = 0; i <= 400; i++) for (const off of [-2900, 0, 2900]) {
+    const x = cor.a[0] + (cor.b[0] - cor.a[0]) * i / 400, ll = cor.P.inv(x, off);
+    if (!t.boxes.some((bb) => ll[0] >= bb[0] && ll[0] <= bb[2] && ll[1] >= bb[1] && ll[1] <= bb[3])) missed++;
+  }
+  check('long: the parts cover the whole corridor', missed === 0, missed + ' points outside');
+  // A reserve square on the straight line: the route goes round it on the turned grid.
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = 0.012;
+  const ring = [m[1] - d, m[0] - d, m[1] + d, m[0] - d, m[1] + d, m[0] + d, m[1] - d, m[0] + d, m[1] - d, m[0] - d];
+  const p = { start: a, finish: b, buffer: 3000, approach: 300, clearance: 0, cell: 200, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {} };
+  const o = T.route(p, { f: [['protected', 0, [ring]]], b: [] }, {}).out;
+  check('long: a route is found on the turned grid', o.found, o.reason || '');
+  if (o.found) {
+    const e0 = o.line[0], e1 = o.line[o.line.length - 1];
+    check('long: the line starts and ends at the ends', T.haversine(e0, a) < 1 && T.haversine(e1, b) < 1, T.haversine(e0, a).toFixed(2) + ' m, ' + T.haversine(e1, b).toFixed(2) + ' m');
+    check('long: the line goes round the reserve', o.blocked === 0 && o.angles.count >= 1, o.angles.count + ' angle points');
+  }
+}
+
 console.log(`\naudit: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

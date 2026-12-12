@@ -148,6 +148,10 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .run-bar span{display:block;height:100%;width:0;background:var(--accent-strong);transition:width 160ms linear;}
 .run-cancel{margin-top:10px;width:100%;}
 .run-panel.is-done .run-cancel{display:none;}
+.run-msg{margin:10px 0 0;color:var(--negative-em);line-height:1.45;}
+.run-msg[hidden]{display:none;}
+.run-close{display:none;margin-top:10px;width:100%;}
+.run-panel.is-failed .run-close{display:block;}
 
 /* ── Table ───────────────────────────────────────────────────────────── */
 .land-table{font-size:.84rem;}

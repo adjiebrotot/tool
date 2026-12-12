@@ -257,12 +257,20 @@
 
   /* ── Geometry: a local plane in metres around the corridor's middle ───────── */
   var R_EARTH = 6371008.8;
-  function makeProj(lat0, lon0) {
+  // rot (radians, optional) turns the plane so a long corridor runs along x: its grid then
+  // covers the corridor and not the whole box around a diagonal line.
+  function makeProj(lat0, lon0, rot) {
     var ky = R_EARTH * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180);
-    return {
-      lat0: lat0, lon0: lon0, kx: kx, ky: ky,
+    var c = Math.cos(rot || 0), s = Math.sin(rot || 0);
+    if (!rot) return {
+      lat0: lat0, lon0: lon0, kx: kx, ky: ky, rot: 0,
       fwd: function (lat, lon) { return [(lon - lon0) * kx, (lat - lat0) * ky]; },
       inv: function (x, y) { return [lat0 + y / ky, lon0 + x / kx]; }
+    };
+    return {
+      lat0: lat0, lon0: lon0, kx: kx, ky: ky, rot: rot,
+      fwd: function (lat, lon) { var x = (lon - lon0) * kx, y = (lat - lat0) * ky; return [x * c + y * s, y * c - x * s]; },
+      inv: function (x, y) { return [lat0 + (x * s + y * c) / ky, lon0 + (x * c - y * s) / kx]; }
     };
   }
   // Great-circle distance in metres.
@@ -278,17 +286,52 @@
   var CELL_STEPS = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500];
   var AUTO_CELLS = 2000000;      // Auto picks the finest cell that keeps the corridor under this
   var MAX_CELLS = 6000000;       // and no setting may go past this
+  // A corridor longer than ROT_KM whose box is more than ROT_WASTE times its own area turns
+  // the plane (makeProj's rot) to lie along the line. Shorter ones, the Quick Starts among
+  // them, keep the plane north up.
+  var ROT_KM = 40, ROT_WASTE = 2;
   function corridor(start, finish, bufferM) {
     var lat0 = (start[0] + finish[0]) / 2, lon0 = (start[1] + finish[1]) / 2;
     var P = makeProj(lat0, lon0);
     var a = P.fwd(start[0], start[1]), b = P.fwd(finish[0], finish[1]);
-    var minX = Math.min(a[0], b[0]) - bufferM, maxX = Math.max(a[0], b[0]) + bufferM;
-    var minY = Math.min(a[1], b[1]) - bufferM, maxY = Math.max(a[1], b[1]) + bufferM;
     var L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     var area = 2 * bufferM * L + Math.PI * bufferM * bufferM;   // the corridor itself, m²
-    var sw = P.inv(minX, minY), ne = P.inv(maxX, maxY);
+    var box = (Math.abs(b[0] - a[0]) + 2 * bufferM) * (Math.abs(b[1] - a[1]) + 2 * bufferM);
+    if (L > ROT_KM * 1000 && box > ROT_WASTE * (L + 2 * bufferM) * 2 * bufferM) {
+      P = makeProj(lat0, lon0, Math.atan2(b[1] - a[1], b[0] - a[0]));
+      a = P.fwd(start[0], start[1]); b = P.fwd(finish[0], finish[1]);
+    }
+    var minX = Math.min(a[0], b[0]) - bufferM, maxX = Math.max(a[0], b[0]) + bufferM;
+    var minY = Math.min(a[1], b[1]) - bufferM, maxY = Math.max(a[1], b[1]) + bufferM;
+    // The box in latitude and longitude holds all four corners of the plane's rectangle.
+    var corners = [P.inv(minX, minY), P.inv(maxX, minY), P.inv(maxX, maxY), P.inv(minX, maxY)];
+    var bbox = [Infinity, Infinity, -Infinity, -Infinity];
+    corners.forEach(function (q) { bbox[0] = Math.min(bbox[0], q[0]); bbox[1] = Math.min(bbox[1], q[1]); bbox[2] = Math.max(bbox[2], q[0]); bbox[3] = Math.max(bbox[3], q[1]); });
     return { P: P, a: a, b: b, buffer: bufferM, minX: minX, minY: minY, maxX: maxX, maxY: maxY,
-             length: L, area: area, bbox: [sw[0], sw[1], ne[0], ne[1]] };
+             length: L, area: area, bbox: bbox };
+  }
+  // The land use of a long corridor comes in parts: boxes along the line, each at most
+  // maxKm2, so the download covers the corridor and not the whole box around it.
+  function boxKm2(b) { return (b[2] - b[0]) * 111.32 * (b[3] - b[1]) * 111.32 * Math.cos((b[0] + b[2]) / 2 * Math.PI / 180); }
+  function tiles(cor, maxKm2, maxN) {
+    var P = cor.P, a = cor.a, b = cor.b, r = cor.buffer * 1.04, dx = b[0] - a[0], dy = b[1] - a[1];
+    for (var n = 1; n <= maxN; n++) {
+      var out = [], total = 0, worst = 0;
+      for (var i = 0; i < n; i++) {
+        var t0 = i / n, t1 = (i + 1) / n;
+        var x0 = a[0] + dx * t0, y0 = a[1] + dy * t0, x1 = a[0] + dx * t1, y1 = a[1] + dy * t1;
+        var pts = [P.inv(Math.min(x0, x1) - r, Math.min(y0, y1) - r), P.inv(Math.max(x0, x1) + r, Math.min(y0, y1) - r),
+                   P.inv(Math.max(x0, x1) + r, Math.max(y0, y1) + r), P.inv(Math.min(x0, x1) - r, Math.max(y0, y1) + r)];
+        var bb = [Infinity, Infinity, -Infinity, -Infinity];
+        pts.forEach(function (q) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); });
+        bb = bb.map(function (x) { return +x.toFixed(5); });
+        var k = boxKm2(bb);
+        total += k; worst = Math.max(worst, k);
+        out.push(bb);
+      }
+      if (worst <= maxKm2) return { boxes: out, km2: total };
+    }
+    return null;
   }
   function autoCell(cor) {
     for (var i = 0; i < CELL_STEPS.length; i++) if (cor.area / (CELL_STEPS[i] * CELL_STEPS[i]) <= AUTO_CELLS) return CELL_STEPS[i];
@@ -748,7 +791,7 @@
     TERMINAL: TERMINAL, LAND: LAND, BY_KEY: BY_KEY, AREA_IDS: AREA_IDS, LINE_IDS: LINE_IDS, CELL_STEPS: CELL_STEPS, AUTO_CELLS: AUTO_CELLS, MAX_CELLS: MAX_CELLS,
     classify: classify, overpassQuery: overpassQuery, parseOverpass: parseOverpass, joinWays: joinWays,
     encode: encode, decode: decode, simplify: simplify,
-    makeProj: makeProj, haversine: haversine, corridor: corridor, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
+    makeProj: makeProj, haversine: haversine, corridor: corridor, tiles: tiles, boxKm2: boxKm2, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
     cellOf: cellOf, centre: centre, rasterise: rasterise, landTable: landTable, costs: costs, moves: moves,
     search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route
   };
