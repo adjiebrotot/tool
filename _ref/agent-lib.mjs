@@ -205,6 +205,10 @@ export const PAGES = [
   // The form-based scripter: flat fields and one of six worked examples (qs, a sample name); its tables come with the example.
   { page: 'powerfactory-scripter/legacy', url: '/powerfactory-scripter/legacy/', lang: 'en', notes: 'powerfactory-scripter/legacy/agent-notes.md',
     insertBefore: '<!-- Sub-tool banner:', quickStarts: pflQuickStarts, probe: pflProbe },
+  // The line router: every input a form field (the ends, the search, the costs, three per land type).
+  // A Quick Start sets the ends and the search; ends outside one fetch OpenStreetMap when the route is found.
+  { page: 'transmission-line-router', url: '/transmission-line-router/', lang: 'en', notes: 'transmission-line-router/agent-notes.md',
+    insertBefore: '<section class="layout">' },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────

@@ -1,0 +1,709 @@
+{
+ "skill": "brotools-transmission-line-router",
+ "tool": "Transmission Line Optimal Router",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "transmission-line-router",
+   "url": "/transmission-line-router/",
+   "base": "https://tool.adjiebrotots.com/transmission-line-router/",
+   "lang": "en",
+   "title": "Transmission Line Optimal Router",
+   "reference": "references/transmission-line-router.md",
+   "decides": "The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use: each land type costs its building cost times a factor plus its price times the easement width, some land is avoided, and every angle point costs extra. It gives the route's length, cost, angle points and the length and cost on each land type, against the straight line.",
+   "important": [
+    "start",
+    "finish",
+    "buildCost",
+    "row",
+    "bendCost",
+    "corridor",
+    "clearance",
+    "approach",
+    "currency"
+   ],
+   "fields": [
+    {
+     "key": "start",
+     "label": "AStart",
+     "group": "Route: Ends",
+     "kind": "text",
+     "default": "-33.35077, 115.70126",
+     "important": true
+    },
+    {
+     "key": "finish",
+     "label": "BFinish",
+     "group": "Route: Ends",
+     "kind": "text",
+     "default": "-33.15301, 115.76628",
+     "important": true
+    },
+    {
+     "key": "corridor",
+     "label": "Corridor width",
+     "group": "Route: Search",
+     "kind": "slider",
+     "unit": "km",
+     "min": 0.5,
+     "max": 15,
+     "step": 0.5,
+     "default": "3",
+     "important": true
+    },
+    {
+     "key": "cell",
+     "label": "Grid cell",
+     "group": "Route: Search",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "0",
+       "label": "Auto"
+      },
+      {
+       "value": "5",
+       "label": "5 m"
+      },
+      {
+       "value": "10",
+       "label": "10 m"
+      },
+      {
+       "value": "15",
+       "label": "15 m"
+      },
+      {
+       "value": "20",
+       "label": "20 m"
+      },
+      {
+       "value": "25",
+       "label": "25 m"
+      },
+      {
+       "value": "30",
+       "label": "30 m"
+      },
+      {
+       "value": "40",
+       "label": "40 m"
+      },
+      {
+       "value": "50",
+       "label": "50 m"
+      },
+      {
+       "value": "75",
+       "label": "75 m"
+      },
+      {
+       "value": "100",
+       "label": "100 m"
+      },
+      {
+       "value": "150",
+       "label": "150 m"
+      },
+      {
+       "value": "200",
+       "label": "200 m"
+      }
+     ],
+     "default": "0"
+    },
+    {
+     "key": "moves",
+     "label": "Moves from a cell",
+     "group": "Route: Search",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "1",
+       "label": "8"
+      },
+      {
+       "value": "2",
+       "label": "16"
+      },
+      {
+       "value": "3",
+       "label": "32"
+      }
+     ],
+     "default": "2"
+    },
+    {
+     "key": "approach",
+     "label": "Approach zone",
+     "group": "Route: Search",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 3000,
+     "step": 1,
+     "default": "300",
+     "important": true
+    },
+    {
+     "key": "currency",
+     "label": "Currency Symbol",
+     "group": "Land and costs",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "$",
+       "label": "$ Dollar"
+      },
+      {
+       "value": "€",
+       "label": "€ Euro"
+      },
+      {
+       "value": "£",
+       "label": "£ Pound"
+      },
+      {
+       "value": "¥",
+       "label": "¥ Yen / Yuan"
+      },
+      {
+       "value": "₹",
+       "label": "₹ Rupee (India)"
+      },
+      {
+       "value": "Rs",
+       "label": "Rs Rupee (Pakistan, Sri Lanka)"
+      },
+      {
+       "value": "Rp",
+       "label": "Rp Rupiah"
+      },
+      {
+       "value": "RM",
+       "label": "RM Ringgit"
+      },
+      {
+       "value": "₱",
+       "label": "₱ Peso (Philippines)"
+      },
+      {
+       "value": "฿",
+       "label": "฿ Baht"
+      },
+      {
+       "value": "₫",
+       "label": "₫ Dong"
+      },
+      {
+       "value": "₩",
+       "label": "₩ Won"
+      },
+      {
+       "value": "CHF",
+       "label": "CHF Swiss Franc"
+      },
+      {
+       "value": "Dh",
+       "label": "Dh Dirham (UAE)"
+      },
+      {
+       "value": "kr",
+       "label": "kr Krona / Krone"
+      },
+      {
+       "value": "zł",
+       "label": "zł Złoty"
+      },
+      {
+       "value": "₺",
+       "label": "₺ Lira"
+      },
+      {
+       "value": "₽",
+       "label": "₽ Ruble"
+      },
+      {
+       "value": "₪",
+       "label": "₪ Shekel"
+      },
+      {
+       "value": "R",
+       "label": "R Rand"
+      },
+      {
+       "value": "R$",
+       "label": "R$ Real"
+      },
+      {
+       "value": "₦",
+       "label": "₦ Naira"
+      },
+      {
+       "value": "₿",
+       "label": "₿ Bitcoin"
+      }
+     ],
+     "default": "$",
+     "important": true
+    },
+    {
+     "key": "buildCost",
+     "label": "Construction cost",
+     "group": "Land and costs: Line",
+     "kind": "number",
+     "unit": "$ /km",
+     "min": 0,
+     "max": 1000000000000,
+     "default": "1,000,000",
+     "important": true
+    },
+    {
+     "key": "row",
+     "label": "Easement width",
+     "group": "Land and costs: Line",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 200,
+     "step": 1,
+     "default": "40",
+     "important": true
+    },
+    {
+     "key": "bendCost",
+     "label": "Cost of an angle point",
+     "group": "Land and costs: Line",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000000000,
+     "default": "100,000",
+     "important": true
+    },
+    {
+     "key": "clearance",
+     "label": "Building clearance",
+     "group": "Land and costs: Line",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": "15",
+     "important": true
+    },
+    {
+     "key": "fac_open",
+     "label": "Open land: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1"
+    },
+    {
+     "key": "prc_open",
+     "label": "Open land: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "3"
+    },
+    {
+     "key": "avd_open",
+     "label": "Avoid open land",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_crop",
+     "label": "Orchards and plantations: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.1"
+    },
+    {
+     "key": "prc_crop",
+     "label": "Orchards and plantations: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "6"
+    },
+    {
+     "key": "avd_crop",
+     "label": "Avoid orchards and plantations",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_forest",
+     "label": "Forest: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.5"
+    },
+    {
+     "key": "prc_forest",
+     "label": "Forest: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "2"
+    },
+    {
+     "key": "avd_forest",
+     "label": "Avoid forest",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_wetland",
+     "label": "Wetland: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "2"
+    },
+    {
+     "key": "prc_wetland",
+     "label": "Wetland: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "1"
+    },
+    {
+     "key": "avd_wetland",
+     "label": "Avoid wetland",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_industrial",
+     "label": "Industrial and commercial: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.3"
+    },
+    {
+     "key": "prc_industrial",
+     "label": "Industrial and commercial: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "40"
+    },
+    {
+     "key": "avd_industrial",
+     "label": "Avoid industrial and commercial",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_water",
+     "label": "Lakes and rivers: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "2.5"
+    },
+    {
+     "key": "prc_water",
+     "label": "Lakes and rivers: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "0"
+    },
+    {
+     "key": "avd_water",
+     "label": "Avoid lakes and rivers",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_residential",
+     "label": "Residential: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.5"
+    },
+    {
+     "key": "prc_residential",
+     "label": "Residential: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "60"
+    },
+    {
+     "key": "avd_residential",
+     "label": "Avoid residential",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "fac_special",
+     "label": "Airports, military, cemeteries: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "2"
+    },
+    {
+     "key": "prc_special",
+     "label": "Airports, military, cemeteries: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "20"
+    },
+    {
+     "key": "avd_special",
+     "label": "Avoid airports, military, cemeteries",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "fac_protected",
+     "label": "Nature reserves: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "2"
+    },
+    {
+     "key": "prc_protected",
+     "label": "Nature reserves: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "5"
+    },
+    {
+     "key": "avd_protected",
+     "label": "Avoid nature reserves",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "fac_minorroad",
+     "label": "Minor roads: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.1"
+    },
+    {
+     "key": "prc_minorroad",
+     "label": "Minor roads: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "5"
+    },
+    {
+     "key": "avd_minorroad",
+     "label": "Avoid minor roads",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_majorroad",
+     "label": "Major roads: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.3"
+    },
+    {
+     "key": "prc_majorroad",
+     "label": "Major roads: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "10"
+    },
+    {
+     "key": "avd_majorroad",
+     "label": "Avoid major roads",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_railway",
+     "label": "Railways: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.6"
+    },
+    {
+     "key": "prc_railway",
+     "label": "Railways: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "10"
+    },
+    {
+     "key": "avd_railway",
+     "label": "Avoid railways",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_river",
+     "label": "River channels: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "2.5"
+    },
+    {
+     "key": "prc_river",
+     "label": "River channels: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "0"
+    },
+    {
+     "key": "avd_river",
+     "label": "Avoid river channels",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_powerline",
+     "label": "Existing power lines: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "0.9"
+    },
+    {
+     "key": "prc_powerline",
+     "label": "Existing power lines: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "1"
+    },
+    {
+     "key": "avd_powerline",
+     "label": "Avoid existing power lines",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "fac_building",
+     "label": "Buildings: build factor",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "min": 0,
+     "max": 20,
+     "default": "1.5"
+    },
+    {
+     "key": "prc_building",
+     "label": "Buildings: land price a square metre",
+     "group": "Land and costs: Land",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000,
+     "default": "60"
+    },
+    {
+     "key": "avd_building",
+     "label": "Avoid buildings",
+     "group": "Land and costs: Land",
+     "kind": "checkbox",
+     "default": true
+    }
+   ],
+   "lists": [],
+   "families": [],
+   "json": false,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "bunbury",
+     "title": "Bunbury"
+    },
+    {
+     "key": "hunter",
+     "title": "Hunter Valley"
+    },
+    {
+     "key": "java",
+     "title": "West Java"
+    }
+   ]
+  }
+ ]
+}

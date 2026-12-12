@@ -1,0 +1,828 @@
+/* Transmission Line Optimal Router: the page. The engine is tlr-core.js and runs in a worker
+   (tlr-worker.js); this file holds the form, the map (Leaflet on OpenStreetMap), the run and
+   its progress, the results and the saved state.
+
+   Saved state (the mini cache, scenario files, AI links) is the form's fields by their ids:
+   start, finish, corridor, cell, moves, approach, currency, buildCost, row, bendCost,
+   clearance, and fac_<land>, prc_<land>, avd_<land> for each land type (TLR.LAND keys).
+   These names are what old saves and links are keyed on: never rename one. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var TLR = window.TLR;
+  var TOOL = 'transmission-line-router';
+
+  /* ── Quick Starts: real corridors between two substations, their map data baked in qs/ ──
+     Keep start, finish and bake the same as _build/qs.mjs. */
+  var QUICK = {
+    bunbury: { name: 'Bunbury', start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], bake: 4000,
+               startName: 'Picton Substation', finishName: 'Kemerton Terminal',
+               set: { corridor: 3, approach: 300, clearance: 15 } },
+    hunter:  { name: 'Hunter Valley', start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], bake: 5000,
+               startName: 'Bayswater Substation', finishName: 'Singleton substation',
+               set: { corridor: 4, approach: 300, clearance: 30 } },
+    java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], bake: 4000,
+               startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru',
+               set: { corridor: 3, approach: 300, clearance: 15 } }
+  };
+  Object.keys(QUICK).forEach(function (k) {
+    var q = QUICK[k];
+    q.bbox = TLR.corridor(q.start, q.finish, q.bake).bbox;
+  });
+  // The page opens on the first Quick Start's values: these are the form's defaults.
+  var DEF = { corridor: 3, cell: '0', moves: '2', approach: 500, currency: '$', buildCost: 1000000, row: 40, bendCost: 100000, clearance: 15 };
+
+  /* ── Small formatters ── */
+  function sym() { return $('currency').value || ''; }
+  function num(id) { return SharedFmt.parseFormatted($(id).value); }
+  function grp(n, dp) { return Number(n).toLocaleString('en', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+  function money(v) {
+    var a = Math.abs(v), s = sym();
+    if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e10 ? 1 : 2) + 'B';
+    if (a >= 1e6) return s + (v / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M';
+    if (a >= 1e3) return s + grp(v / 1e3, a >= 1e5 ? 0 : 1) + 'k';
+    return s + grp(v, 0);
+  }
+  function km(m, dp) { return (m / 1000).toFixed(dp == null ? 2 : dp) + ' km'; }
+  function pct(x, dp) { return (x * 100).toFixed(dp == null ? 0 : dp) + '%'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+  function rgbOf(col) {
+    var c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = '#000'; c.fillStyle = col;
+    var h = c.fillStyle;
+    if (h[0] === '#') return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    var m = h.match(/[\d.]+/g) || [0, 0, 0];
+    return [+m[0], +m[1], +m[2]];
+  }
+
+  /* ── The land table ── */
+  var LAND = TLR.LAND;
+  function buildLandRows() {
+    var host = $('landRows'), html = '';
+    LAND.forEach(function (t) {
+      html += '<div class="land-row" data-land="' + t.key + '">' +
+        '<span class="land-name"><span class="land-sw" style="background:var(--tl-' + t.key + ')"></span>' + esc(t.name) + '</span>' +
+        '<span class="land-cost"><input class="affix-input" id="fac_' + t.key + '" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + t.factor + '" aria-label="' + esc(t.name) + ': build factor"/></span>' +
+        '<span class="land-cost affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="prc_' + t.key + '" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + t.price + '" autocomplete="off" aria-label="' + esc(t.name) + ': land price a square metre"/></span>' +
+        '<span class="land-avoid"><input type="checkbox" id="avd_' + t.key + '"' + (t.avoid ? ' checked' : '') + ' aria-label="Avoid ' + esc(t.name.toLowerCase()) + '"/></span>' +
+        '</div>';
+    });
+    host.innerHTML = html;
+    LAND.forEach(function (t) { SharedFmt.attachCurrencyInput($('prc_' + t.key), { maxDecimals: 2 }); });
+  }
+  function landInput() {
+    var out = {};
+    LAND.forEach(function (t) {
+      var f = parseFloat($('fac_' + t.key).value);
+      out[t.key] = { factor: isFinite(f) ? Math.max(0, f) : t.factor, price: Math.max(0, num('prc_' + t.key)), avoid: $('avd_' + t.key).checked };
+    });
+    return out;
+  }
+
+  /* ── The ends ──
+     Each end is its field (what saved state keeps) and, once known, a point and a name.
+     A field that reads as "latitude, longitude" is the point itself; anything else is a
+     place, looked up on OpenStreetMap's Nominatim when the reader presses find or runs. */
+  var ends = { start: null, finish: null };     // { lat, lon, name }
+  var labels = { start: '', finish: '' };       // the place names, kept with the save
+  var COORD = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
+  function parseCoord(s) {
+    var m = COORD.exec(String(s || ''));
+    if (!m) return null;
+    var lat = +m[1], lon = +m[2];
+    return Math.abs(lat) <= 85 && Math.abs(lon) <= 180 ? [lat, lon] : null;
+  }
+  function coordText(lat, lon) { return lat.toFixed(5) + ', ' + lon.toFixed(5); }
+  function setEnd(which, lat, lon, name, quiet) {
+    ends[which] = { lat: lat, lon: lon, name: name || '' };
+    labels[which] = name || '';
+    $(which).value = coordText(lat, lon);
+    showEndSub(which);
+    placeMarker(which);
+    if (!quiet) changed();
+  }
+  function showEndSub(which, msg, bad) {
+    var el = $(which + 'Sub');
+    el.classList.toggle('neg', !!bad);
+    if (msg != null) { el.textContent = msg; return; }
+    el.textContent = ends[which] && ends[which].name ? ends[which].name : '';
+  }
+  // The field as typed: a point now, or a place to look up later.
+  function readEnd(which) {
+    var c = parseCoord($(which).value);
+    if (c) {
+      var keep = ends[which] && Math.abs(ends[which].lat - c[0]) < 1e-6 && Math.abs(ends[which].lon - c[1]) < 1e-6;
+      ends[which] = { lat: c[0], lon: c[1], name: keep ? ends[which].name : labels[which] || '' };
+    } else ends[which] = null;
+  }
+
+  // Nominatim: one request at a time, only when asked (its usage policy forbids search-as-you-type).
+  var geoBusy = false;
+  function geocode(q) {
+    var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(q);
+    return fetch(url, { headers: { 'Accept-Language': 'en' } }).then(function (r) {
+      if (!r.ok) throw new Error('Place search answered ' + r.status);
+      return r.json();
+    }).then(function (list) {
+      return (list || []).map(function (x) { return { lat: +x.lat, lon: +x.lon, name: x.display_name }; });
+    });
+  }
+  function shortName(n) { return String(n || '').split(',').slice(0, 3).join(',').trim(); }
+  function findEnd(which) {
+    var raw = $(which).value.trim();
+    closeLists();
+    if (!raw) { showEndSub(which, 'Type a place, or a latitude and longitude.', true); return Promise.resolve(false); }
+    var c = parseCoord(raw);
+    if (c) { setEnd(which, c[0], c[1], labels[which]); return Promise.resolve(true); }
+    if (geoBusy) return Promise.resolve(false);
+    geoBusy = true;
+    showEndSub(which, 'Searching OpenStreetMap…');
+    return geocode(raw).then(function (list) {
+      geoBusy = false;
+      if (!list.length) { showEndSub(which, 'No place found for “' + raw.slice(0, 60) + '”. Try a town, or click the map.', true); return false; }
+      if (list.length === 1) { setEnd(which, list[0].lat, list[0].lon, shortName(list[0].name)); return true; }
+      setEnd(which, list[0].lat, list[0].lon, shortName(list[0].name));
+      showList(which, list);
+      return true;
+    }, function () {
+      geoBusy = false;
+      showEndSub(which, 'Place search did not answer. Type a latitude and longitude, or click the map.', true);
+      return false;
+    });
+  }
+  function showList(which, list) {
+    var el = $(which + 'List');
+    el.innerHTML = list.map(function (x, i) {
+      return '<div class="combo-opt' + (i === 0 ? ' selected' : '') + '" role="option" data-i="' + i + '"><span class="combo-text"><span class="combo-main">' +
+        esc(shortName(x.name)) + '</span><span class="combo-sub">' + esc(x.name) + '</span></span></div>';
+    }).join('');
+    el.hidden = false;
+    Array.prototype.forEach.call(el.children, function (o) {
+      o.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        var x = list[+o.getAttribute('data-i')];
+        setEnd(which, x.lat, x.lon, shortName(x.name));
+        closeLists();
+        fitEnds();
+      });
+    });
+  }
+  function closeLists() { ['startList', 'finishList'].forEach(function (id) { $(id).hidden = true; }); }
+  document.addEventListener('mousedown', function (e) { if (!e.target.closest('.end-wrap')) closeLists(); });
+
+  /* ── Tabs ── */
+  function showTab(nm) {
+    document.querySelectorAll('.ctrl-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === nm); });
+    document.querySelectorAll('.ctrl-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + nm); });
+  }
+  document.querySelectorAll('.ctrl-tab').forEach(function (b) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+  });
+
+  /* ── The map ── */
+  var map = null, markers = {}, layers = {}, pics = { land: null, front: null }, picking = null;
+  function initMap() {
+    if (!window.L) { $('mapSub').textContent = 'The map library did not load. Check the connection and reload.'; $('mapSub').classList.add('neg'); return; }
+    map = L.map('map', { zoomControl: true, attributionControl: true, preferCanvas: false, worldCopyJump: true }).setView([-33.25, 115.73], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    map.createPane('pics'); map.getPane('pics').style.zIndex = 350;
+    map.on('click', function (e) {
+      if (!picking) return;
+      var which = picking;
+      setPicking(null);
+      setEnd(which, e.latlng.lat, e.latlng.lng, '');
+    });
+  }
+  function markerIcon(which) {
+    return L.divIcon({ className: '', html: '<div class="tl-marker' + (which === 'finish' ? ' b' : '') + '">' + (which === 'finish' ? 'B' : 'A') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+  }
+  function placeMarker(which) {
+    if (!map) return;
+    var e = ends[which];
+    if (!e) { if (markers[which]) { map.removeLayer(markers[which]); markers[which] = null; } drawStraight(); return; }
+    if (!markers[which]) {
+      markers[which] = L.marker([e.lat, e.lon], { icon: markerIcon(which), draggable: true, keyboard: true, title: which === 'start' ? 'Start' : 'Finish', zIndexOffset: 1000 }).addTo(map);
+      markers[which].on('dragend', function () {
+        var ll = markers[which].getLatLng();
+        setEnd(which, ll.lat, ll.lng, '');
+      });
+    } else markers[which].setLatLng([e.lat, e.lon]);
+    drawStraight();
+  }
+  function drawStraight() {
+    if (!map) return;
+    if (layers.straight) { map.removeLayer(layers.straight); layers.straight = null; }
+    if (layers.corridor) { map.removeLayer(layers.corridor); layers.corridor = null; }
+    if (!ends.start || !ends.finish) return;
+    var a = [ends.start.lat, ends.start.lon], b = [ends.finish.lat, ends.finish.lon];
+    layers.straight = L.polyline([a, b], { color: cssVar('--tl-straight'), weight: 2, dashArray: '6 6', opacity: 0.9, interactive: false }).addTo(map);
+    // The corridor's outline: every point within its width of the straight line.
+    var cor = TLR.corridor(a, b, (+$('corridor').value || 3) * 1000), P = cor.P, ring = [];
+    var ang = Math.atan2(cor.b[1] - cor.a[1], cor.b[0] - cor.a[0]), r = cor.buffer;
+    for (var i = 0; i <= 24; i++) { var t = ang + Math.PI / 2 + Math.PI * i / 24; ring.push(P.inv(cor.b[0] + r * Math.cos(t), cor.b[1] + r * Math.sin(t))); }
+    for (i = 0; i <= 24; i++) { t = ang - Math.PI / 2 + Math.PI * i / 24; ring.push(P.inv(cor.a[0] + r * Math.cos(t), cor.a[1] + r * Math.sin(t))); }
+    layers.corridor = L.polygon(ring, { color: cssVar('--tl-straight'), weight: 1, opacity: 0.6, fill: false, dashArray: '2 5', interactive: false }).addTo(map);
+  }
+  function setPicking(which) {
+    picking = which;
+    document.querySelectorAll('.end-pick').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-end') === which)); });
+    if (map) map.getContainer().classList.toggle('picking', !!which);
+    $('pickHint').hidden = !which;
+    $('pickHint').textContent = which === 'start' ? 'Click the map to place the start (A)' : which === 'finish' ? 'Click the map to place the finish (B)' : '';
+    if (which) $('mapCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function fitEnds() {
+    if (!map) return;
+    var pts = [];
+    if (layers.route) pts = layers.route.getLatLngs();
+    else if (ends.start && ends.finish) {
+      var cor = TLR.corridor([ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon], (+$('corridor').value || 3) * 1000);
+      pts = [[cor.bbox[0], cor.bbox[1]], [cor.bbox[2], cor.bbox[3]]];
+    } else if (ends.start) { map.setView([ends.start.lat, ends.start.lon], 12); return; }
+    else if (ends.finish) { map.setView([ends.finish.lat, ends.finish.lon], 12); return; }
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [28, 28] });
+  }
+  // A picture over the map, kept as one <img> whose source is replaced.
+  function showPic(kind, w, h, px, bounds, tint) {
+    if (!map) return;
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d'), img = new ImageData(new Uint8ClampedArray(px), w, h);
+    ctx.putImageData(img, 0, 0);
+    if (tint) { ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }
+    var url = cv.toDataURL();
+    if (!pics[kind]) pics[kind] = L.imageOverlay(url, bounds, { pane: 'pics', className: 'tl-pic', opacity: kind === 'front' ? 0.32 : 0.62, interactive: false });
+    else { pics[kind].setUrl(url); pics[kind].setBounds(L.latLngBounds(bounds)); }
+    syncPics();
+  }
+  function syncPics() {
+    if (!map) return;
+    var want = { land: $('showLand').checked && !running, front: running || $('showFront').checked };
+    ['land', 'front'].forEach(function (k) {
+      if (!pics[k]) return;
+      var on = want[k], has = map.hasLayer(pics[k]);
+      if (on && !has) pics[k].addTo(map); else if (!on && has) map.removeLayer(pics[k]);
+    });
+    $('legend').hidden = !(want.land && pics.land);
+  }
+  function clearRoute() {
+    ['route', 'halo', 'angles'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
+  }
+  function drawRoute(line) {
+    if (!map) return;
+    clearRoute();
+    layers.halo = L.polyline(line, { color: cssVar('--tl-route-halo'), weight: 8, opacity: 0.85, interactive: false }).addTo(map);
+    layers.route = L.polyline(line, { color: cssVar('--tl-route'), weight: 4, opacity: 1, lineJoin: 'round' }).addTo(map);
+    layers.route.bindTooltip('Least-cost route', { sticky: true });
+    var group = L.layerGroup();
+    for (var i = 1; i < line.length - 1; i++) {
+      L.marker(line[i], { icon: L.divIcon({ className: '', html: '<div class="tl-angle"></div>', iconSize: [9, 9], iconAnchor: [4.5, 4.5] }), interactive: true, keyboard: false })
+        .bindTooltip('Angle point ' + i).addTo(group);
+    }
+    layers.angles = group.addTo(map);
+    Object.keys(markers).forEach(function (k) { if (markers[k]) markers[k].setZIndexOffset(1000); });
+  }
+  // The theme changes the route's colours, which Leaflet holds as attributes.
+  function recolour() {
+    if (layers.route) layers.route.setStyle({ color: cssVar('--tl-route') });
+    if (layers.halo) layers.halo.setStyle({ color: cssVar('--tl-route-halo') });
+    drawStraight();
+    if (lastLand) paintLand();
+  }
+  new MutationObserver(function () { recolour(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  /* ── Land colours for the worker's picture, and the legend ── */
+  function landColours() {
+    return LAND.map(function (t) {
+      var c = rgbOf(cssVar('--tl-' + t.key));
+      return [c[0], c[1], c[2], t.key === 'open' ? 0 : 150];
+    });
+  }
+  var lastLand = null;
+  // Open land is left clear; avoided land is striped, so it reads as closed at a glance.
+  function paintLand() {
+    if (!lastLand) return;
+    var cols = landColours(), w = lastLand.w, h = lastLand.h, types = lastLand.types, off = lastLand.off;
+    var px = new Uint8ClampedArray(w * h * 4);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var j = y * w + x, t = types[j];
+      if (t === 255) continue;
+      var c = cols[t], o = j * 4, stripe = off[j] && ((x + y) % 6) < 3;
+      if (!off[j] && !c[3]) continue;
+      var k = stripe ? 0.55 : 1;
+      px[o] = c[0] * k; px[o + 1] = c[1] * k; px[o + 2] = c[2] * k; px[o + 3] = off[j] ? 215 : c[3];
+    }
+    showPic('land', w, h, px, lastLand.bounds);
+  }
+  function legend(present, table) {
+    var html = '';
+    LAND.forEach(function (t, i) {
+      if (!present || !present[i] || t.key === 'open') return;
+      var off = table && table[i] && table[i].avoid;
+      html += '<span class="lg-key"><span class="lg-sw' + (off ? ' off' : '') + '" style="background-color:var(--tl-' + t.key + ')"></span>' + esc(t.name) + (off ? ' (avoided)' : '') + '</span>';
+    });
+    html += '<span class="lg-key"><span class="lg-line"></span>Route</span><span class="lg-key"><span class="lg-line straight"></span>Straight line</span>';
+    $('legend').innerHTML = html;
+  }
+
+  /* ── The run's parameters, and the gate ── */
+  function params() {
+    readEnd('start'); readEnd('finish');
+    return {
+      start: ends.start ? [ends.start.lat, ends.start.lon] : null,
+      finish: ends.finish ? [ends.finish.lat, ends.finish.lon] : null,
+      buffer: (+$('corridor').value || 3) * 1000,
+      cell: +$('cell').value || 0,
+      k: +$('moves').value || 2,
+      approach: Math.max(0, +$('approach').value || 0),
+      clearance: Math.max(0, +$('clearance').value || 0),
+      buildCost: Math.max(0, num('buildCost')) / 1000,
+      row: Math.max(0, +$('row').value || 0),
+      bendCost: Math.max(0, num('bendCost')),
+      land: landInput()
+    };
+  }
+  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land]); }
+  var out = null, solvedKey = null, running = false;
+  function isStale() { return !out || keyOf(params()) !== solvedKey; }
+  function updateStale() {
+    var stale = !running && isStale();
+    document.body.classList.toggle('is-stale', stale && !!out);
+    $('runBtn').classList.toggle('needs-run', stale);
+    $('staleNote').textContent = out ? 'The inputs changed. Press Find route to search again.' : 'Press Find route to search.';
+  }
+  function changed() {
+    syncForm();
+    updateStale();
+    if (persist) persist.schedule();
+  }
+
+  /* ── Live form: readouts that follow the inputs without a run ── */
+  var MOVES_TIP = {
+    '1': '<strong>8 moves:</strong> to the four sides and the four corners, so the route turns in steps of 45°.',
+    '2': '<strong>16 moves:</strong> adds the knight’s moves (two across, one up), so the route turns in steps of about 27°. pyorps’s default.',
+    '3': '<strong>32 moves:</strong> adds moves three cells out, for smoother bends. The search takes about twice as long as 16.'
+  };
+  function syncForm() {
+    $('corridorValue').textContent = (+$('corridor').value) + ' km';
+    $('movesTip').setAttribute('data-tip', MOVES_TIP[$('moves').value] || '');
+    document.querySelectorAll('.cur-sym').forEach(function (el) { el.textContent = sym(); el.hidden = !sym(); });
+    LAND.forEach(function (t) { var row = document.querySelector('.land-row[data-land="' + t.key + '"]'); if (row) row.classList.toggle('is-avoided', $('avd_' + t.key).checked); });
+    var p = params();
+    if (p.start && p.finish) {
+      var cor = TLR.corridor(p.start, p.finish, p.buffer), cell = p.cell || TLR.autoCell(cor);
+      var cells = cor.area / (cell * cell);
+      $('cellSub').textContent = (p.cell ? '' : cell + ' m: ') + 'about ' + (cells >= 1e6 ? (cells / 1e6).toFixed(1) + ' million' : grp(Math.round(cells / 1000) * 1000)) + ' cells across ' + km(cor.length, 1) + ' of straight line.';
+    } else $('cellSub').textContent = '';
+    var open = p.buildCost * (p.land.open ? p.land.open.factor : 1) + (p.land.open ? p.land.open.price : 0) * p.row;
+    $('landNote').textContent = 'A metre of line on open land: ' + sym() + grp(open, open < 100 ? 2 : 0) + '.';
+    drawStraight();
+  }
+
+  /* ── The run ── */
+  var worker = null, workerData = null, job = 0, t0 = 0, tick = null;
+  function newWorker() {
+    if (worker) worker.terminate();
+    workerData = null;
+    try { worker = new Worker('tlr-worker.js'); }
+    catch (e) { worker = null; return false; }
+    worker.onmessage = onWorker;
+    worker.onerror = function (e) { finish(null, 'The route engine stopped: ' + (e.message || 'an error') + '.'); };
+    return true;
+  }
+  // Where the land use comes from: a Quick Start's baked file when the corridor lies inside
+  // it, else Overpass (a box a little larger than the corridor, kept for small moves).
+  function sourceFor(p) {
+    var cor = TLR.corridor(p.start, p.finish, p.buffer), b = cor.bbox, eps = 1e-4;
+    var inside = function (o) { return b[0] >= o[0] - eps && b[1] >= o[1] - eps && b[2] <= o[2] + eps && b[3] <= o[3] + eps; };
+    for (var k in QUICK) if (inside(QUICK[k].bbox)) return { kind: 'qs', url: 'qs/' + k + '.json', key: 'qs:' + k, bbox: QUICK[k].bbox, qs: k };
+    if (workerData && workerData.kind === 'live' && inside(workerData.bbox)) return workerData;
+    var dLat = (b[2] - b[0]) * 0.08, dLon = (b[3] - b[1]) * 0.08;
+    var box = [b[0] - dLat, b[1] - dLon, b[2] + dLat, b[3] + dLon];
+    var areaKm2 = (box[2] - box[0]) * 111.32 * (box[3] - box[1]) * 111.32 * Math.cos((box[0] + box[2]) / 2 * Math.PI / 180);
+    return { kind: 'live', bbox: box.map(function (x) { return +x.toFixed(5); }), buildings: areaKm2 <= BUILDINGS_KM2, area: areaKm2,
+             key: 'live:' + box.map(function (x) { return x.toFixed(5); }).join(',') + (areaKm2 <= BUILDINGS_KM2 ? ':b' : '') };
+  }
+  var BUILDINGS_KM2 = 700, MAX_KM2 = 8000;
+
+  function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
+  var STAGES = ['geo', 'data', 'raster', 'search', 'straight'];
+  function setStage(name, frac, detail) {
+    var at = STAGES.indexOf(name);
+    STAGES.forEach(function (s, i) {
+      var li = stageEl(s);
+      if (i < at && !li.classList.contains('fail')) { li.classList.remove('now'); li.classList.add('ok'); }
+      if (i === at) { li.classList.add('now'); li.classList.remove('ok'); }
+    });
+    var li = stageEl(name);
+    if (detail != null) li.querySelector('.run-detail').textContent = detail;
+    // The bar runs over the whole job: each stage its own share of it.
+    var share = { geo: [0, 0.03], data: [0.03, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] }[name];
+    var f = share[0] + (share[1] - share[0]) * Math.max(0, Math.min(1, frac || 0));
+    $('runBar').style.width = (f * 100).toFixed(1) + '%';
+    $('runTitle').textContent = { geo: 'Finding the places', data: 'Getting the map data', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
+  }
+  function openPanel(geo) {
+    var panel = $('runPanel');
+    panel.hidden = false; panel.classList.remove('is-done');
+    STAGES.forEach(function (s) { var li = stageEl(s); li.className = ''; li.querySelector('.run-detail').textContent = ''; });
+    stageEl('geo').hidden = !geo;
+    $('runBar').style.width = '0%';
+    t0 = performance.now();
+    clearInterval(tick);
+    tick = setInterval(function () { $('runTime').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s'; }, 100);
+  }
+  function closePanel(ok) {
+    clearInterval(tick);
+    $('runTime').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+    var panel = $('runPanel');
+    panel.classList.add('is-done');
+    if (ok) {
+      STAGES.forEach(function (s) { var li = stageEl(s); li.classList.remove('now'); if (!li.classList.contains('fail')) li.classList.add('ok'); });
+      $('runBar').style.width = '100%';
+      $('runTitle').textContent = 'Route found';
+      setTimeout(function () { if (!running) panel.hidden = true; }, 1600);
+    }
+  }
+  function failStage(msg) {
+    var now = document.querySelector('#runSteps li.now');
+    if (now) { now.classList.remove('now'); now.classList.add('fail'); }
+    $('runTitle').textContent = 'Stopped';
+    closePanel(false);
+    setTimeout(function () { if (!running) $('runPanel').hidden = true; }, 4000);
+  }
+
+  var pending = null;
+  function run() {
+    if (running) return pending;
+    var p = params();
+    var needGeo = !p.start || !p.finish;
+    running = true;
+    $('runBtn').disabled = true;
+    updateStale();
+    $('mapSub').textContent = ''; $('mapSub').classList.remove('neg');
+    setPicking(null); closeLists();
+    openPanel(needGeo);
+    syncPics();
+    pending = new Promise(function (resolve) {
+      var myJob = ++job;
+      pendingResolve = resolve;
+      var geo = Promise.resolve(true);
+      if (needGeo) {
+        setStage('geo', 0, '');
+        geo = Promise.all(['start', 'finish'].map(function (w) { return ends[w] ? true : findEnd(w); })).then(function (r) { return r[0] && r[1]; });
+      }
+      geo.then(function (ok) {
+        if (myJob !== job) return;
+        p = params();
+        if (!ok || !p.start || !p.finish) return finish(null, 'Set both ends first: a place, a latitude and longitude, or a click on the map.');
+        var d = TLR.haversine(p.start, p.finish);
+        if (d < 50) return finish(null, 'The start and the finish are less than 50 m apart.');
+        var src = sourceFor(p);
+        if (src.kind === 'live' && src.area > MAX_KM2) return finish(null, 'The corridor box is ' + grp(src.area) + ' km², too much land use to download at once (' + grp(MAX_KM2) + ' km² at most). Narrow the corridor, or split the line in two.');
+        if (!worker && !newWorker()) return finish(null, 'The route engine could not start in this browser. Open the tool from its web address, not a saved file.');
+        p._src = src;
+        setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : '');
+        worker.postMessage({ type: 'run', params: p, source: src, dataKey: src.key });
+        current = { job: myJob, p: p, src: src };
+      });
+    });
+    return pending;
+  }
+  var current = null, pendingResolve = null;
+  function onWorker(ev) {
+    var m = ev.data;
+    if (!current) return;
+    if (m.type === 'stage') {
+      setStage(m.stage, m.frac, m.detail);
+      if (m.stage === 'data' && m.frac >= 1) workerData = current.src;
+    } else if (m.type === 'front') {
+      showPic('front', m.w, m.h, m.px, m.bounds, cssVar('--tl-front'));
+      if (!m.final) setStage('search', Math.max(0.02, m.reach), grp(m.explored) + ' cells · ' + pct(m.reach));
+    } else if (m.type === 'land') {
+      lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present };
+      paintLand();
+    } else if (m.type === 'done') {
+      workerData = current.src;
+      finish(m.out);
+    } else if (m.type === 'error') {
+      if (m.code === 'fetch' || m.code === 'data') workerData = null;
+      finish(null, m.message);
+    }
+  }
+  function finish(o, err) {
+    var p = current ? current.p : params();
+    var src = current ? current.src : null;
+    current = null;
+    running = false;
+    $('runBtn').disabled = false;
+    if (err) {
+      failStage(err);
+      $('mapSub').textContent = err; $('mapSub').classList.add('neg');
+      updateStale(); syncPics();
+      if (pendingResolve) pendingResolve(null);
+      return;
+    }
+    o.src = src ? { kind: src.kind, qs: src.qs || null, buildings: src.kind === 'qs' ? 'outside' : src.buildings } : null;
+    out = o; solvedKey = keyOf(p);
+    lastP = p;
+    closePanel(o.found);
+    if (!o.found) failStage();
+    showResults();
+    updateStale(); syncPics();
+    try { localStorage.setItem('abt:tlr:last', JSON.stringify({ key: solvedKey, out: o })); } catch (e) {}
+    try { performance.mark('tlr-solved'); } catch (e) {}
+    if (pendingResolve) pendingResolve(o);
+  }
+  function cancel() {
+    if (!running) return;
+    job++;
+    newWorker();                 // the only way to stop a busy worker; its cached data goes with it
+    current = null;
+    running = false;
+    $('runBtn').disabled = false;
+    failStage();
+    $('runTitle').textContent = 'Cancelled';
+    $('mapSub').textContent = 'Cancelled. Change what you need and press Find route.';
+    updateStale(); syncPics();
+    if (pendingResolve) pendingResolve(null);
+  }
+  $('runBtn').addEventListener('click', function () { run(); });
+  $('runCancel').addEventListener('click', cancel);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if (e.key === 'Escape' && picking) setPicking(null);
+  });
+
+  /* ── Results ── */
+  var lastP = null;
+  function nameOf(i) { return LAND[i].name; }
+  function setKpi(id, v, sub, neg) {
+    $(id).textContent = v; $(id).classList.toggle('neg', !!neg);
+    $(id + 'Sub').textContent = sub || '';
+  }
+  function showResults() {
+    var o = out, p = lastP;
+    var csvOk = !!(o && o.found);
+    ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
+    if (!o) return;
+    if (lastLand) legend(lastLand.present, o.table);
+    var st = o.straight, cells = o.grid.inside || o.grid.N;
+    setKpi('mCells', grp(o.explored), pct(o.explored / cells, 0) + ' of ' + grp(cells) + ' cells of ' + o.grid.cell + ' m');
+    if (!o.found) {
+      clearRoute();
+      setKpi('mLen', 'No route', '', true); setKpi('mCost', '–', ''); setKpi('mAng', '–', '');
+      var why = o.reason === 'start' || o.reason === 'finish'
+        ? 'The ' + o.reason + ' stands on avoided land beyond the approach zone.'
+        : 'Avoided land closes the corridor from side to side.';
+      SharedVerdict.set('verdict', { tone: 'bad', title: 'No route: ' + why.charAt(0).toLowerCase() + why.slice(1),
+        body: 'Widen the corridor, lower the building clearance, enlarge the approach zone, or stop avoiding a land type. Striped land on the map is avoided.' });
+      renderTable(); renderAssumptions();
+      return;
+    }
+    drawRoute(o.line);
+    var longer = o.length / st.length - 1;
+    setKpi('mLen', km(o.length), (longer >= 0 ? pct(longer, 1) + ' longer than' : pct(-longer, 1) + ' shorter than') + ' the straight ' + km(st.length, 1));
+    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : ''));
+    setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
+    // The answer, against the straight line.
+    var title, body;
+    if (st.blocked > 0) {
+      title = 'The least-cost route is ' + km(o.length, 1) + ' long and costs about ' + money(o.cost) + '.';
+      body = 'The straight line is not possible: it crosses ' + km(st.blocked, 1) + ' of avoided land. The route goes round it with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + '.';
+    } else {
+      var save = st.cost - o.cost;
+      title = 'The least-cost route is ' + km(o.length, 1) + ' long and costs about ' + money(o.cost) + (save > 0.005 * st.cost ? ', ' + money(save) + ' less than the straight line.' : ', about what the straight line costs.');
+      body = save > 0.005 * st.cost
+        ? 'The straight line, ' + km(st.length, 1) + ' with no bends, would cost ' + money(st.cost) + ': it crosses dearer land the route goes round.'
+        : 'Nothing on the straight line is worth a detour at these prices. The route keeps ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + ' where the grid finds a small saving.';
+    }
+    SharedVerdict.set('verdict', { tone: '', title: title, body: body });
+    renderTable(); renderAssumptions();
+  }
+  function tableRows() {
+    var o = out, rows = [];
+    LAND.forEach(function (t, i) {
+      var a = o.byType ? o.byType[i] : 0, b = o.straight.byType[i];
+      if (a < 0.5 && b < 0.5) return;
+      rows.push({ i: i, name: t.name, len: a, share: o.length ? a / o.length : 0, cost: o.byCost ? o.byCost[i] : 0, straight: b, avoid: o.table[i].avoid });
+    });
+    rows.sort(function (x, y) { return y.len - x.len || y.straight - x.straight; });
+    return rows;
+  }
+  function renderTable() {
+    var o = out;
+    if (!o) { $('tableWrap').innerHTML = ''; return; }
+    var rows = tableRows(), s = sym();
+    var html = '<table class="data-table land-table"><thead><tr><th>Land type</th><th>Route <span class="th-unit">km</span></th><th>Share <span class="th-unit">%</span></th><th>Route cost <span class="th-unit">' + esc(s || 'cost') + '</span></th><th>Straight line <span class="th-unit">km</span></th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      html += '<tr><td class="name"><span class="sw" style="background:var(--tl-' + LAND[r.i].key + ')"></span>' + esc(r.name) + (r.avoid ? ' (avoided)' : '') + '</td>' +
+        '<td class="num">' + (r.len / 1000).toFixed(2) + '</td><td class="num">' + (r.share * 100).toFixed(1) + '</td>' +
+        '<td class="num">' + (o.found ? grp(r.cost) : '–') + '</td><td class="num' + (r.avoid && r.straight > 0 ? ' off' : '') + '">' + (r.straight / 1000).toFixed(2) + '</td></tr>';
+    });
+    if (o.found) {
+      html += '<tr class="total"><td class="name">Total</td><td class="num">' + (o.length / 1000).toFixed(2) + '</td><td class="num">100.0</td><td class="num">' + grp(o.lineCost) + '</td><td class="num">' + (o.straight.length / 1000).toFixed(2) + '</td></tr>';
+      if (o.bendCost) html += '<tr><td class="name">Angle points (' + o.angles.count + ')</td><td></td><td></td><td class="num">' + grp(o.bendCost) + '</td><td></td></tr>';
+    }
+    html += '</tbody></table>';
+    $('tableWrap').innerHTML = html;
+  }
+  function list(names) { return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]; }
+  // Each line: its figure in bold, then one sentence, all from the reader's own inputs.
+  function renderAssumptions() {
+    var o = out, p = lastP || params(), li = [];
+    if (!o) { $('assumptions').innerHTML = ''; return; }
+    var s = sym(), t = o.table, add = function (lead, rest) { li.push('<strong>' + esc(lead) + '</strong> ' + esc(rest)); };
+    add('Construction is ' + s + grp(p.buildCost * 1000) + ' a km on open land,', 'times each land type’s factor, and the land costs its price on an easement ' + p.row + ' m wide.');
+    var avoided = [];
+    t.forEach(function (x, i) { if (x.avoid) avoided.push(LAND[i].name.toLowerCase() + (LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
+    if (avoided.length) add('Avoided: ' + list(avoided) + '.', 'Within ' + p.approach + ' m of either end they are crossed at their own cost, so the line can reach its substations.');
+    if (p.bendCost > 0) add('An angle point costs ' + money(p.bendCost) + ' extra,', 'so the route keeps a bend only where it saves more than that.');
+    add('A ' + o.grid.cell + ' m grid, ' + (p.buffer / 1000) + ' km either side of the straight line:', grp(o.grid.inside || o.grid.N) + ' cells, each taking the land type at its centre and joined to ' + ({ 1: 8, 2: 16, 3: 32 }[p.k]) + ' moves.');
+    if (o.src && o.src.kind === 'qs') add('Land use is OpenStreetMap’s, baked into this Quick Start.', 'Land with nothing mapped counts as open land, and buildings inside residential areas are left to the area.');
+    else if (o.src) add('Land use is OpenStreetMap’s, downloaded for this run.', 'Land with nothing mapped counts as open land' + (o.src.buildings ? '.' : ', and buildings were not downloaded for a box over ' + grp(BUILDINGS_KM2) + ' km².'));
+    add('The ground is flat.', 'Slopes, soil, crossings of other lines and where each tower stands are left to the design that follows.');
+    $('assumptions').innerHTML = li.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+  }
+
+  /* ── Downloads ── */
+  function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  function save(name, text, type) {
+    var blob = new Blob([text], { type: type }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function endName(w) { return (ends[w] && ends[w].name) || (w === 'start' ? 'Start' : 'Finish'); }
+  $('geojsonBtn').addEventListener('click', function () {
+    if (!out || !out.found) return;
+    var ll = function (q) { return [q[1], q[0]]; };
+    var fc = { type: 'FeatureCollection', features: [
+      { type: 'Feature', properties: { name: 'Least-cost route', length_m: Math.round(out.length), cost: Math.round(out.cost), currency_symbol: sym(), angle_points: out.angles.count, cell_m: out.grid.cell },
+        geometry: { type: 'LineString', coordinates: out.line.map(ll) } },
+      { type: 'Feature', properties: { name: endName('start'), role: 'start' }, geometry: { type: 'Point', coordinates: ll(out.line[0]) } },
+      { type: 'Feature', properties: { name: endName('finish'), role: 'finish' }, geometry: { type: 'Point', coordinates: ll(out.line[out.line.length - 1]) } }
+    ] };
+    save('transmission-line-route-' + stamp() + '.geojson', JSON.stringify(fc, null, 1), 'application/geo+json');
+  });
+  $('kmlBtn').addEventListener('click', function () {
+    if (!out || !out.found) return;
+    var c = out.line.map(function (q) { return q[1] + ',' + q[0] + ',0'; }).join(' ');
+    var pm = function (n, q) { return '<Placemark><name>' + esc(n) + '</name><Point><coordinates>' + q[1] + ',' + q[0] + ',0</coordinates></Point></Placemark>'; };
+    var kml = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Least-cost transmission line route</name>' +
+      '<Style id="r"><LineStyle><color>ffd14f1f</color><width>4</width></LineStyle></Style>' +
+      '<Placemark><name>Least-cost route</name><description>' + km(out.length) + ', ' + esc(money(out.cost)) + ', ' + out.angles.count + ' angle points</description><styleUrl>#r</styleUrl><LineString><tessellate>1</tessellate><coordinates>' + c + '</coordinates></LineString></Placemark>' +
+      pm(endName('start'), out.line[0]) + pm(endName('finish'), out.line[out.line.length - 1]) + '</Document></kml>';
+    save('transmission-line-route-' + stamp() + '.kml', kml, 'application/vnd.google-earth.kml+xml');
+  });
+  $('csvBtn').addEventListener('click', function () {
+    if (!out) return;
+    var lines = ['Land type,Route (km),Share (%),Route cost (' + (sym() || 'cost') + '),Straight line (km),Avoided'];
+    tableRows().forEach(function (r) { lines.push('"' + r.name + '",' + (r.len / 1000).toFixed(3) + ',' + (r.share * 100).toFixed(2) + ',' + Math.round(r.cost) + ',' + (r.straight / 1000).toFixed(3) + ',' + (r.avoid ? 'yes' : 'no')); });
+    if (out.found && out.bendCost) lines.push('"Angle points (' + out.angles.count + ')",,,' + Math.round(out.bendCost) + ',,');
+    save('transmission-line-land-' + stamp() + '.csv', lines.join('\n'), 'text/csv');
+  });
+
+  /* ── Quick Starts ── */
+  function setDefaults() {
+    $('corridor').value = DEF.corridor; $('cell').value = DEF.cell; $('moves').value = DEF.moves;
+    $('approach').value = DEF.approach; $('currency').value = DEF.currency;
+    $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
+    LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; });
+  }
+  function applyPreset(key, go) {
+    var q = QUICK[key];
+    if (!q) return false;
+    setDefaults();
+    Object.keys(q.set).forEach(function (k) { $(k).value = q.set[k]; });
+    $('showLand').checked = true; $('showFront').checked = false; syncPics();
+    setEnd('start', q.start[0], q.start[1], q.startName, true);
+    setEnd('finish', q.finish[0], q.finish[1], q.finishName, true);
+    document.querySelectorAll('.quick-start-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-preset') === key); });
+    syncForm();
+    clearRoute();
+    fitEnds();
+    updateStale();
+    if (persist) persist.schedule();
+    if (go) run();
+    return q.name;
+  }
+  document.querySelectorAll('.quick-start-btn').forEach(function (b) {
+    b.addEventListener('click', function () { applyPreset(b.getAttribute('data-preset'), true); });
+  });
+
+  /* ── Wiring ── */
+  buildLandRows();
+  SharedSeg.fromSelect($('moves'), { ariaLabel: 'Moves from a cell' });
+  if (window.SharedSlider) SharedSlider.scan();
+  ['buildCost', 'bendCost'].forEach(function (id) { SharedFmt.attachCurrencyInput($(id), { maxDecimals: 0 }); });
+  document.querySelectorAll('.end-find').forEach(function (b) {
+    b.addEventListener('click', function () { var w = b.getAttribute('data-end'); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); });
+  });
+  document.querySelectorAll('.end-pick').forEach(function (b) {
+    b.addEventListener('click', function () { var w = b.getAttribute('data-end'); setPicking(picking === w ? null : w); });
+  });
+  ['start', 'finish'].forEach(function (w) {
+    $(w).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); } });
+    $(w).addEventListener('change', function () { readEnd(w); if (ends[w]) placeMarker(w); else { placeMarker(w); showEndSub(w, 'Press Enter or the magnifier to find this place.'); } });
+  });
+  var form = document.querySelector('.controls');
+  form.addEventListener('input', function (e) {
+    if (e.target.closest('.end-wrap')) { updateStale(); return; }
+    document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
+    changed();
+  });
+  form.addEventListener('change', function (e) { if (!e.target.closest('.end-wrap')) changed(); });
+  $('showLand').addEventListener('change', syncPics);
+  $('showFront').addEventListener('change', syncPics);
+  $('fitBtn').addEventListener('click', fitEnds);
+
+  // ⤢ Full screen: the card fills the window; Esc or the button puts it back.
+  var full = false;
+  function setFull(on) {
+    full = on;
+    $('mapCard').classList.toggle('is-full', on);
+    document.documentElement.classList.toggle('map-full-open', on);
+    var b = $('mapFull'), label = on ? 'Put the map back in the page' : 'Enlarge the map to fill the screen';
+    b.setAttribute('aria-pressed', String(on)); b.title = label; b.setAttribute('aria-label', label);
+    setTimeout(function () { if (map) map.invalidateSize(); }, 60);
+  }
+  $('mapFull').addEventListener('click', function () { setFull(!full); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && full && !picking) setFull(false); });
+
+  /* ── Mini cache, scenario files and AI links ── */
+  initMap();
+  setDefaults();
+  var persist = null, restored = false;
+  persist = Persist.init(TOOL, {
+    extra: {
+      save: function () { return { labels: { start: labels.start, finish: labels.finish } }; },
+      restore: function (d) {
+        if (!d || typeof d !== 'object' || !d.labels) return;
+        labels.start = typeof d.labels.start === 'string' ? d.labels.start.slice(0, 200) : '';
+        labels.finish = typeof d.labels.finish === 'string' ? d.labels.finish.slice(0, 200) : '';
+      }
+    },
+    onRestore: function () {
+      restored = true;
+      if (!persist) return;
+      afterRestore();
+      // A file or an Undo opened after the start: solve it at once when its corridor needs no download.
+      if (started) { var p = params(); if (p.start && p.finish && sourceFor(p).kind === 'qs') run(); }
+    }
+  });
+  function afterRestore() {
+    // A select value that is gone falls back to the default (an old save never leaves a blank).
+    if (!$('cell').value) $('cell').value = DEF.cell;
+    if (!$('moves').value) $('moves').value = DEF.moves;
+    ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Found when you press Find route.'); placeMarker(w); });
+    document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
+    out = null; solvedKey = null; clearRoute();
+    syncForm(); fitEnds(); updateStale();
+  }
+  SharedScenario.mount('.quick-start-row', { tool: TOOL, persist: persist });
+  if (window.SharedAgent) SharedAgent.register({
+    tool: TOOL,
+    // A Quick Start from a link sets its corridor without running: the link then says whether to run.
+    preset: function (key) { return applyPreset(String(key).toLowerCase(), false); }
+  });
+
+  /* ── Start ── */
+  var started = false;
+  if (restored) afterRestore();
+  else applyPreset('bunbury', false);
+  syncForm();
+  // A run that needs nothing from the internet but the map tiles starts at once: a Quick
+  // Start's own data. A corridor that needs Overpass waits for the reader, unless the last
+  // run of these very inputs is still kept.
+  (function start() {
+    var p = params();
+    if (!p.start || !p.finish) { updateStale(); return; }
+    var key = keyOf(p), kept = null;
+    try { kept = JSON.parse(localStorage.getItem('abt:tlr:last') || 'null'); } catch (e) {}
+    var src = sourceFor(p);
+    if (/[#&]load/.test(location.hash)) { updateStale(); return; }      // an AI link runs it (or not) itself
+    if (src.kind === 'qs') { run(); return; }
+    if (kept && kept.key === key && kept.out) {
+      out = kept.out; solvedKey = key; lastP = p;
+      showResults(); fitEnds();
+    }
+    updateStale();
+  })();
+  started = true;
+
+  // The tour points at the results: a stale or missing result is found first.
+  window.__TLR_TOUR = {
+    ensureResults: function () { if (!running && isStale()) return run(); return pending; },
+    snapshot: function () { return persist.snapshot(); },
+    restore: function (snap) { if (snap) persist.load(snap); }
+  };
+  // For the guide's scenes and the checks.
+  window.TLRApp = {
+    get out() { return out; }, get running() { return running; }, get stale() { return isStale(); },
+    run: run, cancel: cancel, applyPreset: applyPreset, params: params, map: function () { return map; }, setEnd: setEnd
+  };
+})();

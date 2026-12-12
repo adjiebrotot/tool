@@ -1,0 +1,757 @@
+/* Transmission Line Optimal Router: the engine.
+ *
+ * The method is pyorps's (github.com/marhofmann/pyorps, MIT), written again in plain
+ * JavaScript so it runs in a browser tab:
+ *
+ *   1. Land use from OpenStreetMap is sorted into the land types of LAND (below).
+ *   2. A search corridor around the straight line from start to finish is cut into square
+ *      cells, and each cell takes the land type under its centre (rasterise).
+ *   3. Each cell costs (construction cost a metre x the land type's build factor)
+ *      + (land price a square metre x the easement width), or is avoided.
+ *   4. Every cell is a node of a graph, joined to the cells a move of its neighbourhood
+ *      reaches (8, 16 or 32 moves). A move costs its length times the mean cost of the
+ *      cells it passes, the two end cells counting half; one avoided cell blocks it.
+ *   5. A least-cost search (A*, with a heuristic that never overestimates, so the answer is
+ *      Dijkstra's) finds the cheapest chain of moves from start to finish.
+ *   6. The grid path is straightened wherever a straight span costs no more, then measured
+ *      on the land itself: its length, cost and length through each land type.
+ *
+ * One file, no dependencies: the page loads it, the worker (tlr-worker.js) imports it, and
+ * Node reads it for the audit (_audit/run.mjs) and the Quick Start bake (_build/bake.mjs). */
+(function (root) {
+  'use strict';
+
+  /* ── Land types ─────────────────────────────────────────────────────────────
+     key is what saved state, links and the baked Quick Starts name: never change one.
+     rank orders area types where two overlap (the higher wins). line: a linear feature,
+     drawn over areas with its own width. bld: buildings, drawn last with a clearance.
+     factor and price are the defaults (price in the currency a square metre). */
+  var LAND = [
+    { key: 'open',      name: 'Open land',            kind: 'area', rank: 0, factor: 1.0, price: 3,  avoid: false },
+    { key: 'crop',      name: 'Orchards and plantations', kind: 'area', rank: 1, factor: 1.1, price: 6,  avoid: false },
+    { key: 'forest',    name: 'Forest',               kind: 'area', rank: 2, factor: 1.5, price: 2,  avoid: false },
+    { key: 'wetland',   name: 'Wetland',              kind: 'area', rank: 3, factor: 2.0, price: 1,  avoid: false },
+    { key: 'industrial',name: 'Industrial and commercial', kind: 'area', rank: 4, factor: 1.3, price: 40, avoid: false },
+    { key: 'water',     name: 'Lakes and rivers',     kind: 'area', rank: 5, factor: 2.5, price: 0,  avoid: false },
+    { key: 'residential', name: 'Residential',        kind: 'area', rank: 6, factor: 1.5, price: 60, avoid: true },
+    { key: 'special',   name: 'Airports, military, cemeteries', kind: 'area', rank: 7, factor: 2.0, price: 20, avoid: true },
+    { key: 'protected', name: 'Nature reserves',      kind: 'area', rank: 8, factor: 2.0, price: 5,  avoid: true },
+    { key: 'minorroad', name: 'Minor roads',          kind: 'line', rank: 0, factor: 1.1, price: 5,  avoid: false },
+    { key: 'majorroad', name: 'Major roads',          kind: 'line', rank: 1, factor: 1.3, price: 10, avoid: false },
+    { key: 'railway',   name: 'Railways',             kind: 'line', rank: 2, factor: 1.6, price: 10, avoid: false },
+    { key: 'river',     name: 'River channels',       kind: 'line', rank: 3, factor: 2.5, price: 0,  avoid: false },
+    { key: 'powerline', name: 'Existing power lines', kind: 'line', rank: 4, factor: 0.9, price: 1,  avoid: false },
+    { key: 'building',  name: 'Buildings',            kind: 'bld',  rank: 0, factor: 1.5, price: 60, avoid: true }
+  ];
+  var BY_KEY = {};
+  LAND.forEach(function (t, i) { t.id = i; BY_KEY[t.key] = t; });
+  var AREA_IDS = LAND.filter(function (t) { return t.kind === 'area'; }).map(function (t) { return t.id; });
+  var LINE_IDS = LAND.filter(function (t) { return t.kind === 'line'; }).map(function (t) { return t.id; });
+  var BLD_ID = BY_KEY.building.id;
+
+  /* ── From OpenStreetMap tags to a land type ───────────────────────────────── */
+  var AREA_TAGS = {
+    landuse: {
+      forest: 'forest', orchard: 'crop', vineyard: 'crop', plantation: 'crop', allotments: 'crop',
+      residential: 'residential', farmyard: 'residential',
+      commercial: 'industrial', retail: 'industrial', industrial: 'industrial', construction: 'industrial',
+      quarry: 'industrial', landfill: 'industrial', garages: 'industrial', brownfield: 'industrial', railway: 'industrial',
+      cemetery: 'special', military: 'special', reservoir: 'water', basin: 'water'
+    },
+    natural: { wood: 'forest', wetland: 'wetland', water: 'water', bay: 'water' },
+    waterway: { riverbank: 'water', dock: 'water' },
+    leisure: { nature_reserve: 'protected', golf_course: 'special' },
+    aeroway: { aerodrome: 'special' },
+    amenity: { grave_yard: 'special' },
+    military: {}
+  };
+  // A linear feature's corridor, in metres across.
+  var LINE_W = {
+    motorway: 32, motorway_link: 20, trunk: 28, trunk_link: 18, primary: 22, primary_link: 14,
+    secondary: 14, secondary_link: 10, tertiary: 12, tertiary_link: 9
+  };
+  var MAJOR = { motorway: 1, motorway_link: 1, trunk: 1, trunk_link: 1, primary: 1, primary_link: 1 };
+
+  // One OSM element's tags: [key, width (lines), closed (an area)] or null.
+  function classify(tags) {
+    if (!tags) return ['building', 0, true];          // the building statement prints no tags
+    var v;
+    if ((v = tags.highway) && LINE_W[v]) return [MAJOR[v] ? 'majorroad' : 'minorroad', LINE_W[v], false];
+    if ((v = tags.railway) && (v === 'rail' || v === 'light_rail') && !tags.tunnel) return ['railway', 15, false];
+    if ((v = tags.waterway) && (v === 'river' || v === 'canal') && !tags.tunnel) return ['river', v === 'river' ? 25 : 18, false];
+    if (tags.power === 'line') return ['powerline', 40, false];
+    if (tags.boundary === 'national_park') return ['protected', 0, true];
+    if (tags.boundary === 'protected_area') {
+      // Strict reserves only (IUCN classes 1 to 4): a protected landscape (5, 6) covers whole
+      // districts that lines cross every day.
+      var pc = parseInt(tags.protect_class, 10);
+      return pc >= 1 && pc <= 4 ? ['protected', 0, true] : null;
+    }
+    if (tags.military) return ['special', 0, true];
+    for (var k in AREA_TAGS) {
+      if (tags[k] && AREA_TAGS[k][tags[k]]) return [AREA_TAGS[k][tags[k]], 0, true];
+    }
+    if (tags.building) return ['building', 0, true];
+    return null;
+  }
+
+  /* ── The Overpass query for a box (south, west, north, east) ─────────────── */
+  function overpassQuery(b, withBuildings) {
+    var bb = '(' + [b[0], b[1], b[2], b[3]].map(function (x) { return x.toFixed(5); }).join(',') + ')';
+    var lu = 'forest|orchard|vineyard|plantation|allotments|residential|farmyard|commercial|retail|industrial|construction|quarry|landfill|garages|brownfield|railway|cemetery|military|reservoir|basin';
+    var parts = [
+      'way["landuse"~"^(' + lu + ')$"]' + bb, 'relation["landuse"~"^(' + lu + ')$"]["type"="multipolygon"]' + bb,
+      'way["natural"~"^(wood|wetland|water|bay)$"]' + bb, 'relation["natural"~"^(wood|wetland|water|bay)$"]["type"="multipolygon"]' + bb,
+      'way["waterway"~"^(riverbank|dock)$"]' + bb,
+      'way["leisure"~"^(nature_reserve|golf_course)$"]' + bb, 'relation["leisure"~"^(nature_reserve|golf_course)$"]' + bb,
+      'way["boundary"~"^(protected_area|national_park)$"]' + bb, 'relation["boundary"~"^(protected_area|national_park)$"]' + bb,
+      'way["aeroway"="aerodrome"]' + bb, 'relation["aeroway"="aerodrome"]' + bb,
+      'way["amenity"="grave_yard"]' + bb, 'way["military"]' + bb,
+      'way["highway"~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"]' + bb,
+      'way["railway"~"^(rail|light_rail)$"]' + bb,
+      'way["waterway"~"^(river|canal)$"]' + bb,
+      'way["power"="line"]' + bb
+    ];
+    var q = '[out:json][timeout:180][maxsize:536870912];(' + parts.join(';') + ';);out tags geom qt;';
+    if (withBuildings) q += 'way["building"]' + bb + ';out skel geom qt;';
+    return q;
+  }
+
+  /* ── Overpass JSON to the compact feature list ──────────────────────────────
+     A feature is [key, width, rings], each ring a flat [lon, lat, lon, lat, ...]. Areas are
+     closed rings (a multipolygon's outer and inner rings together: the fill is even-odd, so
+     a hole stays a hole); lines are open. */
+  function joinWays(ways) {
+    // Join a relation's open member ways end to end into closed rings.
+    var rings = [], open = [];
+    ways.forEach(function (w) {
+      if (w.length < 4) return;
+      if (w[0] === w[w.length - 2] && w[1] === w[w.length - 1]) rings.push(w); else open.push(w.slice());
+    });
+    while (open.length) {
+      var cur = open.shift(), grew = true;
+      while (grew && !(cur[0] === cur[cur.length - 2] && cur[1] === cur[cur.length - 1])) {
+        grew = false;
+        for (var i = 0; i < open.length; i++) {
+          var w = open[i], ex = cur[cur.length - 2], ey = cur[cur.length - 1];
+          if (w[0] === ex && w[1] === ey) { cur = cur.concat(w.slice(2)); }
+          else if (w[w.length - 2] === ex && w[w.length - 1] === ey) { cur = cur.concat(reversePts(w).slice(2)); }
+          else if (w[w.length - 2] === cur[0] && w[w.length - 1] === cur[1]) { cur = w.concat(cur.slice(2)); }
+          else if (w[0] === cur[0] && w[1] === cur[1]) { cur = reversePts(w).concat(cur.slice(2)); }
+          else continue;
+          open.splice(i, 1); grew = true; break;
+        }
+      }
+      if (cur.length >= 8) rings.push(cur);   // an unclosed ring is closed by the fill
+    }
+    return rings;
+  }
+  function reversePts(w) {
+    var out = new Array(w.length);
+    for (var i = 0; i < w.length; i += 2) { out[w.length - 2 - i] = w[i]; out[w.length - 1 - i] = w[i + 1]; }
+    return out;
+  }
+  function flat(geom) {
+    var out = new Array(geom.length * 2);
+    for (var i = 0; i < geom.length; i++) { out[2 * i] = geom[i].lon; out[2 * i + 1] = geom[i].lat; }
+    return out;
+  }
+  function parseOverpass(json) {
+    var feats = [], els = (json && json.elements) || [];
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i], c = classify(e.tags);
+      if (!c) continue;
+      if (e.type === 'way' && e.geometry && e.geometry.length > 1) {
+        var pts = flat(e.geometry);
+        var closed = pts[0] === pts[pts.length - 2] && pts[1] === pts[pts.length - 1];
+        if (c[2] && !closed) continue;               // an area drawn as an open way is a boundary line
+        feats.push([c[0], c[1], [pts]]);
+      } else if (e.type === 'relation' && e.members && c[2]) {
+        var ways = [];
+        e.members.forEach(function (m) { if (m.type === 'way' && m.geometry && m.geometry.length > 1 && m.role !== 'subarea') ways.push(flat(m.geometry.filter(Boolean))); });
+        var rings = joinWays(ways);
+        if (rings.length) feats.push([c[0], 0, rings]);
+      }
+    }
+    return toPoints(feats);
+  }
+  // Buildings travel as points with a radius (the circle of the same area): a village of
+  // thousands of houses is then a short list, and the clearance around each is what counts.
+  // Returns { f: areas and lines, b: [lon, lat, radius m, ...] }.
+  function toPoints(feats) {
+    var f = [], b = [];
+    feats.forEach(function (x) {
+      if (x[0] !== 'building') { f.push(x); return; }
+      var r = x[2][0], n = r.length / 2, cx = 0, cy = 0, a = 0;
+      if (n < 3) return;
+      var k = Math.cos(r[1] * Math.PI / 180) * 111320, m = 110540;
+      for (var i = 0; i < n; i++) {
+        var j = (i + 1) % n, xi = r[2 * i] * k, yi = r[2 * i + 1] * m, xj = r[2 * j] * k, yj = r[2 * j + 1] * m;
+        a += xi * yj - xj * yi;
+      }
+      for (i = 0; i < r.length; i += 2) { cx += r[i]; cy += r[i + 1]; }
+      var rad = Math.max(2, Math.min(60, Math.sqrt(Math.abs(a / 2) / Math.PI)));
+      b.push(cx / n, cy / n, Math.round(rad));
+    });
+    return { f: f, b: b };
+  }
+
+  /* ── Compact storage (baked Quick Starts): 1e-5 degrees, delta coded ───────── */
+  function encode(data, bbox) {
+    // Buildings sorted in 0.01 degree bands, so each point's step from the last is short.
+    var pts = [], b = data.b || [];
+    for (var i = 0; i < b.length; i += 3) pts.push([Math.round(b[i] * 1e5), Math.round(b[i + 1] * 1e5), b[i + 2]]);
+    pts.sort(function (p, q) { return Math.floor(p[1] / 1000) - Math.floor(q[1] / 1000) || p[0] - q[0]; });
+    var bo = [], px = 0, py = 0;
+    pts.forEach(function (p) { bo.push(p[0] - px, p[1] - py, p[2]); px = p[0]; py = p[1]; });
+    return { v: 1, bbox: bbox, f: data.f.map(function (f) {
+      return [f[0], f[1], f[2].map(function (r) {
+        var out = [], px = 0, py = 0;
+        for (var i = 0; i < r.length; i += 2) {
+          var x = Math.round(r[i] * 1e5), y = Math.round(r[i + 1] * 1e5);
+          if (i && x === px && y === py) continue;
+          out.push(x - px, y - py); px = x; py = y;
+        }
+        return out;
+      })];
+    }), b: bo };
+  }
+  function decode(obj) {
+    var f = (obj.f || []).map(function (f) {
+      return [f[0], f[1], f[2].map(function (r) {
+        var out = new Array(r.length), x = 0, y = 0;
+        for (var i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; out[i] = x / 1e5; out[i + 1] = y / 1e5; }
+        return out;
+      })];
+    });
+    var bi = obj.b || [], b = new Array(bi.length), x = 0, y = 0;
+    for (var i = 0; i + 2 < bi.length; i += 3) { x += bi[i]; y += bi[i + 1]; b[i] = x / 1e5; b[i + 1] = y / 1e5; b[i + 2] = bi[i + 2]; }
+    return { f: f, b: b };
+  }
+  // Douglas-Peucker on a flat lon/lat ring, in degrees scaled by cos(lat) (for the bake).
+  function simplify(r, tolM) {
+    var n = r.length / 2;
+    if (n <= 4) return r;
+    var k = Math.cos(r[1] * Math.PI / 180), tol = tolM / 111320, keep = new Uint8Array(n);
+    keep[0] = keep[n - 1] = 1;
+    var stack = [[0, n - 1]];
+    while (stack.length) {
+      var s = stack.pop(), a = s[0], b = s[1], best = 0, at = -1;
+      var ax = r[2 * a] * k, ay = r[2 * a + 1], bx = r[2 * b] * k, by = r[2 * b + 1];
+      var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      for (var i = a + 1; i < b; i++) {
+        var px = r[2 * i] * k, py = r[2 * i + 1], d;
+        if (L2 === 0) d = Math.hypot(px - ax, py - ay);
+        else {
+          var t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+          d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+        }
+        if (d > best) { best = d; at = i; }
+      }
+      if (best > tol && at > 0) { keep[at] = 1; stack.push([a, at], [at, b]); }
+    }
+    var out = [];
+    for (var j = 0; j < n; j++) if (keep[j]) out.push(r[2 * j], r[2 * j + 1]);
+    return out;
+  }
+
+  /* ── Geometry: a local plane in metres around the corridor's middle ───────── */
+  var R_EARTH = 6371008.8;
+  function makeProj(lat0, lon0) {
+    var ky = R_EARTH * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180);
+    return {
+      lat0: lat0, lon0: lon0, kx: kx, ky: ky,
+      fwd: function (lat, lon) { return [(lon - lon0) * kx, (lat - lat0) * ky]; },
+      inv: function (x, y) { return [lat0 + y / ky, lon0 + x / kx]; }
+    };
+  }
+  // Great-circle distance in metres.
+  function haversine(a, b) {
+    var r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+
+  /* ── The search corridor and its grid ──────────────────────────────────────
+     The corridor is every point within `buffer` metres of the straight line (pyorps buffers
+     the hull of the start and finish the same way). The grid covers its box. */
+  var CELL_STEPS = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500];
+  var AUTO_CELLS = 2000000;      // Auto picks the finest cell that keeps the corridor under this
+  var MAX_CELLS = 6000000;       // and no setting may go past this
+  function corridor(start, finish, bufferM) {
+    var lat0 = (start[0] + finish[0]) / 2, lon0 = (start[1] + finish[1]) / 2;
+    var P = makeProj(lat0, lon0);
+    var a = P.fwd(start[0], start[1]), b = P.fwd(finish[0], finish[1]);
+    var minX = Math.min(a[0], b[0]) - bufferM, maxX = Math.max(a[0], b[0]) + bufferM;
+    var minY = Math.min(a[1], b[1]) - bufferM, maxY = Math.max(a[1], b[1]) + bufferM;
+    var L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    var area = 2 * bufferM * L + Math.PI * bufferM * bufferM;   // the corridor itself, m²
+    var sw = P.inv(minX, minY), ne = P.inv(maxX, maxY);
+    return { P: P, a: a, b: b, buffer: bufferM, minX: minX, minY: minY, maxX: maxX, maxY: maxY,
+             length: L, area: area, bbox: [sw[0], sw[1], ne[0], ne[1]] };
+  }
+  function autoCell(cor) {
+    for (var i = 0; i < CELL_STEPS.length; i++) if (cor.area / (CELL_STEPS[i] * CELL_STEPS[i]) <= AUTO_CELLS) return CELL_STEPS[i];
+    return CELL_STEPS[CELL_STEPS.length - 1];
+  }
+  function makeGrid(cor, cell) {
+    var W = Math.max(2, Math.ceil((cor.maxX - cor.minX) / cell)), H = Math.max(2, Math.ceil((cor.maxY - cor.minY) / cell));
+    return { cor: cor, cell: cell, W: W, H: H, N: W * H, x0: cor.minX, y0: cor.minY };
+  }
+  // Cell (column, row) of a plane point; row 0 is the south edge.
+  function cellOf(g, x, y) {
+    var c = Math.floor((x - g.x0) / g.cell), r = Math.floor((y - g.y0) / g.cell);
+    return [Math.max(0, Math.min(g.W - 1, c)), Math.max(0, Math.min(g.H - 1, r))];
+  }
+  function centre(g, idx) { var c = idx % g.W, r = (idx - c) / g.W; return [g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell]; }
+
+  /* ── Rasterise ─────────────────────────────────────────────────────────────
+     Three layers of one byte a cell: area (the highest-ranked area type over the cell's
+     centre, open land where none), line (the last linear feature drawn over it, 255 for
+     none) and building (1 where a building or its clearance covers the cell). The costs
+     come later (costs()), so a change of price reuses the layers. */
+  function rasterise(g, data, opts, onProgress) {
+    opts = opts || {};
+    var feats = data.f || [], bpts = data.b || [];
+    var P = g.cor.P, W = g.W, H = g.H, cell = g.cell;
+    var area = new Uint8Array(g.N), line = new Uint8Array(g.N).fill(255), bld = new Uint8Array(g.N);
+    var rankOf = new Int16Array(LAND.length); LAND.forEach(function (t) { rankOf[t.id] = t.rank; });
+    var areaRank = new Int8Array(g.N);         // the rank painted so far (open land is 0)
+    var clearance = Math.max(0, +opts.clearance || 0);
+    // Project once to grid units (cell centres at integer + 0.5).
+    function toGrid(r) {
+      var out = new Float64Array(r.length);
+      for (var i = 0; i < r.length; i += 2) {
+        var p = P.fwd(r[i + 1], r[i]);
+        out[i] = (p[0] - g.x0) / cell; out[i + 1] = (p[1] - g.y0) / cell;
+      }
+      return out;
+    }
+    // Even-odd scanline fill of rings (grid units), calling paint(idx) for each covered cell centre.
+    function fill(rings, paint) {
+      var yMin = Infinity, yMax = -Infinity, i, r;
+      for (i = 0; i < rings.length; i++) { r = rings[i]; for (var j = 1; j < r.length; j += 2) { if (r[j] < yMin) yMin = r[j]; if (r[j] > yMax) yMax = r[j]; } }
+      var row0 = Math.max(0, Math.ceil(yMin - 0.5)), row1 = Math.min(H - 1, Math.floor(yMax - 0.5));
+      var xs = [];
+      for (var row = row0; row <= row1; row++) {
+        var yc = row + 0.5; xs.length = 0;
+        for (i = 0; i < rings.length; i++) {
+          r = rings[i]; var n = r.length;
+          for (var k = 0; k < n; k += 2) {
+            var k2 = (k + 2) % n, ay = r[k + 1], by = r[k2 + 1];
+            if ((ay <= yc) !== (by <= yc)) xs.push(r[k] + (yc - ay) / (by - ay) * (r[k2] - r[k]));
+          }
+        }
+        if (xs.length < 2) continue;
+        xs.sort(function (p, q) { return p - q; });
+        for (i = 0; i + 1 < xs.length; i += 2) {
+          var c0 = Math.max(0, Math.ceil(xs[i] - 0.5)), c1 = Math.min(W - 1, Math.floor(xs[i + 1] - 0.5));
+          for (var c = c0; c <= c1; c++) paint(row * W + c);
+        }
+      }
+    }
+    // A thick polyline (grid units): every cell whose centre lies within half the width of it.
+    // At least 0.75 of a cell, so the cells it covers always touch by an edge and no diagonal
+    // move can slip between two of them.
+    function stroke(r, halfW, closed, paint) {
+      var hw = Math.max(0.75, halfW), n = r.length / 2, segs = closed ? n : n - 1;
+      for (var s = 0; s < segs; s++) {
+        var ax = r[2 * s], ay = r[2 * s + 1], bx = r[2 * ((s + 1) % n)], by = r[2 * ((s + 1) % n) + 1];
+        var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+        var c0 = Math.max(0, Math.floor(Math.min(ax, bx) - hw)), c1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + hw));
+        var r0 = Math.max(0, Math.floor(Math.min(ay, by) - hw)), r1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + hw));
+        if (c0 > c1 || r0 > r1) continue;
+        for (var row = r0; row <= r1; row++) for (var c = c0; c <= c1; c++) {
+          var px = c + 0.5 - ax, py = row + 0.5 - ay;
+          var t = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0;
+          var ex = px - t * dx, ey = py - t * dy;
+          if (ex * ex + ey * ey <= hw * hw) paint(row * W + c);
+        }
+      }
+    }
+    var gx0 = -2, gy0 = -2, gx1 = W + 2, gy1 = H + 2;
+    function outside(r) {
+      var a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+      for (var i = 0; i < r.length; i += 2) { if (r[i] < a) a = r[i]; if (r[i] > b) b = r[i]; if (r[i + 1] < c) c = r[i + 1]; if (r[i + 1] > d) d = r[i + 1]; }
+      return b < gx0 || a > gx1 || d < gy0 || c > gy1;
+    }
+    // Areas by rank, then lines by rank, then buildings, so the order of the data never matters.
+    var order = feats.map(function (f, i) { return i; }).filter(function (i) { return BY_KEY[feats[i][0]]; });
+    var kindRank = function (f) { var t = BY_KEY[f[0]]; return (t.kind === 'area' ? 0 : t.kind === 'line' ? 100 : 200) + t.rank; };
+    order.sort(function (i, j) { return kindRank(feats[i]) - kindRank(feats[j]) || i - j; });
+    var total = order.length, step = Math.max(1, Math.floor(total / 50));
+    for (var oi = 0; oi < total; oi++) {
+      var f = feats[order[oi]], t = BY_KEY[f[0]], id = t.id, rk = t.rank;
+      var rings = f[2].map(toGrid).filter(function (r) { return r.length >= 4 && !outside(r); });
+      if (rings.length) {
+        if (t.kind === 'area') {
+          fill(rings, function (i) { if (rk >= areaRank[i]) { area[i] = id; areaRank[i] = rk; } });
+        } else if (t.kind === 'line') {
+          var hw = (f[1] || 10) / 2 / cell;
+          rings.forEach(function (r) { stroke(r, hw, false, function (i) { line[i] = id; }); });
+        } else {
+          fill(rings, function (i) { bld[i] = 1; });
+          if (clearance > 0) rings.forEach(function (r) { stroke(r, clearance / cell, true, function (i) { bld[i] = 1; }); });
+          else rings.forEach(function (r) { stroke(r, 0.5, true, function (i) { bld[i] = 1; }); });
+        }
+      }
+      if (onProgress && (oi % step === 0)) onProgress(0.8 * oi / total);
+    }
+    // Buildings: a disc of the building's radius and the clearance round its middle.
+    var nb = bpts.length / 3, bstep = Math.max(1, Math.floor(nb / 20));
+    for (var bi = 0; bi < nb; bi++) {
+      var bp = P.fwd(bpts[3 * bi + 1], bpts[3 * bi]);
+      var bx = (bp[0] - g.x0) / cell, by = (bp[1] - g.y0) / cell, br = Math.max(0.5, (bpts[3 * bi + 2] + clearance) / cell);
+      if (bx < -br || by < -br || bx > W + br || by > H + br) continue;
+      var bc0 = Math.max(0, Math.floor(bx - br)), bc1 = Math.min(W - 1, Math.floor(bx + br));
+      var br0 = Math.max(0, Math.floor(by - br)), br1 = Math.min(H - 1, Math.floor(by + br));
+      var hit = false;
+      for (var rr = br0; rr <= br1; rr++) for (var cc = bc0; cc <= bc1; cc++) {
+        var ddx = cc + 0.5 - bx, ddy = rr + 0.5 - by;
+        if (ddx * ddx + ddy * ddy <= br * br) { bld[rr * W + cc] = 1; hit = true; }
+      }
+      // A building smaller than a cell still marks the cell it stands in.
+      if (!hit && bx >= 0 && by >= 0 && bx < W && by < H) bld[Math.floor(by) * W + Math.floor(bx)] = 1;
+      if (onProgress && bi % bstep === 0) onProgress(0.8 + 0.15 * bi / nb);
+    }
+    // The corridor: cells whose centre is more than the buffer from the straight line are out.
+    var inside = new Uint8Array(g.N), cor = g.cor;
+    var ax = cor.a[0], ay = cor.a[1], dx = cor.b[0] - ax, dy = cor.b[1] - ay, L2 = dx * dx + dy * dy, B2 = cor.buffer * cor.buffer;
+    for (var row = 0; row < H; row++) for (var c = 0; c < W; c++) {
+      var px = g.x0 + (c + 0.5) * cell - ax, py = g.y0 + (row + 0.5) * cell - ay;
+      var tt = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0;
+      var ex = px - tt * dx, ey = py - tt * dy;
+      if (ex * ex + ey * ey <= B2) inside[row * W + c] = 1;
+    }
+    if (onProgress) onProgress(1);
+    return { area: area, line: line, bld: bld, inside: inside };
+  }
+
+  /* ── Costs ─────────────────────────────────────────────────────────────────
+     land: { key: { factor, price, avoid } } (missing keys take LAND's defaults),
+     buildCost: construction a metre of line, row: easement width in metres.
+     A cell's type: a building (and its clearance) over everything; else a line over an area,
+     unless the area is avoided (a road through a town does not open the town); else the area.
+     Returns the type of each cell (Uint8) and its cost a metre (Float32, Infinity = avoided). */
+  function landTable(land, buildCost, row) {
+    return LAND.map(function (t) {
+      var u = (land && land[t.key]) || {};
+      var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : t.factor;
+      var price = isFinite(+u.price) ? Math.max(0, +u.price) : t.price;
+      var avoid = typeof u.avoid === 'boolean' ? u.avoid : t.avoid;
+      var open = buildCost * factor + price * row;
+      return { key: t.key, factor: factor, price: price, avoid: avoid, open: open, perM: avoid ? Infinity : open };
+    });
+  }
+  function costs(layers, table) {
+    var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N);
+    var minCost = Infinity;
+    for (var i = 0; i < N; i++) {
+      var a = layers.area[i], l = layers.line[i], ty;
+      if (layers.bld[i]) ty = BLD_ID;
+      else if (l !== 255 && !table[a].avoid) ty = l;
+      else ty = a;
+      type[i] = ty;
+      var c = layers.inside[i] ? table[ty].perM : Infinity;
+      cost[i] = c;
+      if (c < minCost) minCost = c;
+    }
+    return { type: type, cost: cost, minCost: minCost };
+  }
+
+  /* A line has to reach its substation, and substations stand among buildings and in
+     industrial land. Within TERMINAL metres of the start and of the finish, avoided land is
+     allowed at its own cost (as if it were not avoided); the corridor's edge still holds. */
+  var TERMINAL = 300;
+  function openEnds(g, cst, layers, table, ends, radius) {
+    var rc = radius / g.cell;
+    ends.forEach(function (e) {
+      var cx = (e[0] - g.x0) / g.cell, cy = (e[1] - g.y0) / g.cell;
+      for (var r = Math.max(0, Math.floor(cy - rc)); r <= Math.min(g.H - 1, Math.ceil(cy + rc)); r++)
+        for (var c = Math.max(0, Math.floor(cx - rc)); c <= Math.min(g.W - 1, Math.ceil(cx + rc)); c++) {
+          var dx = c + 0.5 - cx, dy = r + 0.5 - cy, i = r * g.W + c;
+          if (dx * dx + dy * dy > rc * rc || !layers.inside[i] || cst.cost[i] !== Infinity) continue;
+          var t = table[cst.type[i]];
+          cst.cost[i] = t.open;
+        }
+    });
+  }
+
+  /* ── The neighbourhood ─────────────────────────────────────────────────────
+     pyorps's R_k: R0 the 4 edge moves, R1 adds the 4 diagonals, and R_k adds every (x, y)
+     on the square ring max(|x|,|y|) = k with x, y both non-zero and no smaller step in the
+     same direction. R1 = 8 moves, R2 = 16, R3 = 32. Each move lists the cells its straight
+     segment passes through between its two ends (pyorps's intermediate cells). */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function moves(k) {
+    var out = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (var r = 1; r <= k; r++) {
+      for (var x = -r; x <= r; x++) for (var y = -r; y <= r; y++) {
+        if (Math.max(Math.abs(x), Math.abs(y)) !== r || x === 0 || y === 0) continue;
+        if (gcd(x, y) !== 1) continue;
+        out.push([x, y]);
+      }
+    }
+    return out.map(function (m) {
+      var dx = m[0], dy = m[1], seen = {}, mid = [];
+      var n = 64 * Math.max(Math.abs(dx), Math.abs(dy));
+      for (var s = 1; s < n; s++) {
+        // Sampled between the steps, so never on a cell corner: a segment that only touches a
+        // corner has no length in those cells and leaves them out, the same in every direction.
+        var t = (s + 0.5) / n, px = Math.round(t * dx), py = Math.round(t * dy);
+        if ((px === 0 && py === 0) || (px === dx && py === dy)) continue;
+        var key = px + ',' + py;
+        if (!seen[key]) { seen[key] = 1; mid.push([px, py]); }
+      }
+      return { dx: dx, dy: dy, len: Math.hypot(dx, dy), mid: mid };
+    });
+  }
+
+  /* ── The search: A* on the cell graph ──────────────────────────────────────
+     The heuristic is the cheapest cell's cost times the straight distance left. No move is
+     cheaper than that, so the first time the finish is taken off the heap its cost is the
+     least cost (the same answer Dijkstra gives, after exploring fewer cells).
+     onProgress(explored, reach, mask) runs every `every` cells: reach is how far, from 0
+     to 1, the search front has come toward the finish. */
+  function search(g, cost, minCost, s, t, k, onProgress, every) {
+    var W = g.W, H = g.H, N = g.N, cell = g.cell;
+    var mv = moves(k), M = mv.length;
+    var mdx = new Int32Array(M), mdy = new Int32Array(M), mlen = new Float64Array(M), moff = new Int32Array(M);
+    var midStart = new Int32Array(M + 1), midDx = [], midDy = [];
+    for (var m = 0; m < M; m++) {
+      mdx[m] = mv[m].dx; mdy[m] = mv[m].dy; mlen[m] = mv[m].len * cell; moff[m] = mv[m].dy * W + mv[m].dx;
+      midStart[m] = midDx.length;
+      mv[m].mid.forEach(function (p) { midDx.push(p[0]); midDy.push(p[1]); });
+    }
+    midStart[M] = midDx.length;
+    var MIDX = Int32Array.from(midDx), MIDY = Int32Array.from(midDy);
+    var dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    var tc = t % W, tr = (t - tc) / W;
+    var hk = isFinite(minCost) && minCost > 0 ? minCost * cell : 0;
+    function h(i) { var c = i % W, r = (i - c) / W; return hk * Math.hypot(c - tc, r - tr); }
+    // A binary heap of (f, cell), grown as needed; stale entries are skipped when popped.
+    var cap = 1 << 16, hf = new Float64Array(cap), hi = new Int32Array(cap), hn = 0;
+    function push(f, i) {
+      if (hn === cap) { cap *= 2; var nf = new Float64Array(cap); nf.set(hf); hf = nf; var ni = new Int32Array(cap); ni.set(hi); hi = ni; }
+      var j = hn++;
+      while (j > 0) { var p = (j - 1) >> 1; if (hf[p] <= f) break; hf[j] = hf[p]; hi[j] = hi[p]; j = p; }
+      hf[j] = f; hi[j] = i;
+    }
+    function pop() {
+      var top = hi[0], lf = hf[--hn], li = hi[hn], j = 0;
+      for (;;) {
+        var c = 2 * j + 1; if (c >= hn) break;
+        if (c + 1 < hn && hf[c + 1] < hf[c]) c++;
+        if (hf[c] >= lf) break;
+        hf[j] = hf[c]; hi[j] = hi[c]; j = c;
+      }
+      hf[j] = lf; hi[j] = li;
+      return top;
+    }
+    if (!isFinite(cost[s]) || !isFinite(cost[t])) return { found: false, reason: !isFinite(cost[s]) ? 'start' : 'finish', explored: 0 };
+    dist[s] = 0; push(h(s), s);
+    var explored = 0, h0 = Math.max(1e-9, Math.hypot(s % W - tc, (s - s % W) / W - tr)), best = h0;
+    every = every || 200000;
+    while (hn > 0) {
+      var u = pop();
+      if (done[u]) continue;
+      done[u] = 1; explored++;
+      if (u === t) break;
+      var uc = u % W, ur = (u - uc) / W, du = dist[u], cu = cost[u];
+      var dd = Math.hypot(uc - tc, ur - tr); if (dd < best) best = dd;
+      if (onProgress && explored % every === 0) onProgress(explored, 1 - best / h0, done);
+      for (m = 0; m < M; m++) {
+        var vc = uc + mdx[m], vr = ur + mdy[m];
+        if (vc < 0 || vr < 0 || vc >= W || vr >= H) continue;
+        var v = u + moff[m];
+        if (done[v]) continue;
+        var cv = cost[v];
+        if (cv === Infinity) continue;
+        var sum = 0.5 * (cu + cv), n = 1, blocked = false;
+        for (var q = midStart[m]; q < midStart[m + 1]; q++) {
+          var cc = cost[u + MIDY[q] * W + MIDX[q]];
+          if (cc === Infinity) { blocked = true; break; }
+          sum += cc; n++;
+        }
+        if (blocked) continue;
+        var nd = du + mlen[m] * sum / n;
+        if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(nd + h(v), v); }
+      }
+    }
+    if (!done[t]) return { found: false, reason: 'blocked', explored: explored, done: done };
+    var path = [];
+    for (var at = t; at !== -1; at = prev[at]) path.push(at);
+    path.reverse();
+    return { found: true, path: path, cost: dist[t], explored: explored, done: done, dist: dist };
+  }
+
+  /* ── Measure a polyline (plane metres) on the cost grid ────────────────────
+     Sampled every quarter of a cell: the length in each land type, the cost, and the
+     length through cells that are avoided or outside the corridor. */
+  function measure(g, cst, pts) {
+    var byType = new Float64Array(LAND.length), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
+    var byCost = new Float64Array(LAND.length);
+    for (var i = 0; i + 1 < pts.length; i++) {
+      var ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
+      var L = Math.hypot(bx - ax, by - ay);
+      if (!L) continue;
+      length += L;
+      var n = Math.max(1, Math.ceil(L / (g.cell / 4))), dl = L / n;
+      for (var s = 0; s < n; s++) {
+        var f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay);
+        var c = Math.floor((x - g.x0) / g.cell), r = Math.floor((y - g.y0) / g.cell);
+        if (c < 0 || r < 0 || c >= W || r >= H) { blocked += dl; continue; }
+        var idx = r * W + c, cc = cst.cost[idx];
+        byType[cst.type[idx]] += dl;
+        if (cc === Infinity) blocked += dl; else { costSum += cc * dl; byCost[cst.type[idx]] += cc * dl; }
+      }
+    }
+    return { length: length, cost: costSum, byType: byType, byCost: byCost, blocked: blocked };
+  }
+  // The cost of a straight span, or Infinity if it touches an avoided cell.
+  function spanCost(g, cost, ax, ay, bx, by) {
+    var L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / (g.cell / 4))), dl = L / n, sum = 0, W = g.W, H = g.H;
+    for (var s = 0; s < n; s++) {
+      var f = (s + 0.5) / n, c = Math.floor((ax + f * (bx - ax) - g.x0) / g.cell), r = Math.floor((ay + f * (by - ay) - g.y0) / g.cell);
+      if (c < 0 || r < 0 || c >= W || r >= H) return Infinity;
+      var cc = cost[r * W + c];
+      if (cc === Infinity) return Infinity;
+      sum += cc * dl;
+    }
+    return sum;
+  }
+
+  /* ── Straighten ────────────────────────────────────────────────────────────
+     A grid path turns only at the neighbourhood's angles, in many small steps. Its corners
+     (where the move changes) are the candidate bends. A short dynamic programme picks the
+     bends that make the cheapest line: the cost of each straight span between two kept
+     corners (sampled on the land, and impossible across an avoided cell) plus `bendCost` for
+     every bend kept. Keeping every corner gives the grid path back, so the result is never
+     dearer than it. Past MAX_CAND corners (a long path, or 8 moves and its staircases), each
+     corner first looks back over its nearest few only, and the programme runs again on the
+     corners that pass kept, until few enough are left to compare every pair. */
+  var MAX_CAND = 450;
+  function pickBends(g, cost, pts, cand, bc, win) {
+    var m = cand.length, best = new Float64Array(m).fill(Infinity), from = new Int32Array(m).fill(-1);
+    best[0] = 0;
+    for (var j = 1; j < m; j++) {
+      var pj = pts[cand[j]];
+      for (var k = j - 1; k >= 0 && j - k <= win; k--) {
+        if (best[k] === Infinity) continue;
+        var pk = pts[cand[k]];
+        var c = best[k] + (k > 0 ? bc : 0);
+        if (c >= best[j]) continue;
+        var sc = spanCost(g, cost, pk[0], pk[1], pj[0], pj[1]);
+        // Two neighbouring corners are a run of the grid path itself, so always joined.
+        if (sc === Infinity && k === j - 1) sc = 1e18;
+        if (c + sc < best[j]) { best[j] = c + sc; from[j] = k; }
+      }
+    }
+    var keep = [];
+    for (var at = m - 1; at !== -1; at = from[at]) keep.push(cand[at]);
+    return keep.reverse();
+  }
+  function straighten(g, cost, path, bendCost) {
+    var pts = path.map(function (i) { return centre(g, i); });
+    var n = pts.length;
+    if (n <= 2) return pts;
+    var cand = [0];
+    for (var i = 1; i < n - 1; i++) {
+      if (path[i] - path[i - 1] !== path[i + 1] - path[i]) cand.push(i);
+    }
+    cand.push(n - 1);
+    var bc = Math.max(0, +bendCost || 0);
+    while (cand.length > MAX_CAND) {
+      var win = Math.max(6, Math.floor(MAX_CAND * MAX_CAND / (2 * cand.length)));
+      var next = pickBends(g, cost, pts, cand, bc, win);
+      if (next.length >= cand.length) break;
+      cand = next;
+    }
+    if (cand.length <= MAX_CAND) cand = pickBends(g, cost, pts, cand, bc, Infinity);
+    return cand.map(function (i) { return pts[i]; });
+  }
+  // Angle points: the bends kept (each one an angle tower).
+  function anglePoints(pts) {
+    var n = 0, turns = [];
+    for (var i = 1; i + 1 < pts.length; i++) {
+      var a = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]);
+      var b = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+      var d = Math.abs(((b - a) * 180 / Math.PI + 540) % 360 - 180);
+      if (d > 0.01) { n++; turns.push(d); }
+    }
+    return { count: n, max: turns.length ? Math.max.apply(null, turns) : 0 };
+  }
+
+  /* ── One whole run, for the worker and the audit ───────────────────────────
+     p: { start:[lat,lon], finish:[lat,lon], buffer (m), cell (m, or 0 for Auto),
+          k (1..3), buildCost (a metre), row (m), clearance (m), land }
+     feats: decoded features. hooks: { stage(name, frac), search(explored, reach, done) }. */
+  function plan(p) {
+    var cor = corridor(p.start, p.finish, p.buffer);
+    var cell = p.cell > 0 ? p.cell : autoCell(cor);
+    var g = makeGrid(cor, cell);
+    while (g.N > MAX_CELLS) { cell = CELL_STEPS[Math.min(CELL_STEPS.length - 1, CELL_STEPS.indexOf(cell) + 1)] || cell * 1.5; g = makeGrid(cor, cell); }
+    return g;
+  }
+  function route(p, feats, hooks, cache) {
+    hooks = hooks || {};
+    var t0 = Date.now();
+    var g = plan(p), layers;
+    var lkey = JSON.stringify([g.x0, g.y0, g.W, g.H, g.cell, p.clearance, cache && cache.dataKey]);
+    if (cache && cache.layersKey === lkey) layers = cache.layers;
+    else {
+      layers = rasterise(g, feats, { clearance: p.clearance }, function (f) { if (hooks.stage) hooks.stage('raster', f); });
+      if (cache) { cache.layersKey = lkey; cache.layers = layers; }
+    }
+    if (layers.nInside == null) { var ni = 0; for (var q = 0; q < g.N; q++) if (layers.inside[q]) ni++; layers.nInside = ni; }
+    var t1 = Date.now();
+    var table = landTable(p.land, p.buildCost, p.row);
+    var cst = costs(layers, table);
+    var sa = g.cor.a, fb = g.cor.b;
+    var s = cellOf(g, sa[0], sa[1]), f = cellOf(g, fb[0], fb[1]);
+    var si = s[1] * g.W + s[0], fi = f[1] * g.W + f[0];
+    openEnds(g, cst, layers, table, [sa, fb], Math.max(p.approach == null ? TERMINAL : +p.approach, 1.5 * g.cell));
+    if (hooks.stage) hooks.stage('search', 0);
+    var res = search(g, cst.cost, cst.minCost, si, fi, p.k, hooks.search, hooks.every);
+    var t2 = Date.now();
+    var straight = measure(g, cst, [sa, fb]);
+    var out = { grid: { W: g.W, H: g.H, N: g.N, inside: layers.nInside, cell: g.cell, bbox: g.cor.bbox, x0: g.x0, y0: g.y0, lat0: g.cor.P.lat0, lon0: g.cor.P.lon0 },
+                found: res.found, reason: res.reason, explored: res.explored, table: table,
+                straight: straight, ms: { raster: t1 - t0, search: t2 - t1 } };
+    if (!res.found) {
+      out.startType = LAND[cst.type[si]].key; out.finishType = LAND[cst.type[fi]].key;
+      return { out: out, g: g, cst: cst, res: res };
+    }
+    // The grid path runs between cell centres: the line starts and ends at the points themselves.
+    if (hooks.stage) hooks.stage('straight', 0);
+    var pts = straighten(g, cst.cost, res.path, p.bendCost);
+    pts[0] = sa.slice(); pts[pts.length - 1] = fb.slice();
+    var gridPts = res.path.map(function (i) { return centre(g, i); });
+    var m = measure(g, cst, pts), mg = measure(g, cst, gridPts);
+    // Straightening never costs more: if the ends moved the line onto dearer ground, keep the grid's figure as the bound.
+    out.gridCost = res.cost; out.gridLength = mg.length;
+    out.angles = anglePoints(pts);
+    out.length = m.length; out.lineCost = m.cost; out.blocked = m.blocked;
+    out.byType = Array.prototype.slice.call(m.byType); out.byCost = Array.prototype.slice.call(m.byCost);
+    out.bendCost = Math.max(0, +p.bendCost || 0) * out.angles.count;
+    out.cost = out.lineCost + out.bendCost;
+    // How much of the line cost is construction and how much is land (the easement).
+    var build = 0;
+    table.forEach(function (t, i) { if (t.open > 0) build += out.byCost[i] * (p.buildCost * t.factor) / t.open; });
+    out.buildPart = build; out.landPart = out.lineCost - build;
+    out.line = pts.map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
+    out.ms.total = Date.now() - t0;
+    return { out: out, g: g, cst: cst, res: res };
+  }
+
+  var TLR = {
+    TERMINAL: TERMINAL, LAND: LAND, BY_KEY: BY_KEY, AREA_IDS: AREA_IDS, LINE_IDS: LINE_IDS, CELL_STEPS: CELL_STEPS, AUTO_CELLS: AUTO_CELLS, MAX_CELLS: MAX_CELLS,
+    classify: classify, overpassQuery: overpassQuery, parseOverpass: parseOverpass, joinWays: joinWays,
+    encode: encode, decode: decode, simplify: simplify,
+    makeProj: makeProj, haversine: haversine, corridor: corridor, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
+    cellOf: cellOf, centre: centre, rasterise: rasterise, landTable: landTable, costs: costs, moves: moves,
+    search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route
+  };
+  root.TLR = TLR;
+  if (typeof module !== 'undefined' && module.exports) module.exports = TLR;
+})(typeof self !== 'undefined' ? self : globalThis);
