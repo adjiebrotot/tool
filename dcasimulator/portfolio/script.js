@@ -3192,7 +3192,7 @@ function renderOptVerdict(){
       body:'Every combination left the weights unable to add up to 100%. Widen the range or pick another slack.' });
     return;
   }
-  const bv=optVal(R,best,mk), wv=optVal(R,worst,mk), cur=R.base[mk];
+  const bv=optVal(R,best,mk), wv=optVal(R,worst,mk);
   const tol=x=>1e-9*Math.max(1, Math.abs(x));
   const ties=R.grid.filter((g,i)=>{ const v=optVal(R,i,mk); return v!=null && Math.abs(v-bv)<=tol(bv); }).length;
   const bestVals=optValsAt(R, best);
@@ -3201,9 +3201,9 @@ function renderOptVerdict(){
   if(Math.abs(bv-wv)<=tol(bv)) title=R.specs.map(s=>nm(s.label)).join(' and ')+' made no difference to '+meta.label+' here: every tested '+what+' gave '+num(optMetricFmt(mk,bv))+'.';
   else if(ties>1) title=meta.label+' tops out at '+num(optMetricFmt(mk,bv))+', reached by '+ties+' of the '+ran+' tested, the first with '+phrase(bestVals)+'.';
   else if(optIsBase(R, bestVals)) title='Your current setting is already the best '+meta.label+' of the '+ran+' tested: '+num(optMetricFmt(mk,bv))+'.';
-  else title=meta.label+' peaks at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+', against '+num(optMetricFmt(mk,cur))+' as you have it set.';
-  const body=(Math.abs(bv-wv)<=tol(bv) ? '' : 'The lowest, '+num(optMetricFmt(mk,wv))+', came with '+phrase(optValsAt(R, worst))+'. ')+
-    'Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.'+skipNote;
+  else title=meta.label+' peaks at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+'.';
+  // Your setting and the lowest are the tiles under it.
+  const body='Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.'+skipNote;
   SharedVerdict.set(el, { tone:'', title, body });
 }
 function updateOptSummary(){
@@ -3836,7 +3836,7 @@ function renderVerdict(){
   if(rows.length===1){
     const r=rows[0];
     SharedVerdict.set(el, { tone:'', title: nm(r.name)+' turned '+num(fmt.currency(r.dep))+' of top-ups into '+num(fmt.currency(r.fin))+'.',
-      body: 'A net gain of '+num(fmt.currency(r.gain))+', a return on investment (ROI) of '+num(fmt.pct(r.roi))+'. Add a portfolio to compare it against.' });
+      body:'' });
     return;
   }
   const deps=rows.map(r=>r.dep), hi=Math.max(...deps), lo=Math.min(...deps);
@@ -3847,15 +3847,13 @@ function renderVerdict(){
       title: gap<0.5
         ? nm(a.name)+' and '+nm(b.name)+' ended level at '+num(fmt.currency(a.fin))+'.'
         : nm(a.name)+' ended highest'+others+' at '+num(fmt.currency(a.fin))+', '+num(fmt.currency(gap))+' more than '+nm(b.name)+'.',
-      body: 'Every portfolio topped up about '+num(fmt.currency(hi))+', so their final values compare directly. '+
-            'Advanced metrics, under the summary, add the risk taken to get there.' });
+      body:'' });
     return;
   }
   const sorted=rows.slice().sort((a,b)=>b.roi-a.roi), a=sorted[0], b=sorted[1];
   SharedVerdict.set(el, { tone:'',
     title: nm(a.name)+' earned the most on what went in: a return on investment (ROI) of '+num(fmt.pct(a.roi))+', against '+num(fmt.pct(b.roi))+' for '+nm(b.name)+'.',
-    body: 'The portfolios topped up different amounts, from '+num(fmt.currency(lo))+' to '+num(fmt.currency(hi))+
-          ', so this compares the return on the money each put in rather than the final value.' });
+    body:'' });
 }
 
 /* ─── WHAT THIS ASSUMES ───
