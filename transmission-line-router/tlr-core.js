@@ -731,12 +731,250 @@
     return { count: n, max: turns.length ? Math.max.apply(null, turns) : 0 };
   }
 
+  /* ── The land and the sea (land/, baked by _build/landmask.mjs) ──────────────
+     OpenStreetMap draws no sea: the coast is a line, so the sea is whatever lies outside the
+     land. The land/ tiles hold the land, the sea and the big lakes of the whole world at 1/60
+     of a degree, from OpenStreetMap's coastline and lakes simplified to 1 km. A mask is
+     { get(lat, lon) }: 0 sea, 1 land, 2 lake. */
+  var MASK_SEA = 0, MASK_LAND = 1, MASK_LAKE = 2;
+  function maskKey(lat, lon, tile) {
+    var n = tile * Math.floor(lat / tile) + tile, w = tile * Math.floor(lon / tile);
+    return (n >= 0 ? 'n' : 's') + Math.abs(n) + (w >= 0 ? 'e' : 'w') + Math.abs(w);
+  }
+  // The tiles a box [s, w, n, e] needs: keys of tiles with land (the rest is all sea).
+  function maskTiles(index, bbox) {
+    var t = index.tile, out = [];
+    for (var lat = t * Math.floor(bbox[0] / t); lat < bbox[2]; lat += t)
+      for (var lon = t * Math.floor(bbox[1] / t); lon < bbox[3]; lon += t) {
+        var k = maskKey(lat + t / 2, ((lon + t / 2 + 540) % 360) - 180, t);
+        if (index.tiles[k] && out.indexOf(k) < 0) out.push(k);
+      }
+    return out;
+  }
+  function decodeMaskTile(bytes, side) {
+    var a = new Uint8Array(side * side), i = 0;
+    for (var j = 0; j < bytes.length && i < a.length; j++) {
+      var c = bytes[j] >> 6, n = (bytes[j] & 63) + 1;
+      a.fill(c, i, Math.min(a.length, i + n)); i += n;
+    }
+    return a;
+  }
+  // index: land/index.json; tiles: { key: bytes (Uint8Array) } for the tiles maskTiles named.
+  function makeMask(index, tiles) {
+    var res = index.res, t = index.tile, side = res * t, dec = {};
+    return {
+      res: res,
+      get: function (lat, lon) {
+        lon = ((lon + 540) % 360) - 180;
+        var k = maskKey(lat, lon, t), v = index.tiles[k];
+        if (!v) return MASK_SEA;
+        if (v === 'L') return MASK_LAND;
+        var a = dec[k];
+        if (!a) { if (!tiles[k]) return MASK_LAND; a = dec[k] = decodeMaskTile(tiles[k], side); }
+        var n = t * Math.floor(lat / t) + t, w = t * Math.floor(lon / t);
+        var r = Math.min(side - 1, Math.floor((n - lat) * res)), c = Math.min(side - 1, Math.floor((lon - w) * res));
+        return a[r * side + c];
+      }
+    };
+  }
+  // A section of a long line: cells of open land with nothing mapped that the mask calls sea
+  // become water (Lakes and rivers), so the detailed search does not take the sea for cheap
+  // open land.
+  function paintSea(g, layers, mask) {
+    var P = g.cor.P, open = BY_KEY.open.id, water = BY_KEY.water.id;
+    for (var r = 0; r < g.H; r++) for (var c = 0; c < g.W; c++) {
+      var i = r * g.W + c;
+      if (!layers.inside[i] || layers.area[i] !== open || layers.line[i] !== 255 || layers.bld[i]) continue;
+      var ll = P.inv(g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell);
+      if (mask.get(ll[0], ll[1]) === MASK_SEA) layers.area[i] = water;
+    }
+  }
+  // The centre of the nearest cell the line may cross, within maxM of a point (plane metres),
+  // or the point itself where it already may, or none is near.
+  function snapEnd(g, cost, pt, maxM) {
+    var c0 = cellOf(g, pt[0], pt[1]);
+    if (cost[c0[1] * g.W + c0[0]] !== Infinity) return pt;
+    var R = Math.ceil(maxM / g.cell), best = null, bd = Infinity;
+    for (var r = 1; r <= R && !best; r++) {
+      for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        var c = c0[0] + dx, w = c0[1] + dy;
+        if (c < 0 || w < 0 || c >= g.W || w >= g.H || cost[w * g.W + c] === Infinity) continue;
+        var q = centre(g, w * g.W + c), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]);
+        if (d < bd) { bd = d; best = q; }
+      }
+    }
+    return best || pt;
+  }
+
+  /* ── The first pass for a long line ────────────────────────────────────────
+     A straight corridor a few kilometres wide cannot go round a sea, a bay or a national park
+     that lies across it. So a long line is searched twice. First on a very wide corridor
+     (a quarter of the line's length either side) in large cells, where the only land types are
+     the sea (never crossed), the big lakes (Lakes and rivers) and the large protected areas
+     (Nature reserves), with everything else open land; the path it finds is straightened at a
+     high cost a bend, so it keeps only the turns that matter. Then each straight span of that
+     path is a section, searched in detail in its own corridor of the reader's width, and the
+     sections are joined end to end. parks: features ([key, width, rings]) of large protected
+     areas, or none. */
+  var COARSE_KM = 60;            // Auto runs the first pass for a line longer than this
+  var COARSE_CELLS = 1500000;    // the first pass's grid is about this many cells
+  function coarseBuffer(L) { return Math.max(10000, Math.min(800000, L / 4)); }
+  function coarsePlan(start, finish) {
+    var L = haversine(start, finish), B = coarseBuffer(L);
+    var cor = corridor(start, finish, B);
+    var cell = Math.max(250, Math.ceil(Math.sqrt(cor.area / COARSE_CELLS) / 50) * 50);
+    var g = makeGrid(cor, cell);
+    while (g.N > MAX_CELLS) { cell = Math.ceil(cell * 1.25 / 50) * 50; g = makeGrid(cor, cell); }
+    return g;
+  }
+  // The large protected areas worth asking for: a boundary at least this long, in metres.
+  function parkMinLength(g) { return Math.max(20000, 8 * g.cell); }
+  function parksQuery(boxes, minLen) {
+    var bs = (Array.isArray(boxes[0]) ? boxes : [boxes]).map(function (x) {
+      return '(' + [x[0], x[1], x[2], x[3]].map(function (v) { return (+v).toFixed(4); }).join(',') + ')';
+    });
+    var f = '(if:length()>' + Math.round(minLen) + ')', parts = [];
+    bs.forEach(function (bb) {
+      ['way', 'relation'].forEach(function (t) {
+        parts.push(t + '["boundary"="national_park"]' + bb + f,
+                   t + '["boundary"="protected_area"]["protect_class"~"^[1-4]$"]' + bb + f,
+                   t + '["leisure"="nature_reserve"]' + bb + f);
+      });
+    });
+    return '[out:json][timeout:180][maxsize:536870912];(' + parts.join(';') + ';);out tags geom qt;';
+  }
+  function coarse(p, mask, parks, hooks) {
+    hooks = hooks || {};
+    var g = coarsePlan(p.start, p.finish), P = g.cor.P;
+    var feats = (parks || []).map(function (f) {
+      return [f[0], f[1], f[2].map(function (r) { return simplify(r, g.cell / 3); })];
+    });
+    var layers = rasterise(g, { f: feats, b: [] }, { clearance: 0 }, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
+    // Every other land type is open land here: the first pass steers round the sea, the big
+    // lakes and the parks, and leaves the rest to the detailed search.
+    var protectedId = BY_KEY['protected'].id, water = BY_KEY.water.id, open = BY_KEY.open.id;
+    var sea = new Uint8Array(g.N);
+    for (var r = 0; r < g.H; r++) for (var c = 0; c < g.W; c++) {
+      var i = r * g.W + c;
+      layers.line[i] = 255; layers.bld[i] = 0;
+      if (layers.area[i] !== protectedId) layers.area[i] = open;
+      if (!layers.inside[i]) continue;
+      var ll = P.inv(g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell), m = mask.get(ll[0], ll[1]);
+      if (m === MASK_SEA) { sea[i] = 1; layers.area[i] = water; }
+      else if (m === MASK_LAKE && layers.area[i] === open) layers.area[i] = water;
+    }
+    if (hooks.stage) hooks.stage(0.65);
+    var table = landTable(p.land, p.buildCost, p.row);
+    var cst = costs(layers, table);
+    for (i = 0; i < g.N; i++) if (sea[i]) cst.cost[i] = Infinity;
+    var sa = g.cor.a, fb = g.cor.b;
+    // An end on the coast may fall in a sea cell this coarse: open a few cells round each end.
+    openEnds(g, cst, layers, table, [sa, fb], Math.max(+p.approach || 0, 3 * g.cell));
+    var s = cellOf(g, sa[0], sa[1]), f = cellOf(g, fb[0], fb[1]);
+    var si = s[1] * g.W + s[0], fi = f[1] * g.W + f[0];
+    var res = search(g, cst.cost, cst.minCost, si, fi, 2);
+    var straight = measure(g, cst, [sa, fb]), seaLen = 0;
+    (function () {   // how much of the straight line is sea
+      var L = Math.hypot(fb[0] - sa[0], fb[1] - sa[1]), n = Math.max(1, Math.ceil(L / (g.cell / 4))), dl = L / n;
+      for (var q = 0; q < n; q++) {
+        var x = sa[0] + (q + 0.5) / n * (fb[0] - sa[0]), y = sa[1] + (q + 0.5) / n * (fb[1] - sa[1]);
+        var cc = Math.floor((x - g.x0) / g.cell), rr = Math.floor((y - g.y0) / g.cell);
+        if (cc >= 0 && rr >= 0 && cc < g.W && rr < g.H && sea[rr * g.W + cc]) seaLen += dl;
+      }
+    })();
+    straight.sea = seaLen;
+    var out = { g: g, cst: cst, layers: layers, sea: sea, res: res, found: res.found, straight: straight, cell: g.cell, buffer: g.cor.buffer };
+    if (!res.found) {
+      out.reason = !isFinite(cst.cost[si]) || !isFinite(cst.cost[fi]) ? 'end' : 'blocked';
+      return out;
+    }
+    // Straightened at the cost of ten cells of open line a bend, so only the turns that matter stay.
+    var perM = table[open].perM, bc = Math.max(+p.bendCost || 0, 10 * g.cell * (isFinite(perM) ? perM : 1));
+    var pts = straighten(g, cst.cost, res.path, bc);
+    pts[0] = sa.slice(); pts[pts.length - 1] = fb.slice();
+    out.line = pts.map(function (q) { var ll = P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
+    out.length = 0;
+    for (var j = 1; j < out.line.length; j++) out.length += haversine(out.line[j - 1], out.line[j]);
+    return out;
+  }
+  // The sections of a first-pass line: each straight span, the very short ones merged into the
+  // next while the merged span still clears the first pass's avoided cells.
+  function sections(c) {
+    var line = c.line, out = [], g = c.g, P = g.cor.P, i = 0;
+    while (i < line.length - 1) {
+      var j = i + 1;
+      while (j < line.length - 1) {
+        var a = P.fwd(line[i][0], line[i][1]), b = P.fwd(line[j + 1][0], line[j + 1][1]);
+        if (haversine(line[i], line[j]) > 4 * g.cell || spanCost(g, c.cst.cost, a[0], a[1], b[0], b[1]) === Infinity) break;
+        j++;
+      }
+      out.push([line[i], line[j]]);
+      i = j;
+    }
+    return out;
+  }
+  // The detailed results of the sections (route's out, in order) as one route.
+  function joinRoutes(parts, bendCost) {
+    var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0,
+              byType: new Array(LAND.length).fill(0), byCost: new Array(LAND.length).fill(0), buildPart: 0, landPart: 0, line: [] };
+    var cells = 0, inside = 0, cellMin = Infinity, cellMax = 0;
+    parts.forEach(function (q, k) {
+      o.length += q.length; o.lineCost += q.lineCost; o.gridCost += q.gridCost; o.gridLength += q.gridLength;
+      o.explored += q.explored; o.blocked += q.blocked; o.buildPart += q.buildPart; o.landPart += q.landPart;
+      for (var t = 0; t < LAND.length; t++) { o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t]; }
+      o.line = o.line.concat(k ? q.line.slice(1) : q.line);
+      cells += q.grid.N; inside += q.grid.inside; cellMin = Math.min(cellMin, q.grid.cell); cellMax = Math.max(cellMax, q.grid.cell);
+    });
+    // Angle points on the whole line, joints included, each measured in a plane at its own point.
+    var count = 0, max = 0;
+    for (var i = 1; i + 1 < o.line.length; i++) {
+      var P = makeProj(o.line[i][0], o.line[i][1]);
+      var a = P.fwd(o.line[i - 1][0], o.line[i - 1][1]), b = P.fwd(o.line[i + 1][0], o.line[i + 1][1]);
+      var d = Math.abs(((Math.atan2(b[1], b[0]) - Math.atan2(-a[1], -a[0])) * 180 / Math.PI + 540) % 360 - 180);
+      if (d > 0.01) { count++; if (d > max) max = d; }
+    }
+    o.angles = { count: count, max: max };
+    o.bendCost = Math.max(0, +bendCost || 0) * count;
+    o.cost = o.lineCost + o.bendCost;
+    o.grid = { N: cells, inside: inside, cell: cellMin, cellMax: cellMax };
+    return o;
+  }
+
+  /* The sections of a long line searched in detail, one after another, each starting where
+     the last one ended. hooks.section(i, n) runs before each; hooks is passed on to route.
+     Returns { found, out (joined), parts } or, where a section has no route, { found: false,
+     section: i, out: that section's out }. */
+  function routeSections(p, secs, feats, mask, hooks) {
+    hooks = hooks || {};
+    var parts = [], at = p.start, n = secs.length;
+    for (var i = 0; i < n; i++) {
+      var q = {};
+      for (var k in p) q[k] = p[k];
+      q.via = secs[i]; q.start = at; q.finish = i === n - 1 ? p.finish : secs[i][1];
+      q.snap = [i > 0, i < n - 1];
+      if (hooks.section) hooks.section(i, n, q);
+      var h = {};
+      for (k in hooks) h[k] = hooks[k];
+      h.mask = mask;
+      var r = route(q, feats, h, null);
+      if (!r.out.found) return { found: false, section: i, sections: n, out: r.out, parts: parts };
+      parts.push(r.out);
+      at = r.out.ends[1];
+    }
+    var o = joinRoutes(parts, p.bendCost);
+    o.sections = parts.map(function (q) { return { length: q.length, cell: q.grid.cell, cells: q.grid.inside, ms: q.ms.total }; });
+    return { found: true, out: o, parts: parts };
+  }
+
   /* ── One whole run, for the worker and the audit ───────────────────────────
      p: { start:[lat,lon], finish:[lat,lon], buffer (m), cell (m, or 0 for Auto),
           k (1..3), buildCost (a metre), row (m), clearance (m), land }
      feats: decoded features. hooks: { stage(name, frac), search(explored, reach, done) }. */
   function plan(p) {
-    var cor = corridor(p.start, p.finish, p.buffer);
+    // A section of a long line runs along its planned line (via[0] to via[1]); its own ends
+    // may have moved a little off that line, onto land the line may cross (route, snap).
+    var cor = p.via ? corridor(p.via[0], p.via[1], p.buffer) : corridor(p.start, p.finish, p.buffer);
     var cell = p.cell > 0 ? p.cell : autoCell(cor);
     var g = makeGrid(cor, cell);
     while (g.N > MAX_CELLS) { cell = CELL_STEPS[Math.min(CELL_STEPS.length - 1, CELL_STEPS.indexOf(cell) + 1)] || cell * 1.5; g = makeGrid(cor, cell); }
@@ -754,19 +992,30 @@
     }
     if (layers.nInside == null) { var ni = 0; for (var q = 0; q < g.N; q++) if (layers.inside[q]) ni++; layers.nInside = ni; }
     var t1 = Date.now();
+    if (hooks.mask && !layers.sea) { paintSea(g, layers, hooks.mask); layers.sea = true; }
     var table = landTable(p.land, p.buildCost, p.row);
     var cst = costs(layers, table);
-    var sa = g.cor.a, fb = g.cor.b;
+    var sa = p.via ? g.cor.P.fwd(p.start[0], p.start[1]) : g.cor.a, fb = p.via ? g.cor.P.fwd(p.finish[0], p.finish[1]) : g.cor.b;
+    // The ends where one section of a long line meets the next (snap) move to the nearest cell
+    // the line may cross, and open only a cell and a half round them; a real end opens the
+    // approach zone.
+    var snap = p.snap || [false, false], ap = Math.max(p.approach == null ? TERMINAL : +p.approach, 1.5 * g.cell);
+    if (snap[0]) sa = snapEnd(g, cst.cost, sa, p.buffer * 0.6);
+    if (snap[1]) fb = snapEnd(g, cst.cost, fb, p.buffer * 0.6);
     var s = cellOf(g, sa[0], sa[1]), f = cellOf(g, fb[0], fb[1]);
     var si = s[1] * g.W + s[0], fi = f[1] * g.W + f[0];
-    openEnds(g, cst, layers, table, [sa, fb], Math.max(p.approach == null ? TERMINAL : +p.approach, 1.5 * g.cell));
+    var openAt = [], openSnap = [];
+    (snap[0] ? openSnap : openAt).push(sa); (snap[1] ? openSnap : openAt).push(fb);
+    if (openAt.length) openEnds(g, cst, layers, table, openAt, ap);
+    if (openSnap.length) openEnds(g, cst, layers, table, openSnap, 1.5 * g.cell);
     if (hooks.stage) hooks.stage('search', 0);
     var res = search(g, cst.cost, cst.minCost, si, fi, p.k, hooks.search, hooks.every);
     var t2 = Date.now();
     var straight = measure(g, cst, [sa, fb]);
+    var endsLL = [sa, fb].map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
     var out = { grid: { W: g.W, H: g.H, N: g.N, inside: layers.nInside, cell: g.cell, bbox: g.cor.bbox, x0: g.x0, y0: g.y0, lat0: g.cor.P.lat0, lon0: g.cor.P.lon0 },
                 found: res.found, reason: res.reason, explored: res.explored, table: table,
-                straight: straight, ms: { raster: t1 - t0, search: t2 - t1 } };
+                straight: straight, ends: endsLL, ms: { raster: t1 - t0, search: t2 - t1 } };
     if (!res.found) {
       out.startType = LAND[cst.type[si]].key; out.finishType = LAND[cst.type[fi]].key;
       return { out: out, g: g, cst: cst, res: res };
@@ -799,7 +1048,10 @@
     encode: encode, decode: decode, simplify: simplify,
     makeProj: makeProj, haversine: haversine, corridor: corridor, tiles: tiles, boxKm2: boxKm2, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
     cellOf: cellOf, centre: centre, rasterise: rasterise, landTable: landTable, costs: costs, moves: moves,
-    search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route
+    search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route,
+    MASK_SEA: MASK_SEA, MASK_LAND: MASK_LAND, MASK_LAKE: MASK_LAKE, maskTiles: maskTiles, decodeMaskTile: decodeMaskTile, makeMask: makeMask,
+    paintSea: paintSea, snapEnd: snapEnd, COARSE_KM: COARSE_KM, coarsePlan: coarsePlan, parkMinLength: parkMinLength, parksQuery: parksQuery,
+    coarse: coarse, sections: sections, joinRoutes: joinRoutes, routeSections: routeSections
   };
   root.TLR = TLR;
   if (typeof module !== 'undefined' && module.exports) module.exports = TLR;

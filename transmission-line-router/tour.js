@@ -38,7 +38,7 @@ window.__TOUR = {
       onEnter: function () { tlrTab('route'); },
       title: '③ How widely and how finely',
       body: '<ul><li>Corridor width: how far the line may stray from straight</li>' +
-            '<li>Grid cell and moves set how finely the land is searched</li>' +
+            '<li>Grid cell and angle resolution set how finely the land is searched</li>' +
             '<li>The <strong>approach zone</strong> lets a line reach a substation in town</li></ul>'
     },
     {

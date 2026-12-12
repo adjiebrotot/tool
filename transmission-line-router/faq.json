@@ -3,7 +3,7 @@
     {
       "q": "How does the router find the least-cost route?",
       "a": [
-        "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves."
+        "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to 16 neighbours, so the search turns in steps no coarser than 26.6° (8 neighbours give 45°, 32 give 18.4°). Each step costs its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of steps."
       ]
     },
     {
@@ -21,7 +21,7 @@
     {
       "q": "Why does the route have so many angle points, and how do I get fewer?",
       "a": [
-        "A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight."
+        "A grid path bends at every cell where the step changes direction. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. A finer angle resolution, 18.4° in place of 45°, also gives smoother bends."
       ]
     },
     {

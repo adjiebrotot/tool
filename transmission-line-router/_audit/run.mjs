@@ -8,6 +8,8 @@
 //   measure    a polyline's length and cost on a uniform grid
 //   straight   straightening on open ground: one span, no angle points; never dearer than the grid path
 //   quickstart the three Quick Starts solve, and the route never crosses avoided land outside the approach zones
+//   mask       the baked land and sea file: known land, sea and lake points read right
+//   first      the first pass: Perth to Sydney goes round the Bight, its sections join end to end
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -250,6 +252,62 @@ if (run('long')) {
     const e0 = o.line[0], e1 = o.line[o.line.length - 1];
     check('long: the line starts and ends at the ends', T.haversine(e0, a) < 1 && T.haversine(e1, b) < 1, T.haversine(e0, a).toFixed(2) + ' m, ' + T.haversine(e1, b).toFixed(2) + ' m');
     check('long: the line goes round the reserve', o.blocked === 0 && o.angles.count >= 1, o.angles.count + ' angle points');
+  }
+}
+
+/* ── mask ── */
+let maskOf = null;
+const landDir = path.join(here, '..', 'land');
+function loadMask(bbox) {
+  const index = JSON.parse(fs.readFileSync(path.join(landDir, 'index.json'), 'utf8')), tiles = {};
+  T.maskTiles(index, bbox).forEach((k) => { if (index.tiles[k] === 1) tiles[k] = new Uint8Array(fs.readFileSync(path.join(landDir, k + '.bin'))); });
+  return T.makeMask(index, tiles);
+}
+if (run('mask') || run('first')) maskOf = loadMask([-45, 110, -10, 155]);
+if (run('mask')) {
+  const pts = [
+    ['Alice Springs', -23.70, 133.88, 0], ['inland Perth', -31.95, 116.0, 0], ['Sydney CBD', -33.87, 151.21, 0],
+    ['Great Australian Bight', -34.5, 130.0, 1], ['Tasman Sea', -36.0, 155.0, 1], ['Indian Ocean off Perth', -32.0, 113.5, 1],
+    ['Lake Eyre', -28.4, 137.3, 2]];
+  for (const [name, lat, lon, want] of pts) {
+    const m = maskOf.get(lat, lon), cls = m === T.MASK_SEA ? 1 : m === T.MASK_LAKE ? 2 : 0;
+    check(`mask: ${name} reads as ${['land', 'sea', 'a lake'][want]}`, cls === want, String(m));
+  }
+}
+
+/* ── first ── */
+if (run('first')) {
+  const a = [-31.95, 115.86], b = [-33.87, 151.21];
+  const p = { start: a, finish: b, buffer: 3000, approach: 500, clearance: 15, cell: 0, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {} };
+  const c = T.coarse(p, maskOf, []);
+  check('first: Perth to Sydney finds a path round the sea', c.found, c.reason || '');
+  check('first: the straight line crosses the Bight', c.straight.sea > 500000, Math.round(c.straight.sea / 1000) + ' km of sea');
+  if (c.found) {
+    let sea = 0;
+    for (let i = 1; i < c.line.length; i++) {
+      const n = Math.ceil(T.haversine(c.line[i - 1], c.line[i]) / 1000);
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n, lat = c.line[i - 1][0] + (c.line[i][0] - c.line[i - 1][0]) * t, lon = c.line[i - 1][1] + (c.line[i][1] - c.line[i - 1][1]) * t;
+        if (maskOf.get(lat, lon) === T.MASK_SEA) sea++;
+      }
+    }
+    check('first: the path keeps off the sea, bar the coast at the ends', sea < 15, sea + ' km');
+    check('first: the path is less than 10% longer than straight', c.length < 1.1 * c.straight.length, (c.length / 1000).toFixed(0) + ' km against ' + (c.straight.length / 1000).toFixed(0));
+    const secs = T.sections(c);
+    check('first: the sections start at the start and end at the finish', T.haversine(secs[0][0], a) < 1 && T.haversine(secs[secs.length - 1][1], b) < 1);
+    check('first: each section starts where the one before it ends', secs.every((s, i) => !i || T.haversine(s[0], secs[i - 1][1]) < 1));
+    const r = T.routeSections(p, secs, { f: [], b: [] }, maskOf, {});
+    check('first: every section routes on open land', r.found, r.found ? '' : 'section ' + (r.section + 1));
+    if (r.found) {
+      const o = r.out, L = o.line;
+      check('first: the joined line runs from the start to the finish', T.haversine(L[0], a) < 1 && T.haversine(L[L.length - 1], b) < 1);
+      check('first: the joined length is the sum of the sections', close(o.length, r.parts.reduce((x, q) => x + q.length, 0), 1e-9));
+      let len = 0; for (let i = 1; i < L.length; i++) len += T.haversine(L[i - 1], L[i]);
+      // Each section is measured on its own flat plane, which runs a little long over 1,000 km.
+      check('first: the joined length is within 0.2% of the joined line on the globe', close(len, o.length, 2e-3), (len / 1000).toFixed(1) + ' km on the globe, ' + (o.length / 1000).toFixed(1) + ' km on the planes');
+      check('first: no water crossed in the detailed sections', (o.byType[T.BY_KEY.water.id] || 0) < 1, (o.byType[T.BY_KEY.water.id] || 0).toFixed(0) + ' m');
+      check('first: construction + land + bends = the total', close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9));
+    }
   }
 }
 

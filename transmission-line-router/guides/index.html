@@ -345,20 +345,20 @@
       </ul>
     </section>
 
-    <!-- Moves and search -->
+    <!-- Angle resolution and search -->
     <section class="gd-sec card" id="m-search" aria-labelledby="m-search-h">
-      <h2 id="m-search-h">Moves and the search</h2>
-      <p class="gd-sub">From each cell the route may step to a set of nearby cells. A step costs its length times the mean cost of the cells it passes through, and a step across avoided land is not a move.</p>
+      <h2 id="m-search-h">Angle resolution and the search</h2>
+      <p class="gd-sub">From each cell the route may step to a set of nearby cells. A step costs its length times the mean cost of the cells it passes through, and the search never steps across avoided land. The Angle resolution sets how many directions a step may take, and so how coarsely the search can turn.</p>
       <figure class="gd-anim">
-        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-light-still.gif"><img src="img/moves-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 moves to the neighbours, then 16, then 32. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
-        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-dark-still.gif"><img src="img/moves-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 moves to the neighbours, then 16, then 32. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-light-still.gif"><img src="img/moves-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 directions, 45° apart, then 16, no more than 26.6° apart, then 32, no more than 18.4° apart. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-dark-still.gif"><img src="img/moves-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 directions, 45° apart, then 16, no more than 26.6° apart, then 32, no more than 18.4° apart. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
       </figure>
       <div class="gd-table-wrap"><table class="gd-table">
-        <thead><tr><th>Moves</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bunbury's grid path</th></tr></thead>
+        <thead><tr><th>Angle resolution</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bunbury's grid path</th></tr></thead>
         <tbody>
-          <tr><th scope="row">8</th><td data-l="Directions apart">45°</td><td data-l="Longest a grid path can be">8.2% over a straight line</td><td data-l="Bunbury's grid path">24.96 km, $26.37M</td></tr>
-          <tr><th scope="row">16</th><td data-l="Directions apart">18.4° to 26.6°</td><td data-l="Longest a grid path can be">2.7%</td><td data-l="Bunbury's grid path">24.51 km, $25.89M</td></tr>
-          <tr><th scope="row">32</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bunbury's grid path">24.19 km, $25.71M</td></tr>
+          <tr><th scope="row">45° (8 directions)</th><td data-l="Directions apart">45°</td><td data-l="Longest a grid path can be">8.2% over a straight line</td><td data-l="Bunbury's grid path">24.96 km, $26.37M</td></tr>
+          <tr><th scope="row">26.6° (16 directions)</th><td data-l="Directions apart">18.4° to 26.6°</td><td data-l="Longest a grid path can be">2.7%</td><td data-l="Bunbury's grid path">24.51 km, $25.89M</td></tr>
+          <tr><th scope="row">18.4° (32 directions)</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bunbury's grid path">24.19 km, $25.71M</td></tr>
         </tbody>
       </table></div>
       <p class="gd-sub" style="margin-top:16px">The search is A*. It starts at A and settles one cell at a time: always the cell whose cost from A, plus the cheapest the rest of the way to B could be, is lowest. When B is settled its cost is the least on the grid, and the steps back from B to A are the grid path.</p>
@@ -368,7 +368,7 @@
         <figcaption>The same corridor, turned the same way. The compass at the top right shows where north is.</figcaption>
       </figure>
       <ul class="gd-facts">
-        <li>A grid path can only head in the directions its moves allow, so a line between them zigzags. The worst case is a line halfway between two directions, 1 ÷ cos(half the gap) longer than straight. More moves shrink the gap and the zigzag, and the search takes longer.</li>
+        <li>A grid path can only head in the directions its steps allow, so a line between them zigzags. The worst case is a line halfway between two directions, 1 ÷ cos(half the gap) longer than straight. A finer angle resolution shrinks the gap and the zigzag, and the search takes longer. The setting names the widest gap.</li>
         <li>No step costs less than the cheapest metre times its length, so the cheapest metre times the distance left never overstates the rest of the way. That makes A* return exactly the path Dijkstra's algorithm would, after settling fewer cells.</li>
         <li>The progress figure on the map is how close the search front has come to B, from 0% at A. It can sit still while the search fills in a pocket, then jump.</li>
       </ul>
@@ -387,12 +387,12 @@
       <figure class="gd-anim">
         <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/bends-light-still.gif"><img src="img/bends-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="A grid of 50 m cells with a village, two woods, a road and a winding old power line. The grid path from A to B follows the old line and turns at 13 corners. Straightened at $0 a bend it keeps 8 angle points for $2.40M; at $15,000 a bend, 5 for $2.50M; at $100,000 a bend, 1 for $2.59M."></picture>
         <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/bends-dark-still.gif"><img src="img/bends-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A grid of 50 m cells with a village, two woods, a road and a winding old power line. The grid path from A to B follows the old line and turns at 13 corners. Straightened at $0 a bend it keeps 8 angle points for $2.40M; at $15,000 a bend, 5 for $2.50M; at $100,000 a bend, 1 for $2.59M."></picture>
-        <figcaption>A made-up grid of 50 m cells, searched with 16 moves.</figcaption>
+        <figcaption>A made-up grid of 50 m cells, searched at an angle resolution of 26.6°.</figcaption>
       </figure>
       <ul class="gd-facts">
         <li>A span's cost is measured on the grid every quarter of a cell, and a span across an avoided cell is not allowed. A short dynamic programme finds the lowest total of spans and bends. Keeping every corner gives the grid path back, so the straightened line never costs more than the grid path plus its bends.</li>
         <li>A bend stays only where it saves more than it costs. At $0 a bend the line hugs the grid path; at a high price it cuts across dearer land to save towers.</li>
-        <li>The grid path is the true least-cost path on the grid. The straightened line is the best choice among its corners, a step past what the grid can say, which is why 32 moves can give a cheaper grid path and a dearer final line than 16.</li>
+        <li>The grid path is the true least-cost path on the grid. The straightened line is the best choice among its corners, a step past what the grid can say, which is why 18.4° can give a cheaper grid path and a dearer final line than 26.6°.</li>
         <li>A path with more than 450 corners is first straightened in short stretches, then over the corners those stretches kept.</li>
       </ul>
     </section>
@@ -400,7 +400,7 @@
     <!-- Worked example -->
     <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
       <h2 id="worked-h">Worked example: Bunbury</h2>
-      <p class="gd-sub">The Quick Start as it loads: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, 16 moves, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
+      <p class="gd-sub">The Quick Start as it loads: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, an angle resolution of 26.6°, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
       <figure class="gd-anim">
         <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-light-still.gif"><img src="img/worked-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The A* search then spreads from A as a growing blue area, settling 771,085 of the 1,651,122 cells, and the grid path it finds keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
         <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-dark-still.gif"><img src="img/worked-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The A* search then spreads from A as a growing blue area, settling 771,085 of the 1,651,122 cells, and the grid path it finds keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
@@ -418,7 +418,7 @@
         <h3>The route's $27.33M</h3>
         <p>From the grid path to the line the tool draws.</p>
         <ol>
-          <li><span class="gd-calc-l">Grid path</span><span class="gd-calc-w">24.51 km, the cheapest path on the grid with 16 moves</span><b>$25.89M</b></li>
+          <li><span class="gd-calc-l">Grid path</span><span class="gd-calc-w">24.51 km, the cheapest path on the grid at 26.6°</span><b>$25.89M</b></li>
           <li><span class="gd-calc-l">Straightened</span><span class="gd-calc-w">24.10 km in 13 spans</span><b>$26.13M</b></li>
           <li><span class="gd-calc-l">of which building</span><span class="gd-calc-w">$1,000 a metre × each land's factor</span><b>$23.76M</b></li>
           <li><span class="gd-calc-l">of which land</span><span class="gd-calc-w">each land's price × 40 m</span><b>$2.37M</b></li>
@@ -464,7 +464,7 @@
           <li style="--lo:-.052;--hi:.049"><span class="gd-tn-name">Easement width<small>40 → 20 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−4.5%</span><span>+4.2%</span></span></li>
           <li style="--lo:0;--hi:.006"><span class="gd-tn-name">Clearance<small>15 → 0 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>+0.5%</span></span></li>
           <li style="--lo:-.003;--hi:.003"><span class="gd-tn-name">Grid cell<small>10 → 15 / 25 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.3%</span><span>+0.3%</span></span></li>
-          <li style="--lo:.002;--hi:.002"><span class="gd-tn-name">Moves<small>16 → 8 / 32</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+0.2%</span><span>+0.2%</span></span></li>
+          <li style="--lo:.002;--hi:.002"><span class="gd-tn-name">Angle resolution<small>26.6° → 45° / 18.4°</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+0.2%</span><span>+0.2%</span></span></li>
           <li style="--lo:0;--hi:0"><span class="gd-tn-name">Approach zone<small>300 → 100 / 1,000 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>0</span></span></li>
         </ol>
         <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Grid cell is tried coarser both ways: a 5 m cell does not fit the six million cell limit here. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
@@ -484,7 +484,7 @@
         <li>Building cost scales every land at once, so it moves the total almost in proportion but the route barely: at half the cost the line is 24.02 km against 24.10 km.</li>
         <li>The corridor decides which old lines are in reach. At 1.5 km either side the route loses most of them and crosses 3.5 km of forest instead; at 6 km it runs 17.40 km beside them.</li>
         <li>Clearance and the approach zone change almost nothing here: the route stays well clear of the houses, and both substations stand in open or industrial land.</li>
-        <li>The grid inputs move the answer by less than half a percent. The land prices, the corridor and the cost of a bend matter far more than the cell size or the moves.</li>
+        <li>The grid inputs move the answer by less than half a percent. The land prices, the corridor and the cost of a bend matter far more than the cell size or the angle resolution.</li>
       </ul>
     </section>
 

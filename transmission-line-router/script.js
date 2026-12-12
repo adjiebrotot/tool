@@ -3,7 +3,7 @@
    its progress, the results and the saved state.
 
    Saved state (the mini cache, scenario files, AI links) is the form's fields by their ids:
-   start, finish, corridor, cell, moves, approach, currency, buildCost, row, bendCost,
+   start, finish, corridor, cell, moves, firstPass, approach, currency, buildCost, row, bendCost,
    clearance, and fac_<land>, prc_<land>, avd_<land> for each land type (TLR.LAND keys).
    These names are what old saves and links are keyed on: never rename one. */
 (function () {
@@ -30,7 +30,7 @@
     q.bbox = TLR.corridor(q.start, q.finish, q.bake).bbox;
   });
   // The page opens on the first Quick Start's values: these are the form's defaults.
-  var DEF = { corridor: 3, cell: '0', moves: '2', approach: 500, currency: '$', buildCost: 1000000, row: 40, bendCost: 100000, clearance: 15 };
+  var DEF = { corridor: 3, cell: '0', moves: '2', firstPass: 'auto', approach: 500, currency: '$', buildCost: 1000000, row: 40, bendCost: 100000, clearance: 15 };
 
   /* ── Small formatters ── */
   function sym() { return $('currency').value || ''; }
@@ -400,6 +400,18 @@
     });
     $('legend').hidden = !(want.land && pics.land);
   }
+  // The first pass's path, dotted under the route: where the detailed search was sent.
+  var first = null;
+  function clearFirst() { if (layers.first) { map.removeLayer(layers.first); layers.first = null; } first = null; legendLines(); }
+  function drawFirst(line) {
+    if (!map) return;
+    if (layers.first) map.removeLayer(layers.first);
+    first = line;
+    layers.first = L.polyline(line, { color: cssVar('--tl-straight'), weight: 3, dashArray: '1 7', lineCap: 'round', opacity: 0.95, interactive: true }).addTo(map);
+    layers.first.bindTooltip('First pass round the sea and parks', { sticky: true });
+    if (layers.route) layers.route.bringToFront();
+    legendLines();
+  }
   function clearRoute() {
     ['route', 'halo', 'angles'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
   }
@@ -421,6 +433,7 @@
   function recolour() {
     if (layers.route) layers.route.setStyle({ color: cssVar('--tl-route') });
     if (layers.halo) layers.halo.setStyle({ color: cssVar('--tl-route-halo') });
+    if (layers.first) layers.first.setStyle({ color: cssVar('--tl-straight') });
     drawStraight();
     if (lastLand) paintLand();
   }
@@ -456,8 +469,14 @@
       var off = table && table[i] && table[i].avoid;
       html += '<span class="lg-key"><span class="lg-sw' + (off ? ' off' : '') + '" style="background-color:var(--tl-' + t.key + ')"></span>' + esc(t.name) + (off ? ' (avoided)' : '') + '</span>';
     });
-    html += '<span class="lg-key"><span class="lg-line"></span>Route</span><span class="lg-key"><span class="lg-line straight"></span>Straight line</span>';
-    $('legend').innerHTML = html;
+    $('legend').innerHTML = html + '<span id="legendLines"></span>';
+    legendLines();
+  }
+
+  function legendLines() {
+    var el = $('legendLines');
+    if (!el) return;
+    el.innerHTML = '<span class="lg-key"><span class="lg-line"></span>Route</span>' + (first ? '<span class="lg-key"><span class="lg-line first"></span>First pass</span>' : '') + '<span class="lg-key"><span class="lg-line straight"></span>Straight line</span>';
   }
 
   /* ── The run's parameters, and the gate ── */
@@ -469,6 +488,7 @@
       buffer: (+$('corridor').value || 3) * 1000,
       cell: +$('cell').value || 0,
       k: +$('moves').value || 2,
+      firstPass: $('firstPass').value === 'off' ? 'off' : 'auto',
       approach: Math.max(0, +$('approach').value || 0),
       clearance: Math.max(0, +$('clearance').value || 0),
       buildCost: Math.max(0, num('buildCost')) / 1000,
@@ -477,7 +497,7 @@
       land: landInput()
     };
   }
-  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land]); }
+  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land]); }
   var out = null, solvedKey = null, running = false;
   function isStale() { return !out || keyOf(params()) !== solvedKey; }
   function updateStale() {
@@ -494,9 +514,9 @@
 
   /* ── Live form: readouts that follow the inputs without a run ── */
   var MOVES_TIP = {
-    '1': '<strong>8 moves:</strong> to the four sides and the four corners, so the route turns in steps of 45°.',
-    '2': '<strong>16 moves:</strong> adds the knight’s moves (two across, one up), so the route turns in steps of about 27°. pyorps’s default.',
-    '3': '<strong>32 moves:</strong> adds moves three cells out, for smoother bends. The search takes about twice as long as 16.'
+    '1': '<strong>45°:</strong> each step from a cell goes one of 8 ways, to the four sides and the four corners, so the search turns in steps of 45°.',
+    '2': '<strong>26.6°:</strong> 16 ways, adding the knight’s moves (two across, one up), so no turn step is coarser than 26.6°. pyorps’s default.',
+    '3': '<strong>18.4°:</strong> 32 ways, adding steps three cells out, so no turn step is coarser than 18.4°. The search takes about twice as long as 26.6°.'
   };
   function syncForm() {
     $('corridorValue').textContent = (+$('corridor').value) + ' km';
@@ -532,6 +552,11 @@
     var cor = TLR.corridor(p.start, p.finish, p.buffer), b = cor.bbox, eps = 1e-4;
     var inside = function (o) { return b[0] >= o[0] - eps && b[1] >= o[1] - eps && b[2] <= o[2] + eps && b[3] <= o[3] + eps; };
     for (var k in QUICK) if (inside(QUICK[k].bbox)) return { kind: 'qs', url: 'qs/' + k + '.json', key: 'qs:' + k, bbox: QUICK[k].bbox, qs: k };
+    // A long line first finds its way round the sea and the parks on a coarse grid, then is
+    // searched in detail along that path, its corridor's land fetched in boxes along it.
+    if (p.firstPass !== 'off' && cor.length > TLR.COARSE_KM * 1000)
+      return { kind: 'long', buildings: false, parks: !!(p.land.protected && p.land.protected.avoid),
+               limits: { box: BOX_KM2, part: PART_KM2, parts: MAX_PARTS, total: MAX_TOTAL_KM2 } };
     if (workerData && workerData.kind === 'live' && !workerData.tiles && inside(workerData.bbox)) return workerData;
     var dLat = (b[2] - b[0]) * 0.08, dLon = (b[3] - b[1]) * 0.08;
     var box = [b[0] - dLat, b[1] - dLon, b[2] + dLat, b[3] + dLon];
@@ -556,7 +581,7 @@
   var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, BOX_KM2 = 1500, PART_KM2 = 6000, MAX_PARTS = 12, MAX_TOTAL_KM2 = 60000;
 
   function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
-  var STAGES = ['geo', 'data', 'raster', 'search', 'straight'];
+  var STAGES = ['geo', 'coarse', 'data', 'raster', 'search', 'straight'];
   function setStage(name, frac, detail) {
     var at = STAGES.indexOf(name);
     STAGES.forEach(function (s, i) {
@@ -567,10 +592,12 @@
     var li = stageEl(name);
     if (detail != null) li.querySelector('.run-detail').textContent = detail;
     // The bar runs over the whole job: each stage its own share of it.
-    var share = { geo: [0, 0.03], data: [0.03, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] }[name];
+    var share = (current && current.src && current.src.kind === 'long'
+      ? { geo: [0, 0.02], coarse: [0.02, 0.12], data: [0.12, 0.35], raster: [0.35, 0.4], search: [0.4, 0.97], straight: [0.97, 1] }
+      : { geo: [0, 0.03], coarse: [0, 0.03], data: [0.03, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] })[name];
     var f = share[0] + (share[1] - share[0]) * Math.max(0, Math.min(1, frac || 0));
     $('runBar').style.width = (f * 100).toFixed(1) + '%';
-    $('runTitle').textContent = { geo: 'Finding the places', data: 'Getting the map data', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
+    $('runTitle').textContent = { geo: 'Finding the places', coarse: 'Finding a way round the sea and parks', data: 'Getting the map data', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
   }
   function openPanel(geo) {
     var panel = $('runPanel');
@@ -578,6 +605,7 @@
     $('runMsg').hidden = true; $('runMsg').textContent = '';
     STAGES.forEach(function (s) { var li = stageEl(s); li.className = ''; li.querySelector('.run-detail').textContent = ''; });
     stageEl('geo').hidden = !geo;
+    stageEl('coarse').hidden = true;
     $('runBar').style.width = '0%';
     t0 = performance.now();
     clearInterval(tick);
@@ -638,9 +666,11 @@
         if (src.tooBig) return finish(null, 'This corridor is ' + grp(Math.round(src.length / 1000)) + ' km long, and its land use would take ' + (src.area ? grp(src.area) + ' km² of downloads' : 'more than ' + MAX_PARTS + ' downloads') + ', more than one run handles (' + grp(MAX_TOTAL_KM2) + ' km² in ' + MAX_PARTS + ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.', 'data');
         if (!worker && !newWorker()) return finish(null, 'The route engine could not start in this browser. Open the tool from its web address, not a saved file.');
         p._src = src;
-        setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : src.tiles ? src.tiles.length + ' parts along the line' : '');
-        worker.postMessage({ type: 'run', params: p, source: src, dataKey: src.key });
         current = { job: myJob, p: p, src: src };
+        clearFirst();
+        if (src.kind === 'long') { stageEl('coarse').hidden = false; setStage('coarse', 0, ''); }
+        else setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : src.tiles ? src.tiles.length + ' parts along the line' : '');
+        worker.postMessage({ type: 'run', params: p, source: src, dataKey: src.key });
       });
     });
     return pending;
@@ -654,7 +684,9 @@
       if (m.stage === 'data' && m.frac >= 1) workerData = current.src;
     } else if (m.type === 'front') {
       showPic('front', m.w, m.h, m.px, m.bounds, cssVar('--tl-front'));
-      if (!m.final) setStage('search', Math.max(0.02, m.reach), grp(m.explored) + ' cells · ' + pct(m.reach));
+      if (!m.final) setStage('search', Math.max(0.02, m.reach), (m.sections ? 'Section ' + m.section + ' of ' + m.sections + ' · ' : '') + grp(m.explored) + ' cells · ' + pct(m.reach));
+    } else if (m.type === 'first') {
+      drawFirst(m.line);
     } else if (m.type === 'land') {
       lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present };
       paintLand();
@@ -680,6 +712,7 @@
       return;
     }
     o.src = src ? { kind: src.kind, qs: src.qs || null, buildings: src.kind === 'qs' ? 'outside' : src.buildings } : null;
+    if (o.coarse && o.coarse.line && !first) drawFirst(o.coarse.line);
     out = o; solvedKey = keyOf(p);
     lastP = p;
     closePanel(o.found);
@@ -724,16 +757,27 @@
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
     if (!o) return;
     if (lastLand) legend(lastLand.present, o.table);
-    var st = o.straight, cells = o.grid.inside || o.grid.N;
-    setKpi('mCells', grp(o.explored), pct(o.explored / cells, 0) + ' of ' + grp(cells) + ' cells of ' + o.grid.cell + ' m');
+    var st = o.straight, cells = o.grid.inside || o.grid.N, cf = o.coarse;
+    var cellText = o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? o.grid.cell + ' to ' + o.grid.cellMax + ' m' : o.grid.cell + ' m';
+    setKpi('mCells', grp(o.explored), pct(o.explored / cells, 0) + ' of ' + grp(cells) + ' cells of ' + cellText + (o.reason === 'coarse' ? ' in the first pass' : ''));
     if (!o.found) {
       clearRoute();
       setKpi('mLen', 'No route', '', true); setKpi('mCost', '–', ''); setKpi('mAng', '–', '');
-      var why = o.reason === 'start' || o.reason === 'finish'
-        ? 'The ' + o.reason + ' stands on avoided land beyond the approach zone.'
-        : 'Avoided land closes the corridor from side to side.';
-      SharedVerdict.set('verdict', { tone: 'bad', title: 'No route: ' + why.charAt(0).toLowerCase() + why.slice(1),
-        body: 'Widen the corridor, lower the building clearance, enlarge the approach zone, or stop avoiding a land type. Striped land on the map is avoided.' });
+      var why, fix = 'Widen the corridor, lower the building clearance, enlarge the approach zone, or stop avoiding a land type. Striped land on the map is avoided.';
+      if (o.reason === 'coarse' && o.coarseReason === 'end') {
+        why = 'An end stands in the sea or inside an avoided park, too far in for the first pass to reach it.';
+        fix = 'Move that end onto land, or stop avoiding protected land.';
+      } else if (o.reason === 'coarse') {
+        why = 'The sea' + (cf && cf.parks !== 'skipped' ? ', large lakes and avoided parks cut' : ' and large lakes cut') + ' the start off from the finish.';
+        fix = 'A line between these places would need a submarine cable, which this tool does not route.' + (cf && cf.parks !== 'skipped' ? ' If parks close the way, stop avoiding protected land.' : '');
+      } else if (o.section) {
+        why = 'Avoided land closes section ' + o.section + ' of ' + o.sections + ' from side to side, ' + grp(o.sectionKm[0] / 1000) + ' to ' + grp(o.sectionKm[1] / 1000) + ' km along the first pass.';
+      } else if (o.reason === 'start' || o.reason === 'finish') why = 'The ' + o.reason + ' stands on avoided land beyond the approach zone.';
+      else {
+        why = 'Avoided land closes the corridor from side to side.';
+        if (p.firstPass === 'off' && st.length > TLR.COARSE_KM * 1000) fix = 'Set First pass round sea and parks to Auto, so the line can leave the straight corridor. Or ' + fix.charAt(0).toLowerCase() + fix.slice(1);
+      }
+      SharedVerdict.set('verdict', { tone: 'bad', title: 'No route: ' + why.charAt(0).toLowerCase() + why.slice(1), body: fix });
       renderTable(); renderAssumptions();
       return;
     }
@@ -744,7 +788,12 @@
     setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
     // The answer, against the straight line.
     var title, body;
-    if (st.blocked > 0) {
+    if (cf) {
+      title = 'The least-cost route is ' + km(o.length, 0) + ' long and costs about ' + money(o.cost) + '.';
+      body = (cf.sea > 500 ? 'The straight line crosses ' + grp(cf.sea / 1000) + ' km of sea. ' : '') +
+        'A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells found a way round the sea' + (typeof cf.parks === 'number' ? ', large lakes and ' + grp(cf.parks) + ' avoided parks' : ' and large lakes') +
+        ', ' + km(cf.length, 0) + ' in ' + cf.sections + ' section' + (cf.sections === 1 ? '' : 's') + ', and the route follows it with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + '.';
+    } else if (st.blocked > 0) {
       title = 'The least-cost route is ' + km(o.length, 1) + ' long and costs about ' + money(o.cost) + '.';
       body = 'The straight line is not possible: it crosses ' + km(st.blocked, 1) + ' of avoided land. The route goes round it with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + '.';
     } else {
@@ -795,7 +844,13 @@
     t.forEach(function (x, i) { if (x.avoid) avoided.push(LAND[i].name.toLowerCase() + (LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
     if (avoided.length) add('Avoided: ' + list(avoided) + '.', 'Within ' + p.approach + ' m of either end they are crossed at their own cost, so the line can reach its substations.');
     if (p.bendCost > 0) add('An angle point costs ' + money(p.bendCost) + ' extra,', 'so the route keeps a bend only where it saves more than that.');
-    add('A ' + o.grid.cell + ' m grid, ' + (p.buffer / 1000) + ' km either side of the straight line:', grp(o.grid.inside || o.grid.N) + ' cells, each taking the land type at its centre and joined to ' + ({ 1: 8, 2: 16, 3: 32 }[p.k]) + ' moves.');
+    add((o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? 'Grids of ' + o.grid.cell + ' to ' + o.grid.cellMax + ' m, ' + (p.buffer / 1000) + ' km either side of each section:' : 'A ' + o.grid.cell + ' m grid, ' + (p.buffer / 1000) + ' km either side of the ' + (o.coarse ? 'path' : 'straight line') + ':'), grp(o.grid.inside || o.grid.N) + ' cells, each taking the land type at its centre and joined to ' + ({ 1: 8, 2: 16, 3: 32 }[p.k]) + ' neighbours, so the search turns in steps no coarser than ' + ({ 1: '45', 2: '26.6', 3: '18.4' }[p.k]) + '°.');
+    if (o.coarse) {
+      var cf = o.coarse;
+      add('A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells, ' + grp(cf.buffer / 1000) + ' km either side of the straight line,', 'steers round the sea and large lakes' +
+        (typeof cf.parks === 'number' ? ' and ' + grp(cf.parks) + ' avoided national parks and reserves with a boundary over ' + grp(Math.round(cf.parkMin / 1000)) + ' km long' : cf.parks === 'failed' ? ' only: the parks could not be downloaded' : '') +
+        '. The detailed search then follows it' + (cf.sections ? ' in ' + cf.sections + ' straight section' + (cf.sections === 1 ? '' : 's') + ', ' + (p.buffer / 1000) + ' km either side of each' : '') + ', where the sea is avoided. The straight-line figures come from the first pass’s grid.');
+    }
     if (o.src && o.src.kind === 'qs') add('Land use is OpenStreetMap’s, baked into this Quick Start.', 'Land with nothing mapped counts as open land, and buildings inside residential areas are left to the area.');
     else if (o.src) add('Land use is OpenStreetMap’s, downloaded for this run.', 'Land with nothing mapped counts as open land' + (o.src.buildings ? '.' : ', and buildings were not downloaded for a box over ' + grp(BUILDINGS_KM2) + ' km².'));
     add('The ground is flat.', 'Slopes, soil, crossings of other lines and where each tower stands are left to the design that follows.');
@@ -842,7 +897,7 @@
 
   /* ── Quick Starts ── */
   function setDefaults() {
-    $('corridor').value = DEF.corridor; $('cell').value = DEF.cell; $('moves').value = DEF.moves;
+    $('corridor').value = DEF.corridor; $('cell').value = DEF.cell; $('moves').value = DEF.moves; $('firstPass').value = DEF.firstPass;
     $('approach').value = DEF.approach; $('currency').value = DEF.currency;
     $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
     LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; });
@@ -870,7 +925,8 @@
 
   /* ── Wiring ── */
   buildLandRows();
-  SharedSeg.fromSelect($('moves'), { ariaLabel: 'Moves from a cell', labelOf: function (o) { return o.textContent.trim(); } });
+  SharedSeg.fromSelect($('moves'), { ariaLabel: 'Angle resolution', labelOf: function (o) { return o.textContent.trim(); } });
+  SharedSeg.fromSelect($('firstPass'), { ariaLabel: 'First pass round sea and parks', labelOf: function (o) { return o.textContent.trim(); } });
   if (window.SharedSlider) SharedSlider.scan();
   ['buildCost', 'bendCost'].forEach(function (id) { SharedFmt.attachCurrencyInput($(id), { maxDecimals: 0 }); });
   document.querySelectorAll('.end-find').forEach(function (b) {
@@ -935,8 +991,11 @@
         labels.finish = typeof d.labels.finish === 'string' ? d.labels.finish.slice(0, 200) : '';
       }
     },
-    onRestore: function () {
+    onRestore: function (saved) {
       restored = true;
+      // State saved before the first pass existed solves as it did then: one straight corridor.
+      var f = saved && (saved.__fields || saved);
+      if (f && typeof f === 'object' && !Object.prototype.hasOwnProperty.call(f, 'v:firstPass')) $('firstPass').value = 'off';
       if (!persist) return;
       afterRestore();
       // A file or an Undo opened after the start: solve it at once when its corridor needs no download.
@@ -947,9 +1006,10 @@
     // A select value that is gone falls back to the default (an old save never leaves a blank).
     if (!$('cell').value) $('cell').value = DEF.cell;
     if (!$('moves').value) $('moves').value = DEF.moves;
+    if (!$('firstPass').value) $('firstPass').value = DEF.firstPass;
     ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Found when you press Find route.'); placeMarker(w); });
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
-    out = null; solvedKey = null; clearRoute();
+    out = null; solvedKey = null; clearRoute(); clearFirst();
     syncForm(); fitEnds(); updateStale();
   }
   SharedScenario.mount('.quick-start-row', { tool: TOOL, persist: persist });

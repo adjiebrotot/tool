@@ -4,6 +4,7 @@
  *   { type: 'stage', stage, frac, detail }   a stage started or moved on
  *   { type: 'front', w, h, px, explored, reach }  the cells searched so far, as a small picture
  *   { type: 'land', w, h, types, off }       the land type under each pixel, and whether it is avoided
+ *   { type: 'first', line }                  a long line's first pass round the sea and parks (latlon)
  *   { type: 'done', out } | { type: 'error', message, code }
  * The data and the grid stay here between runs, so a change of price or neighbourhood
  * searches again without fetching or rasterising again. */
@@ -69,16 +70,18 @@ var lastMirror = 0;
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 // One box from the first server that answers. When none does (often a busy server turning
 // away quick requests), wait and go round them again, twice at most.
-async function fetchBox(bbox, buildings, part, f0, share) {
-  var q = TLR.overpassQuery(bbox, buildings), fails = [];
-  for (var round = 0; round < 3; round++) {
+async function fetchBox(bbox, buildings, part, f0, share, query, stageName, what, rounds) {
+  var q = query || TLR.overpassQuery(bbox, buildings), fails = [], st = stageName || 'data';
+  what = what || 'the land use';
+  var stage = function (name, frac, detail) { post({ type: 'stage', stage: st, frac: frac, detail: detail || '' }); };
+  for (var round = 0; round < (rounds || 3); round++) {
     if (round) {
       for (var w = round * 15; w > 0; w--) { stage('data', f0, part + 'servers busy, asking again in ' + w + ' s'); await sleep(1000); }
     }
     fails = [];
     for (var k = 0; k < MIRRORS.length; k++) {
       var mi = (lastMirror + k) % MIRRORS.length, host = MIRRORS[mi].split('/')[2];
-      stage('data', f0, part + 'asking ' + host + ' for the land use');
+      stage('data', f0, part + 'asking ' + host + ' for ' + what);
       var ctl = new AbortController(), timer = setTimeout(ctl.abort.bind(ctl), 200000);
       try {
         var r = await fetch(MIRRORS[mi], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
@@ -122,12 +125,13 @@ function frameSize(g, max) {
 }
 // The land type under each pixel (255: outside the corridor) and whether it is avoided. The
 // page paints it in its own colours, so a change of theme repaints it without a run.
-function landPicture(g, cst, layers) {
+// skip (optional): cells left clear, such as the first pass's sea, which the map shows already.
+function landPicture(g, cst, layers, skip) {
   var f = frameSize(g, 1400), n = f.w * f.h, types = new Uint8Array(n).fill(255), off = new Uint8Array(n), present = new Array(TLR.LAND.length).fill(0);
-  for (var i0 = 0; i0 < g.N; i0++) if (layers.inside[i0]) present[cst.type[i0]]++;
+  for (var i0 = 0; i0 < g.N; i0++) if (layers.inside[i0] && !(skip && skip[i0])) present[cst.type[i0]]++;
   for (var j = 0; j < n; j++) {
     var i = f.idx[j];
-    if (i < 0 || !layers.inside[i]) continue;
+    if (i < 0 || !layers.inside[i] || (skip && skip[i])) continue;
     types[j] = cst.type[i]; off[j] = cst.cost[i] === Infinity ? 1 : 0;
   }
   return { w: f.w, h: f.h, types: types, off: off, bounds: f.bounds, present: present };
@@ -138,9 +142,116 @@ function frontPicture(g, done, f) {
   return px;
 }
 
+/* ── A long line: the first pass, then its sections in detail ──────────────── */
+var maskIndex = null, maskBytes = {}, parksCache = { key: null, parks: null };
+async function loadMask(bbox) {
+  if (!maskIndex) {
+    var r = await fetch('land/index.json');
+    if (!r.ok) throw Object.assign(new Error('The map of land and sea did not load (' + r.status + ').'), { code: 'data' });
+    maskIndex = await r.json();
+  }
+  var keys = TLR.maskTiles(maskIndex, bbox).filter(function (k) { return maskIndex.tiles[k] === 1 && !maskBytes[k]; });
+  for (var i = 0; i < keys.length; i += 4) {
+    await Promise.all(keys.slice(i, i + 4).map(async function (k) {
+      var r = await fetch('land/' + k + '.bin');
+      if (!r.ok) throw Object.assign(new Error('The map of land and sea did not load (' + k + ', ' + r.status + ').'), { code: 'data' });
+      maskBytes[k] = new Uint8Array(await r.arrayBuffer());
+    }));
+    stage('coarse', 0.02 + 0.06 * Math.min(1, (i + 4) / keys.length), 'Land and sea: ' + Math.min(keys.length, i + 4) + ' of ' + keys.length + ' tiles');
+  }
+  return TLR.makeMask(maskIndex, maskBytes);
+}
+// The large protected areas round the first pass's corridor, in one request. A failure is no
+// reason to stop: the first pass then steers round the sea and the lakes alone.
+async function loadParks(g) {
+  var t = TLR.tiles(g.cor, 400000, 60), boxes = t ? t.boxes : [g.cor.bbox], key = boxes.join(';') + ':' + TLR.parkMinLength(g);
+  if (parksCache.key === key) return parksCache.parks;
+  var data = await fetchBox(boxes, false, '', 0.1, 0.3, TLR.parksQuery(boxes, TLR.parkMinLength(g)), 'coarse', 'the large national parks and reserves', 1);
+  var parks = data.f.filter(function (f) { return f[0] === 'protected'; });
+  parksCache = { key: key, parks: parks };
+  return parks;
+}
+async function runLong(m) {
+  var p = m.params, src = m.source, lim = src.limits;
+  stage('coarse', 0, 'Opening the map of land and sea');
+  var g0 = TLR.coarsePlan(p.start, p.finish);
+  var mask = await loadMask(g0.cor.bbox), parks = null, parksNote = src.parks ? 'failed' : 'skipped';
+  if (src.parks) {
+    try { parks = await loadParks(g0); parksNote = parks.length; }
+    catch (e) { parks = null; stage('coarse', 0.4, 'No answer for the parks: steering round the sea and lakes only'); }
+  }
+  stage('coarse', 0.45, 'Searching ' + (g0.W * g0.H).toLocaleString('en') + ' cells of ' + (g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m'));
+  var c = TLR.coarse(p, mask, parks || [], { stage: function (f) { stage('coarse', 0.45 + 0.4 * f, ''); } });
+  var info = { cell: c.cell, buffer: c.buffer, parks: parksNote, parkMin: TLR.parkMinLength(g0), sea: c.straight.sea, straightLength: c.straight.length };
+  var sk = new Uint8Array(c.g.N); for (var q = 0; q < c.g.N; q++) sk[q] = c.sea[q];
+  var land = landPicture(c.g, c.cst, c.layers, sk);
+  post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present }, [land.types.buffer, land.off.buffer]);
+  if (!c.found) {
+    post({ type: 'done', out: { found: false, reason: 'coarse', coarseReason: c.reason, coarse: info, explored: c.res.explored,
+      grid: { N: c.g.N, inside: c.layers.nInside || c.g.N, cell: c.g.cell }, table: TLR.landTable(p.land, p.buildCost, p.row), straight: c.straight } });
+    return;
+  }
+  var secs = TLR.sections(c);
+  info.line = c.line; info.length = c.length; info.sections = secs.length;
+  stage('coarse', 1, (c.length / 1000).toFixed(0) + ' km in ' + secs.length + ' section' + (secs.length === 1 ? '' : 's'));
+  post({ type: 'first', line: c.line });
+  // The land use for every section's corridor, in boxes along each, a few boxes a request.
+  var boxes = [], total = 0;
+  for (var i = 0; i < secs.length; i++) {
+    var t = TLR.tiles(TLR.corridor(secs[i][0], secs[i][1], p.buffer), lim.box, 200);
+    if (!t) { total = Infinity; break; }
+    t.boxes.forEach(function (b) { boxes.push(b); }); total += t.km2;
+  }
+  var parts = [], sum = Infinity;
+  boxes.forEach(function (b) { var k = TLR.boxKm2(b); if (sum + k > lim.part) { parts.push([]); sum = 0; } parts[parts.length - 1].push(b); sum += k; });
+  if (total > lim.total || parts.length > lim.parts) {
+    throw Object.assign(new Error('The first pass found a path of ' + Math.round(c.length / 1000).toLocaleString('en') + ' km round the sea and the parks, but its corridor would take ' +
+      (isFinite(total) ? Math.round(total).toLocaleString('en') + ' km² of downloads' : 'too many downloads') + ', more than one run handles (' + lim.total.toLocaleString('en') + ' km² in ' + lim.parts +
+      ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.'), { code: 'data' });
+  }
+  var key = 'long:' + boxes.map(function (b) { return b.join(','); }).join(';');
+  if (cache.dataKey !== key) {
+    cache.data = await loadData({ kind: 'live', tiles: parts, buildings: false });
+    cache.dataKey = key; cache.layersKey = null; cache.layers = null;
+  } else stage('data', 1, 'Map data already loaded');
+  var n = secs.length, at = 0, gi = null, fi = null, lastPost = 0;
+  var r = TLR.routeSections(p, secs, cache.data, mask, {
+    section: function (i, nn, qp) {
+      at = i; gi = TLR.plan(qp); fi = frameSize(gi, 600);
+      var d = 'Section ' + (i + 1) + ' of ' + n + ': ' + gi.W.toLocaleString('en') + ' × ' + gi.H.toLocaleString('en') + ' cells of ' + gi.cell + ' m';
+      stage(i ? 'search' : 'raster', i ? i / n : 0, d);
+    },
+    stage: function (name, frac) { if (name === 'raster' && !at) stage('raster', frac, ''); },
+    every: 20000,
+    search: function (explored, reach, done) {
+      var now = Date.now();
+      if (now - lastPost < 140) return;
+      lastPost = now;
+      var px = frontPicture(gi, done, fi);
+      post({ type: 'front', w: fi.w, h: fi.h, px: px, bounds: fi.bounds, explored: explored, reach: (at + reach) / n, cells: gi.N, section: at + 1, sections: n }, [px.buffer]);
+    }
+  });
+  var o = r.out;
+  o.table = TLR.landTable(p.land, p.buildCost, p.row);
+  o.straight = c.straight; o.coarse = info;
+  if (!r.found) {
+    var km0 = 0;
+    for (i = 0; i < r.section; i++) km0 += TLR.haversine(secs[i][0], secs[i][1]);
+    o.found = false; o.section = r.section + 1; o.sections = n;
+    o.sectionKm = [km0, km0 + TLR.haversine(secs[r.section][0], secs[r.section][1])];
+  }
+  stage('straight', 1, r.found ? (o.angles.count + ' angle points') : '');
+  post({ type: 'done', out: o });
+}
+
 self.onmessage = async function (ev) {
   var m = ev.data;
   if (!m || m.type !== 'run') return;
+  if (m.source && m.source.kind === 'long') {
+    try { await runLong(m); }
+    catch (e) { post({ type: 'error', message: (e && e.message) || String(e), code: (e && e.code) || 'run' }); }
+    return;
+  }
   try {
     if (cache.dataKey !== m.dataKey) {
       cache.data = await loadData(m.source);

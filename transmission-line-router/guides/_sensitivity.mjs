@@ -35,7 +35,7 @@ for (const k of [1, 2, 3]) console.log('  moves k=' + k, TLR.moves(k).length);
 
 const CASES = [
   ['Corridor', 'buffer', 1500, 6000],
-  ['Moves', 'k', 1, 3],
+  ['Angle resolution', 'k', 1, 3],
   ['Grid cell', 'cell', 15, 25],
   ['Bend cost', 'bendCost', 0, 300000],
   ['Easement width', 'row', 20, 60],

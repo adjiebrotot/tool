@@ -89,7 +89,7 @@
       "name": "How does the router find the least-cost route?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves."
+        "text": "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to 16 neighbours, so the search turns in steps no coarser than 26.6° (8 neighbours give 45°, 32 give 18.4°). Each step costs its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of steps."
       }
     },
     {
@@ -113,7 +113,7 @@
       "name": "Why does the route have so many angle points, and how do I get fewer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight."
+        "text": "A grid path bends at every cell where the step changes direction. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. A finer angle resolution, 18.4° in place of 45°, also gives smoother bends."
       }
     },
     {
@@ -245,11 +245,18 @@
         <div class="field-sub" id="cellSub"></div>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Moves from a cell <i class="tip-icon" id="movesTip" data-tip="" data-tip-options>?</i></span></div>
-        <select id="moves" aria-label="Moves from a cell">
-          <option value="1">8</option>
-          <option value="2" selected>16</option>
-          <option value="3">32</option>
+        <div class="field-label"><span class="tip-wrap">Angle resolution <i class="tip-icon" id="movesTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="moves" aria-label="Angle resolution">
+          <option value="1">45°</option>
+          <option value="2" selected>26.6°</option>
+          <option value="3">18.4°</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">First pass round sea and parks <i class="tip-icon" data-tip="On a line over 60 km, a quick search on cells a few km wide first finds a path round the sea, large lakes and national parks. The detailed search then follows that path in straight sections, so the line need not keep to one straight corridor. Off searches one corridor along the straight line, as the tool did before, where the sea counts as open land." data-tip-options>?</i></span></div>
+        <select id="firstPass" aria-label="First pass round sea and parks">
+          <option value="auto" selected>Auto</option>
+          <option value="off">Off</option>
         </select>
       </div>
       <div class="field-row">
@@ -330,6 +337,7 @@
         </div>
         <ol class="run-steps" id="runSteps">
           <li data-stage="geo"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Find the places</span><span class="run-detail"></span></li>
+          <li data-stage="coarse" hidden><span class="run-mark" aria-hidden="true"></span><span class="run-name">First pass</span><span class="run-detail"></span></li>
           <li data-stage="data"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Map data</span><span class="run-detail"></span></li>
           <li data-stage="raster"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Cost grid</span><span class="run-detail"></span></li>
           <li data-stage="search"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Least-cost search</span><span class="run-detail"></span></li>
@@ -396,7 +404,7 @@
     <div class="faq-list">
       <div class="faq-item">
         <h3>How does the router find the least-cost route?</h3>
-        <p>It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves.</p>
+        <p>It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to 16 neighbours, so the search turns in steps no coarser than 26.6° (8 neighbours give 45°, 32 give 18.4°). Each step costs its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of steps.</p>
       </div>
       <div class="faq-item">
         <h3>Where does the land use come from, and how current is it?</h3>
@@ -408,7 +416,7 @@
       </div>
       <div class="faq-item">
         <h3>Why does the route have so many angle points, and how do I get fewer?</h3>
-        <p>A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight.</p>
+        <p>A grid path bends at every cell where the step changes direction. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. A finer angle resolution, 18.4° in place of 45°, also gives smoother bends.</p>
       </div>
       <div class="faq-item">
         <h3>Why can no route be found?</h3>
