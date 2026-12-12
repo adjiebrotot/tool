@@ -2112,6 +2112,11 @@
      pass copyImage a third argument, { gif: fn, onDone: fn }, to put the
      animation on the clipboard where the browser allows it.
 
+     A download the tool offers besides the picture (a route as GeoJSON or
+     KML) is a button in the cluster marked data-share-row="<words>|<line
+     under them>": it becomes a ⬇ row after PNG and GIF, clicked like they
+     are, and greyed while the button is disabled.
+
      A tool that is not a chart (the Random Picker's wheel) can share itself
      with no picture to download: an empty <div class="btn-cluster"
      data-share="tool"> gets a menu of Share as link and Embed as HTML alone,
@@ -2218,8 +2223,14 @@
     }
     function fold(cluster){
       if(cluster.__share) return;
-      var src = {}, first = null;
+      var src = {}, first = null, extra = [];
       each(cluster.children, function(b){
+        if(b.tagName === 'BUTTON' && b.hasAttribute('data-share-row')){
+          var xk = 'row' + extra.length;
+          src[xk] = b; extra.push([xk, b]);
+          if(!first) first = b;
+          return;
+        }
         var k = b.tagName === 'BUTTON' ? kindOf(b) : null;
         if(k && !src[k]){ src[k] = b; if(!first) first = b; }
       });
@@ -2243,9 +2254,14 @@
       list.setAttribute('role', 'menu');
       list.setAttribute('data-no-abbr', '');
       toggle.setAttribute('aria-controls', list.id);
+      var rowsAll = [];
       ROWS.forEach(function(r){
+        rowsAll.push(r);
+        if(r[0] === 'gif') extra.forEach(function(x){ rowsAll.push([x[0], '⬇', x[1]]); });
+      });
+      rowsAll.forEach(function(r){
         if(!OWN[r[0]] && !src[r[0]]) return;
-        var words = t[r[0]], li = document.createElement('li');
+        var words = r[2] ? (r[2].getAttribute('data-share-row') || r[2].title || norm(r[2].textContent)).split('|') : t[r[0]], li = document.createElement('li');
         li.setAttribute('role', 'none');
         li.innerHTML = '<button type="button" role="menuitem" class="combo-opt share-opt" data-kind="' + r[0] + '">' +
           '<span class="share-ico' + (r[0] === 'embed' ? ' share-ico-code' : '') + '" aria-hidden="true">' + r[1] + '</span>' +
@@ -2262,7 +2278,8 @@
       cluster.insertBefore(wrap, first || cluster.firstChild);
       cluster.insertBefore(hold, wrap.nextSibling);
       ['svg', 'png', 'gif', 'copy'].forEach(function(k){ if(src[k]) hold.appendChild(src[k]); });
-      var m = { cluster: cluster, wrap: wrap, toggle: toggle, list: list, src: src, tool: tool };
+      extra.forEach(function(x){ hold.appendChild(x[1]); });
+      var m = { cluster: cluster, wrap: wrap, toggle: toggle, list: list, src: src, tool: tool, extra: extra };
       cluster.__share = m;
       menus.push(m);
       wire(m);
@@ -2274,7 +2291,7 @@
     }
     function shown(b){ return !!b && !b.hidden && b.style.display !== 'none'; }
     function sync(m){
-      var any = m.tool || shown(m.src.svg) || shown(m.src.png) || shown(m.src.copy);
+      var any = m.tool || shown(m.src.svg) || shown(m.src.png) || shown(m.src.copy) || (m.extra || []).some(function(x){ return shown(x[1]); });
       m.wrap.style.display = any ? '' : 'none';
       if(!any && current === m) close(m);
     }

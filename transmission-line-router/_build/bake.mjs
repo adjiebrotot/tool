@@ -2,7 +2,8 @@
 // without asking Overpass (and the guide, the tour and the checks run the same every time).
 //   node transmission-line-router/_build/bake.mjs [key]
 // The corridor baked is the Quick Start's own with BAKE_BUFFER metres either side: a reader may
-// widen the corridor that far before the tool fetches live data for it.
+// widen the corridor that far before the tool fetches live data for it. The ground's elevation
+// for the same box is baked by dem.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';

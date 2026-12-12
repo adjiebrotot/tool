@@ -1,5 +1,7 @@
 // The figures in the guide's "Worked example" and "What moves it most": the Bunbury Quick Start
-// solved on the tool's own engine, then one input moved at a time.
+// solved on the tool's own engine with Slope set to Flat, then one input moved at a time. The
+// last block solves over the baked ground, as the Quick Starts load: the figures of the guide's
+// demos and of its Slope section.
 //   node transmission-line-router/guides/_sensitivity.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -13,7 +15,7 @@ const data = TLR.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', '
 
 // The Bunbury Quick Start as it loads (script.js: QUICK.bunbury over DEF).
 const BASE = { start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], buffer: 3000, cell: 0, k: 2,
-  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 300, land: {} };
+  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 300, land: {}, slope: 'off' };
 
 const solve = (over) => {
   const p = Object.assign({}, BASE, over);
@@ -51,4 +53,28 @@ for (const [name, key, lo, hi] of CASES) {
 for (const [name, land] of [['Forest avoided', { forest: { avoid: true } }], ['Forest factor 4', { forest: { factor: 4 } }], ['Power line factor 1.2', { powerline: { factor: 1.2 } }], ['Residential allowed', { residential: { avoid: false } }]]) {
   const r = solve({ land });
   console.log(name.padEnd(22), r.found === false ? 'no route' : `${M(r.cost)} ${km(r.len)} ${r.ang} pts ${((r.cost / base.cost - 1) * 100).toFixed(1)}% powerline ${km(r.byType[TLR.LAND.findIndex((t) => t.key === 'powerline')])}`);
+}
+
+// Over the ground, as the Quick Starts load (Slope from elevation, the default terrain classes,
+// 40% at most).
+const SLOPE = { slope: 'on', maxSlope: 40 };
+const QS = {
+  bunbury: BASE,
+  hunter: Object.assign({}, BASE, { start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], buffer: 4000, clearance: 30 }),
+  java: Object.assign({}, BASE, { start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860] }),
+};
+const pl = TLR.LAND.findIndex((t) => t.key === 'powerline');
+for (const [k, q] of Object.entries(QS)) {
+  const d = TLR.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', k + '.json'), 'utf8')));
+  const dem = TLR.decodeDem(new Uint8Array(fs.readFileSync(path.join(here, '..', 'qs', k + '-dem.bin'))));
+  const go = (over) => TLR.route(Object.assign({}, q, over), d, { dem }).out;
+  const f = go({}), o = go(SLOPE);
+  console.log(k, 'flat', M(f.cost), km(f.length), f.angles.count, 'pts | slope', M(o.cost), km(o.length), o.angles.count, 'pts, slope part', M(o.slopePart),
+    'steepest', o.terrain.maxSlope.toFixed(1) + '%', 'straight over 40%', km(o.terrain.steepStraight), 'beside lines', km(o.byType[pl]), 'ground', o.terrain.zmin, 'to', o.terrain.zmax, 'm', 'classes', o.terrain.byClass.map(km).join(' / '));
+  if (k === 'bunbury') {
+    const a = go(Object.assign({ land: { forest: { avoid: true } } }, SLOPE));
+    console.log('  forest avoided over the ground', M(a.cost), km(a.length), ((a.cost / o.cost - 1) * 100).toFixed(1) + '%', 'beside lines', km(a.byType[pl]), 'left', km(o.byType[pl] - a.byType[pl]));
+  }
+  if (k === 'java') for (const m of [0, 30, 60]) { const r = go(Object.assign({}, SLOPE, { maxSlope: m })); console.log('  max', m, r.found ? M(r.cost) + ' ' + km(r.length) + ' slope ' + M(r.slopePart) + ' steepest ' + r.terrain.maxSlope.toFixed(1) + '%' : 'no route'); }
+  if (k === 'java') for (const fct of [1.5, 2.5]) { const r = go(Object.assign({}, SLOPE, { factorMountain: fct })); console.log('  mountainous', fct, M(r.cost), km(r.length), 'slope', M(r.slopePart), 'classes', r.terrain.byClass.map(km).join(' / ')); }
 }

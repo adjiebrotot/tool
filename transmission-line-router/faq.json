@@ -9,13 +9,13 @@
     {
       "q": "Where does the land use come from, and how current is it?",
       "a": [
-        "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is."
+        "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
       ]
     },
     {
-      "q": "What do the build factor and the land price mean?",
+      "q": "What do the build factor, the land price and the slope do?",
       "a": [
-        "A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end."
+        "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, the same metre costs $2,250 plus $80. The terrain comes from the slope under each cell: flat below 8%, rolling from 8%, hilly from 15% and mountainous from 25%, all of which you can change. Avoided land and ground over Too steep are crossed only inside the approach zone."
       ]
     },
     {
@@ -33,7 +33,7 @@
     {
       "q": "Can I use the route for a real line?",
       "a": [
-        "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it."
+        "As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it."
       ]
     }
   ]

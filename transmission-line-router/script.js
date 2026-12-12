@@ -3,8 +3,9 @@
    its progress, the results and the saved state.
 
    Saved state (the mini cache, scenario files, AI links) is the form's fields by their ids:
-   start, finish, corridor, cell, moves, firstPass, approach, currency, buildCost, row, bendCost,
-   clearance, and fac_<land>, prc_<land>, avd_<land> for each land type (TLR.LAND keys).
+   start, finish, corridor, cell, moves, firstPass, approach, slope, slopeRolling, factorRolling, slopeHilly, factorHilly, slopeMountain, factorMountain, maxSlope,
+   currency, buildCost, row, bendCost, clearance, and fac_<land>, prc_<land>, avd_<land> for each
+   land type (TLR.LAND keys).
    These names are what old saves and links are keyed on: never rename one. */
 (function () {
   'use strict';
@@ -23,14 +24,27 @@
                set: { corridor: 4, approach: 300, clearance: 30 } },
     java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], bake: 4000,
                startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru',
-               set: { corridor: 3, approach: 300, clearance: 15 } }
+               set: { corridor: 3, approach: 300, clearance: 15 }, rupiah: 16000 }
   };
+  // West Java is priced in rupiah: every amount is the page's default times 16,000, so the route
+  // is the one the dollar figures find.
+  Object.keys(QUICK).forEach(function (k) {
+    var q = QUICK[k], R = q.rupiah;
+    if (!R) return;
+    q.set.currency = 'Rp';
+    q.set.buildCost = grpInt(1000000 * R); q.set.bendCost = grpInt(100000 * R);
+    TLR.LAND.forEach(function (t) { q.set['prc_' + t.key] = grpInt(t.price * R); });
+  });
+  function grpInt(n) { return Math.round(n).toLocaleString('en'); }
   Object.keys(QUICK).forEach(function (k) {
     var q = QUICK[k];
     q.bbox = TLR.corridor(q.start, q.finish, q.bake).bbox;
   });
   // The page opens on the first Quick Start's values: these are the form's defaults.
-  var DEF = { corridor: 3, cell: '0', moves: '2', firstPass: 'auto', approach: 500, currency: '$', buildCost: 1000000, row: 40, bendCost: 100000, clearance: 15 };
+  var DEF = { corridor: 3, cell: '0', moves: '2', firstPass: 'auto', approach: 500, slope: 'on', maxSlope: TLR.SLOPE_MAX,
+              currency: '$', buildCost: 1000000, row: 40, bendCost: 100000, clearance: 15 };
+  // The ground types added after the first release; a save made before them prices them as open land.
+  var GROUND = ['rock', 'scree', 'sand'];
 
   /* ── Small formatters ── */
   function sym() { return $('currency').value || ''; }
@@ -38,7 +52,8 @@
   function grp(n, dp) { return Number(n).toLocaleString('en', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
   function money(v) {
     var a = Math.abs(v), s = sym();
-    if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e10 ? 1 : 2) + 'B';
+    if (a >= 1e12) return s + (v / 1e12).toFixed(a >= 1e13 ? 1 : 2) + 'T';
+    if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B';
     if (a >= 1e6) return s + (v / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M';
     if (a >= 1e3) return s + grp(v / 1e3, a >= 1e5 ? 0 : 1) + 'k';
     return s + grp(v, 0);
@@ -57,7 +72,7 @@
   }
 
   /* ── The land table ── */
-  var LAND = TLR.LAND;
+  var LAND = TLR.LAND, TERRAIN = TLR.TERRAIN;
   function buildLandRows() {
     var host = $('landRows'), html = '';
     LAND.forEach(function (t) {
@@ -436,6 +451,7 @@
     if (layers.first) layers.first.setStyle({ color: cssVar('--tl-straight') });
     drawStraight();
     if (lastLand) paintLand();
+    drawShare();
   }
   new MutationObserver(function () { recolour(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -450,39 +466,220 @@
   // Open land is left clear; avoided land is striped, so it reads as closed at a glance.
   function paintLand() {
     if (!lastLand) return;
-    var cols = landColours(), w = lastLand.w, h = lastLand.h, types = lastLand.types, off = lastLand.off;
+    var cols = landColours(), steepC = rgbOf(cssVar('--tl-steep')), w = lastLand.w, h = lastLand.h, types = lastLand.types, off = lastLand.off;
     var px = new Uint8ClampedArray(w * h * 4);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var j = y * w + x, t = types[j];
       if (t === 255) continue;
-      var c = cols[t], o = j * 4, stripe = off[j] && ((x + y) % 6) < 3;
+      // Too steep (off 2): striped in the steep colour over whatever land it is.
+      var c = off[j] === 2 ? [steepC[0], steepC[1], steepC[2], 150] : cols[t], o = j * 4, stripe = off[j] && ((x + y) % 6) < 3;
       if (!off[j] && !c[3]) continue;
       var k = stripe ? 0.55 : 1;
       px[o] = c[0] * k; px[o + 1] = c[1] * k; px[o + 2] = c[2] * k; px[o + 3] = off[j] ? 215 : c[3];
     }
     showPic('land', w, h, px, lastLand.bounds);
   }
-  function legend(present, table) {
-    var html = '';
+  /* ── The key, grouped (the Capacity Expansion Planner's): the lines, the land, what the line
+     crosses and what it avoids, each row led by its name. The map's picture draws the same key. */
+  function keyGroups(present, table, steep, withOpen) {
+    var lines = [{ line: '', label: 'Route' }].concat(first ? [{ line: 'first', label: 'First pass' }] : []).concat([{ line: 'straight', label: 'Straight line' }]);
+    var land = [], cross = [], avoid = [];
     LAND.forEach(function (t, i) {
-      if (!present || !present[i] || t.key === 'open') return;
-      var off = table && table[i] && table[i].avoid;
-      html += '<span class="lg-key"><span class="lg-sw' + (off ? ' off' : '') + '" style="background-color:var(--tl-' + t.key + ')"></span>' + esc(t.name) + (off ? ' (avoided)' : '') + '</span>';
+      if (!present || !present[i]) return;
+      if (t.key === 'open' && !withOpen) return;
+      var off = table && table[i] && table[i].avoid, it = { key: t.key, label: t.name, off: off };
+      (off ? avoid : t.kind === 'line' ? cross : land).push(it);
     });
-    $('legend').innerHTML = html + '<span id="legendLines"></span>';
-    legendLines();
+    if (steep && out && out.terrain && out.terrain.limit > 0) avoid.push({ key: 'steep', label: 'Steeper than ' + grp(out.terrain.limit) + '%', off: true });
+    return [{ name: 'Lines', items: lines, lines: true }, { name: 'Land', items: land }, { name: 'Crossings', items: cross }, { name: 'Avoided', items: avoid }]
+      .filter(function (g) { return g.items.length; });
+  }
+  function keyHtml(it) {
+    if (it.line != null) return '<span class="lg-key"><span class="lg-line' + (it.line ? ' ' + it.line : '') + '"></span>' + esc(it.label) + '</span>';
+    return '<span class="lg-key"><span class="lg-sw' + (it.off ? ' off' : '') + '" style="background-color:var(--tl-' + it.key + ')"></span>' + esc(it.label) + '</span>';
+  }
+  var keyNow = null;
+  function legend(present, table, steep) {
+    keyNow = { present: present, table: table, steep: steep };
+    $('legend').innerHTML = keyGroups(present, table, steep, false).map(function (g) {
+      return '<div class="legend-group"><span class="legend-group-label">' + g.name + ':</span><div class="legend-group-items"' + (g.lines ? ' id="legendLines"' : '') + '>' +
+        g.items.map(keyHtml).join('') + '</div></div>';
+    }).join('');
+    drawShare();
   }
 
   function legendLines() {
     var el = $('legendLines');
-    if (!el) return;
-    el.innerHTML = '<span class="lg-key"><span class="lg-line"></span>Route</span>' + (first ? '<span class="lg-key"><span class="lg-line first"></span>First pass</span>' : '') + '<span class="lg-key"><span class="lg-line straight"></span>Straight line</span>';
+    if (el) el.innerHTML = keyGroups(null, null, 0)[0].items.map(keyHtml).join('');
+    drawShare();
+  }
+
+  /* ── The route map as a picture: what Share downloads, copies and embeds ──
+     The tiles stay on the page; the picture is the land the route was found over (in the
+     map's colours, avoided land striped), the straight line, the first pass, the route with its
+     angle points and the two ends, a scale bar and the grouped key. It is vector all through,
+     the land a path a colour, so an embed carries it as data. */
+  var SVGNS = 'http://www.w3.org/2000/svg', MAP_W = 860, MAP_H = 940;
+  var measureCtx = null;
+  function textW(t, px, bold) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = (bold ? '600 ' : '') + px + 'px "DM Sans", Arial, sans-serif';
+    return measureCtx.measureText(t).width;
+  }
+  function niceLen(m) { var p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; }
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function routeDrawing(o) {
+    o = o || {};
+    var C = { bg: cssVar('--panel') || '#fff', field: cssVar('--bg-subtle') || '#f8fbff', text: cssVar('--text') || '#14203A', muted: cssVar('--muted') || '#5a6478',
+              border: cssVar('--border') || '#d6dce8', route: cssVar('--tl-route'), halo: cssVar('--tl-route-halo'), straight: cssVar('--tl-straight') };
+    var pts = [];
+    if (out && out.found) pts = pts.concat(out.line);
+    if (first) pts = pts.concat(first);
+    ['start', 'finish'].forEach(function (w) { if (ends[w]) pts.push([ends[w].lat, ends[w].lon]); });
+    var S = Infinity, W = Infinity, N = -Infinity, E = -Infinity;
+    pts.forEach(function (q) { S = Math.min(S, q[0]); N = Math.max(N, q[0]); W = Math.min(W, q[1]); E = Math.max(E, q[1]); });
+    var lb = lastLand && lastLand.bounds;
+    if (lb) { S = Math.min(S, lb[0][0]); W = Math.min(W, lb[0][1]); N = Math.max(N, lb[1][0]); E = Math.max(E, lb[1][1]); }
+    if (!isFinite(S)) return null;
+    var latm = (S + N) / 2, kx = 111320 * Math.cos(latm * Math.PI / 180), ky = 110540;
+    var padM = Math.max((N - S) * ky, (E - W) * kx) * 0.04 + 200;
+    S -= padM / ky; N += padM / ky; W -= padM / kx; E += padM / kx;
+    var wm = (E - W) * kx, hm = (N - S) * ky, sc = Math.min(MAP_W / wm, MAP_H / hm), mw = wm * sc, mh = hm * sc;
+    var PAD = 16, X0 = PAD, parts = [], defs = [], y = PAD;
+    var proj = function (q) { return [n1(X0 + (q[1] - W) / (E - W) * mw), n1(Y0 + (N - q[0]) / (N - S) * mh)]; };
+    if (o.title) { parts.push('<text x="' + X0 + '" y="' + (y + 15) + '" font-size="17" font-weight="700" fill="' + C.text + '">' + esc(o.title) + '</text>'); y += 26; }
+    var summary = endName('start') + ' to ' + endName('finish') + (out && out.found ? ': ' + km(out.length, 1) + ', about ' + money(out.cost) + ', ' + out.angles.count + ' angle point' + (out.angles.count === 1 ? '' : 's') : '');
+    parts.push('<text x="' + X0 + '" y="' + (y + 12) + '" font-size="12.5" fill="' + C.muted + '">' + esc(summary) + '</text>');
+    y += 24;
+    var Y0 = y;
+    parts.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + n1(mw) + '" height="' + n1(mh) + '" rx="10" fill="' + C.field + '" stroke="' + C.border + '"/>');
+    // The land: blocks of the land picture, run together along each row and down the rows.
+    if (lastLand) {
+      var L0 = proj([lb[1][0], lb[0][1]]), L1 = proj([lb[0][0], lb[1][1]]), w = lastLand.w, h = lastLand.h;
+      var f = Math.max(1, Math.ceil(Math.max(w, h) / 320)), bw = Math.ceil(w / f), bh = Math.ceil(h / f);
+      var sx = (L1[0] - L0[0]) / bw, sy = (L1[1] - L0[1]) / bh, paths = {}, open = {};
+      var cls = function (bx, by) {
+        var x = Math.min(w - 1, Math.floor(bx * f + f / 2)), yy = Math.min(h - 1, Math.floor(by * f + f / 2)), j = yy * w + x, t = lastLand.types[j];
+        if (t === 255) return '';
+        return lastLand.off[j] === 2 ? 'steep|1' : LAND[t].key + '|' + (lastLand.off[j] ? 1 : 0);
+      };
+      for (var by = 0; by < bh; by++) {
+        var row = {}, bx = 0;
+        while (bx < bw) {
+          var c = cls(bx, by), x1 = bx;
+          while (x1 + 1 < bw && cls(x1 + 1, by) === c) x1++;
+          if (c) {
+            var k = bx + ',' + x1 + ',' + c;
+            if (open[k] && open[k].y1 === by - 1) { open[k].y1 = by; row[k] = open[k]; }
+            else { row[k] = { x0: bx, x1: x1, y0: by, y1: by, c: c }; (paths[c] = paths[c] || []).push(row[k]); }
+          }
+          bx = x1 + 1;
+        }
+        open = row;
+      }
+      var hatchT = n1(7 / sx * 100) / 100, hatchS = n1(1.7 / sx * 100) / 100;
+      defs.push('<pattern id="tlHatch" patternUnits="userSpaceOnUse" width="' + hatchT + '" height="' + hatchT + '"><path d="M0 ' + hatchT + 'L' + hatchT + ' 0M' + (-hatchT / 2) + ' ' + (hatchT / 2) + 'L' + (hatchT / 2) + ' ' + (-hatchT / 2) + 'M' + (hatchT / 2) + ' ' + (hatchT * 1.5) + 'L' + (hatchT * 1.5) + ' ' + (hatchT / 2) + '" stroke="#000" stroke-opacity="0.42" stroke-width="' + hatchS + '"/></pattern>');
+      var g = '<g transform="translate(' + L0[0] + ' ' + L0[1] + ') scale(' + (Math.round(sx * 1e4) / 1e4) + ' ' + (Math.round(sy * 1e4) / 1e4) + ')">';
+      var hatch = '';
+      Object.keys(paths).sort(function (a, b) { return (a === 'open|0' ? -1 : 0) - (b === 'open|0' ? -1 : 0); }).forEach(function (c) {
+        var key = c.split('|')[0], off = c.split('|')[1] === '1';
+        var d = paths[c].map(function (r) { return 'M' + r.x0 + ' ' + r.y0 + 'h' + (r.x1 - r.x0 + 1) + 'v' + (r.y1 - r.y0 + 1) + 'h-' + (r.x1 - r.x0 + 1) + 'z'; }).join('');
+        g += '<path d="' + d + '" fill="' + cssVar('--tl-' + key) + '" fill-opacity="' + (key === 'open' ? 0.22 : 0.78) + '"/>';
+        if (off) hatch += d;
+      });
+      if (hatch) g += '<path d="' + hatch + '" fill="url(#tlHatch)"/>';
+      parts.push(g + '</g>');
+    }
+    // The lines, the angle points and the ends.
+    var poly = function (line) { return line.map(proj).map(function (q) { return q[0] + ',' + q[1]; }).join(' '); };
+    if (ends.start && ends.finish) parts.push('<polyline points="' + poly([[ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon]]) + '" fill="none" stroke="' + C.straight + '" stroke-width="2" stroke-dasharray="7 5"/>');
+    if (first) parts.push('<polyline points="' + poly(first) + '" fill="none" stroke="' + C.straight + '" stroke-width="3" stroke-dasharray="0.5 7" stroke-linecap="round"/>');
+    if (out && out.found) {
+      parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
+      parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
+      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.2" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="1.8"/>'); }
+    }
+    ['start', 'finish'].forEach(function (wh) {
+      if (!ends[wh]) return;
+      var q = proj([ends[wh].lat, ends[wh].lon]), nm = endName(wh), tw = textW(nm, 12.5, true);
+      var right = q[0] + 10 + tw < X0 + mw - 6, tx = right ? q[0] + 10 : q[0] - 10;
+      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6.5" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="2.2"/>');
+      parts.push('<text x="' + n1(tx) + '" y="' + n1(q[1] + 4) + '" font-size="12.5" font-weight="600" text-anchor="' + (right ? 'start' : 'end') + '" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">' + esc(nm) + '</text>');
+    });
+    // A scale bar and north.
+    var len = niceLen(wm / 5), lp = n1(len * sc), bx0 = X0 + 14, byy = Y0 + mh - 16;
+    parts.push('<g stroke="' + C.text + '" stroke-width="1.6" fill="none"><path d="M' + bx0 + ' ' + (byy - 5) + 'v5h' + lp + 'v-5"/></g>');
+    parts.push('<text x="' + n1(bx0 + lp + 6) + '" y="' + (byy + 1) + '" font-size="11.5" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3" paint-order="stroke">' + (len >= 1000 ? grp(len / 1000) + ' km' : grp(len) + ' m') + '</text>');
+    var nx = X0 + mw - 18, ny = Y0 + 16;
+    parts.push('<path d="M' + nx + ' ' + ny + 'l-5.5 13l5.5 -3.5l5.5 3.5z" fill="' + C.text + '"/><text x="' + nx + '" y="' + (ny + 25) + '" font-size="10.5" font-weight="700" text-anchor="middle" fill="' + C.text + '">N</text>');
+    y = Y0 + mh + 16;
+    // The key: a row a group, the names in one column.
+    var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), LABW = 76, FS = 12;
+    groups.forEach(function (gr) {
+      parts.push('<text x="' + X0 + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
+      var x = X0 + LABW;
+      gr.items.forEach(function (it) {
+        var iw = 24 + textW(it.label, FS);
+        if (x + iw > X0 + mw && x > X0 + LABW) { x = X0 + LABW; y += 20; }
+        if (it.line != null) {
+          var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
+          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
+        } else {
+          parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="' + cssVar('--tl-' + it.key) + '" fill-opacity="' + (it.key === 'open' ? 0.35 : 0.85) + '"/>');
+          if (it.off) parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="url(#tlKeyHatch)"/>');
+        }
+        parts.push('<text x="' + n1(x + 24) + '" y="' + (y + 10) + '" font-size="' + FS + '" fill="' + C.text + '">' + esc(it.label) + '</text>');
+        x += iw + 14;
+      });
+      y += 22;
+    });
+    defs.push('<pattern id="tlKeyHatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0M-2.5 2.5L2.5 -2.5M2.5 7.5L7.5 2.5" stroke="#000" stroke-opacity="0.42" stroke-width="1.3"/></pattern>');
+    var credit = 'Land use © OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
+    parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
+    y += 18;
+    if (o.mark) { parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
+    var Wt = n1(mw + 2 * PAD), Ht = n1(y + PAD - 6);
+    return { w: Wt, h: Ht, inner: (defs.length ? '<defs>' + defs.join('') + '</defs>' : '') + (o.bg ? '<rect x="0" y="0" width="' + Wt + '" height="' + Ht + '" fill="' + C.bg + '"/>' : '') + parts.join('') };
+  }
+  // The picture in the card, for Share: redrawn with the route, the key and the theme.
+  var shareT = null;
+  function drawShare() {
+    clearTimeout(shareT);
+    shareT = setTimeout(function () {
+      var el = $('routeSvg'), d = routeDrawing({});
+      ['svgBtn', 'pngBtn', 'copyBtn'].forEach(function (id) { $(id).disabled = !(d && out && out.found); });
+      if (!d) { el.innerHTML = ''; el.setAttribute('data-share-sig', ''); return; }
+      el.setAttribute('viewBox', '0 0 ' + d.w + ' ' + d.h);
+      el.setAttribute('width', d.w); el.setAttribute('height', d.h);
+      el.innerHTML = d.inner;
+      el.setAttribute('data-share-sig', String(d.inner.length) + ':' + hashStr(d.inner));
+    }, 30);
+  }
+  function hashStr(t) { var hh = 0; for (var i = 0; i < t.length; i++) hh = (hh * 31 + t.charCodeAt(i)) | 0; return (hh >>> 0).toString(36); }
+  function exportSvgText() {
+    var d = routeDrawing({ title: 'Route map', mark: true, bg: true });
+    return d ? { d: d, text: '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="' + SVGNS + '" width="' + d.w + '" height="' + d.h + '" viewBox="0 0 ' + d.w + ' ' + d.h + '" font-family="DM Sans, Arial, sans-serif">' + d.inner + '</svg>' } : null;
+  }
+  function pngCanvas() {
+    var x = exportSvgText();
+    if (!x) return Promise.reject(new Error('no route to draw'));
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(new Blob([x.text], { type: 'image/svg+xml' }));
+      img.onload = function () {
+        var k = 2, cv = document.createElement('canvas');
+        cv.width = Math.round(x.d.w * k); cv.height = Math.round(x.d.h * k);
+        var ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url); res(cv);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('the picture could not be drawn')); };
+      img.src = url;
+    });
   }
 
   /* ── The run's parameters, and the gate ── */
   function params() {
     readEnd('start'); readEnd('finish');
-    return {
+    var o = {
       start: ends.start ? [ends.start.lat, ends.start.lon] : null,
       finish: ends.finish ? [ends.finish.lat, ends.finish.lon] : null,
       buffer: (+$('corridor').value || 3) * 1000,
@@ -490,14 +687,58 @@
       k: +$('moves').value || 2,
       firstPass: $('firstPass').value === 'off' ? 'off' : 'auto',
       approach: Math.max(0, +$('approach').value || 0),
+      slope: $('slope').value === 'off' ? 'off' : 'on',
+      maxSlope: Math.max(0, +$('maxSlope').value || 0),
       clearance: Math.max(0, +$('clearance').value || 0),
       buildCost: Math.max(0, num('buildCost')) / 1000,
       row: Math.max(0, +$('row').value || 0),
       bendCost: Math.max(0, num('bendCost')),
       land: landInput()
     };
+    TERRAIN.forEach(function (t) { o['slope' + t.key] = $('slope' + t.key).value; o['factor' + t.key] = $('factor' + t.key).value; });
+    return o;
   }
-  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land]); }
+  /* The terrain table reads like tax brackets: each row's Up to is the next row's From, which
+     fills itself. An Up to below its From is raised to it (the row then has no width), and one
+     above the rows beneath raises them with it. maxSlope 0 means no limit. */
+  var CHAIN = ['slopeRolling', 'slopeHilly', 'slopeMountain', 'maxSlope'];
+  function chainVal(id) { var v = parseFloat($(id).value); return isFinite(v) ? Math.max(0, v) : null; }
+  function fillFrom() {
+    document.querySelectorAll('.terr-from').forEach(function (el) {
+      var id = el.getAttribute('data-from'), v = chainVal(id), off = id === 'maxSlope' && !v;
+      el.value = off ? '–' : v == null ? '' : String(v);
+      if (id === 'maxSlope') el.closest('.terr-row').classList.toggle('is-off', off);
+    });
+  }
+  function normaliseChain(changed) {
+    var k = CHAIN.indexOf(changed), v = chainVal(changed);
+    if (k < 0 || v == null || (changed === 'maxSlope' && v === 0)) return;
+    var prev = 0;
+    for (var j = k - 1; j >= 0; j--) { var pv = chainVal(CHAIN[j]); if (pv != null) { prev = pv; break; } }
+    if (v < prev) { v = prev; $(changed).value = v; }
+    for (j = k + 1; j < CHAIN.length; j++) {
+      var nv = chainVal(CHAIN[j]);
+      if (CHAIN[j] === 'maxSlope' && nv === 0) continue;
+      if (nv != null && nv < v) $(CHAIN[j]).value = v;
+    }
+  }
+  CHAIN.forEach(function (id) {
+    $(id).addEventListener('change', function () { normaliseChain(id); fillFrom(); syncForm(); });
+    $(id).addEventListener('input', fillFrom);
+  });
+  // Under the terrain table: a row with no width, or the slopes in degrees.
+  function terrainNote(p) {
+    var o = TLR.terrainOpts(p), none = [];
+    o.classes.forEach(function (c, i) {
+      var next = i + 1 < o.classes.length ? o.classes[i + 1].pct : (p.maxSlope > 0 ? p.maxSlope : Infinity);
+      if (next <= c.pct) none.push(TERRAIN[i].name);
+    });
+    if (none.length) return list(none) + (none.length === 1 ? ' has' : ' have') + ' no width: ' + (none.length === 1 ? 'it ends' : 'each ends') + ' where it starts.';
+    var deg = function (q) { return (Math.atan(q / 100) * 180 / Math.PI).toFixed(1) + '°'; };
+    var pts = o.classes.map(function (c) { return c.pct; }).concat(p.maxSlope > 0 ? [p.maxSlope] : []);
+    return pts.map(function (q) { return q + '% is ' + deg(q); }).join(', ') + (p.maxSlope > 0 ? '.' : '; nothing is too steep.');
+  }
+  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope]); }
   var out = null, solvedKey = null, running = false;
   function isStale() { return !out || keyOf(params()) !== solvedKey; }
   function updateStale() {
@@ -529,8 +770,12 @@
       var cells = cor.area / (cell * cell);
       $('cellSub').textContent = (p.cell ? '' : cell + ' m: ') + 'about ' + (cells >= 1e6 ? (cells / 1e6).toFixed(1) + ' million' : grp(Math.round(cells / 1000) * 1000)) + ' cells across ' + km(cor.length, 1) + ' of straight line.';
     } else $('cellSub').textContent = '';
+    var flat = p.slope === 'off';
+    $('groundGroup').classList.toggle('is-flat', flat);
+    fillFrom();
+    $('slopeSub').textContent = flat ? 'Slope is left out: the ground is flat.' : terrainNote(p);
     var open = p.buildCost * (p.land.open ? p.land.open.factor : 1) + (p.land.open ? p.land.open.price : 0) * p.row;
-    $('landNote').textContent = 'A metre of line on open land: ' + sym() + grp(open, open < 100 ? 2 : 0) + '.';
+    $('landNote').textContent = 'A metre of line on flat open land: ' + sym() + grp(open, open < 100 ? 2 : 0) + '.';
     drawStraight();
   }
 
@@ -581,7 +826,7 @@
   var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, BOX_KM2 = 1500, PART_KM2 = 6000, MAX_PARTS = 12, MAX_TOTAL_KM2 = 60000;
 
   function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
-  var STAGES = ['geo', 'coarse', 'data', 'raster', 'search', 'straight'];
+  var STAGES = ['geo', 'coarse', 'data', 'dem', 'raster', 'search', 'straight'];
   function setStage(name, frac, detail) {
     var at = STAGES.indexOf(name);
     STAGES.forEach(function (s, i) {
@@ -593,19 +838,20 @@
     if (detail != null) li.querySelector('.run-detail').textContent = detail;
     // The bar runs over the whole job: each stage its own share of it.
     var share = (current && current.src && current.src.kind === 'long'
-      ? { geo: [0, 0.02], coarse: [0.02, 0.12], data: [0.12, 0.35], raster: [0.35, 0.4], search: [0.4, 0.97], straight: [0.97, 1] }
-      : { geo: [0, 0.03], coarse: [0, 0.03], data: [0.03, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] })[name];
+      ? { geo: [0, 0.02], coarse: [0.02, 0.12], data: [0.12, 0.3], dem: [0.3, 0.35], raster: [0.35, 0.4], search: [0.4, 0.97], straight: [0.97, 1] }
+      : { geo: [0, 0.03], coarse: [0, 0.03], data: [0.03, 0.25], dem: [0.25, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] })[name];
     var f = share[0] + (share[1] - share[0]) * Math.max(0, Math.min(1, frac || 0));
     $('runBar').style.width = (f * 100).toFixed(1) + '%';
-    $('runTitle').textContent = { geo: 'Finding the places', coarse: 'Finding a way round the sea and parks', data: 'Getting the map data', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
+    $('runTitle').textContent = { geo: 'Finding the places', coarse: 'Finding a way round the sea and parks', data: 'Getting the map data', dem: 'Getting the elevation', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
   }
-  function openPanel(geo) {
+  function openPanel(geo, dem) {
     var panel = $('runPanel');
     panel.hidden = false; panel.classList.remove('is-done', 'is-failed');
     $('runMsg').hidden = true; $('runMsg').textContent = '';
     STAGES.forEach(function (s) { var li = stageEl(s); li.className = ''; li.querySelector('.run-detail').textContent = ''; });
     stageEl('geo').hidden = !geo;
     stageEl('coarse').hidden = true;
+    stageEl('dem').hidden = !dem;
     $('runBar').style.width = '0%';
     t0 = performance.now();
     clearInterval(tick);
@@ -638,7 +884,9 @@
 
   var pending = null;
   function run() {
-    if (running) return pending;
+    // Asked again mid-run (a Quick Start or a file opened while the page's first route is still
+    // being found): the new inputs are solved once this run ends, never dropped. Cancel drops it.
+    if (running) { var j = job; return pending.then(function () { return job === j && isStale() ? run() : out; }); }
     var p = params();
     var needGeo = !p.start || !p.finish;
     running = true;
@@ -646,7 +894,7 @@
     updateStale();
     $('mapSub').textContent = ''; $('mapSub').classList.remove('neg');
     setPicking(null); closeLists();
-    openPanel(needGeo);
+    openPanel(needGeo, p.slope !== 'off');
     syncPics();
     pending = new Promise(function (resolve) {
       var myJob = ++job;
@@ -688,7 +936,7 @@
     } else if (m.type === 'first') {
       drawFirst(m.line);
     } else if (m.type === 'land') {
-      lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present };
+      lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present, steep: m.steep || 0 };
       paintLand();
     } else if (m.type === 'done') {
       workerData = current.src;
@@ -755,8 +1003,9 @@
     var o = out, p = lastP;
     var csvOk = !!(o && o.found);
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
+    drawShare();
     if (!o) return;
-    if (lastLand) legend(lastLand.present, o.table);
+    if (lastLand) legend(lastLand.present, o.table, lastLand.steep);
     var st = o.straight, cells = o.grid.inside || o.grid.N, cf = o.coarse;
     var cellText = o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? o.grid.cell + ' to ' + o.grid.cellMax + ' m' : o.grid.cell + ' m';
     setKpi('mCells', grp(o.explored), pct(o.explored / cells, 0) + ' of ' + grp(cells) + ' cells of ' + cellText + (o.reason === 'coarse' ? ' in the first pass' : ''));
@@ -775,6 +1024,10 @@
       } else if (o.reason === 'start' || o.reason === 'finish') why = 'The ' + o.reason + ' stands on avoided land beyond the approach zone.';
       else {
         why = 'Avoided land closes the corridor from side to side.';
+        if (o.terrain && o.terrain.steepCells > 0) {
+          why = 'Avoided land and ground steeper than ' + grp(o.terrain.limit) + '% close the corridor from side to side.';
+          fix = 'Raise Too steep on the Land tab, or set it to 0 for no limit. ' + fix;
+        }
         if (p.firstPass === 'off' && st.length > TLR.COARSE_KM * 1000) fix = 'Set First pass round sea and parks to Auto, so the line can leave the straight corridor. Or ' + fix.charAt(0).toLowerCase() + fix.slice(1);
       }
       SharedVerdict.set('verdict', { tone: 'bad', title: 'No route: ' + why.charAt(0).toLowerCase() + why.slice(1), body: fix });
@@ -784,7 +1037,7 @@
     drawRoute(o.line);
     var longer = o.length / st.length - 1;
     setKpi('mLen', km(o.length), (longer >= 0 ? pct(longer, 1) + ' longer than' : pct(-longer, 1) + ' shorter than') + ' the straight ' + km(st.length, 1));
-    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : ''));
+    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + (o.slopePart >= 0.5 ? ' (slope ' + money(o.slopePart) + ')' : '') + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : ''));
     setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
     // The answer, against the straight line.
     var title, body;
@@ -803,8 +1056,22 @@
         ? 'The straight line, ' + km(st.length, 1) + ' with no bends, would cost ' + money(st.cost) + ': it crosses dearer land the route goes round.'
         : 'Nothing on the straight line is worth a detour at these prices. The route keeps ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + ' where the grid finds a small saving.';
     }
+    var tr = o.terrain || {};
+    if (tr.status === 'on' || tr.status === 'part')
+      body += ' ' + terrainSentence(o) + ' Slope adds ' + money(o.slopePart || 0) + ' to construction; the steepest ground under the route is ' + Math.round(tr.maxSlope || 0) + '%' + (tr.zmin != null ? ', and it runs from ' + grp(tr.zmin) + ' to ' + grp(tr.zmax) + ' m above sea level' : '') + '.';
+    else if (tr.status === 'none') body += ' The elevation did not load, so the ground counts as flat.';
     SharedVerdict.set('verdict', { tone: '', title: title, body: body });
     renderTable(); renderAssumptions();
+  }
+  // The route's length on each terrain class, flat first.
+  function terrainSentence(o) {
+    var tr = o.terrain, by = tr.byClass, cl = tr.classes || [];
+    if (!by || !o.length) return '';
+    var names = {}, parts = [];
+    TERRAIN.forEach(function (t) { names[t.key] = t.name.toLowerCase(); });
+    cl.forEach(function (c, i) { if (by[i + 1] >= 50) parts.push(km(by[i + 1], 1) + ' ' + names[c.key]); });
+    if (!parts.length) return 'The route stays on flat ground, under ' + cl[0].pct + '%.';
+    return 'Of the route, ' + (by[0] >= 50 ? km(by[0], 1) + ' is flat, ' : '') + list(parts) + (by[0] >= 50 ? '.' : (parts.length === 1 && by[0] < 50 ? ' is the whole of it.' : '.'));
   }
   function tableRows() {
     var o = out, rows = [];
@@ -853,7 +1120,16 @@
     }
     if (o.src && o.src.kind === 'qs') add('Land use is OpenStreetMap’s, baked into this Quick Start.', 'Land with nothing mapped counts as open land, and buildings inside residential areas are left to the area.');
     else if (o.src) add('Land use is OpenStreetMap’s, downloaded for this run.', 'Land with nothing mapped counts as open land' + (o.src.buildings ? '.' : ', and buildings were not downloaded for a box over ' + grp(BUILDINGS_KM2) + ' km².'));
-    add('The ground is flat.', 'Slopes, soil, crossings of other lines and where each tower stands are left to the design that follows.');
+    var tr = o.terrain || { status: 'off' };
+    if (tr.status === 'on' || tr.status === 'part') {
+      var cl = tr.classes || [];
+      add('Construction is ' + list(cl.map(function (c) { return '×' + c.factor + ' on ' + TERRAIN.filter(function (t) { return t.key === c.key; })[0].name.toLowerCase() + ' ground (from ' + c.pct + '%)'; })) + ',',
+        'by the slope under each cell, read from elevation at about ' + grp(tr.pixel) + ' m a pixel (AWS Terrain Tiles)' +
+        (tr.limit > 0 ? ', and ground steeper than ' + grp(tr.limit) + '% is avoided outside the approach zone.' : '.') +
+        (tr.status === 'part' ? ' Some sections had no elevation and count as flat.' : ''));
+    } else if (tr.status === 'none') add('The ground counts as flat:', 'its elevation did not load for this run. Press Find route again to try.');
+    else add('The ground is flat,', 'as Slope is set on the Land tab.');
+    add('Towers are not placed.', 'Where each tower stands, its height and the crossings of other lines are left to the design that follows.');
     $('assumptions').innerHTML = li.map(function (x) { return '<li>' + x + '</li>'; }).join('');
   }
 
@@ -868,10 +1144,12 @@
   function endName(w) { return (ends[w] && ends[w].name) || (w === 'start' ? 'Start' : 'Finish'); }
   $('geojsonBtn').addEventListener('click', function () {
     if (!out || !out.found) return;
-    var ll = function (q) { return [q[1], q[0]]; };
+    var ll = function (q) { return [q[1], q[0]]; }, Z = out.lineZ;
+    var props = { name: 'Least-cost route', length_m: Math.round(out.length), cost: Math.round(out.cost), currency_symbol: sym(), angle_points: out.angles.count, cell_m: out.grid.cell };
+    if (out.terrain && out.terrain.profile) { props.slope_cost = Math.round(out.slopePart || 0); props.steepest_ground_pct = Math.round(out.terrain.maxSlope); }
     var fc = { type: 'FeatureCollection', features: [
-      { type: 'Feature', properties: { name: 'Least-cost route', length_m: Math.round(out.length), cost: Math.round(out.cost), currency_symbol: sym(), angle_points: out.angles.count, cell_m: out.grid.cell },
-        geometry: { type: 'LineString', coordinates: out.line.map(ll) } },
+      { type: 'Feature', properties: props,
+        geometry: { type: 'LineString', coordinates: out.line.map(function (q, i) { return Z && Z[i] != null ? [q[1], q[0], Z[i]] : ll(q); }) } },
       { type: 'Feature', properties: { name: endName('start'), role: 'start' }, geometry: { type: 'Point', coordinates: ll(out.line[0]) } },
       { type: 'Feature', properties: { name: endName('finish'), role: 'finish' }, geometry: { type: 'Point', coordinates: ll(out.line[out.line.length - 1]) } }
     ] };
@@ -879,13 +1157,32 @@
   });
   $('kmlBtn').addEventListener('click', function () {
     if (!out || !out.found) return;
-    var c = out.line.map(function (q) { return q[1] + ',' + q[0] + ',0'; }).join(' ');
+    var c = out.line.map(function (q, i) { return q[1] + ',' + q[0] + ',' + (out.lineZ && out.lineZ[i] != null ? out.lineZ[i] : 0); }).join(' ');
     var pm = function (n, q) { return '<Placemark><name>' + esc(n) + '</name><Point><coordinates>' + q[1] + ',' + q[0] + ',0</coordinates></Point></Placemark>'; };
     var kml = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Least-cost transmission line route</name>' +
       '<Style id="r"><LineStyle><color>ffd14f1f</color><width>4</width></LineStyle></Style>' +
       '<Placemark><name>Least-cost route</name><description>' + km(out.length) + ', ' + esc(money(out.cost)) + ', ' + out.angles.count + ' angle points</description><styleUrl>#r</styleUrl><LineString><tessellate>1</tessellate><coordinates>' + c + '</coordinates></LineString></Placemark>' +
       pm(endName('start'), out.line[0]) + pm(endName('finish'), out.line[out.line.length - 1]) + '</Document></kml>';
     save('transmission-line-route-' + stamp() + '.kml', kml, 'application/vnd.google-earth.kml+xml');
+  });
+  $('svgBtn').addEventListener('click', function () {
+    var x = out && out.found ? exportSvgText() : null;
+    if (x) save('transmission-line-route-' + stamp() + '.svg', x.text, 'image/svg+xml');
+  });
+  $('pngBtn').addEventListener('click', function () {
+    if (!out || !out.found) return;
+    pngCanvas().then(function (cv) {
+      cv.toBlob(function (b) {
+        if (!b) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = 'transmission-line-route-' + stamp() + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    });
+  });
+  $('copyBtn').addEventListener('click', function () {
+    if (out && out.found) SharedShare.copyImage(function () { return pngCanvas(); }, $('copyBtn'));
   });
   $('csvBtn').addEventListener('click', function () {
     if (!out) return;
@@ -899,6 +1196,8 @@
   function setDefaults() {
     $('corridor').value = DEF.corridor; $('cell').value = DEF.cell; $('moves').value = DEF.moves; $('firstPass').value = DEF.firstPass;
     $('approach').value = DEF.approach; $('currency').value = DEF.currency;
+    $('slope').value = DEF.slope; $('maxSlope').value = DEF.maxSlope;
+    TERRAIN.forEach(function (t) { $('slope' + t.key).value = t.from; $('factor' + t.key).value = t.factor; });
     $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
     LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; });
   }
@@ -927,6 +1226,7 @@
   buildLandRows();
   SharedSeg.fromSelect($('moves'), { ariaLabel: 'Angle resolution', labelOf: function (o) { return o.textContent.trim(); } });
   SharedSeg.fromSelect($('firstPass'), { ariaLabel: 'First pass round sea and parks', labelOf: function (o) { return o.textContent.trim(); } });
+  SharedSeg.fromSelect($('slope'), { ariaLabel: 'Slope', labelOf: function (o) { return o.textContent.trim(); } });
   if (window.SharedSlider) SharedSlider.scan();
   ['buildCost', 'bendCost'].forEach(function (id) { SharedFmt.attachCurrencyInput($(id), { maxDecimals: 0 }); });
   document.querySelectorAll('.end-find').forEach(function (b) {
@@ -994,8 +1294,16 @@
     onRestore: function (saved) {
       restored = true;
       // State saved before the first pass existed solves as it did then: one straight corridor.
-      var f = saved && (saved.__fields || saved);
-      if (f && typeof f === 'object' && !Object.prototype.hasOwnProperty.call(f, 'v:firstPass')) $('firstPass').value = 'off';
+      var f = saved && (saved.__fields || saved), has = function (k) { return Object.prototype.hasOwnProperty.call(f, k); };
+      if (f && typeof f === 'object' && !has('v:firstPass')) $('firstPass').value = 'off';
+      // State saved before slope existed solves over flat ground, and before bare rock, scree and
+      // sand had their own rows it counted them as open land: they take open land's figures.
+      if (f && typeof f === 'object' && !has('v:slope')) $('slope').value = 'off';
+      if (f && typeof f === 'object') GROUND.forEach(function (k) {
+        if (!has('v:fac_' + k)) $('fac_' + k).value = $('fac_open').value;
+        if (!has('v:prc_' + k)) $('prc_' + k).value = $('prc_open').value;
+        if (!has('c:avd_' + k)) $('avd_' + k).checked = $('avd_open').checked;
+      });
       if (!persist) return;
       afterRestore();
       // A file or an Undo opened after the start: solve it at once when its corridor needs no download.
@@ -1007,6 +1315,7 @@
     if (!$('cell').value) $('cell').value = DEF.cell;
     if (!$('moves').value) $('moves').value = DEF.moves;
     if (!$('firstPass').value) $('firstPass').value = DEF.firstPass;
+    if (!$('slope').value) $('slope').value = DEF.slope;
     ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Found when you press Find route.'); placeMarker(w); });
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     out = null; solvedKey = null; clearRoute(); clearFirst();
