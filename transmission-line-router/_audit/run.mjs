@@ -280,7 +280,10 @@ if (run('slope')) {
   // avoided, water flat.
   const to = T.terrainOpts({ slope: 'on', maxSlope: 40 });
   check('slope: the defaults are rolling 8%, hilly 15%, mountainous 25%', to.classes.map((x) => x.pct + ':' + x.factor).join(' ') === '8:1.2 15:1.35 25:1.5' && to.max === 0.4, to.classes.map((x) => x.pct + ':' + x.factor).join(' '));
-  check('slope: a row that does not start above the one before is left out', T.terrainOpts({ slopeRolling: '20', slopeHilly: '15', slopeMountain: '25' }).classes.map((x) => x.key).join() === 'Rolling,Mountain');
+  const lo = T.terrainOpts({ slopeRolling: '20', slopeHilly: '15', slopeMountain: '25' }).classes;
+  check('slope: a row that starts below the one before starts there, so the one before has no width', lo.map((x) => x.pct).join() === '20,20,25', lo.map((x) => x.pct).join());
+  const tie = T.costs({ area: new Uint8Array(1), line: new Uint8Array(1).fill(255), bld: new Uint8Array(1), inside: new Uint8Array(1).fill(1) }, T.landTable({}, 1000, 40), { slope: new Float32Array([0.2]), classes: lo, max: 0 });
+  check('slope: on a tie the later row wins', tie.cost[0] === Math.fround(1350 + 120), String(tie.cost[0]));
   check('slope: Flat has no terrain', T.terrainOpts({ slope: 'off' }) === null);
   const N = 6, layers = { area: new Uint8Array([0, 0, 0, 0, 0, T.BY_KEY.water.id]), line: new Uint8Array(N).fill(255), bld: new Uint8Array(N), inside: new Uint8Array(N).fill(1) };
   const tab = T.landTable({}, 1000, 40), slope = new Float32Array([0.079, 0.08, 0.2, 0.3, 0.5, 0.9]);

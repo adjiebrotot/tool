@@ -24,8 +24,18 @@
                set: { corridor: 4, approach: 300, clearance: 30 } },
     java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], bake: 4000,
                startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru',
-               set: { corridor: 3, approach: 300, clearance: 15 } }
+               set: { corridor: 3, approach: 300, clearance: 15 }, rupiah: 16000 }
   };
+  // West Java is priced in rupiah: every amount is the page's default times 16,000, so the route
+  // is the one the dollar figures find.
+  Object.keys(QUICK).forEach(function (k) {
+    var q = QUICK[k], R = q.rupiah;
+    if (!R) return;
+    q.set.currency = 'Rp';
+    q.set.buildCost = grpInt(1000000 * R); q.set.bendCost = grpInt(100000 * R);
+    TLR.LAND.forEach(function (t) { q.set['prc_' + t.key] = grpInt(t.price * R); });
+  });
+  function grpInt(n) { return Math.round(n).toLocaleString('en'); }
   Object.keys(QUICK).forEach(function (k) {
     var q = QUICK[k];
     q.bbox = TLR.corridor(q.start, q.finish, q.bake).bbox;
@@ -42,7 +52,8 @@
   function grp(n, dp) { return Number(n).toLocaleString('en', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
   function money(v) {
     var a = Math.abs(v), s = sym();
-    if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e10 ? 1 : 2) + 'B';
+    if (a >= 1e12) return s + (v / 1e12).toFixed(a >= 1e13 ? 1 : 2) + 'T';
+    if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B';
     if (a >= 1e6) return s + (v / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M';
     if (a >= 1e3) return s + grp(v / 1e3, a >= 1e5 ? 0 : 1) + 'k';
     return s + grp(v, 0);
@@ -440,6 +451,7 @@
     if (layers.first) layers.first.setStyle({ color: cssVar('--tl-straight') });
     drawStraight();
     if (lastLand) paintLand();
+    drawShare();
   }
   new MutationObserver(function () { recolour(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -467,22 +479,201 @@
     }
     showPic('land', w, h, px, lastLand.bounds);
   }
-  function legend(present, table, steep) {
-    var html = '';
+  /* ── The key, grouped (the Capacity Expansion Planner's): the lines, the land, what the line
+     crosses and what it avoids, each row led by its name. The map's picture draws the same key. */
+  function keyGroups(present, table, steep, withOpen) {
+    var lines = [{ line: '', label: 'Route' }].concat(first ? [{ line: 'first', label: 'First pass' }] : []).concat([{ line: 'straight', label: 'Straight line' }]);
+    var land = [], cross = [], avoid = [];
     LAND.forEach(function (t, i) {
-      if (!present || !present[i] || t.key === 'open') return;
-      var off = table && table[i] && table[i].avoid;
-      html += '<span class="lg-key"><span class="lg-sw' + (off ? ' off' : '') + '" style="background-color:var(--tl-' + t.key + ')"></span>' + esc(t.name) + (off ? ' (avoided)' : '') + '</span>';
+      if (!present || !present[i]) return;
+      if (t.key === 'open' && !withOpen) return;
+      var off = table && table[i] && table[i].avoid, it = { key: t.key, label: t.name, off: off };
+      (off ? avoid : t.kind === 'line' ? cross : land).push(it);
     });
-    if (steep && out && out.terrain && out.terrain.limit > 0) html += '<span class="lg-key"><span class="lg-sw off" style="background-color:var(--tl-steep)"></span>Steeper than ' + grp(out.terrain.limit) + '% (avoided)</span>';
-    $('legend').innerHTML = html + '<span id="legendLines"></span>';
-    legendLines();
+    if (steep && out && out.terrain && out.terrain.limit > 0) avoid.push({ key: 'steep', label: 'Steeper than ' + grp(out.terrain.limit) + '%', off: true });
+    return [{ name: 'Lines', items: lines, lines: true }, { name: 'Land', items: land }, { name: 'Crossings', items: cross }, { name: 'Avoided', items: avoid }]
+      .filter(function (g) { return g.items.length; });
+  }
+  function keyHtml(it) {
+    if (it.line != null) return '<span class="lg-key"><span class="lg-line' + (it.line ? ' ' + it.line : '') + '"></span>' + esc(it.label) + '</span>';
+    return '<span class="lg-key"><span class="lg-sw' + (it.off ? ' off' : '') + '" style="background-color:var(--tl-' + it.key + ')"></span>' + esc(it.label) + '</span>';
+  }
+  var keyNow = null;
+  function legend(present, table, steep) {
+    keyNow = { present: present, table: table, steep: steep };
+    $('legend').innerHTML = keyGroups(present, table, steep, false).map(function (g) {
+      return '<div class="legend-group"><span class="legend-group-label">' + g.name + ':</span><div class="legend-group-items"' + (g.lines ? ' id="legendLines"' : '') + '>' +
+        g.items.map(keyHtml).join('') + '</div></div>';
+    }).join('');
+    drawShare();
   }
 
   function legendLines() {
     var el = $('legendLines');
-    if (!el) return;
-    el.innerHTML = '<span class="lg-key"><span class="lg-line"></span>Route</span>' + (first ? '<span class="lg-key"><span class="lg-line first"></span>First pass</span>' : '') + '<span class="lg-key"><span class="lg-line straight"></span>Straight line</span>';
+    if (el) el.innerHTML = keyGroups(null, null, 0)[0].items.map(keyHtml).join('');
+    drawShare();
+  }
+
+  /* ── The route map as a picture: what Share downloads, copies and embeds ──
+     The tiles stay on the page; the picture is the land the route was found over (in the
+     map's colours, avoided land striped), the straight line, the first pass, the route with its
+     angle points and the two ends, a scale bar and the grouped key. It is vector all through,
+     the land a path a colour, so an embed carries it as data. */
+  var SVGNS = 'http://www.w3.org/2000/svg', MAP_W = 860, MAP_H = 940;
+  var measureCtx = null;
+  function textW(t, px, bold) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = (bold ? '600 ' : '') + px + 'px "DM Sans", Arial, sans-serif';
+    return measureCtx.measureText(t).width;
+  }
+  function niceLen(m) { var p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; }
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function routeDrawing(o) {
+    o = o || {};
+    var C = { bg: cssVar('--panel') || '#fff', field: cssVar('--bg-subtle') || '#f8fbff', text: cssVar('--text') || '#14203A', muted: cssVar('--muted') || '#5a6478',
+              border: cssVar('--border') || '#d6dce8', route: cssVar('--tl-route'), halo: cssVar('--tl-route-halo'), straight: cssVar('--tl-straight') };
+    var pts = [];
+    if (out && out.found) pts = pts.concat(out.line);
+    if (first) pts = pts.concat(first);
+    ['start', 'finish'].forEach(function (w) { if (ends[w]) pts.push([ends[w].lat, ends[w].lon]); });
+    var S = Infinity, W = Infinity, N = -Infinity, E = -Infinity;
+    pts.forEach(function (q) { S = Math.min(S, q[0]); N = Math.max(N, q[0]); W = Math.min(W, q[1]); E = Math.max(E, q[1]); });
+    var lb = lastLand && lastLand.bounds;
+    if (lb) { S = Math.min(S, lb[0][0]); W = Math.min(W, lb[0][1]); N = Math.max(N, lb[1][0]); E = Math.max(E, lb[1][1]); }
+    if (!isFinite(S)) return null;
+    var latm = (S + N) / 2, kx = 111320 * Math.cos(latm * Math.PI / 180), ky = 110540;
+    var padM = Math.max((N - S) * ky, (E - W) * kx) * 0.04 + 200;
+    S -= padM / ky; N += padM / ky; W -= padM / kx; E += padM / kx;
+    var wm = (E - W) * kx, hm = (N - S) * ky, sc = Math.min(MAP_W / wm, MAP_H / hm), mw = wm * sc, mh = hm * sc;
+    var PAD = 16, X0 = PAD, parts = [], defs = [], y = PAD;
+    var proj = function (q) { return [n1(X0 + (q[1] - W) / (E - W) * mw), n1(Y0 + (N - q[0]) / (N - S) * mh)]; };
+    if (o.title) { parts.push('<text x="' + X0 + '" y="' + (y + 15) + '" font-size="17" font-weight="700" fill="' + C.text + '">' + esc(o.title) + '</text>'); y += 26; }
+    var summary = endName('start') + ' to ' + endName('finish') + (out && out.found ? ': ' + km(out.length, 1) + ', about ' + money(out.cost) + ', ' + out.angles.count + ' angle point' + (out.angles.count === 1 ? '' : 's') : '');
+    parts.push('<text x="' + X0 + '" y="' + (y + 12) + '" font-size="12.5" fill="' + C.muted + '">' + esc(summary) + '</text>');
+    y += 24;
+    var Y0 = y;
+    parts.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + n1(mw) + '" height="' + n1(mh) + '" rx="10" fill="' + C.field + '" stroke="' + C.border + '"/>');
+    // The land: blocks of the land picture, run together along each row and down the rows.
+    if (lastLand) {
+      var L0 = proj([lb[1][0], lb[0][1]]), L1 = proj([lb[0][0], lb[1][1]]), w = lastLand.w, h = lastLand.h;
+      var f = Math.max(1, Math.ceil(Math.max(w, h) / 320)), bw = Math.ceil(w / f), bh = Math.ceil(h / f);
+      var sx = (L1[0] - L0[0]) / bw, sy = (L1[1] - L0[1]) / bh, paths = {}, open = {};
+      var cls = function (bx, by) {
+        var x = Math.min(w - 1, Math.floor(bx * f + f / 2)), yy = Math.min(h - 1, Math.floor(by * f + f / 2)), j = yy * w + x, t = lastLand.types[j];
+        if (t === 255) return '';
+        return lastLand.off[j] === 2 ? 'steep|1' : LAND[t].key + '|' + (lastLand.off[j] ? 1 : 0);
+      };
+      for (var by = 0; by < bh; by++) {
+        var row = {}, bx = 0;
+        while (bx < bw) {
+          var c = cls(bx, by), x1 = bx;
+          while (x1 + 1 < bw && cls(x1 + 1, by) === c) x1++;
+          if (c) {
+            var k = bx + ',' + x1 + ',' + c;
+            if (open[k] && open[k].y1 === by - 1) { open[k].y1 = by; row[k] = open[k]; }
+            else { row[k] = { x0: bx, x1: x1, y0: by, y1: by, c: c }; (paths[c] = paths[c] || []).push(row[k]); }
+          }
+          bx = x1 + 1;
+        }
+        open = row;
+      }
+      var hatchT = n1(7 / sx * 100) / 100, hatchS = n1(1.7 / sx * 100) / 100;
+      defs.push('<pattern id="tlHatch" patternUnits="userSpaceOnUse" width="' + hatchT + '" height="' + hatchT + '"><path d="M0 ' + hatchT + 'L' + hatchT + ' 0M' + (-hatchT / 2) + ' ' + (hatchT / 2) + 'L' + (hatchT / 2) + ' ' + (-hatchT / 2) + 'M' + (hatchT / 2) + ' ' + (hatchT * 1.5) + 'L' + (hatchT * 1.5) + ' ' + (hatchT / 2) + '" stroke="#000" stroke-opacity="0.42" stroke-width="' + hatchS + '"/></pattern>');
+      var g = '<g transform="translate(' + L0[0] + ' ' + L0[1] + ') scale(' + (Math.round(sx * 1e4) / 1e4) + ' ' + (Math.round(sy * 1e4) / 1e4) + ')">';
+      var hatch = '';
+      Object.keys(paths).sort(function (a, b) { return (a === 'open|0' ? -1 : 0) - (b === 'open|0' ? -1 : 0); }).forEach(function (c) {
+        var key = c.split('|')[0], off = c.split('|')[1] === '1';
+        var d = paths[c].map(function (r) { return 'M' + r.x0 + ' ' + r.y0 + 'h' + (r.x1 - r.x0 + 1) + 'v' + (r.y1 - r.y0 + 1) + 'h-' + (r.x1 - r.x0 + 1) + 'z'; }).join('');
+        g += '<path d="' + d + '" fill="' + cssVar('--tl-' + key) + '" fill-opacity="' + (key === 'open' ? 0.22 : 0.78) + '"/>';
+        if (off) hatch += d;
+      });
+      if (hatch) g += '<path d="' + hatch + '" fill="url(#tlHatch)"/>';
+      parts.push(g + '</g>');
+    }
+    // The lines, the angle points and the ends.
+    var poly = function (line) { return line.map(proj).map(function (q) { return q[0] + ',' + q[1]; }).join(' '); };
+    if (ends.start && ends.finish) parts.push('<polyline points="' + poly([[ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon]]) + '" fill="none" stroke="' + C.straight + '" stroke-width="2" stroke-dasharray="7 5"/>');
+    if (first) parts.push('<polyline points="' + poly(first) + '" fill="none" stroke="' + C.straight + '" stroke-width="3" stroke-dasharray="0.5 7" stroke-linecap="round"/>');
+    if (out && out.found) {
+      parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
+      parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
+      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.2" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="1.8"/>'); }
+    }
+    ['start', 'finish'].forEach(function (wh) {
+      if (!ends[wh]) return;
+      var q = proj([ends[wh].lat, ends[wh].lon]), nm = endName(wh), tw = textW(nm, 12.5, true);
+      var right = q[0] + 10 + tw < X0 + mw - 6, tx = right ? q[0] + 10 : q[0] - 10;
+      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6.5" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="2.2"/>');
+      parts.push('<text x="' + n1(tx) + '" y="' + n1(q[1] + 4) + '" font-size="12.5" font-weight="600" text-anchor="' + (right ? 'start' : 'end') + '" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">' + esc(nm) + '</text>');
+    });
+    // A scale bar and north.
+    var len = niceLen(wm / 5), lp = n1(len * sc), bx0 = X0 + 14, byy = Y0 + mh - 16;
+    parts.push('<g stroke="' + C.text + '" stroke-width="1.6" fill="none"><path d="M' + bx0 + ' ' + (byy - 5) + 'v5h' + lp + 'v-5"/></g>');
+    parts.push('<text x="' + n1(bx0 + lp + 6) + '" y="' + (byy + 1) + '" font-size="11.5" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3" paint-order="stroke">' + (len >= 1000 ? grp(len / 1000) + ' km' : grp(len) + ' m') + '</text>');
+    var nx = X0 + mw - 18, ny = Y0 + 16;
+    parts.push('<path d="M' + nx + ' ' + ny + 'l-5.5 13l5.5 -3.5l5.5 3.5z" fill="' + C.text + '"/><text x="' + nx + '" y="' + (ny + 25) + '" font-size="10.5" font-weight="700" text-anchor="middle" fill="' + C.text + '">N</text>');
+    y = Y0 + mh + 16;
+    // The key: a row a group, the names in one column.
+    var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), LABW = 76, FS = 12;
+    groups.forEach(function (gr) {
+      parts.push('<text x="' + X0 + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
+      var x = X0 + LABW;
+      gr.items.forEach(function (it) {
+        var iw = 24 + textW(it.label, FS);
+        if (x + iw > X0 + mw && x > X0 + LABW) { x = X0 + LABW; y += 20; }
+        if (it.line != null) {
+          var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
+          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
+        } else {
+          parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="' + cssVar('--tl-' + it.key) + '" fill-opacity="' + (it.key === 'open' ? 0.35 : 0.85) + '"/>');
+          if (it.off) parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="url(#tlKeyHatch)"/>');
+        }
+        parts.push('<text x="' + n1(x + 24) + '" y="' + (y + 10) + '" font-size="' + FS + '" fill="' + C.text + '">' + esc(it.label) + '</text>');
+        x += iw + 14;
+      });
+      y += 22;
+    });
+    defs.push('<pattern id="tlKeyHatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0M-2.5 2.5L2.5 -2.5M2.5 7.5L7.5 2.5" stroke="#000" stroke-opacity="0.42" stroke-width="1.3"/></pattern>');
+    var credit = 'Land use © OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
+    parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
+    y += 18;
+    if (o.mark) { parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
+    var Wt = n1(mw + 2 * PAD), Ht = n1(y + PAD - 6);
+    return { w: Wt, h: Ht, inner: (defs.length ? '<defs>' + defs.join('') + '</defs>' : '') + (o.bg ? '<rect x="0" y="0" width="' + Wt + '" height="' + Ht + '" fill="' + C.bg + '"/>' : '') + parts.join('') };
+  }
+  // The picture in the card, for Share: redrawn with the route, the key and the theme.
+  var shareT = null;
+  function drawShare() {
+    clearTimeout(shareT);
+    shareT = setTimeout(function () {
+      var el = $('routeSvg'), d = routeDrawing({});
+      ['svgBtn', 'pngBtn', 'copyBtn'].forEach(function (id) { $(id).disabled = !(d && out && out.found); });
+      if (!d) { el.innerHTML = ''; el.setAttribute('data-share-sig', ''); return; }
+      el.setAttribute('viewBox', '0 0 ' + d.w + ' ' + d.h);
+      el.setAttribute('width', d.w); el.setAttribute('height', d.h);
+      el.innerHTML = d.inner;
+      el.setAttribute('data-share-sig', String(d.inner.length) + ':' + hashStr(d.inner));
+    }, 30);
+  }
+  function hashStr(t) { var hh = 0; for (var i = 0; i < t.length; i++) hh = (hh * 31 + t.charCodeAt(i)) | 0; return (hh >>> 0).toString(36); }
+  function exportSvgText() {
+    var d = routeDrawing({ title: 'Route map', mark: true, bg: true });
+    return d ? { d: d, text: '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="' + SVGNS + '" width="' + d.w + '" height="' + d.h + '" viewBox="0 0 ' + d.w + ' ' + d.h + '" font-family="DM Sans, Arial, sans-serif">' + d.inner + '</svg>' } : null;
+  }
+  function pngCanvas() {
+    var x = exportSvgText();
+    if (!x) return Promise.reject(new Error('no route to draw'));
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(new Blob([x.text], { type: 'image/svg+xml' }));
+      img.onload = function () {
+        var k = 2, cv = document.createElement('canvas');
+        cv.width = Math.round(x.d.w * k); cv.height = Math.round(x.d.h * k);
+        var ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url); res(cv);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('the picture could not be drawn')); };
+      img.src = url;
+    });
   }
 
   /* ── The run's parameters, and the gate ── */
@@ -507,17 +698,45 @@
     TERRAIN.forEach(function (t) { o['slope' + t.key] = $('slope' + t.key).value; o['factor' + t.key] = $('factor' + t.key).value; });
     return o;
   }
-  // Under the terrain table: what its slopes are in degrees, or which row is left out.
+  /* The terrain table reads like tax brackets: each row's Up to is the next row's From, which
+     fills itself. An Up to below its From is raised to it (the row then has no width), and one
+     above the rows beneath raises them with it. maxSlope 0 means no limit. */
+  var CHAIN = ['slopeRolling', 'slopeHilly', 'slopeMountain', 'maxSlope'];
+  function chainVal(id) { var v = parseFloat($(id).value); return isFinite(v) ? Math.max(0, v) : null; }
+  function fillFrom() {
+    document.querySelectorAll('.terr-from').forEach(function (el) {
+      var id = el.getAttribute('data-from'), v = chainVal(id), off = id === 'maxSlope' && !v;
+      el.value = off ? '–' : v == null ? '' : String(v);
+      if (id === 'maxSlope') el.closest('.terr-row').classList.toggle('is-off', off);
+    });
+  }
+  function normaliseChain(changed) {
+    var k = CHAIN.indexOf(changed), v = chainVal(changed);
+    if (k < 0 || v == null || (changed === 'maxSlope' && v === 0)) return;
+    var prev = 0;
+    for (var j = k - 1; j >= 0; j--) { var pv = chainVal(CHAIN[j]); if (pv != null) { prev = pv; break; } }
+    if (v < prev) { v = prev; $(changed).value = v; }
+    for (j = k + 1; j < CHAIN.length; j++) {
+      var nv = chainVal(CHAIN[j]);
+      if (CHAIN[j] === 'maxSlope' && nv === 0) continue;
+      if (nv != null && nv < v) $(CHAIN[j]).value = v;
+    }
+  }
+  CHAIN.forEach(function (id) {
+    $(id).addEventListener('change', function () { normaliseChain(id); fillFrom(); syncForm(); });
+    $(id).addEventListener('input', fillFrom);
+  });
+  // Under the terrain table: a row with no width, or the slopes in degrees.
   function terrainNote(p) {
-    var o = TLR.terrainOpts(p), names = {}, left = [];
-    TERRAIN.forEach(function (t) { names[t.key] = t.name; });
-    TERRAIN.forEach(function (t) { if (!o.classes.some(function (c) { return c.key === t.key; })) left.push(t.name); });
-    if (left.length) return list(left) + (left.length === 1 ? ' is' : ' are') + ' left out: each row has to start above the one before.';
-    var top = o.classes[o.classes.length - 1];
-    if (p.maxSlope > 0 && p.maxSlope <= top.pct) return 'Too steep starts at ' + p.maxSlope + '%, below ' + names[top.key].toLowerCase() + ' ground: every cell from ' + p.maxSlope + '% is avoided.';
+    var o = TLR.terrainOpts(p), none = [];
+    o.classes.forEach(function (c, i) {
+      var next = i + 1 < o.classes.length ? o.classes[i + 1].pct : (p.maxSlope > 0 ? p.maxSlope : Infinity);
+      if (next <= c.pct) none.push(TERRAIN[i].name);
+    });
+    if (none.length) return list(none) + (none.length === 1 ? ' has' : ' have') + ' no width: ' + (none.length === 1 ? 'it ends' : 'each ends') + ' where it starts.';
     var deg = function (q) { return (Math.atan(q / 100) * 180 / Math.PI).toFixed(1) + '°'; };
     var pts = o.classes.map(function (c) { return c.pct; }).concat(p.maxSlope > 0 ? [p.maxSlope] : []);
-    return pts.map(function (q, i) { return q + '% is ' + deg(q); }).join(', ') + '.';
+    return pts.map(function (q) { return q + '% is ' + deg(q); }).join(', ') + (p.maxSlope > 0 ? '.' : '; nothing is too steep.');
   }
   function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope]); }
   var out = null, solvedKey = null, running = false;
@@ -553,6 +772,7 @@
     } else $('cellSub').textContent = '';
     var flat = p.slope === 'off';
     $('groundGroup').classList.toggle('is-flat', flat);
+    fillFrom();
     $('slopeSub').textContent = flat ? 'Slope is left out: the ground is flat.' : terrainNote(p);
     var open = p.buildCost * (p.land.open ? p.land.open.factor : 1) + (p.land.open ? p.land.open.price : 0) * p.row;
     $('landNote').textContent = 'A metre of line on flat open land: ' + sym() + grp(open, open < 100 ? 2 : 0) + '.';
@@ -783,6 +1003,7 @@
     var o = out, p = lastP;
     var csvOk = !!(o && o.found);
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
+    drawShare();
     if (!o) return;
     if (lastLand) legend(lastLand.present, o.table, lastLand.steep);
     var st = o.straight, cells = o.grid.inside || o.grid.N, cf = o.coarse;
@@ -943,6 +1164,25 @@
       '<Placemark><name>Least-cost route</name><description>' + km(out.length) + ', ' + esc(money(out.cost)) + ', ' + out.angles.count + ' angle points</description><styleUrl>#r</styleUrl><LineString><tessellate>1</tessellate><coordinates>' + c + '</coordinates></LineString></Placemark>' +
       pm(endName('start'), out.line[0]) + pm(endName('finish'), out.line[out.line.length - 1]) + '</Document></kml>';
     save('transmission-line-route-' + stamp() + '.kml', kml, 'application/vnd.google-earth.kml+xml');
+  });
+  $('svgBtn').addEventListener('click', function () {
+    var x = out && out.found ? exportSvgText() : null;
+    if (x) save('transmission-line-route-' + stamp() + '.svg', x.text, 'image/svg+xml');
+  });
+  $('pngBtn').addEventListener('click', function () {
+    if (!out || !out.found) return;
+    pngCanvas().then(function (cv) {
+      cv.toBlob(function (b) {
+        if (!b) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = 'transmission-line-route-' + stamp() + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    });
+  });
+  $('copyBtn').addEventListener('click', function () {
+    if (out && out.found) SharedShare.copyImage(function () { return pngCanvas(); }, $('copyBtn'));
   });
   $('csvBtn').addEventListener('click', function () {
     if (!out) return;

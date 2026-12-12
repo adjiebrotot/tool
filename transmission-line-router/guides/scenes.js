@@ -11,6 +11,7 @@ export const TOOL = {
   ready: (win) => win.TLRApp && win.TLRApp.out && !win.TLRApp.running,
 };
 
+const openMenu = (S) => [].slice.call(S.doc.querySelectorAll('[role=menu]')).filter(m => m.getBoundingClientRect().height > 0)[0];
 const solved = (S, what) => S.until((w) => w.TLRApp.out && !w.TLRApp.running && !w.TLRApp.stale, 30000, what || 'the route');
 const preset = async (S, key) => {
   await S.click(`.quick-start-btn[data-preset="${key}"]`, { after: 0 });
@@ -120,11 +121,16 @@ export const SCENES = [
       await S.wait(2400);
       S.mark('Take it with you');
       await S.scrollTo('#mapCard', 12, 900);
-      await S.focus('#geojsonBtn', { pad: 120 });
-      await S.moveTo('#geojsonBtn', { ms: 600 });
-      await S.wait(800);
-      await S.moveTo('#kmlBtn', { ms: 500 });
-      await S.wait(1800);
+      await S.focus('#mapCard .share-toggle', { pad: 80 });
+      await S.click('#mapCard .share-toggle', { after: 300 });
+      await S.focus(['#mapCard .share-toggle', openMenu], { pad: 40 });
+      for (const t of ['Download as PNG', 'Download as GeoJSON', 'Download as KML', 'Embed as HTML']) {
+        await S.moveTo({ text: t, in: '[role=menu]' }, { ms: 500 });
+        await S.wait(800);
+      }
+      await S.key('Escape');
+      await S.focus();
+      await S.wait(600);
     },
   },
 ];

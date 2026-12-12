@@ -58,7 +58,7 @@ The least-cost route for a new overhead power line between two points (usually t
 
 ## Quick Starts
 
-Three real pairs of substations, each with its own baked map data so it solves without a download: Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance; costs stay at the page's defaults.
+Three real pairs of substations, each with its own baked map data so it solves without a download: Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance. Bunbury and Hunter Valley keep the page's costs in dollars; West Java is in rupiah (currency Rp), every cost and land price the page's default times 16,000: a building cost of Rp16,000,000,000 a km and an angle point of Rp1,600,000,000. Send the user's own costs after qs when they give them.
 
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data; anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to a minute or two for a long line.
 

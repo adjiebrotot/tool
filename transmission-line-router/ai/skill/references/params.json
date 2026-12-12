@@ -186,7 +186,7 @@
     },
     {
      "key": "slopeRolling",
-     "label": "Rolling ground: from this slope",
+     "label": "Flat ground: up to this slope, where rolling ground starts",
      "group": "Land: Ground",
      "kind": "number",
      "unit": "%",
@@ -194,6 +194,17 @@
      "max": 200,
      "step": 1,
      "default": "8"
+    },
+    {
+     "key": "slopeHilly",
+     "label": "Rolling ground: up to this slope, where hilly ground starts",
+     "group": "Land: Ground",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 200,
+     "step": 1,
+     "default": "15"
     },
     {
      "key": "factorRolling",
@@ -206,15 +217,15 @@
      "default": "1.2"
     },
     {
-     "key": "slopeHilly",
-     "label": "Hilly ground: from this slope",
+     "key": "slopeMountain",
+     "label": "Hilly ground: up to this slope, where mountainous ground starts",
      "group": "Land: Ground",
      "kind": "number",
      "unit": "%",
      "min": 0,
      "max": 200,
      "step": 1,
-     "default": "15"
+     "default": "25"
     },
     {
      "key": "factorHilly",
@@ -227,15 +238,16 @@
      "default": "1.35"
     },
     {
-     "key": "slopeMountain",
-     "label": "Mountainous ground: from this slope",
+     "key": "maxSlope",
+     "label": "Mountainous ground: up to this slope, where ground is too steep; 0 for no limit",
      "group": "Land: Ground",
      "kind": "number",
      "unit": "%",
      "min": 0,
      "max": 200,
      "step": 1,
-     "default": "25"
+     "default": "40",
+     "important": true
     },
     {
      "key": "factorMountain",
@@ -246,18 +258,6 @@
      "min": 0,
      "max": 20,
      "default": "1.5"
-    },
-    {
-     "key": "maxSlope",
-     "label": "Too steep: from this slope",
-     "group": "Land: Ground",
-     "kind": "number",
-     "unit": "%",
-     "min": 0,
-     "max": 200,
-     "step": 1,
-     "default": "40",
-     "important": true
     },
     {
      "key": "fac_open",

@@ -676,15 +676,17 @@
   var SLOPE_MAX = 40;
   // The terrain for a run, or null for flat ground: p.slope ('on' or 'off'), p.slope<Key> and
   // p.factor<Key> for each class (missing ones take the defaults), p.maxSlope (percent, 0 for
-  // no limit). A class whose slope is not above the one before it is left out.
+  // no limit). A class that starts below the one before starts where it does, so the one
+  // before has no width and the later class wins, as the page's From and Up to columns show.
   function terrainOpts(p) {
     if (p.slope === 'off') return null;
     function num(v, d) { var x = parseFloat(v); return isFinite(x) ? Math.max(0, x) : d; }
-    var classes = [], last = -1;
+    var classes = [], last = 0;
     TERRAIN.forEach(function (t) {
-      var from = num(p['slope' + t.key], t.from), f = num(p['factor' + t.key], t.factor);
+      var from = Math.max(last, num(p['slope' + t.key], t.from)), f = num(p['factor' + t.key], t.factor);
       // from is a 32-bit float, as the slopes are, so a cell at exactly 8% is rolling.
-      if (from > last) { classes.push({ key: t.key, from: Math.fround(from / 100), pct: from, factor: f }); last = from; }
+      classes.push({ key: t.key, from: Math.fround(from / 100), pct: from, factor: f });
+      last = from;
     });
     return { classes: classes, max: num(p.maxSlope, 0) / 100 };
   }

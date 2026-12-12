@@ -182,7 +182,7 @@
     <div class="quick-start-btns">
       <button class="quick-start-btn" type="button" data-preset="bunbury" data-tip="Picton to Kemerton near Bunbury, Western Australia: 23 km past Eaton and Australind, across the Collie and Brunswick rivers, farmland and wetland.">Bunbury</button>
       <button class="quick-start-btn" type="button" data-preset="hunter" data-tip="Bayswater to Singleton, New South Wales: 19 km through the Hunter Valley's mines, bush and existing lines.">Hunter Valley</button>
-      <button class="quick-start-btn" type="button" data-preset="java" data-tip="Saguling to Padalarang, West Java: 15 km past a reservoir and dense villages, where houses close in on every gap.">West Java</button>
+      <button class="quick-start-btn" type="button" data-preset="java" data-tip="Saguling to Padalarang, West Java: 15 km past a reservoir and dense villages, where houses close in on every gap. Priced in rupiah.">West Java</button>
     </div>
   </div>
   <div class="ctrl-scroll">
@@ -282,33 +282,39 @@
       <div class="terr-table slope-row">
         <div class="terr-head" aria-hidden="true">
           <span>Terrain</span>
-          <span class="tip-wrap">From <i class="tip-icon" data-tip="The slope where this terrain starts, as rise over run: 10% climbs 10 m in 100 m (5.7°). It runs up to the next row's slope.">?</i></span>
+          <span>From</span>
+          <span class="tip-wrap">Up to <i class="tip-icon" data-tip="The slope where this terrain ends and the next row starts, as rise over run: 10% climbs 10 m in 100 m (5.7°). From fills itself from the row above.">?</i></span>
           <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction on this terrain over flat ground: taller or uneven tower legs, deeper foundations, harder access roads. It multiplies the land type's own factor; the land price stays as it is.">?</i></span>
         </div>
         <div class="terr-row">
           <span class="land-name">Flat</span>
-          <span class="terr-fixed">0%</span>
-          <span class="terr-fixed">×1</span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" type="text" value="0" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeRolling" type="number" inputmode="decimal" min="0" max="200" step="1" value="8" aria-label="Flat ground: up to this slope, where rolling ground starts"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" type="text" value="1" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">×</span></span>
         </div>
         <div class="terr-row">
           <span class="land-name"><span class="tip-wrap">Rolling <i class="tip-icon" data-tip="Gentle hills and undulating farmland: a few towers need longer legs.">?</i></span></span>
-          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeRolling" type="number" inputmode="decimal" min="0" max="200" step="1" value="8" aria-label="Rolling ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="slopeRolling" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeHilly" type="number" inputmode="decimal" min="0" max="200" step="1" value="15" aria-label="Rolling ground: up to this slope, where hilly ground starts"/><span class="suffix">%</span></span>
           <span class="affix-wrap"><input class="affix-input has-suffix" id="factorRolling" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.2" aria-label="Rolling ground: build factor"/><span class="suffix">×</span></span>
         </div>
         <div class="terr-row">
           <span class="land-name"><span class="tip-wrap">Hilly <i class="tip-icon" data-tip="Hill country where most towers need leg extensions and the access roads wind.">?</i></span></span>
-          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeHilly" type="number" inputmode="decimal" min="0" max="200" step="1" value="15" aria-label="Hilly ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="slopeHilly" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeMountain" type="number" inputmode="decimal" min="0" max="200" step="1" value="25" aria-label="Hilly ground: up to this slope, where mountainous ground starts"/><span class="suffix">%</span></span>
           <span class="affix-wrap"><input class="affix-input has-suffix" id="factorHilly" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.35" aria-label="Hilly ground: build factor"/><span class="suffix">×</span></span>
         </div>
         <div class="terr-row">
           <span class="land-name"><span class="tip-wrap">Mountainous <i class="tip-icon" data-tip="Mountain slopes: towers on uneven legs, built from steep tracks or by helicopter.">?</i></span></span>
-          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeMountain" type="number" inputmode="decimal" min="0" max="200" step="1" value="25" aria-label="Mountainous ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="slopeMountain" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="maxSlope" type="number" inputmode="decimal" min="0" max="200" step="1" value="40" aria-label="Mountainous ground: up to this slope, where ground is too steep; 0 for no limit"/><span class="suffix">%</span></span>
           <span class="affix-wrap"><input class="affix-input has-suffix" id="factorMountain" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.5" aria-label="Mountainous ground: build factor"/><span class="suffix">×</span></span>
         </div>
-        <div class="terr-row">
-          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground steeper than this is avoided, as an avoided land type is, except in the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. 0 sets no limit.">?</i></span></span>
-          <span class="affix-wrap"><input class="affix-input has-suffix" id="maxSlope" type="number" inputmode="decimal" min="0" max="200" step="1" value="40" aria-label="Too steep: from this slope"/><span class="suffix">%</span></span>
-          <span class="terr-fixed">Avoided</span>
+        <div class="terr-row terr-steep">
+          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground this steep is avoided, as an avoided land type is, except in the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. Set the slope above to 0 for no limit.">?</i></span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="maxSlope" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="∞" disabled tabindex="-1" aria-hidden="true"/></span>
+          <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="Avoid" disabled tabindex="-1" aria-hidden="true"/></span>
         </div>
         <div class="field-sub" id="slopeSub"></div>
       </div>
@@ -367,14 +373,19 @@
         <label class="map-toggle"><input type="checkbox" id="showLand" checked data-no-persist/><span>Land</span></label>
         <label class="map-toggle"><input type="checkbox" id="showFront" data-no-persist/><span>Searched</span></label>
         <div class="btn-cluster">
-          <button class="btn-secondary btn-sm" id="geojsonBtn" type="button" title="Download the route as GeoJSON" disabled>⬇ GeoJSON</button>
-          <button class="btn-secondary btn-sm" id="kmlBtn" type="button" title="Download the route as KML, for Google Earth" disabled>⬇ KML</button>
+          <button class="btn-secondary btn-sm" id="svgBtn" type="button" title="Download the route map as SVG" disabled>⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="pngBtn" type="button" title="Download the route map as PNG" disabled>⬇ PNG</button>
+          <button class="btn-secondary btn-sm" id="geojsonBtn" type="button" title="Download the route as GeoJSON" data-share-row="Download as GeoJSON|The route and its angle points, for a GIS" disabled>⬇ GeoJSON</button>
+          <button class="btn-secondary btn-sm" id="kmlBtn" type="button" title="Download the route as KML" data-share-row="Download as KML|For Google Earth" disabled>⬇ KML</button>
+          <button class="btn-secondary btn-sm btn-icon" id="copyBtn" type="button" title="Copy the route map to the clipboard as PNG" disabled>⧉</button>
           <button class="btn-secondary btn-sm btn-icon" id="fitBtn" type="button" title="Reset view" aria-label="Reset view">⟳</button>
         </div>
       </div>
     </div>
     <div class="sub" id="mapSub" aria-live="polite"></div>
     <div class="map-legend" id="legend" data-no-abbr></div>
+    <!-- The route map as a picture: what Share downloads, copies and embeds (the tiles stay on the page). -->
+    <div class="map-share" aria-hidden="true"><svg id="routeSvg" xmlns="http://www.w3.org/2000/svg" data-share-chart data-share-sig=""></svg></div>
     <div class="map-wrap" id="mapWrap">
       <div id="map" role="application" aria-label="Map of the route. Drag to move, scroll or pinch to zoom, drag a marker to move an end."></div>
       <button class="map-full" id="mapFull" type="button" title="Enlarge the map to fill the screen" aria-label="Enlarge the map to fill the screen" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
@@ -506,7 +517,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
-<script src="../shared.js?v=20261204"></script>
+<script src="../shared.js?v=20261212"></script>
 <script src="abbr.js"></script>
 <script src="tlr-core.js"></script>
 <script src="script.js"></script>

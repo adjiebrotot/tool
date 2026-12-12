@@ -81,7 +81,7 @@ window.__TOUR = {
       title: '⑨ Land crossed',
       body: '<ul><li>Opens from its chevron</li>' +
             '<li>Kilometres and cost in each land type, beside the straight line</li>' +
-            '<li>GeoJSON and KML for the route sit above the map</li></ul>'
+            '<li>Share, above the map, saves the map as a picture and the route as GeoJSON or KML</li></ul>'
     },
     {
       target: null,

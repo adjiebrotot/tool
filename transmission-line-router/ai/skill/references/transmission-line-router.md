@@ -81,7 +81,10 @@ Three real pairs of substations, each with its own baked map data so it solves w
 Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater
 Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu
 Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the
-clearance; costs stay at the page's defaults.
+clearance. Bunbury and Hunter Valley keep the page's costs in dollars; West Java is in rupiah
+(currency Rp), every cost and land price the page's default times 16,000: a building cost of
+Rp16,000,000,000 a km and an angle point of Rp1,600,000,000. Send the user's own costs after qs when
+they give them.
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and
 send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data;
 anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to
@@ -156,36 +159,36 @@ slope: Slope  (most important)
   flat. Leave it on unless the user asks for flat ground.
   Tip on the page: From elevation reads the height of the ground from AWS Terrain Tiles, about 30 m
   a pixel, and makes steep ground dearer to build on. Flat leaves slope out.
-slopeRolling: Rolling ground: from this slope
+slopeRolling: Flat ground: up to this slope, where rolling ground starts
   Number (% after it). 0 to 200, step 1. Default 8.
   The slope in percent (rise over run) where rolling terrain starts, 8 by default (4.6°). Ground
   below it is flat, at factor 1. Each terrain class runs from its own slope up to the next class's;
   a class that does not start above the one before is left out.
+slopeHilly: Rolling ground: up to this slope, where hilly ground starts
+  Number (% after it). 0 to 200, step 1. Default 15.
+  The slope in percent where hilly terrain starts, 15 by default (8.5°).
 factorRolling: Rolling ground: build factor
   Number (× after it). 0 to 20, step 0.05. Default 1.2.
   The building cost on rolling terrain as a multiple of flat ground, 1.2 by default (ESMAP's
   planning model uses 1.2 for difficult terrain). It multiplies the land type's own factor; the land
   price is not changed. Change a terrain factor only for a reason the user gives (their contractor's
   rates, no access roads).
-slopeHilly: Hilly ground: from this slope
-  Number (% after it). 0 to 200, step 1. Default 15.
-  The slope in percent where hilly terrain starts, 15 by default (8.5°).
-factorHilly: Hilly ground: build factor
-  Number (× after it). 0 to 20, step 0.05. Default 1.35.
-  The building cost on hilly terrain as a multiple of flat ground, 1.35 by default.
-slopeMountain: Mountainous ground: from this slope
+slopeMountain: Hilly ground: up to this slope, where mountainous ground starts
   Number (% after it). 0 to 200, step 1. Default 25.
   The slope in percent where mountainous terrain starts, 25 by default (14°). It runs up to
   maxSlope.
-factorMountain: Mountainous ground: build factor
-  Number (× after it). 0 to 20, step 0.05. Default 1.5.
-  The building cost on mountainous terrain as a multiple of flat ground, 1.5 by default (ESMAP's
-  figure for mountainous terrain).
-maxSlope: Too steep: from this slope  (most important)
+factorHilly: Hilly ground: build factor
+  Number (× after it). 0 to 20, step 0.05. Default 1.35.
+  The building cost on hilly terrain as a multiple of flat ground, 1.35 by default.
+maxSlope: Mountainous ground: up to this slope, where ground is too steep; 0 for no limit  (most important)
   Number (% after it). 0 to 200, step 1. Default 40.
   Too steep: the steepest ground the route may cross, in percent (rise over run); steeper ground is
   avoided outside the approach zone. 40 (about 22°) by default, pyorps's limit for overhead lines; 0
   sets no limit. Raise it, or set 0, if the tool finds no route in mountains.
+factorMountain: Mountainous ground: build factor
+  Number (× after it). 0 to 20, step 0.05. Default 1.5.
+  The building cost on mountainous terrain as a multiple of flat ground, 1.5 by default (ESMAP's
+  figure for mountainous terrain).
 
 [Land: Land types]
 fac_open: Open land: build factor
