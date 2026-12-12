@@ -58,7 +58,7 @@
   },
   "step": [
     { "@type": "HowToStep", "name": "Set the two ends", "text": "Type a place or a latitude and longitude for the start and the finish, or pick each on the map. A Quick Start loads a worked pair of substations." },
-    { "@type": "HowToStep", "name": "Price the land", "text": "On Land and costs, set the building cost a kilometre, the easement width, the cost of an angle point, and each land type's build factor, price and whether the line avoids it." },
+    { "@type": "HowToStep", "name": "Price the land", "text": "On Land, set each terrain class's slope and cost factor and the slope that is too steep to cross, and each land type's build factor, price and whether the line avoids it. On Costs, set the building cost a kilometre, the easement width and the cost of an angle point." },
     { "@type": "HowToStep", "name": "Find the route", "text": "Press Find route. The tool fetches the land use, builds a cost grid, searches it for the cheapest path and straightens it into spans and angle points." }
   ],
   "author": {
@@ -176,7 +176,7 @@
         <ol class="gd-key">
           <li data-b="1">
             <h3>Inputs</h3>
-            <p>Quick Start, save and open, then two tabs: Route for the ends and the search, Land and costs for the prices. Find route sits at the bottom.</p>
+            <p>Quick Start, save and open, then three tabs: Route for the ends and the search, Land for the slope and the land types, Costs for the line's own prices. Find route sits at the bottom.</p>
           </li>
           <li data-b="2">
             <h3>Map</h3>
@@ -212,7 +212,7 @@
       </div>
       <ul class="gd-facts">
         <li>Cancel, on the panel, stops a run at any stage and keeps the last route on the map.</li>
-        <li>The Hunter Valley route spends 8.4 km of its 20.3 km beside the existing lines out of Bayswater, which cost less than open land: an easement there is mostly in place.</li>
+        <li>The Hunter Valley route spends 8.5 km of its 20.3 km beside the existing lines out of Bayswater, which cost less than open land: an easement there is mostly in place.</li>
       </ul>
     </section>
 
@@ -238,18 +238,19 @@
     <!-- Costs -->
     <section class="gd-sec card" id="costs" aria-labelledby="costs-h">
       <h2 id="costs-h">Land and costs</h2>
-      <p class="gd-sub">The second tab prices a metre of line on each kind of land. The route is the line with the lowest total, so these figures decide where it goes.</p>
+      <p class="gd-sub">The Land tab prices a metre of line on each kind of ground, and the Costs tab holds the line's own figures. The route is the line with the lowest total, so these figures decide where it goes.</p>
       <div class="gd-demo" data-demo="costs" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Bunbury with forest avoided</span></figure>
         <ol class="gd-steps">
-          <li><h3>Open Land and costs</h3><p>The Line group holds the building cost a kilometre on open land, the easement width, the cost of an angle point, and the clearance from buildings.</p></li>
+          <li><h3>Open the Land tab</h3><p>Ground sets the factor for each terrain class, from rolling to mountainous, and the slope where the ground is too steep to cross. Costs, beside it, holds the building cost a kilometre on flat open land, the easement width and the cost of an angle point.</p></li>
           <li><h3>Change a land type</h3><p>Each row has a build factor, a price a square metre and Avoid. Avoid takes that land out of the search, except inside the approach zone.</p></li>
-          <li><h3>Run it again</h3><p>With forest avoided, the route leaves 6.2 km of the existing power lines, where they cross a wood, and costs 16.7% more.</p></li>
+          <li><h3>Run it again</h3><p>With forest avoided, the route leaves 4.5 km of the existing power lines, where they cross a wood, and costs 14.8% more.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
         <li>The default prices are placeholders in your currency, chosen to rank the land sensibly. Put in what land and building really cost where the line goes, and the route follows.</li>
         <li>Existing power lines have a factor below 1. A new line beside an old one shares access tracks and much of its easement, and the tool rewards it for staying close.</li>
+        <li>Bare rock, scree and sand are read where OpenStreetMap maps them. Their factors stand for harder foundations: drilled rock, loose scree, piles in sand.</li>
       </ul>
     </section>
 
@@ -272,7 +273,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>The four figures: the route's length and how much longer it is than the straight line, its total cost split into construction, land and bends, the number of angle points and the sharpest turn, and the cells searched out of those in the corridor.</li>
+        <li>The four figures: the route's length and how much longer it is than the straight line, its total cost split into construction (with the share slope adds), land and bends, the number of angle points and the sharpest turn, and the cells searched out of those in the corridor.</li>
         <li>⤢ fills the screen with the map; ⟳ fits the view to the two ends again.</li>
       </ul>
     </section>
@@ -309,8 +310,11 @@
         <tbody>
           <tr><th scope="row">Existing power lines</th><td data-l="Factor">0.9</td><td data-l="Price a m²">1</td><td data-l="A metre of line">940</td></tr>
           <tr><th scope="row">Open land</th><td data-l="Factor">1.0</td><td data-l="Price a m²">3</td><td data-l="A metre of line">1,120</td></tr>
+          <tr><th scope="row">Sand</th><td data-l="Factor">1.2</td><td data-l="Price a m²">2</td><td data-l="A metre of line">1,280</td></tr>
           <tr><th scope="row">Minor roads</th><td data-l="Factor">1.1</td><td data-l="Price a m²">5</td><td data-l="A metre of line">1,300</td></tr>
           <tr><th scope="row">Orchards and plantations</th><td data-l="Factor">1.1</td><td data-l="Price a m²">6</td><td data-l="A metre of line">1,340</td></tr>
+          <tr><th scope="row">Bare rock</th><td data-l="Factor">1.3</td><td data-l="Price a m²">1</td><td data-l="A metre of line">1,340</td></tr>
+          <tr><th scope="row">Scree</th><td data-l="Factor">1.5</td><td data-l="Price a m²">1</td><td data-l="A metre of line">1,540</td></tr>
           <tr><th scope="row">Forest</th><td data-l="Factor">1.5</td><td data-l="Price a m²">2</td><td data-l="A metre of line">1,580</td></tr>
           <tr><th scope="row">Major roads</th><td data-l="Factor">1.3</td><td data-l="Price a m²">10</td><td data-l="A metre of line">1,700</td></tr>
           <tr><th scope="row">Railways</th><td data-l="Factor">1.6</td><td data-l="Price a m²">10</td><td data-l="A metre of line">2,000</td></tr>
@@ -326,6 +330,31 @@
         <li>Buildings come last and win over everything, grown by the clearance on every side. 15 m of clearance turns a 10 m house into a 40 m disc.</li>
         <li>Nature reserves are what OpenStreetMap maps as a nature reserve or a national park, and protected areas of IUCN categories 1 to 4. A protected landscape (categories 5 and 6) stays the land under it: whole districts carry one.</li>
         <li>Land with nothing mapped counts as open land.</li>
+      </ul>
+    </section>
+
+    <!-- Slope -->
+    <section class="gd-sec card" id="m-slope" aria-labelledby="m-slope-h">
+      <h2 id="m-slope-h">Slope</h2>
+      <p class="gd-sub">With Slope set to From elevation, each cell takes a terrain class from the slope of the ground under it, and the class's factor multiplies the building part of its cost. The land part stays as it was: an easement on a hillside costs what it costs on the flat.</p>
+      <div class="gd-eq"><var>c</var> = <var>B</var> × <var>f</var><sub>land</sub> × <var>f</var><sub>terrain</sub> + <var>p</var><sub>land</sub> × <var>w</var><small>a metre of line, or avoided where the slope is Too steep</small></div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Terrain</th><th>Slope</th><th>Angle</th><th>Factor</th><th>Open land, a metre</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Flat</th><td data-l="Slope">under 8%</td><td data-l="Angle">under 4.6°</td><td data-l="Factor">1</td><td data-l="Open land, a metre">1,120</td></tr>
+          <tr><th scope="row">Rolling</th><td data-l="Slope">8% to 15%</td><td data-l="Angle">4.6° to 8.5°</td><td data-l="Factor">1.2</td><td data-l="Open land, a metre">1,320</td></tr>
+          <tr><th scope="row">Hilly</th><td data-l="Slope">15% to 25%</td><td data-l="Angle">8.5° to 14.0°</td><td data-l="Factor">1.35</td><td data-l="Open land, a metre">1,470</td></tr>
+          <tr><th scope="row">Mountainous</th><td data-l="Slope">25% to 40%</td><td data-l="Angle">14.0° to 21.8°</td><td data-l="Factor">1.5</td><td data-l="Open land, a metre">1,620</td></tr>
+          <tr><th scope="row">Too steep</th><td data-l="Slope">over 40%</td><td data-l="Angle">over 21.8°</td><td data-l="Factor">avoided</td><td data-l="Open land, a metre">avoided</td></tr>
+        </tbody>
+      </table></div>
+      <p>The factors are the ones transmission cost estimates already use: ESMAP's planning model multiplies a line's cost by 1.2 on difficult terrain and 1.5 on mountainous terrain. The slopes where each class starts are the tool's own, so set them, and the factors, to what your contractor prices.</p>
+      <ul class="gd-facts">
+        <li>The height of the ground comes from AWS Terrain Tiles, mostly the 30 m Shuttle Radar Topography Mission. The slope under a cell is the steepest way down from its centre, measured one pixel either side, the way a GIS slope map reads it.</li>
+        <li>It is the steepness of the ground in any direction, not the rise along the route. An overhead line spans a gully; what costs more on a hillside is the tower's longer legs, its foundations and the road to it.</li>
+        <li>Lakes and rivers keep no slope: the line spans them, and the bed under the water does not matter.</li>
+        <li>West Java shows it most. Over the flat its route is 16.08 km for $21.20M. Over the ground the straight line crosses 2.41 km steeper than 40%, and the route goes round the ridges: 16.66 km for $27.41M, with 5.6 km of it mountainous and $4.05M added by slope. Bunbury's coastal plain, 5 to 30 m above the sea, adds $300,000.</li>
+        <li>A run whose elevation does not load goes on over flat ground and says so under the map.</li>
       </ul>
     </section>
 
@@ -400,7 +429,7 @@
     <!-- Worked example -->
     <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
       <h2 id="worked-h">Worked example: Bunbury</h2>
-      <p class="gd-sub">The Quick Start as it loads: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, an angle resolution of 26.6°, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
+      <p class="gd-sub">The Quick Start with Slope set to Flat, so every figure comes from the land: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, an angle resolution of 26.6°, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells. From elevation adds $130,000 on this flat coast.</p>
       <figure class="gd-anim">
         <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-light-still.gif"><img src="img/worked-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The A* search then spreads from A as a growing blue area, settling 771,085 of the 1,651,122 cells, and the grid path it finds keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
         <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-dark-still.gif"><img src="img/worked-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The A* search then spreads from A as a growing blue area, settling 771,085 of the 1,651,122 cells, and the grid path it finds keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
@@ -453,7 +482,7 @@
     <!-- Sensitivity -->
     <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
       <h2 id="sensitivity-h">What moves it most</h2>
-      <p class="gd-sub">Each bar moves one input of the Bunbury Quick Start, finds the route again and keeps the rest where it was. The bars show the change in the route's total cost.</p>
+      <p class="gd-sub">Each bar moves one input of the Bunbury Quick Start with Slope set to Flat, finds the route again and keeps the rest where it was. The bars show the change in the route's total cost.</p>
       <figure class="gd-tornado">
         <figcaption>Route cost when one input moves<small>Base case: Bunbury, $27.33M. Measured on the tool's own engine.</small></figcaption>
         <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised</span></div>
@@ -494,7 +523,7 @@
       <p class="gd-sub">A first route for a corridor study, from land use alone. The design that follows adds the ground, the towers and the people.</p>
       <ul class="gd-facts">
         <li>OpenStreetMap is as good as its mappers. A field nobody has mapped is open land, a new estate may be missing, and a mapped wood may since have been cleared. Check the land under the route on recent imagery.</li>
-        <li>The ground is flat. Slopes, soil, flood levels and access for cranes change tower costs, and none of them are in the grid.</li>
+        <li>Slope is read under every cell, not at each tower, and soil only as the bare rock, scree and sand OpenStreetMap maps. Flood levels and access for cranes are not in the grid.</li>
         <li>No towers. Spans are as long as the route needs; a real line puts a tower every 300 to 450 m, and the ground clearance under each span is a design check.</li>
         <li>Crossings are not counted. A road or railway crossing costs its own metres, not the permit and the taller towers it needs, and a crossing of another line has no extra cost.</li>
         <li>One price a land type. Land prices vary across a corridor, and a reserve or a village edge may be negotiable where the tool treats it as all or nothing.</li>

@@ -85,9 +85,9 @@ export const SCENES = [
     name: 'costs',
     async run(S) {
       S.begin();
-      S.mark('Open Land and costs');
-      await S.click('.ctrl-tab[data-tab="costs"]', { after: 700 });
-      await S.focus('#lineGroup', { pad: 30, after: 1400 });
+      S.mark('Open the Land tab');
+      await S.click('.ctrl-tab[data-tab="land"]', { after: 700 });
+      await S.focus('#groundGroup', { pad: 30, after: 1400 });
       S.mark('Change a land type');
       await S.focus('#landGroup', { pad: 20, after: 500 });
       await S.click('#avd_forest', { after: 1200 });

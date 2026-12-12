@@ -9,10 +9,11 @@ assumed, and the tool works out the answer. The rest of this file is written for
 
 WHAT THIS TOOL DECIDES
 The least-cost route for a new overhead power line between two points (usually two substations),
-over OpenStreetMap land use: each land type costs its building cost times a factor plus its price
-times the easement width, some land is avoided, and every angle point costs extra. It gives the
-route's length, cost, angle points and the length and cost on each land type, against the straight
-line.
+over OpenStreetMap land use and the slope of the ground: each land type costs its building cost
+times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price
+times the easement width, some land and ground that is too steep are avoided, and every angle point
+costs extra. It gives the route's length, cost, angle points and the length and cost on each land
+type, against the straight line.
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -42,10 +43,10 @@ https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&qs=<quick start
   # is %23, + is %2B).
 - v=1 is the format version. qs=<key> starts from that Quick Start; without it the tool starts from
   its defaults.
-- Then each key in the link is set, in the units its label shows on screen. Write numbers plainly
-  (800000, 6.5): a field also takes $, thousands commas and a trailing %, but inside a list a comma
-  separates the items, so never put one in a number there. A checkbox takes true or false. A select
-  or a choice takes the value listed, or its visible label.
+- Then each key in the link is set, in the units its label shows on screen. maxSlope=40 means 40%,
+  not 0.4. Write numbers plainly (800000, 6.5): a field also takes $, thousands commas and a
+  trailing %, but inside a list a comma separates the items, so never put one in a number there. A
+  checkbox takes true or false. A select or a choice takes the value listed, or its visible label.
 - Anything the link does not name keeps the value it started from, so send only what differs.
 - why.<key>=<text>: your reason for that value, shown to the user beside it (200 characters at
   most). note=<text>: one line shown above the list, for example the place and the date.
@@ -64,7 +65,9 @@ Assumptions:
    kV single circuit, a typical figure, not a quote.
 3. Easement: 40 m wide; open land and farmland at $3 a square metre, the user's figure. Other land
    keeps the page's prices.
-4. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings
+4. Slope: from the ground's elevation; building ×1.2 on rolling ground from 8%, ×1.35 on hilly from
+   15%, ×1.5 on mountainous from 25%, and ground steeper than 40% avoided.
+5. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings
    keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are
    avoided outside 300 m of each end.
 https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
@@ -86,7 +89,8 @@ a minute or two for a long line.
 qs takes one of: bunbury, hunter, java.
 
 FIELDS (key: label on the page)
-Most important: start, finish, buildCost, row, bendCost, corridor, clearance, approach, currency.
+Most important: start, finish, buildCost, row, bendCost, corridor, clearance, approach, slope,
+maxSlope, currency.
 
 [Route: Ends]
 start: AStart  (most important)
@@ -107,7 +111,8 @@ corridor: Corridor width  (most important)
   about 30 km; raise it where the land between is crowded and a detour is likely, lower it to keep a
   long line's download small. The land use for the whole corridor is fetched from OpenStreetMap: up
   to 8,000 km² in one download, a longer line in up to 12 parts along it, 60,000 km² at most (Perth
-  to Kalgoorlie, 550 km, takes about a minute).
+  to Kalgoorlie, 550 km, takes about a minute). With firstPass at auto, the corridor runs either
+  side of each section of the first pass's path instead of the straight line.
   Tip on the page: How far either side of the straight line the route may stray. A wider corridor
   finds detours a narrow one cannot, and takes longer.
 cell: Grid cell
@@ -117,12 +122,24 @@ cell: Grid cell
   cells). Leave it at 0 unless the user asks.
   Tip on the page: The side of each square the land is cut into. Auto picks the finest that keeps
   the corridor near two million cells.
-moves: Moves from a cell
-  One of: 1 (8), 2 (16), 3 (32). Default 2.
-  How many directions a step may take: 1 is 8 moves, 2 is 16 (the default), 3 is 32. Leave it at 2
-  unless the user asks.
-  Tip on the page: 16 moves: adds the knight’s moves (two across, one up), so the route turns in
-  steps of about 27°. pyorps’s default.
+moves: Angle resolution
+  One of: 1 (45°), 2 (26.6°), 3 (18.4°). Default 2.
+  The angle resolution, set by how many directions a step may take: 1 is 8 directions (45°), 2 is 16
+  (26.6°, the default), 3 is 32 (18.4°). Leave it at 2 unless the user asks.
+  Tip on the page: 26.6°: 16 ways, adding the knight’s moves (two across, one up), so no turn step
+  is coarser than 26.6°. pyorps’s default.
+firstPass: First pass round sea and parks
+  One of: auto (Auto), off (Off). Default auto.
+  How a line over 60 km is searched. auto (the default) first finds a path round the sea, large
+  lakes and avoided national parks on cells a few km wide, then searches in detail along that path
+  in straight sections, corridor either side of each; this is what lets Perth to Sydney route round
+  the Great Australian Bight. off searches one corridor along the straight line, where the sea
+  counts as open land. Lines up to 60 km and Quick Starts search one corridor either way. Leave it
+  at auto unless the user asks.
+  Tip on the page: On a line over 60 km, a quick search on cells a few km wide first finds a path
+  round the sea, large lakes and national parks. The detailed search then follows that path in
+  straight sections, so the line need not keep to one straight corridor. Off searches one corridor
+  along the straight line, as the tool did before, where the sea counts as open land.
 approach: Approach zone  (most important)
   Number (m after it). 0 to 3,000, step 1. Default 300.
   The radius in metres round each end inside which avoided land is crossed at its own cost, so a
@@ -131,53 +148,54 @@ approach: Approach zone  (most important)
   Tip on the page: Within this distance of each end, avoided land is crossed at its own cost, so a
   line can reach a substation that stands in a town.
 
-[Land and costs]
-currency: Currency Symbol  (most important)
-  One of: $ Dollar, € Euro, £ Pound, ¥ Yen / Yuan, ₹ Rupee (India), Rs Rupee (Pakistan, Sri Lanka),
-  Rp Rupiah, RM Ringgit, ₱ Peso (Philippines), ฿ Baht, ₫ Dong, ₩ Won, CHF Swiss Franc, Dh Dirham
-  (UAE), kr Krona / Krone, zł Złoty, ₺ Lira, ₽ Ruble, ₪ Shekel, R Rand, R$ Real, ₦ Naira, ₿ Bitcoin.
-  Default $.
-  The currency symbol shown with every amount. All amounts are in this currency; nothing is
-  converted.
+[Land: Ground]
+slope: Slope  (most important)
+  One of: on (From elevation), off (Flat). Default on.
+  on (the default) reads the height of the ground from AWS Terrain Tiles (about 30 m a pixel; baked
+  into the Quick Starts) and raises the building cost on steep ground; off treats the ground as
+  flat. Leave it on unless the user asks for flat ground.
+  Tip on the page: From elevation reads the height of the ground from AWS Terrain Tiles, about 30 m
+  a pixel, and makes steep ground dearer to build on. Flat leaves slope out.
+slopeRolling: Rolling ground: from this slope
+  Number (% after it). 0 to 200, step 1. Default 8.
+  The slope in percent (rise over run) where rolling terrain starts, 8 by default (4.6°). Ground
+  below it is flat, at factor 1. Each terrain class runs from its own slope up to the next class's;
+  a class that does not start above the one before is left out.
+factorRolling: Rolling ground: build factor
+  Number (× after it). 0 to 20, step 0.05. Default 1.2.
+  The building cost on rolling terrain as a multiple of flat ground, 1.2 by default (ESMAP's
+  planning model uses 1.2 for difficult terrain). It multiplies the land type's own factor; the land
+  price is not changed. Change a terrain factor only for a reason the user gives (their contractor's
+  rates, no access roads).
+slopeHilly: Hilly ground: from this slope
+  Number (% after it). 0 to 200, step 1. Default 15.
+  The slope in percent where hilly terrain starts, 15 by default (8.5°).
+factorHilly: Hilly ground: build factor
+  Number (× after it). 0 to 20, step 0.05. Default 1.35.
+  The building cost on hilly terrain as a multiple of flat ground, 1.35 by default.
+slopeMountain: Mountainous ground: from this slope
+  Number (% after it). 0 to 200, step 1. Default 25.
+  The slope in percent where mountainous terrain starts, 25 by default (14°). It runs up to
+  maxSlope.
+factorMountain: Mountainous ground: build factor
+  Number (× after it). 0 to 20, step 0.05. Default 1.5.
+  The building cost on mountainous terrain as a multiple of flat ground, 1.5 by default (ESMAP's
+  figure for mountainous terrain).
+maxSlope: Too steep: from this slope  (most important)
+  Number (% after it). 0 to 200, step 1. Default 40.
+  Too steep: the steepest ground the route may cross, in percent (rise over run); steeper ground is
+  avoided outside the approach zone. 40 (about 22°) by default, pyorps's limit for overhead lines; 0
+  sets no limit. Raise it, or set 0, if the tool finds no route in mountains.
 
-[Land and costs: Line]
-buildCost: Construction cost  (most important)
-  Number ($ before it, /km after it). 0 to 1,000,000,000,000. Default 1,000,000.
-  The cost to build a km of line on open land, in the chosen currency, without land: towers,
-  foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars
-  a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country
-  and year and say where it comes from in why.buildCost.
-  Tip on the page: Towers, conductor and building a kilometre of line on open land. Each land type
-  multiplies it by its factor.
-row: Easement width  (most important)
-  Number (m after it). 0 to 200, step 1. Default 40.
-  The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40
-  for 132 kV, 50 to 70 for 275 to 330 kV, 60 to 80 for 400 to 500 kV, or the width the user's
-  utility uses.
-  Tip on the page: The strip of land the line needs, its right of way. The land a metre of line
-  takes is this width times one metre.
-bendCost: Cost of an angle point  (most important)
-  Number ($ before it). 0 to 1,000,000,000,000. Default 100,000.
-  What an angle point (a tower that turns the line) costs over a straight tower, in the chosen
-  currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
-  Tip on the page: What an angle tower costs over a straight-line tower. The route keeps a bend only
-  where it saves more than this.
-clearance: Building clearance  (most important)
-  Number (m after it). 0 to 500, step 5. Default 15.
-  The distance in metres the line must keep from any building. It grows every building by this much
-  on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
-  Tip on the page: The gap kept round every building while Buildings is avoided, measured from its
-  walls.
-
-[Land and costs: Land]
+[Land: Land types]
 fac_open: Open land: build factor
   Number. 0 to 20, step 0.05. Default 1.
   Build factor on open land and land with nothing mapped: what building a metre costs there as a
-  multiple of buildCost. The 15 land keys are open, crop, forest, wetland, industrial, water,
-  residential, special (airports, military, cemeteries, golf courses), protected (nature reserves
-  and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and
-  building; each has a fac_, a prc_ and an avd_ field. Change a factor only for a reason the user
-  gives (difficult ground, a cheaper corridor beside an existing line).
+  multiple of buildCost. The 18 land keys are open, crop, forest, wetland, rock (bare rock), scree,
+  sand, industrial, water, residential, special (airports, military, cemeteries, golf courses),
+  protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline
+  (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field. Change a factor
+  only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
 prc_open: Open land: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 3.
   The price of land a square metre on open land, in the chosen currency; the same for every land key
@@ -206,6 +224,24 @@ fac_wetland: Wetland: build factor
 prc_wetland: Wetland: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 1.
 avd_wetland: Avoid wetland
+  Checkbox: true or false. Default false.
+fac_rock: Bare rock: build factor
+  Number. 0 to 20, step 0.05. Default 1.3.
+prc_rock: Bare rock: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 1.
+avd_rock: Avoid bare rock
+  Checkbox: true or false. Default false.
+fac_scree: Scree: build factor
+  Number. 0 to 20, step 0.05. Default 1.5.
+prc_scree: Scree: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 1.
+avd_scree: Avoid scree
+  Checkbox: true or false. Default false.
+fac_sand: Sand: build factor
+  Number. 0 to 20, step 0.05. Default 1.2.
+prc_sand: Sand: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 2.
+avd_sand: Avoid sand
   Checkbox: true or false. Default false.
 fac_industrial: Industrial and commercial: build factor
   Number. 0 to 20, step 0.05. Default 1.3.
@@ -273,5 +309,43 @@ prc_building: Buildings: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 60.
 avd_building: Avoid buildings
   Checkbox: true or false. Default true.
+clearance: Building clearance  (most important)
+  Number (m after it). 0 to 500, step 5. Default 15.
+  The distance in metres the line must keep from any building. It grows every building by this much
+  on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
+  Tip on the page: The gap kept round every building while Buildings is avoided, measured from its
+  walls.
+
+[Costs]
+currency: Currency Symbol  (most important)
+  One of: $ Dollar, € Euro, £ Pound, ¥ Yen / Yuan, ₹ Rupee (India), Rs Rupee (Pakistan, Sri Lanka),
+  Rp Rupiah, RM Ringgit, ₱ Peso (Philippines), ฿ Baht, ₫ Dong, ₩ Won, CHF Swiss Franc, Dh Dirham
+  (UAE), kr Krona / Krone, zł Złoty, ₺ Lira, ₽ Ruble, ₪ Shekel, R Rand, R$ Real, ₦ Naira, ₿ Bitcoin.
+  Default $.
+  The currency symbol shown with every amount. All amounts are in this currency; nothing is
+  converted.
+
+[Costs: Line]
+buildCost: Construction cost  (most important)
+  Number ($ before it, /km after it). 0 to 1,000,000,000,000. Default 1,000,000.
+  The cost to build a km of line on open land, in the chosen currency, without land: towers,
+  foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars
+  a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country
+  and year and say where it comes from in why.buildCost.
+  Tip on the page: Towers, conductor and building a kilometre of line on open, flat land. Each land
+  type multiplies it by its factor, and steep ground by the slope factor.
+row: Easement width  (most important)
+  Number (m after it). 0 to 200, step 1. Default 40.
+  The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40
+  for 132 kV, 50 to 70 for 275 to 330 kV, 60 to 80 for 400 to 500 kV, or the width the user's
+  utility uses.
+  Tip on the page: The strip of land the line needs, its right of way. The land a metre of line
+  takes is this width times one metre.
+bendCost: Cost of an angle point  (most important)
+  Number ($ before it). 0 to 1,000,000,000,000. Default 100,000.
+  What an angle point (a tower that turns the line) costs over a straight tower, in the chosen
+  currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
+  Tip on the page: What an angle tower costs over a straight-line tower. The route keeps a bend only
+  where it saves more than this.
 
 Generated by _ref/agent-doc.mjs from the page and its agent-notes.md.

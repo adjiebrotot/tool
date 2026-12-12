@@ -6,13 +6,13 @@ line in `llms.txt`. Edit here, never the generated text, then run the generator.
 first heading (this) is not published. Same headings as `rentvsownhouse/agent-notes.md`.
 
 Every input is a form field, so a link names fields only: the two ends, the search settings, the
-line costs, and three fields per land type (fac_<land>, prc_<land>, avd_<land>). A Quick Start
+slope settings, the line costs, and three fields per land type (fac_<land>, prc_<land>, avd_<land>). A Quick Start
 sets the ends, the corridor, the approach zone and the clearance; the land table keeps the page's
 defaults. The route is found when the link opens (the press of Find route), unless run=0.
 
 ## Decides
 
-The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use: each land type costs its building cost times a factor plus its price times the easement width, some land is avoided, and every angle point costs extra. It gives the route's length, cost, angle points and the length and cost on each land type, against the straight line.
+The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided, and every angle point costs extra. It gives the route's length, cost, angle points and the length and cost on each land type, against the straight line.
 
 ## Most important
 
@@ -24,6 +24,8 @@ The least-cost route for a new overhead power line between two points (usually t
 - corridor
 - clearance
 - approach
+- slope
+- maxSlope
 - currency
 
 ## Fields
@@ -35,12 +37,20 @@ The least-cost route for a new overhead power line between two points (usually t
 - moves: The angle resolution, set by how many directions a step may take: 1 is 8 directions (45°), 2 is 16 (26.6°, the default), 3 is 32 (18.4°). Leave it at 2 unless the user asks.
 - firstPass: How a line over 60 km is searched. auto (the default) first finds a path round the sea, large lakes and avoided national parks on cells a few km wide, then searches in detail along that path in straight sections, corridor either side of each; this is what lets Perth to Sydney route round the Great Australian Bight. off searches one corridor along the straight line, where the sea counts as open land. Lines up to 60 km and Quick Starts search one corridor either way. Leave it at auto unless the user asks.
 - approach: The radius in metres round each end inside which avoided land is crossed at its own cost, so a line can leave a substation in an industrial estate or beside houses. 300 to 500 is typical; raise it if the tool finds no route because an end is boxed in.
+- slope: on (the default) reads the height of the ground from AWS Terrain Tiles (about 30 m a pixel; baked into the Quick Starts) and raises the building cost on steep ground; off treats the ground as flat. Leave it on unless the user asks for flat ground.
+- slopeRolling: The slope in percent (rise over run) where rolling terrain starts, 8 by default (4.6°). Ground below it is flat, at factor 1. Each terrain class runs from its own slope up to the next class's; a class that does not start above the one before is left out.
+- factorRolling: The building cost on rolling terrain as a multiple of flat ground, 1.2 by default (ESMAP's planning model uses 1.2 for difficult terrain). It multiplies the land type's own factor; the land price is not changed. Change a terrain factor only for a reason the user gives (their contractor's rates, no access roads).
+- slopeHilly: The slope in percent where hilly terrain starts, 15 by default (8.5°).
+- factorHilly: The building cost on hilly terrain as a multiple of flat ground, 1.35 by default.
+- slopeMountain: The slope in percent where mountainous terrain starts, 25 by default (14°). It runs up to maxSlope.
+- factorMountain: The building cost on mountainous terrain as a multiple of flat ground, 1.5 by default (ESMAP's figure for mountainous terrain).
+- maxSlope: Too steep: the steepest ground the route may cross, in percent (rise over run); steeper ground is avoided outside the approach zone. 40 (about 22°) by default, pyorps's limit for overhead lines; 0 sets no limit. Raise it, or set 0, if the tool finds no route in mountains.
 - currency: The currency symbol shown with every amount. All amounts are in this currency; nothing is converted.
 - buildCost: The cost to build a km of line on open land, in the chosen currency, without land: towers, foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country and year and say where it comes from in why.buildCost.
 - row: The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40 for 132 kV, 50 to 70 for 275 to 330 kV, 60 to 80 for 400 to 500 kV, or the width the user's utility uses.
 - bendCost: What an angle point (a tower that turns the line) costs over a straight tower, in the chosen currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
 - clearance: The distance in metres the line must keep from any building. It grows every building by this much on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
-- fac_open: Build factor on open land and land with nothing mapped: what building a metre costs there as a multiple of buildCost. The 15 land keys are open, crop, forest, wetland, industrial, water, residential, special (airports, military, cemeteries, golf courses), protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field. Change a factor only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
+- fac_open: Build factor on open land and land with nothing mapped: what building a metre costs there as a multiple of buildCost. The 18 land keys are open, crop, forest, wetland, rock (bare rock), scree, sand, industrial, water, residential, special (airports, military, cemeteries, golf courses), protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field. Change a factor only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
 - prc_open: The price of land a square metre on open land, in the chosen currency; the same for every land key (prc_crop, prc_forest ...). The defaults are placeholders that rank the land; set the user's own land prices where they give them, as the price of the easement (often a share of the freehold value).
 - avd_open: Whether the route avoids open land (true or false); the same for every land key. By default residential, special, protected and building are avoided (true) and every other land is not. Avoided land is crossed only inside the approach zone.
 
@@ -77,7 +87,8 @@ Assumptions:
 1. Ends: Bayswater Substation at -32.39912, 150.94525 and Singleton substation at -32.53131, 151.07635.
 2. Currency: Australian dollars, shown as $. Building cost: ${buildCost} a km on open land for a 132 kV single circuit, a typical figure, not a quote.
 3. Easement: {row} m wide; open land and farmland at $3 a square metre, the user's figure. Other land keeps the page's prices.
-4. From the page's start: the corridor is {corridor} km either side, an angle point costs ${bendCost}, buildings keep {clearance} m of clearance, and houses, airports, military land, nature reserves and buildings are avoided outside {approach} m of each end.
+4. Slope: from the ground's elevation; building ×{factorRolling} on rolling ground from {slopeRolling}%, ×{factorHilly} on hilly from {slopeHilly}%, ×{factorMountain} on mountainous from {slopeMountain}%, and ground steeper than {maxSlope}% avoided.
+5. From the page's start: the corridor is {corridor} km either side, an angle point costs ${bendCost}, buildings keep {clearance} m of clearance, and houses, airports, military land, nature reserves and buildings are avoided outside {approach} m of each end.
 
 ## Compact lists
 

@@ -10,6 +10,7 @@
   --tl-water:#3d8bea; --tl-residential:#e07b5f; --tl-special:#c45fae; --tl-protected:#1f6b3a;
   --tl-minorroad:#a6a6a6; --tl-majorroad:#e3c14a; --tl-railway:#8a6b5a; --tl-river:#2f6fd6;
   --tl-powerline:#f0a020; --tl-building:#d84a4a;
+  --tl-rock:#9a948a; --tl-scree:#b9aa90; --tl-sand:#e6cf86; --tl-steep:#c28a5c;
   --tl-route:#8dbbff; --tl-route-halo:#0f1728; --tl-straight:#c9d3e6; --tl-front:#8dbbff;
 }
 body.light{
@@ -17,6 +18,7 @@ body.light{
   --tl-water:#3c8de8; --tl-residential:#ea8467; --tl-special:#c862b2; --tl-protected:#1e6a39;
   --tl-minorroad:#9a9a9a; --tl-majorroad:#d9a800; --tl-railway:#7d5e4d; --tl-river:#2a66cc;
   --tl-powerline:#e89200; --tl-building:#d03b3b;
+  --tl-rock:#8f877b; --tl-scree:#ab9a7c; --tl-sand:#dcc06a; --tl-steep:#8a5530;
   --tl-route:#1f4fd1; --tl-route-halo:#ffffff; --tl-straight:#5a6478; --tl-front:#2a78d6;
 }
 
@@ -72,6 +74,16 @@ body.light{
 .land-row.is-avoided .land-cost input{opacity:.45;}
 .land-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent-strong);cursor:pointer;}
 .land-note{margin-top:8px;}
+.land-clear{margin-top:14px;}
+.terr-table{margin-top:4px;}
+.terr-head,.terr-row{display:grid;grid-template-columns:minmax(0,1fr) 74px 74px;gap:6px;align-items:center;}
+.terr-head{font-size:.74rem;font-weight:700;color:var(--muted);padding:8px 0 4px;}
+.terr-head>span:nth-child(n+2){text-align:center;justify-content:center;}
+.terr-row{padding:4px 0;border-top:1px solid var(--border);min-height:38px;}
+.terr-row .affix-wrap .affix-input.has-suffix{width:100%;padding:6px 20px 6px 6px;font-size:.84rem;text-align:right;}
+.terr-row .affix-wrap .suffix{right:7px;font-size:.78rem;}
+.terr-fixed{font-size:.84rem;color:var(--muted);text-align:right;padding-right:6px;}
+.is-flat .slope-row{opacity:.5;}
 
 /* ── Results ─────────────────────────────────────────────────────────── */
 .results{min-width:0;}

@@ -3,7 +3,7 @@
  * and posts its progress all the way so the page never looks stuck:
  *   { type: 'stage', stage, frac, detail }   a stage started or moved on
  *   { type: 'front', w, h, px, explored, reach }  the cells searched so far, as a small picture
- *   { type: 'land', w, h, types, off }       the land type under each pixel, and whether it is avoided
+ *   { type: 'land', w, h, types, off }       the land type under each pixel, and whether it is avoided (1) or too steep (2)
  *   { type: 'first', line }                  a long line's first pass round the sea and parks (latlon)
  *   { type: 'done', out } | { type: 'error', message, code }
  * The data and the grid stay here between runs, so a change of price or neighbourhood
@@ -16,7 +16,7 @@ var MIRRORS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter'
 ];
-var cache = { dataKey: null, data: null, layersKey: null, layers: null };
+var cache = { dataKey: null, data: null, layersKey: null, layers: null, slopeKey: null, slope: null };
 
 function post(m, transfer) { self.postMessage(m, transfer || []); }
 function stage(name, frac, detail) { post({ type: 'stage', stage: name, frac: frac, detail: detail || '' }); }
@@ -106,6 +106,70 @@ async function fetchBox(bbox, buildings, part, f0, share, query, stageName, what
   throw Object.assign(new Error('No OpenStreetMap server answered' + (part ? ' for ' + part.replace(/: $/, '').toLowerCase() : '') + ' (' + fails.join('; ') + '). Try again in a minute, or narrow the corridor.'), { code: 'fetch' });
 }
 
+/* ── The ground's elevation ───────────────────────────────────────────────────
+   A Quick Start's is baked (qs/<key>-dem.bin); anywhere else it is AWS Terrain Tiles, the
+   Terrarium PNGs, read in a canvas here. Tiles are kept between runs. Elevation is a help, not
+   a must: when it does not load, the run goes on over flat ground and says so. */
+var demTiles = {}, demTileCount = 0, demBaked = {};
+async function decodeTile(blob) {
+  var bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  var cv = new OffscreenCanvas(bmp.width, bmp.height), ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  var px = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+  if (bmp.close) bmp.close();
+  return TLR.terrarium(px);
+}
+// The tiles of zoom z covering the boxes, as { z, tiles: { 'x/y': Float32Array } }.
+async function loadTiles(z, boxes) {
+  var want = {}, list = [];
+  boxes.forEach(function (b) { TLR.demTiles(b, z).forEach(function (t) { var k = t[0] + '/' + t[1]; if (!want[k]) { want[k] = 1; list.push(k); } }); });
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') throw new Error('this browser cannot read the elevation tiles');
+  if (demTileCount + list.length > 600) { demTiles = {}; demTileCount = 0; }
+  var todo = list.filter(function (k) { return !demTiles[z + '/' + k]; }), done = list.length - todo.length, fails = 0;
+  stage('dem', done / list.length, list.length + ' elevation tiles' + (done ? ', ' + done + ' kept' : ''));
+  for (var i = 0; i < todo.length; i += 6) {
+    await Promise.all(todo.slice(i, i + 6).map(async function (k) {
+      var xy = k.split('/'), url = TLR.DEM_URL.replace('{z}', z).replace('{x}', xy[0]).replace('{y}', xy[1]);
+      try {
+        var r = await fetch(url);
+        if (!r.ok) throw new Error(r.status);
+        demTiles[z + '/' + k] = await decodeTile(await r.blob()); demTileCount++;
+      } catch (e) { fails++; }
+      done++;
+    }));
+    stage('dem', done / list.length, done + ' of ' + list.length + ' elevation tiles');
+  }
+  if (fails === list.length) throw new Error('no elevation tile loaded');
+  var out = { z: z, tiles: {} };
+  list.forEach(function (k) { if (demTiles[z + '/' + k]) out.tiles[k] = demTiles[z + '/' + k]; });
+  return { dem: out, key: 'z' + z + ':' + list.length + ':' + list[0], fails: fails };
+}
+// The elevation for a run: { dem, key } or { dem: null, why }.
+async function loadDem(p, src, g) {
+  if (p.slope === 'off') return { dem: null };
+  try {
+    if (src.kind === 'qs') {
+      stage('dem', 0, 'Opening the Quick Start’s elevation');
+      if (!demBaked[src.qs]) {
+        var r = await fetch('qs/' + src.qs + '-dem.bin');
+        if (!r.ok) throw new Error(r.status);
+        demBaked[src.qs] = TLR.decodeDem(new Uint8Array(await r.arrayBuffer()));
+      }
+      var d = demBaked[src.qs];
+      stage('dem', 1, 'Quick Start elevation, ' + Math.round(TLR.pixelM(g.cor.P.lat0, d.z)) + ' m a pixel');
+      return { dem: d, key: 'qs:' + src.qs };
+    }
+    var z = TLR.demZoom(g.cor.P.lat0, g.cell);
+    while (z > 5 && TLR.demTiles(g.cor.bbox, z).length > 400) z--;
+    var t = await loadTiles(z, [g.cor.bbox]);
+    stage('dem', 1, Math.round(TLR.pixelM(g.cor.P.lat0, z)) + ' m a pixel' + (t.fails ? ', ' + t.fails + ' tiles missing' : ''));
+    return t;
+  } catch (e) {
+    stage('dem', 1, 'Not loaded: flat ground');
+    return { dem: null, why: 'failed' };
+  }
+}
+
 // A picture of the grid at most `max` pixels across, north up over the corridor's box in
 // latitude and longitude. A long corridor's grid is turned to lie along the line, so each
 // pixel looks up the cell under its centre (idx, -1 where no cell is).
@@ -132,9 +196,11 @@ function landPicture(g, cst, layers, skip) {
   for (var j = 0; j < n; j++) {
     var i = f.idx[j];
     if (i < 0 || !layers.inside[i] || (skip && skip[i])) continue;
-    types[j] = cst.type[i]; off[j] = cst.cost[i] === Infinity ? 1 : 0;
+    types[j] = cst.type[i]; off[j] = cst.cost[i] === Infinity ? (cst.steep && cst.steep[i] && !cst.table[cst.type[i]].avoid ? 2 : 1) : 0;
   }
-  return { w: f.w, h: f.h, types: types, off: off, bounds: f.bounds, present: present };
+  var steep = 0;
+  if (cst.steep) for (var k = 0; k < g.N; k++) if (cst.steep[k] && layers.inside[k] && !cst.table[cst.type[k]].avoid) steep++;
+  return { w: f.w, h: f.h, types: types, off: off, bounds: f.bounds, present: present, steep: steep };
 }
 function frontPicture(g, done, f) {
   var px = new Uint8ClampedArray(f.w * f.h * 4);
@@ -185,7 +251,7 @@ async function runLong(m) {
   var info = { cell: c.cell, buffer: c.buffer, parks: parksNote, parkMin: TLR.parkMinLength(g0), sea: c.straight.sea, straightLength: c.straight.length };
   var sk = new Uint8Array(c.g.N); for (var q = 0; q < c.g.N; q++) sk[q] = c.sea[q];
   var land = landPicture(c.g, c.cst, c.layers, sk);
-  post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present }, [land.types.buffer, land.off.buffer]);
+  post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present, steep: 0 }, [land.types.buffer, land.off.buffer]);
   if (!c.found) {
     post({ type: 'done', out: { found: false, reason: 'coarse', coarseReason: c.reason, coarse: info, explored: c.res.explored,
       grid: { N: c.g.N, inside: c.layers.nInside || c.g.N, cell: c.g.cell }, table: TLR.landTable(p.land, p.buildCost, p.row), straight: c.straight } });
@@ -214,8 +280,19 @@ async function runLong(m) {
     cache.data = await loadData({ kind: 'live', tiles: parts, buildings: false });
     cache.dataKey = key; cache.layersKey = null; cache.layers = null;
   } else stage('data', 1, 'Map data already loaded');
+  // Elevation for every section, at the zoom of the finest section's cells.
+  var dem = { dem: null };
+  if (p.slope !== 'off') {
+    var grids = secs.map(function (sc, i) { var q = {}; for (var k in p) q[k] = p[k]; q.via = sc; q.start = sc[0]; q.finish = sc[1]; return TLR.plan(q); });
+    var lat = (p.start[0] + p.finish[0]) / 2, z = TLR.demZoom(lat, Math.min.apply(null, grids.map(function (gg) { return gg.cell; })));
+    var count = function (zz) { var u = {}; grids.forEach(function (gg) { TLR.demTiles(gg.cor.bbox, zz).forEach(function (t) { u[t[0] + '/' + t[1]] = 1; }); }); return Object.keys(u).length; };
+    while (z > 5 && count(z) > 500) z--;
+    try { dem = await loadTiles(z, grids.map(function (gg) { return gg.cor.bbox; })); stage('dem', 1, Math.round(TLR.pixelM(lat, z)) + ' m a pixel' + (dem.fails ? ', ' + dem.fails + ' tiles missing' : '')); }
+    catch (e) { dem = { dem: null, why: 'failed' }; stage('dem', 1, 'Not loaded: flat ground'); }
+  }
   var n = secs.length, at = 0, gi = null, fi = null, lastPost = 0;
   var r = TLR.routeSections(p, secs, cache.data, mask, {
+    dem: dem.dem, demKey: dem.key,
     section: function (i, nn, qp) {
       at = i; gi = TLR.plan(qp); fi = frameSize(gi, 600);
       var d = 'Section ' + (i + 1) + ' of ' + n + ': ' + gi.W.toLocaleString('en') + ' × ' + gi.H.toLocaleString('en') + ' cells of ' + gi.cell + ' m';
@@ -232,6 +309,7 @@ async function runLong(m) {
     }
   });
   var o = r.out;
+  if (dem.why && o.terrain) o.terrain.why = dem.why;
   o.table = TLR.landTable(p.land, p.buildCost, p.row);
   o.straight = c.straight; o.coarse = info;
   if (!r.found) {
@@ -258,9 +336,11 @@ self.onmessage = async function (ev) {
       cache.dataKey = m.dataKey; cache.layersKey = null; cache.layers = null;
     } else stage('data', 1, 'Map data already loaded');
     var p = m.params, g = TLR.plan(p);
+    var dem = await loadDem(p, m.source, g);
     stage('raster', 0, g.W.toLocaleString('en') + ' × ' + g.H.toLocaleString('en') + ' cells of ' + g.cell + ' m');
     var f = frameSize(g, 600), fb = f.bounds, lastPost = 0, N = g.N;
     var r = TLR.route(p, cache.data, {
+      dem: dem.dem, demKey: dem.key,
       stage: function (name, frac) {
         if (name === 'raster') stage(name, frac, g.W.toLocaleString('en') + ' × ' + g.H.toLocaleString('en') + ' cells of ' + g.cell + ' m');
         else stage(name, frac, '');
@@ -274,8 +354,9 @@ self.onmessage = async function (ev) {
         post({ type: 'front', w: f.w, h: f.h, px: px, bounds: fb, explored: explored, reach: reach, cells: N }, [px.buffer]);
       }
     }, cache);
+    if (dem.why) r.out.terrain.why = dem.why;
     var land = landPicture(r.g, r.cst, cache.layers);
-    post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present }, [land.types.buffer, land.off.buffer]);
+    post({ type: 'land', w: land.w, h: land.h, types: land.types, off: land.off, bounds: land.bounds, present: land.present, steep: land.steep }, [land.types.buffer, land.off.buffer]);
     if (r.res.done) {
       var fp = frontPicture(r.g, r.res.done, f);
       post({ type: 'front', w: f.w, h: f.h, px: fp, bounds: fb, explored: r.out.explored, reach: 1, cells: N, final: true }, [fp.buffer]);

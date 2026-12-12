@@ -25,17 +25,23 @@
      key is what saved state, links and the baked Quick Starts name: never change one.
      rank orders area types where two overlap (the higher wins). line: a linear feature,
      drawn over areas with its own width. bld: buildings, drawn last with a clearance.
-     factor and price are the defaults (price in the currency a square metre). */
+     factor and price are the defaults (price in the currency a square metre).
+     Bare rock, scree and sand (the ground: OpenStreetMap's natural=bare_rock, scree, sand)
+     rank lowest after open land, so every other area drawn over them wins, as it did when
+     they counted as open land. */
   var LAND = [
     { key: 'open',      name: 'Open land',            kind: 'area', rank: 0, factor: 1.0, price: 3,  avoid: false },
-    { key: 'crop',      name: 'Orchards and plantations', kind: 'area', rank: 1, factor: 1.1, price: 6,  avoid: false },
-    { key: 'forest',    name: 'Forest',               kind: 'area', rank: 2, factor: 1.5, price: 2,  avoid: false },
-    { key: 'wetland',   name: 'Wetland',              kind: 'area', rank: 3, factor: 2.0, price: 1,  avoid: false },
-    { key: 'industrial',name: 'Industrial and commercial', kind: 'area', rank: 4, factor: 1.3, price: 40, avoid: false },
-    { key: 'water',     name: 'Lakes and rivers',     kind: 'area', rank: 5, factor: 2.5, price: 0,  avoid: false },
-    { key: 'residential', name: 'Residential',        kind: 'area', rank: 6, factor: 1.5, price: 60, avoid: true },
-    { key: 'special',   name: 'Airports, military, cemeteries', kind: 'area', rank: 7, factor: 2.0, price: 20, avoid: true },
-    { key: 'protected', name: 'Nature reserves',      kind: 'area', rank: 8, factor: 2.0, price: 5,  avoid: true },
+    { key: 'crop',      name: 'Orchards and plantations', kind: 'area', rank: 4, factor: 1.1, price: 6,  avoid: false },
+    { key: 'forest',    name: 'Forest',               kind: 'area', rank: 5, factor: 1.5, price: 2,  avoid: false },
+    { key: 'wetland',   name: 'Wetland',              kind: 'area', rank: 6, factor: 2.0, price: 1,  avoid: false },
+    { key: 'rock',      name: 'Bare rock',            kind: 'area', rank: 1, factor: 1.3, price: 1,  avoid: false },
+    { key: 'scree',     name: 'Scree',                kind: 'area', rank: 2, factor: 1.5, price: 1,  avoid: false },
+    { key: 'sand',      name: 'Sand',                 kind: 'area', rank: 3, factor: 1.2, price: 2,  avoid: false },
+    { key: 'industrial',name: 'Industrial and commercial', kind: 'area', rank: 7, factor: 1.3, price: 40, avoid: false },
+    { key: 'water',     name: 'Lakes and rivers',     kind: 'area', rank: 8, factor: 2.5, price: 0,  avoid: false },
+    { key: 'residential', name: 'Residential',        kind: 'area', rank: 9, factor: 1.5, price: 60, avoid: true },
+    { key: 'special',   name: 'Airports, military, cemeteries', kind: 'area', rank: 10, factor: 2.0, price: 20, avoid: true },
+    { key: 'protected', name: 'Nature reserves',      kind: 'area', rank: 11, factor: 2.0, price: 5,  avoid: true },
     { key: 'minorroad', name: 'Minor roads',          kind: 'line', rank: 0, factor: 1.1, price: 5,  avoid: false },
     { key: 'majorroad', name: 'Major roads',          kind: 'line', rank: 1, factor: 1.3, price: 10, avoid: false },
     { key: 'railway',   name: 'Railways',             kind: 'line', rank: 2, factor: 1.6, price: 10, avoid: false },
@@ -58,7 +64,7 @@
       quarry: 'industrial', landfill: 'industrial', garages: 'industrial', brownfield: 'industrial', railway: 'industrial',
       cemetery: 'special', military: 'special', reservoir: 'water', basin: 'water'
     },
-    natural: { wood: 'forest', wetland: 'wetland', water: 'water', bay: 'water' },
+    natural: { wood: 'forest', wetland: 'wetland', water: 'water', bay: 'water', bare_rock: 'rock', scree: 'scree', sand: 'sand' },
     waterway: { riverbank: 'water', dock: 'water' },
     leisure: { nature_reserve: 'protected', golf_course: 'special' },
     aeroway: { aerodrome: 'special' },
@@ -107,7 +113,7 @@
     boxes.forEach(function (bb) {
       parts.push(
         'way["landuse"~"^(' + lu + ')$"]' + bb, 'relation["landuse"~"^(' + lu + ')$"]["type"="multipolygon"]' + bb,
-        'way["natural"~"^(wood|wetland|water|bay)$"]' + bb, 'relation["natural"~"^(wood|wetland|water|bay)$"]["type"="multipolygon"]' + bb,
+        'way["natural"~"^(wood|wetland|water|bay|bare_rock|scree|sand)$"]' + bb, 'relation["natural"~"^(wood|wetland|water|bay|bare_rock|scree|sand)$"]["type"="multipolygon"]' + bb,
         'way["waterway"~"^(riverbank|dock)$"]' + bb,
         'way["leisure"~"^(nature_reserve|golf_course)$"]' + bb, 'relation["leisure"~"^(nature_reserve|golf_course)$"]' + bb,
         'way["boundary"~"^(protected_area|national_park)$"]' + bb, 'relation["boundary"~"^(protected_area|national_park)$"]' + bb,
@@ -488,12 +494,18 @@
       var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : t.factor;
       var price = isFinite(+u.price) ? Math.max(0, +u.price) : t.price;
       var avoid = typeof u.avoid === 'boolean' ? u.avoid : t.avoid;
-      var open = buildCost * factor + price * row;
-      return { key: t.key, factor: factor, price: price, avoid: avoid, open: open, perM: avoid ? Infinity : open };
+      var build = buildCost * factor, landM = price * row, open = build + landM;
+      return { key: t.key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, perM: avoid ? Infinity : open };
     });
   }
-  function costs(layers, table) {
+  // terr (optional): { slope: Float32Array (rise over run, each cell), classes, max } from
+  // terrainOpts(): the construction part of a cell's cost is multiplied by the factor of its
+  // terrain class (flat ground is 1), and a cell steeper than max (rise over run, 0 for no
+  // limit) is avoided. Lakes and rivers keep no slope: the line spans them.
+  function costs(layers, table, terr) {
     var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N);
+    var slope = terr && terr.slope, max = slope ? terr.max : 0, cls = slope ? terr.classes : null;
+    var mult = slope ? new Float32Array(N) : null, steep = slope ? new Uint8Array(N) : null;
     var minCost = Infinity;
     for (var i = 0; i < N; i++) {
       var a = layers.area[i], l = layers.line[i], ty;
@@ -501,11 +513,180 @@
       else if (l !== 255 && !table[a].avoid) ty = l;
       else ty = a;
       type[i] = ty;
-      var c = layers.inside[i] ? table[ty].perM : Infinity;
+      var t = table[ty], c;
+      if (slope) {
+        var sl = NO_SLOPE[ty] ? 0 : slope[i], m = 1;
+        for (var q = 0; q < cls.length; q++) if (sl >= cls[q].from) m = cls[q].factor;
+        mult[i] = m;
+        if (max > 0 && sl > max) steep[i] = 1;
+        c = layers.inside[i] && !t.avoid && !steep[i] ? t.build * m + t.land : Infinity;
+      } else c = layers.inside[i] ? t.perM : Infinity;
       cost[i] = c;
       if (c < minCost) minCost = c;
     }
-    return { type: type, cost: cost, minCost: minCost };
+    return { type: type, cost: cost, minCost: minCost, table: table, mult: mult, steep: steep, slope: slope || null, classes: cls };
+  }
+
+  /* ── The ground: elevation and slope ───────────────────────────────────────
+     Elevation comes as Web Mercator tiles of 256 x 256 pixels in Mapzen's Terrarium encoding
+     (AWS Terrain Tiles: elevation = R x 256 + G + B / 256 - 32768 metres), or, for a Quick
+     Start, the same pixels baked into qs/<key>-dem.bin. A mosaic is one block of them:
+     { z, x0, y0, w, h, data } with x0, y0 the global pixel of its first pixel.
+     A cell's slope is the steepness of the ground under its centre in any direction: the
+     elevation gradient by central differences one pixel either side (bilinear), the way a
+     GIS slope map reads it. An overhead line spans a gully, so what costs is a tower and
+     its access road on steep ground, not the rise along the route. */
+  var DEM_ZMIN = 5, DEM_ZMAX = 12, EARTH_C = 40075016.686;
+  var NO_SLOPE = LAND.map(function (t) { return t.key === 'water' || t.key === 'river'; });
+  var DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  function lonPx(lon, z) { return (lon + 180) / 360 * 256 * Math.pow(2, z); }
+  function latPx(lat, z) {
+    var s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180);
+    return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z);
+  }
+  function pixelM(lat, z) { return EARTH_C * Math.cos(lat * Math.PI / 180) / (256 * Math.pow(2, z)); }
+  // The zoom whose pixel is about a grid cell (no finer than z12, about 30 m, SRTM's own).
+  function demZoom(lat, cell) {
+    var z = Math.floor(Math.log(EARTH_C * Math.cos(lat * Math.PI / 180) / (256 * Math.max(1, cell))) / Math.LN2);
+    return Math.max(DEM_ZMIN, Math.min(DEM_ZMAX, z));
+  }
+  // The tiles [x, y] that cover a box [s, w, n, e] (with a pixel to spare for the gradient).
+  function demTiles(bbox, z) {
+    var n = Math.pow(2, z), out = [];
+    var x0 = Math.floor((lonPx(bbox[1], z) - 2) / 256), x1 = Math.floor((lonPx(bbox[3], z) + 2) / 256);
+    var y0 = Math.max(0, Math.floor((latPx(bbox[2], z) - 2) / 256)), y1 = Math.min(n - 1, Math.floor((latPx(bbox[0], z) + 2) / 256));
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) out.push([((x % n) + n) % n, y]);
+    return out;
+  }
+  // RGBA bytes of a Terrarium tile to metres.
+  function terrarium(px) {
+    var n = px.length / 4, out = new Float32Array(n);
+    for (var i = 0; i < n; i++) out[i] = px[4 * i] * 256 + px[4 * i + 1] + px[4 * i + 2] / 256 - 32768;
+    return out;
+  }
+  // The mosaic for a box: src is a mosaic already (used as it is) or { z, tiles: { 'x/y':
+  // Float32Array } }. A pixel with no tile is NaN.
+  function demMosaic(src, bbox) {
+    if (!src) return null;
+    if (src.data) return src;
+    var z = src.z, x0 = Math.floor(lonPx(bbox[1], z)) - 2, x1 = Math.ceil(lonPx(bbox[3], z)) + 2;
+    var y0 = Math.floor(latPx(bbox[2], z)) - 2, y1 = Math.ceil(latPx(bbox[0], z)) + 2;
+    var w = x1 - x0, h = y1 - y0, data = new Float32Array(w * h).fill(NaN), n = Math.pow(2, z) * 256;
+    for (var r = 0; r < h; r++) {
+      var py = y0 + r;
+      if (py < 0 || py >= n) continue;
+      var ty = Math.floor(py / 256), oy = py - ty * 256;
+      for (var c = 0; c < w; c++) {
+        var px = ((x0 + c) % n + n) % n, tx = Math.floor(px / 256), t = src.tiles[tx + '/' + ty];
+        if (t) data[r * w + c] = t[oy * 256 + (px - tx * 256)];
+      }
+    }
+    return { z: z, x0: x0, y0: y0, w: w, h: h, data: data };
+  }
+  // Elevation at a global pixel position (bilinear between pixel centres), NaN where unknown.
+  function demAt(d, fx, fy) {
+    fx -= d.x0 + 0.5; fy -= d.y0 + 0.5;
+    var i = Math.floor(fx), j = Math.floor(fy);
+    if (i < 0 || j < 0 || i + 1 >= d.w || j + 1 >= d.h) return NaN;
+    var u = fx - i, v = fy - j, k = j * d.w + i, D = d.data;
+    return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + d.w] * (1 - u) + D[k + d.w + 1] * u) * v;
+  }
+  function elevation(d, lat, lon) { return demAt(d, lonPx(lon, d.z), latPx(lat, d.z)); }
+  // The slope (rise over run) under each cell's centre inside the corridor; 0 where unknown.
+  function cellSlopes(g, d, inside) {
+    var out = new Float32Array(g.N), P = g.cor.P, z = d.z, missing = 0, STEP = 32;
+    // The cell's place on the elevation grid is exact every STEP cells along a row and linear
+    // between: over 32 cells the projection bends by far less than a millimetre.
+    function at(r, c) {
+      var ll = P.inv(g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell);
+      return [lonPx(ll[1], z), latPx(ll[0], z), 2 * pixelM(ll[0], z)];
+    }
+    for (var r = 0; r < g.H; r++) {
+      var row = r * g.W, c0 = 0;
+      while (c0 < g.W) {
+        var c1 = Math.min(g.W - 1, c0 + STEP), any = false, c;
+        for (c = c0; c <= c1; c++) if (!inside || inside[row + c]) { any = true; break; }
+        if (any) {
+          var A = at(r, c0), B = c1 > c0 ? at(r, c1) : A, n = Math.max(1, c1 - c0);
+          for (c = c0; c <= c1; c++) {
+            var i = row + c;
+            if (inside && !inside[i]) continue;
+            var f = (c - c0) / n, fx = A[0] + f * (B[0] - A[0]), fy = A[1] + f * (B[1] - A[1]), m2 = A[2] + f * (B[2] - A[2]);
+            var gx = (demAt(d, fx + 1, fy) - demAt(d, fx - 1, fy)) / m2, gy = (demAt(d, fx, fy + 1) - demAt(d, fx, fy - 1)) / m2;
+            var sl = Math.sqrt(gx * gx + gy * gy);
+            if (sl === sl) out[i] = sl; else missing++;
+          }
+        }
+        c0 = c1 + 1;
+      }
+    }
+    out.missing = missing;
+    return out;
+  }
+  // A baked mosaic (qs/<key>-dem.bin): 8 Int32 (TDEM, version, z, x0, y0, w, h, base in
+  // decimetres), then w x h Uint16 decimetres above the base, little-endian; 65535 unknown.
+  function decodeDem(buf) {
+    var dv = new DataView(buf.buffer ? buf.buffer : buf, buf.byteOffset || 0, buf.byteLength);
+    if (dv.getInt32(0, true) !== 0x4d454454) throw new Error('not a TDEM file');
+    var z = dv.getInt32(8, true), x0 = dv.getInt32(12, true), y0 = dv.getInt32(16, true), w = dv.getInt32(20, true), h = dv.getInt32(24, true), base = dv.getInt32(28, true);
+    var data = new Float32Array(w * h);
+    for (var i = 0; i < w * h; i++) { var v = dv.getUint16(32 + 2 * i, true); data[i] = v === 65535 ? NaN : (base + v) / 10; }
+    return { z: z, x0: x0, y0: y0, w: w, h: h, data: data };
+  }
+  function encodeDem(d) {
+    var base = Infinity, i;
+    for (i = 0; i < d.data.length; i++) if (d.data[i] === d.data[i]) base = Math.min(base, Math.floor(d.data[i] * 10));
+    if (!isFinite(base)) base = 0;
+    var buf = new ArrayBuffer(32 + 2 * d.w * d.h), dv = new DataView(buf);
+    [0x4d454454, 1, d.z, d.x0, d.y0, d.w, d.h, base].forEach(function (v, k) { dv.setInt32(4 * k, v, true); });
+    for (i = 0; i < d.w * d.h; i++) {
+      var e = d.data[i];
+      dv.setUint16(32 + 2 * i, e === e ? Math.max(0, Math.min(65534, Math.round(e * 10) - base)) : 65535, true);
+    }
+    return new Uint8Array(buf);
+  }
+  // Elevation along a line (lat/lon points): every vertex, and a profile of about n samples.
+  function profile(d, line, n) {
+    var seg = [], total = 0, k;
+    for (k = 1; k < line.length; k++) { var L = haversine(line[k - 1], line[k]); seg.push(L); total += L; }
+    var vz = line.map(function (q) { var e = elevation(d, q[0], q[1]); return e === e ? Math.round(e * 10) / 10 : null; });
+    var dist = [], z = [], step = total / Math.max(1, n), at = 0, si = 0, acc = 0;
+    for (var s = 0; s <= n; s++) {
+      var want = Math.min(total, s * step);
+      while (si < seg.length - 1 && acc + seg[si] < want) { acc += seg[si]; si++; }
+      var f = seg[si] ? (want - acc) / seg[si] : 0, a = line[si], b = line[si + 1] || a;
+      var e = elevation(d, a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]));
+      dist.push(Math.round(want)); z.push(e === e ? Math.round(e * 10) / 10 : null);
+    }
+    var lo = Infinity, hi = -Infinity, climb = 0, prev = null;
+    z.forEach(function (e) { if (e == null) return; lo = Math.min(lo, e); hi = Math.max(hi, e); if (prev != null && e > prev) climb += e - prev; prev = e; });
+    return { vertexZ: vz, d: dist, z: z, min: isFinite(lo) ? lo : null, max: isFinite(hi) ? hi : null, climb: climb };
+  }
+  /* Terrain classes, the way transmission cost guides price the ground: flat, rolling, hilly
+     and mountainous by the slope of the ground, each with a factor on construction. A class
+     runs from its own slope (percent, rise over run) to the next class's; flat ground, below
+     rolling, is 1. key names the fields (slope<Key>, factor<Key>): never change one. The
+     defaults are placeholders for the reader to set, in the range of ESMAP's 1.2 for difficult
+     and 1.5 for mountainous ground. */
+  var TERRAIN = [
+    { key: 'Rolling',  name: 'Rolling',     from: 8,  factor: 1.2 },
+    { key: 'Hilly',    name: 'Hilly',       from: 15, factor: 1.35 },
+    { key: 'Mountain', name: 'Mountainous', from: 25, factor: 1.5 }
+  ];
+  var SLOPE_MAX = 40;
+  // The terrain for a run, or null for flat ground: p.slope ('on' or 'off'), p.slope<Key> and
+  // p.factor<Key> for each class (missing ones take the defaults), p.maxSlope (percent, 0 for
+  // no limit). A class whose slope is not above the one before it is left out.
+  function terrainOpts(p) {
+    if (p.slope === 'off') return null;
+    function num(v, d) { var x = parseFloat(v); return isFinite(x) ? Math.max(0, x) : d; }
+    var classes = [], last = -1;
+    TERRAIN.forEach(function (t) {
+      var from = num(p['slope' + t.key], t.from), f = num(p['factor' + t.key], t.factor);
+      // from is a 32-bit float, as the slopes are, so a cell at exactly 8% is rolling.
+      if (from > last) { classes.push({ key: t.key, from: Math.fround(from / 100), pct: from, factor: f }); last = from; }
+    });
+    return { classes: classes, max: num(p.maxSlope, 0) / 100 };
   }
 
   /* A line has to reach its substation, and substations stand among buildings and in
@@ -521,7 +702,7 @@
           var dx = c + 0.5 - cx, dy = r + 0.5 - cy, i = r * g.W + c;
           if (dx * dx + dy * dy > rc * rc || !layers.inside[i] || cst.cost[i] !== Infinity) continue;
           var t = table[cst.type[i]];
-          cst.cost[i] = t.open;
+          cst.cost[i] = cst.mult ? t.build * cst.mult[i] + t.land : t.open;
         }
     });
   }
@@ -639,7 +820,8 @@
      length through cells that are avoided or outside the corridor. */
   function measure(g, cst, pts) {
     var byType = new Float64Array(LAND.length), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
-    var byCost = new Float64Array(LAND.length);
+    var byCost = new Float64Array(LAND.length), build = 0, slopeX = 0, maxSlope = 0, steep = 0;
+    var table = cst.table, mult = cst.mult, slope = cst.slope, cls = cst.classes, byClass = cls ? new Float64Array(cls.length + 1) : null;
     for (var i = 0; i + 1 < pts.length; i++) {
       var ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
       var L = Math.hypot(bx - ax, by - ay);
@@ -650,12 +832,24 @@
         var f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay);
         var c = Math.floor((x - g.x0) / g.cell), r = Math.floor((y - g.y0) / g.cell);
         if (c < 0 || r < 0 || c >= W || r >= H) { blocked += dl; continue; }
-        var idx = r * W + c, cc = cst.cost[idx];
-        byType[cst.type[idx]] += dl;
-        if (cc === Infinity) blocked += dl; else { costSum += cc * dl; byCost[cst.type[idx]] += cc * dl; }
+        var idx = r * W + c, cc = cst.cost[idx], ty = cst.type[idx];
+        byType[ty] += dl;
+        if (slope) {
+          var sv = NO_SLOPE[ty] ? 0 : slope[idx], ci = 0;
+          if (sv > maxSlope) maxSlope = sv;
+          if (cst.steep[idx]) steep += dl;
+          for (var q = 0; q < cls.length; q++) if (sv >= cls[q].from) ci = q + 1;
+          byClass[ci] += dl;
+        }
+        if (cc === Infinity) blocked += dl;
+        else {
+          costSum += cc * dl; byCost[ty] += cc * dl;
+          if (table) { var m = mult ? mult[idx] : 1, b = table[ty].build; build += b * m * dl; slopeX += b * (m - 1) * dl; }
+        }
       }
     }
-    return { length: length, cost: costSum, byType: byType, byCost: byCost, blocked: blocked };
+    return { length: length, cost: costSum, byType: byType, byCost: byCost, blocked: blocked, build: build, slope: slopeX, maxSlope: maxSlope, steep: steep,
+             byClass: byClass ? Array.prototype.slice.call(byClass) : null };
   }
   // The cost of a straight span, or Infinity if it touches an avoided cell.
   function spanCost(g, cost, ax, ay, bx, by) {
@@ -917,15 +1111,34 @@
   // The detailed results of the sections (route's out, in order) as one route.
   function joinRoutes(parts, bendCost) {
     var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0,
-              byType: new Array(LAND.length).fill(0), byCost: new Array(LAND.length).fill(0), buildPart: 0, landPart: 0, line: [] };
-    var cells = 0, inside = 0, cellMin = Infinity, cellMax = 0;
+              byType: new Array(LAND.length).fill(0), byCost: new Array(LAND.length).fill(0), buildPart: 0, landPart: 0, slopePart: 0, line: [] };
+    var cells = 0, inside = 0, cellMin = Infinity, cellMax = 0, at = 0, terr = null, lineZ = [];
     parts.forEach(function (q, k) {
       o.length += q.length; o.lineCost += q.lineCost; o.gridCost += q.gridCost; o.gridLength += q.gridLength;
-      o.explored += q.explored; o.blocked += q.blocked; o.buildPart += q.buildPart; o.landPart += q.landPart;
+      o.explored += q.explored; o.blocked += q.blocked; o.buildPart += q.buildPart; o.landPart += q.landPart; o.slopePart += q.slopePart || 0;
       for (var t = 0; t < LAND.length; t++) { o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t]; }
       o.line = o.line.concat(k ? q.line.slice(1) : q.line);
       cells += q.grid.N; inside += q.grid.inside; cellMin = Math.min(cellMin, q.grid.cell); cellMax = Math.max(cellMax, q.grid.cell);
+      // The ground: every section's terrain, its profile laid end to end.
+      var tq = q.terrain || { status: 'off' };
+      if (!terr) terr = { status: tq.status };
+      if (tq.status !== 'on') { if (terr.status === 'on') terr.status = 'part'; }
+      else {
+        if (k && terr.status !== 'on' && terr.status !== 'part') terr.status = 'part';
+        if (!terr.profile) { terr.profile = { d: [], z: [] }; terr.maxSlope = 0; terr.steep = 0; terr.climb = 0; terr.zmin = Infinity; terr.zmax = -Infinity; terr.limit = tq.limit; terr.classes = tq.classes; terr.byClass = tq.byClass.map(function () { return 0; }); terr.z = tq.z; terr.pixel = tq.pixel; terr.missing = 0; }
+        tq.byClass.forEach(function (v, j) { terr.byClass[j] += v; });
+        tq.profile.d.forEach(function (d, j) { if (k && !j) return; terr.profile.d.push(at + d); terr.profile.z.push(tq.profile.z[j]); });
+        terr.maxSlope = Math.max(terr.maxSlope, tq.maxSlope); terr.steep += tq.steep; terr.climb += tq.climb;
+        if (tq.zmin != null) terr.zmin = Math.min(terr.zmin, tq.zmin);
+        if (tq.zmax != null) terr.zmax = Math.max(terr.zmax, tq.zmax);
+        terr.missing = Math.max(terr.missing, tq.missing); terr.pixel = Math.max(terr.pixel, tq.pixel); terr.z = Math.min(terr.z, tq.z);
+      }
+      var vz = q.lineZ || q.line.map(function () { return null; });
+      lineZ = lineZ.concat(k ? vz.slice(1) : vz);
+      at += q.length;
     });
+    o.terrain = terr || { status: 'off' };
+    if (o.terrain.profile) o.lineZ = lineZ;
     // Angle points on the whole line, joints included, each measured in a plane at its own point.
     var count = 0, max = 0;
     for (var i = 1; i + 1 < o.line.length; i++) {
@@ -994,7 +1207,19 @@
     var t1 = Date.now();
     if (hooks.mask && !layers.sea) { paintSea(g, layers, hooks.mask); layers.sea = true; }
     var table = landTable(p.land, p.buildCost, p.row);
-    var cst = costs(layers, table);
+    // The ground's slope, from hooks.dem (a mosaic, or tiles), unless the run asks for flat ground.
+    var topts = terrainOpts(p), dem = null, terr = null;
+    if (topts && hooks.dem) {
+      dem = demMosaic(hooks.dem, g.cor.bbox);
+      var skey = lkey + '|' + (hooks.demKey || '');
+      var sl = cache && cache.slopeKey === skey ? cache.slope : null;
+      if (!sl) {
+        sl = cellSlopes(g, dem, layers.inside);
+        if (cache) { cache.slopeKey = skey; cache.slope = sl; }
+      }
+      terr = { slope: sl, classes: topts.classes, max: topts.max };
+    }
+    var cst = costs(layers, table, terr);
     var sa = p.via ? g.cor.P.fwd(p.start[0], p.start[1]) : g.cor.a, fb = p.via ? g.cor.P.fwd(p.finish[0], p.finish[1]) : g.cor.b;
     // The ends where one section of a long line meets the next (snap) move to the nearest cell
     // the line may cross, and open only a cell and a half round them; a real end opens the
@@ -1016,6 +1241,15 @@
     var out = { grid: { W: g.W, H: g.H, N: g.N, inside: layers.nInside, cell: g.cell, bbox: g.cor.bbox, x0: g.x0, y0: g.y0, lat0: g.cor.P.lat0, lon0: g.cor.P.lon0 },
                 found: res.found, reason: res.reason, explored: res.explored, table: table,
                 straight: straight, ends: endsLL, ms: { raster: t1 - t0, search: t2 - t1 } };
+    // What the ground did: off (flat by choice), none (no elevation to read), or on.
+    out.terrain = !topts ? { status: 'off' } : !terr ? { status: 'none' } :
+      { status: 'on', z: dem.z, pixel: Math.round(pixelM(g.cor.P.lat0, dem.z)), classes: topts.classes.map(function (c) { return { key: c.key, pct: c.pct, factor: c.factor }; }), limit: topts.max * 100,
+        missing: terr.slope.missing / Math.max(1, layers.nInside), steepStraight: straight.steep };
+    if (!res.found && terr) {
+      // Did steep ground close the way? Count the corridor's cells too steep to cross.
+      var ns = 0; for (var q2 = 0; q2 < g.N; q2++) if (cst.steep[q2] && layers.inside[q2]) ns++;
+      out.terrain.steepCells = ns;
+    }
     if (!res.found) {
       out.startType = LAND[cst.type[si]].key; out.finishType = LAND[cst.type[fi]].key;
       return { out: out, g: g, cst: cst, res: res };
@@ -1033,11 +1267,15 @@
     out.byType = Array.prototype.slice.call(m.byType); out.byCost = Array.prototype.slice.call(m.byCost);
     out.bendCost = Math.max(0, +p.bendCost || 0) * out.angles.count;
     out.cost = out.lineCost + out.bendCost;
-    // How much of the line cost is construction and how much is land (the easement).
-    var build = 0;
-    table.forEach(function (t, i) { if (t.open > 0) build += out.byCost[i] * (p.buildCost * t.factor) / t.open; });
-    out.buildPart = build; out.landPart = out.lineCost - build;
+    // How much of the line cost is construction (and of that, the slope's share) and how much is land (the easement).
+    out.buildPart = m.build; out.landPart = out.lineCost - m.build; out.slopePart = m.slope;
     out.line = pts.map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
+    if (terr) {
+      var pr = profile(dem, out.line, 200);
+      out.lineZ = pr.vertexZ;
+      out.terrain.maxSlope = m.maxSlope * 100; out.terrain.steep = m.steep; out.terrain.byClass = m.byClass;
+      out.terrain.profile = { d: pr.d, z: pr.z }; out.terrain.zmin = pr.min; out.terrain.zmax = pr.max; out.terrain.climb = pr.climb;
+    }
     out.ms.total = Date.now() - t0;
     return { out: out, g: g, cst: cst, res: res };
   }
@@ -1051,7 +1289,10 @@
     search: search, measure: measure, spanCost: spanCost, straighten: straighten, anglePoints: anglePoints, route: route,
     MASK_SEA: MASK_SEA, MASK_LAND: MASK_LAND, MASK_LAKE: MASK_LAKE, maskTiles: maskTiles, decodeMaskTile: decodeMaskTile, makeMask: makeMask,
     paintSea: paintSea, snapEnd: snapEnd, COARSE_KM: COARSE_KM, coarsePlan: coarsePlan, parkMinLength: parkMinLength, parksQuery: parksQuery,
-    coarse: coarse, sections: sections, joinRoutes: joinRoutes, routeSections: routeSections
+    coarse: coarse, sections: sections, joinRoutes: joinRoutes, routeSections: routeSections,
+    DEM_URL: DEM_URL, DEM_ZMAX: DEM_ZMAX, TERRAIN: TERRAIN, SLOPE_MAX: SLOPE_MAX, lonPx: lonPx, latPx: latPx, pixelM: pixelM, demZoom: demZoom, demTiles: demTiles,
+    terrarium: terrarium, demMosaic: demMosaic, demAt: demAt, elevation: elevation, cellSlopes: cellSlopes,
+    decodeDem: decodeDem, encodeDem: encodeDem, profile: profile, terrainOpts: terrainOpts
   };
   root.TLR = TLR;
   if (typeof module !== 'undefined' && module.exports) module.exports = TLR;

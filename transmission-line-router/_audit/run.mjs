@@ -8,6 +8,8 @@
 //   measure    a polyline's length and cost on a uniform grid
 //   straight   straightening on open ground: one span, no angle points; never dearer than the grid path
 //   quickstart the three Quick Starts solve, and the route never crosses avoided land outside the approach zones
+//   ground     bare rock, scree and sand: read from OpenStreetMap, under every other area, open land's cost when priced so
+//   slope      the ground's slope: Terrarium decoding, a tilted plane's slope, the cost model, the baked files, the Quick Starts
 //   mask       the baked land and sea file: known land, sea and lake points read right
 //   first      the first pass: Perth to Sydney goes round the Bight, its sections join end to end
 import { createRequire } from 'node:module';
@@ -216,6 +218,116 @@ if (run('quickstart')) {
     check(`${k}: replayed, no avoided land crossed outside the approach zones`, outside < g.cell, outside.toFixed(1) + ' m');
   }
 }
+
+/* ── ground ── */
+if (run('ground')) {
+  const k = (tags) => (T.classify(tags) || [])[0];
+  check('ground: natural=bare_rock, scree, sand read as rock, scree, sand', k({ natural: 'bare_rock' }) === 'rock' && k({ natural: 'scree' }) === 'scree' && k({ natural: 'sand' }) === 'sand');
+  check('ground: the Overpass query asks for them', /bare_rock\|scree\|sand/.test(T.overpassQuery([0, 0, 1, 1], false)));
+  // A square of rock half under a forest: the forest wins where they overlap, as it did when rock was open land.
+  const cor = T.corridor([-33, 115], [-33, 115.02], 1000), g = T.makeGrid(cor, 20), P = cor.P;
+  const sq = (x0, y0, x1, y1) => { const a = P.inv(x0, y0), b = P.inv(x1, y1); return [a[1], a[0], b[1], a[0], b[1], b[0], a[1], b[0], a[1], a[0]]; };
+  const L = T.rasterise(g, { f: [['rock', 0, [sq(200, -300, 800, 300)]], ['forest', 0, [sq(500, -300, 1100, 300)]]], b: [] }, {});
+  const at = (x, y) => { const c = T.cellOf(g, x, y); return T.LAND[L.area[c[1] * g.W + c[0]]].key; };
+  check('ground: rock alone where only rock is mapped', at(300, 0) === 'rock', at(300, 0));
+  check('ground: forest over rock where both are', at(650, 0) === 'forest', at(650, 0));
+  // Rock priced as open land costs what open land costs: a save from before keeps its answer.
+  const tab = T.landTable({ rock: { factor: 1, price: 3, avoid: false } }, 1000, 40);
+  check('ground: rock at open land\'s figures costs open land\'s metre', tab[T.BY_KEY.rock.id].perM === tab[T.BY_KEY.open.id].perM);
+  check('ground: rock, scree and sand are not avoided by default', ['rock', 'scree', 'sand'].every((x) => !T.landTable({}, 1000, 40)[T.BY_KEY[x].id].avoid));
+}
+
+/* ── slope ── */
+if (run('slope')) {
+  // Terrarium, by hand: (128, 0, 0) is 0 m, (128, 100, 128) is 100.5 m, (127, 255, 0) is -1 m.
+  const px = new Uint8Array([128, 0, 0, 255, 128, 100, 128, 255, 127, 255, 0, 255]);
+  const z = T.terrarium(px);
+  check('slope: Terrarium pixels to metres', z[0] === 0 && z[1] === 100.5 && z[2] === -1, Array.from(z).join(', '));
+  // Pixels: latPx and lonPx against the textbook Web Mercator.
+  const lat = -32.45, lon = 151.0, Z = 12, n = 256 * 2 ** Z;
+  const yWant = (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+  check('slope: latitude to Mercator pixel', close(T.latPx(lat, Z), yWant, 1e-12), T.latPx(lat, Z) + ' vs ' + yWant);
+  check('slope: longitude to Mercator pixel', close(T.lonPx(lon, Z), (lon + 180) / 360 * n, 1e-12));
+  // A tilted plane: 12 m up per 100 m east and 5 m up per 100 m north is a 13% slope everywhere.
+  const cor = T.corridor([lat, lon], [lat - 0.02, lon + 0.03], 800), g = T.makeGrid(cor, 25);
+  const x0 = Math.floor(T.lonPx(cor.bbox[1], Z)) - 4, y0 = Math.floor(T.latPx(cor.bbox[2], Z)) - 4;
+  const w = Math.ceil(T.lonPx(cor.bbox[3], Z)) + 4 - x0, h = Math.ceil(T.latPx(cor.bbox[0], Z)) + 4 - y0;
+  const data = new Float32Array(w * h), R = 6378137;
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const lo = (x0 + c + 0.5) / n * 360 - 180, la = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y0 + r + 0.5) / n))) * 180 / Math.PI;
+    const e = (lo - lon) * Math.PI / 180 * R * Math.cos(lat * Math.PI / 180), nn = (la - lat) * Math.PI / 180 * R;
+    data[r * w + c] = 500 + 0.12 * e + 0.05 * nn;
+  }
+  const dem = { z: Z, x0, y0, w, h, data };
+  const inside = new Uint8Array(g.N).fill(1), sl = T.cellSlopes(g, dem, inside);
+  let worst = 0;
+  for (let i = 0; i < g.N; i++) worst = Math.max(worst, Math.abs(sl[i] - 0.13));
+  check('slope: a tilted plane reads 13% under every cell', worst < 0.0015, 'worst off by ' + (worst * 100).toFixed(3) + ' points');
+  // Tiles assembled into a mosaic read the same as the mosaic itself.
+  const tiles = {};
+  for (const [tx, ty] of T.demTiles(cor.bbox, Z)) {
+    const t = new Float32Array(65536).fill(NaN);
+    for (let r = 0; r < 256; r++) for (let c = 0; c < 256; c++) { const gx = tx * 256 + c - x0, gy = ty * 256 + r - y0; if (gx >= 0 && gy >= 0 && gx < w && gy < h) t[r * 256 + c] = data[gy * w + gx]; }
+    tiles[tx + '/' + ty] = t;
+  }
+  const m2 = T.demMosaic({ z: Z, tiles }, cor.bbox), probe = [lat - 0.01, lon + 0.015];
+  check('slope: tiles and mosaic give the same elevation', close(T.elevation(m2, ...probe), T.elevation(dem, ...probe), 1e-6), T.elevation(m2, ...probe).toFixed(3));
+  // The baked file keeps a decimetre.
+  const back = T.decodeDem(T.encodeDem(dem));
+  let err = 0; for (let i = 0; i < data.length; i++) err = Math.max(err, Math.abs(back.data[i] - data[i]));
+  check('slope: the baked format round-trips to 5 cm', err <= 0.05 + 1e-6, err.toFixed(4) + ' m');
+  // The cost model: construction times the terrain class's factor, land as it was, too steep
+  // avoided, water flat.
+  const to = T.terrainOpts({ slope: 'on', maxSlope: 40 });
+  check('slope: the defaults are rolling 8%, hilly 15%, mountainous 25%', to.classes.map((x) => x.pct + ':' + x.factor).join(' ') === '8:1.2 15:1.35 25:1.5' && to.max === 0.4, to.classes.map((x) => x.pct + ':' + x.factor).join(' '));
+  check('slope: a row that does not start above the one before is left out', T.terrainOpts({ slopeRolling: '20', slopeHilly: '15', slopeMountain: '25' }).classes.map((x) => x.key).join() === 'Rolling,Mountain');
+  check('slope: Flat has no terrain', T.terrainOpts({ slope: 'off' }) === null);
+  const N = 6, layers = { area: new Uint8Array([0, 0, 0, 0, 0, T.BY_KEY.water.id]), line: new Uint8Array(N).fill(255), bld: new Uint8Array(N), inside: new Uint8Array(N).fill(1) };
+  const tab = T.landTable({}, 1000, 40), slope = new Float32Array([0.079, 0.08, 0.2, 0.3, 0.5, 0.9]);
+  const c = T.costs(layers, tab, { slope, classes: to.classes, max: to.max });
+  check('slope: just under rolling costs what flat ground did', c.cost[0] === Math.fround(1000 + 3 * 40), String(c.cost[0]));
+  check('slope: 8% is rolling, ×1.2 on construction only', c.cost[1] === Math.fround(1200 + 120), String(c.cost[1]));
+  check('slope: 20% is hilly and 30% mountainous', c.cost[2] === Math.fround(1350 + 120) && c.cost[3] === Math.fround(1500 + 120), c.cost[2] + ', ' + c.cost[3]);
+  check('slope: 50% over a 40% limit is avoided', c.cost[4] === Infinity && c.steep[4] === 1);
+  check('slope: a lake keeps no slope', c.cost[5] === Math.fround(2500) && !c.steep[5], String(c.cost[5]));
+  check('slope: no terrain is the flat cost table', T.costs(layers, tab).cost[1] === Math.fround(1120));
+  // The Quick Starts over their baked ground.
+  const QS = {
+    bunbury: { start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], buffer: 3000, approach: 300, clearance: 15 },
+    hunter: { start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], buffer: 4000, approach: 300, clearance: 30 },
+    java: { start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], buffer: 3000, approach: 300, clearance: 15 },
+  };
+  for (const [k, q] of Object.entries(QS)) {
+    const data = T.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', k + '.json'), 'utf8')));
+    const dm = T.decodeDem(new Uint8Array(fs.readFileSync(path.join(here, '..', 'qs', k + '-dem.bin'))));
+    const base = Object.assign({ cell: 0, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {} }, q);
+    const covered = [q.start, q.finish].every((e) => isFinite(T.elevation(dm, e[0], e[1])));
+    check(`${k}: the baked ground covers both ends`, covered);
+    const off = T.route(Object.assign({ slope: 'off' }, base), data, { dem: dm }).out, flat = T.route(base, data, {}).out;
+    check(`${k}: Slope Flat gives the flat answer`, off.cost === flat.cost && off.terrain.status === 'off');
+    const r = T.route(Object.assign({ slope: 'on', maxSlope: 40 }, base), data, { dem: dm }), o = r.out;
+    check(`${k}: a route over the ground is found`, o.found, o.reason || '');
+    if (!o.found) continue;
+    check(`${k}: construction (slope in it) + land + bends = the total`, close(o.buildPart + o.landPart + o.bendCost, o.cost, 1e-9) && o.slopePart >= 0 && o.slopePart < o.buildPart);
+    check(`${k}: the slope costs at least nothing, so the ground never makes the line cheaper`, o.cost >= flat.cost - 1e-6, Math.round(o.cost - flat.cost) + ' more');
+    // Steep ground on the line lies inside the approach zones only.
+    const P = T.makeProj((q.start[0] + q.finish[0]) / 2, (q.start[1] + q.finish[1]) / 2);
+    const A = P.fwd(q.start[0], q.start[1]), B = P.fwd(q.finish[0], q.finish[1]), g = r.g, pts = o.line.map(([la, lo]) => P.fwd(la, lo));
+    let steep = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), nS = Math.max(1, Math.ceil(L / (g.cell / 4)));
+      for (let s2 = 0; s2 < nS; s2++) {
+        const f = (s2 + 0.5) / nS, x = ax + f * (bx - ax), y = ay + f * (by - ay), [cc, rr] = T.cellOf(g, ...gridXY(g, r, x, y, q));
+        if (r.cst.steep[rr * g.W + cc] && Math.min(Math.hypot(x - A[0], y - A[1]), Math.hypot(x - B[0], y - B[1])) > q.approach + 2 * g.cell) steep += L / nS;
+      }
+    }
+    check(`${k}: replayed, no ground over 40% crossed outside the approach zones`, steep < g.cell, steep.toFixed(1) + ' m');
+    const cls = o.terrain.byClass, sum = cls.reduce((x, y) => x + y, 0);
+    check(`${k}: the terrain classes add up to the route`, close(sum, o.length, 1e-6), cls.map((v) => (v / 1000).toFixed(2)).join(' / ') + ' km');
+    check(`${k}: an elevation for every angle point`, o.lineZ.length === o.line.length && o.lineZ.every((v) => v != null));
+  }
+}
+
 // The grid is in the corridor's own projection; a point from ours is mapped through lat, lon.
 function gridXY(g, r, x, y, q) {
   const P = T.makeProj((q.start[0] + q.finish[0]) / 2, (q.start[1] + q.finish[1]) / 2);

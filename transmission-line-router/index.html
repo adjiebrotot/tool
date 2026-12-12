@@ -51,7 +51,7 @@
   "name": "Transmission Line Optimal Router",
   "alternateName": ["Power Line Route Planner", "Least-Cost Path Transmission Line Routing", "Overhead Line Route Optimiser", "pyorps in the browser"],
   "url": "https://tool.adjiebrotots.com/transmission-line-router/",
-  "description": "Finds the least-cost route for an overhead transmission line between two points on OpenStreetMap. Land use is turned into a cost grid from a construction cost, an easement width, land prices and land to avoid, and a least-cost path search on a 16-move neighbourhood finds the route, in the method of pyorps. Reports the route's length, cost, angle points and the land it crosses, with GeoJSON and KML downloads.",
+  "description": "Finds the least-cost route for an overhead transmission line between two points on OpenStreetMap. Land use and the slope of the ground are turned into a cost grid from a construction cost, an easement width, land prices, terrain factors for rolling, hilly and mountainous ground and land to avoid, and a least-cost path search on a 16-move neighbourhood finds the route, in the method of pyorps. Reports the route's length, cost, angle points and the land it crosses, with GeoJSON and KML downloads.",
   "applicationCategory": "EngineeringApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
@@ -62,7 +62,8 @@
   "keywords": "transmission line routing, power line route planning, least cost path, optimal route overhead line, corridor routing GIS, pyorps, Dijkstra raster routing, substation to substation route, easement cost, OpenStreetMap land use",
   "featureList": [
     "Start and finish by place name, coordinates or a click on the map, with draggable markers",
-    "OpenStreetMap land use fetched for the corridor: forest, water, wetland, towns, industry, nature reserves, roads, railways, rivers, existing power lines and buildings",
+    "OpenStreetMap land use fetched for the corridor: forest, water, wetland, bare rock, scree, sand, towns, industry, nature reserves, roads, railways, rivers, existing power lines and buildings",
+    "Slope from AWS Terrain Tiles: flat, rolling, hilly and mountainous terrain classes, each with its own construction factor, and ground over a set steepness avoided",
     "A cost a metre for each land type from the construction cost, a build factor, the land price and the easement width, or the land type avoided",
     "Least-cost path search on a raster with an 8, 16 or 32 move neighbourhood, after pyorps",
     "The route straightened to the fewest angle points that pay for themselves",
@@ -97,15 +98,15 @@
       "name": "Where does the land use come from, and how current is it?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is."
+        "text": "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
       }
     },
     {
       "@type": "Question",
-      "name": "What do the build factor and the land price mean?",
+      "name": "What do the build factor, the land price and the slope do?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end."
+        "text": "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, the same metre costs $2,250 plus $80. The terrain comes from the slope under each cell: flat below 8%, rolling from 8%, hilly from 15% and mountainous from 25%, all of which you can change. Avoided land and ground over Too steep are crossed only inside the approach zone."
       }
     },
     {
@@ -129,7 +130,7 @@
       "name": "Can I use the route for a real line?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it."
+        "text": "As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it."
       }
     }
   ]
@@ -187,7 +188,8 @@
   <div class="ctrl-scroll">
   <div class="ctrl-tabs">
     <button class="ctrl-tab active" type="button" data-tab="route"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="6" r="2"/><path d="M7.3 17 11 12l3 2 3.2-6.3"/></svg><span>Route</span></button>
-    <button class="ctrl-tab" type="button" data-tab="costs"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9 20v-6h6v6"/><path d="M4 20h16"/></svg><span>Land and costs</span></button>
+    <button class="ctrl-tab" type="button" data-tab="land"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19.5h19"/><path d="M3.5 19.5 9.5 8.5l3.7 6.3 2.3-3.3 5 8"/><path d="M8 12.2l1.5 1.3 1.6-1.4"/></svg><span>Land</span></button>
+    <button class="ctrl-tab" type="button" data-tab="costs"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="2.7"/><path d="M5 6.5v5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7v-5"/><path d="M5 11.5v5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7v-5"/></svg><span>Costs</span></button>
   </div>
 
   <!-- ── Route: where it runs, and how finely it is searched ── -->
@@ -266,7 +268,69 @@
     </div>
   </div>
 
-  <!-- ── Land and costs: what a metre of line costs on each kind of land ── -->
+  <!-- ── Land: the ground's slope and what each kind of land costs ── -->
+  <div class="ctrl-panel" id="tab-land">
+    <div class="field-group" id="groundGroup">
+      <div class="group-title">Ground</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Slope <i class="tip-icon" data-tip="From elevation reads the height of the ground from AWS Terrain Tiles, about 30 m a pixel, and makes steep ground dearer to build on. Flat leaves slope out." data-tip-options>?</i></span></div>
+        <select id="slope" aria-label="Slope">
+          <option value="on" selected>From elevation</option>
+          <option value="off">Flat</option>
+        </select>
+      </div>
+      <div class="terr-table slope-row">
+        <div class="terr-head" aria-hidden="true">
+          <span>Terrain</span>
+          <span class="tip-wrap">From <i class="tip-icon" data-tip="The slope where this terrain starts, as rise over run: 10% climbs 10 m in 100 m (5.7°). It runs up to the next row's slope.">?</i></span>
+          <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction on this terrain over flat ground: taller or uneven tower legs, deeper foundations, harder access roads. It multiplies the land type's own factor; the land price stays as it is.">?</i></span>
+        </div>
+        <div class="terr-row">
+          <span class="land-name">Flat</span>
+          <span class="terr-fixed">0%</span>
+          <span class="terr-fixed">×1</span>
+        </div>
+        <div class="terr-row">
+          <span class="land-name"><span class="tip-wrap">Rolling <i class="tip-icon" data-tip="Gentle hills and undulating farmland: a few towers need longer legs.">?</i></span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeRolling" type="number" inputmode="decimal" min="0" max="200" step="1" value="8" aria-label="Rolling ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="factorRolling" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.2" aria-label="Rolling ground: build factor"/><span class="suffix">×</span></span>
+        </div>
+        <div class="terr-row">
+          <span class="land-name"><span class="tip-wrap">Hilly <i class="tip-icon" data-tip="Hill country where most towers need leg extensions and the access roads wind.">?</i></span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeHilly" type="number" inputmode="decimal" min="0" max="200" step="1" value="15" aria-label="Hilly ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="factorHilly" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.35" aria-label="Hilly ground: build factor"/><span class="suffix">×</span></span>
+        </div>
+        <div class="terr-row">
+          <span class="land-name"><span class="tip-wrap">Mountainous <i class="tip-icon" data-tip="Mountain slopes: towers on uneven legs, built from steep tracks or by helicopter.">?</i></span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="slopeMountain" type="number" inputmode="decimal" min="0" max="200" step="1" value="25" aria-label="Mountainous ground: from this slope"/><span class="suffix">%</span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="factorMountain" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.5" aria-label="Mountainous ground: build factor"/><span class="suffix">×</span></span>
+        </div>
+        <div class="terr-row">
+          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground steeper than this is avoided, as an avoided land type is, except in the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. 0 sets no limit.">?</i></span></span>
+          <span class="affix-wrap"><input class="affix-input has-suffix" id="maxSlope" type="number" inputmode="decimal" min="0" max="200" step="1" value="40" aria-label="Too steep: from this slope"/><span class="suffix">%</span></span>
+          <span class="terr-fixed">Avoided</span>
+        </div>
+        <div class="field-sub" id="slopeSub"></div>
+      </div>
+    </div>
+    <div class="field-group" id="landGroup">
+      <div class="group-title">Land types</div>
+      <div class="land-head" aria-hidden="true">
+        <span>Land type</span>
+        <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
+        <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
+        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route never crosses this land, except in the approach zone.">?</i></span>
+      </div>
+      <div id="landRows"></div>
+      <div class="field-sub land-note" id="landNote"></div>
+      <div class="field-row land-clear">
+        <div class="field-label"><span class="tip-wrap">Building clearance <i class="tip-icon" data-tip="The gap kept round every building while Buildings is avoided, measured from its walls.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="clearance" type="number" inputmode="decimal" min="0" max="500" step="5" value="15"/><span class="suffix">m</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Costs: what the line itself costs ── -->
   <div class="ctrl-panel" id="tab-costs">
     <div class="field-row field-loose">
       <div class="field-label">Currency Symbol</div>
@@ -275,7 +339,7 @@
     <div class="field-group" id="lineGroup">
       <div class="group-title">Line</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Construction cost <i class="tip-icon" data-tip="Towers, conductor and building a kilometre of line on open land. Each land type multiplies it by its factor.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Construction cost <i class="tip-icon" data-tip="Towers, conductor and building a kilometre of line on open, flat land. Each land type multiplies it by its factor, and steep ground by the slope factor.">?</i></span></div>
         <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input has-suffix" id="buildCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="1,000,000" autocomplete="off"/><span class="suffix">/km</span></div>
       </div>
       <div class="field-row">
@@ -286,21 +350,6 @@
         <div class="field-label"><span class="tip-wrap">Cost of an angle point <i class="tip-icon" data-tip="What an angle tower costs over a straight-line tower. The route keeps a bend only where it saves more than this.">?</i></span></div>
         <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="bendCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="100,000" autocomplete="off"/></div>
       </div>
-      <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Building clearance <i class="tip-icon" data-tip="The gap kept round every building while Buildings is avoided, measured from its walls.">?</i></span></div>
-        <div class="affix-wrap"><input class="affix-input has-suffix" id="clearance" type="number" inputmode="decimal" min="0" max="500" step="5" value="15"/><span class="suffix">m</span></div>
-      </div>
-    </div>
-    <div class="field-group" id="landGroup">
-      <div class="group-title">Land</div>
-      <div class="land-head" aria-hidden="true">
-        <span>Land type</span>
-        <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
-        <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
-        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route never crosses this land, except in the approach zone.">?</i></span>
-      </div>
-      <div id="landRows"></div>
-      <div class="field-sub land-note" id="landNote"></div>
     </div>
   </div>
   </div><!-- /ctrl-scroll -->
@@ -339,6 +388,7 @@
           <li data-stage="geo"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Find the places</span><span class="run-detail"></span></li>
           <li data-stage="coarse" hidden><span class="run-mark" aria-hidden="true"></span><span class="run-name">First pass</span><span class="run-detail"></span></li>
           <li data-stage="data"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Map data</span><span class="run-detail"></span></li>
+          <li data-stage="dem" hidden><span class="run-mark" aria-hidden="true"></span><span class="run-name">Elevation</span><span class="run-detail"></span></li>
           <li data-stage="raster"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Cost grid</span><span class="run-detail"></span></li>
           <li data-stage="search"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Least-cost search</span><span class="run-detail"></span></li>
           <li data-stage="straight"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Angle points</span><span class="run-detail"></span></li>
@@ -408,11 +458,11 @@
       </div>
       <div class="faq-item">
         <h3>Where does the land use come from, and how current is it?</h3>
-        <p>From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is.</p>
+        <p>From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel.</p>
       </div>
       <div class="faq-item">
-        <h3>What do the build factor and the land price mean?</h3>
-        <p>A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end.</p>
+        <h3>What do the build factor, the land price and the slope do?</h3>
+        <p>A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, the same metre costs $2,250 plus $80. The terrain comes from the slope under each cell: flat below 8%, rolling from 8%, hilly from 15% and mountainous from 25%, all of which you can change. Avoided land and ground over Too steep are crossed only inside the approach zone.</p>
       </div>
       <div class="faq-item">
         <h3>Why does the route have so many angle points, and how do I get fewer?</h3>
@@ -424,7 +474,7 @@
       </div>
       <div class="faq-item">
         <h3>Can I use the route for a real line?</h3>
-        <p>As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it.</p>
+        <p>As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it.</p>
       </div>
     </div>
   </section>

@@ -42,36 +42,43 @@ window.__TOUR = {
             '<li>The <strong>approach zone</strong> lets a line reach a substation in town</li></ul>'
     },
     {
+      target: ['.ctrl-tabs', '#tab-land'],
+      onEnter: function () { tlrTab('land'); },
+      title: '④ The land',
+      body: '<ul><li>Terrain from the slope of the ground: rolling, hilly and mountainous ground each cost more to build on</li>' +
+            '<li>Ground steeper than Too steep is avoided</li>' +
+            '<li>Each land type: a build factor, a land price, or avoid it</li></ul>'
+    },
+    {
       target: ['.ctrl-tabs', '#tab-costs'],
       onEnter: function () { tlrTab('costs'); },
-      title: '④ Land and costs',
-      body: '<ul><li>Construction a kilometre, the easement width, an angle point</li>' +
-            '<li>Each land type: a build factor, a land price, or avoid it</li></ul>'
+      title: '⑤ The line’s costs',
+      body: 'Construction a kilometre on flat open land, the easement width and what an angle point adds.'
     },
     {
       target: '#runBtn',
       onEnter: function () { tlrTab('route'); },
-      title: '⑤ Find the route',
+      title: '⑥ Find the route',
       body: 'Press Find route (Ctrl+Enter) after a change. A corridor outside the Quick Starts downloads its land use from OpenStreetMap first.'
     },
     {
       target: '#mapWrap',
       onEnter: tlrResults,
-      title: '⑥ Read the map',
+      title: '⑦ Read the map',
       body: '<ul><li>The route in blue, its angle points as dots, the straight line dashed</li>' +
-            '<li>Land shows what the router saw; striped land is avoided</li>' +
+            '<li>Land shows what the router saw; striped land is avoided, brown stripes too steep</li>' +
             '<li>Searched shows the cells it tried</li></ul>'
     },
     {
       target: '.metrics',
       onEnter: tlrResults,
-      title: '⑦ The answer',
+      title: '⑧ The answer',
       body: 'Length against the straight line, the estimated cost, the angle points and how much of the grid was searched.'
     },
     {
       target: '#tableCard',
       onEnter: tlrResults,
-      title: '⑧ Land crossed',
+      title: '⑨ Land crossed',
       body: '<ul><li>Opens from its chevron</li>' +
             '<li>Kilometres and cost in each land type, beside the straight line</li>' +
             '<li>GeoJSON and KML for the route sit above the map</li></ul>'
