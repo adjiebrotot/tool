@@ -496,8 +496,9 @@
      is some 25,000 times the dearest metre of line in rials (a 765 kV line at factor 2.5 on
      mountainous ground, at 1.5 million rials to the dollar, is about 4 x 10^10), so no detour
      a corridor allows costs as much as a metre across avoided land: the route crosses it only
-     where nothing goes round, at the shortest place. The penalty is part of the route's cost,
-     so a crossing shows in the estimate. */
+     where nothing goes round, at the shortest place. The penalty steers the search only: the
+     route's cost is what the line costs to build (measure() leaves the penalty out), and the
+     crossing is marked on the map. */
   var AVOID_PENALTY = 1e15;
   function landTable(land, buildCost, row) {
     return LAND.map(function (t) {
@@ -842,12 +843,15 @@
      the cost: construction on flat ground (build), the slope's extra construction (slope),
      the easement (land) and the penalty for avoided land or too-steep ground (pen), each by
      land type (byBuild, bySlope, byLand, byPen) and the slope's extra by terrain class
-     (byClassSlope). hits: points on avoided land (not too-steep ground), two cells apart or
-     more (at most 400 of them), for the first pass to learn from. */
+     (byClassSlope). The cost is what the line costs to build: construction and easement, not the
+     penalty, which only steers the search (penalty, byPen, for choosing between tries).
+     hits: points on avoided land (not too-steep ground), two cells apart or more (at most 400 of
+     them), for the first pass to learn from. runs: the stretches of the line on penalised
+     cells, each a polyline in plane metres, for the map. */
   function measure(g, cst, pts) {
     var NL = LAND.length, byType = new Float64Array(NL), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
     var byCost = new Float64Array(NL), byBuild = new Float64Array(NL), bySlope = new Float64Array(NL), byLand = new Float64Array(NL), byPen = new Float64Array(NL);
-    var maxSlope = 0, steep = 0, avoided = 0, hits = [], lastHit = -Infinity, hitStep = 2 * g.cell;
+    var maxSlope = 0, steep = 0, avoided = 0, hits = [], lastHit = -Infinity, hitStep = 2 * g.cell, runs = [], run = null;
     var table = cst.table, mult = cst.mult, slope = cst.slope, pen = cst.pen, cls = cst.classes;
     var byClass = cls ? new Float64Array(cls.length + 1) : null, byClassSlope = cls ? new Float64Array(cls.length + 1) : null;
     for (var i = 0; i + 1 < pts.length; i++) {
@@ -858,6 +862,13 @@
       for (var s = 0; s < n; s++) {
         var f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay), along = length + f * L;
         var c = Math.floor((x - g.x0) / g.cell), r = Math.floor((y - g.y0) / g.cell);
+        var onPen = c >= 0 && r >= 0 && c < W && r < H && pen && pen[r * W + c] && cst.cost[r * W + c] !== Infinity;
+        if (onPen) {
+          var e0 = [ax + s / n * (bx - ax), ay + s / n * (by - ay)], e1 = [ax + (s + 1) / n * (bx - ax), ay + (s + 1) / n * (by - ay)];
+          if (!run) { run = [e0]; runs.push(run); }
+          if (run.length > 1 && run.seg === i) run[run.length - 1] = e1; else run.push(e1);
+          run.seg = i;
+        } else run = null;
         if (c < 0 || r < 0 || c >= W || r >= H) { blocked += dl; continue; }
         var idx = r * W + c, cc = cst.cost[idx], ty = cst.type[idx], ci = 0;
         byType[ty] += dl;
@@ -875,7 +886,7 @@
           var b0 = t.build * dl, sx = t.build * (m - 1) * dl, ld = t.land * dl, pn = pk ? AVOID_PENALTY * dl : 0;
           byBuild[ty] += b0; bySlope[ty] += sx; byLand[ty] += ld; byPen[ty] += pn;
           if (byClassSlope) byClassSlope[ci] += sx;
-          part = b0 + sx + ld + pn;
+          part = b0 + sx + ld;
           if (pk) {
             avoided += dl;
             if (pk === 1 && along - lastHit >= hitStep) {
@@ -884,7 +895,7 @@
               if (hits.length >= 400) { hits = hits.filter(function (h, k) { return k % 2 === 0; }); hitStep *= 2; }
             }
           }
-        } else part = cc * dl;
+        } else part = (pen && pen[idx] ? cc - AVOID_PENALTY : cc) * dl;
         costSum += part; byCost[ty] += part;
       }
       length += L;
@@ -892,7 +903,7 @@
     var sum = function (a) { var t = 0; for (var k = 0; k < a.length; k++) t += a[k]; return t; };
     var build = sum(byBuild), slopeX = sum(bySlope), land = sum(byLand), penalty = sum(byPen);
     return { length: length, cost: costSum, byType: byType, byCost: byCost, byBuild: byBuild, bySlope: bySlope, byLand: byLand, byPen: byPen,
-             blocked: blocked, avoided: avoided, hits: hits,
+             blocked: blocked, avoided: avoided, hits: hits, runs: runs.filter(function (q) { return q.length > 1; }),
              build: build + slopeX, slope: slopeX, land: land, penalty: penalty, maxSlope: maxSlope, steep: steep,
              byClass: byClass ? Array.prototype.slice.call(byClass) : null, byClassSlope: byClassSlope ? Array.prototype.slice.call(byClassSlope) : null };
   }
@@ -1230,13 +1241,14 @@
     var zero = function () { return new Array(LAND.length).fill(0); };
     var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0, avoided: 0,
               byType: zero(), byCost: zero(), byBuild: zero(), bySlope: zero(), byLand: zero(), byPen: zero(),
-              buildPart: 0, landPart: 0, slopePart: 0, penaltyPart: 0, avoidPts: [], line: [] };
+              buildPart: 0, landPart: 0, slopePart: 0, penaltyPart: 0, avoidPts: [], avoidRuns: [], line: [] };
     var cells = 0, inside = 0, cellMin = Infinity, cellMax = 0, at = 0, terr = null, lineZ = [];
     parts.forEach(function (q, k) {
       o.length += q.length; o.lineCost += q.lineCost; o.gridCost += q.gridCost; o.gridLength += q.gridLength;
       o.explored += q.explored; o.blocked += q.blocked; o.buildPart += q.buildPart; o.landPart += q.landPart; o.slopePart += q.slopePart || 0;
       o.avoided += q.avoided || 0; o.penaltyPart += q.penaltyPart || 0;
       if (q.avoidPts) o.avoidPts = o.avoidPts.concat(q.avoidPts);
+      if (q.avoidRuns) o.avoidRuns = o.avoidRuns.concat(q.avoidRuns);
       for (var t = 0; t < LAND.length; t++) {
         o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t];
         o.byBuild[t] += q.byBuild[t]; o.bySlope[t] += q.bySlope[t]; o.byLand[t] += q.byLand[t]; o.byPen[t] += q.byPen[t];
@@ -1392,7 +1404,8 @@
     var gridPts = res.path.map(function (i) { return centre(g, i); });
     var m = measure(g, cst, pts), mg = measure(g, cst, gridPts);
     // Straightening never costs more: if the ends moved the line onto dearer ground, keep the grid's figure as the bound.
-    out.gridCost = res.cost; out.gridLength = mg.length;
+    // The search's cost carries the penalty; a grid path across avoided land is measured as built.
+    out.gridCost = mg.avoided ? mg.cost : res.cost; out.gridLength = mg.length;
     out.angles = anglePoints(pts);
     out.length = m.length; out.lineCost = m.cost; out.blocked = m.blocked;
     var arr = function (a) { return Array.prototype.slice.call(a); };
@@ -1400,11 +1413,14 @@
     out.byBuild = arr(m.byBuild); out.bySlope = arr(m.bySlope); out.byLand = arr(m.byLand); out.byPen = arr(m.byPen);
     out.bendCost = Math.max(0, +p.bendCost || 0) * out.angles.count;
     out.cost = out.lineCost + out.bendCost;
-    // The line cost's parts: construction (and of that, the slope's share), land (the
-    // easement) and the penalty for avoided land the route had to cross; they add up to it.
+    // The line cost's parts, which add up to it: construction (and of that, the slope's share)
+    // and land (the easement). The penalty for avoided land crossed is kept apart: it only
+    // chooses between a long line's tries.
     out.buildPart = m.build; out.landPart = m.land; out.slopePart = m.slope; out.penaltyPart = m.penalty;
     out.avoided = m.avoided;
-    out.avoidPts = m.hits.map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
+    var toLL = function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; };
+    out.avoidPts = m.hits.map(toLL);
+    out.avoidRuns = m.runs.map(function (q) { return q.map(toLL); });
     out.line = pts.map(function (q) { var ll = g.cor.P.inv(q[0], q[1]); return [+ll[0].toFixed(6), +ll[1].toFixed(6)]; });
     if (terr) {
       var pr = profile(dem, out.line, 200);

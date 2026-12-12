@@ -345,8 +345,9 @@ async function runLong(m) {
     });
     tried = round + 1;
     var cand = { r: r, c: c, secs: secs, dem: dem, learned: learned.length, round: round };
-    // Keep the cheapest try: the penalty outweighs everything else, so the one that crosses least avoided land.
-    if (!best || (r.found && (!best.r.found || r.out.cost < best.r.out.cost))) best = cand;
+    // Keep the cheapest try, penalty in: the one that crosses least avoided land, then the cheapest to build.
+    var score = function (x) { return x.out.cost + (x.out.penaltyPart || 0); };
+    if (!best || (r.found && (!best.r.found || score(r) < score(best.r)))) best = cand;
     if (!r.found || !(r.out.avoided > 0)) break;
     var nf = TLR.learnAvoided(longCache.data, table, r.out.avoidPts).filter(function (f) { return learned.indexOf(f) < 0; });
     if (!nf.length) { why = 'nothing'; break; }

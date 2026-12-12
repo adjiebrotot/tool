@@ -106,7 +106,7 @@
       "name": "What do the build factor, the land price and the slope do?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, $2,250 plus $80. The terrain comes from the slope under each cell: rolling from 8%, hilly from 15%, mountainous from 25%. Avoided land and ground over Too steep add 10¹⁵ a metre, except inside the approach zone."
+        "text": "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, $2,250 plus $80. The terrain comes from the slope under each cell: rolling from 8%, hilly from 15%, mountainous from 25%. Avoided land and ground over Too steep cost the same when the route has to cross them."
       }
     },
     {
@@ -122,7 +122,7 @@
       "name": "What happens when avoided land closes the corridor?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The route crosses it at the shortest place, and each metre adds 10¹⁵ to the cost in any currency, more than any detour costs even in rials or dong. The crossing shows in the Estimated cost and the Penalty column. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
+        "text": "The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
       }
     },
     {
@@ -262,7 +262,7 @@
         </select>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Approach zone <i class="tip-icon" data-tip="Within this distance of each end, avoided land is crossed at its own cost, without the penalty, so a line can reach a substation that stands in a town.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Approach zone <i class="tip-icon" data-tip="Within this distance of each end, avoided land is crossed freely, so a line can reach a substation that stands in a town.">?</i></span></div>
         <div class="affix-wrap"><input class="affix-input has-suffix" id="approach" type="number" inputmode="decimal" min="0" max="3000" step="1" value="500"/><span class="suffix">m</span></div>
       </div>
     </div>
@@ -311,7 +311,7 @@
           <span class="affix-wrap"><input class="affix-input has-suffix" id="factorMountain" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.5" aria-label="Mountainous ground: build factor"/><span class="suffix">×</span></span>
         </div>
         <div class="terr-row terr-steep">
-          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground this steep is avoided the way an avoided land type is: crossed only where nothing goes round, at the same penalty, and at its own cost inside the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. Set the slope above to 0 for no limit.">?</i></span></span>
+          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground this steep is avoided the way an avoided land type is: crossed only where nothing goes round it, and freely inside the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. Set the slope above to 0 for no limit.">?</i></span></span>
           <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="maxSlope" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
           <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="∞" disabled tabindex="-1" aria-hidden="true"/></span>
           <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="Avoid" disabled tabindex="-1" aria-hidden="true"/></span>
@@ -325,7 +325,7 @@
         <span>Land type</span>
         <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
         <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
-        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land wherever the corridor allows. Where nothing goes round, it crosses at the shortest place, and each metre adds 10&lt;sup&gt;15&lt;/sup&gt; to the cost, in any currency, so the crossing shows in the estimate. Inside the approach zone it costs only its own price.">?</i></span>
+        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land wherever the corridor allows. Where nothing goes round, it crosses at the shortest place, drawn red on the map, and inside the approach zone it crosses freely. Either way the crossing costs what building on this land costs.">?</i></span>
       </div>
       <div id="landRows"></div>
       <div class="field-sub land-note" id="landNote"></div>
@@ -422,7 +422,7 @@
       <div class="sub" id="mLenSub"></div>
     </div>
     <div class="metric card">
-      <div class="label"><span class="tip-wrap">Estimated cost <i class="tip-icon" data-tip="Construction and easement along the route, the angle points, and the penalty for any avoided land the route has to cross. Not the grid search's own figure: the route is measured again on the land. Cost breakdown, below, adds it up.">?</i></span></div>
+      <div class="label"><span class="tip-wrap">Estimated cost <i class="tip-icon" data-tip="What the line costs to build: construction and easement along the route, and the angle points. Not the grid search's own figure: the route is measured again on the land. Cost breakdown, below, adds it up.">?</i></span></div>
       <div class="value" id="mCost">–</div>
       <div class="sub" id="mCostSub"></div>
     </div>
@@ -473,7 +473,7 @@
       </div>
       <div class="faq-item">
         <h3>What do the build factor, the land price and the slope do?</h3>
-        <p>A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, $2,250 plus $80. The terrain comes from the slope under each cell: rolling from 8%, hilly from 15%, mountainous from 25%. Avoided land and ground over Too steep add 10¹⁵ a metre, except inside the approach zone.</p>
+        <p>A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, $2,250 plus $80. The terrain comes from the slope under each cell: rolling from 8%, hilly from 15%, mountainous from 25%. Avoided land and ground over Too steep cost the same when the route has to cross them.</p>
       </div>
       <div class="faq-item">
         <h3>Why does the route have so many angle points, and how do I get fewer?</h3>
@@ -481,7 +481,7 @@
       </div>
       <div class="faq-item">
         <h3>What happens when avoided land closes the corridor?</h3>
-        <p>The route crosses it at the shortest place, and each metre adds 10¹⁵ to the cost in any currency, more than any detour costs even in rials or dong. The crossing shows in the Estimated cost and the Penalty column. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart.</p>
+        <p>The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart.</p>
       </div>
       <div class="faq-item">
         <h3>Can I use the route for a real line?</h3>

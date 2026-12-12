@@ -117,6 +117,7 @@ body.light{
 .lg-line{width:18px;height:0;border-top:3px solid var(--tl-route);flex-shrink:0;}
 .lg-line.straight{border-top:2px dashed var(--tl-straight);}
 .lg-line.first{border-top:3px dotted var(--tl-straight);}
+.lg-line.avoid{border-top-color:var(--negative);}
 .map-foot{font-size:.76rem;color:var(--muted);margin-top:8px;}
 
 .map-wrap{position:relative;width:100%;height:clamp(440px,70vh,800px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);background:var(--input-bg);}

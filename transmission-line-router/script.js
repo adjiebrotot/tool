@@ -52,7 +52,6 @@
   function grp(n, dp) { return Number(n).toLocaleString('en', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
   function money(v) {
     var a = Math.abs(v), s = sym();
-    if (a >= 1e15) return s + grp(v / 1e12) + 'T';             // a route that carries the avoided-land penalty
     if (a >= 1e12) return s + (v / 1e12).toFixed(a >= 1e13 ? 1 : 2) + 'T';
     if (a >= 1e9) return s + (v / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B';
     if (a >= 1e6) return s + (v / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M';
@@ -60,8 +59,6 @@
     return s + grp(v, 0);
   }
   function km(m, dp) { return (m / 1000).toFixed(dp == null ? 2 : dp) + ' km'; }
-  // The penalty a metre of avoided land adds (tlr-core.js's AVOID_PENALTY, 10^15), as the page writes it.
-  var PEN_HTML = '10<sup>15</sup>';
   function pct(x, dp) { return (x * 100).toFixed(dp == null ? 0 : dp) + '%'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
@@ -431,7 +428,7 @@
     legendLines();
   }
   function clearRoute() {
-    ['route', 'halo', 'angles'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
+    ['route', 'halo', 'avoid', 'angles'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
   }
   function drawRoute(line) {
     if (!map) return;
@@ -439,6 +436,13 @@
     layers.halo = L.polyline(line, { color: cssVar('--tl-route-halo'), weight: 8, opacity: 0.85, interactive: false }).addTo(map);
     layers.route = L.polyline(line, { color: cssVar('--tl-route'), weight: 4, opacity: 1, lineJoin: 'round' }).addTo(map);
     layers.route.bindTooltip('Least-cost route', { sticky: true });
+    // The stretches across avoided land (where nothing in the corridor goes round), in the danger colour.
+    var runs = avoidRuns();
+    if (runs.length) {
+      layers.avoid = L.polyline(runs, { color: cssVar('--negative'), weight: 4, opacity: 1, lineJoin: 'round' }).addTo(map);
+      layers.avoid.bindTooltip('Across avoided land', { sticky: true });
+    }
+    legendLines();
     var group = L.layerGroup();
     for (var i = 1; i < line.length - 1; i++) {
       L.marker(line[i], { icon: L.divIcon({ className: '', html: '<div class="tl-angle"></div>', iconSize: [9, 9], iconAnchor: [4.5, 4.5] }), interactive: true, keyboard: false })
@@ -451,6 +455,7 @@
   function recolour() {
     if (layers.route) layers.route.setStyle({ color: cssVar('--tl-route') });
     if (layers.halo) layers.halo.setStyle({ color: cssVar('--tl-route-halo') });
+    if (layers.avoid) layers.avoid.setStyle({ color: cssVar('--negative') });
     if (layers.first) layers.first.setStyle({ color: cssVar('--tl-straight') });
     drawStraight();
     if (lastLand) paintLand();
@@ -484,8 +489,9 @@
   }
   /* ── The key, grouped (the Capacity Expansion Planner's): the lines, the land, what the line
      crosses and what it avoids, each row led by its name. The map's picture draws the same key. */
+  function avoidRuns() { return out && out.found && out.avoidRuns ? out.avoidRuns : []; }
   function keyGroups(present, table, steep, withOpen) {
-    var lines = [{ line: '', label: 'Route' }].concat(first ? [{ line: 'first', label: 'First pass' }] : []).concat([{ line: 'straight', label: 'Straight line' }]);
+    var lines = [{ line: '', label: 'Route' }].concat(avoidRuns().length ? [{ line: 'avoid', label: 'Across avoided land' }] : []).concat(first ? [{ line: 'first', label: 'First pass' }] : []).concat([{ line: 'straight', label: 'Straight line' }]);
     var land = [], cross = [], avoid = [];
     LAND.forEach(function (t, i) {
       if (!present || !present[i]) return;
@@ -600,6 +606,7 @@
     if (out && out.found) {
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
+      avoidRuns().forEach(function (r) { parts.push('<polyline points="' + poly(r) + '" fill="none" stroke="' + (cssVar('--negative') || '#E63939') + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>'); });
       for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.2" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="1.8"/>'); }
     }
     ['start', 'finish'].forEach(function (wh) {
@@ -626,7 +633,7 @@
         if (x + iw > X0 + mw && x > X0 + LABW) { x = X0 + LABW; y += 20; }
         if (it.line != null) {
           var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
-          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
+          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line === 'avoid' ? (cssVar('--negative') || '#E63939') : it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
         } else {
           parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="' + cssVar('--tl-' + it.key) + '" fill-opacity="' + (it.key === 'open' ? 0.35 : 0.85) + '"/>');
           if (it.off) parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="url(#tlKeyHatch)"/>');
@@ -998,9 +1005,10 @@
 
   /* ── Results ── */
   var lastP = null;
-  // The engine a kept result was solved with. 2: avoided land is a penalty, not a wall, so a
-  // result kept from before (a No route among them) is solved again rather than shown.
-  var ENGINE = 2;
+  // The engine a kept result was solved with. 3: avoided land steers the search but is crossed
+  // where nothing goes round, at its built cost, so a result kept from before (a No route among
+  // them) is solved again rather than shown.
+  var ENGINE = 3;
   function nameOf(i) { return LAND[i].name; }
   function setKpi(id, v, sub, neg) {
     $(id).textContent = v; $(id).classList.toggle('neg', !!neg);
@@ -1037,24 +1045,23 @@
     drawRoute(o.line);
     var longer = o.length / st.length - 1;
     setKpi('mLen', km(o.length), (longer >= 0 ? pct(longer, 1) + ' longer than' : pct(-longer, 1) + ' shorter than') + ' the straight ' + km(st.length, 1));
-    var pen = o.penaltyPart || 0;
-    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + (o.slopePart >= 0.5 ? ' (slope ' + money(o.slopePart) + ')' : '') + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : '') +
-      (pen > 0 ? ', avoided land ' + money(pen) : ''), pen > 0);
+    var crossesAvoided = (o.avoided || 0) > 0;
+    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + (o.slopePart >= 0.5 ? ' (slope ' + money(o.slopePart) + ')' : '') + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : ''));
     setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
     // The answer, against the straight line.
     var title, body, tone = '', learnt = cf && cf.learned ? ' On try ' + cf.tries + ' it also went round ' + (cf.learned === 1 ? 'an avoided area' : grp(cf.learned) + ' avoided areas') + ' that the detailed search had met on the way.' : '';
-    if (pen > 0) {
-      // The route had to cross avoided land: say how much, what, and what the line costs without the penalty.
+    if (crossesAvoided) {
+      // The route had to cross avoided land: say how much, what, and where it shows on the map.
       tone = 'warn';
-      title = 'The cheapest route still crosses ' + km(o.avoided, 2) + ' of avoided land: nothing in the corridor goes round it.';
+      title = 'The route crosses ' + km(o.avoided, 2) + ' of avoided land: nothing in the corridor goes round it.';
       var crossed = [];
       o.byPen.forEach(function (v, i) {
         if (v <= 0) return;
         var name = o.table[i].avoid ? LAND[i].name.toLowerCase() : 'ground steeper than ' + grp(o.terrain && o.terrain.limit) + '%';
         crossed.push(name + ' (' + km(v / TLR.AVOID_PENALTY, 2) + ')');
       });
-      body = 'It crosses ' + list(crossed) + ' where the crossing is shortest. Each metre of it adds ' + PEN_HTML + ' to the cost, so the estimate of ' + money(o.cost) +
-        ' is nearly all penalty: the line itself, ' + km(o.length, 1) + ' with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + ', costs about ' + money(o.cost - pen) + '.' +
+      body = 'It crosses ' + list(crossed) + ' where the crossing is shortest, drawn red on the map. The line, ' + km(o.length, 1) + ' with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') +
+        ', costs about ' + money(o.cost) + ' to build, the crossing priced like the land it is.' +
         (cf ? ' A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells set its path' + (cf.tries > 1 ? ', in ' + cf.tries + ' tries.' : '.') + learnt : '') +
         ' To keep the line off it, widen the corridor, lower the building clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
     } else if (cf) {
@@ -1091,7 +1098,7 @@
   }
   /* ── The cost breakdown ──
      By land type: the route's length and its cost in parts (construction on flat ground, what
-     the slope adds, the easement and any avoided-land penalty), then the angle points, down to
+     the slope adds and the easement), then the angle points, down to
      the Estimated cost, beside the straight line's length on the same land. Under it, with
      the slope on, what each class of ground adds. The parts are the engine's own (measure()),
      so they add up to the figure in the Estimated cost card. A run saved before the parts
@@ -1108,10 +1115,10 @@
     return rows;
   }
   // Which cost columns the table shows: the parts when the run has them, Slope with the slope
-  // on, Penalty when the route crosses avoided land.
+  // on.
   function tableCols(o) {
     var has = !!(o && o.found && o.byBuild && o.byLand), tr = o && o.terrain || {};
-    return { parts: has, slope: has && (tr.status === 'on' || tr.status === 'part'), pen: has && (o.penaltyPart || 0) > 0 };
+    return { parts: has, slope: has && (tr.status === 'on' || tr.status === 'part') };
   }
   function costHead(c) {
     var s = sym() || 'cost', cols = [['Land type', ''], ['Route', 'km'], ['Share', '%']];
@@ -1119,7 +1126,6 @@
       cols.push(['Construction', s]);
       if (c.slope) cols.push(['Slope', s]);
       cols.push(['Easement', s]);
-      if (c.pen) cols.push(['Penalty', s]);
     }
     cols.push(['Cost', s], ['Straight line', 'km']);
     return cols;
@@ -1136,16 +1142,12 @@
     });
     return rows.filter(function (r) { return r.to == null || r.to > r.from; });
   }
-  // A figure in the table: whole units, or trillions once the avoided-land penalty is in it,
-  // where the digits past the fifteenth carry nothing (the Estimated cost card reads the same).
-  function cellAmt(v) { return Math.abs(v) >= 1e15 ? grp(v / 1e12) + 'T' : grp(v); }
   function slopeRange(r) { return r.from === 0 ? 'under ' + r.to + '%' : r.to == null ? 'from ' + r.from + '%' : r.from + '% to ' + r.to + '%'; }
   function renderTable() {
     var o = out;
     if (!o) { $('tableWrap').innerHTML = ''; return; }
     var rows = tableRows(), c = tableCols(o), head = costHead(c), n = head.length;
     var num = function (v) { return '<td class="num">' + (v == null ? '' : v) + '</td>'; };
-    var grp = cellAmt;   // every amount in this table
     var html = '<div class="table-wrap cost-wrap"><table class="data-table land-table cost-table"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h[0]) + (h[1] ? ' <span class="th-unit">' + esc(h[1]) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
     rows.forEach(function (r) {
       html += '<tr><td class="name"><span class="sw" style="background:var(--tl-' + LAND[r.i].key + ')"></span>' + esc(r.name) + (r.avoid ? ' (avoided)' : '') + '</td>' +
@@ -1154,7 +1156,6 @@
         html += num(grp(r.build));
         if (c.slope) html += num(grp(r.slope));
         html += num(grp(r.land));
-        if (c.pen) html += '<td class="num' + (r.pen > 0 ? ' off' : '') + '">' + grp(r.pen) + '</td>';
       }
       html += num(o.found ? grp(r.cost) : '–') + '<td class="num' + (r.avoid && r.straight > 0 ? ' off' : '') + '">' + (r.straight / 1000).toFixed(2) + '</td></tr>';
     });
@@ -1164,7 +1165,6 @@
         html += num(grp(o.buildPart - o.slopePart));
         if (c.slope) html += num(grp(o.slopePart));
         html += num(grp(o.landPart));
-        if (c.pen) html += '<td class="num off">' + grp(o.penaltyPart) + '</td>';
       }
       html += num(grp(o.lineCost)) + num((o.straight.length / 1000).toFixed(2)) + '</tr>';
       var blank = function (k) { var t = ''; for (var j = 0; j < k; j++) t += '<td></td>'; return t; };
@@ -1193,7 +1193,7 @@
     t.forEach(function (x, i) { if (x.avoid) avoided.push(LAND[i].name.toLowerCase() + (LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
     var t0 = o.terrain || {}, steepOn = (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
     if (avoided.length || steepOn) add((avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.'),
-      'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, and each metre across adds ' + PEN_HTML + ' to the cost, the same figure in any currency. Within ' + p.approach + ' m of either end the crossing costs only the land’s own price, so the line can reach its substations.', true);
+      'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, or within ' + p.approach + ' m of either end so the line can reach its substations, and a crossing costs what building on that land costs.');
     if (p.bendCost > 0) add('An angle point costs ' + money(p.bendCost) + ' extra,', 'so the route keeps a bend only where it saves more than that.');
     add((o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? 'Grids of ' + o.grid.cell + ' to ' + o.grid.cellMax + ' m, ' + (p.buffer / 1000) + ' km either side of each section:' : 'A ' + o.grid.cell + ' m grid, ' + (p.buffer / 1000) + ' km either side of the ' + (o.coarse ? 'path' : 'straight line') + ':'), grp(o.grid.inside || o.grid.N) + ' cells, each taking the land type at its centre and joined to ' + ({ 1: 8, 2: 16, 3: 32 }[p.k]) + ' neighbours, so the search turns in steps no coarser than ' + ({ 1: '45', 2: '26.6', 3: '18.4' }[p.k]) + '°.');
     if (o.coarse) {
@@ -1232,7 +1232,7 @@
     var ll = function (q) { return [q[1], q[0]]; }, Z = out.lineZ;
     var props = { name: 'Least-cost route', length_m: Math.round(out.length), cost: Math.round(out.cost), currency_symbol: sym(), angle_points: out.angles.count, cell_m: out.grid.cell };
     if (out.terrain && out.terrain.profile) { props.slope_cost = Math.round(out.slopePart || 0); props.steepest_ground_pct = Math.round(out.terrain.maxSlope); }
-    if (out.penaltyPart > 0) { props.avoided_land_m = Math.round(out.avoided); props.avoided_land_penalty = Math.round(out.penaltyPart); }
+    if (out.avoided > 0) props.avoided_land_m = Math.round(out.avoided);
     var fc = { type: 'FeatureCollection', features: [
       { type: 'Feature', properties: props,
         geometry: { type: 'LineString', coordinates: out.line.map(function (q, i) { return Z && Z[i] != null ? [q[1], q[0], Z[i]] : ll(q); }) } },
@@ -1276,13 +1276,13 @@
     var lines = [head.map(function (h) { return h[1] ? h[0] + ' (' + h[1] + ')' : h[0]; }).concat(['Avoided']).join(',')];
     tableRows().forEach(function (r) {
       var v = ['"' + r.name + '"', (r.len / 1000).toFixed(3), (r.share * 100).toFixed(2)];
-      if (c.parts) { v.push(r0(r.build)); if (c.slope) v.push(r0(r.slope)); v.push(r0(r.land)); if (c.pen) v.push(r0(r.pen)); }
+      if (c.parts) { v.push(r0(r.build)); if (c.slope) v.push(r0(r.slope)); v.push(r0(r.land)); }
       v.push(o.found ? r0(r.cost) : '', (r.straight / 1000).toFixed(3), r.avoid ? 'yes' : 'no');
       lines.push(v.join(','));
     });
     if (o.found) {
       var v = ['Line', (o.length / 1000).toFixed(3), '100.00'];
-      if (c.parts) { v.push(r0(o.buildPart - o.slopePart)); if (c.slope) v.push(r0(o.slopePart)); v.push(r0(o.landPart)); if (c.pen) v.push(r0(o.penaltyPart)); }
+      if (c.parts) { v.push(r0(o.buildPart - o.slopePart)); if (c.slope) v.push(r0(o.slopePart)); v.push(r0(o.landPart)); }
       v.push(r0(o.lineCost), (o.straight.length / 1000).toFixed(3), '');
       lines.push(v.join(','));
       var pad = function (k) { return new Array(k + 1).join(','); };
