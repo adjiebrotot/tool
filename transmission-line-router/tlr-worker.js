@@ -50,6 +50,7 @@ async function loadData(src) {
   var boxes = src.tiles || [src.bbox], n = boxes.length, merged = { f: [], b: [] }, seen = new Set();
   for (var t = 0; t < n; t++) {
     var part = n > 1 ? 'Part ' + (t + 1) + ' of ' + n + ': ' : '';
+    if (t) await sleep(1000);   // a breath between parts, so a server does not see a burst
     var data = await fetchBox(boxes[t], src.buildings, part, t / n, 1 / n);
     if (n === 1) merged = data;
     else {
@@ -65,34 +66,41 @@ async function loadData(src) {
   return merged;
 }
 var lastMirror = 0;
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// One box from the first server that answers. When none does (often a busy server turning
+// away quick requests), wait and go round them again, twice at most.
 async function fetchBox(bbox, buildings, part, f0, share) {
-  var q = TLR.overpassQuery(bbox, buildings);
-  var last = '';
-  for (var k = 0; k < MIRRORS.length; k++) {
-    var mi = (lastMirror + k) % MIRRORS.length, host = MIRRORS[mi].split('/')[2];
-    stage('data', f0, part + 'asking ' + host + ' for the land use');
-    try {
-      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 200000);
-      var r = await fetch(MIRRORS[mi], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) { clearTimeout(timer); last = host + ' answered ' + r.status + (r.status === 429 ? ' (busy)' : ''); continue; }
-      var started = Date.now();
-      var body = await readAll(r, function (b) {
-        var s = (Date.now() - started) / 1000;
-        stage('data', f0 + share * 0.5, part + mb(b) + ' from ' + host + (s > 1 ? ' (' + (b / 1e6 / s).toFixed(1) + ' MB/s)' : ''));
-      });
-      clearTimeout(timer);
-      if (body.charAt(0) !== '{') { last = host + ' sent an error page'; continue; }
-      stage('data', f0 + share * 0.9, part + 'reading ' + mb(body.length));
-      var json = JSON.parse(body);
-      if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) { last = host + ': ' + json.remark.slice(0, 80); continue; }
-      lastMirror = mi;
-      return TLR.parseOverpass(json);
-    } catch (e) {
-      last = host + (e && e.name === 'AbortError' ? ' took too long' : ' could not be reached');
+  var q = TLR.overpassQuery(bbox, buildings), fails = [];
+  for (var round = 0; round < 3; round++) {
+    if (round) {
+      for (var w = round * 15; w > 0; w--) { stage('data', f0, part + 'servers busy, asking again in ' + w + ' s'); await sleep(1000); }
+    }
+    fails = [];
+    for (var k = 0; k < MIRRORS.length; k++) {
+      var mi = (lastMirror + k) % MIRRORS.length, host = MIRRORS[mi].split('/')[2];
+      stage('data', f0, part + 'asking ' + host + ' for the land use');
+      var ctl = new AbortController(), timer = setTimeout(ctl.abort.bind(ctl), 200000);
+      try {
+        var r = await fetch(MIRRORS[mi], { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!r.ok) { fails.push(host + ' answered ' + r.status + (r.status === 429 ? ' (busy)' : '')); continue; }
+        var started = Date.now();
+        var body = await readAll(r, function (b) {
+          var s = (Date.now() - started) / 1000;
+          stage('data', f0 + share * 0.5, part + mb(b) + ' from ' + host + (s > 1 ? ' (' + (b / 1e6 / s).toFixed(1) + ' MB/s)' : ''));
+        });
+        if (body.charAt(0) !== '{') { fails.push(host + ' sent an error page'); continue; }
+        stage('data', f0 + share * 0.9, part + 'reading ' + mb(body.length));
+        var json = JSON.parse(body);
+        if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) { fails.push(host + ': ' + json.remark.slice(0, 80)); continue; }
+        lastMirror = mi;
+        return TLR.parseOverpass(json);
+      } catch (e) {
+        fails.push(host + (e && e.name === 'AbortError' ? ' took too long' : ' could not be reached'));
+      } finally { clearTimeout(timer); }
     }
   }
-  throw Object.assign(new Error('No OpenStreetMap server answered' + (part ? ' for ' + part.replace(/: $/, '').toLowerCase() : '') + ' (' + last + '). Try again in a minute, or narrow the corridor.'), { code: 'fetch' });
+  throw Object.assign(new Error('No OpenStreetMap server answered' + (part ? ' for ' + part.replace(/: $/, '').toLowerCase() : '') + ' (' + fails.join('; ') + '). Try again in a minute, or narrow the corridor.'), { code: 'fetch' });
 }
 
 // A picture of the grid at most `max` pixels across, north up over the corridor's box in

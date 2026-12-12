@@ -162,9 +162,11 @@
       var pr = f.properties || {}, g = f.geometry && f.geometry.coordinates;
       if (!g || !pr.name) return;
       var lat = +g[1], lon = +g[0], kind = kindOf(pr);
-      var where = [pr.city || pr.county, pr.state, pr.country].filter(function (x, j, all) { return x && x !== pr.name && all.indexOf(x) === j; });
+      // A street or a small place also names its suburb, so two of one name tell apart.
+      var small = kind !== 'country' && kind !== 'state' && kind !== 'city' && kind !== 'county';
+      var where = [small ? pr.district || pr.locality : '', pr.city || pr.county, pr.state, pr.country].filter(function (x, j, all) { return x && x !== pr.name && all.indexOf(x) === j; });
       var key = (pr.name + '|' + where.join('|')).toLowerCase();
-      if (seen[key] && distKm(seen[key], { lat: lat, lon: lon }) < 3) return;
+      if (seen[key] && distKm(seen[key], { lat: lat, lon: lon }) < 15) return;
       seen[key] = { lat: lat, lon: lon };
       var nl = pr.name.toLowerCase();
       var score = (KIND_W[kind] || 1.5) - 0.25 * i +
