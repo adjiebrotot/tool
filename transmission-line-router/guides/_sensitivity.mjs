@@ -29,7 +29,7 @@ const base = solve({});
 const km = (m) => (m / 1000).toFixed(2) + ' km', M = (x) => '$' + (x / 1e6).toFixed(2) + 'M';
 console.log('Base', M(base.cost), km(base.len), base.ang, 'angle points;', base.cell + ' m cells', base.cells, 'explored', base.explored);
 console.log('  grid path', M(base.grid), km(base.gridLen), '| line', M(base.line), 'bends', M(base.bends), '| build', M(base.build), 'land', M(base.land));
-console.log('  straight', km(base.straight.length), 'blocked', km(base.straight.blocked));
+console.log('  straight', km(base.straight.length), 'avoided', km(base.straight.avoided + base.straight.blocked));
 console.log('  by type', TLR.LAND.map((t, i) => base.byType[i] > 0 ? `${t.key} ${km(base.byType[i])} ${M(base.byCost[i])}` : '').filter(Boolean).join(' | '));
 const T = TLR.landTable({}, 1000, 40);
 console.log('  per metre', T.map((t) => `${t.key} ${t.avoid ? 'avoided' : Math.round(t.perM)}`).join(', '));

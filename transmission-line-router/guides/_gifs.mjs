@@ -102,7 +102,7 @@ function quickStart() {
     let hit = false;
     if (along >= 0 && along <= L) {
       const c = Math.floor((a[0] + ux * along - g.x0) / g.cell), rr = Math.floor((a[1] + uy * along - g.y0) / g.cell);
-      hit = c >= 0 && rr >= 0 && c < g.W && rr < g.H && !isFinite(r.cst.cost[rr * g.W + c]);
+      hit = c >= 0 && rr >= 0 && c < g.W && rr < g.H && (r.cst.pen[rr * g.W + c] === 1 || !isFinite(r.cst.cost[rr * g.W + c]));
     }
     if (hit && !run) run = [px, px + 1];
     else if (hit) run[1] = px + 1;
@@ -110,7 +110,7 @@ function quickStart() {
   }
   if (run) avoid.push(run);
   const worked = {
-    avoid, straight: L, blocked: o.straight.blocked, gridLength: o.gridLength, gridCost: o.gridCost,
+    avoid, straight: L, blocked: o.straight.avoided + o.straight.blocked, gridLength: o.gridLength, gridCost: o.gridCost,
     length: o.length, lineCost: o.lineCost, angles: o.angles.count, bendCost: o.bendCost, bend: QS.bendCost, cost: o.cost, k: QS.k,
     corners: o.line.slice(1, -1).map((ll) => toPx(g.cor.P.fwd(ll[0], ll[1]))),
   };

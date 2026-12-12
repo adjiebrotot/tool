@@ -11,9 +11,10 @@ WHAT THIS TOOL DECIDES
 The least-cost route for a new overhead power line between two points (usually two substations),
 over OpenStreetMap land use and the slope of the ground: each land type costs its building cost
 times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price
-times the easement width, some land and ground that is too steep are avoided, and every angle point
-costs extra. It gives the route's length, cost, angle points and the length and cost on each land
-type, against the straight line.
+times the easement width, some land and ground that is too steep are avoided (crossed only where
+nothing goes round it, at a penalty of 10^15 a metre that stays in the cost), and every angle point
+costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type
+(construction, slope, easement, penalty and angle points) against the straight line.
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -69,7 +70,7 @@ Assumptions:
    15%, ×1.5 on mountainous from 25%, and ground steeper than 40% avoided.
 5. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings
    keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are
-   avoided outside 300 m of each end.
+   avoided outside 300 m of each end (crossed only where nothing goes round, at 10^15 a metre).
 https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
 ```
 https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
@@ -136,20 +137,21 @@ firstPass: First pass round sea and parks
   How a line over 60 km is searched. auto (the default) first finds a path round the sea, large
   lakes and avoided national parks on cells a few km wide, then searches in detail along that path
   in straight sections, corridor either side of each; this is what lets Perth to Sydney route round
-  the Great Australian Bight. off searches one corridor along the straight line, where the sea
-  counts as open land. Lines up to 60 km and Quick Starts search one corridor either way. Leave it
-  at auto unless the user asks.
+  the Great Australian Bight. When a section has to cross avoided land the first pass did not know,
+  it learns that land from the section and searches again, up to three tries. off searches one
+  corridor along the straight line, where the sea counts as open land. Lines up to 60 km and Quick
+  Starts search one corridor either way. Leave it at auto unless the user asks.
   Tip on the page: On a line over 60 km, a quick search on cells a few km wide first finds a path
   round the sea, large lakes and national parks. The detailed search then follows that path in
   straight sections, so the line need not keep to one straight corridor. Off searches one corridor
   along the straight line, as the tool did before, where the sea counts as open land.
 approach: Approach zone  (most important)
   Number (m after it). 0 to 3,000, step 1. Default 300.
-  The radius in metres round each end inside which avoided land is crossed at its own cost, so a
-  line can leave a substation in an industrial estate or beside houses. 300 to 500 is typical; raise
-  it if the tool finds no route because an end is boxed in.
-  Tip on the page: Within this distance of each end, avoided land is crossed at its own cost, so a
-  line can reach a substation that stands in a town.
+  The radius in metres round each end inside which avoided land is crossed at its own cost, without
+  the penalty, so a line can leave a substation in an industrial estate or beside houses. 300 to 500
+  is typical; raise it if the route crosses avoided land near an end.
+  Tip on the page: Within this distance of each end, avoided land is crossed at its own cost,
+  without the penalty, so a line can reach a substation that stands in a town.
 
 [Land: Ground]
 slope: Slope  (most important)
@@ -183,8 +185,9 @@ factorHilly: Hilly ground: build factor
 maxSlope: Mountainous ground: up to this slope, where ground is too steep; 0 for no limit  (most important)
   Number (% after it). 0 to 200, step 1. Default 40.
   Too steep: the steepest ground the route may cross, in percent (rise over run); steeper ground is
-  avoided outside the approach zone. 40 (about 22°) by default, pyorps's limit for overhead lines; 0
-  sets no limit. Raise it, or set 0, if the tool finds no route in mountains.
+  avoided outside the approach zone (crossed only where nothing goes round it, at the same penalty
+  as avoided land). 40 (about 22°) by default, pyorps's limit for overhead lines; 0 sets no limit.
+  Raise it, or set 0, if the route in mountains carries a penalty.
 factorMountain: Mountainous ground: build factor
   Number (× after it). 0 to 20, step 0.05. Default 1.5.
   The building cost on mountainous terrain as a multiple of flat ground, 1.5 by default (ESMAP's
@@ -209,7 +212,9 @@ avd_open: Avoid open land
   Checkbox: true or false. Default false.
   Whether the route avoids open land (true or false); the same for every land key. By default
   residential, special, protected and building are avoided (true) and every other land is not.
-  Avoided land is crossed only inside the approach zone.
+  Avoided land is crossed at its own cost inside the approach zone; elsewhere only where nothing in
+  the corridor goes round it, at a penalty of 10^15 a metre in any currency, which the estimated
+  cost includes.
 fac_crop: Orchards and plantations: build factor
   Number. 0 to 20, step 0.05. Default 1.1.
 prc_crop: Orchards and plantations: land price a square metre

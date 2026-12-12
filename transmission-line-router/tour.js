@@ -47,7 +47,7 @@ window.__TOUR = {
       title: '④ The land',
       body: '<ul><li>Terrain from the slope of the ground: rolling, hilly and mountainous ground each cost more to build on</li>' +
             '<li>Ground steeper than Too steep is avoided</li>' +
-            '<li>Each land type: a build factor, a land price, or avoid it</li></ul>'
+            '<li>Each land type: a build factor, a land price, or avoid it (crossed only where nothing goes round, at a penalty)</li></ul>'
     },
     {
       target: ['.ctrl-tabs', '#tab-costs'],
@@ -78,9 +78,9 @@ window.__TOUR = {
     {
       target: '#tableCard',
       onEnter: tlrResults,
-      title: '⑨ Land crossed',
+      title: '⑨ Cost breakdown',
       body: '<ul><li>Opens from its chevron</li>' +
-            '<li>Kilometres and cost in each land type, beside the straight line</li>' +
+            '<li>Kilometres and cost in each land type, split into construction, slope, easement and any penalty, down to the estimated cost</li>' +
             '<li>Share, above the map, saves the map as a picture and the route as GeoJSON or KML</li></ul>'
     },
     {

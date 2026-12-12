@@ -15,7 +15,7 @@
     {
       "q": "What do the build factor, the land price and the slope do?",
       "a": [
-        "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, the same metre costs $2,250 plus $80. The terrain comes from the slope under each cell: flat below 8%, rolling from 8%, hilly from 15% and mountainous from 25%, all of which you can change. Avoided land and ground over Too steep are crossed only inside the approach zone."
+        "A metre of line costs the construction cost a metre times the land's factor and its terrain's factor, plus the land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of flat forest at factor 1.5 and $2 a square metre costs $1,500 plus $80; on mountainous ground, at 1.5, $2,250 plus $80. The terrain comes from the slope under each cell: rolling from 8%, hilly from 15%, mountainous from 25%. Avoided land and ground over Too steep add 10¹⁵ a metre, except inside the approach zone."
       ]
     },
     {
@@ -25,9 +25,9 @@
       ]
     },
     {
-      "q": "Why can no route be found?",
+      "q": "What happens when avoided land closes the corridor?",
       "a": [
-        "Avoided land closes the corridor from side to side, or an end stands on avoided land beyond the approach zone. Dense villages and their building clearance are the usual cause. Widen the corridor, lower the building clearance, enlarge the approach zone, or allow a land type at a high factor instead of avoiding it."
+        "The route crosses it at the shortest place, and each metre adds 10¹⁵ to the cost in any currency, more than any detour costs even in rials or dong. The crossing shows in the Estimated cost and the Penalty column. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
       ]
     },
     {
