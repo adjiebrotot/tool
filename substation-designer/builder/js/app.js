@@ -1,0 +1,571 @@
+/* Substation Designer: the app. One design (model.js) is the whole state; every change goes
+   through commit(), which keeps an undo step, lays the design out again (layout.js), checks it
+   (checks.js) and redraws whichever view is open. The mini cache (Persist, shared.js) keeps the
+   design between visits as one object; Save and Open write and read the same object as a file.
+
+   window.SDB exposes the app to the tests. */
+
+import { layout } from './layout.js';
+import { runChecks } from './checks.js';
+import { blankDesign, normalise, findAny, clone } from './model.js';
+import { DEFS, BAY_KINDS } from './library.js';
+import { CLASSES } from './classes.js';
+import { viewsOf } from './sheet.js';
+import { extent } from './generator.js';
+import * as E from './edit.js';
+import { createStage } from './ui/stage.js';
+import { createPalette } from './ui/palette.js';
+import { createInspector } from './ui/inspector.js';
+import { renderChecks, renderSchedule } from './ui/panels.js';
+import { createStart } from './ui/start.js';
+import { createView3d } from './view3d.js';
+import * as X from './export.js';
+
+const $ = id => document.getElementById(id);
+const NS = 'substation-designer';
+const HIST = 80;
+
+const app = {
+  d: blankDesign(), S: null, checks: [], sel: null, view: 'plan', sec: '', rev: 0, qb: null,
+  undo: [], redo: [], last: null,
+};
+window.SDB = app;
+
+/* ---- Changes ---- */
+app.commit = function (label, fn, opts = {}) {
+  const before = JSON.stringify(app.d);
+  let res;
+  try { res = fn(app.d); }
+  catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
+  if (JSON.stringify(app.d) === before) { refresh({ quiet: true, keepPanel: opts.keepPanel }); return res; }
+  const now = Date.now();
+  const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
+  if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
+  app.last = { key: opts.merge || null, t: now };
+  app.redo = [];
+  refresh(opts);
+  save();
+  return res;
+};
+function restoreTo(entry, from, to) {
+  to.push({ s: JSON.stringify(app.d), label: entry.label });
+  app.d = normalise(JSON.parse(entry.s));
+  if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site') app.sel = null;
+  app.last = null;
+  refresh();
+  save();
+}
+app.doUndo = () => { const e = app.undo.pop(); if (!e) return; restoreTo(e, app.undo, app.redo); toast('Undone: ' + e.label); };
+app.doRedo = () => { const e = app.redo.pop(); if (!e) return; restoreTo(e, app.redo, app.undo); toast('Redone: ' + e.label); };
+
+// A whole new design (Quick Builder, a template, a file, Clear): one undo step.
+app.load = function (design, label, opts = {}) {
+  const had = app.d.yards.length || app.d.items.length;
+  app.commit(label, () => { app.d = normalise(design); });
+  app.sel = null;
+  if (opts.qb) app.qb = opts.qb;
+  setView('plan');
+  refresh({ fit: true });
+  if (had) toast(label, 'ok', true); else toast(label);
+};
+app.blank = function () { app.load(blankDesign(), 'A blank site'); };
+
+/* ---- Layout, checks, redraw ---- */
+let schedDirty = true;
+function refresh(opts = {}) {
+  try { app.S = layout(app.d); }
+  catch (e) { console.error(e); showAlert('The design could not be laid out: ' + (e && e.message ? e.message : e)); return; }
+  showAlert('');
+  try { app.checks = runChecks(app.S, app.d); } catch (e) { console.error(e); app.checks = []; }
+  app.rev++;
+  if (app.sel && app.sel !== 'site' && !findAny(app.d, app.sel)) app.sel = null;
+  sections();
+  if (app.view === '3d') view3d.rebuild(); else stage.render({ fit: opts.fit });
+  if (!opts.keepPanel) inspector.render();
+  const n = renderChecks(app, $('sdbChecks'));
+  badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
+  badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
+  schedDirty = true;
+  if (activeTab === 'sched') renderSched();
+  $('sdbUndo').disabled = !app.undo.length;
+  $('sdbRedo').disabled = !app.redo.length;
+  $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
+  $('sdbRedo').title = app.redo.length ? 'Redo: ' + app.redo[app.redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
+  emptyMsg();
+}
+function badge(el, n, one, many) {
+  el.hidden = !n;
+  el.textContent = n > 99 ? '99+' : String(n);
+  el.title = n + (n === 1 ? one : many);
+}
+function showAlert(t) { const a = $('sdbAlert'); a.textContent = t; }
+function emptyMsg() {
+  const m = $('sdbCanvasMsg');
+  if (app.view === '3d') return;
+  const empty = !app.d.yards.length && !app.d.items.length;
+  m.hidden = !empty;
+  if (empty && !m.dataset.empty) {
+    m.dataset.empty = '1';
+    m.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'sdb-card';
+    box.style.cssText = 'padding:16px 18px;text-align:left;box-shadow:var(--shadow-lg)';
+    box.innerHTML = '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Drag a Switchyard in from Components, then its bays, or let the Quick Builder lay one out.</p>';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-primary'; b.textContent = 'Open Quick start';
+    b.addEventListener('click', () => start.open());
+    box.appendChild(b);
+    m.appendChild(box);
+  }
+  if (!empty) delete m.dataset.empty;
+}
+
+/* ---- Selection ---- */
+app.select = function (id, opts = {}) {
+  app.sel = id || null;
+  if (opts.reveal && id) reveal(id);
+  if (app.view === '3d') view3d.highlight(); else stage.mark();
+  inspector.render();
+  if (!opts.quiet && id && window.innerWidth <= 767 && activeTab === 'props') { /* the bottom sheet stays as it is */ }
+};
+app.selOwners = function () {
+  const id = app.sel;
+  if (!id || id === 'site') return [];
+  const f = findAny(app.d, id);
+  if (!f) return [];
+  if (f.kind === 'yard') return [id, ...f.yard.buses.map(b => b.id)];
+  if (f.kind === 'bay') return [id, ...f.bay.eq.map(e => e.id)];
+  return [id];
+};
+app.nameOf = function (o) {
+  if (o === 'site') return 'Site fence and gate';
+  const f = findAny(app.d, o);
+  if (!f) return o;
+  if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
+  if (f.kind === 'bay') return f.bay.name + ' conductors';
+  if (f.kind === 'bus') return f.yard.name + ' ' + f.bus.name;
+  if (f.kind === 'yard') return f.yard.name;
+  if (f.kind === 'item') return f.item.desig + ' ' + (f.item.name || DEFS[f.item.type].short || DEFS[f.item.type].name);
+  return o;
+};
+// Bring what a check points at into view: its section if it is in another bay, else the plan
+function reveal(id) {
+  const f = findAny(app.d, id);
+  if (app.view === '3d') return;
+  if (app.view === 'sec') {
+    const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
+    if (bay && app.sec === 'sec:' + bay.id) return;
+    setView('plan');
+  }
+}
+
+/* ---- Views ---- */
+function sections() {
+  const sel = $('sdbSection');
+  const vs = viewsOf(app.S).filter(v => v.id !== 'plan');
+  const key = vs.map(v => v.id + v.name).join('|');
+  if (sel.dataset.key !== key) {
+    sel.innerHTML = '';
+    for (const v of vs) { const o = document.createElement('option'); o.value = v.id; o.textContent = v.name; sel.appendChild(o); }
+    sel.dataset.key = key;
+  }
+  if (!vs.some(v => v.id === app.sec)) {
+    // The section a reader most likely wants first: a line bay's
+    const line = app.S.bays.find(b => b.bay.kind === 'line') || app.S.bays.find(b => b.bay.eq.length);
+    app.sec = line ? 'sec:' + line.id : vs.length ? vs[0].id : '';
+  }
+  sel.value = app.sec;
+  if (app.view === 'sec' && !app.sec) setView('plan', true);
+}
+function setView(v, quiet) {
+  if (v === 'sec' && !viewsOf(app.S || layout(app.d)).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
+  const was = app.view;
+  app.view = v;
+  for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  $('sdbViewbar').hidden = v !== 'sec';
+  $('sdbStage').hidden = v === '3d';
+  $('sdbStatus').hidden = v === '3d';
+  for (const id of ['sdbZoomIn', 'sdbZoomOut']) $(id).disabled = v === '3d';
+  for (const b of document.querySelectorAll('#sdbExportMenu [data-export]')) b.disabled = v === '3d' && (b.dataset.export === 'svg' || b.dataset.export === 'pdf' || b.dataset.export === 'dxf');
+  if (v === '3d') { delete $('sdbCanvasMsg').dataset.empty; view3d.show(); }
+  else {
+    view3d.hide();
+    if (was !== v || quiet === undefined) { stage.render({ fit: was === '3d' ? false : true }); }
+    emptyMsg();
+  }
+  save();
+}
+app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); stage.render({ fit: true }); };
+
+/* ---- Adding, from the palette or Properties ---- */
+function selYard() {
+  const f = app.sel && findAny(app.d, app.sel);
+  if (f && f.yard) return f.yard;
+  if (f && f.kind === 'item' && f.item.yard) return app.d.yards.find(y => y.id === f.item.yard) || app.d.yards[0];
+  return app.d.yards[0] || null;
+}
+function selBay() {
+  const f = app.sel && findAny(app.d, app.sel);
+  return f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null;
+}
+function nextKv() {
+  if (!app.d.yards.length) return 132;
+  const lo = Math.min(...app.d.yards.map(y => y.kv));
+  const down = CLASSES.filter(c => c.kv < lo).map(c => c.kv);
+  return down.length ? (down.includes(33) && lo >= 110 ? 33 : down[down.length - 1]) : lo;
+}
+// Grow the land round what was just added, so a one-click add never lands outside the fence.
+function growLand(d) {
+  const before = d.site.W + 'x' + d.site.D;
+  const S = layout(d);
+  E.fitLand(d, S, extent(d), false);
+  return before !== d.site.W + 'x' + d.site.D ? d.site.W + ' × ' + d.site.D + ' m' : '';
+}
+function ensureYard(d) {
+  if (d.yards.length) return d.yards[0];
+  const id = E.addYard(d, 132, [20, Math.max(30, d.site.D / 2)]);
+  return d.yards.find(y => y.id === id);
+}
+app.addYard = function (kv, at) {
+  kv = kv || nextKv();
+  let grown = '';
+  const id = app.commit('Add a ' + kv + ' kV switchyard', d => {
+    let p = at;
+    if (!p) { const b = d.yards.length ? extent(d) : null; p = b ? [b.x1 + 18, (b.y0 + b.y1) / 2] : [20, Math.max(30, d.site.D / 2)]; }
+    const yid = E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
+    grown = growLand(d);
+    return yid;
+  });
+  if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+};
+app.addBus = function (yardId) {
+  const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
+  let grown = '';
+  const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); const r = E.addBus(d, yy.id); grown = growLand(d); return r; });
+  if (id) { app.select(id); if (grown) toast('The land grew to ' + grown + ' to fit it.'); }
+};
+app.addBay = function (kind, yardId, spot) {
+  const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
+  let grown = '';
+  const id = app.commit('Add a ' + BAY_KINDS[kind].short.toLowerCase(), d => {
+    let yy = y ? d.yards.find(v => v.id === y.id) : null;
+    if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
+    if (!yy.buses.length) E.addBus(d, yy.id);
+    const r = E.addBay(d, yy.id, kind, spot || {});
+    grown = growLand(d);
+    return r;
+  });
+  if (id) { app.select(id); toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+};
+app.addEquipment = function (type, bayId, opts = {}) {
+  const bay = bayId ? (findAny(app.d, bayId) || {}).bay : selBay();
+  if (!bay) { toast('Select a bay first, or drag it onto one on the drawing.', 'warn'); return; }
+  const after = !opts.x && app.sel && findAny(app.d, app.sel) && findAny(app.d, app.sel).kind === 'el' && findAny(app.d, app.sel).bay.id === bay.id ? app.sel : null;
+  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addEquipment(d, bay.id, type, { x: opts.x, after }));
+  if (id) app.select(id);
+};
+app.addItem = function (type, at) {
+  let p = at;
+  if (!p) {
+    // The middle of what the plan shows, else the middle of the site
+    const m = app.view === 'plan' && stage.map ? stage.centre() : null;
+    p = m || [app.d.site.W / 2, app.d.site.D / 2];
+  }
+  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2));
+  if (id) app.select(id);
+};
+app.addPart = function (part) {
+  if (part.kind === 'bay') app.addBay(part.type);
+  else if (part.kind === 'bus') app.addBus();
+  else if (part.kind === 'yard') app.addYard();
+  else if (part.kind === 'eq') app.addEquipment(part.type);
+  else if (part.kind === 'item') app.addItem(part.type);
+};
+// A drop on the drawing: m is the model point (plan: east, north; section: along, up)
+app.dropPart = function (part, at) {
+  const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
+  if (part.kind === 'eq') {
+    let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
+    if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
+    if (!bay) { toast('Drop it on a bay: on its equipment or the strip it takes.', 'warn'); return; }
+    const x = stage.bayX(bay.id, at.m);
+    app.addEquipment(part.type, bay.id, { x: x == null ? undefined : Math.round(x * 20) / 20 });
+    return;
+  }
+  if (at.kind !== 'plan') { toast('Switch to the plan to place it.', 'warn'); return; }
+  if (part.kind === 'item') { app.addItem(part.type, at.m); return; }
+  if (part.kind === 'yard') { app.addYard(null, at.m); return; }
+  // A bay or a busbar: the yard under the pointer, else the nearest
+  let y = f && f.yard ? f.yard : null;
+  if (!y && app.d.yards.length) {
+    let best = Infinity;
+    for (const yy of app.d.yards) { const s = E.yardSpot(yy, at.m[0], at.m[1]); const L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = yy; } }
+  }
+  if (part.kind === 'bus') { app.addBus(y ? y.id : null); return; }
+  const spot = y ? E.yardSpot(y, at.m[0], at.m[1]) : null;
+  app.addBay(part.type, y ? y.id : null, spot ? { col: spot.col, side: spot.side } : {});
+};
+
+app.remove = function (id) {
+  const f = findAny(app.d, id);
+  if (!f) return;
+  const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.item.desig;
+  const parent = f.kind === 'el' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
+  app.commit('Delete ' + name, d => { E.removeAny(d, id); });
+  app.select(parent && findAny(app.d, parent) ? parent : null);
+  toast('Deleted ' + name + '.', 'ok', true);
+};
+app.duplicate = function (id) {
+  const f = findAny(app.d, id || app.sel);
+  if (!f) return;
+  let nid = null;
+  if (f.kind === 'bay') { let grown = ''; nid = app.commit('Duplicate ' + f.bay.name, d => { const r = E.duplicateBay(d, f.bay.id); grown = growLand(d); return r; }); if (grown) toast('The land grew to ' + grown + ' to fit it.'); }
+  else if (f.kind === 'item') nid = app.commit('Duplicate ' + f.item.desig, d => E.duplicateItem(d, f.item.id));
+  else if (f.kind === 'el') nid = app.commit('Duplicate ' + (f.el.desig || 'equipment'), d => {
+    const r = E.addEquipment(d, f.bay.id, f.el.type, { after: f.el.id });
+    const nf = findAny(d, r); if (nf) { nf.el.P = clone(f.el.P || {}); nf.el.rot = f.el.rot; }
+    return r;
+  });
+  else return;
+  if (nid) app.select(nid);
+};
+app.moveBay = function (bayId, col, side) {
+  const f = findAny(app.d, bayId);
+  if (!f) return;
+  let ok = true;
+  app.commit('Move ' + f.bay.name, d => { ok = E.moveBay(d, bayId, col, side); if (ok) growLand(d); });
+  if (!ok) toast('That column holds a bus section.', 'warn');
+};
+app.fitLand = function (shrink) {
+  app.commit(shrink ? 'Shrink the land to fit' : 'Fit the land', d => { E.fitLand(d, layout(d), extent(d), shrink); });
+  stage.render({ fit: true });
+  toast('The land is ' + app.d.site.W + ' × ' + app.d.site.D + ' m.');
+};
+app.toast = (m, s) => toast(m, s);
+
+/* ---- Nudge and turn the selection from the keyboard ---- */
+function nudge(dx, dy, big) {
+  const f = app.sel && findAny(app.d, app.sel);
+  if (!f) return false;
+  if (f.kind === 'el') {
+    const s = (big ? 0.5 : 0.05) * (dx || dy);
+    app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
+    return true;
+  }
+  const st = big ? 5 : 0.5;
+  if (f.kind === 'item') { app.commit('Move ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.x = Math.round((i.x + dx * st) * 100) / 100; i.y = Math.round((i.y + dy * st) * 100) / 100; }, { merge: 'n' + f.item.id }); return true; }
+  if (f.kind === 'yard' || f.kind === 'bus') {
+    app.commit('Move ' + f.yard.name, d => {
+      const y = d.yards.find(v => v.id === f.yard.id);
+      y.x = Math.round((y.x + dx * st) * 100) / 100; y.y = Math.round((y.y + dy * st) * 100) / 100;
+      for (const it of d.items) if (it.yard === y.id && y.bays.some(b => b.feeds && b.feeds.item === it.id)) { it.x = Math.round((it.x + dx * st) * 100) / 100; it.y = Math.round((it.y + dy * st) * 100) / 100; }
+    }, { merge: 'n' + f.yard.id });
+    return true;
+  }
+  return false;
+}
+function turn(back) {
+  const f = app.sel && findAny(app.d, app.sel);
+  if (!f) return;
+  if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
+  else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.rot = (((i.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; });
+}
+
+/* ---- Toasts ---- */
+function toast(msg, sev = 'ok', withUndo) {
+  const box = $('sdbToasts');
+  const t = document.createElement('div');
+  t.className = 'sdb-toast' + (sev === 'warn' ? ' sdb-toast-warn' : sev === 'error' ? ' sdb-toast-error' : '');
+  const m = document.createElement('span'); m.className = 'sdb-toast-msg'; m.textContent = msg; t.appendChild(m);
+  if (withUndo) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-secondary'; b.textContent = '↶ Undo';
+    b.addEventListener('click', () => { app.doUndo(); t.remove(); });
+    t.appendChild(b);
+  }
+  while (box.children.length > 2) box.firstChild.remove();
+  box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, withUndo ? 6000 : 3500);
+}
+
+/* ---- Persist: the design in the mini cache, as one object ---- */
+let persist = null, restored = null;
+function save() { if (persist) persist.schedule(); }
+
+/* ---- Wiring ---- */
+const stage = createStage(app, $('sdbStage'));
+// The 3D view frames the model in the same free area between the panels as the drawings
+app.insets = ref => stage.insets(ref);
+stage.centre = function () {
+  const st = $('sdbStage').getBoundingClientRect();
+  const m = this.map;
+  if (!m) return null;
+  const svg = $('sdbStage').firstElementChild;
+  const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+  const p = m.toModel(vb[0] + vb[2] / 2, vb[1] + vb[3] / 2);
+  return st.width ? p : null;
+};
+const view3d = createView3d(app, $('sdbThree'), $('sdbCanvasMsg'));
+const inspector = createInspector(app, $('sdbInspector'));
+const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
+createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
+
+// Tabs
+let activeTab = 'props';
+for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) t.addEventListener('click', () => setTab(t.dataset.tab));
+function setTab(k) {
+  activeTab = k;
+  for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) { const on = t.dataset.tab === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  for (const p of document.querySelectorAll('#sdbSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k);
+  const side = $('sdbSide');
+  if (side.classList.contains('is-folded')) fold(side, $('sdbSideToggle'), false);
+  if (k === 'sched' && schedDirty) renderSched();
+}
+function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
+
+// Docks: fold, and drag by the title bar (double-click puts it back)
+function fold(dock, btn, on) {
+  dock.classList.toggle('is-folded', on);
+  btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+}
+for (const [dock, btn] of [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), $('sdbSideToggle')]]) {
+  btn.addEventListener('click', () => { fold(dock, btn, !dock.classList.contains('is-folded')); });
+  const head = dock.querySelector('.sdb-dock-head');
+  let drag = null;
+  head.addEventListener('pointerdown', e => {
+    if (window.innerWidth <= 767 || e.button !== 0 || e.target.closest('button, input, select, [role=tab]')) return;
+    const r = dock.getBoundingClientRect(), pr = $('sdbApp').getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pr };
+    head.setPointerCapture(e.pointerId);
+    dock.classList.add('is-dragging');
+  });
+  head.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const x = Math.max(0, Math.min(drag.pr.width - 80, e.clientX - drag.pr.left - drag.dx));
+    const y = Math.max(0, Math.min(drag.pr.height - 40, e.clientY - drag.pr.top - drag.dy));
+    dock.classList.add('is-free');
+    dock.style.left = x + 'px'; dock.style.top = y + 'px';
+    dock.style.setProperty('--sdb-free-top', y + 'px');
+  });
+  const end = () => { if (drag) { drag = null; dock.classList.remove('is-dragging'); } };
+  head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+  head.addEventListener('dblclick', e => { if (e.target.closest('button, [role=tab]')) return; dock.classList.remove('is-free'); dock.style.left = dock.style.top = ''; });
+}
+// A phone opens on the drawing: both panels folded to their title bars
+if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
+
+// Toolbar
+$('sdbUndo').addEventListener('click', app.doUndo);
+$('sdbRedo').addEventListener('click', app.doRedo);
+for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view));
+$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); save(); });
+$('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
+$('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
+$('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
+$('sdbQsBtn').addEventListener('click', () => start.open());
+$('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });
+$('sdbOpen').addEventListener('click', () => $('sdbOpenInput').click());
+$('sdbOpenInput').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  file.text().then(txt => {
+    let obj;
+    try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
+    if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
+    app.load(obj, 'Opened ' + file.name);
+  });
+});
+$('sdbClear').addEventListener('click', () => {
+  if (!app.d.yards.length && !app.d.items.length) return;
+  if (!confirm('Clear the whole design? Undo brings it back.')) return;
+  app.load(blankDesign(), 'Cleared the design');
+});
+
+// Export menu
+const menu = $('sdbExportMenu'), exBtn = $('sdbExport');
+function menuOpen(on) {
+  menu.hidden = !on;
+  exBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (on) {
+    const r = exBtn.getBoundingClientRect(), pr = $('sdbApp').getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(pr.width - 300, r.right - pr.left - 292)) + 'px';
+    menu.style.top = (r.bottom - pr.top + 8) + 'px';
+    const first = menu.querySelector('button:not(:disabled)'); if (first) first.focus();
+  }
+}
+exBtn.addEventListener('click', e => { e.stopPropagation(); menuOpen(menu.hidden); });
+document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== exBtn) menuOpen(false); });
+menu.addEventListener('keydown', e => {
+  const items = [...menu.querySelectorAll('button:not(:disabled)')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  else if (e.key === 'Escape') { menuOpen(false); exBtn.focus(); }
+});
+for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => {
+  menuOpen(false);
+  const k = b.dataset.export, v = app.view === 'sec' ? app.sec : 'plan';
+  try {
+    if (k === 'svg') X.exportSVG(app.S, app.d, v);
+    else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v); }
+    else if (k === 'pdf') { X.exportPDF(app.S, app.d, v); toast('Choose Save as PDF in the print dialog. The page size is the sheet’s.'); }
+    else if (k === 'dxf') X.exportDXF(app.S, app.d, v);
+    else if (k === 'glb') { toast('Building the 3D model…'); const blob = await view3d.exportGLB(); X.download(blob, X.slug(app.d.meta.title) + '.glb'); }
+    else if (k === 'csv') X.exportCSV(app.S, app.d);
+    else if (k === 'json') X.exportJSON(app.d);
+  } catch (e) {
+    console.error(e);
+    toast(k === 'glb' ? 'The 3D model needs three.js from the jsDelivr CDN, and it did not load.' : 'That file could not be made: ' + (e && e.message ? e.message : e), 'error');
+  }
+});
+
+// Footer
+$('sdbFootMore').addEventListener('click', () => { const f = $('sdbFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('sdbFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (start.isOpen) return;
+  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z')) { if (typing) return; e.preventDefault(); if (e.shiftKey) app.doRedo(); else app.doUndo(); return; }
+  if (mod && (e.key === 'y' || e.key === 'Y')) { if (typing) return; e.preventDefault(); app.doRedo(); return; }
+  if (typing) return;
+  if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); app.duplicate(); return; }
+  if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
+  if (mod) return;
+  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (app.sel) app.select(null); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site') { e.preventDefault(); app.remove(app.sel); return; }
+  if (e.key === 'r' || e.key === 'R') { turn(e.shiftKey); return; }
+  if (e.key.startsWith('Arrow') && app.sel) {
+    const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+    if (nudge(dx, dy, e.shiftKey)) e.preventDefault();
+    return;
+  }
+  if (e.key === '1') setView('plan'); else if (e.key === '2') setView('sec'); else if (e.key === '3') setView('3d');
+  else if (e.key === 'f' || e.key === 'F') $('sdbFit').click();
+});
+
+/* ---- Start ---- */
+if (window.Persist && typeof Persist.init === 'function') {
+  try {
+    persist = Persist.init(NS, {
+      extra: { save: () => ({ d: app.d, view: app.view, sec: app.sec, qb: app.qb }), restore: obj => { restored = obj; } },
+      onRestore: () => {},
+      debounce: 600,
+    });
+  } catch (e) { console.warn('[Substation Designer] mini cache:', e && e.message ? e.message : e); }
+}
+let first = true;
+if (restored && restored.d && typeof restored.d === 'object') {
+  app.d = normalise(restored.d);
+  app.qb = restored.qb && typeof restored.qb === 'object' ? restored.qb : null;
+  app.sec = typeof restored.sec === 'string' ? restored.sec : '';
+  first = !app.d.yards.length && !app.d.items.length;
+}
+app.S = layout(app.d);
+const v0 = restored && ['plan', 'sec', '3d'].includes(restored.view) ? restored.view : 'plan';
+refresh({ fit: true });
+setView(v0 === '3d' ? 'plan' : v0, true);
+if (first) start.open();
+if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);

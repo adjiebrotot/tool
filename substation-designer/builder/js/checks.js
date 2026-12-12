@@ -1,0 +1,314 @@
+/* Design checks: what a concept layout is held to before anyone details it. Each finding is
+   { sev: 'error' | 'warn' | 'info', o: id to select, title, text, ref }. Distances are in metres
+   here and quoted in the units a reader expects (mm for clearances, m for layout).
+
+   What is checked
+     clearances in air    phase to phase in a bay (open blades included), between bays, phase
+                          to earthed steel, between conductors of different phases (IEC 61936-1
+                          N, Tables 1 and 2)
+     heights              live parts at least H above where people walk, the base of insulation
+                          at least 2.25 m (IEC 61936-1 7.2)
+     the fence            live parts at least E inside it, everything inside the land
+     transformers         oil fire separation G between transformers and to buildings (IEC
+                          61936-1, by liquid volume), bund volume against the oil, bushing heights
+     the layout           bays tied to a busbar, equipment overlaps, bays sharing a column,
+                          lightning shielding present (IEEE 998)                               */
+
+import { safety, oilClearance, classOf } from './classes.js';
+
+const mm = v => Math.round(v * 1000);
+const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
+
+export function runChecks(S, d) {
+  const out = [];
+  const add = (sev, o, title, text, ref) => out.push({ sev, o, title, text, ref: ref || '' });
+
+  // ---- Per yard: the basis, then each bay
+  for (const yi of S.yards) {
+    const y = yi.yard, sf = yi.sf, c = yi.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
+    add('info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
+    const bays = S.bays.filter(b => b.yardId === y.id);
+    if (!y.buses.length && bays.length) add('warn', y.id, y.name + ' has no busbar', 'Add a busbar so the bays have something to connect to.');
+    // Bus portal legs
+    for (const bus of yi.buses) {
+      if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
+      const sag = bus.type === 'strung' ? 0.018 * 2 * c.W : 0;
+      if (bus.z - sag < H) add('error', bus.id, bus.bus.name + ': too low', 'The busbar sags to ' + m2(bus.z - sag) + ' m, under H = ' + m2(H) + ' m.', 'IEC 61936-1 minimum height H');
+    }
+    // Bays in the same column and side
+    const slot = {};
+    for (const b of bays) {
+      if (b.bay.inline) continue;
+      const key = b.bay.col + ':' + b.bay.side;
+      if (slot[key]) add('error', b.id, b.bay.name + ' shares a column with ' + slot[key].bay.name, 'Two bays on the same side of the busbars at column ' + (b.bay.col + 1) + ' sit on top of each other. Move one to a free column.');
+      else slot[key] = b;
+    }
+    // Neighbouring bays: outer phase to outer phase
+    for (const b of bays) {
+      if (b.bay.inline || !b.placed.length) continue;
+      const nb = slot[(b.bay.col + 1) + ':' + b.bay.side];
+      if (!nb || !nb.placed.length) continue;
+      const hwA = Math.max(...b.placed.flatMap(R => R.live.map(l => Math.max(l.halfW || 0, l.reach || 0)))), hwB = Math.max(...nb.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
+      const gap = c.W - 2 * c.p - hwA - hwB;
+      if (gap < Npp) add('error', b.id, b.bay.name + ' to ' + nb.bay.name, 'Outer phases of neighbouring bays are ' + mm(gap) + ' mm apart, under ' + sf.Npp + ' mm phase to phase. Widen the bay width or close the phase spacing.', sf.ref);
+    }
+    for (const b of bays) bayChecks(b, yi, S, add);
+  }
+
+  // ---- Conductors of different phases
+  for (const b of S.bays) {
+    const yi = S.yards.find(v => v.id === b.yardId), Npp = yi.sf.Npp / 1000;
+    const KIND = { run: 'a connection', riser: 'a riser to the busbar', span: 'a high-level span', tee: 'a tee', bus: 'the busbar' };
+    const segs = [[], [], []];
+    for (const cnd of b.conds) for (let i = 0; i < cnd.pts.length - 1; i++) segs[cnd.k] && segs[cnd.k].push([cnd.pts[i], cnd.pts[i + 1], cnd.kind]);
+    const busSegs = [[], [], []];
+    for (const bus of yi.buses) bus.phases.forEach((pts, k) => { for (let i = 0; i < pts.length - 1; i++) busSegs[k].push([pts[i], pts[i + 1], 'bus', bus.bus.name]); });
+    let worst = Infinity, wa = null, wb = null;
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) {
+      if (j === k) continue;
+      for (const s of segs[k]) {
+        for (const t of segs[j]) { if (j > k) { const dd = segDist(s[0], s[1], t[0], t[1]); if (dd < worst) { worst = dd; wa = s; wb = t; } } }
+        for (const t of busSegs[j]) { const dd = segDist(s[0], s[1], t[0], t[1]); if (dd < worst) { worst = dd; wa = s; wb = t; } }
+      }
+    }
+    if (worst < Npp - 0.005) {
+      const nm = t => t[2] === 'bus' ? t[3] : KIND[t[2]] || 'a conductor';
+      add('error', b.id, b.bay.name + ': conductors of different phases too close', 'Between ' + nm(wa) + ' and ' + nm(wb) + ', two phases pass within ' + mm(worst) + ' mm of each other (at ' + m2(Math.min(wa[0][2], wa[1][2], wb[0][2], wb[1][2])) + ' m up and above), under ' + yi.sf.Npp + ' mm. Raise the upper one or move the equipment apart.', yi.sf.ref);
+    }
+    // Conductor height
+    let low = Infinity;
+    for (const cnd of b.conds) for (const p of cnd.pts) low = Math.min(low, p[2]);
+    if (low < yi.sf.H / 1000 - 0.005) add('error', b.id, b.bay.name + ': conductor too low', 'A conductor comes down to ' + m2(low) + ' m, under H = ' + m2(yi.sf.H / 1000) + ' m.', 'IEC 61936-1 minimum height H');
+  }
+
+  // ---- Transformers and other plant
+  const items = Object.values(S.items);
+  const foot = R => footprint(R);
+  for (const R of items) {
+    const it = R.item, P = R.P;
+    if (it.type === 'tx' || it.type === 'reactor') {
+      const hvY = classOf(P.hv), sfH = safety({ Um: hvY.Um, LI: hvY.LI, SI: hvY.SI, clr: {} });
+      const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
+      if (hvTop < sfH.H / 1000) add('error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
+      if (R.term.lv) {
+        const lvY = classOf(P.lv), sfL = safety({ Um: lvY.Um, LI: lvY.LI, SI: lvY.SI, clr: {} });
+        const lvTop = Math.min(...R.term.lv.map(t => t[2]));
+        if (lvTop < sfL.H / 1000) add('warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier.', 'IEC 61936-1 minimum height H');
+      }
+      // Bund
+      const bund = R.out.bund;
+      if (bund && P.oil > 0) {
+        const vol = bund.area * (P.bundD || 0.9), need = 1.1 * P.oil / 1000;
+        if (vol < need) add('warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'The bund holds about ' + vol.toFixed(1) + ' m³ for ' + (P.oil / 1000).toFixed(1) + ' m³ of oil. A common rule is 110% of the oil (' + need.toFixed(1) + ' m³); widen the bund margin or deepen it.', 'Utility practice, IEC 61936-1 oil containment');
+      }
+    }
+  }
+  // Fire separation between oil-filled plant, and to buildings
+  const oily = items.filter(R => (R.item.type === 'tx' || R.item.type === 'reactor') && R.P.oil >= 1000);
+  const walls = items.filter(R => R.item.type === 'fw');
+  for (let i = 0; i < oily.length; i++) {
+    for (let j = i + 1; j < oily.length; j++) {
+      const A = oily[i], B = oily[j], G = oilClearance(Math.max(A.P.oil, B.P.oil)).other;
+      const dd = polyDist(foot(A), foot(B));
+      if (dd >= G) continue;
+      if (wallBetween(A, B, walls)) { add('info', A.item.id, (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
+      add('error', A.item.id, A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(A.P.oil, B.P.oil).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation');
+    }
+    for (const Bd of items.filter(R => R.item.type === 'bld')) {
+      const A = oily[i], G = oilClearance(A.P.oil);
+      const dd = polyDist(foot(A), foot(Bd));
+      if (dd < G.other) add('error', Bd.item.id, A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      else if (dd < G.combustible) add('info', Bd.item.id, (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
+    }
+  }
+  // Overlaps: items with each other and with bays
+  const solid = items.filter(R => !['road', 'trench'].includes(R.item.type));
+  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+    const a = solid[i], b = solid[j];
+    if (a.item.type === 'fw' || b.item.type === 'fw') continue;
+    if (polyDist(foot(a), foot(b)) <= 0) add('warn', a.item.id, a.item.desig + ' overlaps ' + b.item.desig, 'Move one of them.');
+  }
+  for (const R of solid) {
+    if (R.item.type === 'mast') continue;
+    for (const b of S.bays) {
+      if (!b.placed.length) continue;
+      if (polyDist(foot(R), b.strip) <= -0.5) add('warn', R.item.id, R.item.desig + ' stands in ' + b.bay.name, 'It overlaps the bay\'s equipment area.');
+    }
+  }
+
+  // ---- Fence and land
+  const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
+  const inset = p => Math.min(p[0] - fx0, fx1 - p[0], p[1] - fy0, fy1 - p[1]);
+  for (const b of S.bays) {
+    const E = b.sf.E / 1000, out1 = [], near = [];
+    let worst = Infinity;
+    for (const R of b.placed) {
+      if (R.el.type === 'gantry') continue;
+      let w = Infinity;
+      for (const t of R.term) for (const v of Object.values(t)) w = Math.min(w, inset(R.toWorld(v)));
+      if (w < 0) out1.push(R.el.desig || R.defn.desig); else if (w < E) near.push(R.el.desig || R.defn.desig);
+      worst = Math.min(worst, w);
+    }
+    if (out1.length) add('error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).');
+    else if (near.length) add('error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
+  }
+  for (const yi of S.yards) for (const bus of yi.buses) {
+    let worst = Infinity;
+    for (const ph of bus.phases) for (const p of [ph[0], ph[ph.length - 1]]) worst = Math.min(worst, inset(p));
+    if (worst < yi.sf.E / 1000) add('error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E');
+  }
+  for (const R of items) {
+    const pts = foot(R), ins = Math.min(...pts.map(inset));
+    if (R.item.type === 'road' ? Math.min(...pts.map(p => Math.min(p[0], st.W - p[0], p[1], st.D - p[1]))) < -0.01 : ins < 0) add('warn', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.');
+    else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
+      const yi = S.yards[0], E = yi ? yi.sf.E / 1000 : 3;
+      const w = Math.min(...R.term.hv.map(inset));
+      if (w < E) add('error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
+    }
+  }
+
+  // ---- Shielding
+  const masts = items.some(R => R.item.type === 'mast');
+  const peaks = Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
+  if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
+  else if (S.bays.length) add('info', null, 'Lightning shielding is drawn, not verified', 'The masts and earthwire peaks are placed, but the zone they protect is not computed here. Check it by the rolling sphere method.', 'IEEE 998');
+
+  const order = { error: 0, warn: 1, info: 2 };
+  out.sort((a, b) => order[a.sev] - order[b.sev]);
+  return out;
+}
+
+function bayChecks(b, yi, S, add) {
+  const sf = yi.sf, c = b.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
+  const bay = b.bay;
+  if (!b.placed.length) { if (bay.kind !== 'spare') add('info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
+  const tied = bay.eq.some(e => e.bus);
+  if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
+  if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+  if (!bay.inline) {
+    const cols = yi.buses.filter(bus => (bus.bus.from == null || bus.bus.from <= bay.col) && (bus.bus.to == null || bus.bus.to >= bay.col));
+    if (yi.buses.length && !cols.length) add('warn', b.id, bay.name + ' is beyond the busbars', 'No busbar runs past column ' + (bay.col + 1) + '.');
+  }
+  // Equipment overlapping along the bay
+  const P = b.placed.slice().sort((p, q) => p.el.x - q.el.x);
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], e = P[i + 1];
+    if (a.el.link || e.el.link) continue;
+    const gap = e.el.x - a.el.x - (a.len + e.len) / 2;
+    if (gap < 0.2) add('warn', e.el.id, (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.');
+  }
+  for (const R of b.placed) {
+    const nm = (R.el.desig || R.defn.desig) + ' (' + R.defn.short.toLowerCase() + ')';
+    // Heights
+    const lows = R.live.map(l => l.lowZ).filter(v => v != null);
+    if (lows.length && Math.min(...lows) < H - 0.005) add('error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');
+    const bases = R.live.map(l => l.insBase).filter(v => v != null);
+    if (bases.length && Math.min(...bases) < 2.25 - 0.005) add('error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least 2.25 m where people walk.', 'IEC 61936-1 7.2');
+    // Phase to phase across the bay
+    const ph = R.term.map(t => (t.a || t.t || t.b)[1]);
+    for (let k = 0; k < R.live.length - 1; k++) {
+      const A = R.live[k], B = R.live[k + 1];
+      if (!A || !B || ph[k] == null || ph[k + 1] == null) continue;
+      const s = Math.abs(ph[k + 1] - ph[k]);
+      const closed = s - A.halfW - B.halfW;
+      const open = s - Math.max(A.reach || 0, A.halfW) - B.halfW;
+      if (closed < Npp - 0.005) { add('error', R.el.id, nm + ': phases too close', 'Phase to phase ' + mm(closed) + ' mm in ' + bay.name + ', under ' + sf.Npp + ' mm.', sf.ref); break; }
+      if (open < Npp - 0.005) { add('error', R.el.id, nm + ': open blade too close to the next phase', 'With the blade open, ' + mm(open) + ' mm to the next phase in ' + bay.name + ', under ' + sf.Npp + ' mm. Use a double break or vertical break disconnector, or widen the phase spacing.', sf.ref); break; }
+    }
+  }
+  // Outer phase to the gantry legs
+  const g = b.placed.find(R => R.el.type === 'gantry');
+  if (g) {
+    const cw = Math.min(1.4, Math.max(0.6, 0.5 + 0.0016 * c.Um));
+    const hw = Math.max(...b.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
+    const gap = b.F.W / 2 - cw / 2 - c.p - hw;
+    if (gap < N) add('error', g.el.id, bay.name + ': phase to earth at the gantry', 'The outer phase is ' + mm(gap) + ' mm from the gantry steel, under N = ' + sf.N + ' mm. Widen the bay or close the phase spacing.', sf.ref);
+  }
+}
+
+/* ---- Geometry ----------------------------------------------------------------------------- */
+// Plan footprint of an item, as a world polygon.
+export function footprint(R) {
+  const P = R.P, out = R.out;
+  let hx, hy, cx = 0, cy = 0;
+  if (out.foot) { hx = out.foot.x; hy = out.foot.y; }
+  else if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'bld' || R.item.type === 'kiosk') { hx = P.L / 2; hy = P.W / 2; }
+  else if (R.item.type === 'fw') { hx = P.L / 2; hy = P.T / 2; }
+  else {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of out.prims) {
+      const pts = p.k === 'box' ? [[p.c[0] - p.s[0] / 2, p.c[1] - p.s[1] / 2], [p.c[0] + p.s[0] / 2, p.c[1] + p.s[1] / 2]] : p.p ? [[p.p[0] - (p.r || 0), p.p[1] - (p.r || 0)], [p.p[0] + (p.r || 0), p.p[1] + (p.r || 0)]] : p.c ? [[p.c[0] - (p.r || 0), p.c[1] - (p.r || 0)], [p.c[0] + (p.r || 0), p.c[1] + (p.r || 0)]] : [];
+      for (const q of pts) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+    }
+    if (!isFinite(x0)) { x0 = y0 = -0.5; x1 = y1 = 0.5; }
+    hx = (x1 - x0) / 2; hy = (y1 - y0) / 2; cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+  }
+  return [[cx - hx, cy - hy], [cx + hx, cy - hy], [cx + hx, cy + hy], [cx - hx, cy + hy]].map(p => R.toWorld([p[0], p[1], 0]));
+}
+
+function wallBetween(A, B, walls) {
+  const a = [A.item.x, A.item.y], b = [B.item.x, B.item.y];
+  // A transformer's own fire walls stand at its ±y ends
+  for (const R of [A, B]) {
+    const other = R === A ? b : a, fw = R.P.fw;
+    if (!fw || fw === 'none') continue;
+    const yaw = R.yaw, dx = other[0] - R.item.x, dy = other[1] - R.item.y;
+    const ly = -dx * Math.sin(yaw) + dy * Math.cos(yaw), lx = dx * Math.cos(yaw) + dy * Math.sin(yaw);
+    if (Math.abs(ly) < Math.abs(lx)) continue;
+    if (fw === 'both' || (fw === 'r' && ly > 0) || (fw === 'l' && ly < 0)) return true;
+  }
+  for (const W of walls) { const pg = footprint(W); for (let i = 0; i < 4; i++) if (segX(a, b, pg[i], pg[(i + 1) % 4])) return true; }
+  return false;
+}
+function segX(p, q, r, s) {
+  const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  return o(p, q, r) !== o(p, q, s) && o(r, s, p) !== o(r, s, q);
+}
+function inPoly(pt, pg) {
+  let ins = false;
+  for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) {
+    const a = pg[i], b = pg[j];
+    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
+  }
+  return ins;
+}
+function ptSeg2(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+  let t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+}
+/* Distance between two convex polygons in plan; negative (by the depth of the deepest corner)
+   when they overlap. */
+export function polyDist(A, B) {
+  let inside = 0;
+  for (const p of A) if (inPoly(p, B)) inside = Math.max(inside, Math.min(...B.map((q, i) => ptSeg2(p, q, B[(i + 1) % B.length]))));
+  for (const p of B) if (inPoly(p, A)) inside = Math.max(inside, Math.min(...A.map((q, i) => ptSeg2(p, q, A[(i + 1) % A.length]))));
+  for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) if (segX(A[i], A[(i + 1) % A.length], B[j], B[(j + 1) % B.length])) inside = Math.max(inside, 1e-6);
+  if (inside > 0) return -inside;
+  let dmin = Infinity;
+  for (const p of A) for (let j = 0; j < B.length; j++) dmin = Math.min(dmin, ptSeg2(p, B[j], B[(j + 1) % B.length]));
+  for (const p of B) for (let j = 0; j < A.length; j++) dmin = Math.min(dmin, ptSeg2(p, A[j], A[(j + 1) % A.length]));
+  return dmin;
+}
+// Shortest distance between two 3D segments.
+function segDist(p1, q1, p2, q2) {
+  const d1 = [q1[0] - p1[0], q1[1] - p1[1], q1[2] - p1[2]], d2 = [q2[0] - p2[0], q2[1] - p2[1], q2[2] - p2[2]], r = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
+  let s, t;
+  if (a < 1e-9 && e < 1e-9) return Math.sqrt(dot(r, r));
+  if (a < 1e-9) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
+  else {
+    const c = dot(d1, r);
+    if (e < 1e-9) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
+    else {
+      const b = dot(d1, d2), den = a * e - b * b;
+      s = den > 1e-12 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
+      else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
+    }
+  }
+  const x = [p1[0] + d1[0] * s - p2[0] - d2[0] * t, p1[1] + d1[1] * s - p2[1] - d2[1] * t, p1[2] + d1[2] * s - p2[2] - d2[2] * t];
+  return Math.sqrt(dot(x, x));
+}

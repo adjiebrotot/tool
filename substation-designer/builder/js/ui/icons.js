@@ -1,0 +1,47 @@
+/* Component glyphs: the single-line symbols of IEC 60617 where there is one (breaker, disconnector,
+   earthing switch, instrument transformers, arrester, transformer), a plain pictogram where not.
+   24 x 24, drawn in currentColor. */
+
+const P = {
+  cb: '<path d="M12 2v6M12 16v6"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  cbdt: '<path d="M12 2v5M12 17v5"/><rect x="6.5" y="7" width="11" height="10" rx="3"/><path d="M9.5 12h5"/>',
+  ds: '<path d="M12 2v6M10 8h4M12 22v-6M12 16 7.2 9.2"/><circle cx="12" cy="16" r=".9" fill="currentColor"/>',
+  es: '<path d="M12 2v6M10 8h4M12 15 7.5 9"/><path d="M12 15v3M7 18h10M9 20h6M11 22h2"/>',
+  ct: '<path d="M12 2v20"/><circle cx="12" cy="12" r="4.5"/>',
+  vt: '<path d="M12 2v4"/><circle cx="12" cy="9.5" r="3.5"/><circle cx="12" cy="14.5" r="3.5"/><path d="M12 18v1.5M8.5 19.5h7M10.5 21.5h3"/>',
+  cvt: '<path d="M12 2v4M7.5 6h9M7.5 8.6h9M12 8.6v2.4"/><circle cx="12" cy="14.5" r="3.5"/><path d="M12 18v1.5M8.5 19.5h7M10.5 21.5h3"/>',
+  sa: '<path d="M12 2v4"/><rect x="9" y="6" width="6" height="10" rx="1"/><path d="M12 8v6M10.6 12.4 12 14l1.4-1.6"/><path d="M12 16v2.5M8 18.5h8M10 20.5h4"/>',
+  lt: '<path d="M12 2v3M12 19v3"/><path d="M12 5c3.2 0 3.2 3.5 0 3.5s-3.2 3.5 0 3.5 3.2 3.5 0 3.5-3.2 3.5 0 3.5"/><path d="M7 6.5v11M17 6.5v11"/>',
+  pi: '<path d="M12 2v3M9 5h6M8 8h8M9 11h6M8 14h8M9 17h6"/><path d="M10 17v4h4v-4"/>',
+  cse: '<path d="M12 2v4M9 6h6l-1.2 9h-3.6z"/><path d="M12 15v2.5c0 2-2.5 2-2.5 4.5"/>',
+  gantry: '<path d="M4.5 22V4M19.5 22V4M3 5h18M3 8h18M4.5 8 8 5M19.5 8 16 5M8 8v3M12 8v3M16 8v3"/>',
+  tx: '<circle cx="12" cy="8.5" r="5"/><circle cx="12" cy="15.5" r="5"/>',
+  reactor: '<path d="M12 2v5M12 12h5M12 17v5"/><path d="M12 7a5 5 0 1 0 5 5"/>',
+  bld: '<path d="M4 21V10l8-5.5 8 5.5v11z"/><path d="M10 21v-5h4v5M7 12h2M15 12h2"/>',
+  kiosk: '<rect x="6.5" y="3.5" width="11" height="17" rx="1"/><path d="M6.5 8h11M14.5 12v3"/>',
+  fw: '<rect x="3" y="7" width="18" height="10"/><path d="M6 17l4-10M11 17l4-10M16 17l4-10"/>',
+  mast: '<path d="M8.5 22 11 3h2l2.5 19M9.8 15h4.4M10.5 9h3"/><path d="M17 3l-1.8 3h2.6L16 9.5"/>',
+  trench: '<path d="M3 8v8h18V8"/><circle cx="8" cy="13" r="1.4"/><circle cx="12" cy="13" r="1.4"/><circle cx="16" cy="13" r="1.4"/>',
+  road: '<path d="M3 6h18M3 18h18M3.5 12h3M10 12h4M17.5 12h3"/>',
+  capbank: '<path d="M12 2v8M6 10h12M6 14h12M12 14v8"/>',
+  ner: '<path d="M12 2v3l3 1.6-6 3 6 3-6 3 3 1.4v2"/><path d="M12 18v1M8 19h8M10 21h4"/>',
+  aux: '<circle cx="12" cy="9.5" r="3.8"/><circle cx="12" cy="14.5" r="3.8"/><path d="M12 2v3.7M12 18.3V22"/>',
+  // Whole bays and the yard
+  'bay:line': '<path d="M12 2 7 22M12 2l5 20M8.4 8h7.2M7 13.5h10M9.7 8l4.9 5.5M14.3 8l-4.9 5.5M6 18h12"/>',
+  'bay:cable': '<path d="M12 2v5M8.5 7h7l-1.5 8h-4z"/><path d="M12 15v2c0 2.5-3 2.5-3 5M15 22c0-1.5 1-2 2-2.5"/>',
+  'bay:tx': '<path d="M12 2v3"/><circle cx="12" cy="10" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/><path d="M12 20v2"/>',
+  'bay:coupler': '<path d="M3 4h18M3 20h18M7 4v5M17 20v-5M7 9h4M13 15h4"/><rect x="10" y="9.5" width="4" height="5" rx=".6"/><path d="M11 9h-4M13 15v-.5"/>',
+  'bay:spare': '<path d="M6 3h12v18H6z" stroke-dasharray="2.6 2.2"/><path d="M12 9v6M9 12h6"/>',
+  bus: '<path d="M2.5 7h19M2.5 12h19M2.5 17h19"/><path d="M6 7v-3M12 12V4M18 17V4" stroke-width="1.2"/>',
+  yard: '<path d="M3 20V8M10 20V8M14 20V8M21 20V8M2 9h9M13 9h9M2 13h20"/><path d="M6.5 13v4M17.5 13v4"/>',
+  site: '<path d="M3 5h18v14H3z" stroke-dasharray="3 1.6 1 1.6"/><path d="M7 9h10v6H7z"/>',
+  design: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M13 21v-6h8M13 18h8"/>',
+};
+
+export function glyph(key) {
+  const body = P[key] || P.design;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+}
+
+// The colour family a component's glyph takes (style.css --sdb-cat-*)
+export function catOf(group) { return 'var(--sdb-cat-' + (group || 'site') + ')'; }
