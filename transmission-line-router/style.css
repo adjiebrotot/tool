@@ -89,7 +89,7 @@ body.light{
 
 /* ── Results ─────────────────────────────────────────────────────────── */
 .results{min-width:0;}
-.metrics{grid-template-columns:repeat(4,1fr);}
+.metrics{grid-template-columns:repeat(3,1fr);}
 .metric .sub{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.35;}
 .metric .value.neg{color:var(--negative-em);}
 .map-card{padding:18px 20px 14px;margin-bottom:18px;}
@@ -193,9 +193,8 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .assumptions{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;line-height:1.55;}
 .assumptions li{margin:4px 0;}
 
-@media(max-width:1300px){ .metrics{grid-template-columns:repeat(2,1fr);} }
 @media(max-width:600px){
-  .metrics{grid-template-columns:1fr 1fr;}
+  .metrics{grid-template-columns:1fr;}
   .map-card{padding:14px 12px 12px;}
   .detail-section{padding:14px 12px;}
   .map-tools{width:100%;}

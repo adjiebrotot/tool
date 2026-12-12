@@ -1101,11 +1101,7 @@
   function solvedModel(){ return app.res && app.resModel ? app.resModel : app.model; }
   function nameById(id){ var e = solvedModel().tech.filter(function(x){ return x.id === +id; })[0]; return e ? CX.nameOf(e) : '?'; }
   function techById(model, id){ return model.tech.filter(function(x){ return x.id === +id; })[0]; }
-  // What a year builds, largest first, as "1,429 MW of Wind".
-  function buildsIn(res, k){
-    return res.order.filter(function(id){ return res.tech[id].built[k] >= 0.5; })
-      .sort(function(a, b){ return res.tech[b].built[k] - res.tech[a].built[k]; });
-  }
+
   function shedShare(T){
     var s = 0, e = 0;
     T.shedEnergy.forEach(function(v, k){ s += v; e += T.energy[k]; });
@@ -1114,40 +1110,22 @@
   // Unserved energy worth a word: more than a thousandth of a percent of demand.
   var SHED_NOTE = 1e-5;
   function sharePct(x){ var p = 100 * x; return p >= 0.1 ? F.pct(p) : String(+p.toPrecision(2)); }
-  function verdict(res, model){
-    var o = res.report.opts, T = res.totals, C = cur(), years = res.periods, K = years.length;
-    var cost = 'Present cost <span class="v-num">' + F.big(T.npv, C) + '</span>, an LCOE of ' + F.price(T.avgCost, C) + ' per MWh served (' + o.start + ' prices, ' + CX.rateWords(o) + ').';
-    var shed = shedShare(T) > SHED_NOTE ? ' ' + sharePct(shedShare(T)) + '% of demand goes unserved on the toughest days, where building for it would cost more than the value of lost load.' : '';
+  // The answer in one sentence: how much to build, by when, and what leads it.
+  // Present cost, LCOE and clean energy are the cards under it.
+  function verdict(res){
+    var o = res.report.opts, T = res.totals, years = res.periods, K = years.length;
+    var shed = shedShare(T) > SHED_NOTE ? ', leaving ' + sharePct(shedShare(T)) + '% of demand unserved on the toughest days.' : '.';
     if(!(T.built >= 0.5)){
-      return { tone: '', title: 'Build nothing: what is in service ' + (shed ? 'is the cheapest plan to ' + o.end + '.' : 'meets the demand to ' + o.end + '.'), body: cost + shed };
+      return { tone: '', title: 'Build nothing: what is in service ' + (shed !== '.' ? 'is the cheapest plan to ' + o.end + shed : 'meets the demand to ' + o.end + '.') };
     }
-    var totals = years.map(function(_, k){ var s = 0; res.order.forEach(function(id){ s += res.tech[id].built[k]; }); return s; });
-    var first = 0;
-    while(first < K && !(totals[first] >= 0.5)) first++;
-    var lead = buildsIn(res, first).slice(0, 2).map(function(id){ return F.mw(res.tech[id].built[first]) + ' MW of ' + nameById(id); });
-    // One decision year has nothing to start with: it builds all of it then.
-    var title = K === 1 ? 'Build <span class="v-num">' + F.mw(T.built) + ' MW</span> in ' + years[0] + ', led by ' + list(lead) + '.'
-      : 'Build <span class="v-num">' + F.mw(T.built) + ' MW</span> by ' + years[K - 1] + ', starting with ' + list(lead) + ' in ' + years[first] + '.';
-    var body = [];
-    var big = first;
-    totals.forEach(function(v, k){ if(v > totals[big] + 1e-6) big = k; });
-    if(big !== first){
-      var top = buildsIn(res, big)[0];
-      body.push('The most comes in ' + years[big] + ': ' + F.mw(totals[big]) + ' MW, led by ' + F.mw(res.tech[top].built[big]) + ' MW of ' + nameById(top) + '.');
-    }
-    var retire = [];
-    model.tech.forEach(function(e){
-      var d = res.tech[e.id];
-      if(!d || !(e.exist > 0) || !e.retire) return;
-      for(var k = 1; k < K; k++) if(d.exist[k - 1] > 0 && !(d.exist[k] > 0)){ retire.push(CX.nameOf(e) + ' retires by ' + years[k]); break; }
-    });
-    if(retire.length) body.push(list(retire) + '.');
-    body.push(cost);
-    return { tone: '', title: title, body: body.join(' ') + shed };
+    var mix = res.order.map(function(id){ return [id, res.tech[id].built.reduce(function(a, b){ return a + b; }, 0)]; })
+      .filter(function(x){ return x[1] >= 0.5; }).sort(function(a, b){ return b[1] - a[1]; });
+    var lead = mix.length === 1 ? ', all ' + nameById(mix[0][0]) : ', led by ' + list(mix.slice(0, 2).map(function(x){ return nameById(x[0]); }));
+    return { tone: '', title: 'Build <span class="v-num">' + F.mw(T.built) + ' MW</span> ' + (K === 1 ? 'in ' : 'by ') + years[K - 1] + lead + shed };
   }
   function showResults(){
     var res = app.res, r = res && res.report;
-    ['mBuilt', 'mNpv', 'mAvg', 'mClean'].forEach(function(id){ $(id).classList.remove('neg'); $(id).classList.remove('warn'); });
+    ['mNpv', 'mAvg', 'mClean'].forEach(function(id){ $(id).classList.remove('neg'); $(id).classList.remove('warn'); });
     if(!r){ clearKpis(); renderCharts(); renderTable(); renderAssumptions(); return; }
     if(r.blocked || !r.ok){
       var why = r.blocked ? r.blocked.map(function(x){ return x.msg; }).join(' ') : (r.error || 'No result.');
@@ -1156,13 +1134,8 @@
       renderCharts(); renderTable(); renderAssumptions();
       return;
     }
-    var T = res.totals, C = cur(), K = res.periods.length, last = res.periods[K - 1], model = solvedModel();
-    SharedVerdict.set('verdict', verdict(res, model));
-    // New capacity
-    $('mBuilt').textContent = F.mw(T.built) + ' MW';
-    var top = res.order.map(function(id){ return [id, res.tech[id].built.reduce(function(a, b){ return a + b; }, 0)]; }).filter(function(x){ return x[1] >= 0.5; })
-      .sort(function(a, b){ return b[1] - a[1]; });
-    $('mBuiltSub').textContent = top.length ? top.slice(0, 3).map(function(x){ return nameById(x[0]) + ' ' + F.mw(x[1]) + ' MW'; }).join(', ') + (top.length > 3 ? ', and ' + (top.length - 3) + ' more' : '') + '.' : 'Nothing new is built.';
+    var T = res.totals, C = cur(), K = res.periods.length, last = res.periods[K - 1];
+    SharedVerdict.set('verdict', verdict(res));
     // Present cost
     $('mNpv').textContent = F.big(T.npv, C);
     var pv = function(a){ var s = 0; a.forEach(function(v, k){ s += v * res.disc[k]; }); return s; };
@@ -1188,7 +1161,7 @@
     renderAssumptions();
   }
   function clearKpis(){
-    ['mBuilt', 'mNpv', 'mAvg', 'mClean'].forEach(function(id){ $(id).textContent = '–'; $(id + 'Sub').textContent = ''; });
+    ['mNpv', 'mAvg', 'mClean'].forEach(function(id){ $(id).textContent = '–'; $(id + 'Sub').textContent = ''; });
   }
 
   /* ── Charts ──

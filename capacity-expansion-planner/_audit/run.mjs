@@ -1081,7 +1081,7 @@ console.log('\n── B the page ──');
   for (const key of Object.keys(CX.PRESETS)) {
     await page.click('.quick-start-btn[data-preset="' + key + '"]');
     await page.waitForFunction(k => document.querySelector('.quick-start-btn.active') && document.querySelector('.quick-start-btn.active').dataset.preset === k && __cx.app.res && __cx.app.res.report && !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), key, { timeout: 90000 });
-    const got = await page.evaluate(() => ({ raw: __cx.app.res.raw, npv: __cx.app.res.totals.npv, kpi: document.getElementById('mNpv').textContent, built: document.getElementById('mBuilt').textContent }));
+    const got = await page.evaluate(() => ({ raw: __cx.app.res.raw, npv: __cx.app.res.totals.npv, kpi: document.getElementById('mNpv').textContent, built: (document.querySelector('#verdict .v-num') || { textContent: '0 MW' }).textContent }));
     const p = CX.PRESETS[key], here = await CX.solve(psa, CX.load(p.plan), Object.assign({}, p.fields));
     const same = JSON.stringify(got.raw) === JSON.stringify(here.raw);
     check('B "' + key + '" solved in the page is the same plan as here, to the number', same, same ? got.built + ' built, ' + got.kpi : 'differs');

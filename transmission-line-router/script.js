@@ -1021,12 +1021,10 @@
     drawShare();
     if (!o) return;
     if (lastLand) legend(lastLand.present, o.table, lastLand.steep);
-    var st = o.straight, cells = o.grid.inside || o.grid.N, cf = o.coarse;
-    var cellText = o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? o.grid.cell + ' to ' + o.grid.cellMax + ' m' : o.grid.cell + ' m';
-    setKpi('mCells', grp(o.explored), pct(o.explored / cells, 0) + ' of ' + grp(cells) + ' cells of ' + cellText + (o.reason === 'coarse' ? ' in the first pass' : ''));
+    var st = o.straight, cf = o.coarse;
     if (!o.found) {
       clearRoute();
-      setKpi('mLen', 'No route', '', true); setKpi('mCost', '–', ''); setKpi('mAng', '–', '');
+      setKpi('mLen', 'No route', '', true); setKpi('mStraight', '–', ''); setKpi('mAng', '–', '');
       // Avoided land never stops a route (it is crossed at a penalty), so what is left is the sea.
       var why, fix = 'Widen the corridor, or move an end.';
       if (o.reason === 'coarse' && o.coarseReason === 'end') {
@@ -1045,63 +1043,38 @@
     drawRoute(o.line);
     var longer = o.length / st.length - 1;
     setKpi('mLen', km(o.length), (longer >= 0 ? pct(longer, 1) + ' longer than' : pct(-longer, 1) + ' shorter than') + ' the straight ' + km(st.length, 1));
-    var crossesAvoided = (o.avoided || 0) > 0;
-    setKpi('mCost', money(o.cost), 'Construction ' + money(o.buildPart) + (o.slopePart >= 0.5 ? ' (slope ' + money(o.slopePart) + ')' : '') + ', land ' + money(o.landPart) + (o.bendCost ? ', bends ' + money(o.bendCost) : ''));
     setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
-    // The answer, against the straight line.
-    var title, body, tone = '', learnt = cf && cf.learned ? ' On try ' + cf.tries + ' it also went round ' + (cf.learned === 1 ? 'an avoided area' : grp(cf.learned) + ' avoided areas') + ' that the detailed search had met on the way.' : '';
-    if (crossesAvoided) {
-      // The route had to cross avoided land: say how much, what, and where it shows on the map.
+    // Against the straight line: what the route saves on it, or what of it the route goes round.
+    if (cf && cf.sea > 500) setKpi('mStraight', grp(cf.sea / 1000) + ' km of sea', 'On the straight line. A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells found a way round it');
+    else if (st.avoided > 0) setKpi('mStraight', km(st.avoided, 1) + ' avoided', 'On the straight line, which would cross that much avoided land');
+    else {
+      var save = st.cost - o.cost;
+      setKpi('mStraight', save > 0.005 * st.cost ? money(save) + ' less' : 'About the same', 'The straight line would cost ' + money(st.cost));
+    }
+    // The answer: what the least-cost route costs. Length, the straight line and the angle points are the cards.
+    var title, body = '', tone = '';
+    if ((o.avoided || 0) > 0) {
+      // The route had to cross avoided land: say how much, what, and how to keep the line off it.
       tone = 'warn';
-      title = 'The route crosses ' + km(o.avoided, 2) + ' of avoided land: nothing in the corridor goes round it.';
+      title = 'The route costs about ' + money(o.cost) + ' but crosses ' + km(o.avoided, 2) + ' of avoided land: nothing in the corridor goes round it.';
       var crossed = [];
       o.byPen.forEach(function (v, i) {
         if (v <= 0) return;
         var name = o.table[i].avoid ? LAND[i].name.toLowerCase() : 'ground steeper than ' + grp(o.terrain && o.terrain.limit) + '%';
         crossed.push(name + ' (' + km(v / TLR.AVOID_PENALTY, 2) + ')');
       });
-      body = 'It crosses ' + list(crossed) + ' where the crossing is shortest, drawn red on the map. The line, ' + km(o.length, 1) + ' with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') +
-        ', costs about ' + money(o.cost) + ' to build, the crossing priced like the land it is.' +
-        (cf ? ' A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells set its path' + (cf.tries > 1 ? ', in ' + cf.tries + ' tries.' : '.') + learnt : '') +
-        ' To keep the line off it, widen the corridor, lower the building clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
-    } else if (cf) {
-      title = 'The least-cost route is ' + km(o.length, 0) + ' long and costs about ' + money(o.cost) + '.';
-      body = (cf.sea > 500 ? 'The straight line crosses ' + grp(cf.sea / 1000) + ' km of sea. ' : '') +
-        'A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells found a way round the sea' + (typeof cf.parks === 'number' ? ', large lakes and ' + grp(cf.parks) + ' avoided park' + (cf.parks === 1 ? '' : 's') : ' and large lakes') +
-        ', ' + km(cf.length, 0) + ' in ' + cf.sections + ' section' + (cf.sections === 1 ? '' : 's') + ', and the route follows it with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + '.' + learnt;
-    } else if (st.avoided > 0) {
-      title = 'The least-cost route is ' + km(o.length, 1) + ' long and costs about ' + money(o.cost) + '.';
-      body = 'The straight line crosses ' + km(st.avoided, 1) + ' of avoided land. The route goes round it with ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + '.';
-    } else {
-      var save = st.cost - o.cost;
-      title = 'The least-cost route is ' + km(o.length, 1) + ' long and costs about ' + money(o.cost) + (save > 0.005 * st.cost ? ', ' + money(save) + ' less than the straight line.' : ', about what the straight line costs.');
-      body = save > 0.005 * st.cost
-        ? 'The straight line, ' + km(st.length, 1) + ' with no bends, would cost ' + money(st.cost) + ': it crosses dearer land the route goes round.'
-        : 'Nothing on the straight line is worth a detour at these prices. The route keeps ' + o.angles.count + ' angle point' + (o.angles.count === 1 ? '' : 's') + ' where the grid finds a small saving.';
-    }
-    var tr = o.terrain || {};
-    if (tr.status === 'on' || tr.status === 'part')
-      body += ' ' + terrainSentence(o) + ' Slope adds ' + money(o.slopePart || 0) + ' to construction; the steepest ground under the route is ' + Math.round(tr.maxSlope || 0) + '%' + (tr.zmin != null ? ', and it runs from ' + grp(tr.zmin) + ' to ' + grp(tr.zmax) + ' m above sea level' : '') + '.';
-    else if (tr.status === 'none') body += ' The elevation did not load, so the ground counts as flat.';
+      body = 'It crosses ' + list(crossed) + ', drawn red on the map. To keep the line off it, widen the corridor, lower the building clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
+    } else title = 'The least-cost route costs about <span class="v-num">' + money(o.cost) + '</span>.';
+    if ((o.terrain || {}).status === 'none') body += (body ? ' ' : '') + 'The elevation did not load, so the ground counts as flat.';
     SharedVerdict.set('verdict', { tone: tone, title: title, body: body });
     renderTable(); renderAssumptions();
-  }
-  // The route's length on each terrain class, flat first.
-  function terrainSentence(o) {
-    var tr = o.terrain, by = tr.byClass, cl = tr.classes || [];
-    if (!by || !o.length) return '';
-    var names = {}, parts = [];
-    TERRAIN.forEach(function (t) { names[t.key] = t.name.toLowerCase(); });
-    cl.forEach(function (c, i) { if (by[i + 1] >= 50) parts.push(km(by[i + 1], 1) + ' ' + names[c.key]); });
-    if (!parts.length) return 'The route stays on flat ground, under ' + cl[0].pct + '%.';
-    return 'Of the route, ' + (by[0] >= 50 ? km(by[0], 1) + ' is flat, ' : '') + list(parts) + (by[0] >= 50 ? '.' : (parts.length === 1 && by[0] < 50 ? ' is the whole of it.' : '.'));
   }
   /* ── The cost breakdown ──
      By land type: the route's length and its cost in parts (construction on flat ground, what
      the slope adds and the easement), then the angle points, down to
      the Estimated cost, beside the straight line's length on the same land. Under it, with
      the slope on, what each class of ground adds. The parts are the engine's own (measure()),
-     so they add up to the figure in the Estimated cost card. A run saved before the parts
+     so they add up to the cost in the answer. A run saved before the parts
      existed (the last run kept in this browser) shows its cost alone. */
   function tableRows() {
     var o = out, rows = [], has = !!(o.byBuild && o.byLand);

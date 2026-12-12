@@ -73,7 +73,7 @@ window.__TOUR = {
       target: '.metrics',
       onEnter: tlrResults,
       title: '⑧ The answer',
-      body: 'Length against the straight line, the estimated cost, the angle points and how much of the grid was searched.'
+      body: 'What the least-cost route costs, in one sentence. Under it, its length, what it saves on the straight line, and the angle points.'
     },
     {
       target: '#tableCard',
