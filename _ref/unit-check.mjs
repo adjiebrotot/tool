@@ -500,7 +500,7 @@ if(want('dcasimulator')){
    checked too but prove less. */
 async function pphChecks(rel, tag){
   const page = await open(rel);
-  const kpis=()=>page.evaluate(()=>['kpiPisah','kpiGabung','kpiSaving'].map(id=>document.getElementById(id).textContent.trim()).join(' / '));
+  const kpis=()=>page.evaluate(()=>['kpiPisah','kpiGabung'].map(id=>document.getElementById(id).textContent.trim()).concat(document.querySelector('#verdict h2').textContent.trim()).join(' / '));
   const csv=async()=>{
     await page.evaluate(()=>{ window.__blob=null; URL.createObjectURL=b=>{ window.__blob=b; return 'blob:unit-check'; }; URL.revokeObjectURL=()=>{}; document.getElementById('downloadBtn').click(); });
     const txt = await page.evaluate(()=>window.__blob ? window.__blob.text() : '');

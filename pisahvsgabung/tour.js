@@ -53,14 +53,13 @@ window.__TOUR = {
         if (tab && !tab.classList.contains('active')) tab.click();
       },
       title: '④ The answer',
-      body: '<ul><li>Which scheme is cheaper, and by how much a year</li>' +
-            '<li>Where the crossover sits</li></ul>'
+      body: '<ul><li>Which scheme is cheaper, and by how much a year</li></ul>'
     },
     {
       target: '.metrics',
       title: '⑤ The figures',
-      body: '<ul><li>Tax saving, in the cheaper scheme\'s colour</li>' +
-            '<li>Each scheme\'s total tax and effective rate</li></ul>'
+      body: '<ul><li>Each scheme\'s total tax and effective rate</li>' +
+            '<li>Blue for Gabung Harta, gold for Pisah Harta</li></ul>'
     },
     {
       target: '.chart-card',

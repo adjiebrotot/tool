@@ -78,26 +78,17 @@ const LANG = {
     qsSingleTip: 'Husband earns Rp 300 million a year, wife earns nothing, two children. With no income of hers to combine, both ways cost the same.',
     qsDouble: 'Double income family',
     qsDoubleTip: 'Husband Rp 400 million a year, wife Rp 300 million, one child. Under Gabung her salary climbs its own bracket ladder, which saves Rp 33.6 million.',
-    kpiSavingLabel: 'Tax savings (cheaper option)',
     kpiPisahLabel: 'Gabung Harta: total tax',
     kpiPisahTip: "The husband's SPT with PTKP K, plus the wife's salary taxed final by her employer with her own PTKP. The effective rate is the tax as a share of gross salary.",
     kpiGabungLabel: 'Pisah Harta (PH/MT): total tax',
     kpiGabungTip: 'Each spouse files their own tax return (SPT), but the tax is worked out on the combined net income and shared by net income.',
     kpiRateSub: (pct) => `A year, effective rate ${pct}`,
-    noSignificantDiff: 'No significant difference',
-    pisahWins: 'A year, with Gabung Harta',
-    gabungWins: 'A year, with Pisah Harta',
     margFrom: 'from',
-    /* The answer in one sentence, then the two totals and where the cheaper
-       way switches. Neutral: neither scheme is the bad one. */
+    /* The answer in one sentence. The two totals are the cards and the
+       switch is the crossover box. Neutral: neither scheme is the bad one. */
     verdictPisah: (amt) => `Gabung Harta saves <span class="v-num">${amt}</span> a year in tax.`,
     verdictGabung: (amt) => `Pisah Harta saves <span class="v-num">${amt}</span> a year in tax.`,
     verdictSame: 'Gabung Harta and Pisah Harta cost the same tax at these incomes.',
-    verdictTotals: (p, pr, g, gr) => `Total tax a year: ${p} with Gabung Harta (effective rate ${pr}), ${g} with Pisah Harta (${gr}).`,
-    verdictSwitch: (sal, below, above) => `At this split, ${below} is cheaper below a household salary of about ${sal} a year, and ${above} above it.`,
-    verdictAlways: (who, lo, hi) => `At this split, ${who} costs the same or less at every household salary from ${lo} to ${hi} a year.`,
-    optPisah: 'Gabung Harta',
-    optGabung: 'Pisah Harta',
     chart1Title: 'Total tax a year, by household salary',
     chart1XTitle: 'Household gross salary (Rp/yr)',
     chart1YTitle: 'Total tax (Rp a year)',
@@ -236,24 +227,15 @@ const LANG = {
     qsSingleTip: 'Suami berpenghasilan Rp 300 juta per tahun, istri tidak berpenghasilan, dan mereka punya dua anak. Tidak ada penghasilan istri yang digabung, jadi kedua cara sama.',
     qsDouble: 'Keluarga dua penghasilan',
     qsDoubleTip: 'Suami Rp 400 juta per tahun, istri Rp 300 juta, satu anak. Di Gabung Harta, gaji istri dikenai lapisan tarifnya sendiri, sehingga Gabung Harta menghemat Rp 33,6 juta.',
-    kpiSavingLabel: 'Penghematan pajak (cara yang lebih murah)',
     kpiPisahLabel: 'Gabung Harta: total pajak',
     kpiPisahTip: 'SPT suami dengan PTKP K, ditambah pajak final atas gaji istri, yang dipotong pemberi kerja dengan PTKP istri sendiri. Tarif efektif adalah pajak dibagi gaji kotor.',
     kpiGabungLabel: 'Pisah Harta (PH/MT): total pajak',
     kpiGabungTip: 'Suami dan istri masing-masing melapor SPT, tetapi pajaknya dihitung dari penghasilan neto gabungan lalu dibagi sesuai penghasilan neto.',
     kpiRateSub: (pct) => `Per tahun, tarif efektif ${pct}`,
-    noSignificantDiff: 'Tidak ada perbedaan signifikan',
-    pisahWins: 'Per tahun, kalau memilih Gabung Harta',
-    gabungWins: 'Per tahun, kalau memilih Pisah Harta',
     margFrom: 'mulai',
     verdictPisah: (amt) => `Gabung Harta menghemat pajak <span class="v-num">${amt}</span> per tahun.`,
     verdictGabung: (amt) => `Pisah Harta menghemat pajak <span class="v-num">${amt}</span> per tahun.`,
     verdictSame: 'Gabung Harta dan Pisah Harta menghasilkan pajak yang sama pada penghasilan ini.',
-    verdictTotals: (p, pr, g, gr) => `Total pajak per tahun: ${p} kalau memilih Gabung Harta (tarif efektif ${pr}), ${g} kalau memilih Pisah Harta (${gr}).`,
-    verdictSwitch: (sal, below, above) => `Pada porsi istri yang kamu isi, ${below} lebih murah selama gaji rumah tangga di bawah sekitar ${sal} per tahun, sedangkan di atasnya ${above} yang lebih murah.`,
-    verdictAlways: (who, lo, hi) => `Pada porsi ini, ${who} sama atau lebih murah di setiap gaji rumah tangga dari ${lo} sampai ${hi} per tahun.`,
-    optPisah: 'Gabung Harta',
-    optGabung: 'Pisah Harta',
     chart1Title: 'Total pajak per tahun, menurut gaji rumah tangga',
     chart1XTitle: 'Gaji kotor rumah tangga (Rp/thn)',
     chart1YTitle: 'Total pajak (Rp per tahun)',
@@ -918,24 +900,6 @@ function updateKPIs(state){
   $('kpiPisahRate').textContent=T('kpiRateSub')(fmt.pct(c.pisahRate));
   $('kpiGabung').textContent=fmt.idr(c.gabungTax,true);
   $('kpiGabungRate').textContent=T('kpiRateSub')(fmt.pct(c.gabungRate));
-
-  // The saving wears the colour of the way that earns it, the same colour as
-  // that way's line on both charts. Neither way is the bad one, so no red.
-  const diff=c.diff;
-  const absDiff=Math.abs(diff);
-  if(absDiff<1000){
-    $('kpiSaving').textContent='≈ Rp 0';
-    $('kpiSaving').className='value';
-    $('kpiWinner').textContent=T('noSignificantDiff');
-  } else if(diff>0){
-    $('kpiSaving').textContent=fmt.idr(absDiff,true);
-    $('kpiSaving').className='value pisah-val';
-    $('kpiWinner').textContent=T('pisahWins');
-  } else {
-    $('kpiSaving').textContent=fmt.idr(absDiff,true);
-    $('kpiSaving').className='value gabung-val';
-    $('kpiWinner').textContent=T('gabungWins');
-  }
 }
 
 /* Which way is cheaper on each side of the crossover, read off the sweep
@@ -949,7 +913,8 @@ function crossoverSides(state){
 }
 
 /* The answer in one sentence: which way of filing is cheaper and by how
-   much, then the two totals and where the cheaper way switches. */
+   much. The two totals are the cards under it, and where the cheaper way
+   switches is the crossover box. */
 function renderVerdict(state){
   const c=state.summary.current;
   const diff=c.diff;
@@ -957,20 +922,7 @@ function renderVerdict(state){
   if(Math.abs(diff)<1000) title=T('verdictSame');
   else if(diff>0) title=T('verdictPisah')(fmt.idr(diff,'words'));
   else title=T('verdictGabung')(fmt.idr(-diff,'words'));
-  const body=[T('verdictTotals')(fmt.idr(c.pisahTax,'words'), fmt.pct(c.pisahRate), fmt.idr(c.gabungTax,'words'), fmt.pct(c.gabungRate))];
-  const rows=state.rows, lo=fmt.salaryLabel(rows[0].salary,true), hi=fmt.salaryLabel(rows[rows.length-1].salary,true);
-  const sides=crossoverSides(state);
-  if(sides){
-    const sal=fmt.salaryLabel(Math.round(state.summary.crossover),true);
-    body.push(sides.gabungBelow
-      ? T('verdictSwitch')(sal, T('optGabung'), T('optPisah'))
-      : T('verdictSwitch')(sal, T('optPisah'), T('optGabung')));
-  } else {
-    const anyGabung=rows.some(r=>r.diff<=-1000), anyPisah=rows.some(r=>r.diff>=1000);
-    if(anyPisah && !anyGabung) body.push(T('verdictAlways')(T('optPisah'), lo, hi));
-    else if(anyGabung && !anyPisah) body.push(T('verdictAlways')(T('optGabung'), lo, hi));
-  }
-  SharedVerdict.set('verdict', {tone:'', title, body: body.join(' ')});
+  SharedVerdict.set('verdict', {tone:'', title, body:''});
 }
 
 function updateSummary(state){

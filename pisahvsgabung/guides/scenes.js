@@ -9,7 +9,7 @@ export const TOOL = {
   seen: ['pvg-tour-v4-seen'],
   storage: { 'abt:ctrl:/pisahvsgabung/': '1' },   // the Inputs card left open
   // script.js exposes window.__PVG at the end of its start-up, after its first answer.
-  ready: (win) => win.__PVG && win.document.getElementById('kpiSaving').textContent !== '—',
+  ready: (win) => win.__PVG && win.document.getElementById('kpiPisah').textContent !== '—',
 };
 
 const tab = (name) => `.ctrl-tab[data-tab="${name}"]`;
@@ -18,7 +18,7 @@ const sliderOf = (id) => (S) => { const e = S.doc.getElementById(id); return e &
 const rowOf = (id) => (S) => { const e = S.doc.getElementById(id); return e && e.closest('.field-row'); };
 const toggleOf = (id) => (S) => { const e = S.doc.getElementById(id); return e && e.closest('.toggle-row'); };
 const bjSwitch = '.toggle-switch:has(#biayaJabatan)';
-const saving = '.metrics .metric:first-child';               // the Tax savings card
+const saving = '#verdict';                                   // the answer, with the saving
 const park = (S, x = 1262, y = 790) => S.glide(x, y, 500);   // in the page's right margin, out of a tooltip's way
 // A Quick Start, loaded before the scene begins (the Inputs card must be open).
 const preset = async (S, key) => {
@@ -136,7 +136,7 @@ export const SCENES = [
     },
   },
   {
-    // The answer: the sentence, the three figures, both charts, the summary and the table.
+    // The answer: the sentence, the two totals, both charts, the summary and the table.
     name: 'results',
     async run(S) {
       await preset(S, 'double');
@@ -145,9 +145,9 @@ export const SCENES = [
       await S.focus('#verdict', { pad: 30 });
       await S.moveTo('#verdict', { ms: 700 });
       await S.wait(2400);
-      S.mark('Three figures');
+      S.mark('Two totals');
       await S.focus('.metrics', { pad: 20 });
-      await S.moveTo('#kpiSaving', { ms: 700 });
+      await S.moveTo('#kpiPisah', { ms: 700 });
       await S.wait(1200);
       await S.moveTo('#kpiGabung', { ms: 800 });
       await S.wait(1400);
@@ -231,7 +231,7 @@ export const SCENES = [
       S.mark('Rp 70M more to the wife');
       await S.fill('#husbandSalaryInput', '330000000', { delay: 90, after: 300 });
       await S.fill('#wifeSalaryInput', '370000000', { delay: 90, after: 600 });
-      await S.moveTo('#kpiSaving', { ms: 700 });
+      await S.moveTo('#verdict .v-num', { ms: 700 });
       await S.wait(1600);
       await S.focus();
       await park(S, 1262, 640);
@@ -240,7 +240,7 @@ export const SCENES = [
       await S.focus(view, { pad: 30 });
       await S.fill('#husbandSalaryInput', '470000000', { delay: 90, after: 300 });
       await S.fill('#wifeSalaryInput', '230000000', { delay: 90, after: 600 });
-      await S.moveTo('#kpiSaving', { ms: 700 });
+      await S.moveTo('#verdict .v-num', { ms: 700 });
       await S.wait(1600);
       await S.focus();
       await park(S, 1262, 640);

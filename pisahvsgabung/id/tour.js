@@ -56,14 +56,13 @@ window.__TOUR = {
         if (tab && !tab.classList.contains('active')) tab.click();
       },
       title: '④ Jawabannya',
-      body: '<ul><li>Cara mana yang <strong>lebih murah</strong>, dan selisihnya per tahun</li>' +
-            '<li>Pada gaji berapa <em>breakeven</em> terjadi</li></ul>'
+      body: '<ul><li>Cara mana yang <strong>lebih murah</strong>, dan selisihnya per tahun</li></ul>'
     },
     {
       target: '.metrics',
       title: '⑤ Angkanya',
-      body: '<ul><li>Penghematan pajak, berwarna sesuai cara yang lebih murah</li>' +
-            '<li>Total pajak dan tarif efektif tiap cara</li></ul>'
+      body: '<ul><li>Total pajak dan tarif efektif tiap cara</li>' +
+            '<li>Biru untuk Gabung Harta, emas untuk Pisah Harta</li></ul>'
     },
     {
       target: '.chart-card',
