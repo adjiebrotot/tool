@@ -223,13 +223,13 @@
       <div class="gd-demo" data-demo="ends" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Bunbury: a new start typed in, a new finish picked on the map</span></figure>
         <ol class="gd-steps">
-          <li><h3>Type a place or a coordinate</h3><p>Latitude first, then longitude, in decimal degrees. A name goes to OpenStreetMap's search when you press Enter or the magnifier, and a list offers what it found.</p></li>
+          <li><h3>Type a place or a coordinate</h3><p>Latitude first, then longitude, in decimal degrees. As you type a name, a list shows the places that match, those nearest the other end first. Pick one with a click, or with the arrow keys and Enter.</p></li>
           <li><h3>Or pick it on the map</h3><p>The pin beside a field turns the next click on the map into that end. Esc leaves it.</p></li>
           <li><h3>Find the route</h3><p>Moving an end marks the last route as out of date; Find route, or <kbd>Ctrl</kbd> <kbd>Enter</kbd>, searches again.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>Ends outside a Quick Start fetch the land use from OpenStreetMap's Overpass service, with a progress figure in kilobytes. A long line or a wide corridor takes longer; past 8,000 km² the tool asks for a narrower corridor.</li>
+        <li>Ends outside a Quick Start fetch the land use from OpenStreetMap's Overpass service, with a progress figure in kilobytes. A long line or a wide corridor takes longer. Past 8,000 km² the download comes in parts along the line, up to 12 of them; past 60,000 km² the tool stops and asks for a narrower corridor or a line in sections.</li>
         <li>The Search group sets how far the route may stray from the straight line (Corridor width), the size of each grid cell, and how many directions a step may take. Auto keeps the grid near two million cells.</li>
         <li>The <strong>approach zone</strong> is the circle round each end inside which avoided land is crossed at its own price. A substation usually sits in industrial land or next to houses; without it the line could not leave.</li>
       </ul>
@@ -400,6 +400,11 @@
     <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
       <h2 id="worked-h">Worked example: Bunbury</h2>
       <p class="gd-sub">The Quick Start as it loads: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, 16 moves, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
+      <figure class="gd-anim">
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-light-still.gif"><img src="img/worked-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The grid path then keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/worked-dark-still.gif"><img src="img/worked-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with villages and houses hatched as avoided. The dashed straight line from A to B runs 22.81 km, 7.86 km of it through avoided land, marked red. The grid path then keeps to their east, 24.51 km for $25.89M. Straightened, it becomes 13 spans with 12 angle points: 24.10 km for $26.13M, plus 12 angle points at $100,000 each, a route of $27.33M."></picture>
+        <figcaption>The Bunbury Quick Start, its corridor turned so that A, Picton, is on the left.</figcaption>
+      </figure>
       <div class="gd-calc">
         <h3>Why the straight line will not do</h3>
         <p>Measured along the dashed line on the grid.</p>

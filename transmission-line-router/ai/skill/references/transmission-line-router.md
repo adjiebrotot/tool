@@ -105,8 +105,9 @@ corridor: Corridor width  (most important)
   Slider (km). 0.5 to 15. Default 3.
   How far either side of the straight line the route may stray, in km. 3 suits most lines up to
   about 30 km; raise it where the land between is crowded and a detour is likely, lower it to keep a
-  long line's download small. The land use for the whole corridor is fetched from OpenStreetMap, at
-  most 8,000 km² of it.
+  long line's download small. The land use for the whole corridor is fetched from OpenStreetMap: up
+  to 8,000 km² in one download, a longer line in up to 12 parts along it, 60,000 km² at most (Perth
+  to Kalgoorlie, 550 km, takes about a minute).
   Tip on the page: How far either side of the straight line the route may stray. A wider corridor
   finds detours a narrow one cannot, and takes longer.
 cell: Grid cell
