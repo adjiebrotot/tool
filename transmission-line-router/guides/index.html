@@ -91,6 +91,15 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<style>
+  /* The animations in How the numbers work: one GIF a theme, the last frame alone when motion is off. */
+  .gd-anim { margin: 16px 0 0; }
+  .gd-anim img { display: block; width: 100%; max-width: 960px; height: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .gd-anim figcaption { margin-top: 6px; font-size: .86rem; color: var(--muted); }
+  .gd-anim-dark { display: none; }
+  body:not(.light) .gd-anim-light { display: none; }
+  body:not(.light) .gd-anim-dark { display: block; }
+</style>
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -324,7 +333,11 @@
     <section class="gd-sec card" id="m-grid" aria-labelledby="m-grid-h">
       <h2 id="m-grid-h">From a map to a grid</h2>
       <p class="gd-sub">The search runs on a grid of square cells, each holding the cost of a metre on the land at its centre. The grid covers the corridor: every point within Corridor width of the straight line, a long rectangle with round ends.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Cells</span> <var>n</var> ≈ ( 2<var>b</var> × <var>L</var> + π<var>b</var><sup>2</sup> ) ÷ <var>s</var><sup>2</sup><small><var>b</var> the corridor width, <var>L</var> the straight line, <var>s</var> the cell</small></div>
+      <figure class="gd-anim">
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-light-still.gif"><img src="img/grid-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-dark-still.gif"><img src="img/grid-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
+        <figcaption>The Bavaria Quick Start, its corridor turned so that A is on the left.</figcaption>
+      </figure>
       <ul class="gd-facts">
         <li>Auto picks the finest cell from 5 m up that keeps the corridor near two million cells. A grid of more than six million cells is refused, so a 5 m cell on a long line is raised to the finest that fits.</li>
         <li>Thin lines are drawn at least three quarters of a cell wide, so a road or a river is never a dotted line the search could slip through.</li>
@@ -335,15 +348,11 @@
     <!-- Moves and search -->
     <section class="gd-sec card" id="m-search" aria-labelledby="m-search-h">
       <h2 id="m-search-h">Moves and the search</h2>
-      <p class="gd-sub">From each cell the route may step to a set of nearby cells. Eight moves reach the neighbours; sixteen add the knight's moves two cells out; thirty-two add the moves three cells out. Each step costs its length times the mean cost of the cells it passes through.</p>
-      <div class="gd-eq"><span class="gd-eq-l">A step</span> <var>w</var> = <var>ℓ</var> × ( ½<var>c</var><sub>from</sub> + <span class="gd-sum">Σ</span> <var>c</var><sub>between</sub> + ½<var>c</var><sub>to</sub> ) ÷ ( <var>m</var> + 1 )<small><var>m</var> cells between, none for a neighbour</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">A*</span> pick next the cell with the lowest <var>g</var> + <var>c</var><sub>min</sub> × <var>d</var><small>until B is picked</small></div>
-      <ul class="gd-where">
-        <li><var>ℓ</var>the step's length: one cell, √2 cells, √5 cells, and so on</li>
-        <li><var>c</var><sub>between</sub>the cells the straight step passes through; one avoided cell among them forbids the step</li>
-        <li><var>g</var>the cheapest cost found so far from A to the cell</li>
-        <li><var>c</var><sub>min</sub>, <var>d</var>the cheapest metre in the grid and the straight distance left to B</li>
-      </ul>
+      <p class="gd-sub">From each cell the route may step to a set of nearby cells. A step costs its length times the mean cost of the cells it passes through, and a step across avoided land is not a move.</p>
+      <figure class="gd-anim">
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-light-still.gif"><img src="img/moves-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 moves to the neighbours, then 16, then 32. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-dark-still.gif"><img src="img/moves-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 moves to the neighbours, then 16, then 32. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
+      </figure>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Moves</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bavaria's grid path</th></tr></thead>
         <tbody>
@@ -352,9 +361,14 @@
           <tr><th scope="row">32</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bavaria's grid path">15.77 km, $18.26M</td></tr>
         </tbody>
       </table></div>
+      <p class="gd-sub" style="margin-top:16px">The search is A*. It starts at A and settles one cell at a time: always the cell whose cost from A, plus the cheapest the rest of the way to B could be, is lowest. When B is settled its cost is the least on the grid, and the steps back from B to A are the grid path.</p>
+      <figure class="gd-anim">
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-light-still.gif"><img src="img/search-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 728,094 cells A* settles with the 834,143 Dijkstra settles for the same path, of 1,148,660 in the corridor."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-dark-still.gif"><img src="img/search-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 728,094 cells A* settles with the 834,143 Dijkstra settles for the same path, of 1,148,660 in the corridor."></picture>
+      </figure>
       <ul class="gd-facts">
         <li>A grid path can only head in the directions its moves allow, so a line between them zigzags. The worst case is a line halfway between two directions, 1 ÷ cos(half the gap) longer than straight. More moves shrink the gap and the zigzag, and the search takes longer.</li>
-        <li>No step costs less than the cheapest metre times its length, so <var>c</var><sub>min</sub> × <var>d</var> never overstates what is left. That makes A* return exactly the path Dijkstra's algorithm would, after settling fewer cells: in Bavaria, 728,094 of the corridor's 1.15 million.</li>
+        <li>No step costs less than the cheapest metre times its length, so the cheapest metre times the distance left never overstates the rest of the way. That makes A* return exactly the path Dijkstra's algorithm would, after settling fewer cells.</li>
         <li>The progress figure on the map is how close the search front has come to B, from 0% at A. It can sit still while the search fills in a pocket, then jump.</li>
       </ul>
     </section>
@@ -369,14 +383,14 @@
     <section class="gd-sec card" id="m-bends" aria-labelledby="m-bends-h">
       <h2 id="m-bends-h">From a grid path to angle points</h2>
       <p class="gd-sub">The grid path turns hundreds of times in small steps, and every turn of a real line is an <strong>angle point</strong>: a tower built to take the pull of the conductors from two directions. The tool keeps a few of the grid path's corners and joins them with straight spans.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Line cost</span> <span class="gd-sum">Σ</span> <var>C</var>( span ) + <var>a</var> × ( corners kept )<small>the lowest over every choice of corners</small></div>
-      <ul class="gd-where">
-        <li><var>C</var>( span )a straight span's cost, measured on the grid every quarter of a cell; a span across an avoided cell is not allowed</li>
-        <li><var>a</var>Angle point, the extra a bend costs over a straight tower</li>
-      </ul>
+      <figure class="gd-anim">
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/bends-light-still.gif"><img src="img/bends-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="A grid of 50 m cells with a village, two woods, a road and a winding old power line. The grid path from A to B follows the old line and turns at 13 corners. Straightened at $0 a bend it keeps 8 angle points for $2.40M; at $15,000 a bend, 5 for $2.50M; at $100,000 a bend, 1 for $2.59M."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/bends-dark-still.gif"><img src="img/bends-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A grid of 50 m cells with a village, two woods, a road and a winding old power line. The grid path from A to B follows the old line and turns at 13 corners. Straightened at $0 a bend it keeps 8 angle points for $2.40M; at $15,000 a bend, 5 for $2.50M; at $100,000 a bend, 1 for $2.59M."></picture>
+        <figcaption>A made-up grid of 50 m cells, searched with 16 moves.</figcaption>
+      </figure>
       <ul class="gd-facts">
-        <li>A short dynamic programme finds that lowest total. Keeping every corner gives the grid path back, so the straightened line never costs more than the grid path plus its bends.</li>
-        <li>A bend stays only where it saves more than it costs. At $0 a bend the line hugs the grid path; at $300,000 it cuts across dearer land to save towers.</li>
+        <li>A span's cost is measured on the grid every quarter of a cell, and a span across an avoided cell is not allowed. A short dynamic programme finds the lowest total of spans and bends. Keeping every corner gives the grid path back, so the straightened line never costs more than the grid path plus its bends.</li>
+        <li>A bend stays only where it saves more than it costs. At $0 a bend the line hugs the grid path; at a high price it cuts across dearer land to save towers.</li>
         <li>The grid path is the true least-cost path on the grid. The straightened line is the best choice among its corners, a step past what the grid can say, which is why 32 moves can give a cheaper grid path and a dearer final line than 16.</li>
         <li>A path with more than 450 corners is first straightened in short stretches, then over the corners those stretches kept.</li>
       </ul>
