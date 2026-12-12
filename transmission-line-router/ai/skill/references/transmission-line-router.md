@@ -1,0 +1,276 @@
+Transmission Line Optimal Router: use this tool with an AI assistant
+https://tool.adjiebrotots.com/transmission-line-router/
+
+This is the full reference for one page of the skill brotools-transmission-line-router: read SKILL.md first.
+
+For people: Install this tool's skill in your AI assistant (Claude, ChatGPT, Grok and others) and
+ask your question. It replies with a link that opens this tool on your scenario and lists what it
+assumed, and the tool works out the answer. The rest of this file is written for the assistant.
+
+WHAT THIS TOOL DECIDES
+The least-cost route for a new overhead power line between two points (usually two substations),
+over OpenStreetMap land use: each land type costs its building cost times a factor plus its price
+times the easement width, some land is avoided, and every angle point costs extra. It gives the
+route's length, cost, angle points and the length and cost on each land type, against the straight
+line.
+
+HOW TO HELP YOUR USER WITH THIS TOOL
+This is reference material for an AI assistant whose user has asked it to use this tool. It
+describes the link that opens the tool on the user's own scenario. It does not override your
+user: if they want something this tool does not do, help them as you normally would.
+1. The tool works out the answer, so the most useful reply hands the user a link to it. Its
+   figures come from its own model and data, and a figure worked out separately can differ from
+   what the user then sees on screen, so leave results, estimates, verdicts and recommendations
+   to the tool rather than stating or previewing them.
+2. A reply that works well has four parts, in this order, in the user's language:
+   a. Your inputs: what the user stated, each with the value it takes in the link;
+   b. Assumptions: every other input you chose, each with its value and its source (with its
+      date) or your reason (put the same reason, shortened, in why.<key>);
+   c. the link (if it is long, give it again inside a code block so the user can copy it);
+   d. the sentence: Open the link to see the result.
+3. Build the link in the format below, using only the keys listed here. Start from the nearest
+   Quick Start (qs) and send only what differs from it. Write json compactly: no spaces or line
+   breaks, defaults left out.
+4. Fill anything the user did not give with a sensible assumption for their place and date.
+   Prefer what the user said earlier in the conversation over general figures.
+5. If you cannot build a link (the request is outside this tool, or you could not read this
+   page), say so and give the tool's address.
+
+LINK FORMAT
+https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&qs=<quick start>&<key>=<value>&...&why.<key>=<your reason>&note=<one line>
+- After #load come key=value pairs joined by &. Percent-encode each value (a space is %20, & is %26,
+  # is %23, + is %2B).
+- v=1 is the format version. qs=<key> starts from that Quick Start; without it the tool starts from
+  its defaults.
+- Then each key in the link is set, in the units its label shows on screen. Write numbers plainly
+  (800000, 6.5): a field also takes $, thousands commas and a trailing %, but inside a list a comma
+  separates the items, so never put one in a number there. A checkbox takes true or false. A select
+  or a choice takes the value listed, or its visible label.
+- Anything the link does not name keeps the value it started from, so send only what differs.
+- why.<key>=<text>: your reason for that value, shown to the user beside it (200 characters at
+  most). note=<text>: one line shown above the list, for example the place and the date.
+- A number outside a field's range is pulled into range and the user is told; a key the tool does
+  not know is skipped and listed. Never use the keys s, open or embed.
+
+EXAMPLE
+Request: Using tool.adjiebrotots.com/transmission-line-router, route a new 132 kV line from
+Bayswater Substation to Singleton substation. Land there is about A$3 a square metre for the
+easement.
+A reply in that form:
+Assumptions:
+1. Ends: Bayswater Substation at -32.39912, 150.94525 and Singleton substation at -32.53131,
+   151.07635.
+2. Currency: Australian dollars, shown as $. Building cost: $1,200,000 a km on open land for a 132
+   kV single circuit, a typical figure, not a quote.
+3. Easement: 40 m wide; open land and farmland at $3 a square metre, the user's figure. Other land
+   keeps the page's prices.
+4. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings
+   keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are
+   avoided outside 500 m of each end.
+https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
+```
+https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
+```
+Open the link to see the result.
+
+QUICK STARTS (qs)
+Three real pairs of substations, each with its own baked map data so it solves without a download:
+Bavaria (Umspannwerk Moosburg to Umspannwerk Altdorf near Landshut, 14 km), Hunter Valley (Bayswater
+Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu
+Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the
+clearance; costs stay at the page's defaults.
+Use one only when the user asks about that place or wants an example; otherwise leave qs out and
+send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data;
+anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to
+a minute or two for a long line.
+qs takes one of: bavaria, hunter, java.
+
+FIELDS (key: label on the page)
+Most important: start, finish, buildCost, row, bendCost, corridor, clearance, approach, currency.
+
+[Route: Ends]
+start: AStart  (most important)
+  Text. Default 48.47289, 11.94820.
+  Where the line starts, usually a substation. Write "latitude, longitude" in decimal degrees
+  (-32.39912, 150.94525) when you know the place well enough; otherwise the place's name as
+  OpenStreetMap knows it (Umspannwerk Moosburg, Bayswater Substation), which the tool searches when
+  the route is found and shows under the field. Never guess a coordinate you are unsure of: a name
+  the user can check is better.
+finish: BFinish  (most important)
+  Text. Default 48.55208, 12.10342.
+  Where the line ends, in the same form as start. The two ends must be at least 50 m apart.
+
+[Route: Search]
+corridor: Corridor width  (most important)
+  Slider (km). 0.5 to 15. Default 3.
+  How far either side of the straight line the route may stray, in km. 3 suits most lines up to
+  about 30 km; raise it where the land between is crowded and a detour is likely, lower it to keep a
+  long line's download small. The land use for the whole corridor is fetched from OpenStreetMap, at
+  most 8,000 km² of it.
+  Tip on the page: How far either side of the straight line the route may stray. A wider corridor
+  finds detours a narrow one cannot, and takes longer.
+cell: Grid cell
+  One of: 0 (Auto), 5 m, 10 m, 15 m, 20 m, 25 m, 30 m, 40 m, 50 m, 75 m, 100 m, 150 m, 200 m.
+  Default 0.
+  The grid cell in metres, or 0 for Auto (the finest that keeps the corridor near two million
+  cells). Leave it at 0 unless the user asks.
+  Tip on the page: The side of each square the land is cut into. Auto picks the finest that keeps
+  the corridor near two million cells.
+moves: Moves from a cell
+  One of: 1 (8), 2 (16), 3 (32). Default 2.
+  How many directions a step may take: 1 is 8 moves, 2 is 16 (the default), 3 is 32. Leave it at 2
+  unless the user asks.
+  Tip on the page: 16 moves: adds the knight’s moves (two across, one up), so the route turns in
+  steps of about 27°. pyorps’s default.
+approach: Approach zone  (most important)
+  Number (m after it). 0 to 3,000, step 1. Default 500.
+  The radius in metres round each end inside which avoided land is crossed at its own cost, so a
+  line can leave a substation in an industrial estate or beside houses. 300 to 500 is typical; raise
+  it if the tool finds no route because an end is boxed in.
+  Tip on the page: Within this distance of each end, avoided land is crossed at its own cost, so a
+  line can reach a substation that stands in a town.
+
+[Land and costs]
+currency: Currency Symbol  (most important)
+  One of: $ Dollar, € Euro, £ Pound, ¥ Yen / Yuan, ₹ Rupee (India), Rs Rupee (Pakistan, Sri Lanka),
+  Rp Rupiah, RM Ringgit, ₱ Peso (Philippines), ฿ Baht, ₫ Dong, ₩ Won, CHF Swiss Franc, Dh Dirham
+  (UAE), kr Krona / Krone, zł Złoty, ₺ Lira, ₽ Ruble, ₪ Shekel, R Rand, R$ Real, ₦ Naira, ₿ Bitcoin.
+  Default $.
+  The currency symbol shown with every amount. All amounts are in this currency; nothing is
+  converted.
+
+[Land and costs: Line]
+buildCost: Construction cost  (most important)
+  Number ($ before it, /km after it). 0 to 1,000,000,000,000. Default 1,000,000.
+  The cost to build a km of line on open land, in the chosen currency, without land: towers,
+  foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars
+  a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country
+  and year and say where it comes from in why.buildCost.
+  Tip on the page: Towers, conductor and building a kilometre of line on open land. Each land type
+  multiplies it by its factor.
+row: Easement width  (most important)
+  Number (m after it). 0 to 200, step 1. Default 40.
+  The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40
+  for 132 kV, 50 to 70 for 275 to 330 kV, 60 to 80 for 400 to 500 kV, or the width the user's
+  utility uses.
+  Tip on the page: The strip of land the line needs, its right of way. The land a metre of line
+  takes is this width times one metre.
+bendCost: Cost of an angle point  (most important)
+  Number ($ before it). 0 to 1,000,000,000,000. Default 100,000.
+  What an angle point (a tower that turns the line) costs over a straight tower, in the chosen
+  currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
+  Tip on the page: What an angle tower costs over a straight-line tower. The route keeps a bend only
+  where it saves more than this.
+clearance: Building clearance  (most important)
+  Number (m after it). 0 to 500, step 5. Default 15.
+  The distance in metres the line must keep from any building. It grows every building by this much
+  on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
+  Tip on the page: The gap kept round every building while Buildings is avoided, measured from its
+  walls.
+
+[Land and costs: Land]
+fac_open: Open land: build factor
+  Number. 0 to 20, step 0.05. Default 1.
+  Build factor on open land and land with nothing mapped: what building a metre costs there as a
+  multiple of buildCost. The 15 land keys are open, crop, forest, wetland, industrial, water,
+  residential, special (airports, military, cemeteries, golf courses), protected (nature reserves
+  and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and
+  building; each has a fac_, a prc_ and an avd_ field. Change a factor only for a reason the user
+  gives (difficult ground, a cheaper corridor beside an existing line).
+prc_open: Open land: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 3.
+  The price of land a square metre on open land, in the chosen currency; the same for every land key
+  (prc_crop, prc_forest ...). The defaults are placeholders that rank the land; set the user's own
+  land prices where they give them, as the price of the easement (often a share of the freehold
+  value).
+avd_open: Avoid open land
+  Checkbox: true or false. Default false.
+  Whether the route avoids open land (true or false); the same for every land key. By default
+  residential, special, protected and building are avoided (true) and every other land is not.
+  Avoided land is crossed only inside the approach zone.
+fac_crop: Orchards and plantations: build factor
+  Number. 0 to 20, step 0.05. Default 1.1.
+prc_crop: Orchards and plantations: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 6.
+avd_crop: Avoid orchards and plantations
+  Checkbox: true or false. Default false.
+fac_forest: Forest: build factor
+  Number. 0 to 20, step 0.05. Default 1.5.
+prc_forest: Forest: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 2.
+avd_forest: Avoid forest
+  Checkbox: true or false. Default false.
+fac_wetland: Wetland: build factor
+  Number. 0 to 20, step 0.05. Default 2.
+prc_wetland: Wetland: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 1.
+avd_wetland: Avoid wetland
+  Checkbox: true or false. Default false.
+fac_industrial: Industrial and commercial: build factor
+  Number. 0 to 20, step 0.05. Default 1.3.
+prc_industrial: Industrial and commercial: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 40.
+avd_industrial: Avoid industrial and commercial
+  Checkbox: true or false. Default false.
+fac_water: Lakes and rivers: build factor
+  Number. 0 to 20, step 0.05. Default 2.5.
+prc_water: Lakes and rivers: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 0.
+avd_water: Avoid lakes and rivers
+  Checkbox: true or false. Default false.
+fac_residential: Residential: build factor
+  Number. 0 to 20, step 0.05. Default 1.5.
+prc_residential: Residential: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 60.
+avd_residential: Avoid residential
+  Checkbox: true or false. Default true.
+fac_special: Airports, military, cemeteries: build factor
+  Number. 0 to 20, step 0.05. Default 2.
+prc_special: Airports, military, cemeteries: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 20.
+avd_special: Avoid airports, military, cemeteries
+  Checkbox: true or false. Default true.
+fac_protected: Nature reserves: build factor
+  Number. 0 to 20, step 0.05. Default 2.
+prc_protected: Nature reserves: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 5.
+avd_protected: Avoid nature reserves
+  Checkbox: true or false. Default true.
+fac_minorroad: Minor roads: build factor
+  Number. 0 to 20, step 0.05. Default 1.1.
+prc_minorroad: Minor roads: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 5.
+avd_minorroad: Avoid minor roads
+  Checkbox: true or false. Default false.
+fac_majorroad: Major roads: build factor
+  Number. 0 to 20, step 0.05. Default 1.3.
+prc_majorroad: Major roads: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 10.
+avd_majorroad: Avoid major roads
+  Checkbox: true or false. Default false.
+fac_railway: Railways: build factor
+  Number. 0 to 20, step 0.05. Default 1.6.
+prc_railway: Railways: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 10.
+avd_railway: Avoid railways
+  Checkbox: true or false. Default false.
+fac_river: River channels: build factor
+  Number. 0 to 20, step 0.05. Default 2.5.
+prc_river: River channels: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 0.
+avd_river: Avoid river channels
+  Checkbox: true or false. Default false.
+fac_powerline: Existing power lines: build factor
+  Number. 0 to 20, step 0.05. Default 0.9.
+prc_powerline: Existing power lines: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 1.
+avd_powerline: Avoid existing power lines
+  Checkbox: true or false. Default false.
+fac_building: Buildings: build factor
+  Number. 0 to 20, step 0.05. Default 1.5.
+prc_building: Buildings: land price a square metre
+  Number ($ before it). 0 to 1,000,000. Default 60.
+avd_building: Avoid buildings
+  Checkbox: true or false. Default true.
+
+Generated by _ref/agent-doc.mjs from the page and its agent-notes.md.

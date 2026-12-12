@@ -74,6 +74,8 @@ export const TOOLS = [
   { tool: 'pscad-scripter', domain: 'Engineering', research: 'the PSCAD component definitions and parameter names (the tool\'s component reference), the grid code\'s fault ride-through curve or harmonic limits, and the user\'s case, component Names and output channel names as they gave them', main: 'pscad-scripter/builder', name: 'PSCAD Scripter',
     extra: 'Never write the PSCAD Python script yourself, not even part of it: the tool writes it from the link, and the user downloads it there.',
     use: 'writing PSCAD Python automation scripts (mhi.pscad, EMTDC): build and run a case, fault ride-through, critical clearing time, parameter sweeps over values, layers and substitution sets, harmonics and THD, snapshots and simulation sets, damping and control tuning, built as a workflow the tool turns into one ready-to-run script.' },
+  { tool: 'transmission-line-router', domain: 'Engineering', research: 'the line\'s voltage and the user\'s country and year: typical overhead line building costs a km, easement widths and angle tower costs (utility and regulator cost reports, the network operator\'s design standards), land or easement prices where the user gives none, and the coordinates of the substations the user names (OpenStreetMap)', main: 'transmission-line-router', name: 'Transmission Line Optimal Router',
+    use: 'routing a new overhead transmission or power line between two substations or points at least cost: the corridor, route length, angle points and cost over land use (farmland, forest, towns, roads, existing lines) from OpenStreetMap, with land prices, an easement width and avoided areas.' },
 ];
 
 export const toolOf = page => page.split('/')[0];

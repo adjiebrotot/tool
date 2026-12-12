@@ -74,6 +74,14 @@ const PAGES = [
   { path: 'costofliving-comparator/map/', preset: 'jkt', probe: '.results',
     also: `document.querySelector('#modeGroup .seg-btn[data-val="global"]').click();
            document.querySelector('#viewGroup .seg-btn[data-val="ratio"]').click();` },
+  // Every input is a form field: the Hunter Valley ends with a land price typed and forest avoided, then solved.
+  { path: 'transmission-line-router/', preset: 'hunter',       probe: '.metrics',
+    also: `(async function () {
+             while (TLRApp.running) await new Promise(function (r) { setTimeout(r, 100); });
+             var p = document.getElementById('prc_crop'); p.value = '12'; p.dispatchEvent(new Event('input', {bubbles: true})); p.dispatchEvent(new Event('change', {bubbles: true}));
+             var f = document.getElementById('avd_forest'); f.checked = true; f.dispatchEvent(new Event('change', {bubbles: true}));
+             await TLRApp.run();
+           })()` },
   // The diagram lives in JS state (Persist extra), not in form controls: a
   // load edited in the model, a label shown, then solved again.
   { path: 'loadflow-simulator/',       preset: 'hvdc',         probe: '.metrics',

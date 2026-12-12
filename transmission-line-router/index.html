@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Transmission Line Optimal Router: Least-Cost Route on a Map</title>
+<meta name="description" content="Free transmission line routing tool. Pick two substations on OpenStreetMap and find the least-cost power line route around towns, forests and water, in your browser.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/transmission-line-router/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Transmission Line Optimal Router: Least-Cost Route on a Map">
+<meta property="og:description" content="Pick two substations, price the land, and find the least-cost power line route on OpenStreetMap, with its length, cost and angle points.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/transmission-line-router/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/transmission-line-router.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Transmission Line Optimal Router: Least-Cost Route on a Map, a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Transmission Line Optimal Router: Least-Cost Route on a Map">
+<meta name="twitter:description" content="Pick two substations, price the land, and find the least-cost power line route on OpenStreetMap, with its length, cost and angle points.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/transmission-line-router.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Transmission Line Optimal Router",
+  "alternateName": ["Power Line Route Planner", "Least-Cost Path Transmission Line Routing", "Overhead Line Route Optimiser", "pyorps in the browser"],
+  "url": "https://tool.adjiebrotots.com/transmission-line-router/",
+  "description": "Finds the least-cost route for an overhead transmission line between two points on OpenStreetMap. Land use is turned into a cost grid from a construction cost, an easement width, land prices and land to avoid, and a least-cost path search on a 16-move neighbourhood finds the route, in the method of pyorps. Reports the route's length, cost, angle points and the land it crosses, with GeoJSON and KML downloads.",
+  "applicationCategory": "EngineeringApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-12",
+  "screenshot": "https://tool.adjiebrotots.com/og/transmission-line-router.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "keywords": "transmission line routing, power line route planning, least cost path, optimal route overhead line, corridor routing GIS, pyorps, Dijkstra raster routing, substation to substation route, easement cost, OpenStreetMap land use",
+  "featureList": [
+    "Start and finish by place name, coordinates or a click on the map, with draggable markers",
+    "OpenStreetMap land use fetched for the corridor: forest, water, wetland, towns, industry, nature reserves, roads, railways, rivers, existing power lines and buildings",
+    "A cost a metre for each land type from the construction cost, a build factor, the land price and the easement width, or the land type avoided",
+    "Least-cost path search on a raster with an 8, 16 or 32 move neighbourhood, after pyorps",
+    "The route straightened to the fewest angle points that pay for themselves",
+    "Live progress through every stage, with the search front drawn on the map",
+    "Route length, cost, angle points and length through each land type; GeoJSON, KML and CSV downloads"
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/transmission-line-router/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How does the router find the least-cost route?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where does the land use come from, and how current is it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the build factor and the land price mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the route have so many angle points, and how do I get fewer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why can no route be found?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Avoided land closes the corridor from side to side, or an end stands on avoided land beyond the approach zone. Dense villages and their building clearance are the usual cause. Widen the corridor, lower the building clearance, enlarge the approach zone, or allow a land type at a high factor instead of avoiding it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use the route for a real line?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261204">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../tour-shared.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M4.5 18.5 9 11l5 3 5.5-8.5"/> <circle stroke="var(--accent2)" cx="4.5" cy="18.5" r="2"/> <circle stroke="var(--accent2)" cx="19.5" cy="5.5" r="2"/> <path stroke="var(--accent2)" stroke-width="1.6" d="M12 4.5h3M3.5 9h2.5M15.5 19.5h4"/> </svg>Transmission Line Optimal Router</h1>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from transmission-line-router/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/transmission-line-router/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/transmission-line-router/ai/">https://tool.adjiebrotots.com/transmission-line-router/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/transmission-line-router/ai/skill/SKILL.md">https://tool.adjiebrotots.com/transmission-line-router/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<section class="layout">
+<aside class="controls card">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span><span class="tip-icon" data-tip="Sets a real corridor between two substations, with its map data built in, and finds its route.">?</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" type="button" data-preset="bavaria" data-tip="Moosburg to Altdorf near Landshut, Bavaria: 14 km of 110 kV country across the Isar valley, farmland, forest and villages.">Bavaria</button>
+      <button class="quick-start-btn" type="button" data-preset="hunter" data-tip="Bayswater to Singleton, New South Wales: 19 km through the Hunter Valley's mines, bush and existing lines.">Hunter Valley</button>
+      <button class="quick-start-btn" type="button" data-preset="java" data-tip="Saguling to Padalarang, West Java: 15 km past a reservoir and dense villages, where houses close in on every gap.">West Java</button>
+    </div>
+  </div>
+  <div class="ctrl-scroll">
+  <div class="ctrl-tabs">
+    <button class="ctrl-tab active" type="button" data-tab="route"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="6" r="2"/><path d="M7.3 17 11 12l3 2 3.2-6.3"/></svg><span>Route</span></button>
+    <button class="ctrl-tab" type="button" data-tab="costs"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9 20v-6h6v6"/><path d="M4 20h16"/></svg><span>Land and costs</span></button>
+  </div>
+
+  <!-- ── Route: where it runs, and how finely it is searched ── -->
+  <div class="ctrl-panel active" id="tab-route">
+    <div class="field-group" id="endsGroup">
+      <div class="group-title">Ends</div>
+      <div class="field-row end-row">
+        <div class="field-label"><span class="end-dot end-a" aria-hidden="true">A</span>Start</div>
+        <div class="end-wrap">
+          <input class="txt-input end-input" id="start" type="text" autocomplete="off" spellcheck="false" placeholder="Place, or latitude, longitude" aria-label="Start: a place, or latitude, longitude"/>
+          <button class="btn-bare end-btn end-find" type="button" data-end="start" title="Find this place" aria-label="Find the start"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button>
+          <button class="btn-bare end-btn end-pick" type="button" data-end="start" title="Pick the start on the map" aria-label="Pick the start on the map" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+          <div class="combo-list end-list" id="startList" role="listbox" hidden data-no-abbr></div>
+        </div>
+        <div class="field-sub end-sub" id="startSub" data-no-abbr></div>
+      </div>
+      <div class="field-row end-row">
+        <div class="field-label"><span class="end-dot end-b" aria-hidden="true">B</span>Finish</div>
+        <div class="end-wrap">
+          <input class="txt-input end-input" id="finish" type="text" autocomplete="off" spellcheck="false" placeholder="Place, or latitude, longitude" aria-label="Finish: a place, or latitude, longitude"/>
+          <button class="btn-bare end-btn end-find" type="button" data-end="finish" title="Find this place" aria-label="Find the finish"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button>
+          <button class="btn-bare end-btn end-pick" type="button" data-end="finish" title="Pick the finish on the map" aria-label="Pick the finish on the map" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+          <div class="combo-list end-list" id="finishList" role="listbox" hidden data-no-abbr></div>
+        </div>
+        <div class="field-sub end-sub" id="finishSub" data-no-abbr></div>
+      </div>
+    </div>
+
+    <div class="field-group" id="searchGroup">
+      <div class="group-title">Search</div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <div class="slider-label"><span class="tip-wrap">Corridor width <i class="tip-icon" data-tip="How far either side of the straight line the route may stray. A wider corridor finds detours a narrow one cannot, and takes longer.">?</i></span></div>
+          <div class="slider-value" id="corridorValue">3 km</div>
+        </div>
+        <input id="corridor" type="range" min="0.5" max="15" step="0.5" value="3" aria-label="Corridor width, either side, in km"/>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Grid cell <i class="tip-icon" data-tip="The side of each square the land is cut into. Auto picks the finest that keeps the corridor near two million cells.">?</i></span></div>
+        <select class="sel-input" id="cell">
+          <option value="0">Auto</option>
+          <option value="5">5 m</option>
+          <option value="10">10 m</option>
+          <option value="15">15 m</option>
+          <option value="20">20 m</option>
+          <option value="25">25 m</option>
+          <option value="30">30 m</option>
+          <option value="40">40 m</option>
+          <option value="50">50 m</option>
+          <option value="75">75 m</option>
+          <option value="100">100 m</option>
+          <option value="150">150 m</option>
+          <option value="200">200 m</option>
+        </select>
+        <div class="field-sub" id="cellSub"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label"><span class="tip-wrap">Moves from a cell <i class="tip-icon" id="movesTip" data-tip="" data-tip-options>?</i></span></span>
+        <select id="moves" aria-label="Moves from a cell">
+          <option value="1">8</option>
+          <option value="2" selected>16</option>
+          <option value="3">32</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Approach zone <i class="tip-icon" data-tip="Within this distance of each end, avoided land is crossed at its own cost, so a line can reach a substation that stands in a town.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="approach" type="number" inputmode="decimal" min="0" max="3000" step="1" value="500"/><span class="suffix">m</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Land and costs: what a metre of line costs on each kind of land ── -->
+  <div class="ctrl-panel" id="tab-costs">
+    <div class="field-row field-loose">
+      <div class="field-label">Currency Symbol</div>
+      <select class="sel-input" id="currency" data-currency-symbols></select>
+    </div>
+    <div class="field-group" id="lineGroup">
+      <div class="group-title">Line</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Construction cost <i class="tip-icon" data-tip="Towers, conductor and building a kilometre of line on open land. Each land type multiplies it by its factor.">?</i></span></div>
+        <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input has-suffix" id="buildCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="1,000,000" autocomplete="off"/><span class="suffix">/km</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Easement width <i class="tip-icon" data-tip="The strip of land the line needs, its right of way. The land a metre of line takes is this width times one metre.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="row" type="number" inputmode="decimal" min="0" max="200" step="1" value="40"/><span class="suffix">m</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Cost of an angle point <i class="tip-icon" data-tip="What an angle tower costs over a straight-line tower. The route keeps a bend only where it saves more than this.">?</i></span></div>
+        <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="bendCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="100,000" autocomplete="off"/></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Building clearance <i class="tip-icon" data-tip="The gap kept round every building while Buildings is avoided, measured from its walls.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="clearance" type="number" inputmode="decimal" min="0" max="500" step="5" value="15"/><span class="suffix">m</span></div>
+      </div>
+    </div>
+    <div class="field-group" id="landGroup">
+      <div class="group-title">Land</div>
+      <div class="land-head" aria-hidden="true">
+        <span>Land type</span>
+        <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
+        <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
+        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route never crosses this land, except in the approach zone.">?</i></span>
+      </div>
+      <div id="landRows"></div>
+      <div class="field-sub land-note" id="landNote"></div>
+    </div>
+  </div>
+  </div><!-- /ctrl-scroll -->
+  <div class="btn-row">
+    <p class="stale-note" id="staleNote" role="status">Press Find route to search.</p>
+    <button class="btn-primary" id="runBtn" type="button" style="flex:1" title="Find route (Ctrl+Enter)">▶ Find route</button>
+  </div>
+</aside>
+
+<main class="results">
+  <section class="map-card card" id="mapCard">
+    <div class="chart-head">
+      <h2>Route map</h2>
+      <div class="map-tools">
+        <label class="map-toggle"><input type="checkbox" id="showLand" checked data-no-persist/><span>Land</span></label>
+        <label class="map-toggle"><input type="checkbox" id="showFront" data-no-persist/><span>Searched</span></label>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="geojsonBtn" type="button" title="Download the route as GeoJSON" disabled>⬇ GeoJSON</button>
+          <button class="btn-secondary btn-sm" id="kmlBtn" type="button" title="Download the route as KML, for Google Earth" disabled>⬇ KML</button>
+          <button class="btn-secondary btn-sm btn-icon" id="fitBtn" type="button" title="Reset view" aria-label="Reset view">⟳</button>
+        </div>
+      </div>
+    </div>
+    <div class="sub" id="mapSub" aria-live="polite"></div>
+    <div class="map-legend" id="legend" data-no-abbr></div>
+    <div class="map-wrap" id="mapWrap">
+      <div id="map" role="application" aria-label="Map of the route. Drag to move, scroll or pinch to zoom, drag a marker to move an end."></div>
+      <button class="map-full" id="mapFull" type="button" title="Enlarge the map to fill the screen" aria-label="Enlarge the map to fill the screen" aria-pressed="false"><span class="zf-open" aria-hidden="true">⤢</span><svg class="zf-close" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5"/></svg></button>
+      <div class="pick-hint" id="pickHint" hidden></div>
+      <div class="run-panel" id="runPanel" hidden role="status" aria-live="polite">
+        <div class="run-head">
+          <strong id="runTitle">Finding the route</strong>
+          <span class="run-time" id="runTime">0.0 s</span>
+        </div>
+        <ol class="run-steps" id="runSteps">
+          <li data-stage="geo"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Find the places</span><span class="run-detail"></span></li>
+          <li data-stage="data"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Map data</span><span class="run-detail"></span></li>
+          <li data-stage="raster"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Cost grid</span><span class="run-detail"></span></li>
+          <li data-stage="search"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Least-cost search</span><span class="run-detail"></span></li>
+          <li data-stage="straight"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Angle points</span><span class="run-detail"></span></li>
+        </ol>
+        <div class="run-bar" aria-hidden="true"><span id="runBar"></span></div>
+        <button class="btn-secondary btn-sm run-cancel" id="runCancel" type="button">Cancel</button>
+      </div>
+    </div>
+    <div class="map-foot">Drag a marker to move an end. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</div>
+  </section>
+
+  <section class="verdict" id="verdict" aria-live="polite"></section>
+
+  <section class="metrics">
+    <div class="metric card">
+      <div class="label">Route length</div>
+      <div class="value" id="mLen">–</div>
+      <div class="sub" id="mLenSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label"><span class="tip-wrap">Estimated cost <i class="tip-icon" data-tip="Construction and easement along the route, plus the angle points. Not the grid search's own figure: the route is measured again on the land.">?</i></span></div>
+      <div class="value" id="mCost">–</div>
+      <div class="sub" id="mCostSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Angle points</div>
+      <div class="value" id="mAng">–</div>
+      <div class="sub" id="mAngSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Cells searched</div>
+      <div class="value" id="mCells">–</div>
+      <div class="sub" id="mCellsSub"></div>
+    </div>
+  </section>
+
+  <section class="detail-section card" id="tableCard">
+    <div class="detail-head">
+      <h3>Land crossed</h3>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="csvBtn" type="button" title="Download this table as CSV" disabled>⬇ CSV</button>
+      </div>
+    </div>
+    <p class="unit-note" id="tableUnits">Along the route, against the straight line from start to finish.</p>
+    <div class="table-wrap" id="tableWrap" data-no-abbr></div>
+  </section>
+
+  <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <section class="assumes-card card">
+    <h2>What this assumes</h2>
+    <ul class="assumptions" id="assumptions"></ul>
+  </section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>How does the router find the least-cost route?</h3>
+        <p>It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Where does the land use come from, and how current is it?</h3>
+        <p>From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What do the build factor and the land price mean?</h3>
+        <p>A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why does the route have so many angle points, and how do I get fewer?</h3>
+        <p>A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why can no route be found?</h3>
+        <p>Avoided land closes the corridor from side to side, or an end stands on avoided land beyond the approach zone. Dense villages and their building clearance are the usual cause. Widen the corridor, lower the building clearance, enlarge the approach zone, or allow a land type at a high factor instead of avoiding it.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I use the route for a real line?</h3>
+        <p>As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</main>
+</section>
+</div>
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-12">12 December 2026</time></span></p>
+    <p>
+      The routing method follows <a href="https://github.com/marhofmann/pyorps" target="_blank" rel="noopener">pyorps</a> (MIT licence), written again in JavaScript. Land use and place search from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), through Overpass and Nominatim. Map drawn with <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.
+    </p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261204"></script>
+<script src="abbr.js"></script>
+<script src="tlr-core.js"></script>
+<script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="The cheapest route to a working line runs through a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

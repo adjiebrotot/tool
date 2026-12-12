@@ -1,0 +1,40 @@
+{
+  "en": [
+    {
+      "q": "How does the router find the least-cost route?",
+      "a": [
+        "It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to its 16 nearest moves (8 or 32 if you choose), each move costing its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of moves."
+      ]
+    },
+    {
+      "q": "Where does the land use come from, and how current is it?",
+      "a": [
+        "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is."
+      ]
+    },
+    {
+      "q": "What do the build factor and the land price mean?",
+      "a": [
+        "A metre of line costs the construction cost a metre times the land's factor, plus its land price times the easement width. With $1,000,000 a km and a 40 m easement, a metre of forest at factor 1.5 and $2 a square metre costs $1,500 plus $80. An avoided land type is never crossed, except inside the approach zone round each end."
+      ]
+    },
+    {
+      "q": "Why does the route have so many angle points, and how do I get fewer?",
+      "a": [
+        "A grid path bends at every cell where the move changes. The router then keeps only the bends that save more than the Cost of an angle point, so raising that cost straightens the route. Each kept bend is a place an angle tower would stand. Thirty-two moves from a cell also give smoother bends than eight."
+      ]
+    },
+    {
+      "q": "Why can no route be found?",
+      "a": [
+        "Avoided land closes the corridor from side to side, or an end stands on avoided land beyond the approach zone. Dense villages and their building clearance are the usual cause. Widen the corridor, lower the building clearance, enlarge the approach zone, or allow a land type at a high factor instead of avoiding it."
+      ]
+    },
+    {
+      "q": "Can I use the route for a real line?",
+      "a": [
+        "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. The ground is flat to the router, so slopes, soil, tower spotting, crossings of other lines and permits are for the design that follows. A route is only as good as the land prices and the map under it."
+      ]
+    }
+  ]
+}

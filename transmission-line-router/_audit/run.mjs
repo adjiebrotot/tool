@@ -1,0 +1,225 @@
+// Audit of the routing engine (tlr-core.js) by independent replay.
+//   node transmission-line-router/_audit/run.mjs
+// Each section rebuilds what the engine computes by a separate, plainer route and compares:
+//   moves      the neighbourhood: 8, 16, 32 moves, each a primitive vector on its ring
+//   cells      the cells a move passes through, against a fine walk along the segment
+//   cost       a metre on each land: building × factor + price × easement, avoided = Infinity
+//   search     A* against a textbook Dijkstra on random grids with walls: the same least cost
+//   measure    a polyline's length and cost on a uniform grid
+//   straight   straightening on open ground: one span, no angle points; never dearer than the grid path
+//   quickstart the three Quick Starts solve, and the route never crosses avoided land outside the approach zones
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const T = require(path.join(here, '..', 'tlr-core.js'));
+let pass = 0, fail = 0;
+const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${ok ? '  PASS' : '✗ FAIL'}  ${name}${info ? '  — ' + info : ''}`); };
+const close = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+const only = process.argv.slice(2);
+const run = (s) => !only.length || only.includes(s);
+
+// A small seeded random source, so a failure repeats.
+let seed = 12345;
+const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+
+/* ── moves ── */
+if (run('moves')) {
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  for (const [k, n] of [[1, 8], [2, 16], [3, 32]]) {
+    const mv = T.moves(k);
+    check(`moves k=${k}: ${n} moves`, mv.length === n, String(mv.length));
+    const want = new Set();
+    for (let x = -k; x <= k; x++) for (let y = -k; y <= k; y++) {
+      if (!x && !y) continue;
+      if (gcd(x, y) !== 1) continue;
+      want.add(x + ',' + y);
+    }
+    const got = new Set(mv.map((m) => m.dx + ',' + m.dy));
+    check(`moves k=${k}: every primitive vector within ${k} cells, no other`, want.size === got.size && [...want].every((v) => got.has(v)));
+    check(`moves k=${k}: lengths`, mv.every((m) => close(m.len, Math.hypot(m.dx, m.dy))));
+  }
+}
+
+/* ── cells ── */
+if (run('cells')) {
+  // The cells whose interior the segment from (0,0) to (dx,dy) enters, by a fine walk that skips
+  // points within a hair of a cell edge in both axes (a corner touch has no length).
+  const walk = (dx, dy) => {
+    const set = new Map(), N = 20000;
+    for (let s = 1; s < N; s++) {
+      const t = s / N, x = t * dx, y = t * dy;
+      const fx = Math.abs(x - Math.round(x)), fy = Math.abs(y - Math.round(y));
+      if (Math.abs(fx - 0.5) < 1e-3 && Math.abs(fy - 0.5) < 1e-3) continue;
+      const c = [Math.round(x), Math.round(y)];
+      if ((c[0] === 0 && c[1] === 0) || (c[0] === dx && c[1] === dy)) continue;
+      set.set(c.join(','), true);
+    }
+    return [...set.keys()].sort();
+  };
+  for (const m of T.moves(3)) {
+    const got = m.mid.map((p) => p.join(',')).sort(), want = walk(m.dx, m.dy);
+    check(`cells of move (${m.dx}, ${m.dy})`, JSON.stringify(got) === JSON.stringify(want), got.join(' ') + ' vs ' + want.join(' '));
+  }
+  // Symmetry: the mirror of a move passes the mirrored cells.
+  const mv = T.moves(3), key = (m) => m.dx + ',' + m.dy;
+  const by = new Map(mv.map((m) => [key(m), m]));
+  const sym = mv.every((m) => {
+    const o = by.get(-m.dx + ',' + m.dy);
+    const a = m.mid.map((p) => (-p[0]) + ',' + p[1]).sort().join(' '), b = o.mid.map((p) => p.join(',')).sort().join(' ');
+    return a === b;
+  });
+  check('cells mirror with their move (left-right)', sym);
+}
+
+/* ── cost ── */
+if (run('cost')) {
+  const tab = T.landTable({ forest: { factor: 2, price: 7 }, crop: { avoid: true } }, 1000, 40);
+  const f = tab.find((t) => t.key === 'forest'), c = tab.find((t) => t.key === 'crop'), o = tab.find((t) => t.key === 'open');
+  check('forest with its own factor and price', f.perM === 1000 * 2 + 7 * 40, String(f.perM));
+  check('crop avoided costs Infinity, keeps its open price', c.perM === Infinity && c.open === 1000 * 1.1 + 6 * 40, String(c.open));
+  check('open land at the defaults', o.perM === 1120, String(o.perM));
+  const def = T.landTable({}, 1000, 40);
+  check('residential, special, protected and building avoided by default',
+    ['residential', 'special', 'protected', 'building'].every((k) => def.find((t) => t.key === k).avoid) &&
+    def.filter((t) => t.avoid).length === 4);
+}
+
+/* ── search ── */
+// A grid object as the engine reads it (W, H, N, cell), with costs set by hand.
+const grid = (W, H, cell) => ({ W, H, N: W * H, cell, x0: 0, y0: 0 });
+// Textbook Dijkstra with the same edge weights, written apart from the engine.
+function dijkstra(g, cost, s, t, k) {
+  const mv = T.moves(k), dist = new Float64Array(g.N).fill(Infinity), done = new Uint8Array(g.N);
+  dist[s] = 0;
+  for (;;) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < g.N; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+    if (u < 0 || u === t) break;
+    done[u] = 1;
+    const uc = u % g.W, ur = (u - uc) / g.W;
+    for (const m of mv) {
+      const vc = uc + m.dx, vr = ur + m.dy;
+      if (vc < 0 || vr < 0 || vc >= g.W || vr >= g.H) continue;
+      const v = vr * g.W + vc;
+      if (cost[v] === Infinity || cost[u] === Infinity) continue;
+      let sum = 0.5 * (cost[u] + cost[v]), n = 1, blocked = false;
+      for (const p of m.mid) { const c = cost[(ur + p[1]) * g.W + uc + p[0]]; if (c === Infinity) { blocked = true; break; } sum += c; n++; }
+      if (blocked) continue;
+      const nd = dist[u] + m.len * g.cell * sum / n;
+      if (nd < dist[v]) dist[v] = nd;
+    }
+  }
+  return dist[t];
+}
+if (run('search')) {
+  let same = 0, trials = 0, worst = 0;
+  for (let trial = 0; trial < 60; trial++) {
+    const W = 14 + Math.floor(rnd() * 10), H = 10 + Math.floor(rnd() * 10), g = grid(W, H, 10);
+    const cost = new Float32Array(g.N);
+    let min = Infinity;
+    for (let i = 0; i < g.N; i++) { cost[i] = rnd() < 0.18 ? Infinity : Math.fround(900 + Math.floor(rnd() * 2000)); if (cost[i] < min) min = cost[i]; }
+    const s = 0, t = g.N - 1; cost[s] = 1000; cost[t] = 1000;
+    const k = 1 + (trial % 3);
+    const a = T.search(g, cost, Math.min(min, 1000), s, t, k);
+    const d = dijkstra(g, cost, s, t, k);
+    trials++;
+    if ((!a.found && d === Infinity) || (a.found && close(a.cost, d, 1e-9))) same++;
+    else worst = Math.max(worst, Math.abs((a.cost || Infinity) - d));
+  }
+  check(`A* equals Dijkstra on ${trials} random grids with walls (8, 16 and 32 moves)`, same === trials, `${same}/${trials}, worst ${worst}`);
+  // A wall with one gap: the path goes through the gap.
+  const g = grid(30, 20, 5), cost = new Float32Array(g.N).fill(1000);
+  for (let r = 0; r < 20; r++) if (r !== 3) cost[r * 30 + 15] = Infinity;
+  const res = T.search(g, cost, 1000, 10 * 30 + 2, 10 * 30 + 27, 2);
+  check('a wall with one gap: the path uses the gap', res.found && res.path.some((i) => i === 3 * 30 + 15));
+  // A diagonal never slips between two walls that meet at a corner (a 4-connected line).
+  const g2 = grid(10, 10, 5), c2 = new Float32Array(g2.N).fill(1000);
+  for (let i = 0; i < 10; i++) { c2[i * 10 + i] = Infinity; if (i < 9) c2[i * 10 + i + 1] = Infinity; }
+  const r2 = T.search(g2, c2, 1000, 9 * 10 + 0, 0 * 10 + 9, 3);
+  check('no route through a 4-connected staircase wall', !r2.found);
+}
+
+/* ── measure ── */
+if (run('measure')) {
+  const g = grid(100, 100, 10), cost = new Float32Array(g.N).fill(1500), type = new Uint8Array(g.N);
+  const m = T.measure(g, { cost, type }, [[55, 55], [555, 255], [855, 755]]);
+  const L = Math.hypot(500, 200) + Math.hypot(300, 500);
+  check('measure: length of a two-span line', close(m.length, L, 1e-9), m.length.toFixed(3));
+  check('measure: cost on uniform land is length × cost', close(m.cost, L * 1500, 1e-6), m.cost.toFixed(1));
+  check('measure: nothing blocked', m.blocked === 0);
+}
+
+/* ── straight ── */
+if (run('straight')) {
+  const g = grid(200, 120, 10), cost = new Float32Array(g.N).fill(1000);
+  const s = 20 * 200 + 5, t = 100 * 200 + 190;
+  const res = T.search(g, cost, 1000, s, t, 2);
+  const pts = T.straighten(g, cost, res.path, 50000);
+  check('open ground: one straight span', pts.length === 2 && T.anglePoints(pts).count === 0, pts.length + ' points');
+  // With an obstacle, the straightened line with its bends is never dearer than the grid path with its own.
+  const c2 = new Float32Array(g.N).fill(1000);
+  for (let r = 0; r < 100; r++) for (let c = 90; c < 100; c++) c2[r * 200 + c] = Infinity;
+  const r2 = T.search(g, c2, 1000, s, t, 2);
+  for (const bend of [0, 20000, 200000]) {
+    const p2 = T.straighten(g, c2, r2.path, bend);
+    const line = T.measure(g, { cost: c2, type: new Uint8Array(g.N) }, p2);
+    const gp = r2.path.map((i) => [(i % 200 + 0.5) * 10, (Math.floor(i / 200) + 0.5) * 10]);
+    const gm = T.measure(g, { cost: c2, type: new Uint8Array(g.N) }, gp);
+    const lineTotal = line.cost + bend * T.anglePoints(p2).count, gridTotal = gm.cost + bend * T.anglePoints(gp).count;
+    check(`round an obstacle at ${bend} a bend: not blocked, not dearer than the grid path`,
+      line.blocked === 0 && lineTotal <= gridTotal + 1e-6, `${(lineTotal / 1e3).toFixed(1)}k vs ${(gridTotal / 1e3).toFixed(1)}k, ${T.anglePoints(p2).count} bends`);
+  }
+}
+
+/* ── quickstart ── */
+if (run('quickstart')) {
+  const QS = {
+    bavaria: { start: [48.47289, 11.94820], finish: [48.55208, 12.10342], buffer: 3000, approach: 500, clearance: 15 },
+    hunter: { start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], buffer: 4000, approach: 300, clearance: 30 },
+    java: { start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], buffer: 3000, approach: 300, clearance: 15 },
+  };
+  for (const [k, q] of Object.entries(QS)) {
+    const data = T.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', k + '.json'), 'utf8')));
+    const p = Object.assign({ cell: 0, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {} }, q);
+    const r = T.route(p, data, {});
+    const o = r.out;
+    check(`${k}: a route is found`, o.found, o.reason || '');
+    if (!o.found) continue;
+    const parts = o.buildPart + o.landPart + o.bendCost;
+    check(`${k}: construction + land + bends = the total`, close(parts, o.cost, 1e-9), `${parts} vs ${o.cost}`);
+    check(`${k}: the line is no dearer than the grid path plus its bends`, o.lineCost <= o.gridCost + o.bendCost + 1e-6);
+    check(`${k}: length by land adds up to the length`, close(o.byType.reduce((a, b) => a + b, 0), o.length, 1e-6));
+    // Avoided land on the route lies inside the approach zones only.
+    const P = T.makeProj((q.start[0] + q.finish[0]) / 2, (q.start[1] + q.finish[1]) / 2);
+    const A = P.fwd(q.start[0], q.start[1]), B = P.fwd(q.finish[0], q.finish[1]);
+    let outside = 0;
+    const pts = o.line.map(([la, lo]) => P.fwd(la, lo));
+    const avoided = new Set(o.table.map((t, i) => t.avoid ? i : -1).filter((i) => i >= 0));
+    const g = r.g, step = g.cell / 4;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(L / step));
+      for (let s = 0; s < n; s++) {
+        const f = (s + 0.5) / n, x = ax + f * (bx - ax), y = ay + f * (by - ay);
+        const [c, rr] = T.cellOf(g, ...gridXY(g, r, x, y, q));
+        const ty = r.cst.type[rr * g.W + c];
+        if (avoided.has(ty) && Math.min(Math.hypot(x - A[0], y - A[1]), Math.hypot(x - B[0], y - B[1])) > q.approach + 2 * g.cell) outside += L / n;
+      }
+    }
+    check(`${k}: the engine's own measure finds no avoided cell on the line`, o.blocked === 0, o.blocked + ' m');
+    // Replayed from the exported coordinates (rounded), a span may graze a cell corner: allow one cell.
+    check(`${k}: replayed, no avoided land crossed outside the approach zones`, outside < g.cell, outside.toFixed(1) + ' m');
+  }
+}
+// The grid is in the corridor's own projection; a point from ours is mapped through lat, lon.
+function gridXY(g, r, x, y, q) {
+  const P = T.makeProj((q.start[0] + q.finish[0]) / 2, (q.start[1] + q.finish[1]) / 2);
+  const [la, lo] = P.inv(x, y);
+  return g.cor.P.fwd(la, lo);
+}
+
+console.log(`\naudit: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

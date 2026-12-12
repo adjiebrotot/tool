@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Transmission Line Optimal Router | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the Transmission Line Optimal Router: set two substations, price the land, find the least-cost route on OpenStreetMap, and how the raster, A* search and angle points work.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/transmission-line-router/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Transmission Line Optimal Router">
+<meta property="og:description" content="The real tool, running live: route a line between two substations, price each land type, read the cost by land crossed, and see how the least-cost search works.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/transmission-line-router/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/transmission-line-router.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Transmission Line Optimal Router: Least-Cost Route on a Map, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Transmission Line Optimal Router">
+<meta name="twitter:description" content="The real tool, running live: route a line between two substations, price each land type, read the cost by land crossed, and see how the least-cost search works.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/transmission-line-router.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Transmission Line Optimal Router",
+  "url": "https://tool.adjiebrotots.com/transmission-line-router/guides/",
+  "description": "Set the two ends of an overhead line, price each land type, and find the least-cost route over OpenStreetMap land use with an A* search and a set of angle points.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Transmission Line Optimal Router",
+    "url": "https://tool.adjiebrotots.com/transmission-line-router/"
+  },
+  "step": [
+    { "@type": "HowToStep", "name": "Set the two ends", "text": "Type a place or a latitude and longitude for the start and the finish, or pick each on the map. A Quick Start loads a worked pair of substations." },
+    { "@type": "HowToStep", "name": "Price the land", "text": "On Land and costs, set the building cost a kilometre, the easement width, the cost of an angle point, and each land type's build factor, price and whether the line avoids it." },
+    { "@type": "HowToStep", "name": "Find the route", "text": "Press Find route. The tool fetches the land use, builds a cost grid, searches it for the cheapest path and straightens it into spans and angle points." }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Transmission Line Optimal Router", "item": "https://tool.adjiebrotots.com/transmission-line-router/" },
+    { "@type": "ListItem", "position": 3, "name": "How to use the Transmission Line Optimal Router", "item": "https://tool.adjiebrotots.com/transmission-line-router/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261204">
+<link rel="stylesheet" href="../../guide-shared.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Transmission Line Optimal Router</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the tool</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M4.5 18.5 9 11l5 3 5.5-8.5"/><circle stroke="var(--accent2)" cx="4.5" cy="18.5" r="2"/><circle stroke="var(--accent2)" cx="19.5" cy="5.5" r="2"/><path stroke="var(--accent2)" stroke-width="1.6" d="M12 4.5h3M3.5 9h2.5M15.5 19.5h4"/></svg>How to use the Transmission Line Optimal Router</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../">Open the tool</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#how">How the numbers work</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Set the two ends</h3>
+          <p>A place or a latitude and longitude for each substation, or a click on the map. A Quick Start loads a worked pair.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Price the land</h3>
+          <p>The building cost, the easement, the cost of an angle point, and for each land type a build factor, a price and whether the line avoids it.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Find the route</h3>
+          <p>Press Find route. The map draws the cheapest line it found; the figures and the table under it say what it costs and what it crosses.</p>
+        </li>
+      </ol>
+      <p class="gd-note">The method follows <a href="https://github.com/marhofmann/pyorps" target="_blank" rel="noopener">pyorps</a>, an open-source Python package for routing power lines on a cost raster, rewritten in JavaScript to run in the page.</p>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#ends">The two ends</a>
+        <a href="#costs">Land and costs</a>
+        <a href="#read">Read the map</a>
+        <a href="#how">How the numbers work</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#limits">What it leaves out</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Part 1</span>
+      <h2>Using the tool</h2>
+      <p>Every part of the screen in the order a first visit meets it, from the two ends to the route and the files it saves.</p>
+    </div>
+
+    <!-- The screen -->
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">Inputs on the left, the map beside them, the results under it. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1400" role="img" aria-label="The Transmission Line Optimal Router with the Bavaria route solved: the inputs on the left, the map with the land use and the route on the right, and the results under them.">
+            <span class="gd-box" data-b="1" style="--x:1.88%;--y:11.46%;--w:28%;--h:52%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:31.5%;--y:11.46%;--w:66%;--h:52%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:31.5%;--y:65%;--w:66%;--h:30%"><b>3</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1">
+            <h3>Inputs</h3>
+            <p>Quick Start, save and open, then two tabs: Route for the ends and the search, Land and costs for the prices. Find route sits at the bottom.</p>
+          </li>
+          <li data-b="2">
+            <h3>Map</h3>
+            <p>OpenStreetMap with the land use coloured in, the two ends, the straight line and the route. Above it: the layers and the downloads.</p>
+          </li>
+          <li data-b="3">
+            <h3>Results</h3>
+            <p>One sentence with the answer, four figures (length, cost, angle points, cells searched), the land crossed, and What this assumes.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Top right, Tour replays a one minute walk through the tool, and Guide opens this page.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Quick Start -->
+    <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
+      <h2 id="quickstart-h">Quick Start</h2>
+      <p class="gd-sub">Three pairs of real substations: Moosburg to Altdorf near Landshut in Bavaria, Bayswater to Singleton in the Hunter Valley, and Saguling to Padalarang in West Java. Each carries its own map data, so it solves without a download.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Hunter Valley, from Bayswater to Singleton</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick an example</h3><p>Hover a button to read what it holds. A click sets the ends and the inputs and finds the route.</p></li>
+          <li><h3>Watch it work</h3><p>A panel on the map ticks off each stage with its own figure, and the searched area spreads across the map as the search goes.</p></li>
+          <li><h3>Read the answer</h3><p>The sentence under the map compares the route with the straight line between the ends.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Cancel, on the panel, stops a run at any stage and keeps the last route on the map.</li>
+        <li>The Hunter Valley route spends 8.4 km of its 20.3 km beside the existing lines out of Bayswater, which cost less than open land: an easement there is mostly in place.</li>
+      </ul>
+    </section>
+
+    <!-- Ends -->
+    <section class="gd-sec card" id="ends" aria-labelledby="ends-h">
+      <h2 id="ends-h">The two ends</h2>
+      <p class="gd-sub">A and B are the substations the line joins. Either one takes a place name, a latitude and longitude, a click on the map, or a drag of its marker.</p>
+      <div class="gd-demo" data-demo="ends" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bavaria: a new start typed in, a new finish picked on the map</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Type a place or a coordinate</h3><p>Latitude first, then longitude, in decimal degrees. A name goes to OpenStreetMap's search when you press Enter or the magnifier, and a list offers what it found.</p></li>
+          <li><h3>Or pick it on the map</h3><p>The pin beside a field turns the next click on the map into that end. Esc leaves it.</p></li>
+          <li><h3>Find the route</h3><p>Moving an end marks the last route as out of date; Find route, or <kbd>Ctrl</kbd> <kbd>Enter</kbd>, searches again.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Ends outside a Quick Start fetch the land use from OpenStreetMap's Overpass service, with a progress figure in kilobytes. A long line or a wide corridor takes longer; past 8,000 km² the tool asks for a narrower corridor.</li>
+        <li>The Search group sets how far the route may stray from the straight line (Corridor width), the size of each grid cell, and how many directions a step may take. Auto keeps the grid near two million cells.</li>
+        <li>The <strong>approach zone</strong> is the circle round each end inside which avoided land is crossed at its own price. A substation usually sits in industrial land or next to houses; without it the line could not leave.</li>
+      </ul>
+    </section>
+
+    <!-- Costs -->
+    <section class="gd-sec card" id="costs" aria-labelledby="costs-h">
+      <h2 id="costs-h">Land and costs</h2>
+      <p class="gd-sub">The second tab prices a metre of line on each kind of land. The route is the line with the lowest total, so these figures decide where it goes.</p>
+      <div class="gd-demo" data-demo="costs" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bavaria with forest avoided</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open Land and costs</h3><p>The Line group holds the building cost a kilometre on open land, the easement width, the cost of an angle point, and the clearance from buildings.</p></li>
+          <li><h3>Change a land type</h3><p>Each row has a build factor, a price a square metre and Avoid. Avoid takes that land out of the search, except inside the approach zone.</p></li>
+          <li><h3>Run it again</h3><p>With forest avoided, the route leaves 2 km of the existing power line, where it crossed a wood, and costs 3.1% more.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The default prices are placeholders in your currency, chosen to rank the land sensibly. Put in what land and building really cost where the line goes, and the route follows.</li>
+        <li>Existing power lines have a factor below 1. A new line beside an old one shares access tracks and much of its easement, and the tool rewards it for staying close.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Read -->
+    <section class="gd-sec card" id="read" aria-labelledby="read-h">
+      <h2 id="read-h">Read the map and the results</h2>
+      <p class="gd-sub">The route is the solid line, the straight line between the ends is dashed, and the land the search saw is coloured under them, with avoided land striped.</p>
+      <div class="gd-demo" data-demo="read" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bavaria: the searched area, the land crossed, the downloads</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Searched</h3><p>Shows every cell the search settled before it reached B. A narrow band means the cheap way was obvious; a wide one, that it had to look round an obstacle.</p></li>
+          <li><h3>Land crossed</h3><p>The route's length and cost on each land type, beside the straight line's length on the same land. Avoided land on the route lies inside the approach zones.</p></li>
+          <li><h3>Take it with you</h3><p>GeoJSON and KML save the route with its angle points for a GIS or Google Earth; CSV saves the table.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The four figures: the route's length and how much longer it is than the straight line, its total cost split into construction, land and bends, the number of angle points and the sharpest turn, and the cells searched out of those in the corridor.</li>
+        <li>⤢ fills the screen with the map; ⟳ fits the view to the two ends again.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Shortcuts</h2>
+      <ul class="gd-kbd">
+        <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> find the route</li>
+        <li><kbd>Enter</kbd> in a field, find that place</li>
+        <li><kbd>Esc</kbd> stop picking an end, leave full screen</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>What a metre of line costs on each land, how the map becomes a grid of costs, how the search finds the cheapest path through it, and how that path becomes spans and angle points.</p>
+    </div>
+
+    <!-- Cost of a metre -->
+    <section class="gd-sec card" id="m-cost" aria-labelledby="m-cost-h">
+      <h2 id="m-cost-h">The cost of a metre</h2>
+      <p class="gd-sub">Every land type gets one figure: what a metre of line costs to build there and to secure the land under it.</p>
+      <div class="gd-eq"><var>c</var><sub>land</sub> = <var>B</var> × <var>f</var><sub>land</sub> + <var>p</var><sub>land</sub> × <var>w</var><small>a metre of line, or no route at all where the land is avoided</small></div>
+      <ul class="gd-where">
+        <li><var>B</var>the building cost a metre on open land (Building cost ÷ 1,000)</li>
+        <li><var>f</var>the land type's build factor: towers, foundations and access cost more in a wetland than a field</li>
+        <li><var>p</var>the land's price a square metre</li>
+        <li><var>w</var>the easement width, the strip the line needs</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Land</th><th>Factor</th><th>Price a m²</th><th>A metre of line</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Existing power lines</th><td data-l="Factor">0.9</td><td data-l="Price a m²">1</td><td data-l="A metre of line">940</td></tr>
+          <tr><th scope="row">Open land</th><td data-l="Factor">1.0</td><td data-l="Price a m²">3</td><td data-l="A metre of line">1,120</td></tr>
+          <tr><th scope="row">Minor roads</th><td data-l="Factor">1.1</td><td data-l="Price a m²">5</td><td data-l="A metre of line">1,300</td></tr>
+          <tr><th scope="row">Orchards and plantations</th><td data-l="Factor">1.1</td><td data-l="Price a m²">6</td><td data-l="A metre of line">1,340</td></tr>
+          <tr><th scope="row">Forest</th><td data-l="Factor">1.5</td><td data-l="Price a m²">2</td><td data-l="A metre of line">1,580</td></tr>
+          <tr><th scope="row">Major roads</th><td data-l="Factor">1.3</td><td data-l="Price a m²">10</td><td data-l="A metre of line">1,700</td></tr>
+          <tr><th scope="row">Railways</th><td data-l="Factor">1.6</td><td data-l="Price a m²">10</td><td data-l="A metre of line">2,000</td></tr>
+          <tr><th scope="row">Wetland</th><td data-l="Factor">2.0</td><td data-l="Price a m²">1</td><td data-l="A metre of line">2,040</td></tr>
+          <tr><th scope="row">Lakes, rivers</th><td data-l="Factor">2.5</td><td data-l="Price a m²">0</td><td data-l="A metre of line">2,500</td></tr>
+          <tr><th scope="row">Industrial and commercial</th><td data-l="Factor">1.3</td><td data-l="Price a m²">40</td><td data-l="A metre of line">2,900</td></tr>
+          <tr><th scope="row">Residential, buildings, airports, military, cemeteries, nature reserves</th><td data-l="Factor">1.5 to 2.0</td><td data-l="Price a m²">5 to 60</td><td data-l="A metre of line">avoided</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">With the defaults: $1,000,000 a km and a 40 m easement. Open land costs 1,000 × 1.0 + 3 × 40 = $1,120 a metre; forest costs 1,000 × 1.5 + 2 × 40 = $1,580.</p>
+      <ul class="gd-facts">
+        <li>A line feature (a road, a railway, a river channel, an existing power line) is drawn at its width over whatever area it crosses, and takes that area's place in the grid, unless the area is avoided: a road through a village stays out of bounds.</li>
+        <li>Buildings come last and win over everything, grown by the clearance on every side. 15 m of clearance turns a 10 m house into a 40 m disc.</li>
+        <li>Nature reserves are what OpenStreetMap maps as a nature reserve or a national park, and protected areas of IUCN categories 1 to 4. A protected landscape (categories 5 and 6) stays the land under it: whole districts carry one.</li>
+        <li>Land with nothing mapped counts as open land.</li>
+      </ul>
+    </section>
+
+    <!-- Grid -->
+    <section class="gd-sec card" id="m-grid" aria-labelledby="m-grid-h">
+      <h2 id="m-grid-h">From a map to a grid</h2>
+      <p class="gd-sub">The search runs on a grid of square cells, each holding the cost of a metre on the land at its centre. The grid covers the corridor: every point within Corridor width of the straight line, a long rectangle with round ends.</p>
+      <div class="gd-eq"><span class="gd-eq-l">Cells</span> <var>n</var> ≈ ( 2<var>b</var> × <var>L</var> + π<var>b</var><sup>2</sup> ) ÷ <var>s</var><sup>2</sup><small><var>b</var> the corridor width, <var>L</var> the straight line, <var>s</var> the cell</small></div>
+      <ul class="gd-facts">
+        <li>Auto picks the finest cell from 5 m up that keeps the corridor near two million cells. A grid of more than six million cells is refused, so a 5 m cell on a long line is raised to the finest that fits.</li>
+        <li>Thin lines are drawn at least three quarters of a cell wide, so a road or a river is never a dotted line the search could slip through.</li>
+        <li>The cells outside the corridor cost nothing to store and cannot be entered: the route never leaves the corridor.</li>
+      </ul>
+    </section>
+
+    <!-- Moves and search -->
+    <section class="gd-sec card" id="m-search" aria-labelledby="m-search-h">
+      <h2 id="m-search-h">Moves and the search</h2>
+      <p class="gd-sub">From each cell the route may step to a set of nearby cells. Eight moves reach the neighbours; sixteen add the knight's moves two cells out; thirty-two add the moves three cells out. Each step costs its length times the mean cost of the cells it passes through.</p>
+      <div class="gd-eq"><span class="gd-eq-l">A step</span> <var>w</var> = <var>ℓ</var> × ( ½<var>c</var><sub>from</sub> + <span class="gd-sum">Σ</span> <var>c</var><sub>between</sub> + ½<var>c</var><sub>to</sub> ) ÷ ( <var>m</var> + 1 )<small><var>m</var> cells between, none for a neighbour</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">A*</span> pick next the cell with the lowest <var>g</var> + <var>c</var><sub>min</sub> × <var>d</var><small>until B is picked</small></div>
+      <ul class="gd-where">
+        <li><var>ℓ</var>the step's length: one cell, √2 cells, √5 cells, and so on</li>
+        <li><var>c</var><sub>between</sub>the cells the straight step passes through; one avoided cell among them forbids the step</li>
+        <li><var>g</var>the cheapest cost found so far from A to the cell</li>
+        <li><var>c</var><sub>min</sub>, <var>d</var>the cheapest metre in the grid and the straight distance left to B</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Moves</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bavaria's grid path</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">8</th><td data-l="Directions apart">45°</td><td data-l="Longest a grid path can be">8.2% over a straight line</td><td data-l="Bavaria's grid path">16.62 km, $19.22M</td></tr>
+          <tr><th scope="row">16</th><td data-l="Directions apart">18.4° to 26.6°</td><td data-l="Longest a grid path can be">2.7%</td><td data-l="Bavaria's grid path">15.92 km, $18.49M</td></tr>
+          <tr><th scope="row">32</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bavaria's grid path">15.77 km, $18.26M</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>A grid path can only head in the directions its moves allow, so a line between them zigzags. The worst case is a line halfway between two directions, 1 ÷ cos(half the gap) longer than straight. More moves shrink the gap and the zigzag, and the search takes longer.</li>
+        <li>No step costs less than the cheapest metre times its length, so <var>c</var><sub>min</sub> × <var>d</var> never overstates what is left. That makes A* return exactly the path Dijkstra's algorithm would, after settling fewer cells: in Bavaria, 728,094 of the corridor's 1.15 million.</li>
+        <li>The progress figure on the map is how close the search front has come to B, from 0% at A. It can sit still while the search fills in a pocket, then jump.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Angle points -->
+    <section class="gd-sec card" id="m-bends" aria-labelledby="m-bends-h">
+      <h2 id="m-bends-h">From a grid path to angle points</h2>
+      <p class="gd-sub">The grid path turns hundreds of times in small steps, and every turn of a real line is an <strong>angle point</strong>: a tower built to take the pull of the conductors from two directions. The tool keeps a few of the grid path's corners and joins them with straight spans.</p>
+      <div class="gd-eq"><span class="gd-eq-l">Line cost</span> <span class="gd-sum">Σ</span> <var>C</var>( span ) + <var>a</var> × ( corners kept )<small>the lowest over every choice of corners</small></div>
+      <ul class="gd-where">
+        <li><var>C</var>( span )a straight span's cost, measured on the grid every quarter of a cell; a span across an avoided cell is not allowed</li>
+        <li><var>a</var>Angle point, the extra a bend costs over a straight tower</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>A short dynamic programme finds that lowest total. Keeping every corner gives the grid path back, so the straightened line never costs more than the grid path plus its bends.</li>
+        <li>A bend stays only where it saves more than it costs. At $0 a bend the line hugs the grid path; at $300,000 it cuts across dearer land to save towers.</li>
+        <li>The grid path is the true least-cost path on the grid. The straightened line is the best choice among its corners, a step past what the grid can say, which is why 32 moves can give a cheaper grid path and a dearer final line than 16.</li>
+        <li>A path with more than 450 corners is first straightened in short stretches, then over the corners those stretches kept.</li>
+      </ul>
+    </section>
+
+    <!-- Worked example -->
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: Bavaria</h2>
+      <p class="gd-sub">The Quick Start as it loads: Umspannwerk Moosburg to Umspannwerk Altdorf near Landshut, 14.43 km apart, with a corridor 3 km either side, 16 moves, a 500 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
+      <div class="gd-calc">
+        <h3>Why the straight line will not do</h3>
+        <p>Measured along the dashed line on the grid.</p>
+        <ol>
+          <li><span class="gd-calc-l">Straight line</span><span class="gd-calc-w">A to B</span><b>14.43 km</b></li>
+          <li><span class="gd-calc-l">Through avoided land</span><span class="gd-calc-w">villages, houses and their clearance between the two approach zones</span><b>3.96 km</b></li>
+        </ol>
+      </div>
+      <div class="gd-calc">
+        <h3>The route's $20.47M</h3>
+        <p>From the grid path to the line the tool draws.</p>
+        <ol>
+          <li><span class="gd-calc-l">Grid path</span><span class="gd-calc-w">15.92 km, the cheapest path on the grid with 16 moves</span><b>$18.49M</b></li>
+          <li><span class="gd-calc-l">Straightened</span><span class="gd-calc-w">15.73 km in 21 spans</span><b>$18.47M</b></li>
+          <li><span class="gd-calc-l">of which building</span><span class="gd-calc-w">$1,000 a metre × each land's factor</span><b>$15.89M</b></li>
+          <li><span class="gd-calc-l">of which land</span><span class="gd-calc-w">each land's price × 40 m</span><b>$2.58M</b></li>
+          <li><span class="gd-calc-l">Angle points</span><span class="gd-calc-w">20 × $100,000</span><b>$2.00M</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Route</span><span class="gd-calc-w">18.47 + 2.00</span><b>$20.47M</b></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Land</th><th>Route</th><th>Cost</th><th>A metre</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Existing power lines</th><td data-l="Route">7.25 km</td><td data-l="Cost">$6.82M</td><td data-l="A metre">$940</td></tr>
+          <tr><th scope="row">Open land</th><td data-l="Route">6.64 km</td><td data-l="Cost">$7.44M</td><td data-l="A metre">$1,120</td></tr>
+          <tr><th scope="row">Forest</th><td data-l="Route">1.00 km</td><td data-l="Cost">$1.57M</td><td data-l="A metre">$1,580</td></tr>
+          <tr><th scope="row">Residential (approach zone)</th><td data-l="Route">0.25 km</td><td data-l="Cost">$0.97M</td><td data-l="A metre">$3,900</td></tr>
+          <tr><th scope="row">Buildings (approach zone)</th><td data-l="Route">0.19 km</td><td data-l="Cost">$0.76M</td><td data-l="A metre">$3,900</td></tr>
+          <tr><th scope="row">Industrial and commercial</th><td data-l="Route">0.18 km</td><td data-l="Cost">$0.53M</td><td data-l="A metre">$2,900</td></tr>
+          <tr><th scope="row">Railways, minor roads, river channels</th><td data-l="Route">0.21 km</td><td data-l="Cost">$0.37M</td><td data-l="A metre">$1,300 to $2,500</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Nearly half the route runs beside the existing lines out of Moosburg. At $940 a metre against $1,120 on open land, 7.25 km there saves $1.3M, worth a detour of more than a kilometre.</li>
+        <li>The straightened line is 190 m shorter than the grid path and costs $18,000 less before its bends: the zigzag of 16 moves, taken out.</li>
+        <li>The 0.44 km through houses and their gardens lie in the two approach zones, where the substations sit. Each metre there costs three and a half times a metre of field.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad (Multiplex 2): after the worked example, before Sensitivity; a long way from the
+         last in-article unit and clear of every demo and button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Sensitivity -->
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar moves one input of the Bavaria Quick Start, finds the route again and keeps the rest where it was. The bars show the change in the route's total cost.</p>
+      <figure class="gd-tornado">
+        <figcaption>Route cost when one input moves<small>Base case: Bavaria, $20.47M. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised</span></div>
+        <ol>
+          <li style="--lo:-.439;--hi:1"><span class="gd-tn-name">Building cost<small>$1M → $0.5M / $2M a km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−34.1%</span><span>+77.6%</span></span></li>
+          <li style="--lo:-.134;--hi:.204"><span class="gd-tn-name">Angle point<small>$100k → $0 / $300k</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−10.4%</span><span>+15.8%</span></span></li>
+          <li style="--lo:-.084;--hi:.160"><span class="gd-tn-name">Easement width<small>40 → 20 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−6.5%</span><span>+12.4%</span></span></li>
+          <li style="--lo:-.043;--hi:.134"><span class="gd-tn-name">Clearance<small>15 → 0 / 30 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−3.3%</span><span>+10.4%</span></span></li>
+          <li style="--lo:.115;--hi:.001"><span class="gd-tn-name">Approach zone<small>500 → 300 / 1,000 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+8.9%</span><span>+0.1%</span></span></li>
+          <li style="--lo:-.015;--hi:-.030"><span class="gd-tn-name">Grid cell<small>10 → 15 / 25 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−1.2%</span><span>−2.3%</span></span></li>
+          <li style="--lo:0;--hi:-.015"><span class="gd-tn-name">Corridor width<small>3 → 1.5 / 6 km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−1.2%</span></span></li>
+          <li style="--lo:-.004;--hi:-.012"><span class="gd-tn-name">Moves<small>16 → 8 / 32</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.3%</span><span>−0.9%</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Grid cell is tried coarser both ways: a 5 m cell does not fit the six million cell limit here. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Change</th><th>Route</th><th>Beside the old lines</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Base case</th><td data-l="Route">15.73 km, $20.47M</td><td data-l="Beside the old lines">7.25 km</td><td data-l="Why">as above</td></tr>
+          <tr><th scope="row">Forest avoided</th><td data-l="Route">15.98 km, $21.11M</td><td data-l="Beside the old lines">5.08 km</td><td data-l="Why"><span class="gd-eff">the old lines cross a wood</span></td></tr>
+          <tr><th scope="row">Forest factor 1.5 → 4</th><td data-l="Route">16.89 km, $21.75M</td><td data-l="Beside the old lines">11.00 km</td><td data-l="Why"><span class="gd-eff">round the woods, along the old lines</span></td></tr>
+          <tr><th scope="row">Power line factor 0.9 → 1.2</th><td data-l="Route">15.21 km, $21.52M</td><td data-l="Beside the old lines">1.03 km</td><td data-l="Why"><span class="gd-eff gd-eff-neg">no reason left to stay close</span></td></tr>
+          <tr><th scope="row">Residential not avoided</th><td data-l="Route">15.78 km, $19.85M</td><td data-l="Beside the old lines">8.80 km</td><td data-l="Why"><span class="gd-eff">clips the edge of a village</span></td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Building cost scales every land at once, so it moves the total almost in proportion but the route barely. At half the cost, land becomes a bigger share and the route takes a longer, cheaper way round (16.92 km).</li>
+        <li>Clearance and the approach zone decide what is possible. 30 m of clearance closes gaps between houses and adds 1.1 km; a 300 m approach zone ends inside the houses round Altdorf, and the route goes round to find a way in, 1.6 km longer.</li>
+        <li>The grid inputs move the answer by 2% or less. The land prices, the clearance and the cost of a bend matter far more than the cell size or the moves.</li>
+      </ul>
+    </section>
+
+    <!-- Limits -->
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">A first route for a corridor study, from land use alone. The design that follows adds the ground, the towers and the people.</p>
+      <ul class="gd-facts">
+        <li>OpenStreetMap is as good as its mappers. A field nobody has mapped is open land, a new estate may be missing, and a mapped wood may since have been cleared. Check the land under the route on recent imagery.</li>
+        <li>The ground is flat. Slopes, soil, flood levels and access for cranes change tower costs, and none of them are in the grid.</li>
+        <li>No towers. Spans are as long as the route needs; a real line puts a tower every 300 to 450 m, and the ground clearance under each span is a design check.</li>
+        <li>Crossings are not counted. A road or railway crossing costs its own metres, not the permit and the taller towers it needs, and a crossing of another line has no extra cost.</li>
+        <li>One price a land type. Land prices vary across a corridor, and a reserve or a village edge may be negotiable where the tool treats it as all or nothing.</li>
+        <li>Single-objective. The route is the cheapest by your prices. Visual impact, landowner count and environmental approvals enter only through what you put into a price or Avoid.</li>
+      </ul>
+      <p class="gd-note gd-note-warn">Use the route to compare corridors and see where the cost lies, not as an alignment to build. An alignment is walked, surveyed and agreed with landowners.</p>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words. Your AI lists your inputs and its assumptions and sends one link that opens the tool on your route.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to route one?</p>
+      <a class="btn-primary gd-open" href="../">Open the tool</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (OSM, IUCN...). -->
+<script src="../../shared.js?v=20261204" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Found the cheapest corridor? Keep my line energised with a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
