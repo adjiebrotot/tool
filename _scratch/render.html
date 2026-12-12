@@ -10,7 +10,8 @@ GIFS.setData(p);
 const name = q.get('name') || 'worked';
 const mode = q.get('mode') || 'show';
 if (mode === 'show') {
-  GIFS.render(name, q.get('theme') || 'light');
+  if (q.get('frame') != null) window.STOP = +q.get('frame');
+  try { GIFS.render(name, q.get('theme') || 'light'); } catch (e) { if (e !== 'stop') throw e; }
   document.title = 'ready';
 } else {
   main.style.display = 'none';
