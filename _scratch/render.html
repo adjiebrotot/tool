@@ -1,0 +1,53 @@
+<!DOCTYPE html><meta charset="utf-8"><title>loading</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style><body>
+<script type="module">
+const q = new URLSearchParams(location.search);
+await import('./draw.js');
+while (!(window.GIFS && window.GIFS.ready)) await new Promise((r) => setTimeout(r, 50));
+const main = document.querySelector('canvas');
+const p = await (await fetch('./payload.json')).json();
+GIFS.setData(p);
+const name = q.get('name') || 'worked';
+const mode = q.get('mode') || 'show';
+if (mode === 'show') {
+  GIFS.render(name, q.get('theme') || 'light');
+  document.title = 'ready';
+} else {
+  main.style.display = 'none';
+  const parts = [];
+  for (const th of ['light', 'dark']) {
+    const r = GIFS.render(name, th);
+    parts.push(Uint8Array.from(atob(r.gif), (c) => c.charCodeAt(0)), Uint8Array.from(atob(r.still), (c) => c.charCodeAt(0)));
+  }
+  const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const total = parts.reduce((t, a) => t + a.length, 0);
+  const all = new Uint8Array(4 + 4 * parts.length + 4 + total);
+  const dv = new DataView(all.buffer);
+  dv.setUint32(0, parts.length);
+  parts.forEach((a, i) => dv.setUint32(4 + 4 * i, a.length));
+  let off = 8 + 4 * parts.length;
+  parts.forEach((a) => { all.set(a, off); off += a.length; });
+  let crc = 0xffffffff;
+  for (let i = 8 + 4 * parts.length; i < all.length; i++) crc = crcT[(crc ^ all[i]) & 255] ^ (crc >>> 8);
+  dv.setUint32(4 + 4 * parts.length, (crc ^ 0xffffffff) >>> 0);
+  const bs = +(q.get('bs') || 1), Wc = innerWidth, Hc = innerHeight;
+  const bw = Math.floor(Wc / bs), bh = Math.floor(Hc / bs), per = bw * bh * 3 - 16;
+  const n = Math.ceil(all.length / per), c = +(q.get('c') || 0);
+  const chunk = all.subarray(c * per, (c + 1) * per);
+  const head = new Uint8Array(16), hv = new DataView(head.buffer);
+  head.set([84, 76, 82, 71]); hv.setUint8(4, c); hv.setUint8(5, n); hv.setUint32(8, chunk.length); hv.setUint32(12, all.length);
+  const data = new Uint8Array(16 + chunk.length); data.set(head); data.set(chunk, 16);
+  const cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc; document.body.appendChild(cv);
+  const x = cv.getContext('2d'), img = x.createImageData(Wc, Hc);
+  for (let k = 0; k * 3 < data.length; k++) {
+    const bx = k % bw, by = Math.floor(k / bw);
+    const rgb = [data[k * 3] || 0, data[k * 3 + 1] || 0, data[k * 3 + 2] || 0];
+    for (let yy = 0; yy < bs; yy++) for (let xx = 0; xx < bs; xx++) {
+      const o = ((by * bs + yy) * Wc + bx * bs + xx) * 4;
+      img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  document.title = 'ready ' + (c + 1) + ' of ' + n + ' ' + all.length;
+}
+</script>
