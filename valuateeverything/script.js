@@ -1190,42 +1190,39 @@ function renderVerdict(r){
     SharedVerdict.set('verdict', { tone: '', title: 'The price model needs more to go on.', body: esc(r.error) });
     return;
   }
-  const s = r.o.sym, what = ($('itemWhat').value || '').trim();
-  const m = r.model;
-  const fitLine = `Fitted to ${m.n} listings${what ? ' of ' + esc(what) : ''}, the model explains ${Math.round(Math.max(0, m.r2 || 0) * 100)}% of their price differences, with a typical error of ${fmt.money(m.rmse, s)}.${r.o.dated ? ` Prices are in ${r.o.year} money.` : ''}`;
+  // One line: the item, how far its asking price sits from fair, and the fair
+  // price. The other items are in the Items to buy table and the fit is the
+  // cards, so the body keeps only the money the prices are read in.
+  const s = r.o.sym;
+  const dated = r.o.dated ? `Prices are in ${r.o.year} money.` : '';
   const good = r.items.filter(it => !it.incomplete && !it.bad);
   if(!S.items.length){
-    SharedVerdict.set('verdict', { tone: '', title: 'Add the items you want to buy to see their fair price.', body: fitLine });
+    SharedVerdict.set('verdict', { tone: '', title: 'Add the items you want to buy to see their fair price.', body: dated });
     return;
   }
   if(!good.length){
-    SharedVerdict.set('verdict', { tone: '', title: 'Fill in every feature of an item to price it.', body: fitLine });
+    SharedVerdict.set('verdict', { tone: '', title: 'Fill in every feature of an item to price it.', body: dated });
     return;
   }
   const asked = good.filter(it => it.asking !== null);
-  const others = (list, skip) => list.filter(it => it !== skip).map(it =>
-    it.asking !== null
-      ? `${esc(it.name)} is asking ${fmt.money(it.asking, s)} against ${fmt.money(it.fair, s)} (${fmt.pct(it.gapPct)})`
-      : `${esc(it.name)} is worth about ${fmt.money(it.fair, s)}`).join('; ');
   if(asked.length){
     const best = asked.slice().sort((a, b) => a.gapPct - b.gapPct)[0];
     const pct = Math.abs(best.gapPct * 100).toFixed(1) + '%';
+    const fair = vnum(fmt.money(best.fair, s));
     let title;
     if(Math.abs(best.gapPct) < 0.01){
-      title = `${esc(best.name)} is asking ${vnum(fmt.money(best.asking, s))}, within 1% of its fair price of ${vnum(fmt.money(best.fair, s))}.`;
+      title = `${esc(best.name)} is asking within 1% of its fair price of ${fair}.`;
     } else if(best.gapPct < 0){
-      title = `${esc(best.name)} is the best value: asking ${vnum(fmt.money(best.asking, s))}, ${vnum(fmt.money(-best.gap, s))} (${pct}) below its fair price of ${vnum(fmt.money(best.fair, s))}.`;
+      title = `${esc(best.name)} is the best value, ${vnum(fmt.money(-best.gap, s))} (${pct}) below its fair price of ${fair}.`;
     } else {
-      title = `Every item is asking above the model. ${esc(best.name)} is closest: ${vnum(fmt.money(best.asking, s))}, ${vnum(fmt.money(best.gap, s))} (${pct}) above its fair price of ${vnum(fmt.money(best.fair, s))}.`;
+      title = `Every item asks above the model. ${esc(best.name)} is closest, ${vnum(fmt.money(best.gap, s))} (${pct}) above its fair price of ${fair}.`;
     }
-    const rest = others(good, best);
-    SharedVerdict.set('verdict', { tone: '', title, body: (rest ? rest + '. ' : '') + fitLine });
+    SharedVerdict.set('verdict', { tone: '', title, body: dated });
     return;
   }
   const first = good[0];
-  const rest = others(good, first);
   SharedVerdict.set('verdict', { tone: '', title: `The model puts ${esc(first.name)} at a fair price of ${vnum(fmt.money(first.fair, s))}.`,
-    body: (rest ? rest + '. ' : '') + 'Add an asking price to see how far a listing sits from it. ' + fitLine });
+    body: ['Add an asking price to see how far a listing sits from it.', dated].filter(Boolean).join(' ') });
 }
 
 function setKpi(id, value, sub, cls){
@@ -1236,16 +1233,15 @@ function setKpi(id, value, sub, cls){
 }
 function renderKpis(r){
   if(r.error){
-    ['kpiBest', 'kpiFair', 'kpiFit', 'kpiErr'].forEach(id => setKpi(id, '—', ''));
+    ['kpiFair', 'kpiFit', 'kpiErr'].forEach(id => setKpi(id, '—', ''));
     return;
   }
   const s = r.o.sym, m = r.model;
   const good = r.items.filter(it => !it.incomplete && !it.bad);
   const asked = good.filter(it => it.asking !== null).sort((a, b) => a.gapPct - b.gapPct);
-  if(asked.length) setKpi('kpiBest', fmt.pct(asked[0].gapPct), `${esc(asked[0].name)}, ${fmt.signedMoney(asked[0].gap, s)} against fair`, 'small-ish');
-  else setKpi('kpiBest', '—', good.length ? 'Add an asking price to compare' : 'Add an item to buy');
+  // The fair price is in the answer; the card gives the band around it.
   const lead = asked[0] || good[0];
-  if(lead) setKpi('kpiFair', fmt.money(lead.fair, s), `${esc(lead.name)}, range ${fmt.money(lead.range[0], s)} to ${fmt.money(lead.range[1], s)}`);
+  if(lead) setKpi('kpiFair', `${fmt.money(lead.range[0], s)} to ${fmt.money(lead.range[1], s)}`, `${esc(lead.name)}, give or take one typical error`);
   else setKpi('kpiFair', '—', 'No complete item yet');
   setKpi('kpiFit', m.r2 === null ? '—' : m.r2.toFixed(2), `${m.n} listings, ${m.k} term${m.k === 1 ? '' : 's'}`);
   setKpi('kpiErr', '±' + fmt.money(m.rmse, s), m.model === 'log' ? `About ±${(Math.expm1(m.rmseLog) * 100).toFixed(1)}% on a typical listing` : `${(m.rmse / (mean(r.prep.priceToday) || 1) * 100).toFixed(1)}% of the average listing`);

@@ -59,7 +59,7 @@
   "step": [
     { "@type": "HowToStep", "name": "Enter the listings you have seen", "text": "Start from a Quick Start or enter your own listings on the Market data tab: a price and the features that drive it, such as the year, kilometres or land size, typed, pasted as text, opened from a CSV or gathered with an AI prompt." },
     { "@type": "HowToStep", "name": "Add the items you want to buy", "text": "On the Items to buy tab, give each item its features and, if you have it, its asking price. Assumptions sets the current year, inflation and the modelling approach. Press Valuate." },
-    { "@type": "HowToStep", "name": "Read the fair price", "text": "The sentence at the top names the best value and how far each asking price sits from its fair price. The chart shows the fitted price model with the listings, and the tables give the equation, each listing's miss and the range." }
+    { "@type": "HowToStep", "name": "Read the fair price", "text": "The sentence at the top names the best value and how far its asking price sits from its fair price. The chart shows the fitted price model with the listings, and the tables give the equation, each listing's miss and the range." }
   ],
   "author": {
     "@type": "Person",
@@ -128,7 +128,7 @@
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Read the fair price</h3>
-          <p>The sentence at the top names the best value and how far each asking price sits from its fair price. The chart and the tables show the model behind it.</p>
+          <p>The sentence at the top names the best value and how far its asking price sits from its fair price. The Items to buy table gives the rest, and the chart and the other tables show the model behind it.</p>
         </li>
       </ol>
       <nav class="gd-toc" aria-label="On this page">
@@ -160,7 +160,7 @@
       <p class="gd-sub">Inputs on the left, the answer beside them, the chart and the tables under it. Point at a part in the list to see where it is.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1720" role="img" aria-label="Valuate Everything with the Camry Hybrid example: the inputs on the left, the answer and four figures on the right, the price model chart under them, and the folded tables and what it assumes at the foot.">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1720" role="img" aria-label="Valuate Everything with the Camry Hybrid example: the inputs on the left, the answer and three figures on the right, the price model chart under them, and the folded tables and what it assumes at the foot.">
             <span class="gd-box" data-b="1" style="--x:1.88%;--y:10.7%;--w:32.81%;--h:40.64%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:36.09%;--y:10.7%;--w:61.25%;--h:22.21%"><b>2</b></span>
             <span class="gd-box" data-b="3" style="--x:36.09%;--y:34.01%;--w:61.25%;--h:41.4%"><b>3</b></span>
@@ -174,7 +174,7 @@
           </li>
           <li data-b="2">
             <h3>The answer</h3>
-            <p>One sentence, then four figures: Best value, Fair price, Model fit (R²) and Typical error (RMSE).</p>
+            <p>One sentence with the best value and its fair price, then three figures: Fair price range, Model fit (R²) and Typical error (RMSE).</p>
           </li>
           <li data-b="3">
             <h3>Price model</h3>
@@ -275,12 +275,12 @@
     <!-- Results -->
     <section class="gd-sec card" id="results" aria-labelledby="results-h">
       <h2 id="results-h">Read the answer</h2>
-      <p class="gd-sub">One sentence, four figures, then the tables under the chart, each behind its chevron.</p>
+      <p class="gd-sub">One sentence, three figures, then the tables under the chart, each behind its chevron.</p>
       <div class="gd-demo" data-demo="results" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Camry Hybrid: the answer and the tables</span></figure>
         <ol class="gd-steps">
-          <li><h3>The answer</h3><p>The best value among the items with an asking price and how far it sits from its fair price, then the others and how well the model fits.</p></li>
-          <li><h3>Four figures</h3><p>Best value as a gap, Fair price with its range, Model fit (R²) and Typical error (RMSE).</p></li>
+          <li><h3>The answer</h3><p>The best value among the items with an asking price, how far it sits from its fair price, and that fair price.</p></li>
+          <li><h3>Three figures</h3><p>Fair price range, give or take one typical error, Model fit (R²) and Typical error (RMSE).</p></li>
           <li><h3>Items to buy</h3><p>Asking, Fair price, Range, Gap and Gap % for each item.</p></li>
           <li><h3>Price model terms</h3><p>The fitted equation, then each term's coefficient and its standardised weight.</p></li>
           <li><h3>Listings against the model</h3><p>Each listing as listed, in today's money, the model's price for it and its miss.</p></li>
@@ -495,7 +495,7 @@
     <!-- Fit maths -->
     <section class="gd-sec card" id="m-fit" aria-labelledby="m-fit-h">
       <h2 id="m-fit-h">The fit, the range and the chart</h2>
-      <p class="gd-sub">How the four figures and the chart are worked out from the fitted model.</p>
+      <p class="gd-sub">How the answer, the three figures and the chart are worked out from the fitted model.</p>
       <div class="gd-eq"><span class="gd-eq-l">R²</span> = 1 − <span class="gd-frac"><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var><sub><var>i</var></sub> )<sup>2</sup></span><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>m</var> )<sup>2</sup></span></span><small>on the price, for every model</small></div>
       <div class="gd-eq"><span class="gd-eq-l">RMSE</span> = √ <span class="gd-frac"><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var><sub><var>i</var></sub> )<sup>2</sup></span><span><var>n</var> − <var>k</var> − 1</span></span><small>the typical error, the square root of the whole</small></div>
       <div class="gd-eq"><span class="gd-eq-l">Dot</span> = <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var>( <var>x</var><sub><var>i</var></sub> ) + <var>P̂</var>( <var>x</var><sub><var>i</var></sub>, others held )<small>Log-linear: the same as a ratio</small></div>
@@ -542,7 +542,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>The tool shows the same. Fair price $34,765, range $32,903 to $36,628; Best value −6.9%, −$2,396 against fair; Model fit (R²) 0.68 from 18 listings and 3 terms.</li>
+        <li>The tool shows the same. The 2021 Ascent Sport is the best value, $2,396 (6.9%) below its fair price of $34,765; Fair price range $32,903 to $36,628; Model fit (R²) 0.68 from 18 listings and 3 terms.</li>
         <li>What the coefficients say. Among these listings, each year of age takes $1,033 off, each 10,000 km $362, and Above Ascent grade adds $3,675, with the other features held where they are.</li>
         <li>The second car. The 2020 SL with 61,444 km is a year older and has 8,673 km more: $33,418 fair, asking $31,490, −5.8%. So the 2021 Ascent Sport is the better buy on these listings.</li>
       </ul>

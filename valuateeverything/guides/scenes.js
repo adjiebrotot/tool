@@ -183,7 +183,7 @@ export const SCENES = [
     },
   },
   {
-    // The answer: the sentence and the four figures, then the tables under the chart.
+    // The answer: the sentence and the three figures, then the tables under the chart.
     name: 'results', storage: {},
     async run(S) {
       await park(S);
@@ -192,9 +192,9 @@ export const SCENES = [
       await S.focus('#verdict', { pad: 20 });
       await S.moveTo('#verdict .v-num', { ms: 700 });
       await S.wait(2200);
-      S.mark('Four figures');
+      S.mark('Three figures');
       await S.focus('.metrics', { pad: 20 });
-      for (const id of ['#kpiBest', '#kpiFair', '#kpiFit', '#kpiErr']) { await S.moveTo(id, { ms: 500 }); await S.wait(900); }
+      for (const id of ['#kpiFair', '#kpiFit', '#kpiErr']) { await S.moveTo(id, { ms: 500 }); await S.wait(900); }
       S.mark('Items to buy');
       await S.focus();
       await S.scrollTo('#itemsSection', 60, 900);
