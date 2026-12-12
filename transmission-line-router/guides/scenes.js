@@ -27,7 +27,7 @@ const park = (S, x = 1180, y = 140) => S.glide(x, y, 500);
 
 export const SCENES = [
   {
-    // The screen: the tool on a first look, with the Bavaria route solved.
+    // The screen: the tool on a first look, with the Bunbury route solved.
     name: 'layout', still: true,
     async run() {
       return { boxes: {
@@ -66,11 +66,11 @@ export const SCENES = [
       S.begin();
       S.mark('Type a place or a coordinate');
       await S.focus('#endsGroup', { pad: 40 });
-      await S.fill('#start', '48.50000, 11.96000', { end: 'Enter', after: 1200 });
+      await S.fill('#start', '-33.35500, 115.71000', { end: 'Enter', after: 1200 });
       S.mark('Or pick it on the map');
       await S.click('.end-pick[data-end="finish"]', { after: 500 });
       await S.focus('#mapWrap', { pad: 10, after: 300 });
-      await S.click('#map', { at: at(S, 48.5405, 12.0890), after: 1400 });
+      await S.click('#map', { at: at(S, -33.1650, 115.7750), after: 1400 });
       S.mark('Find the route');
       await S.focus(null, { ms: 700 });
       await S.click('#runBtn', { after: 300 });

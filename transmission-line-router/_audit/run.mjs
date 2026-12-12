@@ -178,7 +178,7 @@ if (run('straight')) {
 /* ── quickstart ── */
 if (run('quickstart')) {
   const QS = {
-    bavaria: { start: [48.47289, 11.94820], finish: [48.55208, 12.10342], buffer: 3000, approach: 500, clearance: 15 },
+    bunbury: { start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], buffer: 3000, approach: 300, clearance: 15 },
     hunter: { start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], buffer: 4000, approach: 300, clearance: 30 },
     java: { start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], buffer: 3000, approach: 300, clearance: 15 },
   };

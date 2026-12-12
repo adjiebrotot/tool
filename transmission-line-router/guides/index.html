@@ -167,7 +167,7 @@
       <p class="gd-sub">Inputs on the left, the map beside them, the results under it. Point at a part in the list to see where it is.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1400" role="img" aria-label="The Transmission Line Optimal Router with the Bavaria route solved: the inputs on the left, the map with the land use and the route on the right, and the results under them.">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1400" role="img" aria-label="The Transmission Line Optimal Router with the Bunbury route solved: the inputs on the left, the map with the land use and the route on the right, and the results under them.">
             <span class="gd-box" data-b="1" style="--x:1.88%;--y:11.46%;--w:28%;--h:52%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:31.5%;--y:11.46%;--w:66%;--h:52%"><b>2</b></span>
             <span class="gd-box" data-b="3" style="--x:31.5%;--y:65%;--w:66%;--h:30%"><b>3</b></span>
@@ -200,7 +200,7 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Three pairs of real substations: Moosburg to Altdorf near Landshut in Bavaria, Bayswater to Singleton in the Hunter Valley, and Saguling to Padalarang in West Java. Each carries its own map data, so it solves without a download.</p>
+      <p class="gd-sub">Three pairs of real substations: Picton to Kemerton near Bunbury in Western Australia, Bayswater to Singleton in the Hunter Valley, and Saguling to Padalarang in West Java. Each carries its own map data, so it solves without a download.</p>
       <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Hunter Valley, from Bayswater to Singleton</span></figure>
@@ -221,7 +221,7 @@
       <h2 id="ends-h">The two ends</h2>
       <p class="gd-sub">A and B are the substations the line joins. Either one takes a place name, a latitude and longitude, a click on the map, or a drag of its marker.</p>
       <div class="gd-demo" data-demo="ends" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Bavaria: a new start typed in, a new finish picked on the map</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">Bunbury: a new start typed in, a new finish picked on the map</span></figure>
         <ol class="gd-steps">
           <li><h3>Type a place or a coordinate</h3><p>Latitude first, then longitude, in decimal degrees. A name goes to OpenStreetMap's search when you press Enter or the magnifier, and a list offers what it found.</p></li>
           <li><h3>Or pick it on the map</h3><p>The pin beside a field turns the next click on the map into that end. Esc leaves it.</p></li>
@@ -240,11 +240,11 @@
       <h2 id="costs-h">Land and costs</h2>
       <p class="gd-sub">The second tab prices a metre of line on each kind of land. The route is the line with the lowest total, so these figures decide where it goes.</p>
       <div class="gd-demo" data-demo="costs" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Bavaria with forest avoided</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">Bunbury with forest avoided</span></figure>
         <ol class="gd-steps">
           <li><h3>Open Land and costs</h3><p>The Line group holds the building cost a kilometre on open land, the easement width, the cost of an angle point, and the clearance from buildings.</p></li>
           <li><h3>Change a land type</h3><p>Each row has a build factor, a price a square metre and Avoid. Avoid takes that land out of the search, except inside the approach zone.</p></li>
-          <li><h3>Run it again</h3><p>With forest avoided, the route leaves 2 km of the existing power line, where it crossed a wood, and costs 3.1% more.</p></li>
+          <li><h3>Run it again</h3><p>With forest avoided, the route leaves 6.2 km of the existing power lines, where they cross a wood, and costs 16.7% more.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -264,7 +264,7 @@
       <h2 id="read-h">Read the map and the results</h2>
       <p class="gd-sub">The route is the solid line, the straight line between the ends is dashed, and the land the search saw is coloured under them, with avoided land striped.</p>
       <div class="gd-demo" data-demo="read" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Bavaria: the searched area, the land crossed, the downloads</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">Bunbury: the searched area, the land crossed, the downloads</span></figure>
         <ol class="gd-steps">
           <li><h3>Searched</h3><p>Shows every cell the search settled before it reached B. A narrow band means the cheap way was obvious; a wide one, that it had to look round an obstacle.</p></li>
           <li><h3>Land crossed</h3><p>The route's length and cost on each land type, beside the straight line's length on the same land. Avoided land on the route lies inside the approach zones.</p></li>
@@ -334,9 +334,9 @@
       <h2 id="m-grid-h">From a map to a grid</h2>
       <p class="gd-sub">The search runs on a grid of square cells, each holding the cost of a metre on the land at its centre. The grid covers the corridor: every point within Corridor width of the straight line, a long rectangle with round ends.</p>
       <figure class="gd-anim">
-        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-light-still.gif"><img src="img/grid-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
-        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-dark-still.gif"><img src="img/grid-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
-        <figcaption>The Bavaria Quick Start, its corridor turned so that A is on the left.</figcaption>
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-light-still.gif"><img src="img/grid-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/grid-dark-still.gif"><img src="img/grid-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor, a long band with round ends from A to B, first coloured by land use, then by the cost of a metre of line on each cell, with villages and houses hatched as avoided. A close-up shows the 10 m cells."></picture>
+        <figcaption>The Bunbury Quick Start, its corridor turned so that A, Picton, is on the left.</figcaption>
       </figure>
       <ul class="gd-facts">
         <li>Auto picks the finest cell from 5 m up that keeps the corridor near two million cells. A grid of more than six million cells is refused, so a 5 m cell on a long line is raised to the finest that fits.</li>
@@ -354,17 +354,17 @@
         <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/moves-dark-still.gif"><img src="img/moves-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="A 7 by 7 grid of cells with arrows from the centre cell: 8 moves to the neighbours, then 16, then 32. Then one step of 2 cells across and 1 up through two forest cells, which costs 22.36 m times (560 + 1,580 + 1,580 + 560) divided by 3, $31,901. Then a step through a house, which the search never takes."></picture>
       </figure>
       <div class="gd-table-wrap"><table class="gd-table">
-        <thead><tr><th>Moves</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bavaria's grid path</th></tr></thead>
+        <thead><tr><th>Moves</th><th>Directions apart</th><th>Longest a grid path can be</th><th>Bunbury's grid path</th></tr></thead>
         <tbody>
-          <tr><th scope="row">8</th><td data-l="Directions apart">45°</td><td data-l="Longest a grid path can be">8.2% over a straight line</td><td data-l="Bavaria's grid path">16.62 km, $19.22M</td></tr>
-          <tr><th scope="row">16</th><td data-l="Directions apart">18.4° to 26.6°</td><td data-l="Longest a grid path can be">2.7%</td><td data-l="Bavaria's grid path">15.92 km, $18.49M</td></tr>
-          <tr><th scope="row">32</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bavaria's grid path">15.77 km, $18.26M</td></tr>
+          <tr><th scope="row">8</th><td data-l="Directions apart">45°</td><td data-l="Longest a grid path can be">8.2% over a straight line</td><td data-l="Bunbury's grid path">24.96 km, $26.37M</td></tr>
+          <tr><th scope="row">16</th><td data-l="Directions apart">18.4° to 26.6°</td><td data-l="Longest a grid path can be">2.7%</td><td data-l="Bunbury's grid path">24.51 km, $25.89M</td></tr>
+          <tr><th scope="row">32</th><td data-l="Directions apart">7.1° to 18.4°</td><td data-l="Longest a grid path can be">1.3%</td><td data-l="Bunbury's grid path">24.19 km, $25.71M</td></tr>
         </tbody>
       </table></div>
       <p class="gd-sub" style="margin-top:16px">The search is A*. It starts at A and settles one cell at a time: always the cell whose cost from A, plus the cheapest the rest of the way to B could be, is lowest. When B is settled its cost is the least on the grid, and the steps back from B to A are the grid path.</p>
       <figure class="gd-anim">
-        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-light-still.gif"><img src="img/search-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 728,094 cells A* settles with the 834,143 Dijkstra settles for the same path, of 1,148,660 in the corridor."></picture>
-        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-dark-still.gif"><img src="img/search-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bavaria corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 728,094 cells A* settles with the 834,143 Dijkstra settles for the same path, of 1,148,660 in the corridor."></picture>
+        <picture class="gd-anim-light"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-light-still.gif"><img src="img/search-light.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 771,085 cells A* settles with the 1,222,292 Dijkstra settles for the same path, of 1,651,122 in the corridor."></picture>
+        <picture class="gd-anim-dark"><source media="(prefers-reduced-motion: reduce)" srcset="img/search-dark-still.gif"><img src="img/search-dark.gif" width="960" height="540" loading="lazy" decoding="async" alt="The Bunbury corridor with the A* search spreading from A as a growing blue area, reaching furthest toward B, until B is settled and the grid path is drawn. Bars compare the 771,085 cells A* settles with the 1,222,292 Dijkstra settles for the same path, of 1,651,122 in the corridor."></picture>
       </figure>
       <ul class="gd-facts">
         <li>A grid path can only head in the directions its moves allow, so a line between them zigzags. The worst case is a line halfway between two directions, 1 ÷ cos(half the gap) longer than straight. More moves shrink the gap and the zigzag, and the search takes longer.</li>
@@ -398,44 +398,42 @@
 
     <!-- Worked example -->
     <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
-      <h2 id="worked-h">Worked example: Bavaria</h2>
-      <p class="gd-sub">The Quick Start as it loads: Umspannwerk Moosburg to Umspannwerk Altdorf near Landshut, 14.43 km apart, with a corridor 3 km either side, 16 moves, a 500 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
+      <h2 id="worked-h">Worked example: Bunbury</h2>
+      <p class="gd-sub">The Quick Start as it loads: Picton Substation in Bunbury to Kemerton Terminal, 22.81 km apart, with a corridor 3 km either side, 16 moves, a 300 m approach zone and 15 m of clearance from buildings. Auto picks 10 m cells.</p>
       <div class="gd-calc">
         <h3>Why the straight line will not do</h3>
         <p>Measured along the dashed line on the grid.</p>
         <ol>
-          <li><span class="gd-calc-l">Straight line</span><span class="gd-calc-w">A to B</span><b>14.43 km</b></li>
-          <li><span class="gd-calc-l">Through avoided land</span><span class="gd-calc-w">villages, houses and their clearance between the two approach zones</span><b>3.96 km</b></li>
+          <li><span class="gd-calc-l">Straight line</span><span class="gd-calc-w">A to B</span><b>22.81 km</b></li>
+          <li><span class="gd-calc-l">Through avoided land</span><span class="gd-calc-w">Eaton, Australind, the houses round them and their clearance</span><b>7.86 km</b></li>
         </ol>
       </div>
       <div class="gd-calc">
-        <h3>The route's $20.47M</h3>
+        <h3>The route's $27.33M</h3>
         <p>From the grid path to the line the tool draws.</p>
         <ol>
-          <li><span class="gd-calc-l">Grid path</span><span class="gd-calc-w">15.92 km, the cheapest path on the grid with 16 moves</span><b>$18.49M</b></li>
-          <li><span class="gd-calc-l">Straightened</span><span class="gd-calc-w">15.73 km in 21 spans</span><b>$18.47M</b></li>
-          <li><span class="gd-calc-l">of which building</span><span class="gd-calc-w">$1,000 a metre × each land's factor</span><b>$15.89M</b></li>
-          <li><span class="gd-calc-l">of which land</span><span class="gd-calc-w">each land's price × 40 m</span><b>$2.58M</b></li>
-          <li><span class="gd-calc-l">Angle points</span><span class="gd-calc-w">20 × $100,000</span><b>$2.00M</b></li>
-          <li class="gd-calc-total"><span class="gd-calc-l">Route</span><span class="gd-calc-w">18.47 + 2.00</span><b>$20.47M</b></li>
+          <li><span class="gd-calc-l">Grid path</span><span class="gd-calc-w">24.51 km, the cheapest path on the grid with 16 moves</span><b>$25.89M</b></li>
+          <li><span class="gd-calc-l">Straightened</span><span class="gd-calc-w">24.10 km in 13 spans</span><b>$26.13M</b></li>
+          <li><span class="gd-calc-l">of which building</span><span class="gd-calc-w">$1,000 a metre × each land's factor</span><b>$23.76M</b></li>
+          <li><span class="gd-calc-l">of which land</span><span class="gd-calc-w">each land's price × 40 m</span><b>$2.37M</b></li>
+          <li><span class="gd-calc-l">Angle points</span><span class="gd-calc-w">12 × $100,000</span><b>$1.20M</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Route</span><span class="gd-calc-w">26.13 + 1.20</span><b>$27.33M</b></li>
         </ol>
       </div>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Land</th><th>Route</th><th>Cost</th><th>A metre</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Existing power lines</th><td data-l="Route">7.25 km</td><td data-l="Cost">$6.82M</td><td data-l="A metre">$940</td></tr>
-          <tr><th scope="row">Open land</th><td data-l="Route">6.64 km</td><td data-l="Cost">$7.44M</td><td data-l="A metre">$1,120</td></tr>
-          <tr><th scope="row">Forest</th><td data-l="Route">1.00 km</td><td data-l="Cost">$1.57M</td><td data-l="A metre">$1,580</td></tr>
-          <tr><th scope="row">Residential (approach zone)</th><td data-l="Route">0.25 km</td><td data-l="Cost">$0.97M</td><td data-l="A metre">$3,900</td></tr>
-          <tr><th scope="row">Buildings (approach zone)</th><td data-l="Route">0.19 km</td><td data-l="Cost">$0.76M</td><td data-l="A metre">$3,900</td></tr>
-          <tr><th scope="row">Industrial and commercial</th><td data-l="Route">0.18 km</td><td data-l="Cost">$0.53M</td><td data-l="A metre">$2,900</td></tr>
-          <tr><th scope="row">Railways, minor roads, river channels</th><td data-l="Route">0.21 km</td><td data-l="Cost">$0.37M</td><td data-l="A metre">$1,300 to $2,500</td></tr>
+          <tr><th scope="row">Open land</th><td data-l="Route">13.71 km</td><td data-l="Cost">$15.36M</td><td data-l="A metre">$1,120</td></tr>
+          <tr><th scope="row">Existing power lines</th><td data-l="Route">9.17 km</td><td data-l="Cost">$8.62M</td><td data-l="A metre">$940</td></tr>
+          <tr><th scope="row">Major roads</th><td data-l="Route">0.62 km</td><td data-l="Cost">$1.05M</td><td data-l="A metre">$1,700</td></tr>
+          <tr><th scope="row">Forest</th><td data-l="Route">0.43 km</td><td data-l="Cost">$0.69M</td><td data-l="A metre">$1,580</td></tr>
+          <tr><th scope="row">River channels, industrial land, minor roads, railways, water</th><td data-l="Route">0.17 km</td><td data-l="Cost">$0.42M</td><td data-l="A metre">$1,300 to $2,900</td></tr>
         </tbody>
       </table></div>
       <ul class="gd-facts">
-        <li>Nearly half the route runs beside the existing lines out of Moosburg. At $940 a metre against $1,120 on open land, 7.25 km there saves $1.3M, worth a detour of more than a kilometre.</li>
-        <li>The straightened line is 190 m shorter than the grid path and costs $18,000 less before its bends: the zigzag of 16 moves, taken out.</li>
-        <li>The 0.44 km through houses and their gardens lie in the two approach zones, where the substations sit. Each metre there costs three and a half times a metre of field.</li>
+        <li>The straight line runs through Eaton and Australind. The route keeps to their east and joins the existing lines for the run north to Kemerton.</li>
+        <li>9.17 km beside the existing lines, at $940 a metre against $1,120 on open land, saves $1.65M: worth a detour of nearly 1.5 km.</li>
+        <li>The straightened line is 400 m shorter than the grid path but costs $235,000 more before its bends. It keeps 12 of the grid path's 96 corners and crosses dearer land between them to save the rest.</li>
       </ul>
     </section>
 
@@ -449,36 +447,38 @@
     <!-- Sensitivity -->
     <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
       <h2 id="sensitivity-h">What moves it most</h2>
-      <p class="gd-sub">Each bar moves one input of the Bavaria Quick Start, finds the route again and keeps the rest where it was. The bars show the change in the route's total cost.</p>
+      <p class="gd-sub">Each bar moves one input of the Bunbury Quick Start, finds the route again and keeps the rest where it was. The bars show the change in the route's total cost.</p>
       <figure class="gd-tornado">
-        <figcaption>Route cost when one input moves<small>Base case: Bavaria, $20.47M. Measured on the tool's own engine.</small></figcaption>
+        <figcaption>Route cost when one input moves<small>Base case: Bunbury, $27.33M. Measured on the tool's own engine.</small></figcaption>
         <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised</span></div>
         <ol>
-          <li style="--lo:-.439;--hi:1"><span class="gd-tn-name">Building cost<small>$1M → $0.5M / $2M a km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−34.1%</span><span>+77.6%</span></span></li>
-          <li style="--lo:-.134;--hi:.204"><span class="gd-tn-name">Angle point<small>$100k → $0 / $300k</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−10.4%</span><span>+15.8%</span></span></li>
-          <li style="--lo:-.084;--hi:.160"><span class="gd-tn-name">Easement width<small>40 → 20 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−6.5%</span><span>+12.4%</span></span></li>
-          <li style="--lo:-.043;--hi:.134"><span class="gd-tn-name">Clearance<small>15 → 0 / 30 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−3.3%</span><span>+10.4%</span></span></li>
-          <li style="--lo:.115;--hi:.001"><span class="gd-tn-name">Approach zone<small>500 → 300 / 1,000 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+8.9%</span><span>+0.1%</span></span></li>
-          <li style="--lo:-.015;--hi:-.030"><span class="gd-tn-name">Grid cell<small>10 → 15 / 25 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−1.2%</span><span>−2.3%</span></span></li>
-          <li style="--lo:0;--hi:-.015"><span class="gd-tn-name">Corridor width<small>3 → 1.5 / 6 km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−1.2%</span></span></li>
-          <li style="--lo:-.004;--hi:-.012"><span class="gd-tn-name">Moves<small>16 → 8 / 32</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.3%</span><span>−0.9%</span></span></li>
+          <li style="--lo:-.508;--hi:1"><span class="gd-tn-name">Building cost<small>$1M → $0.5M / $2M a km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−43.9%</span><span>+86.5%</span></span></li>
+          <li style="--lo:.097;--hi:-.039"><span class="gd-tn-name">Corridor width<small>3 → 1.5 / 6 km</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+8.4%</span><span>−3.4%</span></span></li>
+          <li style="--lo:-.069;--hi:.095"><span class="gd-tn-name">Angle point<small>$100k → $0 / $300k</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−6.0%</span><span>+8.2%</span></span></li>
+          <li style="--lo:-.052;--hi:.049"><span class="gd-tn-name">Easement width<small>40 → 20 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−4.5%</span><span>+4.2%</span></span></li>
+          <li style="--lo:0;--hi:.006"><span class="gd-tn-name">Clearance<small>15 → 0 / 60 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>+0.5%</span></span></li>
+          <li style="--lo:-.003;--hi:.003"><span class="gd-tn-name">Grid cell<small>10 → 15 / 25 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−0.3%</span><span>+0.3%</span></span></li>
+          <li style="--lo:.002;--hi:.002"><span class="gd-tn-name">Moves<small>16 → 8 / 32</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+0.2%</span><span>+0.2%</span></span></li>
+          <li style="--lo:0;--hi:0"><span class="gd-tn-name">Approach zone<small>300 → 100 / 1,000 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>0</span></span></li>
         </ol>
         <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Grid cell is tried coarser both ways: a 5 m cell does not fit the six million cell limit here. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
       </figure>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Change</th><th>Route</th><th>Beside the old lines</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Base case</th><td data-l="Route">15.73 km, $20.47M</td><td data-l="Beside the old lines">7.25 km</td><td data-l="Why">as above</td></tr>
-          <tr><th scope="row">Forest avoided</th><td data-l="Route">15.98 km, $21.11M</td><td data-l="Beside the old lines">5.08 km</td><td data-l="Why"><span class="gd-eff">the old lines cross a wood</span></td></tr>
-          <tr><th scope="row">Forest factor 1.5 → 4</th><td data-l="Route">16.89 km, $21.75M</td><td data-l="Beside the old lines">11.00 km</td><td data-l="Why"><span class="gd-eff">round the woods, along the old lines</span></td></tr>
-          <tr><th scope="row">Power line factor 0.9 → 1.2</th><td data-l="Route">15.21 km, $21.52M</td><td data-l="Beside the old lines">1.03 km</td><td data-l="Why"><span class="gd-eff gd-eff-neg">no reason left to stay close</span></td></tr>
-          <tr><th scope="row">Residential not avoided</th><td data-l="Route">15.78 km, $19.85M</td><td data-l="Beside the old lines">8.80 km</td><td data-l="Why"><span class="gd-eff">clips the edge of a village</span></td></tr>
+          <tr><th scope="row">Base case</th><td data-l="Route">24.10 km, $27.33M</td><td data-l="Beside the old lines">9.17 km</td><td data-l="Why">as above</td></tr>
+          <tr><th scope="row">Corridor 3 → 6 km</th><td data-l="Route">25.00 km, $26.40M</td><td data-l="Beside the old lines">17.40 km</td><td data-l="Why"><span class="gd-eff">more of the old lines in reach</span></td></tr>
+          <tr><th scope="row">Forest avoided</th><td data-l="Route">25.00 km, $31.90M</td><td data-l="Beside the old lines">2.93 km</td><td data-l="Why"><span class="gd-eff gd-eff-neg">a wood lies across the old lines</span></td></tr>
+          <tr><th scope="row">Forest factor 1.5 → 4</th><td data-l="Route">24.17 km, $27.95M</td><td data-l="Beside the old lines">9.17 km</td><td data-l="Why"><span class="gd-eff">round most of the woods</span></td></tr>
+          <tr><th scope="row">Power line factor 0.9 → 1.2</th><td data-l="Route">23.87 km, $28.77M</td><td data-l="Beside the old lines">0.69 km</td><td data-l="Why"><span class="gd-eff gd-eff-neg">no reason left to stay close</span></td></tr>
+          <tr><th scope="row">Residential not avoided</th><td data-l="Route">24.10 km, $27.25M</td><td data-l="Beside the old lines">9.17 km</td><td data-l="Why"><span class="gd-eff">clips 40 m of a suburb to save two angle points</span></td></tr>
         </tbody>
       </table></div>
       <ul class="gd-facts">
-        <li>Building cost scales every land at once, so it moves the total almost in proportion but the route barely. At half the cost, land becomes a bigger share and the route takes a longer, cheaper way round (16.92 km).</li>
-        <li>Clearance and the approach zone decide what is possible. 30 m of clearance closes gaps between houses and adds 1.1 km; a 300 m approach zone ends inside the houses round Altdorf, and the route goes round to find a way in, 1.6 km longer.</li>
-        <li>The grid inputs move the answer by 2% or less. The land prices, the clearance and the cost of a bend matter far more than the cell size or the moves.</li>
+        <li>Building cost scales every land at once, so it moves the total almost in proportion but the route barely: at half the cost the line is 24.02 km against 24.10 km.</li>
+        <li>The corridor decides which old lines are in reach. At 1.5 km either side the route loses most of them and crosses 3.5 km of forest instead; at 6 km it runs 17.40 km beside them.</li>
+        <li>Clearance and the approach zone change almost nothing here: the route stays well clear of the houses, and both substations stand in open or industrial land.</li>
+        <li>The grid inputs move the answer by less than half a percent. The land prices, the corridor and the cost of a bend matter far more than the cell size or the moves.</li>
       </ul>
     </section>
 

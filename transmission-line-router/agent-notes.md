@@ -28,7 +28,7 @@ The least-cost route for a new overhead power line between two points (usually t
 
 ## Fields
 
-- start: Where the line starts, usually a substation. Write "latitude, longitude" in decimal degrees (-32.39912, 150.94525) when you know the place well enough; otherwise the place's name as OpenStreetMap knows it (Umspannwerk Moosburg, Bayswater Substation), which the tool searches when the route is found and shows under the field. Never guess a coordinate you are unsure of: a name the user can check is better.
+- start: Where the line starts, usually a substation. Write "latitude, longitude" in decimal degrees (-32.39912, 150.94525) when you know the place well enough; otherwise the place's name as OpenStreetMap knows it (Picton Substation, Bayswater Substation), which the tool searches when the route is found and shows under the field. Never guess a coordinate you are unsure of: a name the user can check is better.
 - finish: Where the line ends, in the same form as start. The two ends must be at least 50 m apart.
 - corridor: How far either side of the straight line the route may stray, in km. 3 suits most lines up to about 30 km; raise it where the land between is crowded and a detour is likely, lower it to keep a long line's download small. The land use for the whole corridor is fetched from OpenStreetMap, at most 8,000 km² of it.
 - cell: The grid cell in metres, or 0 for Auto (the finest that keeps the corridor near two million cells). Leave it at 0 unless the user asks.
@@ -47,7 +47,7 @@ The least-cost route for a new overhead power line between two points (usually t
 
 ## Quick Starts
 
-Three real pairs of substations, each with its own baked map data so it solves without a download: Bavaria (Umspannwerk Moosburg to Umspannwerk Altdorf near Landshut, 14 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance; costs stay at the page's defaults.
+Three real pairs of substations, each with its own baked map data so it solves without a download: Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance; costs stay at the page's defaults.
 
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data; anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to a minute or two for a long line.
 

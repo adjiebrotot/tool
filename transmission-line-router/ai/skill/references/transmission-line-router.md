@@ -66,7 +66,7 @@ Assumptions:
    keeps the page's prices.
 4. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings
    keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are
-   avoided outside 500 m of each end.
+   avoided outside 300 m of each end.
 https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
 ```
 https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026
@@ -75,7 +75,7 @@ Open the link to see the result.
 
 QUICK STARTS (qs)
 Three real pairs of substations, each with its own baked map data so it solves without a download:
-Bavaria (Umspannwerk Moosburg to Umspannwerk Altdorf near Landshut, 14 km), Hunter Valley (Bayswater
+Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater
 Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu
 Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the
 clearance; costs stay at the page's defaults.
@@ -83,21 +83,21 @@ Use one only when the user asks about that place or wants an example; otherwise 
 send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data;
 anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to
 a minute or two for a long line.
-qs takes one of: bavaria, hunter, java.
+qs takes one of: bunbury, hunter, java.
 
 FIELDS (key: label on the page)
 Most important: start, finish, buildCost, row, bendCost, corridor, clearance, approach, currency.
 
 [Route: Ends]
 start: AStart  (most important)
-  Text. Default 48.47289, 11.94820.
+  Text. Default -33.35077, 115.70126.
   Where the line starts, usually a substation. Write "latitude, longitude" in decimal degrees
   (-32.39912, 150.94525) when you know the place well enough; otherwise the place's name as
-  OpenStreetMap knows it (Umspannwerk Moosburg, Bayswater Substation), which the tool searches when
-  the route is found and shows under the field. Never guess a coordinate you are unsure of: a name
-  the user can check is better.
+  OpenStreetMap knows it (Picton Substation, Bayswater Substation), which the tool searches when the
+  route is found and shows under the field. Never guess a coordinate you are unsure of: a name the
+  user can check is better.
 finish: BFinish  (most important)
-  Text. Default 48.55208, 12.10342.
+  Text. Default -33.15301, 115.76628.
   Where the line ends, in the same form as start. The two ends must be at least 50 m apart.
 
 [Route: Search]
@@ -123,7 +123,7 @@ moves: Moves from a cell
   Tip on the page: 16 moves: adds the knight’s moves (two across, one up), so the route turns in
   steps of about 27°. pyorps’s default.
 approach: Approach zone  (most important)
-  Number (m after it). 0 to 3,000, step 1. Default 500.
+  Number (m after it). 0 to 3,000, step 1. Default 300.
   The radius in metres round each end inside which avoided land is crossed at its own cost, so a
   line can leave a substation in an industrial estate or beside houses. 300 to 500 is typical; raise
   it if the tool finds no route because an end is boxed in.

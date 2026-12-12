@@ -15,9 +15,9 @@
   /* ── Quick Starts: real corridors between two substations, their map data baked in qs/ ──
      Keep start, finish and bake the same as _build/qs.mjs. */
   var QUICK = {
-    bavaria: { name: 'Bavaria', start: [48.47289, 11.94820], finish: [48.55208, 12.10342], bake: 4000,
-               startName: 'Umspannwerk Moosburg', finishName: 'Umspannwerk Altdorf, Landshut',
-               set: { corridor: 3, approach: 500, clearance: 15 } },
+    bunbury: { name: 'Bunbury', start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], bake: 4000,
+               startName: 'Picton Substation', finishName: 'Kemerton Terminal',
+               set: { corridor: 3, approach: 300, clearance: 15 } },
     hunter:  { name: 'Hunter Valley', start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], bake: 5000,
                startName: 'Bayswater Substation', finishName: 'Singleton substation',
                set: { corridor: 4, approach: 300, clearance: 30 } },
@@ -184,7 +184,7 @@
   var map = null, markers = {}, layers = {}, pics = { land: null, front: null }, picking = null;
   function initMap() {
     if (!window.L) { $('mapSub').textContent = 'The map library did not load. Check the connection and reload.'; $('mapSub').classList.add('neg'); return; }
-    map = L.map('map', { zoomControl: true, attributionControl: true, preferCanvas: false, worldCopyJump: true }).setView([48.51, 12.03], 11);
+    map = L.map('map', { zoomControl: true, attributionControl: true, preferCanvas: false, worldCopyJump: true }).setView([-33.25, 115.73], 11);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     }).addTo(map);
@@ -793,7 +793,7 @@
   /* ── Start ── */
   var started = false;
   if (restored) afterRestore();
-  else applyPreset('bavaria', false);
+  else applyPreset('bunbury', false);
   syncForm();
   // A run that needs nothing from the internet but the map tiles starts at once: a Quick
   // Start's own data. A corridor that needs Overpass waits for the reader, unless the last

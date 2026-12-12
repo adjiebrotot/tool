@@ -6,9 +6,9 @@
 // Writes guides/img/<name>-<light|dark>.gif and its last frame, <name>-<light|dark>-still.gif.
 // The engine runs here; the frames are drawn on a canvas in headless Chromium (_gifs-draw.js, in
 // the site's own font) and encoded there with gifenc (loadflow-simulator/vendor/gifenc.js).
-//   grid    the Bavaria corridor's land use, turned into the cost of a metre
+//   grid    the Bunbury corridor's land use, turned into the cost of a metre
 //   moves   the 8, 16 and 32 moves from a cell, what one step costs, a step refused
-//   search  the A* search spreading from A to B over the Bavaria corridor, then the grid path
+//   search  the A* search spreading from A to B over the Bunbury corridor, then the grid path
 //   bends   a grid path's corners, and the line straightened at three costs of an angle point
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -28,15 +28,15 @@ const KEYS = T.LAND.map((t) => t.key);
 const TABLE = T.landTable({}, 1000, 40);
 const PERM = TABLE.map((t) => (t.avoid ? -1 : Math.round(t.perM)));
 
-/* ── Bavaria: the strip the grid and search animations draw ──────────────────
-   The Quick Start as it loads (script.js QUICK.bavaria over its defaults), the corridor turned
-   so A is on the left and B on the right, one strip pixel about two 10 m cells. */
-const BAV = { start: [48.47289, 11.94820], finish: [48.55208, 12.10342], buffer: 3000, cell: 0, k: 2,
-  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 500, land: {} };
+/* ── Bunbury: the strip the grid and search animations draw ──────────────────
+   The Quick Start as it loads (script.js QUICK.bunbury over its defaults), the corridor turned
+   so A (Picton) is on the left and B (Kemerton) on the right, one strip pixel about three 10 m cells. */
+const QS = { start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], buffer: 3000, cell: 0, k: 2,
+  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 300, land: {} };
 
-function bavaria() {
-  const data = T.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', 'bavaria.json'), 'utf8')));
-  const g0 = T.plan(BAV);
+function quickStart() {
+  const data = T.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', 'bunbury.json'), 'utf8')));
+  const g0 = T.plan(QS);
   // The search's settled cells, kept as the snapshot in which each cell was first settled.
   const order = new Uint8Array(g0.N).fill(255);
   let snap = 0;
@@ -47,20 +47,20 @@ function bavaria() {
       snap++;
     },
   };
-  const r = T.route(BAV, data, hooks);
+  const r = T.route(QS, data, hooks);
   const g = r.g, o = r.out;
   for (let i = 0; i < g.N; i++) if (r.res.done[i] && order[i] === 255) order[i] = snap;
   const frames = snap + 1;
   const a = g.cor.a, b = g.cor.b, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, vx = -uy, vy = ux;
-  const pad = 150, x0 = -BAV.buffer - pad, s = (L + 2 * BAV.buffer + 2 * pad) / W;
-  const hh = Math.round((2 * BAV.buffer + 2 * pad) / s);
+  const pad = 150, x0 = -QS.buffer - pad, s = (L + 2 * QS.buffer + 2 * pad) / W;
+  const hh = Math.round((2 * QS.buffer + 2 * pad) / s);
   const type = new Uint8Array(W * hh).fill(255), when = new Uint8Array(W * hh).fill(255), open = new Uint8Array(W * hh);
   for (let py = 0; py < hh; py++) for (let px = 0; px < W; px++) {
     const along = x0 + (px + 0.5) * s, across = (hh / 2 - py - 0.5) * s;
     // Inside the corridor: within the buffer of the segment A to B.
     const t = Math.max(0, Math.min(L, along));
-    if (Math.hypot(along - t, across) > BAV.buffer) continue;
+    if (Math.hypot(along - t, across) > QS.buffer) continue;
     const x = a[0] + ux * along + vx * across, y = a[1] + uy * along + vy * across;
     const c = Math.floor((x - g.x0) / g.cell), rr = Math.floor((y - g.y0) / g.cell);
     if (c < 0 || rr < 0 || c >= g.W || rr >= g.H) continue;
@@ -94,7 +94,7 @@ function bavaria() {
   }
   const patch = { n: PN, type: b64(ptype), open: b64(popen), x: g.x0 + c0 * g.cell - a[0], y: g.y0 + r0 * g.cell - a[1] };
   const si = r.res.path[0], fi = r.res.path[r.res.path.length - 1];
-  const dij = T.search(g, r.cst.cost, 0, si, fi, BAV.k);
+  const dij = T.search(g, r.cst.cost, 0, si, fi, QS.k);
   return {
     h: hh, type: b64(type), when: b64(when), open: b64(open), frames,
     path: r.res.path.map((i) => toPx(T.centre(g, i))),
@@ -156,12 +156,12 @@ const todo = want.length ? NAMES.filter((n) => want.includes(n)) : NAMES;
 if (!todo.length) { console.error('Unknown animation: ' + want.join(' ')); process.exit(1); }
 
 const payload = { land: T.LAND.map((t, i) => ({ key: t.key, name: t.name, perM: PERM[i] })) };
-if (todo.includes('grid') || todo.includes('search')) { console.log('Solving Bavaria…'); payload.bav = bavaria(); }
+if (todo.includes('grid') || todo.includes('search')) { console.log('Solving Bunbury…'); payload.qs = quickStart(); }
 if (todo.includes('bends')) payload.bends = bendsCase();
 if (todo.includes('moves')) payload.moves = [1, 2, 3].map((k) => T.moves(k).map((m) => ({ dx: m.dx, dy: m.dy, mid: m.mid })));
 if (process.env.DRY) {
   const p = payload;
-  if (p.bav) console.log('Bavaria', p.bav.frames, 'frames,', p.bav.explored, 'settled, Dijkstra', p.bav.dijkstra, 'of', p.bav.inside, '| strip', W + '×' + p.bav.h);
+  if (p.qs) console.log('Bunbury', p.qs.frames, 'frames,', p.qs.explored, 'settled, Dijkstra', p.qs.dijkstra, 'of', p.qs.inside, '| strip', W + '×' + p.qs.h);
   if (p.bends) console.log('Bends', p.bends.path.length, 'cells,', p.bends.corners.length, 'corners, grid', Math.round(p.bends.gridCost), p.bends.lines.map((l) => `${l.bend}: ${l.bends} bends, line ${Math.round(l.line)} total ${Math.round(l.total)}`).join(' | '));
   process.exit(0);
 }

@@ -143,9 +143,9 @@ function costRGB(th, ty, open, px, py) {
 }
 
 /* ── 1. From a map to a grid ──────────────────────────────────────────────── */
-const STRIP_Y = 62, ZOOM = 7;
+const STRIP_Y = 66, ZOOM = 7;
 function stripLayers(th) {
-  const B = D.bav, n = W * B.h, type = unb64(B.type), open = unb64(B.open);
+  const B = D.qs, n = W * B.h, type = unb64(B.type), open = unb64(B.open);
   const land = new ImageData(W, B.h), cost = new ImageData(W, B.h), out = rgb(th.out);
   for (let p = 0; p < n; p++) {
     const ty = type[p], px = p % W, py = (p - px) / W;
@@ -157,11 +157,11 @@ function stripLayers(th) {
 function inStrip(x, y) { return [x, STRIP_Y + y]; }
 // Plane metres (from A) to strip pixels, as a canvas transform; `k` pixels a metre, centred on (cx, cy).
 function planeTransform(k, cx, cy, mx, my) {
-  const B = D.bav;
+  const B = D.qs;
   ctx.setTransform(B.ux * k, B.uy * k, B.uy * k, -B.ux * k, cx - (B.ux * mx + B.uy * my) * k, cy - (B.uy * mx - B.ux * my) * k);
 }
 function drawPatch(th, mode, box, wipeX) {
-  const B = D.bav, P = B.patch, pt = unb64(P.type), po = unb64(P.open), cell = B.cell;
+  const B = D.qs, P = B.patch, pt = unb64(P.type), po = unb64(P.open), cell = B.cell;
   const k = ZOOM / cell, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   const mx = P.x + P.n * cell / 2, my = P.y + P.n * cell / 2;
   ctx.save();
@@ -194,7 +194,7 @@ function drawPatch(th, mode, box, wipeX) {
 }
 function patchFootprint(box) {
   // The patch box, drawn on the strip at the strip's own scale.
-  const B = D.bav, P = B.patch, cell = B.cell, k = ZOOM / cell, s = 1 / B.s;
+  const B = D.qs, P = B.patch, cell = B.cell, k = ZOOM / cell, s = 1 / B.s;
   const mx = P.x + P.n * cell / 2, my = P.y + P.n * cell / 2;
   const cxs = (B.ux * mx + B.uy * my - B.x0) * s, cys = B.h / 2 + (B.uy * mx - B.ux * my) * s;
   const w = box.w / k * s, h = box.h / k * s;
@@ -227,12 +227,12 @@ function legendCost(th, x, y) {
   text('Avoided: no route may enter', hx + 22, hy + 1, { size: 13.5, color: th.muted });
 }
 function renderGrid(th) {
-  const B = D.bav, L = stripLayers(th), F = film();
+  const B = D.qs, L = stripLayers(th), F = film();
   const counts = new Map();
   for (let p = 0; p < L.type.length; p++) if (L.type[p] !== 255) counts.set(L.type[p], (counts.get(L.type[p]) || 0) + 1);
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
   const present = [...counts.entries()].filter(([, n]) => n / total > 0.004).sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 10);
-  const box = { x: 500, y: 372, w: 432, h: 150 };
+  const below = STRIP_Y + B.h, box = { x: 500, y: below + 30, w: 432, h: H - below - 56 };
   const foot = patchFootprint(box);
   const frame = (mode, wipeX, titleText, step) => {
     clear(th);
@@ -254,16 +254,16 @@ function renderGrid(th) {
     text('10 m cells', box.x + box.w, box.y + box.h + 16, { size: 12.5, color: th.muted, align: 'right' });
   };
   frame('land', 0, 'The corridor, as OpenStreetMap maps it', 1);
-  legendLand(th, 28, 392, present);
+  legendLand(th, 28, below + 52, present);
   F.add(2600);
   for (let i = 1; i <= 16; i++) {
     const x = ease(i / 16) * W;
     frame('wipe', x, 'Each cell takes the cost of a metre on its land', 2);
-    if (i < 9) legendLand(th, 28, 392, present); else legendCost(th, 28, 398);
+    if (i < 9) legendLand(th, 28, below + 52, present); else legendCost(th, 28, below + 58);
     F.add(70);
   }
   frame('cost', W, 'Each cell takes the cost of a metre on its land', 2);
-  legendCost(th, 28, 398);
+  legendCost(th, 28, below + 58);
   F.add(4200);
   return F.encode();
 }
@@ -332,7 +332,7 @@ function renderMoves(th) {
     ['The two forest cells it crosses', '$' + fmt(per('forest')) + ' each'],
     ['Half the cell it reaches', '$' + fmt(per('open') / 2)],
   ];
-  const len = Math.hypot(2, 1) * 10;   // 10 m cells, as in Bavaria
+  const len = Math.hypot(2, 1) * 10;   // 10 m cells, as in the Quick Starts
   const w = len * (per('open') / 2 + per('forest') * 2 + per('open') / 2) / 3;
   for (let s = 0; s <= 4; s++) {
     clear(th); title(th, 'A step costs its length times the land it crosses', null);
@@ -372,7 +372,7 @@ function renderMoves(th) {
 
 /* ── 3. The search ────────────────────────────────────────────────────────── */
 function renderSearch(th) {
-  const B = D.bav, F = film(), L = stripLayers(th), when = unb64(B.when);
+  const B = D.qs, F = film(), L = stripLayers(th), when = unb64(B.when);
   // The cost picture, faded toward the background so the search shows on it.
   const base = new ImageData(W, B.h), bg = rgb(th.bg), out = rgb(th.out);
   for (let p = 0; p < W * B.h; p++) {
@@ -393,7 +393,7 @@ function renderSearch(th) {
     }
     ctx.putImageData(pic, 0, STRIP_Y);
   };
-  const BX = 28, BY = 400, BW = 640;
+  const BX = 28, BY = STRIP_Y + B.h + 62, BW = 640;
   const bars = (settled, dij) => {
     const scale = BW / B.inside;
     ctx.fillStyle = th.out; ctx.fillRect(BX, BY, BW, 18);

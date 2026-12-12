@@ -407,7 +407,7 @@ Power system studies and automation: load flow, economic dispatch and unit commi
 - Best for: transmission and distribution engineers, planners and students who want a first least-cost corridor for a new overhead line before a GIS study.
 - What it does: takes two ends (place names, coordinates or clicks on an OpenStreetMap map), fetches the land use in a corridor round the straight line from OpenStreetMap, prices a metre of line on each land type (building cost times a factor, plus land price times the easement width, or avoided), and finds the least-cost route on a grid with 8, 16 or 32 moves, then straightens it into spans and angle points that pay for themselves. Shows each stage's progress live, the route's length, cost, angle points and length and cost on each land type against the straight line.
 - Exports: GeoJSON, KML and CSV.
-- Method: after pyorps (open-source Python power line routing on a cost raster), rewritten in JavaScript. Three Quick Starts with baked map data: Bavaria, Hunter Valley (New South Wales) and West Java.
+- Method: after pyorps (open-source Python power line routing on a cost raster), rewritten in JavaScript. Three Quick Starts with baked map data: Bunbury (Western Australia), Hunter Valley (New South Wales) and West Java.
 
 ## Project management tools
 

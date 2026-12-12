@@ -30,7 +30,7 @@
      "label": "AStart",
      "group": "Route: Ends",
      "kind": "text",
-     "default": "48.47289, 11.94820",
+     "default": "-33.35077, 115.70126",
      "important": true
     },
     {
@@ -38,7 +38,7 @@
      "label": "BFinish",
      "group": "Route: Ends",
      "kind": "text",
-     "default": "48.55208, 12.10342",
+     "default": "-33.15301, 115.76628",
      "important": true
     },
     {
@@ -144,7 +144,7 @@
      "min": 0,
      "max": 3000,
      "step": 1,
-     "default": "500",
+     "default": "300",
      "important": true
     },
     {
@@ -692,8 +692,8 @@
    "run": false,
    "quickStarts": [
     {
-     "key": "bavaria",
-     "title": "Bavaria"
+     "key": "bunbury",
+     "title": "Bunbury"
     },
     {
      "key": "hunter",

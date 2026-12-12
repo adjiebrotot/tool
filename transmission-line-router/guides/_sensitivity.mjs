@@ -1,4 +1,4 @@
-// The figures in the guide's "Worked example" and "What moves it most": the Bavaria Quick Start
+// The figures in the guide's "Worked example" and "What moves it most": the Bunbury Quick Start
 // solved on the tool's own engine, then one input moved at a time.
 //   node transmission-line-router/guides/_sensitivity.mjs
 import { createRequire } from 'node:module';
@@ -9,11 +9,11 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const TLR = require(path.join(here, '..', 'tlr-core.js'));
-const data = TLR.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', 'bavaria.json'), 'utf8')));
+const data = TLR.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', 'bunbury.json'), 'utf8')));
 
-// The Bavaria Quick Start as it loads (script.js: QUICK.bavaria over DEF).
-const BASE = { start: [48.47289, 11.94820], finish: [48.55208, 12.10342], buffer: 3000, cell: 0, k: 2,
-  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 500, land: {} };
+// The Bunbury Quick Start as it loads (script.js: QUICK.bunbury over DEF).
+const BASE = { start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628], buffer: 3000, cell: 0, k: 2,
+  buildCost: 1000, row: 40, bendCost: 100000, clearance: 15, approach: 300, land: {} };
 
 const solve = (over) => {
   const p = Object.assign({}, BASE, over);
@@ -40,8 +40,8 @@ const CASES = [
   ['Bend cost', 'bendCost', 0, 300000],
   ['Easement width', 'row', 20, 60],
   ['Building cost', 'buildCost', 500, 2000],
-  ['Clearance', 'clearance', 0, 30],
-  ['Approach zone', 'approach', 300, 1000],
+  ['Clearance', 'clearance', 0, 60],
+  ['Approach zone', 'approach', 100, 1000],
 ];
 for (const [name, key, lo, hi] of CASES) {
   const a = solve({ [key]: lo }), b = solve({ [key]: hi });

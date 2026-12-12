@@ -22,7 +22,7 @@ window.__TOUR = {
     {
       target: '.quick-start-row',
       title: '① Start from a real corridor',
-      body: '<ul><li>Bavaria, Hunter Valley or West Java, substation to substation</li>' +
+      body: '<ul><li>Bunbury, Hunter Valley or West Java, substation to substation</li>' +
             '<li>Each one carries its own map data and finds its route</li>' +
             '<li>Save or open your own from the same row</li></ul>'
     },

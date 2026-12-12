@@ -93,7 +93,7 @@ https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&qs=<quick start
 1. Ends: Bayswater Substation at -32.39912, 150.94525 and Singleton substation at -32.53131, 151.07635.
 2. Currency: Australian dollars, shown as $. Building cost: $1,200,000 a km on open land for a 132 kV single circuit, a typical figure, not a quote.
 3. Easement: 40 m wide; open land and farmland at $3 a square metre, the user's figure. Other land keeps the page's prices.
-4. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are avoided outside 500 m of each end.
+4. From the page's start: the corridor is 4 km either side, an angle point costs $100,000, buildings keep 15 m of clearance, and houses, airports, military land, nature reserves and buildings are avoided outside 300 m of each end.
 
 [Open Transmission Line Optimal Router on this scenario](https://tool.adjiebrotots.com/transmission-line-router/#load&v=1&start=-32.39912,%20150.94525&finish=-32.53131,%20151.07635&currency=$&why.currency=Australian%20dollars,%20shown%20with%20the%20dollar%20sign&buildCost=1200000&why.buildCost=A%20typical%20132%20kV%20single%20circuit%20in%20New%20South%20Wales,%20without%20land&row=40&why.row=A%20common%20easement%20width%20for%20132%20kV&prc_open=3&why.prc_open=The%20user%27s%20figure%20for%20the%20easement%20on%20open%20land&prc_crop=3&why.prc_crop=Farmland,%20taken%20at%20the%20user%27s%20figure%20too&corridor=4&why.corridor=The%20Hunter%20Valley%20Quick%20Start%27s%20corridor,%20which%20leaves%20room%20round%20the%20mines&note=Bayswater%20to%20Singleton,%20132%20kV,%20December%202026)
 
