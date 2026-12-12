@@ -113,13 +113,13 @@ function pin(th, x, y, label) {
 // Drawn as a compass: a thin ring with N set in a gap on the north side, and an arrowhead inside,
 // its east half filled and its west half drawn in outline.
 function north(th) {
-  const B = D.qs, dx = B.uy, dy = -B.ux, cx = W - 48, cy = 34, r = 19, gap = 0.44;
+  const B = D.qs, dx = B.uy, dy = -B.ux, cx = W - 50, cy = 34, r = 21, gap = 0.5;
   const up = Math.atan2(dy, dx);
   ctx.save();
   ctx.strokeStyle = th.text; ctx.fillStyle = th.text; ctx.lineWidth = 1.6; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.arc(cx, cy, r, up + gap, up - gap + Math.PI * 2); ctx.stroke();
   ctx.translate(cx, cy); ctx.rotate(Math.atan2(dx, -dy));
-  const tip = [0, -r * 0.66], left = [-r * 0.42, r * 0.5], notch = [0, r * 0.24], right = [r * 0.42, r * 0.5];
+  const tip = [0, -r * 0.6], left = [-r * 0.4, r * 0.52], notch = [0, r * 0.24], right = [r * 0.4, r * 0.52];
   ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...right); ctx.lineTo(...notch); ctx.closePath(); ctx.fill();
   ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(...tip); ctx.lineTo(...left); ctx.lineTo(...notch); ctx.closePath(); ctx.stroke();
