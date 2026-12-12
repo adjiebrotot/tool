@@ -80,7 +80,7 @@ export const SCENES = [
       await S.fill('#amount', '85000', { after: 900 });
       S.mark('Read the take-home');
       await S.focus(['#verdict', '#metrics'], { pad: 24 });
-      await S.moveTo('#metrics .metric:first-child', { ms: 700 });
+      await S.moveTo('#verdict .v-num', { ms: 700 });
       await S.wait(2400);
       await S.focus();
     },
@@ -101,7 +101,7 @@ export const SCENES = [
       await S.fill('#amount', '4500', { after: 900 });
       S.mark('Read the gross pay it needs');
       await S.focus(['#verdict', '#metrics'], { pad: 24 });
-      await S.moveTo('#metrics .metric:nth-child(2)', { ms: 700 });
+      await S.moveTo('#verdict .v-num', { ms: 700 });
       await S.wait(2600);
       await S.focus();
     },
