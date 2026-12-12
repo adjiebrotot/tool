@@ -96,24 +96,30 @@
   }
 
   /* ── The Overpass query for a box (south, west, north, east) ─────────────── */
+  // b is one box [s, w, n, e], or a list of boxes asked for in one request: the statements
+  // of every box in one union, so a feature in two boxes comes once.
   function overpassQuery(b, withBuildings) {
-    var bb = '(' + [b[0], b[1], b[2], b[3]].map(function (x) { return x.toFixed(5); }).join(',') + ')';
+    var boxes = (Array.isArray(b[0]) ? b : [b]).map(function (x) {
+      return '(' + [x[0], x[1], x[2], x[3]].map(function (v) { return (+v).toFixed(5); }).join(',') + ')';
+    });
     var lu = 'forest|orchard|vineyard|plantation|allotments|residential|farmyard|commercial|retail|industrial|construction|quarry|landfill|garages|brownfield|railway|cemetery|military|reservoir|basin';
-    var parts = [
-      'way["landuse"~"^(' + lu + ')$"]' + bb, 'relation["landuse"~"^(' + lu + ')$"]["type"="multipolygon"]' + bb,
-      'way["natural"~"^(wood|wetland|water|bay)$"]' + bb, 'relation["natural"~"^(wood|wetland|water|bay)$"]["type"="multipolygon"]' + bb,
-      'way["waterway"~"^(riverbank|dock)$"]' + bb,
-      'way["leisure"~"^(nature_reserve|golf_course)$"]' + bb, 'relation["leisure"~"^(nature_reserve|golf_course)$"]' + bb,
-      'way["boundary"~"^(protected_area|national_park)$"]' + bb, 'relation["boundary"~"^(protected_area|national_park)$"]' + bb,
-      'way["aeroway"="aerodrome"]' + bb, 'relation["aeroway"="aerodrome"]' + bb,
-      'way["amenity"="grave_yard"]' + bb, 'way["military"]' + bb,
-      'way["highway"~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"]' + bb,
-      'way["railway"~"^(rail|light_rail)$"]' + bb,
-      'way["waterway"~"^(river|canal)$"]' + bb,
-      'way["power"="line"]' + bb
-    ];
+    var parts = [];
+    boxes.forEach(function (bb) {
+      parts.push(
+        'way["landuse"~"^(' + lu + ')$"]' + bb, 'relation["landuse"~"^(' + lu + ')$"]["type"="multipolygon"]' + bb,
+        'way["natural"~"^(wood|wetland|water|bay)$"]' + bb, 'relation["natural"~"^(wood|wetland|water|bay)$"]["type"="multipolygon"]' + bb,
+        'way["waterway"~"^(riverbank|dock)$"]' + bb,
+        'way["leisure"~"^(nature_reserve|golf_course)$"]' + bb, 'relation["leisure"~"^(nature_reserve|golf_course)$"]' + bb,
+        'way["boundary"~"^(protected_area|national_park)$"]' + bb, 'relation["boundary"~"^(protected_area|national_park)$"]' + bb,
+        'way["aeroway"="aerodrome"]' + bb, 'relation["aeroway"="aerodrome"]' + bb,
+        'way["amenity"="grave_yard"]' + bb, 'way["military"]' + bb,
+        'way["highway"~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"]' + bb,
+        'way["railway"~"^(rail|light_rail)$"]' + bb,
+        'way["waterway"~"^(river|canal)$"]' + bb,
+        'way["power"="line"]' + bb);
+    });
     var q = '[out:json][timeout:180][maxsize:536870912];(' + parts.join(';') + ';);out tags geom qt;';
-    if (withBuildings) q += 'way["building"]' + bb + ';out skel geom qt;';
+    if (withBuildings) boxes.forEach(function (bb) { q += 'way["building"]' + bb + ';out skel geom qt;'; });
     return q;
   }
 

@@ -537,17 +537,23 @@
     var box = [b[0] - dLat, b[1] - dLon, b[2] + dLat, b[3] + dLon];
     var areaKm2 = TLR.boxKm2(box);
     if (areaKm2 > MAX_KM2) {
-      var t = TLR.tiles(cor, PART_KM2, MAX_PARTS);
-      if (!t || t.km2 > MAX_TOTAL_KM2) return { kind: 'live', tooBig: true, length: cor.length, area: t ? t.km2 : null };
-      return { kind: 'live', tiles: t.boxes, bbox: cor.bbox, buildings: false, area: t.km2,
+      // Narrow boxes along the line, a few of them to each request (a part).
+      var t = TLR.tiles(cor, BOX_KM2, 200), parts = [], sum = Infinity;
+      if (t) t.boxes.forEach(function (q) {
+        var k = TLR.boxKm2(q);
+        if (sum + k > PART_KM2) { parts.push([]); sum = 0; }
+        parts[parts.length - 1].push(q); sum += k;
+      });
+      if (!t || t.km2 > MAX_TOTAL_KM2 || parts.length > MAX_PARTS) return { kind: 'live', tooBig: true, length: cor.length, area: t ? t.km2 : null };
+      return { kind: 'live', tiles: parts, bbox: cor.bbox, buildings: false, area: t.km2,
                key: 'parts:' + t.boxes.map(function (q) { return q.join(','); }).join(';') };
     }
     return { kind: 'live', bbox: box.map(function (x) { return +x.toFixed(5); }), buildings: areaKm2 <= BUILDINGS_KM2, area: areaKm2,
              key: 'live:' + box.map(function (x) { return x.toFixed(5); }).join(',') + (areaKm2 <= BUILDINGS_KM2 ? ':b' : '') };
   }
-  // One box up to MAX_KM2; past that, parts of at most PART_KM2 each, MAX_PARTS of them and
-  // MAX_TOTAL_KM2 in all.
-  var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, PART_KM2 = 3000, MAX_PARTS = 25, MAX_TOTAL_KM2 = 60000;
+  // One box up to MAX_KM2; past that, boxes of at most BOX_KM2 along the line, asked for in
+  // parts of at most PART_KM2 each, MAX_PARTS of them and MAX_TOTAL_KM2 in all.
+  var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, BOX_KM2 = 1500, PART_KM2 = 6000, MAX_PARTS = 12, MAX_TOTAL_KM2 = 60000;
 
   function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
   var STAGES = ['geo', 'data', 'raster', 'search', 'straight'];
