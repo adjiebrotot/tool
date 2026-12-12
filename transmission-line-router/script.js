@@ -716,7 +716,7 @@
 
   /* ── Wiring ── */
   buildLandRows();
-  SharedSeg.fromSelect($('moves'), { ariaLabel: 'Moves from a cell' });
+  SharedSeg.fromSelect($('moves'), { ariaLabel: 'Moves from a cell', labelOf: function (o) { return o.textContent.trim(); } });
   if (window.SharedSlider) SharedSlider.scan();
   ['buildCost', 'bendCost'].forEach(function (id) { SharedFmt.attachCurrencyInput($(id), { maxDecimals: 0 }); });
   document.querySelectorAll('.end-find').forEach(function (b) {
