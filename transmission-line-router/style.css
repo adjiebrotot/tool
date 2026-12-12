@@ -89,11 +89,13 @@ body.light{
 .map-card>.sub.neg{color:var(--negative-em);}
 .map-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 10px;font-size:.76rem;color:var(--muted);}
 .map-legend:empty{display:none;}
+#legendLines{display:contents;}
 .lg-key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .lg-sw{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
 .lg-sw.off{background-image:repeating-linear-gradient(135deg,transparent 0 2px,rgba(0,0,0,.45) 2px 4px);}
 .lg-line{width:18px;height:0;border-top:3px solid var(--tl-route);flex-shrink:0;}
 .lg-line.straight{border-top:2px dashed var(--tl-straight);}
+.lg-line.first{border-top:3px dotted var(--tl-straight);}
 .map-foot{font-size:.76rem;color:var(--muted);margin-top:8px;}
 
 .map-wrap{position:relative;width:100%;height:clamp(440px,70vh,800px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);background:var(--input-bg);}

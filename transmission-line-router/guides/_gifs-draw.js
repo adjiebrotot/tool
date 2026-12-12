@@ -345,7 +345,7 @@ function renderMoves(th) {
     text(big, TX, 170, { size: 46, weight: 600, color: th.text });
     text(small, TX, 210, { size: 18, color: th.muted });
   };
-  const LBL = [['8 moves', '45° apart'], ['16 moves', '18.4° to 26.6° apart'], ['32 moves', '7.1° to 18.4° apart']];
+  const LBL = [['45°', '8 directions, 45° apart'], ['26.6°', '16 directions, 18.4° to 26.6° apart'], ['18.4°', '32 directions, 7.1° to 18.4° apart']];
   // Rings of moves appearing.
   for (let k = 0; k < 3; k++) {
     const prev = k ? sets[k - 1] : [], fresh = sets[k].filter((m) => !prev.some((p) => p.dx === m.dx && p.dy === m.dy));
@@ -621,7 +621,7 @@ function renderWorked(th) {
     ends(); rows1(); search(k);
     F.add(i === 0 ? 900 : i === ks.length - 1 ? 1200 : 120);
   });
-  const gridRow = () => row(3, 'Grid path', km(Wk.gridLength) + ' with ' + [8, 16, 32][Wk.k - 1] + ' moves', money(Wk.gridCost));
+  const gridRow = () => row(3, 'Grid path', km(Wk.gridLength) + ' at ' + ['45°', '26.6°', '18.4°'][Wk.k - 1], money(Wk.gridCost));
   for (let i = 1; i <= 14; i++) {
     frame(2, T2, last);
     straight(1);
