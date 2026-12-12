@@ -232,11 +232,11 @@ console.log('\n── 3. Items are checked against the model, never fitted ─�
   const x = [YEAR - +it.vals.c2, +it.vals.c3, it.vals.c4 ? 1 : 0];
   const fair = f(x), asking = money(it.asking);
   const kpi = await page.textContent('#kpiFair');
-  check('i2 the Fair price card shows the replayed fair price', Math.abs(money(kpi) - Math.round(fair)) <= 1, `${kpi} vs ${fair.toFixed(2)}`);
-  const best = await page.textContent('#kpiBest');
-  const gapPct = (asking - fair) / fair * 100;
-  check('i3 the Best value card shows the gap to the asking price', Math.abs(money(best) - +gapPct.toFixed(1)) < 0.051, `${best} vs ${gapPct.toFixed(2)}%`);
+  const band = kpi.split(' to ').map(money);
+  check('i2 the Fair price range card brackets the replayed fair price', band.length === 2 && band[0] < fair && fair < band[1], `${kpi} vs ${fair.toFixed(2)}`);
   const verdict = await page.textContent('#verdict');
+  const gapPct = (asking - fair) / fair * 100;
+  check('i3 the verdict gives the gap to the asking price', verdict.includes(Math.abs(gapPct).toFixed(1) + '%'), `${verdict.slice(0, 110)} vs ${gapPct.toFixed(2)}%`);
   check('i4 the verdict names the best value item and its fair price',
         verdict.includes(it.name) && verdict.includes('$' + Math.round(fair).toLocaleString('en-AU')), verdict.slice(0, 110));
   // An item missing a feature is reported, not priced.

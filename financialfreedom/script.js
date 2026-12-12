@@ -2349,12 +2349,12 @@ function renderVerdict(res){
        crossing, and this is the age it happens at. Whether the slider clears
        it is the other card's business, so this one never mentions it. */
     cls += 'good';
-    html = '<h2>Financially free at ' + escapeHtml(fmt.age(d.ffAge)) + '.</h2>' +
-      (chanceOn(res.P)
-        ? '<p>In at least ' + fmt.pct(res.P.chance, 0) + ' of futures, and the retirement slider cannot move it. Read the chance below too.' +
-          info('Your investment reaches the pot by then in that share of futures. Once you stop, the pot is drawn down at the expected return.')
-        : '<p>On the expected return alone, and the retirement slider cannot move it. Read the chance below too.' +
-          info('A single average return ignores the order the good and bad years arrive in. Land the bad ones early and the same average return runs out.')) + '</p>';
+    var away = Math.max(0, d.ffAge - res.P.ageNow);
+    html = '<h2>Financially free at ' + escapeHtml(fmt.age(d.ffAge)) + ' (' + whenLabel(res, res.thisYear + away) + ')' +
+      (chanceOn(res.P) ? ', in at least ' + fmt.pct(res.P.chance, 0) + ' of futures.' +
+          info('Your investment reaches the pot by then in that share of futures. Once you stop, the pot is drawn down at the expected return. The retirement slider cannot move this age.')
+        : '.' +
+          info('On the expected return alone. A single average return ignores the order the good and bad years arrive in, so read the chance below too. The retirement slider cannot move this age.')) + '</h2>';
   }
   el.className = cls;
   el.innerHTML = html;
@@ -2377,19 +2377,15 @@ function renderSliderVerdict(res){
   }
   if(d.status === 'late'){
     cls += 'warn';
-    html = '<h2>' + escapeHtml(d.message) + '</h2><p>' +
-      fmt.num(Math.max(0, d.ffAge - res.P.ageRetire), 1) +
-      ' years past the age on this slider. Any one of these closes it.</p>' +
+    html = '<h2>' + escapeHtml(d.message) + '</h2><p>Any one of these closes the gap.</p>' +
       remedyList(d.remedies);
   } else if(d.status === 'already'){
     cls += 'good';
-    html = '<h2>Stopping at ' + escapeHtml(fmt.age(res.P.ageRetire)) + ' works.</h2>' +
-      '<p>Every age on this slider clears it.</p>';
+    html = '<h2>Stopping at ' + escapeHtml(fmt.age(res.P.ageRetire)) + ' works, as does every age on this slider.</h2>';
   } else {
     cls += 'good';
     html = '<h2>Stopping at ' + escapeHtml(fmt.age(res.P.ageRetire)) + ' works, with ' +
-      fmt.num(Math.max(0, res.P.ageRetire - d.ffAge), 1) + ' years to spare.</h2>' +
-      '<p>You reach financial freedom at ' + escapeHtml(fmt.age(d.ffAge)) + '.</p>';
+      fmt.num(Math.max(0, res.P.ageRetire - d.ffAge), 1) + ' years to spare.</h2>';
   }
   el.className = cls;
   el.innerHTML = html;
@@ -2415,14 +2411,8 @@ function renderMetrics(res){
   var yearsOf = function(pot, age){ return pot / Math.max(1e-9, retireSpendAt(res.P, age) * 12); };
 
   // ── Section 1 ──
+  // The age itself is the verdict; the card gives what that age takes.
   var free = res.ffAge;
-  $('mFreeAge').textContent = free == null ? 'Never' : fmt.age(free);
-  $('mFreeAge').className = 'value ' + (free == null ? 'neg' : '');
-  $('mFreeAgeSub').textContent = free == null
-    ? 'The two curves never meet.'
-    : fmt.num(Math.max(0, free - res.P.ageNow), 1) + ' years away, in ' +
-      whenLabel(res, res.thisYear + (free - res.P.ageNow)) + '.';
-
   var freePot = free == null ? null : requiredPot(res.P, free);
   var freeIdx = free == null ? 0 : (free - res.P.ageNow);
   $('mFreePot').textContent = (freePot == null || !isFinite(freePot))
@@ -2431,12 +2421,6 @@ function renderMetrics(res){
     ? 'No pot funds this plan.'
     : fmt.num(yearsOf(freePot, free), 1) + 'x a year of retirement spending, for ' + modeName +
       (res.ui.showReal ? ', in today\u2019s money.' : ', in the money of that year.');
-
-  $('mRealRet').textContent = fmt.pct(res.P.rr * 100, 2);
-  $('mRealRetSub').textContent = fmt.pct(res.ui.ret, 1) + ' less ' + fmt.pct(res.ui.inflation, 1) +
-    ' inflation. ' + (res.P.rr > 0
-      ? 'Forever costs ' + fmt.num((1 + res.P.rm) / res.P.rm / 12, 1) + 'x spending.'
-      : 'At or below zero, nothing lasts forever.');
 
   // ── Section 2, all at the slider age ──
   var need = res.needAtRetire, have = res.potAtRetire;

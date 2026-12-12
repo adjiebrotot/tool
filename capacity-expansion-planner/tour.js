@@ -68,7 +68,7 @@ window.__TOUR = {
       target: '#verdict',
       onEnter: cxResults,
       title: '⑦ The answer',
-      body: 'What to build first and when, and what the whole plan costs: at the prices of its First year, with every year discounted back to it.'
+      body: 'How much to build, by when and what leads it. The cards under it give what the whole plan costs, at the prices of its First year with every year discounted back to it.'
     },
     {
       target: '#capCard',

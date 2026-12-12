@@ -44,8 +44,7 @@ window.__TOUR = {
     {
       target: '.metrics',
       title: '④ Angka kunci',
-      body: '<ul><li><strong>Perbedaan kekayaan bersih</strong> di akhir</li>' +
-            '<li><strong>Tahun breakeven</strong>, saat membeli unggul seterusnya</li>' +
+      body: '<ul><li><strong>Tahun breakeven</strong>, saat membeli unggul seterusnya</li>' +
             '<li>Modal awal dan anggaran bulanan yang sama untuk keduanya</li></ul>'
     },
     {

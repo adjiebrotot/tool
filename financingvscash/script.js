@@ -872,8 +872,8 @@ function syncForm(){
 
 function blankBoard(msg){
   latestResults=null;
-  ['kpiBest','kpiNetBenefit','kpiInterest','kpiCashWealth'].forEach(id=>{$(id).textContent='—';$(id).style.color=cssVar('--text');});
-  ['kpiBestSub','kpiNetSub','kpiIntSub','kpiCashSub'].forEach(id=>{$(id).textContent='';});
+  ['kpiRate','kpiInterest','kpiCashWealth'].forEach(id=>{$(id).textContent='—';$(id).style.color=cssVar('--text');});
+  ['kpiRateSub','kpiIntSub','kpiCashSub'].forEach(id=>{$(id).textContent='';});
   if(chartInstance){chartInstance.destroy();chartInstance=null;}
   $('chartLegend').innerHTML='';
   $('compTableWrap').innerHTML='<p class="muted">'+msg+'</p>';
@@ -881,6 +881,7 @@ function blankBoard(msg){
   $('amortTableWrap').innerHTML='<p class="muted">'+msg+'</p>';
   $('negCarryBanner').style.display='none';
   SharedVerdict.set('verdict',null);
+  delete $('verdict').dataset.nb;
   renderAssumptions(null);
 }
 
@@ -966,16 +967,17 @@ function renderSimBoardIn(I){
   const cashBase=shownCash(computeCashBaseline(purchaseCost,availableCash,maxTerm,riskFreeRate,inflationRate,inflationEnabled),maxTerm,inflationRate);
   latestResults={results,cashBase,bestIdx,allNeg,purchaseCost,availableCash,maxTerm,inflationEnabled,inflationRate,riskFreeRate,scenarios:I.scenarios};
 
-  // KPIs
+  // KPIs. The verdict names the best strategy and its Net Benefit vs Cash; the
+  // cards give what it costs to borrow and what paying cash leaves.
   const tie=!!bestResult&&Math.abs(bestResult.netBenefit)<=NB_EPS;
-  if(tie){$('kpiBest').textContent='Break-even';$('kpiBest').style.color=cssVar('--text');$('kpiBestSub').textContent=bestResult.name+' is level with paying cash.';}
-  else if(allNeg||!bestResult){$('kpiBest').textContent='Cash Purchase';$('kpiBest').style.color=cssVar('--text');$('kpiBestSub').textContent=valid.length?'No financing scenario beats paying cash.':'Add scenarios to compare.';}
-  else{$('kpiBest').textContent=bestResult.name;$('kpiBest').style.color=bestResult.color;$('kpiBestSub').textContent='Based on '+$('optTarget').selectedOptions[0].text.toLowerCase()+'.';}
-  if(bestResult){const nb=snapNB(bestResult.netBenefit),cashWins=allNeg&&!tie;$('kpiNetBenefit').textContent=fmt.currency(nb,true);$('kpiNetBenefit').style.color=nb>0?cssVar('--positive-em'):nb<0?cssVar('--negative-em'):cssVar('--text');$('kpiNetSub').textContent=nb>0?'Financing is more wealth-efficient':nb<0?'Cash purchase preserves more wealth':'Financing and paying cash end up level';
+  if(bestResult){const cashWins=allNeg&&!tie;
     // The "(Best)" tiles must describe the strategy the verdict names: when the
-    // cash purchase wins there is no loan, so there is no interest.
+    // cash purchase wins there is no loan, so there is no interest and no rate.
+    const er=bestResult.effectiveRate;
+    $('kpiRate').textContent=cashWins||er==null?'—':fmt.pct(er/100);$('kpiRate').style.color=cssVar('--text');
+    $('kpiRateSub').textContent=cashWins?'Paying cash borrows nothing.':er==null?'':`${bestResult.name}, against a ${fmt.pct(riskFreeRate/100)} Risk-Free Rate`;
     $('kpiInterest').textContent=fmt.currency(cashWins?0:bestResult.totalInterest,true);$('kpiInterest').style.color=cssVar('--text');$('kpiIntSub').textContent=cashWins?'Paying cash pays no interest.':paymentTxt(bestResult);}
-  else{$('kpiNetBenefit').textContent='—';$('kpiNetBenefit').style.color=cssVar('--text');$('kpiNetSub').textContent='';$('kpiInterest').textContent='—';$('kpiInterest').style.color=cssVar('--text');$('kpiIntSub').textContent='';}
+  else{$('kpiRate').textContent='—';$('kpiRate').style.color=cssVar('--text');$('kpiRateSub').textContent='';$('kpiInterest').textContent='—';$('kpiInterest').style.color=cssVar('--text');$('kpiIntSub').textContent='';}
   $('kpiCashWealth').textContent=fmt.currency(cashBase.endWealth,true);$('kpiCashWealth').style.color=cssVar('--text');$('kpiCashSub').textContent=maxTerm>0?`After ${horizonTxt(maxTerm)} at ${fmt.pct(riskFreeRate/100)} risk-free`:'Cash left after buying outright.';
 
   renderVerdict(valid,bestResult,tie,allNeg,riskFreeRate,maxTerm);
@@ -1063,32 +1065,31 @@ function renderAssumptions(L){
   el.innerHTML=items.map(t=>'<li>'+t+'</li>').join('');
 }
 
-/* The answer in one sentence, in the page's own terms. Paying cash and each
-   financing scenario are options, not good and bad, so the tone is neutral;
-   the Net Benefit figure carries the sign. */
+/* The answer in one sentence, in the page's own terms: the best strategy and
+   its Net Benefit vs Cash. Paying cash and each financing scenario are
+   options, not good and bad, so the tone is neutral. The name sits in
+   .v-name and the Net Benefit in .v-num, which the audits read. */
 function renderVerdict(valid,best,tie,allNeg,rf,maxTerm){
   // A scenario's name is the reader's (or a file's) text, never markup.
-  const nm=r=>escHtml(r.name);
+  const nm=r=>'<span class="v-name">'+escHtml(r.name)+'</span>';
+  delete $('verdict').dataset.nb;
   if(!valid.length){SharedVerdict.set('verdict',{tone:'',title:'Add a financing scenario to compare it with paying cash.'});return;}
   const v=x=>'<span class="v-num">'+fmt.currency(snapNB(x),true)+'</span>';
   const closest=valid.reduce((a,r)=>r.netBenefit>a.netBenefit?r:a,valid[0]);
-  let title,body=[];
+  let title;
   if(tie){
     title=`${nm(best)} and a Cash Purchase end level after ${horizonTxt(best.termYears)}.`;
   } else if(allNeg||!best){
-    title='Cash Purchase is the Best Strategy: no financing scenario beats paying cash.';
-    body.push(`The closest, ${nm(closest)}, has a Net Benefit vs Cash of ${v(closest.netBenefit)} after ${horizonTxt(closest.termYears)}.`);
+    title=`<span class="v-name">Cash Purchase</span> is the Best Strategy: the closest scenario, ${escHtml(closest.name)}, falls ${v(Math.abs(closest.netBenefit))} short after ${horizonTxt(closest.termYears)}.`;
   } else if(best.netBenefit>NB_EPS){
     title=`${nm(best)} beats a Cash Purchase by ${v(best.netBenefit)} after ${horizonTxt(best.termYears)}.`;
   } else {
     const what=$('optTarget').selectedOptions[0].text;
-    title=`${nm(best)} has the ${what.replace(/^Lowest /,'lowest ')}, but a Cash Purchase still comes out ahead.`;
-    body.push(`Its Net Benefit vs Cash is ${v(best.netBenefit)} after ${horizonTxt(best.termYears)}.`);
+    title=`${nm(best)} has the ${what.replace(/^Lowest /,'lowest ')}, but a Cash Purchase still comes out ${v(Math.abs(best.netBenefit))} ahead after ${horizonTxt(best.termYears)}.`;
   }
-  const r=best&&!allNeg?best:closest;
-  if(r&&r.effectiveRate!=null) body.push(`Its effective rate is ${fmt.pct(r.effectiveRate/100)} a year against a ${fmt.pct(rf/100)} Risk-Free Rate.`);
-  if(todayOn()) body.push('Figures are in today\u2019s money.');
-  SharedVerdict.set('verdict',{tone:'',title,body:body.join(' ')});
+  SharedVerdict.set('verdict',{tone:'',title,body:todayOn()?'Figures are in today\u2019s money.':''});
+  // The signed Net Benefit of the strategy the sentence names, for the audits.
+  $('verdict').dataset.nb=fmt.currency(snapNB((allNeg||!best?closest:best).netBenefit),true);
 }
 
 /* The main chart's x unit, chosen per render. Module-level because an
@@ -3324,10 +3325,10 @@ function renderOptBoard(){
     const L={results:cols,cashBase,purchaseCost:I.purchaseCost,availableCash:I.availableCash,maxTerm,inflationEnabled:I.inflationEnabled,
       inflationRate:I.inflationRate,riskFreeRate:I.riskFreeRate};
 
-    // The tiles: best, yours, worst on the objective, and the cash they face.
+    // The tiles: yours and the worst on the objective, and the cash they face.
+    // The best tested setting is the verdict.
     const tone=v=>(meta.kind==='money'&&(mk==='netBenefit'||mk==='inflAdjNetBenefit'))?(snapNB(v)>0?cssVar('--positive-em'):snapNB(v)<0?cssVar('--negative-em'):cssVar('--text')):cssVar('--text');
     const tile=(id,lab,v,sub)=>{$(id+'Val').textContent=optMetricFmt(mk,v);$(id+'Val').style.color=v==null?cssVar('--text'):tone(v);$(id+'Sub').textContent=sub;if(lab)$(id+'Label').textContent=lab;};
-    tile('optBest','Best '+meta.label,best>=0?optVal(R,best,mk):null,best>=0?optSettingText(R,optValsAt(R,best)):'No tested setting could be modelled.');
     tile('optBase',null,optBaseVal(R,mk),baseSub+(R.base?'':' (cannot be modelled)'));
     tile('optWorst','Worst '+meta.label,worst>=0?optVal(R,worst,mk):null,worst>=0?optSettingText(R,optValsAt(R,worst)):'');
     const baseTerm=baseRes?baseRes.termYears:termToYears(R.sc0.termPeriods,R.sc0.freq);
@@ -3361,7 +3362,7 @@ function renderOptVerdict(best,worst,mk){
       body:'Each one left the down payment and fee beyond the cash, or a repayment no rate can satisfy. Widen or move the range.'});
     return;
   }
-  const bv=optVal(R,best,mk),wv=optVal(R,worst,mk),cur=optBaseVal(R,mk);
+  const bv=optVal(R,best,mk),wv=optVal(R,worst,mk);
   const tol=x=>Math.max(NB_EPS,1e-9*Math.abs(x));
   const ties=R.grid.filter((g,i)=>{const v=optVal(R,i,mk);return v!=null&&Math.abs(v-bv)<=tol(bv);}).length;
   const bestVals=optValsAt(R,best);
@@ -3370,16 +3371,15 @@ function renderOptVerdict(best,worst,mk){
   if(Math.abs(bv-wv)<=tol(bv))title=R.specs.map(sp=>nm(sp.label)).join(' and ')+' made no difference to '+meta.label+' here: every tested '+what+' gave '+num(optMetricFmt(mk,bv))+'.';
   else if(ties>1)title=meta.label+' is best at '+num(optMetricFmt(mk,bv))+', reached by '+ties+' of the '+ran+' tested, the first with '+phrase(bestVals)+'.';
   else if(optIsBase(R,bestVals))title='Your current setting is already the best '+meta.label+' of the '+ran+' tested: '+num(optMetricFmt(mk,bv))+'.';
-  else title=meta.label+' is best at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+', against '+num(optMetricFmt(mk,cur))+' as you have it set.';
-  const body=[];
-  if(Math.abs(bv-wv)>tol(bv))body.push((OPT_METRICS[mk].hi?'The lowest, ':'The highest, ')+num(optMetricFmt(mk,wv))+', came with '+phrase(optValsAt(R,worst))+'.');
-  // Net benefit has a line that matters more than any peak: paying cash.
+  else title=meta.label+' is best at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+'.';
+  // Your setting and the worst are the tiles. Net benefit has a line that
+  // matters more than any peak: paying cash.
+  let body='';
   if(mk==='netBenefit'||mk==='inflAdjNetBenefit'){
-    if(snapNB(bv)<0)body.push('Even the best tested setting trails a Cash Purchase.');
-    else if(wv!=null&&snapNB(wv)<0&&snapNB(bv)>0)body.push('Some tested settings beat a Cash Purchase and some trail it; the chart marks break-even at zero.');
+    if(snapNB(bv)<0)body='Even the best tested setting trails a Cash Purchase.';
+    else if(wv!=null&&snapNB(wv)<0&&snapNB(bv)>0)body='Some tested settings beat a Cash Purchase and some trail it; the chart marks break-even at zero.';
   }
-  body.push('Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.');
-  SharedVerdict.set('verdict',{tone:'',title,body:body.join(' ')});
+  SharedVerdict.set('verdict',{tone:'',title,body});
 }
 // The lines a sweep adds to What this assumes.
 function optAssumptionLines(){

@@ -217,7 +217,7 @@ async function grabCards(){
     initialCash: document.getElementById('kpiInitialCash').textContent,
     budget: document.getElementById('kpiBudgetRange').textContent,
     breakeven: document.getElementById('kpiBreakeven').textContent,
-    diff: document.getElementById('kpiDiff').textContent,
+    diff: document.getElementById('verdict').dataset.diff,
     own: [...document.querySelectorAll('#ownSummary .tile')].map(t=>[t.querySelector('.label').textContent, t.querySelector('.value').textContent]),
     rent: [...document.querySelectorAll('#rentSummary .tile')].map(t=>[t.querySelector('.label').textContent, t.querySelector('.value').textContent]),
     rtb: [...document.querySelectorAll('#rtbSummary .tile')].map(t=>[t.querySelector('.label').textContent, t.querySelector('.value').textContent]),

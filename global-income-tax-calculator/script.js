@@ -485,26 +485,22 @@ const LANG = {
     vNsLine: "Job {n} ({name}) is not worked out: {reason}",
     vSolved: "To take home {target} {per} in {name} you need {gross} gross.",
     vNet: "Take-home pay in {name} is {net} {per}, {pct} of gross.",
-    vBody: "Income tax takes {tax} and employee contributions {soc}.",
-    vMarg: "Of the next 1% of pay, {m} goes to tax and contributions.",
     jobName: "Job {n} ({place})",
     vAllNet: "{name} needs the least gross pay for the same take-home: {g} {per}.",
     vTie: "{a} and {b} leave the same take-home pay.",
     vBest: "{a} leaves the most: {v} {per}, {gap} more than {b}.",
-    vShares: "Take-home as a share of gross: {list}.",
     vUsd: "Compared in US dollars at the rates of {date}.",
     vColOne: "See what you'd save in {city} after living costs",
     vColMany: "Compare what you'd save in each city after living costs",
     vColTip: "Opens the Cost of Living Comparator with your net pay in {list}, and a starting budget of 30% rent, 10% groceries, 10% eating out and 30% other, so {from} saves 20%.",
     mTake: "Take-home pay",
-    mTarget: ", the target you set",
-    mGross: "Gross pay",
-    mSolved: "Solved for your take-home",
     mTax: "Income tax",
     mTaxSub: "{pct} of gross, all levels",
     mMarg: "Marginal rate",
     mMargTip: "The share of the next 1% of pay that goes to tax and contributions.",
-    mContrib: "Contributions {x}",
+    mMargSub: "Of the next 1% of pay",
+    mSoc: "Employee contributions",
+    mSocSub: "{pct} of gross",
     mNotLoaded: "Not loaded",
     mGrossFor: "Gross {g} for this take-home",
     mFrom: "From {g} gross",
@@ -1056,26 +1052,22 @@ const LANG = {
     vNsLine: "Pekerjaan {n} ({name}) belum bisa dihitung: {reason}",
     vSolved: "Untuk membawa pulang {target} {per} di {name}, kamu perlu gaji kotor {gross}.",
     vNet: "Gaji bersih di {name} adalah {net} {per}, {pct} dari gaji kotor.",
-    vBody: "Pajak penghasilan memotong {tax} dan iuran karyawan {soc}.",
-    vMarg: "Dari setiap tambahan 1% gaji, {m} habis untuk pajak dan iuran.",
     jobName: "Pekerjaan {n} ({place})",
     vAllNet: "Gaji kotor paling kecil untuk gaji bersih yang sama ada di {name}: {g} {per}.",
     vTie: "{a} dan {b} menyisakan gaji bersih yang sama.",
     vBest: "{a} menyisakan gaji bersih paling besar: {v} {per}, {gap} lebih banyak daripada {b}.",
-    vShares: "Porsi gaji bersih dari gaji kotor: {list}.",
     vUsd: "Dibandingkan dalam dolar AS memakai kurs {date}.",
     vColOne: "Lihat berapa yang bisa kamu tabung di {city} setelah biaya hidup",
     vColMany: "Bandingkan tabunganmu di tiap kota setelah biaya hidup",
     vColTip: "Buka Cost of Living Comparator dengan gaji bersihmu di {list}. Anggaran awalnya 30% untuk sewa, 10% belanja dapur, 10% makan di luar, dan 30% lainnya, sehingga {from} bisa menabung 20%.",
     mTake: "Gaji bersih",
-    mTarget: ", sesuai target yang kamu isi",
-    mGross: "Gaji kotor",
-    mSolved: "Dihitung balik dari gaji bersihmu",
     mTax: "Pajak penghasilan",
     mTaxSub: "{pct} dari gaji kotor, semua tingkat pemerintahan",
     mMarg: "Tarif marginal",
     mMargTip: "Bagian dari tambahan 1% gaji yang habis untuk pajak dan iuran.",
-    mContrib: "Iuran {x}",
+    mMargSub: "Dari tambahan 1% gaji",
+    mSoc: "Iuran karyawan",
+    mSocSub: "{pct} dari gaji kotor",
     mNotLoaded: "Belum dimuat",
     mGrossFor: "Gaji kotor {g} untuk gaji bersih ini",
     mFrom: "Dari gaji kotor {g}",
@@ -1677,8 +1669,8 @@ function renderVerdict(results){
     const title = r.solved
       ? TF('vSolved', { target: esc(showMoney(r.target, r)), per: perWord(), name: esc(name), gross: '<span class="v-num">' + esc(gross) + '</span>' })
       : TF('vNet', { name: esc(name), net: '<span class="v-num">' + esc(net) + '</span>', per: perWord(), pct: pct(r.net/r.gross) });
-    const body = [ TF('vBody', { tax: esc(showMoney(r.incomeTax, r)), soc: esc(showMoney(r.social + r.other, r)) }) ];
-    if(r.marginal != null) body.push(TF('vMarg', { m: pct(r.marginal, 0) }));
+    // Tax, contributions and the marginal rate are the cards under it.
+    const body = [];
     if(nsLine) body.push(nsLine);
     body.push(colLink(ok));
     SharedVerdict.set('verdict', { tone: '', title, body: body.join(' ') });
@@ -1702,7 +1694,7 @@ function renderVerdict(results){
   } else {
     title = TF('vBest', { a: esc(name(best)), v: '<span class="v-num">' + esc(money(inCc(best)/per, cc)) + '</span>', per: perWord(), gap: esc(money(gap/per, cc)), b: esc(name(second)) });
   }
-  body.push(TF('vShares', { list: ok.map(x => esc(name(x)) + ' ' + pct(x.r.net/x.r.gross)).join(', ') }));
+  // Each job's take-home, gross and rates are its card.
   if(disp().cur === 'local' && new Set(ok.map(x => x.r.cur)).size > 1) body.push(TF('vUsd', { date: dateW(E.FX_DATE) }));
   if(nsLine) body.push(nsLine);
   body.push(colLink(ok));
@@ -1720,13 +1712,12 @@ function renderMetrics(results){
   if(results.length === 1){
     const r = results[0];
     if(r.notSupported){ el.innerHTML = metricCard(T('mTake'), '—', esc(trE(r.reason, r.country))); el.className = 'metrics n2'; return; }
-    html += metricCard(T('mTake'),
-      showMoney(r.net, r), esc(perWord()) + (r.solved ? T('mTarget') : ''));
-    html += metricCard(T('mGross'), showMoney(r.gross, r), r.solved ? T('mSolved') : esc(perWord()));
+    // Take-home and gross are in the answer; the cards say where the rest goes.
     html += metricCard(T('mTax'), showMoney(r.incomeTax, r), TF('mTaxSub', { pct: pct(r.incomeTax/r.gross) }));
+    html += metricCard(T('mSoc'), showMoney(r.social + r.other, r), TF('mSocSub', { pct: pct((r.social + r.other)/r.gross) }));
     html += metricCard('<span class="tip-wrap">' + T('mMarg') + ' <i class="tip-icon" data-tip="' + esc(T('mMargTip')) + '">?</i></span>',
-      r.marginal == null ? '—' : pct(r.marginal), TF('mContrib', { x: esc(showMoney(r.social + r.other, r)) }));
-    el.className = 'metrics';
+      r.marginal == null ? '—' : pct(r.marginal), T('mMargSub'));
+    el.className = 'metrics n3';
   } else {
     results.forEach((r, i) => {
       const job = JOBS[i];

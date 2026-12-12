@@ -75,15 +75,14 @@ window.__TOUR = {
         if (tab && !tab.classList.contains('active')) tab.click();
       },
       title: '⑥ The answer',
-      body: '<ul><li>Whether cash or a loan comes out ahead, and by how much</li>' +
-            '<li>The loan’s effective rate against the risk-free rate</li></ul>'
+      body: 'Whether cash or a loan comes out ahead, and by how much.'
     },
     {
       target: '.metrics',
       title: '⑦ The figures',
-      body: '<ul><li>Best strategy, by the Optimization Target you choose</li>' +
-            '<li>Net benefit vs cash: positive means financing wins</li>' +
-            '<li>Total interest, and the wealth a cash purchase leaves</li></ul>'
+      body: '<ul><li>The best loan’s effective rate against the risk-free rate</li>' +
+            '<li>Its total interest, and the wealth a cash purchase leaves</li>' +
+            '<li>Optimization Target picks which loan counts as best</li></ul>'
     },
     {
       target: '.chart-card',

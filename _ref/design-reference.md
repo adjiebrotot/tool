@@ -103,9 +103,15 @@ called **Assumptions** (inflation, growth, simulation settings, fill timing).
 Keep old tab ids when a tab is renamed (`data-tab="settings"` / `#tab-settings`
 stay on Financial Freedom and DCA), so saved tabs and scenario files still land.
 
-Outputs, top to bottom: the one-sentence answer (`.verdict`), three or four KPI
-cards with the answer first, the main chart, other charts, per-option tiles,
-tables (folded), and last the **What this assumes** card.
+Outputs, top to bottom: the one-sentence answer (`.verdict`), the KPI cards,
+the main chart, other charts, per-option tiles, tables (folded), and last the
+**What this assumes** card.
+
+The verdict is one line with the primary number: the answer a reader opened
+the tool for. Its body is only for a warning, a caveat or the money it is read
+in, never figures shown elsewhere. The KPI cards hold the other figures that
+serve the tool's objective and do not fit that line; none repeats a number in
+the verdict, and a figure that is only interesting does not earn a card.
 
 A display option that changes how results READ (today's money, chart metric,
 candlesticks) sits beside the results it changes, never in the input panel.

@@ -2,7 +2,7 @@
    tool's own engine (../engine.js, window.RVOEngine) in headless Chromium.
 
    Base case: the Quick Start "Perth, 2BR house", opened as a reader opens it
-   (rentvsownhouse/?qs=perth/house-2br). The headline is the tool's Equity difference: own
+   (rentvsownhouse/?qs=perth/house-2br). The headline is the gap in the tool's answer: own
    net equity minus rent net equity at the horizon, in today's money (the page's default,
    Show in today's money on, at its 2.5%/yr general inflation). Each row moves one input
    down and up by a step a reader could argue about and keeps the rest.
@@ -64,7 +64,7 @@ const out = await page.evaluate(([sid, steps]) => {
     const v = (d) => today(Object.assign({}, S0, { [key]: at(d) })) - b;
     return { label, key, from: S0[key], lo: at(lo), hi: at(hi), dLo: v(lo), dHi: v(hi) };
   });
-  return { base: b, shown: document.getElementById('kpiDiff').textContent, verdict: document.querySelector('#verdict .v-num').textContent, rows };
+  return { base: b, shown: document.getElementById('verdict').dataset.diff, verdict: document.querySelector('#verdict .v-num').textContent, rows };
 }, [SID, STEPS]);
 
 await browser.close();
@@ -72,7 +72,7 @@ server.close();
 
 const k = (v) => (v < 0 ? '−' : '+') + '$' + Math.round(Math.abs(v) / 1000).toLocaleString('en-AU') + 'k';
 const max = Math.max(...out.rows.map(r => Math.max(Math.abs(r.dLo), Math.abs(r.dHi))));
-console.log(`Base case: ${SID}, Equity difference in today's money ${Math.round(out.base).toLocaleString('en-AU')} (the page shows ${out.shown})`);
+console.log(`Base case: ${SID}, the gap in today's money ${Math.round(out.base).toLocaleString('en-AU')} (the page shows ${out.shown})`);
 out.rows.sort((a, b) => Math.max(Math.abs(b.dLo), Math.abs(b.dHi)) - Math.max(Math.abs(a.dLo), Math.abs(a.dHi)));
 for (const r of out.rows) {
   console.log(`${r.label.padEnd(26)} ${String(+r.from.toFixed(2)).padStart(8)} -> ${String(+r.lo.toFixed(2)).padStart(9)} / ${String(+r.hi.toFixed(2)).padEnd(9)}  lo ${k(r.dLo).padStart(8)}  hi ${k(r.dHi).padStart(8)}  --lo:${(r.dLo / max).toFixed(2)};--hi:${(r.dHi / max).toFixed(2)}`);

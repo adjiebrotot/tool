@@ -2295,7 +2295,7 @@ function renderOptVerdict(){
       body:'Every run left '+meta.label+' undefined, usually because no money went in. Widen the range or pick another figure to rank by.'+skipNote });
     return;
   }
-  const bv=optVal(R,best,mk), wv=optVal(R,worst,mk), cur=R.base[mk];
+  const bv=optVal(R,best,mk), wv=optVal(R,worst,mk);
   const tol=optTol;
   const ties=R.grid.filter((g,i)=>{ const v=optVal(R,i,mk); return v!=null && Math.abs(v-bv)<=tol(bv); }).length;
   const bestVals=optValsAt(R, best);
@@ -2304,14 +2304,14 @@ function renderOptVerdict(){
   if(Math.abs(bv-wv)<=tol(bv)) title=R.specs.map(s=>nm(s.label)).join(' and ')+' made no difference to '+meta.label+' here: every tested '+what+' gave '+num(optMetricFmt(mk,bv))+'.';
   else if(ties>1) title=meta.label+' tops out at '+num(optMetricFmt(mk,bv))+', reached by '+ties+' of the '+ran+' tested, the first with '+phrase(bestVals)+'.';
   else if(optIsBase(R, bestVals)) title='Your current setting is already the best '+meta.label+' of the '+ran+' tested: '+num(optMetricFmt(mk,bv))+'.';
-  else title=meta.label+' peaks at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+', against '+num(optMetricFmt(mk,cur))+' as you have it set.';
+  else title=meta.label+' peaks at '+num(optMetricFmt(mk,bv))+' with '+phrase(bestVals)+'.';
   // A rate of return can be won by putting less in (a threshold that rarely
   // fires, a smaller amount), so when the best run's top-ups differ from the
   // reader's, the answer says so rather than let a rate pass for money.
   const bdep=R.grid[best].m.dep, cdep=R.base.dep;
   const lessMoney=mk!=='final' && mk!=='net' && !optIsBase(R, bestVals) && Math.abs(bdep-cdep)>Math.max(1, Math.abs(cdep)*0.005);
-  const body=(Math.abs(bv-wv)<=tol(bv) ? '' : 'The lowest, '+num(optMetricFmt(mk,wv))+', came with '+phrase(optValsAt(R, worst))+'. ')+
-    (lessMoney ? 'The best run topped up '+num(fmt.currency(bdep))+' against '+num(fmt.currency(cdep))+' at your setting, so Final value or Net under Show compares the money itself. ' : '')+
+  // Your setting and the lowest are the tiles under it.
+  const body=(lessMoney ? 'The best run topped up '+num(fmt.currency(bdep))+' against '+num(fmt.currency(cdep))+' at your setting, so Final value or Net under Show compares the money itself. ' : '')+
     'Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.'+skipNote;
   SharedVerdict.set(el, { tone:'', title, body });
 }
@@ -2963,8 +2963,7 @@ function renderVerdict(){
     roi: res.totalDeposited>0 ? (res.finalEquity-res.totalDeposited)/res.totalDeposited : 0 }));
   if(rows.length===1){
     const r=rows[0];
-    SharedVerdict.set(el, { tone:'', title: nm(r.name)+' turned '+num(fmt.currency(r.dep))+' of top-ups into '+num(fmt.currency(r.fin))+'.',
-      body: 'A return on investment (ROI) of '+num(fmt.pct(r.roi))+' over the run. Add a scenario to compare it against.' });
+    SharedVerdict.set(el, { tone:'', title: nm(r.name)+' turned '+num(fmt.currency(r.dep))+' of top-ups into '+num(fmt.currency(r.fin))+'.', body:'' });
     return;
   }
   const deps=rows.map(r=>r.dep), hi=Math.max(...deps), lo=Math.min(...deps);
@@ -2977,15 +2976,13 @@ function renderVerdict(){
       title: gap<0.5
         ? nm(a.name)+' and '+nm(b.name)+' ended level at '+num(fmt.currency(a.fin))+'.'
         : nm(a.name)+' ended highest'+others+' at '+num(fmt.currency(a.fin))+', '+num(fmt.currency(gap))+' more than '+nm(b.name)+'.',
-      body: 'Every scenario topped up about '+num(fmt.currency(hi))+', so their final values compare directly. '+
-            'Advanced metrics, under the summary, add the risk taken to get there.' });
+      body:'' });
     return;
   }
   const sorted=rows.slice().sort((a,b)=>b.roi-a.roi), a=sorted[0], b=sorted[1];
   SharedVerdict.set(el, { tone:'',
     title: nm(a.name)+' earned the most on what went in: a return on investment (ROI) of '+num(fmt.pct(a.roi))+', against '+num(fmt.pct(b.roi))+' for '+nm(b.name)+'.',
-    body: 'The scenarios topped up different amounts, from '+num(fmt.currency(lo))+' to '+num(fmt.currency(hi))+
-          ', so this compares the return on the money each put in rather than the final value.' });
+    body:'' });
 }
 
 /* ─── WHAT THIS ASSUMES ───

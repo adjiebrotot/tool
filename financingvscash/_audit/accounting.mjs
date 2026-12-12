@@ -140,8 +140,8 @@ async function amort(tabName){
 }
 
 const kpis=()=>page.evaluate(()=>({
-  best:document.getElementById('kpiBest').textContent.trim(),
-  net:document.getElementById('kpiNetBenefit').textContent.trim(),
+  best:(document.querySelector('#verdict .v-name')||{textContent:'—'}).textContent.trim(),
+  net:document.getElementById('verdict').dataset.nb||'—',
   interest:document.getElementById('kpiInterest').textContent.trim(),
   cash:document.getElementById('kpiCashWealth').textContent.trim(),
   warn:document.getElementById('warnBanner').style.display,
@@ -976,7 +976,7 @@ async function snapshot(){
       .map(tr=>[...tr.children].map(td=>td.textContent.trim()).join(' | '))
       .filter(r=>!/^Purchase Price \|/.test(r));
     out.table=rows.join('\n');
-    out.kpi=['kpiBest','kpiBestSub','kpiNetBenefit','kpiNetSub','kpiInterest','kpiIntSub','kpiCashWealth','kpiCashSub']
+    out.kpi=['kpiRate','kpiRateSub','kpiInterest','kpiIntSub','kpiCashWealth','kpiCashSub']
       .map(id=>document.getElementById(id).textContent.trim()).join(' / ');
     out.banners=['warnBanner','negCarryBanner'].map(id=>{const e=document.getElementById(id);return e.style.display+':'+e.textContent.trim();}).join(' / ');
     out.verdict=document.getElementById('verdict').innerText.trim();

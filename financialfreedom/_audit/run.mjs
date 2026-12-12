@@ -1252,7 +1252,7 @@ console.log('\n── Page and presentation ──');
       fracTitle: x == null ? null : cb.title([{parsed: {x}}]),
       wholeTitle: cb.title([{parsed: {x: whole}}]),
       hover: document.getElementById('hover1').textContent,
-      freeSub: document.getElementById('mFreeAgeSub').textContent,
+      freeSub: document.querySelector('#verdict h2').textContent,
       tick: c.options.scales.x.ticks.callback(x)
     };
   });
@@ -1267,7 +1267,7 @@ console.log('\n── Page and presentation ──');
     /^[A-Z][a-z]{2} \d{4},/.test(r.hover) && !/\d\.\d/.test(r.hover.split('|')[0]),
     r.hover.split('|')[0].trim());
   check('F49e and so does the age you reach freedom in',
-    /[A-Z][a-z]{2} \d{4}\.$/.test(r.freeSub) && !/in \d+\.\d/.test(r.freeSub), r.freeSub);
+    /\([A-Z][a-z]{2} \d{4}\)/.test(r.freeSub) && !/\d+\.\d years/.test(r.freeSub), r.freeSub);
   check('F49f the axis tick itself stays a whole year', /^\d{4}$/.test(String(r.tick)), String(r.tick));
 }
 
@@ -1613,7 +1613,7 @@ await page.evaluate(() => { document.getElementById('showReal').checked = true; 
     need: window.__FF.last.needAtRetire,
     shown: document.getElementById('mNeed').textContent,
     freeAge: window.__FF.last.ffAge,
-    freeShown: document.getElementById('mFreeAge').textContent,
+    freeShown: document.querySelector('#verdict h2').textContent,
     rows: document.querySelectorAll('#tableWrap tbody tr').length,
     years: window.__FF.last.years,
     verdict: document.getElementById('verdict').className
@@ -1628,8 +1628,8 @@ await page.evaluate(() => { document.getElementById('showReal').checked = true; 
   check('F31b the table has one row per year to the life expectancy',
     r.rows === r.years + 1, `${r.rows} rows for ${r.years} years`);
   check('F31c the verdict banner is showing', /visible/.test(r.verdict), r.verdict);
-  check('F31d the freedom age tile is not empty',
-    r.freeShown && r.freeShown !== '—', r.freeShown);
+  check('F31d the verdict names the freedom age',
+    /^Financially free at \d/.test(r.freeShown), r.freeShown);
 }
 
 // F33: the whole ticker path, with the Worker stubbed: fetch, fold into the

@@ -97,7 +97,8 @@ async function read(page){
       out.chart[g]={y:ch.options.scales.y.title.text,labels:ch.data.labels.slice(),ds:ch.data.datasets.map(d=>({label:d.label,band:!!d.isBand,data:d.data.slice()}))};
     }
     document.querySelector('.graph-btn[data-graph="netEquity"]').click();
-    ['verdict','kpiDiff','kpiBreakeven','kpiBudgetRange','ownSummary','rentSummary','rtbSummary','chartSub','tableUnitNote','helpGeneralInflation'].forEach(k=>out[k]=txt(k));
+    ['verdict','kpiBreakeven','kpiBudgetRange','ownSummary','rentSummary','rtbSummary','chartSub','tableUnitNote','helpGeneralInflation'].forEach(k=>out[k]=txt(k));
+    out.kpiDiff=document.getElementById('verdict').dataset.diff||'';
     out.tiles={};
     ['ownSummary','rentSummary','rtbSummary'].forEach(id=>{out.tiles[id]=[...document.querySelectorAll('#'+id+' .tile')].map(t=>[t.querySelector('.label').textContent.trim(),t.querySelector('.value').textContent.trim()]);});
     out.assumptions=[...document.querySelectorAll('#assumptions li')].map(li=>li.textContent.trim());

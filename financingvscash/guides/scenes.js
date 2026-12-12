@@ -79,7 +79,7 @@ export const SCENES = [
       await S.click('.quick-start-btn[data-preset="car"]', { after: 500 });
       S.mark('Read the answer');
       await S.focus(['#verdict', '#simMetrics'], { pad: 20 });
-      await S.moveTo('#kpiNetBenefit', { ms: 800 });
+      await S.moveTo('#verdict h2', { ms: 800 });
       await S.wait(2600);
       await S.focus(null, { ms: 900 });
       await park(S);
@@ -206,7 +206,7 @@ export const SCENES = [
     },
   },
   {
-    // The answer: the verdict, the four figures, the target that picks the best, the table.
+    // The answer: the verdict, the three figures, the target that picks the best, the table.
     name: 'results',
     async run(S) {
       // The opening plan with cash earning 6%: the 5% loan now beats paying cash, the 7% one does
@@ -224,9 +224,9 @@ export const SCENES = [
       await S.focus('#verdict', { pad: 30 });
       await S.moveTo('#verdict', { ms: 800 });
       await S.wait(2000);
-      S.mark('Four figures');
+      S.mark('Three figures');
       await S.focus('#simMetrics', { pad: 16 });
-      await S.moveTo('#kpiNetBenefit', { ms: 700 });
+      await S.moveTo('#kpiRate', { ms: 700 });
       await S.wait(1200);
       await S.moveTo('#kpiCashWealth', { ms: 700 });
       await S.wait(1200);
@@ -296,7 +296,7 @@ export const SCENES = [
       await S.wait(300);
       S.mark('Best, yours, worst');
       await S.focus(['#verdict', '#optMetrics'], { pad: 16 });
-      await S.moveTo('#optBestVal', { ms: 700 });
+      await S.moveTo('#verdict h2', { ms: 700 });
       await S.wait(1200);
       await S.moveTo('#optWorstVal', { ms: 700 });
       await S.wait(1400);
@@ -349,22 +349,22 @@ export const SCENES = [
       await S.scrollTo('#simMetrics', 12, 600);   // the figures and the chart under them; the inputs stay put
       S.begin();
       S.mark('The base case');
-      await S.focus(['#kpiNetBenefit', '#chartCanvas'], { pad: 10 });
-      await S.moveTo('#kpiNetBenefit', { ms: 800 });
+      await S.focus(['#verdict', '#chartCanvas'], { pad: 10 });
+      await S.moveTo('#verdict h2', { ms: 800 });
       await S.wait(2000);
       S.mark('A longer term');
       await S.focus('#scTermRow', { pad: 90 });
       await S.fill('#scTerm', '48', { delay: 220, after: 500 });
       await S.focus();
       await simulate(S, 300);
-      await S.moveTo('#kpiNetBenefit', { ms: 700 });
+      await S.moveTo('#verdict h2', { ms: 700 });
       await S.wait(2600);
       S.mark('A shorter term');
       await S.focus('#scTermRow', { pad: 90 });
       await S.fill('#scTerm', '24', { delay: 220, after: 500 });
       await S.focus();
       await simulate(S, 300);
-      await S.moveTo('#kpiNetBenefit', { ms: 700 });
+      await S.moveTo('#verdict h2', { ms: 700 });
       await S.wait(2600);
     },
   },
