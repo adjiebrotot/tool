@@ -181,7 +181,7 @@
           </li>
           <li data-b="2">
             <h3>Jawabannya</h3>
-            <p>Satu kalimat: skenario mana yang unggul di akhir jangka waktu, dan selisihnya. Di bawahnya ada Tampilkan dalam nilai hari ini dan tiga angka, diawali kapan membeli mulai unggul.</p>
+            <p>Kalimat hasil menyebut skenario mana yang unggul di akhir jangka waktu dan seberapa besar selisihnya. Di bawahnya ada opsi Tampilkan dalam nilai hari ini dan tiga kartu ringkasan, diawali kartu Tahun breakeven.</p>
           </li>
           <li data-b="3">
             <h3>Perbandingan</h3>
@@ -318,13 +318,13 @@
     <!-- Results -->
     <section class="gd-sec card" id="results" aria-labelledby="results-h">
       <h2 id="results-h">Jawaban dan grafik</h2>
-      <p class="gd-sub">Kalimat hasil di bagian atas <em>tool</em> sudah memuat seluruh jawabannya. Di bawahnya ada pilihan nilai uang untuk membacanya, tiga angka, dan grafik.</p>
+      <p class="gd-sub">Kalimat hasil di bagian atas <em>tool</em> sudah memuat seluruh jawabannya. Di bawahnya ada opsi Tampilkan dalam nilai hari ini, tiga kartu ringkasan, dan grafik.</p>
       <div class="gd-demo" data-demo="results" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Perth, rumah tapak 2 kamar tidur: membeli unggul $850 ribu di akhir jangka waktu</span></figure>
         <ol class="gd-steps">
-          <li><h3>Jawabannya</h3><p>Skenario mana yang unggul di akhir jangka waktu dan seberapa besar selisihnya. Selisih itu adalah kekayaan bersih Beli dikurangi Sewa.</p></li>
+          <li><h3>Jawabannya</h3><p>Kalimat ini menyebut skenario mana yang unggul di akhir jangka waktu dan seberapa besar selisihnya, yaitu kekayaan bersih Beli dikurangi kekayaan bersih Sewa.</p></li>
           <li><h3>Nilai hari ini</h3><p>Kalau <strong>Tampilkan dalam nilai hari ini</strong> aktif, setiap angka disesuaikan dengan inflasi umum sampai tahun itu. Kalau nonaktif, angka terbaca seperti yang akan tertera di rekening.</p></li>
-          <li><h3>Tiga angka</h3><p>Tahun breakeven, saat membeli unggul untuk seterusnya, Modal awal yang sama untuk kedua jalur, dan rentang Anggaran perumahan bulanan.</p></li>
+          <li><h3>Tiga angka</h3><p>Kartu Tahun breakeven menunjukkan tahun saat membeli mulai unggul dan terus unggul sampai akhir jangka waktu. Kartu Modal awal menunjukkan kas awal yang sama untuk kedua skenario, dan kartu Anggaran perumahan bulanan menunjukkan anggaran terendah sampai tertinggi selama jangka waktu.</p></li>
           <li><h3>Grafiknya</h3><p>Kekayaan bersih, Uang tunai, atau Biaya kumulatif. Arahkan kursor ke satu tahun untuk membaca setiap garis.</p></li>
         </ol>
       </div>
@@ -481,7 +481,7 @@
         <li><var>i</var><strong>Suku Bunga Tabungan</strong> per tahun</li>
         <li><var>m</var>satu bulan; anggaran dan pengeluaran adalah milik bulan itu</li>
       </ul>
-      <p class="gd-sub" style="margin-top:16px">Selisih dalam jawabannya adalah Beli dikurangi Sewa. Kedua jalur memakai anggaran dan kas awal yang sama, jadi keduanya saling meniadakan, dan yang tersisa hanyalah dampak keputusan membeli itu sendiri:</p>
+      <p class="gd-sub" style="margin-top:16px">Selisih yang disebut di kalimat hasil adalah kekayaan bersih Beli dikurangi kekayaan bersih Sewa. Kedua jalur memakai anggaran dan kas awal yang sama, jadi keduanya saling meniadakan, dan yang tersisa hanyalah dampak keputusan membeli itu sendiri:</p>
       <div class="gd-eq"><span class="gd-eq-l">Beli − Sewa</span> = [<var>V</var><sub><var>T</var></sub>(1 − <var>s</var>) − <var>B</var><sub><var>T</var></sub>] − <var>D</var>(1 + <var>i</var>)<sup><var>T</var></sup> − <span class="gd-sum">Σ</span> (<var>O</var><sub><var>m</var></sub> − <var>R</var><sub><var>m</var></sub>)(1 + <var>i</var>)<sup>(<var>N</var> − <var>m</var>)/12</sup></div>
       <ul class="gd-where">
         <li><var>D</var>DP ditambah biaya awal pembelian, dibayar di hari pertama</li>
@@ -662,7 +662,7 @@
           <li><span class="gd-calc-l">DP dan biaya awal, diinvestasikan sebagai gantinya</span><span class="gd-calc-w">$209.561 × 1,046³⁰ (3,854)</span><b>−$807.718</b></li>
           <li><span class="gd-calc-l">Selisih bulanannya, diinvestasikan</span><span class="gd-calc-w">Pengeluaran tiap bulan dibungakan pada 4,6% sampai tahun 30. Beli: cicilan $3.252.413 + biaya memiliki $674.703. Sewa: sewa $3.286.151 + biaya menyewa $119.568</span><b>−$521.398</b></li>
           <li><span class="gd-calc-l">Beli dikurangi sewa, nilai masa depan</span><span class="gd-calc-w">$3.112.584 − $807.718 − $521.398</span><b>$1.783.468</b></li>
-          <li class="gd-calc-total"><span class="gd-calc-l">Dalam nilai hari ini</span><span class="gd-calc-w">$1.783.468 ÷ 1,025³⁰ (2,098). Selisih dalam jawaban <em>tool</em>: $850 ribu</span><b>$850.255</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Dalam nilai hari ini</span><span class="gd-calc-w">$1.783.468 ÷ 1,025³⁰ (2,098). Selisih yang ditampilkan <em>tool</em>: $850 ribu</span><b>$850.255</b></li>
         </ol>
       </div>
       <ul class="gd-facts">
