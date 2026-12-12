@@ -63,7 +63,10 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .chk-row:hover{color:var(--accent);}
 
 /* ── KPI strip ── */
-.metrics{grid-template-columns:repeat(3,1fr);}
+.metrics{grid-template-columns:repeat(6,1fr);}
+/* Five cards: three on the top row, the last two share the second row. */
+.metrics>.metric{grid-column:span 2;}
+.metrics>.metric:nth-child(n+4){grid-column:span 3;}
 .metric{padding:14px 16px;min-height:96px;}
 .metric .label{display:flex;align-items:center;gap:5px;}
 .metric .value{font-size:1.35rem;}
@@ -116,6 +119,8 @@ td.note{font-family:'DM Sans',sans-serif;color:var(--muted);font-size:.8rem;whit
   .layout{grid-template-columns:1fr;}
   .controls{position:static;max-height:none;}
   .metrics{grid-template-columns:repeat(2,1fr);}
+  .metrics>.metric,.metrics>.metric:nth-child(n+4){grid-column:auto;}
+  .metrics>.metric:last-child{grid-column:1/-1;}
   .canvas-wrap{height:360px;}
 }
 @media(max-width:600px){
@@ -123,6 +128,7 @@ td.note{font-family:'DM Sans',sans-serif;color:var(--muted);font-size:.8rem;whit
   .container{padding:10px;}
   .page-footer{padding:0 10px 16px;}
   .metrics{grid-template-columns:1fr;}
+  .metrics>.metric:last-child{grid-column:auto;}
   .canvas-wrap{height:300px;}
   .btn-row{flex-direction:column;}
   .ctrl-tab{font-size:.7rem;}
