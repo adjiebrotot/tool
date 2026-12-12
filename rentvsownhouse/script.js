@@ -120,9 +120,6 @@ const LANG = {
     kpiBreakevenLabel: 'Breakeven year',
     kpiBreakevenTip: 'The year owning gets ahead of renting and stays ahead to the end of the horizon.',
     kpiBreakevenSub: 'When owning net equity overtakes renting for good',
-    kpiDiffLabel: 'Equity difference',
-    kpiDiffTip: 'Own net equity minus rent net equity at the final year. Positive means owning ends ahead.',
-    kpiDiffSub: 'Own minus rent at the final year',
     /* chart */
     chartTitle: 'Comparison',
     btnNetEquity: 'Net equity',
@@ -231,7 +228,6 @@ const LANG = {
     phCagrYear: 'Year, e.g. 2020',
     phCagrPrice: 'Price, e.g. 450,000',
     kpiBreakevenNone: 'No breakeven within the horizon',
-    kpiDiffSubYear: (n) => `Net equity in year ${n}`,
     chartSub: 'In future’s money, not adjusted for inflation.',
     chartSubToday: g => `In today’s money, at ${g} general inflation a year.`,
     axisYear: 'Year',
@@ -247,13 +243,9 @@ const LANG = {
     exportDefault: 'Rent vs Own: financial comparison',
     nameRent: 'Rent',
     nameRTB: 'Rent-Then-Buy',
-    verdictOwn: (amt, yrs) => `Owning ends <span class="v-num">${amt}</span> ahead of renting after ${yrs} years.`,
-    verdictRent: (amt, yrs) => `Renting and investing the difference ends <span class="v-num">${amt}</span> ahead of owning after ${yrs} years.`,
+    verdictOwn: (amt, yrs, money) => `Owning ends <span class="v-num">${amt}</span> ahead of renting after ${yrs} years, in ${money}.`,
+    verdictRent: (amt, yrs, money) => `Renting and investing the difference ends <span class="v-num">${amt}</span> ahead of owning after ${yrs} years, in ${money}.`,
     verdictTie: (yrs) => `Owning and renting end level after ${yrs} years.`,
-    verdictBreakeven: (be) => `Owning pulls ahead for good in year ${be}.`,
-    verdictNoBreakeven: (yrs) => `Owning does not pull ahead for good within ${yrs} years.`,
-    verdictEquity: (own, rent, yrs) => `Net equity in year ${yrs}: owning ${own}, renting ${rent}, in future’s money.`,
-    verdictEquityToday: (own, rent, yrs) => `Net equity in year ${yrs}: owning ${own}, renting ${rent}, in today’s money.`,
     verdictRTB: (val, yr) => `Rent-Then-Buy, buying after ${yr} years, ends at ${val}.`,
     assumesTitle: 'What this assumes',
   },
@@ -373,9 +365,6 @@ const LANG = {
     kpiBreakevenLabel: 'Tahun breakeven',
     kpiBreakevenTip: 'Tahun saat membeli mulai unggul dari menyewa dan tetap unggul sampai akhir jangka waktu.',
     kpiBreakevenSub: 'Saat kekayaan bersih Beli menyalip Sewa untuk seterusnya',
-    kpiDiffLabel: 'Perbedaan kekayaan bersih',
-    kpiDiffTip: 'Kekayaan bersih Beli dikurangi Sewa di tahun terakhir. Positif berarti membeli unggul.',
-    kpiDiffSub: 'Beli dikurangi Sewa di tahun terakhir',
     /* chart */
     chartTitle: 'Perbandingan',
     btnNetEquity: 'Kekayaan bersih',
@@ -481,7 +470,6 @@ const LANG = {
     phCagrYear: 'Tahun, mis. 2020',
     phCagrPrice: 'Harga, mis. 450.000',
     kpiBreakevenNone: 'Belum breakeven dalam jangka waktu ini',
-    kpiDiffSubYear: (n) => `Kekayaan bersih di tahun ke-${n}`,
     chartSub: 'Dalam nilai masa depan, tidak disesuaikan dengan inflasi.',
     chartSubToday: g => `Dalam nilai hari ini, dengan inflasi umum ${g} per tahun.`,
     axisYear: 'Tahun',
@@ -497,13 +485,9 @@ const LANG = {
     exportDefault: 'Sewa vs Beli: perbandingan keuangan',
     nameRent: 'Sewa',
     nameRTB: 'Sewa Dulu',
-    verdictOwn: (amt, yrs) => `Membeli unggul <span class="v-num">${amt}</span> dari menyewa setelah ${yrs} tahun.`,
-    verdictRent: (amt, yrs) => `Menyewa dan menginvestasikan selisihnya unggul <span class="v-num">${amt}</span> dari membeli setelah ${yrs} tahun.`,
+    verdictOwn: (amt, yrs, money) => `Membeli unggul <span class="v-num">${amt}</span> dari menyewa setelah ${yrs} tahun, dalam ${money}.`,
+    verdictRent: (amt, yrs, money) => `Menyewa dan menginvestasikan selisihnya unggul <span class="v-num">${amt}</span> dari membeli setelah ${yrs} tahun, dalam ${money}.`,
     verdictTie: (yrs) => `Membeli dan menyewa berakhir seimbang setelah ${yrs} tahun.`,
-    verdictBreakeven: (be) => `Mulai tahun ke-${be}, membeli unggul untuk seterusnya.`,
-    verdictNoBreakeven: (yrs) => `Dalam ${yrs} tahun, membeli belum unggul untuk seterusnya.`,
-    verdictEquity: (own, rent, yrs) => `Kekayaan bersih di tahun ke-${yrs}: membeli ${own}, menyewa ${rent}, dalam nilai masa depan.`,
-    verdictEquityToday: (own, rent, yrs) => `Kekayaan bersih di tahun ke-${yrs}: membeli ${own}, menyewa ${rent}, dalam nilai hari ini.`,
     verdictRTB: (val, yr) => `Sewa Dulu, Beli Kemudian (membeli setelah ${yr} tahun) berakhir di ${val}.`,
     assumesTitle: 'Asumsi yang dipakai',
   },
@@ -1216,10 +1200,6 @@ function updateKPIs(state){
   $('kpiBreakeven').style.color = breakeven ? cssVar('--line-a') : cssVar('--muted');
   const beSub = $('kpiBreakeven').parentElement.querySelector('.sub');
   if(beSub) beSub.textContent = breakeven ? T('kpiBreakevenSub') : T('kpiBreakevenNone');
-  const diff = summary.diff;
-  $('kpiDiff').textContent = (diff>=0?'+':'')+fmt.currency(diff, true);
-  $('kpiDiff').style.color = Math.abs(diff) < 0.5 ? cssVar('--text') : diff>0 ? cssVar('--line-a') : cssVar('--gold');
-  $('kpiDiffSub').textContent = T('kpiDiffSubYear')(S.horizon);
   renderVerdict(state);
 
   const warn = $('warningBanner');
@@ -1275,17 +1255,21 @@ function renderBlocked(state){
 function renderVerdict(state){
   const {summary, breakeven} = state;
   const yrs = S.horizon, diff = summary.diff;
+  const money = T(showToday() ? 'moneyToday' : 'moneyFuture');
   let title;
   if(Math.abs(diff) < 0.5) title = T('verdictTie')(yrs);
-  else if(diff > 0) title = T('verdictOwn')(fmt.currency(diff,'words'), yrs);
-  else title = T('verdictRent')(fmt.currency(-diff,'words'), yrs);
-  const body = [breakeven ? T('verdictBreakeven')(breakeven) : T('verdictNoBreakeven')(yrs),
-                T(showToday() ? 'verdictEquityToday' : 'verdictEquity')(fmt.currency(summary.ownNetEquity,'words'), fmt.currency(summary.rentNetEquity,'words'), yrs)];
+  else if(diff > 0) title = T('verdictOwn')(fmt.currency(diff,'words'), yrs, money);
+  else title = T('verdictRent')(fmt.currency(-diff,'words'), yrs, money);
+  // The breakeven year and the money it starts from are the cards. Rent-Then-Buy,
+  // when it is on, is a third option the sentence would not otherwise name.
+  let body = '';
   if(S.rtbEnabled && state.rtbRows && state.rtbRows.rows && state.rtbRows.rows.length){
     const last = state.rtbRows.rows[state.rtbRows.rows.length-1];
-    body.push(T('verdictRTB')(fmt.currency(last.rtbNetEquity,'words'), S.rtbBuyYear));
+    body = T('verdictRTB')(fmt.currency(last.rtbNetEquity,'words'), S.rtbBuyYear);
   }
-  SharedVerdict.set('verdict', {tone:'', title, body: body.join(' ')});
+  SharedVerdict.set('verdict', {tone:'', title, body});
+  // The signed difference, own minus rent, for the audits.
+  $('verdict').dataset.diff = (diff>=0?'+':'')+fmt.currency(diff, true);
 }
 
 /* ── WHAT THIS ASSUMES ──

@@ -115,7 +115,7 @@ body.light .warning{background:#FFF0D9;border-color:#F5D08A;color:#7A4A00;}
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px 16px;border-top:1px solid var(--border);}
 /* Look (fill, ink outline, sticker) comes from shared.css; only the layout is set here. */
 .btn-primary,.btn-secondary{flex:1;}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
 .metric{padding:12px 14px;}
 .metric .label{color:var(--muted);font-size:.8125rem;font-weight:600;margin-bottom:6px;}
 .metric .value{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;font-family:'DM Mono',monospace;}
@@ -177,9 +177,6 @@ body.light tr:hover td{background:rgba(90,145,232,.04);}
 h3{font-size:.8125rem;color:var(--muted);font-weight:600;margin-bottom:12px;font-family:'DM Sans',system-ui,sans-serif;}
 .page-footer{max-width:1460px;margin:0 auto;padding:0 24px 24px;}
 .page-footer-info p:last-child{margin-bottom:0;}
-@media(max-width:1200px){
-  .metrics{grid-template-columns:repeat(2,1fr);}
-}
 @media(max-width:900px){
   .layout,.bottom,.metrics{grid-template-columns:1fr;}
   .controls{position:static;}

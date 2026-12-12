@@ -40,8 +40,7 @@ window.__TOUR = {
     {
       target: '.metrics',
       title: '④ Key numbers',
-      body: '<ul><li>Equity difference at the end</li>' +
-            '<li>Breakeven year, when owning pulls ahead for good</li>' +
+      body: '<ul><li>Breakeven year, when owning pulls ahead for good</li>' +
             '<li>The starting cash and monthly budget both paths share</li></ul>'
     },
     {

@@ -205,7 +205,7 @@ export const SCENES = [
     },
   },
   {
-    // The answer, the money it is read in, the four figures and the chart.
+    // The answer, the money it is read in, the three figures and the chart.
     name: 'results',
     async run(S) {
       await quick(S, 'perth', 'house-2br');
@@ -217,7 +217,7 @@ export const SCENES = [
       S.mark("Today's money");
       await S.click(sw('showReal'), { after: 2000 });
       await S.click(sw('showReal'), { after: 1000 });
-      S.mark('Four figures');
+      S.mark('Three figures');
       await S.focus('.metrics', { pad: 20 });
       await S.moveTo('#kpiBreakeven', { ms: 700 });
       await S.wait(1600);
@@ -385,7 +385,7 @@ export const SCENES = [
       S.begin();
       S.mark('The base case');
       await S.focus(['#houseGrowth', '#verdict', '.metrics'], { pad: 16 });
-      await S.moveTo('#kpiDiff', { ms: 700 });
+      await S.moveTo('#verdict h2', { ms: 700 });
       await S.wait(1800);
       S.mark('Growth up a point');
       await S.slide('#houseGrowth', 5.5, { ms: 1400, after: 2400 });
