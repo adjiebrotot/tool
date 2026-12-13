@@ -26,7 +26,7 @@ export const SCHEMES = {
 export function blankDesign() {
   return {
     v: VERSION,
-    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction' },
+    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
     site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0 },
     draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false },
     yards: [], items: [], seq: 1,
@@ -88,7 +88,7 @@ export function normalise(src) {
   }
   if (src.draw) {
     const w = src.draw;
-    d.draw.sheet = ['A0', 'A1', 'A2', 'A3'].includes(w.sheet) ? w.sheet : 'A1';
+    d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
   }

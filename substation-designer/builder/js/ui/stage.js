@@ -11,7 +11,7 @@
    A component dragged from the Components panel drops into the bay under the pointer, an item
    where it falls, a whole bay at the column under the pointer. */
 
-import { draw, ghostSvg } from '../sheet.js';
+import { draw, ghostSvg, effSheet } from '../sheet.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
 import { yardSpot } from '../edit.js';
@@ -86,7 +86,7 @@ export function createStage(app, host) {
       if (!idx.has(o)) idx.set(o, []);
       idx.get(o).push(n);
     }
-    const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale : '');
+    const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(); }
     else { sheetKey = key; applyCam(); }
     mark();
@@ -117,7 +117,8 @@ export function createStage(app, host) {
   function status() {
     const el = document.getElementById('sdbStatus');
     if (!el || !map) return;
-    let s = map.kind === 'sld' ? 'Not to scale, on ' + app.d.draw.sheet : '1:' + map.scale + ' on ' + app.d.draw.sheet;
+    const shn = effSheet(app.S, app.d);
+    let s = map.kind === 'sld' ? 'Not to scale, on ' + shn : '1:' + map.scale + ' on ' + shn;
     if (lastPt && map.kind !== 'sld') {
       const m = map.toModel(lastPt[0], lastPt[1]);
       s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
@@ -168,16 +169,17 @@ export function createStage(app, host) {
 
   // The model move a drag stands for, from the pointer's paper delta.
   function dragDelta(D, p0, p1) {
-    const k = map.k, mdx = (p1[0] - p0[0]) / k, mdy = -(p1[1] - p0[1]) / k;
+    const k = map.k, [mdx, mdy] = map.dModel(p1[0] - p0[0], p1[1] - p0[1]);
     if (D.kind === 'el') {
       let t = mdx * D.ax[0] + mdy * D.ax[1];
       t = snap(t, SNAP_EL);
-      const px = D.ax[0] * t * k, py = -D.ax[1] * t * k;
+      const [px, py] = map.dPaper(D.ax[0] * t, D.ax[1] * t);
       return { t, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' };
     }
     if (D.kind === 'item' || D.kind === 'yard') {
       const tx = snap(mdx, SNAP_IT), ty = snap(mdy, SNAP_IT);
-      return { tx, ty, px: tx * k, py: -ty * k, label: (tx >= 0 ? '+' : '') + tx.toFixed(1) + ', ' + (ty >= 0 ? '+' : '') + ty.toFixed(1) + ' m' };
+      const [qx, qy] = map.dPaper(tx, ty);
+      return { tx, ty, px: qx, py: qy, label: (tx >= 0 ? '+' : '') + tx.toFixed(1) + ', ' + (ty >= 0 ? '+' : '') + ty.toFixed(1) + ' m' };
     }
     if (D.kind === 'bay') {
       const m = map.toModel(p1[0], p1[1]);
@@ -280,7 +282,7 @@ export function createStage(app, host) {
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
     const u0 = spot.col * c.W, u1 = u0 + c.W, s0 = 0, s1 = spot.side * Math.min(L, 120);
     const W = (u, s) => [y.x + u * Math.cos(r) - s * Math.sin(r), y.y + u * Math.sin(r) + s * Math.cos(r)];
-    const P = p => { const q = [map.ox + p[0] * map.k, map.oy - p[1] * map.k]; return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
+    const P = p => { const q = map.toPaper(p[0], p[1]); return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
     const poly = [W(u0, s0), W(u1, s0), W(u1, s1), W(u0, s1)].map(P).join(' ');
     const bad = y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
     return '<polygon class="sd-ghost' + (bad ? ' sd-ghost-bad' : '') + '" points="' + poly + '"/>';

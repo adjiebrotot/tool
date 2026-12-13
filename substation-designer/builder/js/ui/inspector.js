@@ -8,6 +8,7 @@ import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, levelsFor, safety, classOf } from '../classes.js';
 import { SCHEMES, figs, findAny } from '../model.js';
 import { SHEETS, SCALES } from '../sheet.js';
+import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
 import { glyph, catOf } from './icons.js';
 
@@ -100,9 +101,11 @@ export function createInspector(app, host) {
     wrap.appendChild(group('Title block',
       meta('title', 'Title'),
       two(meta('project', 'Project'), meta('client', 'Client')),
+      meta('site', 'Site or location', { tip: 'Printed in the title block, under the project.' }),
       two(meta('dwg', 'Drawing number', { tip: 'Sheets take it with a suffix: -01 the plan, -101 on the sections, -201 on the side elevations.' }), meta('rev', 'Revision')),
-      two(meta('drawn', 'Drawn'), meta('checked', 'Checked')),
-      two(meta('approved', 'Approved'), meta('date', 'Date', { type: 'date' })),
+      two(meta('designed', 'Designed'), meta('drawn', 'Drawn')),
+      two(meta('checked', 'Checked'), meta('approved', 'Approved')),
+      meta('date', 'Date', { type: 'date' }),
       meta('status', 'Status')));
     const site = group(h('div', { class: 'group-title', 'data-sec': 'site' }, 'Site'),
       two(num({ label: 'Land width', unit: 'm', value: s.W, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land width', d => { d.site.W = v == null ? 120 : v; }) }),
@@ -116,12 +119,13 @@ export function createInspector(app, host) {
     wrap.appendChild(site);
     const scales = [['0', 'Auto, the largest that fits']].concat(SCALES.map(v => [String(v), '1:' + v]));
     wrap.appendChild(group('Drawing',
-      two(select({ label: 'Sheet', value: w.sheet, opts: Object.keys(SHEETS).map(k => [k, k + ', ' + SHEETS[k][0] + ' × ' + SHEETS[k][1] + ' mm']), onChange: v => edit('Change the sheet', d => { d.draw.sheet = v; }) }),
+      two(select({ label: 'Sheet', value: w.sheet, opts: [['auto', 'Auto, A1 or A0']].concat(Object.keys(SHEETS).map(k => [k, k + ', ' + SHEETS[k][0] + ' × ' + SHEETS[k][1] + ' mm'])), tip: 'Auto takes A1, or A0 when A1 would draw the plan smaller than 1:500 or a section smaller than 1:250.', onChange: v => edit('Change the sheet', d => { d.draw.sheet = v; }) }),
         select({ label: 'Scale', value: String(w.scale || 0), opts: scales, onChange: v => edit('Change the scale', d => { d.draw.scale = +v; }) })),
       toggle({ label: 'Dimensions', value: w.dims !== false, onChange: v => edit('Dimensions ' + (v ? 'on' : 'off'), d => { d.draw.dims = v; }) }),
       toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
       toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
       toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
+      toggle({ label: 'Protection and metering on the single line diagram', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }),
       toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
       toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })));
     const yl = h('div', { class: 'sdb-list' });
@@ -148,6 +152,9 @@ export function createInspector(app, host) {
     wrap.appendChild(crumbs([]));
     wrap.appendChild(head('yard', 'bays', y.name, SCHEMES[y.scheme] + ', ' + y.kv + ' kV'));
     const lv = levelsFor(y.Um);
+    // A yard's ratings show the typical figure for its voltage; one is stored only once typed
+    const rt = ratingsOf(y.Um);
+    const rate = (k, label, unit, tip, min, max) => num({ label, unit, value: c[k], def: rt[k], custom: y.fig && y.fig[k] > 0, min, max, step: k === 'Ik' || k === 'tk' ? 0.5 : 50, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) });
     const lvOpts = lv.map(l => [l.LI + '|' + l.SI, l.SI ? 'LIWV ' + l.LI + ' kV, SIWV ' + l.SI + ' kV' : 'LIWV ' + l.LI + ' kV']);
     wrap.appendChild(group('Switchyard',
       text({ label: 'Name', value: y.name, onChange: v => set('Rename the switchyard', yy => { yy.name = v || yy.name; }) }),
@@ -158,6 +165,10 @@ export function createInspector(app, host) {
         select({ label: 'Disconnectors', value: y.dsType, opts: DS_TYPES, onChange: v => set('Change the disconnector type', yy => { yy.dsType = v; }) })),
       two(num({ label: 'Origin east', unit: 'm', value: y.x, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchyard', yy => { yy.x = v || 0; }) }),
         num({ label: 'Origin north', unit: 'm', value: y.y, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchyard', yy => { yy.y = v || 0; }) })),
+      two(rate('Ir', 'Busbar rated current', 'A', 'The busbar\'s rated normal current (IEC 62271-1). Printed on the plan and the single line diagram. Typical for the voltage until you type one.', 50, 20000),
+        rate('Irf', 'Feeder rated current', 'A', 'The rated normal current of a feeder bay\'s switchgear.', 50, 20000)),
+      two(rate('Ik', 'Short-time withstand', 'kA', 'The short-time withstand current of the yard, its short-circuit level. Breaker breaking current and disconnector short-time current follow it.', 1, 100),
+        rate('tk', 'Duration', 's', 'How long the short-time withstand current is carried, 1 s or 3 s.', 0.1, 10)),
       select({ label: 'Busbars run', value: y.rot, opts: [[0, 'East–west, bays north and south'], [90, 'North–south, bays east and west'], [180, 'West–east, turned round'], [270, 'South–north, turned round']], onChange: v => set('Turn the switchyard', yy => { yy.rot = +v; }) })));
     const fg = group(h('div', { class: 'group-title' }, 'Layout figures', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every figure back to the default for ' + y.kv + ' kV', onclick: () => set('Restore the layout figures', yy => { yy.fig = {}; }) })));
     const rows = [];
