@@ -237,7 +237,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
           const D = (zBot - z + N + 0.1) / (4 * tf * (1 - tf));
           for (let j = 1; j < 12; j++) { const t = j / 12; pts.push([a[0] + h * t, s, z - 4 * D * t * (1 - t)]); }
         }
-        pts.push(...span(ends[i].R, ends[i + 1].L, 0.018, 8));
+        pts.push(...span(ends[i].R, ends[i + 1].L, 0.03, 12));
       }
       g.tube(pts, c.cond / 2, 'cond');
       phases.push(pts);
@@ -354,13 +354,13 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const conds = [], cables = [], portalsAt = [], g = new Geo();
   const raise = Math.max(1.2, Npp + 0.3);
   // A raised join passes under the busbars: it stays a clearance below the lowest of them
-  const busLow = Math.min(...Object.values(busMap).map(b => b.z - (b.type === 'strung' ? 0.036 * c.W : 0)), 99);
+  const busLow = Math.min(...Object.values(busMap).map(b => b.z - (b.type === 'strung' ? 0.06 * c.W : 0)), 99);
   // and N under the beams that carry tubular busbars on their post insulators
   const steelLow = Math.min(...Object.values(busMap).filter(b => b.type === 'tubular').map(b => b.z - c.ins - 0.45), 99);
   const joinZ = (a, b) => { const lo = Math.max(a, b); return Math.max(lo + 0.8, Math.min(lo + raise, busLow - Npp - 0.25, steelLow - N - 0.1)); };
   const zMin = H + 0.1;
   // A jumper is cut with a little slack, a dropper with more; a raised route keeps its height.
-  const hung = { zMin, c: 12, rmax: 0.05, dmax: 0.5 }, slack = { zMin, c: 4, rmax: 0.12 }, raised = { zMin, dmax: 0.3 }, down = { zMin, c: 10, rmax: 0.06, dmax: 0.8 };
+  const hung = { zMin, slack: 0.012, dmax: 0.6 }, slack = { zMin, slack: 0.03, dmax: 1.0 }, raised = { zMin, slack: 0.006, dmax: 0.3 }, down = { zMin, slack: 0.02, dmax: 1.2 };
   const rigidR = Math.max(0.04, c.tube * 0.4);
   const sL = Math.min(1.2 + 0.0065 * c.Um, 3);       // tension string, as the portals draw it
   // The dead end of a line on its gantry: the live end of the tension string on the line side.

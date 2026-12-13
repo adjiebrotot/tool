@@ -75,8 +75,17 @@ export function viewShapes(S, view) {
       const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2;
       const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: -hw, dmax: hw });
       const lo = b.x0 - 8, hi = b.x1 + 8;
-      const shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
+      let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
       layerSection(b, shapes);
+      // Kiosks and plant seen past the bay's ends say nothing about the bay: leave them out, so
+      // they never cost the section its scale. Lines running on out of the bay (the overhead line
+      // off the gantry, its earthwires) stop where the section's range ends.
+      // So do trenches and other civil works off the bay's ends; one that runs along the cut is
+      // drawn as far as the bay goes.
+      const a0 = b.x0 - 2, a1 = b.x1 + 2;
+      shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
+      for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
+      for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
       return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id) };
     }
   }
@@ -89,7 +98,16 @@ export function viewShapes(S, view) {
       // it thin and grey, so its rows of equipment stay legible
       const own = new Set(y.buses.map(v => v.id).concat(S.bays.filter(b => b.yardId === y.id).map(b => b.id), Object.values(S.els).filter(R => R.yard && R.yard.id === y.id).map(R => R.el.id)));
       for (const s of shapes) { s.ly = own.has(s.o) ? 'cut' : 'bey'; if (below(s)) s.hid = 1; }
-      return { kind: 'side', yard: y, shapes, h };
+      // What lies past the switchyard's own ends (other plant, masts, the land and its roads)
+      // is left out or stops a few metres past them, so it never costs the elevation its scale
+      const ob = bboxOf(shapes.filter(s => s.ly === 'cut'));
+      let keep = shapes;
+      if (isFinite(ob.x0)) {
+        const a0 = ob.x0 - 6, a1 = ob.x1 + 6;
+        keep = shapes.filter(s => { if (s.ly === 'cut') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
+        for (const s of keep) if (s.ly !== 'cut' && s.pts) s.pts = s.t === 'line' ? clipX(s.pts, a0, a1) : s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
+      }
+      return { kind: 'side', yard: y, shapes: keep, h };
     }
   }
   return { kind: 'plan', shapes: project(S.prims, { mode: 'plan' }) };
@@ -112,6 +130,16 @@ function layerSection(b, shapes) {
     s.ly = s.L === 'bus' ? (cuts(s) ? 'cut' : 'bey') : own.has(s.o) || byO.has(s.o) ? 'cut' : 'bey';
     if (below(s)) s.hid = 1;
   }
+}
+function clipX(pts, lo, hi) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[i + 1];
+    if (p[0] >= lo && p[0] <= hi) out.push(p);
+    if (!q) break;
+    for (const e of [lo, hi]) if ((p[0] - e) * (q[0] - e) < 0) { const t = (e - p[0]) / (q[0] - p[0]); out.push([e, p[1] + (q[1] - p[1]) * t]); }
+  }
+  return out.length > 1 ? out : pts;
 }
 function below(s) {
   if (s.t === 'circle' || s.t === 'ring') return s.c[1] + s.r < -0.02;

@@ -137,7 +137,7 @@ def({
       const zc = zBot - 0.1, b = [face + e, y, zc], t = [-(face + e), y, zc];
       strainString(g, [face, y, zBot + 0.05], b, c.Um);
       strainString(g, [-face, y, zBot + 0.05], t, c.Um);
-      if (P.stub > 0) g.tube([b, [b[0] + P.stub * 0.5, y, b[2] - Math.min(1.5, P.stub * 0.05)], [b[0] + P.stub, y, b[2] - Math.min(2.5, P.stub * 0.1)]], c.cond / 2);
+      if (P.stub > 0) g.tube(lineStub(b, P.stub, 1, 0), c.cond / 2);
       // Jumper under the girder, line side to station side, passing its faces N + 0.1 m below
       // the bottom chord
       const jp = [];
@@ -147,10 +147,23 @@ def({
       ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
     });
     // Shield wires from the peaks out to the first tower
-    if (P.peak > 0 && P.stub > 0) for (const tp of fr.tips) g.tube([tp, [P.stub, tp[1] * 0.8, tp[2] - 0.6]], 0.006, 'steelw');
+    if (P.peak > 0 && P.stub > 0) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw');
     return { prims: g.p, term };
   },
 });
+
+/* The first metres of the overhead line off a gantry, out towards the first tower: the slack
+   span into a substation is a catenary about 120 m long that sags 4 % (less for the earthwire,
+   k of that), so near the gantry it falls away on a curve. dy draws it in towards the tower's
+   narrower crossarm. */
+function lineStub(p, len, k, dy) {
+  const Ls = 120, d = 0.04 * Ls * k, n = Math.max(6, Math.round(len / 1.5)), out = [];
+  for (let i = 0; i <= n; i++) {
+    const x = len * i / n, u = x / Ls;
+    out.push([p[0] + x, p[1] + dy * i / n, p[2] - 4 * d * u * (1 - u)]);
+  }
+  return out;
+}
 
 /* ---- Lightning mast ------------------------------------------------------------------------ */
 def({

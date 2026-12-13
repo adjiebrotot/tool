@@ -34,7 +34,7 @@ export function runChecks(S, d) {
     // Bus portal legs
     for (const bus of yi.buses) {
       if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
-      const sag = bus.type === 'strung' ? 0.018 * 2 * c.W : 0;
+      const sag = bus.type === 'strung' ? 0.03 * 2 * c.W : 0;
       if (bus.z - sag < H) add('error', bus.id, bus.bus.name + ': too low', 'The busbar sags to ' + m2(bus.z - sag) + ' m, under H = ' + m2(H) + ' m.', 'IEC 61936-1 minimum height H');
     }
     // Bays in the same column and side
