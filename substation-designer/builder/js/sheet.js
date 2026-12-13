@@ -444,12 +444,25 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
       reserved.push(g.box);
     }
   }
+  // The bays' dimension chains, drawn later, keep labels off their band
+  if (d.draw.dims !== false) for (const yi of S.yards) {
+    const G = yardGeom(S, yi, d, k, T, xy);
+    if (!G) continue;
+    const { U, sMax, sg, c0, c1, c } = G, a = U(c0 * c.W, sMax), b = U((c1 + 1) * c.W, sMax), q = U(c0 * c.W, sMax - sg);
+    const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, h = (c1 > c0 ? 14 : 6) + T.h.note + 1;
+    const pts = [a, b, [a[0] + nx * h, a[1] + ny * h], [b[0] + nx * h, b[1] + ny * h]];
+    reserved.push([Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]);
+  }
+  // How far down the marks and bubbles reach: the view's title goes under them
+  planLow = Math.max(-Infinity, ...reserved.map(b => b[3]));
   // Labels: equipment designations, bays, buses, yards, items, kept clear of each other
   if (d.draw.labels !== false) {
     const boxes = reserved.slice(), solid = [];
     const hit = (b, list) => list.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
     // A label's box on paper, from its anchor: a label drawn from its start runs right of x
-    const take = (b, avoidSolid) => { if (hit(b, boxes) || (avoidSolid && hit(b, solid))) return false; boxes.push(b); return true; };
+    // Labels stay inside the site boundary: its dimensions run just outside it
+    const sb = pbox(site.boundary.map(xy));
+    const take = (b, avoidSolid) => { if (hit(b, boxes) || (avoidSolid && hit(b, solid)) || b[0] < sb[0] || b[2] > sb[2] || b[1] < sb[1] || b[3] > sb[3]) return false; boxes.push(b); return true; };
     const free = (x, y, w, h, anchor = 'middle', avoidSolid = false) => {
       const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
       return take([x0, y - h, x0 + w, y + 0.6], avoidSolid);
@@ -533,8 +546,22 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   if (d.draw.dims !== false) {
     // Site: overall width and depth outside the boundary, the fence setback
     const B = site.boundary;
-    o.push(dim(xy(B[0]), xy(B[1]), 14, site.W, sw, null, T));
-    o.push(dim(xy(B[3]), xy(B[0]), 14, site.D, sw, null, T));
+    // Offset to the side away from the site's centre, whichever way the boundary runs
+    const cen = xy([site.W / 2, site.D / 2]);
+    // and past any grid bubbles or marks that stand outside the boundary there
+    const outOff = (a, b, off) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L;
+      const m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sgn = Math.hypot(m0[0] + nx - cen[0], m0[1] + ny - cen[1]) > Math.hypot(m0[0] - cen[0], m0[1] - cen[1]) ? 1 : -1;
+      for (let o2 = off; o2 < off + 40; o2 += 2) {
+        const e = sgn * o2, h = T.h.note + 1;
+        const lo = [a[0] + nx * (e - sgn * 1.5), a[1] + ny * (e - sgn * 1.5)], hi = [b[0] + nx * (e + sgn * h), b[1] + ny * (e + sgn * h)];
+        const r = [Math.min(lo[0], hi[0]), Math.min(lo[1], hi[1]), Math.max(lo[0], hi[0]), Math.max(lo[1], hi[1])];
+        if (!reserved.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return e;
+      }
+      return sgn * off;
+    };
+    o.push(dim(xy(B[0]), xy(B[1]), outOff(xy(B[0]), xy(B[1]), 14), site.W, sw, null, T));
+    o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T));
     if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T));
     // Each yard: the bay chain along its busbars, the bay length
     for (const yi of S.yards) {
@@ -851,11 +878,12 @@ const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ?
 /* The view's own title under it, underlined, with its scale and a scale bar: PLAN, SECTION B–B,
    SIDE ELEVATION. A section's title names its bay and gives the bay width and phase spacing,
    the two figures the section cannot show. */
+let planLow = -Infinity;
 function viewTitle(d, V, X, Y, bb, area, scale, T) {
   const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
   const sub = V.kind === 'sec' ? V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
     : V.kind === 'side' ? V.yard.yard.name : '';
-  const under = V.kind === 'plan' ? Y(bb.y0) + 8 : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
+  const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + 8, planLow + 4) : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
   const y1 = under + T.h.head + 2, y2 = y1 + T.h.note + 2.4, y3 = y2 + (sub ? T.pitch : 0), ybar = y3 + 2.5;
   if (y2 > area.y1 - 2) return '';
   const x = Math.max(area.x0 + 60, Math.min(area.x1 - 60, X((bb.x0 + bb.x1) / 2)));
