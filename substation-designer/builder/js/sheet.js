@@ -415,7 +415,9 @@ function sitePlan(S, d, C, sw, print) {
     const a = f[i], b = f[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
     for (let j = 0; j < n; j++) {
       const t = (j + 0.5) / n, [x, y] = C([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-      if (st.gate && Math.hypot(a[0] + (b[0] - a[0]) * t - (st.gate.a[0] + st.gate.b[0]) / 2, a[1] + (b[1] - a[1]) * t - (st.gate.a[1] + st.gate.b[1]) / 2) < d.site.gateW) continue;
+      const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
+      if (st.gate && Math.hypot(px - (st.gate.a[0] + st.gate.b[0]) / 2, py - (st.gate.a[1] + st.gate.b[1]) / 2) < d.site.gateW) continue;
+      if (st.ped && Math.hypot(px - (st.ped.a[0] + st.ped.b[0]) / 2, py - (st.ped.a[1] + st.ped.b[1]) / 2) < 1.6) continue;
       o.push('<path class="sd-fencex" d="M' + f2(x - 0.9) + ' ' + f2(y - 0.9) + 'l1.8 1.8M' + f2(x - 0.9) + ' ' + f2(y + 0.9) + 'l1.8 -1.8"/>');
     }
   }
@@ -1216,7 +1218,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   ];
   if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases L1, L2, L3.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, on a crushed rock layer.');
-  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars; the rows across are lettered.');
+  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
   } else if (S.yards.length) {
