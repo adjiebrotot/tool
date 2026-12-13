@@ -31,7 +31,7 @@ const browser = await pw.chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
 const errs = [];
 page.on('pageerror', e => errs.push(String(e)));
-page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/report-only Content Security Policy/.test(m.text())) errs.push(m.text()); });
 await page.goto(`http://127.0.0.1:${PORT}/substation-designer/builder/`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.SDB && window.SDB.S);
 
