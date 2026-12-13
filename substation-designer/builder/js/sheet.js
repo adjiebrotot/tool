@@ -192,9 +192,12 @@ function modelBox(d, V) {
    one: the largest standard scale that fits, or the reader's own when it does. A plan lies turned
    (as real general arrangements are) only when that gives a larger scale, or when the reader's
    scale fits no other way. */
+// Paper a section's levels take right of the view: the chain, the triangle and the longest name
+const levelRoom = T => 24 + tw('+00.000 Earthwire peak', T.note);
 function fitView(want, V, bb, G, canTurn) {
-  const px = V.kind === 'plan' ? 26 : 28, py = V.kind === 'plan' ? 30 : 34;
-  const aw = G.area.x1 - G.area.x0 - 2 * px, ah = G.area.y1 - G.area.y0 - 2 * py;
+  const py = V.kind === 'plan' ? 30 : 34;
+  // A section or elevation keeps room on its right for the height chain and the named levels
+  const aw = G.area.x1 - G.area.x0 - (V.kind === 'plan' ? 52 : Math.max(56, 16 + levelRoom(textSizes(G.sh)))), ah = G.area.y1 - G.area.y0 - 2 * py;
   const mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0, turn = canTurn && V.kind === 'plan';
   const fits = (sc, r) => (r ? mh : mw) * 1000 / sc <= aw && (r ? mw : mh) * 1000 / sc <= ah;
   let scale, rot = 0;
@@ -278,8 +281,14 @@ export function draw(S, d, view, opts = {}) {
   const k = 1000 / scale;
   // A section or an elevation carries its height chain and levels on its right: it sits left
   // of centre by as much as its width leaves free, so the scale is the one it always was
+  // and never so far right that the named levels run into the side column
   const shift = V.kind === 'plan' ? 0 : -Math.min(10, Math.max(0, (aw - mw * k) / 2));
-  const cx = (area.x0 + area.x1) / 2 + shift, cy = (area.y0 + area.y1) / 2;
+  let cx = (area.x0 + area.x1) / 2 + shift;
+  if (V.kind !== 'plan') {
+    const half = mw * k / 2, right = levelRoom(T);
+    cx = Math.max(area.x0 + 8 + half, Math.min(cx, area.x1 - right - half));
+  }
+  const cy = (area.y0 + area.y1) / 2;
   const mx = bb.x0 + mw / 2, my = bb.y0 + mh / 2;
   // Model (x east, y north) to paper (y down). Turned a quarter counter-clockwise, east is up the
   // sheet and north to its left.
@@ -351,7 +360,8 @@ function planStrips(V, bb, G, fit) {
   const sc = SCALES[i - 1], k = 1000 / sc, mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0;
   const iv = [];
   for (const s of V.shapes) {
-    if (s.t === 'line' || !['eq', 'ins', 'st', 'conc', 'bld', 'wall'].includes(s.cls) || s.hid) continue;
+    // Only what the plane cuts has to stay whole: plant beyond it is drawn thin on both strips
+    if (s.t === 'line' || !['eq', 'ins', 'st', 'conc', 'bld', 'wall'].includes(s.cls) || s.hid || s.ly === 'bey') continue;
     const b = bboxOf([s]);
     iv.push([b.x0 - 0.4, b.x1 + 0.4]);
   }
@@ -1423,20 +1433,20 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       const qw = Math.max(tw('Qty', T.lab) + 2 * cp, ...legRows.map(r => tw(r[2], T.note) + 2 * cp));
       const dw = Math.min(cw * 0.3, Math.max(tw('Item', T.lab) + 2 * cp, ...legRows.map(r => tw(r[0], T.note, true) + 2 * cp)));
       const rw = Math.min(cw * 0.3, Math.max(tw('Rating', T.lab) + 2 * cp, ...legRows.map(r => tw(r[3], T.note) + 2 * cp)));
-      const nw = cw - dw - qw - rw, per = Math.floor((nw - 2 * cp) / (T.note * 0.62)), perR = Math.floor((rw - 2 * cp) / (T.note * 0.62)), perD = Math.floor((dw - 2 * cp) / (T.note * 0.62));
+      const nw = cw - dw - qw - rw;
       const max = Math.max(0, Math.floor((yEnd - y - rH) / rV + 0.01));
       const shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
       const row = (hh, a, b, r, c, cls, fs, cap, bold) => {
         o.push(cell(xa, y, dw, hh), cell(xa + dw, y, nw, hh), cell(xa + dw + nw, y, rw, hh), cell(xa + dw + nw + rw, y, qw, hh));
         const yb = mid(y, hh, cap);
-        o.push(text(xa + cp, yb, clip(a, perD), bold ? cls + ' sd-b' : cls, 'start', 0, fs));
-        o.push(text(xa + dw + cp, yb, b, cls, 'start', 0, fs));
-        o.push(text(xa + dw + nw + cp, yb, clip(r, perR), cls, 'start', 0, fs));
+        o.push(text(xa + cp, yb, clipW(a, dw - 2 * cp, fs, bold), bold ? cls + ' sd-b' : cls, 'start', 0, fs));
+        o.push(text(xa + dw + cp, yb, clipW(b, nw - 2 * cp, fs), cls, 'start', 0, fs));
+        o.push(text(xa + dw + nw + cp, yb, clipW(r, rw - 2 * cp, fs), cls, 'start', 0, fs));
         o.push(text(xa + cw - cp, yb, c, cls, 'end', 0, fs));
         y += hh;
       };
       row(rH, 'Item', 'Description', 'Rating', 'Qty', 'sd-tbl', T.lab, h.lab);
-      legRows.slice(0, shown).forEach(r => row(rV, r[0], clip(r[1], per), r[3], r[2], 'sd-note', T.note, h.note, true));
+      legRows.slice(0, shown).forEach(r => row(rV, r[0], r[1], r[3], r[2], 'sd-note', T.note, h.note, true));
       o.push(frameOf(xa, y0, cw, y - y0));
       if (shown < legRows.length) o.push(text(xa, y + 1.2 + h.note, '+ ' + (legRows.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
     }
@@ -1570,6 +1580,13 @@ function fmtDate(iso) {
   return +m[3] + ' ' + mon + ' ' + m[1];
 }
 function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s; }
+// Cut a string to a width on the sheet (mm at font size fs), measured the way the sheet measures
+function clipW(s, w, fs, bold) {
+  s = String(s);
+  if (tw(s, fs, bold) <= w) return s;
+  while (s.length > 1 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
+  return s.replace(/[\s,;:]+$/, '') + '…';
+}
 function wrap(s, n) {
   const words = String(s).split(/\s+/), out = [];
   let line = '';
