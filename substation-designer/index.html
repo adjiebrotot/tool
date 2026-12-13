@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Substation Designer: Drag and Drop Substation Layout, Sections and 3D</title>
+<meta name="description" content="Lay out an AIS substation by dragging in whole bays and parametric equipment, and get the single line diagram, plan, sections and a 3D model checked against IEC 61936-1 clearances. Free.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Substation Designer">
+<meta property="og:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Substation Designer">
+<meta name="twitter:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/",
+  "description": "Lay out an air-insulated substation for concept design by dragging in whole bays (overhead line, cable feeder, transformer, bus coupler) and single pieces of equipment, each drawn from its own dimensions. The tool draws the plan, a section through every bay, a side elevation of each switchyard and a 3D model, checks phase to earth and phase to phase clearances, the height of live parts, the boundary clearance to the fence and transformer fire separation against IEC 61936-1, and exports SVG, PNG, PDF, DXF, GLB and an equipment schedule. A Quick Builder lays out a substation from its voltage, busbar scheme, bay count and land.",
+  "applicationCategory": "DesignApplication",
+  "applicationSubCategory": "Electrical substation layout",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-13",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": [
+    "Substation Layout Designer",
+    "Substation Layout Tool",
+    "Switchyard Layout Designer",
+    "AIS Substation Designer"
+  ],
+  "keywords": "substation layout, substation design, switchyard layout, air insulated substation, AIS, substation general arrangement, substation section, substation 3D model, IEC 61936-1 clearances, single busbar, double busbar, breaker and a half, main and transfer bus, bay layout",
+  "featureList": [
+    "Drag and drop whole bays: overhead line, cable feeder, transformer, bus coupler and future bays",
+    "23 kinds of parametric equipment, from circuit breakers, disconnectors and instrument transformers to power transformers, gantries, lightning masts, buildings and roads",
+    "A Quick Builder that lays out a substation from its voltage, busbar scheme, number of lines, cables and transformers, and land, plus eight templates from 66 kV to 400 kV",
+    "Single busbar, sectionalised busbar, double busbar, main and transfer, and breaker and a half schemes",
+    "Plan, a section through every bay, side elevations and a 3D model, on A0 to A3 sheets with a title block",
+    "Checks against IEC 61936-1: phase to earth and phase to phase clearances, height of live parts, boundary clearance to the fence, transformer fire separation",
+    "Exports SVG, PNG, PDF, DXF in metres, GLB 3D model, a CSV equipment schedule and the design as a file"
+  ],
+  "hasPart": [
+    {
+      "@type": "WebApplication",
+      "name": "Substation Designer canvas",
+      "url": "https://tool.adjiebrotots.com/substation-designer/builder/"
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Substation Designer", "item": "https://tool.adjiebrotots.com/substation-designer/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hero-3d.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<link rel="stylesheet" href="../shared.css?v=20261204">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container sdl">
+  <nav class="sdl-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+  </nav>
+
+  <main>
+    <section class="sdl-hero" aria-labelledby="sdlTitle">
+      <div class="sdl-copy">
+        <h1 id="sdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>Substation Designer</h1>
+        <p class="sdl-lead">Drag a substation together from whole bays and parametric equipment, and get its single line diagram, plan, sections and 3D model.</p>
+        <a class="btn-primary sdl-cta" href="builder/">Open Designer</a>
+        <p class="sdl-alt">or read <a href="#sdlBasis">what it checks</a></p>
+      </div>
+      <figure class="sdl-stage">
+        <div class="sdl-shot sdl-3d"><img src="img/hero-3d.webp" width="1400" height="857" alt="The 3D model of a 132/33 kV zone substation: two overhead line bays and two 60 MVA transformers on the 132 kV side, an outdoor 33 kV switchyard, the control building, roads, lightning masts and the fence" fetchpriority="high"><span class="sdl-chip">3D model</span></div>
+        <div class="sdl-shot sdl-plan"><img src="img/hero-plan.webp" width="560" height="699" alt="The plan of the same substation" loading="lazy"><span class="sdl-chip">Plan</span></div>
+        <div class="sdl-shot sdl-cut"><img src="img/hero-section.webp" width="1320" height="395" alt="A section through one of its line bays, with the levels of the equipment and the minimum height of live parts" loading="lazy"><span class="sdl-chip">Section</span></div>
+      </figure>
+    </section>
+
+    <section class="card sdl-sec" aria-labelledby="sdlWhat">
+      <h2 id="sdlWhat">What it does</h2>
+      <ul class="sdl-grid">
+        <li>
+          <h3>Start from the Quick Builder or a template</h3>
+          <p>Give the Quick Builder the voltage, the busbar scheme, the number of lines, cables and transformers and the land, and it lays out a concept substation you then edit. Eight templates go from a 66/11 kV distribution substation to a 400 kV breaker and a half.</p>
+          <ul class="sdl-tags" data-no-abbr><li>Single busbar</li><li>Sectionalised busbar</li><li>Double busbar</li><li>Main and transfer</li><li>Breaker and a half</li></ul>
+        </li>
+        <li>
+          <h3>Drag in whole bays or single pieces</h3>
+          <p>An overhead line bay arrives with its disconnectors, breaker, current transformers, line disconnector and earth switch, voltage transformer, arrester and gantry. A single piece drops into a bay where you let go, and the equipment beyond it moves along. Some of the 23 kinds:</p>
+          <ul class="sdl-tags" data-no-abbr><li>Circuit breaker</li><li>Disconnector</li><li>Earthing switch</li><li>Current transformer</li><li>Surge arrester</li><li>Power transformer</li><li>Gantry</li><li>Lightning mast</li></ul>
+        </li>
+        <li>
+          <h3>Every dimension is a parameter</h3>
+          <p>Each piece is drawn from its own dimensions: a breaker's pole spacing, insulator length and support height, a transformer's tank, radiators, bushings and bund. The defaults follow the voltage of its switchyard. Change one and the plan, the sections and the 3D model redraw.</p>
+        </li>
+        <li>
+          <h3>Drawings and a model to take away</h3>
+          <p>A single line diagram, a plan, a section through every bay and a side elevation of each switchyard, on an A0 to A3 sheet with a title block, and the 3D model. The equipment schedule counts every piece, bay by bay.</p>
+          <ul class="sdl-tags" data-no-abbr><li>SVG</li><li>PNG</li><li>PDF</li><li>DXF</li><li>GLB 3D model</li><li>CSV schedule</li></ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Display ad (Display 3): between the two content cards, below the hero and its Open Designer button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="card sdl-sec" aria-labelledby="sdlBasis">
+      <h2 id="sdlBasis">What it checks</h2>
+      <ul class="sdl-grid">
+        <li>
+          <h3>Clearances from IEC 61936-1</h3>
+          <p>The rated lightning impulse withstand voltage of each switchyard sets N, the minimum clearance from a live part to earth, and the distances built on it: live parts at least N + 2250 mm above where people walk, insulators starting 2250 mm up, and N + 1500 mm from live parts to the fence. A national annex that asks for more goes in as a custom basis.</p>
+        </li>
+        <li>
+          <h3>Phases, gantries and busbars</h3>
+          <p>Neighbouring bays, open disconnector blades and the conductors between equipment are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts. A part that fails turns red on the drawing. Lightning masts are placed, but the zone they protect is not computed: check it by the rolling sphere method of IEEE 998.</p>
+        </li>
+        <li>
+          <h3>Transformer oil and fire</h3>
+          <p>Two transformers closer than the separation IEC 61936-1 sets for their oil volume need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil, a common utility rule.</p>
+        </li>
+        <li>
+          <h3>Designations and drawing sheets</h3>
+          <p>Equipment is labelled the IEC 81346 way (Q0 a breaker, Q1 a disconnector, Q8 an earthing switch, T1 a current transformer, T5 a voltage transformer, F1 an arrester) and drawn on ISO 5457 sheets with an ISO 7200 title block, at a scale from 1:50 to 1:5000. The single line diagram uses the IEC 60617 symbols.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card sdl-sec" aria-labelledby="sdlShapes">
+      <h2 id="sdlShapes">Where the shapes come from</h2>
+      <p class="sdl-p">The equipment is drawn as generic outlines sized from typical catalogue figures at each voltage: close enough for a concept layout, a land take and a first look at the sections. For detailed design, replace them with the maker's dimension drawings. Breaker, disconnector and transformer makers publish these in their catalogues, and CAD libraries such as <a href="https://www.traceparts.com/" target="_blank" rel="noopener">TraceParts</a>, <a href="https://www.partcommunity.com/" target="_blank" rel="noopener">CADENAS PARTcommunity</a> and <a href="https://www.bimobject.com/" target="_blank" rel="noopener">BIMobject</a> carry models from many of them.</p>
+      <p class="sdl-p">The DXF of a plan or section is in metres with one layer for each kind of line, so a maker's drawing inserted at 1:1 lands at true size, and the GLB model opens in Blender and most 3D viewers.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-13">13 December 2026</time></span></p>
+    <div class="sdl-made">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="sdl-flag">
+      <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../shared.js?v=20261204" defer></script>
+<script src="abbr.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+/* The design: everything the reader builds, as plain JSON. This is what the mini cache, a saved
+   file and Undo keep, so its keys are kept for good (see CLAUDE.md, "Change an existing tool with
+   the least damage"): a new field defaults to the way things worked before it, and normalise()
+   reads any older or partial design without throwing.
+
+   design { v, meta, site, draw, yards[], items[], seq }
+   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, fig{}, clr{}, buses[], bays[] }
+   bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
+   bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
+   el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
+   item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
+
+import { CLASSES, classOf, levelsFor } from './classes.js';
+import { DEFS } from './library.js';
+
+export const VERSION = 1;
+
+export const SCHEMES = {
+  sbb: 'Single busbar',
+  sbbs: 'Single busbar, sectionalised',
+  dbb: 'Double busbar',
+  mtb: 'Main and transfer busbar',
+  bh: 'Breaker and a half',
+};
+
+export function blankDesign() {
+  return {
+    v: VERSION,
+    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction' },
+    site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0 },
+    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true },
+    yards: [], items: [], seq: 1,
+  };
+}
+
+export function today() {
+  const d = new Date(), p = n => (n < 10 ? '0' : '') + n;
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+export function nextId(d, prefix) { d.seq = (d.seq || 1) + 1; return prefix + d.seq; }
+
+// The figures a yard is laid out with: its class defaults, then the reader's own.
+export function figs(yard) {
+  const c = Object.assign({}, classOf(yard.kv));
+  c.kv = yard.kv; c.Um = yard.Um || c.Um;
+  const f = yard.fig || {};
+  for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
+  c.dsType = yard.dsType || 'cb';
+  c.busType = yard.busType || 'strung';
+  return c;
+}
+
+export function newYard(d, kv, opts = {}) {
+  const c = classOf(kv), lv = levelsFor(c.Um);
+  const top = lv[lv.length - 1];
+  const y = {
+    id: nextId(d, 'y'), name: opts.name || (kv + ' kV switchyard'), kv: c.kv, Um: c.Um, LI: top.LI, SI: top.SI,
+    x: opts.x != null ? opts.x : 20, y: opts.y != null ? opts.y : 40, rot: opts.rot || 0,
+    scheme: opts.scheme || 'sbb', dsType: opts.dsType || 'cb', busType: opts.busType || 'strung',
+    fig: {}, clr: { basis: 'iec' }, buses: [], bays: [],
+  };
+  return y;
+}
+
+export function newEl(d, type, x, extra = {}) {
+  const defn = DEFS[type];
+  return Object.assign({ id: nextId(d, 'e'), type, x: Math.round(x * 100) / 100, rot: 0, desig: defn ? defn.desig : '', P: {} }, extra);
+}
+
+/* Read any design (the cache, a file, an old version) into the current shape. Unknown keys are
+   dropped, missing ones take their defaults, and nothing here throws on bad input. */
+export function normalise(src) {
+  const d = blankDesign();
+  if (!src || typeof src !== 'object') return d;
+  const num = (v, def) => (isFinite(+v) && v !== null && v !== '' ? +v : def);
+  const str = (v, def) => (typeof v === 'string' ? v : def);
+  Object.keys(d.meta).forEach(k => { if (src.meta && typeof src.meta[k] === 'string') d.meta[k] = src.meta[k]; });
+  if (src.site) {
+    const s = src.site;
+    d.site.W = Math.max(10, num(s.W, d.site.W)); d.site.D = Math.max(10, num(s.D, d.site.D));
+    d.site.fence = Math.max(0, num(s.fence, d.site.fence)); d.site.fenceH = Math.max(1, num(s.fenceH, d.site.fenceH));
+    d.site.gateSide = ['n', 's', 'e', 'w'].includes(s.gateSide) ? s.gateSide : 's';
+    d.site.gatePos = Math.min(1, Math.max(0, num(s.gatePos, 0.5)));
+    d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
+  }
+  if (src.draw) {
+    const w = src.draw;
+    d.draw.sheet = ['A0', 'A1', 'A2', 'A3'].includes(w.sheet) ? w.sheet : 'A1';
+    d.draw.scale = num(w.scale, 0);
+    for (const k of ['dims', 'labels', 'sheetOn']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
+  }
+  let maxId = 1;
+  const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };
+  for (const y of Array.isArray(src.yards) ? src.yards : []) {
+    if (!y || typeof y !== 'object') continue;
+    const c = classOf(num(y.kv, 132));
+    const yard = {
+      id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um: num(y.Um, c.Um),
+      LI: num(y.LI, c.LI), SI: num(y.SI, c.SI), x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
+      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
+      busType: y.busType === 'tubular' ? 'tubular' : 'strung',
+      fig: {}, clr: { basis: y.clr && y.clr.basis === 'custom' ? 'custom' : 'iec' }, buses: [], bays: [],
+    };
+    if (y.fig && typeof y.fig === 'object') for (const k of Object.keys(y.fig)) if (isFinite(+y.fig[k]) && +y.fig[k] > 0) yard.fig[k] = +y.fig[k];
+    if (y.clr) for (const k of ['Npe', 'Npp', 'hAdd', 'eAdd']) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k];
+    for (const b of Array.isArray(y.buses) ? y.buses : []) {
+      if (!b) continue;
+      const bus = { id: seen(str(b.id, 'u' + (++maxId))), name: str(b.name, 'Bus'), s: num(b.s, 0) };
+      if (isFinite(+b.z) && b.z !== null && b.z !== '') bus.z = +b.z;
+      if (b.type === 'tubular' || b.type === 'strung') bus.type = b.type;
+      if (isFinite(+b.from) && b.from !== null) bus.from = Math.round(+b.from);
+      if (isFinite(+b.to) && b.to !== null) bus.to = Math.round(+b.to);
+      yard.buses.push(bus);
+    }
+    for (const b of Array.isArray(y.bays) ? y.bays : []) {
+      if (!b) continue;
+      const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
+      if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); }
+      if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
+      for (const e of Array.isArray(b.eq) ? b.eq : []) {
+        if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
+        const el = { id: seen(str(e.id, 'e' + (++maxId))), type: e.type, x: num(e.x, 0), rot: +e.rot === 180 ? 180 : 0, desig: str(e.desig, DEFS[e.type].desig), P: cleanP(e.type, e.P) };
+        if (e.bus) el.bus = String(e.bus);
+        if (e.link && e.link.from) el.link = { from: String(e.link.from) };
+        bay.eq.push(el);
+      }
+      yard.bays.push(bay);
+    }
+    d.yards.push(yard);
+  }
+  for (const it of Array.isArray(src.items) ? src.items : []) {
+    if (!it || !DEFS[it.type] || DEFS[it.type].kind !== 'item') continue;
+    const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
+    if (typeof it.name === 'string') item.name = it.name;
+    if (it.yard) item.yard = String(it.yard);
+    d.items.push(item);
+  }
+  d.seq = Math.max(num(src.seq, 1), maxId + 1);
+  return d;
+}
+
+// Keep only parameters the component knows, as numbers or one of its options.
+function cleanP(type, P) {
+  const out = {}, defn = DEFS[type];
+  if (!P || typeof P !== 'object' || !defn) return out;
+  for (const p of defn.params) {
+    if (!(p.k in P)) continue;
+    const v = P[p.k];
+    if (p.opts) { if (p.opts.some(o => o[0] === v)) out[p.k] = v; }
+    else if (p.text) { if (typeof v === 'string') out[p.k] = v.slice(0, 120); }
+    else if (isFinite(+v) && v !== null && v !== '') out[p.k] = +v;
+  }
+  return out;
+}
+
+/* Lookups */
+export function findAny(d, id) {
+  for (const y of d.yards) {
+    if (y.id === id) return { kind: 'yard', yard: y };
+    for (const b of y.buses) if (b.id === id) return { kind: 'bus', yard: y, bus: b };
+    for (const bay of y.bays) {
+      if (bay.id === id) return { kind: 'bay', yard: y, bay };
+      for (const el of bay.eq) if (el.id === id) return { kind: 'el', yard: y, bay, el };
+    }
+  }
+  for (const it of d.items) if (it.id === id) return { kind: 'item', item: it };
+  return null;
+}
+
+export function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+export { CLASSES };

@@ -1,0 +1,288 @@
+/* Editing operations on the design, as plain functions: what a palette click, a drop or a button
+   in Properties does. Each takes the design and changes it in place (the app snapshots it first,
+   for Undo) and gives back the id of what it made, to select. */
+
+import { DEFS, resolveParams } from './library.js';
+import { newEl, newYard, nextId, figs, findAny } from './model.js';
+import { classOf, safety, oilClearance } from './classes.js';
+import { gap, run, legOff, lenOf, diameterGeom, diameterEq } from './generator.js';
+
+const R2 = v => Math.round(v * 100) / 100;
+const D2R = Math.PI / 180;
+
+/* ---- Bays --------------------------------------------------------------------------------- */
+// Columns a yard's bays take (one bay per column, whichever side).
+function usedCols(y) {
+  const used = new Set();
+  for (const b of y.bays) { if (b.inline) for (let i = 0; i < (b.span || 1); i++) used.add(b.col + i); else used.add(b.col); }
+  return used;
+}
+export function freeCol(y, near) {
+  const used = usedCols(y);
+  if (near != null && !used.has(near)) return near;
+  if (near != null) for (let r = 1; r < 200; r++) { if (!used.has(near + r)) return near + r; if (near - r >= 0 && !used.has(near - r)) return near - r; }
+  let c = 0; while (used.has(c)) c++;
+  return c;
+}
+
+const KIND_NAME = { line: 'Line', cable: 'Cable', tx: 'Transformer', coupler: 'Bus coupler', spare: 'Future bay' };
+function nextName(y, kind) {
+  const base = KIND_NAME[kind] || 'Bay';
+  if (kind === 'coupler' || kind === 'spare') return base;
+  let n = 1; while (y.bays.some(b => b.name === base + ' ' + n || b.name.indexOf('(' + base + ' ' + n) >= 0 || b.name.indexOf(', ' + base + ' ' + n + ')') >= 0)) n++;
+  return base + ' ' + n;
+}
+
+/* The equipment of a new bay of this kind, for the yard it joins: tied to the yard's busbars the
+   way its scheme ties them. */
+export function bayEquipment(d, y, kind, side) {
+  const c = figs(y), sf = safety(y), o = { dsType: y.dsType || 'cb', cbType: 'cb' };
+  const pg = o.dsType === 'pg';
+  const buses = y.buses.slice();
+  if (kind === 'spare') return [];
+  if (y.scheme === 'bh' && buses.length >= 2) {
+    const G = diameterGeom(c, sf, o), u2 = buses.find(b => b.id === 'u2') || buses[1];
+    const Ld = Math.max(G.Ld, u2 ? u2.s : G.Ld);
+    const A = kind === 'line' || kind === 'cable' ? { kind, n: 0 } : null, B = kind === 'tx' ? { kind: 'tx', n: 0 } : null;
+    const D = diameterEq(d, c, G, A, B, Ld);
+    for (const e of D.eq) { if (e.bus === 'u1') e.bus = buses[0].id; if (e.bus === 'u2') e.bus = u2.id; }
+    return D.eq;
+  }
+  // Bus disconnectors: one under each busbar the scheme ties this bay to, from the back forward
+  const bx = b => side * b.s;
+  let tied = [];
+  if (y.scheme === 'dbb' && buses.length >= 2) tied = buses.slice(0, 2);
+  else if (buses.length) tied = [buses.slice().sort((a, b) => Math.abs(a.s) - Math.abs(b.s))[0]];
+  tied.sort((a, b) => bx(a) - bx(b));
+  const eq = [];
+  tied.forEach((b, i) => eq.push(newEl(d, 'ds', R2(bx(b)), { bus: b.id, desig: i === tied.length - 1 && tied.length > 1 ? 'Q2' : 'Q1', P: pg ? { variant: 'pg' } : {} })));
+  if (tied.length === 2 && eq[0].desig === 'Q2') { eq[0].desig = 'Q1'; eq[1].desig = 'Q2'; }
+  const front = tied.length ? Math.max(...tied.map(bx), 0) : 0;
+  const head = eq.length ? { type: 'ds', P: eq[eq.length - 1].P } : null;
+  if (kind === 'coupler') {
+    if (tied.length < 2 && buses.length >= 2) tied = buses.slice(0, 2);
+    const list = [{ type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }];
+    const out = run(d, c, front + (head ? gap(c, head, list[0]) : 0), list);
+    eq.push(...out);
+    const other = buses.find(b => !eq.some(e => e.bus === b.id));
+    if (other) eq.push(newEl(d, 'ds', R2(out[out.length - 1].x + gap(c, list[list.length - 1], { type: 'ds' })), { bus: other.id, desig: 'Q2', link: { from: out[out.length - 1].id }, P: { variant: pg ? 'cb' : o.dsType } }));
+    return eq;
+  }
+  const list = [{ type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }];
+  if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+  else if (kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
+  else if (kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
+  eq.push(...run(d, c, front + (head ? gap(c, head, list[0]) : 0), list));
+  // A transfer busbar: bypass to the line side by a span over the main busbar
+  if (y.scheme === 'mtb' && buses.length >= 2) {
+    const tr = buses.find(b => b.id !== tied[0].id);
+    const src = eq.find(e => e.desig === 'Q9') || eq.find(e => e.type === 'ct');
+    if (tr && src) eq.push(newEl(d, 'ds', R2(bx(tr) / 2), { bus: tr.id, desig: 'Q7', link: { from: src.id }, P: { variant: pg ? 'cb' : o.dsType } }));
+  }
+  return eq;
+}
+
+export function addBay(d, yardId, kind, opts = {}) {
+  const y = d.yards.find(v => v.id === yardId) || d.yards[0];
+  if (!y) return null;
+  const side = opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' ? -1 : 1);
+  const col = freeCol(y, opts.col);
+  const bay = { id: nextId(d, 'b'), name: nextName(y, kind), kind, col, side, eq: bayEquipment(d, y, kind, y.scheme === 'bh' ? 1 : side) };
+  if (y.scheme === 'bh') bay.side = 1;
+  y.bays.push(bay);
+  if (kind === 'tx') addTransformerFor(d, y, bay);
+  return bay.id;
+}
+
+/* A transformer at the end of a transformer bay, its HV side to the bay, and the bay fed to it. */
+export function addTransformerFor(d, y, bay, P = {}) {
+  const c = figs(y);
+  const lv = c.kv >= 220 ? 132 : c.kv >= 110 ? 33 : 11;
+  const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv, lv }, P);
+  const R = resolveParams(DEFS.tx, Pt, c);
+  const bx = R.W / 2 + 0.6 + R.bundM;
+  const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
+  const sx = last + 2.5 + bx, u = (bay.col + 0.5) * c.W, s = bay.side * sx, yaw = y.rot * D2R;
+  let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
+  const it = { id: nextId(d, 'i'), type: 'tx', x: R2(y.x + u * Math.cos(yaw) - s * Math.sin(yaw)), y: R2(y.y + u * Math.sin(yaw) + s * Math.cos(yaw)),
+    rot: (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
+  d.items.push(it);
+  bay.feeds = { item: it.id, w: 'hv' };
+  return it.id;
+}
+
+export function duplicateBay(d, bayId) {
+  const f = findAny(d, bayId);
+  if (!f || f.kind !== 'bay') return null;
+  const y = f.yard, src = f.bay;
+  const map = {};
+  const bay = JSON.parse(JSON.stringify(src));
+  bay.id = nextId(d, 'b');
+  bay.col = freeCol(y, src.col + 1);
+  bay.name = src.kind && KIND_NAME[src.kind] ? nextName(y, src.kind) : src.name + ' (copy)';
+  for (const e of bay.eq) { const old = e.id; e.id = nextId(d, 'e'); map[old] = e.id; }
+  for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
+  delete bay.inline; delete bay.span;
+  y.bays.push(bay);
+  if (src.feeds && src.feeds.w === 'hv') { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
+  else delete bay.feeds;
+  return bay.id;
+}
+
+/* ---- Equipment ---------------------------------------------------------------------------- */
+/* Add equipment to a bay: after the selected element (pushing what follows out only as far as it
+   has to go), else at the free end of the bay, before a gantry or sealing end. */
+export function addEquipment(d, bayId, type, opts = {}) {
+  const f = findAny(d, bayId);
+  if (!f || f.kind !== 'bay') return null;
+  const y = f.yard, bay = f.bay, c = figs(y);
+  const el = newEl(d, type, 0);
+  const list = bay.eq.slice().sort((a, b) => a.x - b.x);
+  if (opts.x != null) el.x = R2(opts.x);
+  else if (opts.after) {
+    const a = list.find(e => e.id === opts.after);
+    el.x = R2(a ? a.x + gap(c, a, el) : 0);
+  } else {
+    const ends = list.filter(e => DEFS[e.type] && DEFS[e.type].role === 'end' && !e.link && e.x >= 0);
+    const body = list.filter(e => !ends.includes(e) && e.x >= -0.01);
+    const last = body[body.length - 1];
+    el.x = R2(last ? last.x + gap(c, last, el) : 0);
+  }
+  bay.eq.push(el);
+  // Push later equipment out where it would now overlap
+  const sorted = bay.eq.slice().sort((a, b) => a.x - b.x);
+  const i0 = sorted.indexOf(el);
+  for (let i = i0 + 1; i < sorted.length; i++) {
+    const p = sorted[i - 1], e = sorted[i];
+    if (e.bus || e.link) continue;
+    const need = p.x + gap(c, p, e);
+    if (e.x < need - 0.01) e.x = R2(need); else break;
+  }
+  return el.id;
+}
+
+/* ---- Items, yards, busbars ---------------------------------------------------------------- */
+export function addItem(d, type, x, y, opts = {}) {
+  const defn = DEFS[type];
+  let n = 1; const base = defn.desig.replace(/\d+$/, '');
+  while (d.items.some(i => i.desig === base + n)) n++;
+  const it = { id: nextId(d, 'i'), type, x: R2(x), y: R2(y), rot: opts.rot || 0, desig: base + n, P: opts.P || {} };
+  if (d.yards.length) {
+    // The voltage it takes its defaults from: the nearest yard
+    let best = null, bd = Infinity;
+    for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd; } }
+    if (best) it.yard = best.id;
+  }
+  d.items.push(it);
+  return it.id;
+}
+
+export function addYard(d, kv, at) {
+  const y = newYard(d, kv, { scheme: 'sbb', x: at ? at[0] : 10, y: at ? at[1] : 10 });
+  y.buses.push({ id: nextId(d, 'u'), name: 'Main bus', s: 0 });
+  // Its name is unique, by voltage
+  let name = y.name, n = 2; while (d.yards.some(v => v.name === name)) name = y.name + ' ' + n++;
+  y.name = name;
+  d.yards.push(y);
+  return y.id;
+}
+
+export function addBus(d, yardId) {
+  const y = d.yards.find(v => v.id === yardId);
+  if (!y) return null;
+  const c = figs(y), sf = safety(y);
+  const sMax = y.buses.length ? Math.max(...y.buses.map(b => b.s)) : -1e9;
+  const s = y.buses.length ? R2(sMax + Math.max(2 * c.bp + 2 * legOff(c, sf) + 1, 2.4 * c.pitch)) : 0;
+  const id = nextId(d, 'u');
+  y.buses.push({ id, name: 'Bus ' + (y.buses.length + 1), s });
+  return id;
+}
+
+export function duplicateItem(d, id) {
+  const it = d.items.find(i => i.id === id);
+  if (!it) return null;
+  const c = JSON.parse(JSON.stringify(it));
+  c.id = nextId(d, 'i');
+  const base = (DEFS[it.type].desig || 'X').replace(/\d+$/, '');
+  let n = 1; while (d.items.some(i => i.desig === base + n)) n++;
+  c.desig = base + n;
+  c.x = R2(it.x + 6); c.y = R2(it.y);
+  d.items.push(c);
+  return c.id;
+}
+
+/* Remove anything by id; what referred to it lets go (a bay's feed, a link, a busbar tie). */
+export function removeAny(d, id) {
+  const f = findAny(d, id);
+  if (!f) return false;
+  if (f.kind === 'yard') {
+    d.yards = d.yards.filter(y => y !== f.yard);
+    for (const it of d.items) if (it.yard === id) delete it.yard;
+  } else if (f.kind === 'bus') {
+    f.yard.buses = f.yard.buses.filter(b => b !== f.bus);
+    for (const b of f.yard.bays) { for (const e of b.eq) if (e.bus === id) delete e.bus; if (b.bus === id) b.bus = f.yard.buses[0] ? f.yard.buses[0].id : ''; }
+  } else if (f.kind === 'bay') {
+    f.yard.bays = f.yard.bays.filter(b => b !== f.bay);
+  } else if (f.kind === 'el') {
+    f.bay.eq = f.bay.eq.filter(e => e !== f.el);
+    for (const e of f.bay.eq) if (e.link && e.link.from === id) delete e.link;
+  } else if (f.kind === 'item') {
+    d.items = d.items.filter(i => i !== f.item);
+    for (const y of d.yards) for (const b of y.bays) if (b.feeds && b.feeds.item === id) delete b.feeds;
+  }
+  return true;
+}
+
+/* Where a world point falls in a yard: its column and side, for a dropped bay. */
+export function yardSpot(y, x, yy) {
+  const c = figs(y), r = -y.rot * D2R, dx = x - y.x, dy = yy - y.y;
+  const u = dx * Math.cos(r) - dy * Math.sin(r), s = dx * Math.sin(r) + dy * Math.cos(r);
+  const s0 = y.buses.length ? y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length : 0;
+  return { col: Math.max(0, Math.floor(u / c.W)), side: s >= s0 ? 1 : -1, u, s };
+}
+
+/* Grow the land (never shrink it) so everything is inside the fence with E to spare and room to
+   walk round, moving the design over if it hangs off the west or south edge. */
+export function fitLand(d, S, extent, shrink) {
+  const b = extent;
+  if (!isFinite(b.x0)) return false;
+  const E = Math.max(3, ...S.yards.map(y => y.sf.E / 1000));
+  const pad = d.site.fence + E + 3;
+  const dx = b.x0 < pad || shrink ? pad - b.x0 : 0, dy = b.y0 < pad || shrink ? pad - b.y0 : 0;
+  if (dx || dy) { for (const y of d.yards) { y.x = R2(y.x + dx); y.y = R2(y.y + dy); } for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); } }
+  const W = Math.ceil((b.x1 + dx + pad) / 5) * 5, D = Math.ceil((b.y1 + dy + pad) / 5) * 5;
+  d.site.W = shrink ? W : Math.max(d.site.W, W); d.site.D = shrink ? D : Math.max(d.site.D, D);
+  // Roads that ran wall to wall still do
+  return true;
+}
+
+/* Move a bay to another column or side of its yard. A bay already in that column swaps places
+   with it; a bay that changes side has its busbar droppers mirrored, and the transformer it feeds
+   follows it. Gives back false when the column holds a bus section. */
+export function moveBay(d, bayId, col, side) {
+  const f = findAny(d, bayId);
+  if (!f || f.kind !== 'bay' || f.bay.inline) return false;
+  const y = f.yard, bay = f.bay, oc = bay.col, os = bay.side;
+  if (y.bays.some(b => b.inline && col >= b.col && col < b.col + (b.span || 1))) return false;
+  const other = y.bays.find(b => b !== bay && !b.inline && b.col === col);
+  const W = figs(y).W;
+  const place = (b, c2, s2) => {
+    const c1 = b.col, s1 = b.side;
+    b.col = c2; b.side = s2;
+    if (s2 !== s1) for (const e of b.eq) if (e.bus) { const bus = y.buses.find(u => u.id === e.bus); if (bus) e.x = R2(s2 * bus.s); }
+    if (!b.feeds) return;
+    const it = d.items.find(i => i.id === b.feeds.item);
+    if (!it) return;
+    const r = y.rot * D2R, du = (c2 - c1) * W;
+    if (s2 !== s1) {
+      const dx = it.x - y.x, dy = it.y - y.y;
+      const u = dx * Math.cos(r) + dy * Math.sin(r) + du, s = -(-dx * Math.sin(r) + dy * Math.cos(r));
+      it.x = R2(y.x + u * Math.cos(r) - s * Math.sin(r)); it.y = R2(y.y + u * Math.sin(r) + s * Math.cos(r));
+      it.rot = ((it.rot + 180) % 360 + 360) % 360;
+    } else { it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r)); }
+  };
+  if (y.scheme === 'bh') side = 1;
+  place(bay, col, side);
+  if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
+  return true;
+}
