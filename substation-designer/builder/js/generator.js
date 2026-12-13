@@ -15,7 +15,7 @@
 
 import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
-import { classOf, safety, oilClearance } from './classes.js';
+import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout } from './layout.js';
 import { project, bboxOf } from './project.js';
 
@@ -60,18 +60,43 @@ export function generate(input) {
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
 export function lenOf(c, type, P) { const defn = DEFS[type], R = resolveParams(defn, P || {}, c); return defn.len ? defn.len(R, c) : 1; }
+const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
+/* Centre to centre of two neighbours along a bay: the yard's equipment pitch, and never less than
+   a working clearance between them (N plus room to stand) so one can be made dead and worked on
+   with the other live. Line side shunt equipment closes up a little. */
 export function gap(c, a, b) {
   const shunt = t => ['cvt', 'vt', 'sa', 'es'].includes(t.type) || t.type === 'gantry' || t.type === 'cse';
   const base = shunt(a) && shunt(b) ? 0.8 * c.pitch : shunt(a) || shunt(b) ? 0.85 * c.pitch : c.pitch;
-  return Math.max(base, (lenOf(c, a.type, a.P) + lenOf(c, b.type, b.P)) / 2 + 1.5);
+  return Math.max(base, (lenOf(c, a.type, a.P) + lenOf(c, b.type, b.P)) / 2 + Math.max(1.5, Nof(c).N + 0.75));
 }
-/* Lay a run of equipment out from x0: each entry { type, P, ...extra }, spaced by gap(). */
+/* A bus disconnector stands on the diagonal under its busbar, each pole's busbar side terminal
+   right under its own phase (layout.js sets the poles out). Its centre (the middle pole) sits
+   half a pole from the busbar's centre line, a pantograph right under it. */
+export function dsHalf(c, P) { return P && P.variant === 'pg' ? 0 : (lenOf(c, 'ds', P) - 0.9) / 2 + 0.34; }
+// The busbar's own steel across the bay: portal legs (wire busbars) or support columns (tubular)
+function busSteel(c) {
+  const { N } = Nof(c), cw = Math.min(1.2, 0.55 + 0.0014 * c.Um);
+  return { x: c.bp + (c.busType === 'tubular' ? 0.7 : Math.max(1.8, N + cw / 2 + 0.5)), cw, N };
+}
+/* From a busbar's centre line to the centre of the first equipment (length len) past it: clear
+   of the diagonal disconnector's poles by the working clearance, and of the busbar's legs or
+   columns in plan by N to their steel. */
+export function busClear(c, len, P) {
+  const s = busSteel(c), reach = P && P.variant === 'pg' ? 1.2 : lenOf(c, 'ds', P);
+  return Math.max(c.bp + reach + Math.max(1.5, s.N + 0.75), s.x + s.cw / 2 + s.N + 0.3) + len / 2;
+}
+/* Lay a run of equipment out from x0: each entry { type, P, ...extra }, spaced by gap(). A run
+   that starts with a disconnector tied to a busbar (it has a bus key) starts at that busbar's
+   centre line x0: the disconnector on the diagonal under it, the next item clear of its poles
+   and of the busbar's steel. */
 export function run(d, c, x0, list) {
   const out = [];
-  let x = x0, prev = null;
+  let x = x0, prev = null, busAt = null;
   for (const e of list) {
-    if (prev) x += gap(c, prev, e);
     const { type, P, ...extra } = e;
+    if (!prev) { if (type === 'ds' && 'bus' in e) { busAt = x0; x = x0 + dsHalf(c, P); } }
+    else if (busAt != null && out.length === 1) x = Math.max(x + gap(c, prev, e), busAt + busClear(c, lenOf(c, type, P), prev.P));
+    else x += gap(c, prev, e);
     out.push(newEl(d, type, x, Object.assign({ P: P || {} }, extra)));
     prev = e;
   }
@@ -88,14 +113,17 @@ function buildBays(ctx) {
   const pg = o.dsType === 'pg';
   let S2 = 0;
   // Busbars
+  const dsP = pg ? { variant: 'pg' } : {}, half = dsHalf(c, dsP);
+  // The coupler's breaker and CT between the busbars, clear of both busbars' disconnectors
+  const cplCB = R2(busClear(c, lenOf(c, cbT), dsP)), cplCT = R2(cplCB + gap(c, { type: cbT }, { type: 'ct' }));
   if (S === 'dbb') {
-    // The coupler sits between the busbars: their spacing fits it
-    const q = { type: 'ds' }, list = [q, { type: cbT }].concat(withCT ? [{ type: 'ct' }] : []).concat([q]);
-    let x = 0; for (let i = 1; i < list.length; i++) x += gap(c, list[i - 1], list[i]);
-    S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, x + 1));
+    // The coupler sits between the busbars, and a feeder's disconnector under the far busbar
+    // stays clear of the near one's steel: their spacing fits both
+    const end = withCT ? cplCT + lenOf(c, 'ct') / 2 : cplCB + lenOf(c, cbT) / 2;
+    S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, end + busClear(c, 0, dsP), 2 * busClear(c, 0, dsP)));
   }
-  if (S === 'mtb') S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, 2 * (c.bp + Np + dsLen(c, 'cb') / 2 + 0.6)));
-  if (S === 'mtb') raiseSpan(y, c, sf, 3 * c.pitch + S2);
+  // The transfer busbar behind the main one, its bypass pantographs right under it
+  if (S === 'mtb') S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, 2 * (c.bp + Np + dsLen(c, 'cb') / 2 + 0.6), busClear(c, 0, dsP) + c.bp + lo + 1.5));
 
   // Bays: lines and cables on +1, transformers on -1 (all on +1 with a transfer busbar)
   const north = [], south = [];
@@ -166,29 +194,30 @@ function buildBays(ctx) {
     let front = 0;   // where the feeder's own equipment starts
     const eq = bay.eq;
     if (b.kind === 'coupler') {
-      // Q1 under bus 1, breaker and CT between the busbars, Q2 just short of bus 2
-      const list = run(d, c, 0, [{ type: 'ds', bus: 'u1', desig: 'Q1', P: pg ? { variant: 'pg' } : {} }, { type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []));
-      eq.push(...list);
-      eq.push(busDs('u2', pg ? S2 : S2 - 1, 'Q2', pg ? { rot: 180 } : {}));
+      // Q1 on the diagonal under bus 1, breaker and CT between the busbars, Q2 under bus 2
+      eq.push(busDs('u1', half, 'Q1'), newEl(d, cbT, cplCB, { desig: 'Q0' }));
+      if (withCT) eq.push(newEl(d, 'ct', cplCT, { desig: 'T1' }));
+      eq.push(busDs('u2', S2 - half, 'Q2', pg ? { rot: 180 } : {}));
       y.bays.push(bay); return;
     }
+    // Bus disconnectors on the diagonal under their busbars, the circuit running out past them
     if (S === 'dbb') {
-      if (side > 0) { eq.push(busDs('u1', 0, 'Q1')); eq.push(busDs('u2', S2, 'Q2')); front = S2; }
-      else { eq.push(busDs('u2', -S2, 'Q2')); eq.push(busDs('u1', 0, 'Q1')); front = 0; }
-    } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', 0, 'Q1'));
+      if (side > 0) { eq.push(busDs('u1', half, 'Q1')); eq.push(busDs('u2', S2 + half, 'Q2')); front = S2; }
+      else { eq.push(busDs('u2', -S2 + half, 'Q2')); eq.push(busDs('u1', half, 'Q1')); front = 0; }
+    } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', half, 'Q1'));
     // The feeder's run outward
-    const head = eq[eq.length - 1];
     const list = [{ type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []);
     if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
     else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
-    const x0 = front + gap(c, { type: 'ds', P: head.P }, list[0]);
+    const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
     const out = run(d, c, x0, list);
     eq.push(...out);
     if (S === 'mtb' && b.kind !== 'coupler') {
-      // Bypass from the transfer busbar to the line side, by a span over the main busbar
+      // Bypass from the transfer busbar to the line side, by a span over the main busbar: a
+      // pantograph under the transfer busbar, the span's downleads on its side terminals
       const src = out.find(e => e.desig === 'Q9') || out.find(e => e.type === 'ct') || out.find(e => e.type === cbT);
-      eq.push(newEl(d, 'ds', R2(-S2 / 2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: pg ? 'cb' : o.dsType } }));
+      eq.push(newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: 'pg' } }));
     }
     if (b.kind === 'tx') { bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; }
     y.bays.push(bay);
@@ -196,7 +225,13 @@ function buildBays(ctx) {
   // Transfer coupler: Q1 on the main bus, breaker out front, Q2 to the transfer bus by a span
   for (const bay of y.bays) if (bay.name === 'Transfer coupler') {
     const list = run(d, c, 0, [{ type: 'ds', bus: 'u1', desig: 'Q1', P: pg ? { variant: 'pg' } : {} }, { type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []));
-    bay.eq = list.concat([newEl(d, 'ds', R2(-S2 / 2), { bus: 'u2', desig: 'Q2', link: { from: list[list.length - 1].id }, P: { variant: pg ? 'cb' : o.dsType } })]);
+    bay.eq = list.concat([newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q2', link: { from: list[list.length - 1].id }, P: { variant: 'pg' } })]);
+  }
+  // The bypass spans run from the line side over the main busbar to beyond the transfer
+  // busbar's steel: high enough to clear both
+  if (S === 'mtb') {
+    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
+    raiseSpan(y, c, sf, far + S2 + c.bp + lo + 4);
   }
 }
 
@@ -212,22 +247,25 @@ export function raiseSpan(y, c, sf, L) {
 // The run of a diameter from bus 1 (x = 0) to bus 2 (x = Ld), and where its circuits leave.
 function diameterGeom(c, sf, o) {
   const lo = legOff(c, sf), pg = o.dsType === 'pg', cbT = o.cbType === 'cbdt' ? 'cbdt' : 'cb', withCT = cbT === 'cb';
-  const dsP = pg ? { variant: 'cb' } : {};
+  const dsP = pg ? { variant: 'cb' } : {}, busP = pg ? { variant: 'pg' } : {};
   const seq = [['ds', 'Q11'], [cbT, 'Q01'], withCT && ['ct', 'T11'], ['ds', 'Q12'], ['ds', 'Q21'], [cbT, 'Q02'], withCT && ['ct', 'T12'], ['ds', 'Q22'], ['ds', 'Q31'], [cbT, 'Q03'], withCT && ['ct', 'T13']].filter(Boolean);
-  let x = 0;
-  const xs = [];
-  seq.forEach((s, i) => {
-    if (i) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: s[0], P: dsP }) + ((seq[i - 1][1] === 'Q12' || seq[i - 1][1] === 'Q22') ? 1.5 : 0);
+  // Q11 on the diagonal under bus 1; the first breaker clear of its poles and bus 1's steel
+  const xs = [R2(dsHalf(c, busP))];
+  let x = busClear(c, lenOf(c, cbT), busP);
+  for (let i = 1; i < seq.length; i++) {
+    if (i > 1) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: seq[i][0], P: dsP }) + ((seq[i - 1][1] === 'Q12' || seq[i - 1][1] === 'Q22') ? 1.5 : 0);
     xs.push(R2(x));
-  });
-  const lastDs = x + gap(c, { type: seq[seq.length - 1][0] }, { type: 'ds', P: dsP });
-  const Ld = R2(pg ? lastDs : lastDs + 1);
-  return { seq, xs, Ld, lo, pg, dsP, out1: c.bp + lo + 2.0, sh: 0.85 * c.pitch };
+  }
+  // Bus 2 as far past the last CT as bus 1 is short of the first breaker; Q32 under it
+  const Ld = R2(x + lenOf(c, seq[seq.length - 1][0]) / 2 + busClear(c, 0, busP));
+  // The circuits leave past the busbars' steel, N clear of it
+  const cw = Math.min(1.2, 0.55 + 0.0014 * c.Um), out1 = Math.max(c.bp + lo + 2.0, c.bp + 0.7 + cw / 2 + sf.N / 1000 + 0.8);
+  return { seq, xs, Ld, lo, pg, dsP, out1, sh: 0.85 * c.pitch, q32: R2(Ld - dsHalf(c, busP)) };
 }
 /* One diameter: circuit A (a line or cable) past bus 1, circuit B (a transformer, line or cable)
    past bus 2. Ld is where bus 2 is. Gives { eq, feeds?, names }. */
 export function diameterEq(d, c, G, A, B, Ld) {
-  const { seq, xs, pg, dsP, out1, sh } = G;
+  const { seq, xs, pg, dsP, out1, sh, q32: x32 } = G;
   const eq = [], byDesig = {}, names = [];
   seq.forEach((s, i) => {
     const extra = { desig: s[1], P: s[0] === 'ds' ? Object.assign({}, dsP) : {} };
@@ -235,7 +273,7 @@ export function diameterEq(d, c, G, A, B, Ld) {
     const el = newEl(d, s[0], xs[i], extra);
     byDesig[s[1]] = el; eq.push(el);
   });
-  const q32 = newEl(d, 'ds', pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q32', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
+  const q32 = newEl(d, 'ds', x32 != null ? x32 : pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q32', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
   if (pg) q32.rot = 180;
   eq.push(q32);
   let feeds = null;
