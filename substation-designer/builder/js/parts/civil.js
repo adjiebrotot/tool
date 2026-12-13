@@ -20,6 +20,7 @@
 import { Geo, def, r2 } from './common.js';
 
 export const KERB = 0.15;                               // precast kerb width
+const only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => { if (p) p.noPlan = true; return p; };
 const KERB_UP = 0.15, KERB_D = 0.3;                     // its upstand, and depth below FGL
 const SURF = 0.25, SUBB = 0.2;                          // sealed surface and base; sub-base under it
 
@@ -144,7 +145,16 @@ def({
     for (const sd of [1, -1]) g.box(0, sd * (W / 2 - t / 2), -D + base, L, t, hw, 'conc');
     for (const sx of [1, -1]) g.box(sx * (L / 2 - t / 2), 0, -D + base, t, W - 2 * t, hw, 'conc');
     const n = Math.max(1, Math.round(L / P.cv)), cl = L / n;
-    for (let i = 0; i < n; i++) g.box(-L / 2 + cl * (i + 0.5), 0, up - ct, cl, W, ct, 'tcov');
+    for (let i = 0; i < n; i++) g.box(-L / 2 + cl * (i + 0.5), 0, up - ct, cl - 0.01, W, ct, 'tcov');
+    // A galvanised angle along each top edge, which the covers bed on and which takes the traffic's knocks
+    if (W >= 0.5) for (const sd of [1, -1]) only3d(g.box(0, sd * (W / 2 - 0.025), up - ct - 0.005, L, 0.05, 0.005, 'galv'));
+    // Cables on the base, seen where a section cuts the trench: power cables spaced a diameter apart
+    // and a small control cable; the covers hide them in the plan
+    if (W >= 0.5 && D >= 0.5) {
+      const cx = [], r = Math.min(0.04, W / 14);
+      for (let y = -W / 2 + t + 0.06 + r; y < W / 2 - t - 0.04 - r && cx.length < 6; y += 2.6 * r) cx.push(y);
+      for (const y of cx) noPlan(g.cylAx([-L / 2 + t, y, -D + base + r], [L / 2 - t, y, -D + base + r], r, 'cable'));
+    }
     return { prims: g.p, term: {}, nolabel: P.tag === 'off' };
   },
 });

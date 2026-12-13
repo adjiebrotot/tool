@@ -702,11 +702,17 @@ function worldToBay(F) {
 }
 
 /* ---- Site --------------------------------------------------------------------------------- */
-/* The boundary, and the security fence inside it: a 2.4 m chain-link fence on steel posts at
-   3 m (stouter straining posts at the corners and the gate), top and bottom rails, and an
-   outrigger at 45 degrees outward carrying three strands of barbed wire. The vehicle gate is a
-   double-leaf gate on heavy posts, each leaf a braced frame filled with the same mesh, hung to
-   open inward; its swing shows on the plan. */
+/* The boundary, and the security fence inside it, as a utility specifies it (BS 1722-14 / AS 1725
+   practice): 2.4 m of chain-link or welded mesh on galvanised steel line posts at 3 m centres,
+   each set in a concrete footing; stouter straining posts with a stay at every corner and gate;
+   a top rail and a bottom tension wire; and an outrigger at 45 degrees outward from each post
+   carrying three strands of barbed wire. Only the mesh carries the 'fence' material (a thin panel,
+   a line on the plan); posts, rails, stays and wire are separate thin members, 3D only where the
+   plan would only be cluttered by them. At the gate: a double-leaf vehicle gate (each leaf a braced
+   frame filled with mesh, hung to open inward, wire along its top) and a 1.2 m pedestrian gate
+   beside it, between heavy posts; their swings show on the plan. Danger signs hang on the gate
+   and along the fence. The crushed rock of the yard runs 1 m outside the fence (the earthing grid
+   reaches that far, so the touch voltage outside is kept down); a thin line on the plan marks it. */
 function buildSite(S, d) {
   const s = d.site, f = s.fence, W = s.W, D = s.D, g = new Geo(), H = s.fenceH;
   const boundary = [[0, 0], [W, 0], [W, D], [0, D]];
@@ -717,57 +723,102 @@ function buildSite(S, d) {
   const glen = Math.hypot(gb[0] - ga[0], gb[1] - ga[1]);
   const gw = Math.max(0, Math.min(s.gateW, glen - 1)), gc = Math.max(gw / 2 + 0.5, Math.min(glen - gw / 2 - 0.5, s.gatePos * glen));
   const ux = (gb[0] - ga[0]) / glen, uy = (gb[1] - ga[1]) / glen;
-  const g0 = [ga[0] + ux * (gc - gw / 2), ga[1] + uy * (gc - gw / 2)], g1 = [ga[0] + ux * (gc + gw / 2), ga[1] + uy * (gc + gw / 2)];
+  const at1 = t => [ga[0] + ux * t, ga[1] + uy * t];
+  const g0 = at1(gc - gw / 2), g1 = at1(gc + gw / 2);
+  // The pedestrian gate, 1.2 m clear, on the side of the vehicle gate with more fence left
+  const PW = 1.3;
+  const room1 = glen - (gc + gw / 2), room0 = gc - gw / 2, pdir = room1 >= room0 ? 1 : -1, proom = Math.max(room0, room1);
+  const ped = gw > 0 && proom >= PW + 1.5 ? { e: pdir > 0 ? g1 : g0, p: pdir > 0 ? at1(gc + gw / 2 + PW) : at1(gc - gw / 2 - PW), dir: pdir } : null;
   const runs = [];
   const sideKeys = ['s', 'e', 'n', 'w'];
   for (let i = 0; i < 4; i++) {
     const a = fence[i], b = fence[(i + 1) % 4];
-    if (sideKeys[i] === s.gateSide && gw > 0) { runs.push([a, g0]); runs.push([g1, b]); } else runs.push([a, b]);
+    if (sideKeys[i] === s.gateSide && gw > 0) {
+      runs.push([a, ped && ped.dir < 0 ? ped.p : g0]); runs.push([ped && ped.dir > 0 ? ped.p : g1, b]);
+    } else runs.push([a, b]);
   }
-  const arm = 0.45, ca = Math.cos(Math.PI / 4), only3d = p => { if (p) p.only3d = true; return p; };
+  const arm = 0.45, ca = Math.cos(Math.PI / 4), only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => { if (p) p.noPlan = true; return p; };
+  const seen = new Set();
+  const strainer = (x, y, tx, ty) => {                  // a straining post: heavier, with a stay along the run
+    g.cyl(x, y, 0, 0.06, H + 0.05, 'galv');
+    only3d(g.cylAx([x + tx * 2.4, y + ty * 2.4, 0.05], [x, y, H * 0.8], 0.02, 'galv'));
+    only3d(g.cylAx([x + tx * 1.2, y + ty * 1.2, H * 0.8], [x, y, H * 0.8], 0.02, 'galv'));
+  };
   for (const [a, b] of runs) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.1) continue;
     const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, ox = ty, oy = -tx;     // outward: right of a fence run going round anticlockwise
-    const n = Math.max(1, Math.round(L / 3));
+    const n = Math.max(1, Math.round(L / 3)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, end = i === 0 || i === n;
-      g.cyl(x, y, 0, end ? 0.05 : 0.038, H, 'steel');
+      const key = x.toFixed(2) + ',' + y.toFixed(2);
+      if (end && seen.has(key)) continue;               // a corner is one post for both runs
+      seen.add(key);
+      if (end) strainer(x, y, i ? -tx : tx, i ? -ty : ty); else g.cyl(x, y, 0, 0.038, H + 0.05, 'galv');
+      only3d(g.cyl(x, y, 0, 0.12, 0.04, 'conc'));      // the top of the footing
       // Outrigger arm, 45 degrees outward from the post top
-      only3d(g.cylAx([x, y, H - 0.05], [x + ox * arm * ca, y + oy * arm * ca, H - 0.05 + arm * ca], 0.02, 'steel'));
+      only3d(g.cylAx([x, y, H - 0.05], [x + ox * arm * ca, y + oy * arm * ca, H - 0.05 + arm * ca], 0.02, 'galv'));
     }
-    const yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    g.box(mx, my, 0.05, L, 0.02, H - 0.1, 'fence', yaw);
-    // Top and bottom rails (with the mesh, part of the fence line on the plan)
-    for (const z of [0.08, H - 0.05]) g.tube([[a[0], a[1], z], [b[0], b[1], z]], 0.021, 'fence');
-    // Barbed wire, three strands along the outriggers
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    g.box(mx, my, 0.05, L, 0.02, H - 0.1, 'fence', yaw);                   // the mesh, a line on the plan
+    // Top rail and bottom tension wire, then three strands of barbed wire along the outriggers
+    only3d(g.tube([[a[0], a[1], H - 0.03], [b[0], b[1], H - 0.03]], 0.021, 'galv'));
+    only3d(g.tube([[a[0], a[1], 0.12], [b[0], b[1], 0.12]], 0.004, 'steelw'));
     for (const k of [1, 2, 3]) {
       const o = arm * ca * k / 3, z = H - 0.05 + arm * ca * k / 3;
       only3d(g.tube([[a[0] + ox * o, a[1] + oy * o, z], [b[0] + ox * o, b[1] + oy * o, z]], 0.005, 'steelw'));
     }
-  }
-  if (gw > 0) {
-    // Gate posts, then two leaves meeting in the middle, each a braced frame with mesh
-    const ix = -uy, iy = ux;                         // inward, into the site, for the swing
-    const gh = H, lw = gw / 2 - 0.1;
-    for (const p of [g0, g1]) g.box(p[0], p[1], 0, 0.2, 0.2, H + 0.3, 'steel', Math.atan2(uy, ux));
-    for (const sg of [0, 1]) {
-      const h0 = sg ? g1 : g0, dx = sg ? -ux : ux, dy = sg ? -uy : uy;
-      const P0 = [h0[0] + dx * 0.12, h0[1] + dy * 0.12], P1 = [P0[0] + dx * lw, P0[1] + dy * lw];
-      const at = (p, z) => [p[0], p[1], z];
-      const fr = [[at(P0, 0.1), at(P1, 0.1)], [at(P0, gh - 0.05), at(P1, gh - 0.05)], [at(P0, 0.1), at(P0, gh - 0.05)], [at(P1, 0.1), at(P1, gh - 0.05)], [at(P0, 0.1), at(P1, gh - 0.05)]];
-      for (const [p, q] of fr) g.tube([p, q], 0.024, 'gate');
-      g.box((P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, 0.12, lw, 0.02, gh - 0.2, 'fence', Math.atan2(dy, dx));
-      // The swing, on the plan: a quarter arc from the closed leaf to its open position inside
-      const pts = [];
-      for (let i = 0; i <= 12; i++) {
-        const a = i / 12 * Math.PI / 2;
-        pts.push([P0[0] + lw * (dx * Math.cos(a) + ix * Math.sin(a)), P0[1] + lw * (dy * Math.cos(a) + iy * Math.sin(a)), 0.01]);
-      }
-      g.tube(pts, 0.01, 'sym').only2d = true;
-      g.tube([[P0[0], P0[1], 0.01], [P0[0] + ix * lw, P0[1] + iy * lw, 0.01]], 0.01, 'sym').only2d = true;
+    // Danger signs on the outside of the mesh, about every 40 m, and not on the plan
+    for (let q = 0; q * 40 + 20 < L; q++) {
+      const t = (q * 40 + 20) / L, x = a[0] + (b[0] - a[0]) * t + ox * 0.03, y = a[1] + (b[1] - a[1]) * t + oy * 0.03;
+      noPlan(g.box(x, y, 1.45, 0.5, 0.012, 0.35, 'sign', yaw)); noPlan(g.box(x + ox * 0.007, y + oy * 0.007, 1.7, 0.5, 0.012, 0.1, 'warn', yaw));
     }
   }
+  // One leaf of gate: a braced frame of tube with mesh, from the hinge post hp toward the free end
+  const leaf = (P0, dx, dy, lw, gh, ix, iy) => {
+    const at = (p, z) => [p[0], p[1], z], P1 = [P0[0] + dx * lw, P0[1] + dy * lw], yw = Math.atan2(dy, dx);
+    const fr = [[at(P0, 0.1), at(P1, 0.1)], [at(P0, gh - 0.05), at(P1, gh - 0.05)], [at(P0, 0.1), at(P0, gh - 0.05)], [at(P1, 0.1), at(P1, gh - 0.05)], [at(P0, 0.1), at(P1, gh - 0.05)]];
+    for (const [p, q] of fr) only3d(g.tube([p, q], 0.024, 'gate'));
+    const m = [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2];
+    g.box(m[0], m[1], 0.12, lw, 0.02, gh - 0.2, 'fence', yw);
+    only3d(g.tube([at(P0, gh * 0.5), at(P1, gh * 0.5)], 0.016, 'gate'));
+    for (const k of [1, 2, 3]) only3d(g.tube([at(P0, gh + 0.1 * k), at(P1, gh + 0.1 * k)], 0.005, 'steelw'));   // wire along the top
+    noPlan(g.box(m[0] - ix * 0.04, m[1] - iy * 0.04, 1.45, 0.5, 0.012, 0.35, 'sign', yw));
+    // The swing, on the plan: a quarter arc from the closed leaf to its open position inside
+    const pts = [];
+    for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; pts.push([P0[0] + lw * (dx * Math.cos(a) + ix * Math.sin(a)), P0[1] + lw * (dy * Math.cos(a) + iy * Math.sin(a)), 0.01]); }
+    g.tube(pts, 0.01, 'sym').planOnly = true;
+    g.tube([[P0[0], P0[1], 0.01], [P0[0] + ix * lw, P0[1] + iy * lw, 0.01]], 0.01, 'sym').planOnly = true;
+  };
+  if (gw > 0) {
+    const ix = -uy, iy = ux;                         // inward, into the site, for the swing
+    const gh = H, lw = gw / 2 - 0.1, yw = Math.atan2(uy, ux);
+    // Heavy posts: 150 mm square, capped, with a stay down to a footing in the line of the fence
+    for (const p of [g0, g1, ...(ped ? [ped.p] : [])]) {
+      g.box(p[0], p[1], 0, 0.15, 0.15, H + 0.3, 'galv', yw);
+      only3d(g.box(p[0], p[1], H + 0.3, 0.19, 0.19, 0.04, 'galv', yw));
+      only3d(g.box(p[0], p[1], 0, 0.3, 0.3, 0.04, 'conc', yw));
+    }
+    for (const sg of [0, 1]) {
+      const h0 = sg ? g1 : g0, dx = sg ? -ux : ux, dy = sg ? -uy : uy;
+      leaf([h0[0] + dx * 0.12, h0[1] + dy * 0.12], dx, dy, lw, gh, ix, iy);
+    }
+    // The meeting post: a drop bolt into a socket on the ground, between the leaves
+    only3d(g.cyl((g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2, -0.02, 0.025, 0.06, 'galv'));
+    if (ped) {
+      // Hinged on the far post, latching on the one next to the vehicle gate
+      const dx = -ped.dir * ux, dy = -ped.dir * uy;
+      leaf([ped.p[0] + dx * 0.1, ped.p[1] + dy * 0.1], dx, dy, PW - 0.2, gh, ix, iy);
+    }
+  }
+  // The edge of the crushed rock, 1 m outside the fence, a thin line on the plan
+  if (f >= 1.5) {
+    const r = [[f - 1, f - 1], [W - f + 1, f - 1], [W - f + 1, D - f + 1], [f - 1, D - f + 1], [f - 1, f - 1]].map(p => [p[0], p[1], 0.004]);
+    g.tube(r, 0.01, 'sym').planOnly = true;
+    // In 3D: a strip of rock outside the fence, between the grass and the yard surface
+    for (const [cx, cy, dx, dy] of [[W / 2, f - 0.5, W - 2 * f + 2, 1], [W / 2, D - f + 0.5, W - 2 * f + 2, 1], [f - 0.5, D / 2, 1, D - 2 * f], [W - f + 0.5, D / 2, 1, D - 2 * f]])
+      only3d(g.box(cx, cy, -0.04, dx, dy, 0.026, 'gravel'));
+  }
   for (const p of g.p) { p.o = 'site'; p.L = 'site'; S.prims.push(p); }
-  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, W, D, f };
+  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f };
 }
