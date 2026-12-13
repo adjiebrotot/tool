@@ -883,7 +883,7 @@ const PRINT_CSS = [
   'polygon,circle,path,polyline,rect{stroke:#111;fill:#fff;stroke-linejoin:round;stroke-linecap:round}',
   '.sd-l,.sd-sub,polyline.sd-l{fill:none}', '.sd-cond,.sd-bus{stroke:#173f8a;fill:none}', '.sd-bus{stroke:#173f8a}',
   '.sd-conc{stroke:#555}', '.sd-thin{stroke:#333;fill:none}', '.sd-cable{stroke:#5a3b16;fill:none}',
-  '.sd-road{fill:#ececec;stroke:#444}', '.sd-trench{fill:#f4f4f4;stroke:#444;stroke-dasharray:2 1}', '.sd-stone{fill:#f7f7f7;stroke:#999}',
+  '.sd-road{fill:#ececec;stroke:#444}', '.sd-rsf{fill:#ececec;stroke:none}', '.sd-trench{fill:#f4f4f4;stroke:#444;stroke-dasharray:2 1}', '.sd-stone{fill:#f7f7f7;stroke:#999}',
   '.sd-wall{fill:url(#sdWall)}', '.sd-fence{stroke:#111;fill:none;stroke-dasharray:3 1.2}', '.sd-fencex{stroke:#111;stroke-width:0.25;fill:none}',
   '.sd-boundary{fill:none;stroke:#111;stroke-width:0.5;stroke-dasharray:8 1.5 1.5 1.5}',
   '.sd-cl{stroke:#444;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}', '.sd-secl{stroke:#111;stroke-width:0.35;stroke-dasharray:8 1.5 1.5 1.5}',
