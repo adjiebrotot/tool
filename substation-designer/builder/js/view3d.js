@@ -32,7 +32,7 @@ const MAT = {
   cu: { c: 0xb87333, r: 0.4, m: 0.7 }, steelw: { c: 0x5c6167, r: 0.6, m: 0.4 }, fence: { c: 0x7d8590, r: 0.6, o: 0.35 },
   gate: { c: 0x6d757d, r: 0.5, m: 0.4 }, road: { c: 0x4c4f54, r: 0.95 }, trench: { c: 0xa3a19a, r: 0.95 },
   bld: { c: 0xd8d1c2, r: 0.9 }, roof: { c: 0x67707b, r: 0.7 }, door: { c: 0x56606b, r: 0.6 }, wall: { c: 0xb0aca2, r: 0.95 },
-  stone: { c: 0x9a958a, r: 1 },
+  stone: { c: 0x9a958a, r: 1 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
 };
 
 /* ---- Primitives to geometry ---- */
@@ -129,6 +129,7 @@ function lattice(q, out) {
   }
 }
 function primGeoms(q, out) {
+  if (q.planOnly) return;   // a plan symbol only (a door swing)
   if (q.k === 'box') {
     const g = new T.BoxGeometry(Math.max(q.s[0], 0.005), Math.max(q.s[1], 0.005), Math.max(q.s[2], 0.005));
     if (q.yaw) g.rotateZ(q.yaw);
