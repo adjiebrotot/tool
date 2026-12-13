@@ -34,7 +34,7 @@ function mechCab(g, x, y, z, w, d, h, face) {
   const [fx, fy] = face, dw = (fx ? d : w) * 0.88, t = 0.024;
   cabinet(g, x, y, z, w, d, h);
   const cx = x + fx * (w / 2 + t / 2), cy = y + fy * (d / 2 + t / 2);
-  g.box(cx, cy, z + h * 0.07, fx ? t : dw, fx ? dw : t, h * 0.86, 'door');
+  g.box(cx, cy, z + h * 0.07, fx ? t : dw, fx ? dw : t, h * 0.86, 'paint');   // door, same RAL 7035 grey as the cabinet
   const hx = x + fx * (w / 2 + t + 0.008), hy = y + fy * (d / 2 + t + 0.008);
   g.box(hx, hy, z + h * 0.45, fx ? 0.016 : 0.05, fx ? 0.05 : 0.016, 0.14, 'steel');
   g.box(hx, hy + (fx ? dw * 0.3 : 0), z + h * 0.8, fx ? 0.006 : 0.12, fx ? 0.12 : 0.006, 0.07, 'sign');
@@ -70,21 +70,22 @@ function baseHousing(g, y, zf, hh, hw, hd) {
    ends, corona shields from 300 kV. Up to 170 kV the three poles share one base frame at phase
    spacing; from 245 kV each pole stands on its own column with its spring mechanism cabinet
    bolted to it about 1.3 m up, door to the line side. */
+const nb = P => P.variant === 'quad' ? 2 : 1;   // interrupter units in line on each side of a T head
 const lt = {
   // the half width along the bay that the pole, its terminals and its cabinet need
   half(P, c) {
     const hw = P.support === 'individual' && P.supStyle === 'lattice' ? legW(P.supH) / 2 : colR(P.supH, c);
-    if (P.variant === 'double') return 0.38 + P.intH + 0.28 + 0.25 + 0.25;
+    if (P.variant === 'double' || P.variant === 'quad') return 0.38 + nb(P) * P.intH + (nb(P) - 1) * 0.14 + 0.28 + 0.25 + 0.25;
     return Math.max(0.55, hw + 0.6);
   },
 };
 def({
   type: 'cb', name: 'Circuit breaker (live tank)', short: 'Circuit breaker', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay',
   params: [
-    { k: 'variant', label: 'Pole', opts: [['single', 'I-type, one break'], ['double', 'T-type, two breaks']], def: c => c.Um <= 245 ? 'single' : 'double', tip: 'Live tank SF6 poles: one interrupter on a column up to about 245 kV, two in a T above it from 300 kV.' },
+    { k: 'variant', label: 'Pole', opts: [['single', 'I-type, one break'], ['double', 'T-type, two breaks'], ['quad', 'T-type, four breaks']], def: c => c.Um <= 245 ? 'single' : 'double', tip: 'Live tank SF6 poles: one interrupter on a column up to about 245 kV, two in a T above it from 300 kV, four (two units each side) for 550 kV and above.' },
     SUPH,
-    { k: 'colH', label: 'Column insulator', unit: 'm', min: 0.3, max: 8, step: 0.05, def: (c, P) => r2(P.variant === 'double' ? c.ins * 1.05 : c.ins) },
-    { k: 'intH', label: 'Interrupter length', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(P.variant === 'double' ? c.ins * 0.62 : c.ins * 0.92) },
+    { k: 'colH', label: 'Column insulator', unit: 'm', min: 0.3, max: 8, step: 0.05, def: (c, P) => r2(P.variant === 'quad' ? c.ins * 1.1 : P.variant === 'double' ? c.ins * 1.05 : c.ins) },
+    { k: 'intH', label: 'Interrupter length', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(P.variant === 'quad' ? c.ins * 0.36 : P.variant === 'double' ? c.ins * 0.62 : c.ins * 0.92) },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     SUPSTYLE,
     { k: 'mech', label: 'Operating mechanism', opts: [['common', 'One for three poles'], ['pole', 'One per pole']], def: c => c.Um >= 245 ? 'pole' : 'common', tip: 'One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing.' },
@@ -113,26 +114,33 @@ def({
         fl(g, 0, y, z1 + i * hc, fr);
       }
       fl(g, 0, y, z2 - 0.035, fr);
-      if (P.variant === 'double') {
-        const hx = r2(0.5 + 0.0006 * c.Um), hz = r2(0.5 + 0.0004 * c.Um);
+      if (P.variant === 'double' || P.variant === 'quad') {
+        const n = nb(P), hx = r2(0.5 + 0.0006 * c.Um), hz = r2(0.5 + 0.0004 * c.Um);
         g.box(0, y, z2, 0.5, 0.5, hz * 0.55, 'alu');                       // drive head on the column
-        const zh = z2 + hz / 2, e = 0.38 + P.intH, rr = insR(P.intH * 1.4), Rc = rr.r * 1.15;
+        const zh = z2 + hz / 2, e = 0.38 + n * P.intH + (n - 1) * 0.14, rr = insR(P.intH * 1.4), Rc = rr.r * 1.15;
         g.cylAx([-hx / 2, y, zh], [hx / 2, y, zh], hz * 0.4, 'alu');        // the horizontal head casting
         const capR = 0.08 + 0.02 * P.intH, zc = zh - (Rc + capR + 0.12);
         const sr = c.Um >= 300 ? 0.18 + 0.0004 * c.Um : 0;                  // corona shield radius
         for (const s of [-1, 1]) {
           g.cylAx([s * hx / 2, y, zh], [s * 0.38, y, zh], 0.2, 'alu');
           g.cylAx([s * 0.36, y, zh], [s * 0.4, y, zh], Rc * 0.95, 'alu');   // chamber end flange
-          g.insAx([s * 0.4, y, zh], [s * e, y, zh], Rc, rr.rc * 1.9, P.mat);
-          g.cylAx([s * (e - 0.02), y, zh], [s * (e + 0.02), y, zh], Rc * 0.95, 'alu');
+          // One interrupter unit, or two in line (four breaks a pole), each with its grading capacitor
+          for (let i = 0; i < n; i++) {
+            const xa = 0.4 + i * (P.intH + 0.14), xb = xa + P.intH;
+            g.insAx([s * xa, y, zh], [s * xb, y, zh], Rc, rr.rc * 1.9, P.mat);
+            g.cylAx([s * (xb - 0.02), y, zh], [s * (xb + 0.02), y, zh], Rc * 0.95, 'alu');
+            if (i < n - 1) {
+              g.cylAx([s * (xb + 0.02), y, zh], [s * (xb + 0.12), y, zh], 0.17, 'alu');
+              if (sr) g.cylAx([s * (xb + 0.04), y, zh], [s * (xb + 0.1), y, zh], sr * 0.8, 'alu');   // shield at the joint
+            }
+            g.cylAx([s * (xa + 0.04), y, zh - Rc * 0.9], [s * (xa + 0.04), y, zc], 0.03, 'alu');
+            g.cylAx([s * (xb - 0.06), y, zh - Rc * 0.9], [s * (xb - 0.06), y, zc], 0.03, 'alu');
+            g.insAx([s * (xa + 0.06), y, zc], [s * (xb - 0.08), y, zc], capR, capR * 0.6, P.mat);
+            g.cylAx([s * (xa + 0.04), y, zc], [s * (xa + 0.06), y, zc], capR * 0.9, 'alu');
+            g.cylAx([s * (xb - 0.08), y, zc], [s * (xb - 0.06), y, zc], capR * 0.9, 'alu');
+          }
           g.cylAx([s * e, y, zh], [s * (e + 0.28), y, zh], 0.17, 'alu');
           palm(g, s * (e + 0.28), y, zh, s * 0.25, pw + 0.02);
-          // Grading capacitor under the chamber, hung from its two flanges
-          g.cylAx([s * 0.44, y, zh - Rc * 0.9], [s * 0.44, y, zc], 0.03, 'alu');
-          g.cylAx([s * (e - 0.06), y, zh - Rc * 0.9], [s * (e - 0.06), y, zc], 0.03, 'alu');
-          g.insAx([s * 0.46, y, zc], [s * (e - 0.08), y, zc], capR, capR * 0.6, P.mat);
-          g.cylAx([s * 0.44, y, zc], [s * 0.46, y, zc], capR * 0.9, 'alu');
-          g.cylAx([s * (e - 0.08), y, zc], [s * (e - 0.06), y, zc], capR * 0.9, 'alu');
           if (sr) {
             g.cylAx([s * (e + 0.06), y, zh], [s * (e + 0.2), y, zh], sr, 'alu');     // outer corona shield
             if (c.Um >= 420) g.cylAx([s * 0.3, y, zh], [s * 0.4, y, zh], sr * 0.9, 'alu');   // and at the head
