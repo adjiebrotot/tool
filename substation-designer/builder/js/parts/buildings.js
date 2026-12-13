@@ -217,6 +217,7 @@ def({
           const xt = k.x1 - Math.min(1.5, w / 4), yEnd = yi1 - 0.8 - (nr - 1) * 2.0;
           g.box(xt, (yi0 + yEnd) / 2, F - 0.02, 0.6, yEnd - yi0, 0.04, 'trench');
           k.cableX = xt;
+          labels.push({ text: 'Trench 600, chequer plate', at: [xt - 0.5, yi0 + 1.6, F] });
         }
         // Fire indication panel by the equipment door, wall mounted
         g.box(k.x0 + 0.4, yi0 + 0.1, F + 1.3, 0.4, 0.12, 0.5, 'cab');
@@ -239,6 +240,7 @@ def({
           }
           // The cables run in a trench under the row and leave through the back wall behind it
           k.cableX = k.x1 - Math.min(2, w / 3); k.cableBack = true;
+          labels.push({ text: 'Trench 800, GRP covers', at: [k.xc, yb - dP / 2 - 0.35, F] });
         }
         labels.push({ text: 'Switchroom', at: [k.xc, (yi0 + yb - dP / 2) / 2, F] });
       }
@@ -265,6 +267,7 @@ def({
       const sy = ce.cableBack ? 1 : -1;
       g.box(ce.cableX, sy * (W / 2 + 0.9), 0, 0.9, 1.8, 0.12, 'trench');
       g.box(ce.cableX, sy * (W / 2 - t / 2), F - 0.25, 0.6, t + 0.02, 0.2, 'trench');
+      labels.push({ text: 'Cable entry', at: [ce.cableX + 1.4, sy * (W / 2 + 0.9), 0] });
     }
     // Air conditioning condensers on the ground behind the main room
     const ac = col('relay') || col('swgr') || cols[0];
