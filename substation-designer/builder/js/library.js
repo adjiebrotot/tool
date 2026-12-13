@@ -19,8 +19,10 @@
    The components themselves live in parts/, one file per family; this module gathers them. */
 
 import { DEFS } from './parts/common.js';
-import './parts/switchgear.js';
+import './parts/breakers.js';
+import './parts/disconnectors.js';
 import './parts/instr.js';
+import './parts/line.js';
 import './parts/structures.js';
 import './parts/power.js';
 import './parts/buildings.js';

@@ -19,6 +19,7 @@ const MATCLS = {
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
   fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
   asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin',
+  galv: 'st', porcg: 'ins', paint: 'eq', paintd: 'eq', rubber: 'thin', warn: 'thin', gravel: 'stone', brass: 'thin', sign: 'thin',
 };
 
 /* view: { mode: 'plan' } or { mode: 'elev', o: [x, y], h: [hx, hy] (unit, to the right),

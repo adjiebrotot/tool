@@ -474,6 +474,7 @@ stage.centre = function () {
   return st.width ? p : null;
 };
 const view3d = createView3d(app, $('sdbThree'), $('sdbCanvasMsg'));
+app.view3d = view3d;
 const inspector = createInspector(app, $('sdbInspector'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
 createPalette(app, $('sdbPalList'), $('sdbPalSearch'));

@@ -34,6 +34,12 @@ const MAT = {
   bld: { c: 0xd8d1c2, r: 0.9 }, roof: { c: 0x67707b, r: 0.7 }, door: { c: 0x56606b, r: 0.6 }, wall: { c: 0xb0aca2, r: 0.95 },
   stone: { c: 0x9a958a, r: 1 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
   asph: { c: 0x505357, r: 0.95 }, base: { c: 0x8f8a80, r: 1 }, kerb: { c: 0xc8c4ba, r: 0.9 }, tcov: { c: 0xbdb9af, r: 0.9 }, duct: { c: 0xd0782a, r: 0.6 },
+  // Finishes for the parts to choose from: hot-dip galvanised steel, grey glazed porcelain,
+  // equipment painted RAL 7035 (light grey) and RAL 7033 (cement grey, transformers), black
+  // rubber and cable, a yellow warning plate, crushed rock, brass, a white label plate.
+  galv: { c: 0xb3b9be, r: 0.42, m: 0.62 }, porcg: { c: 0xc4c7c3, r: 0.18 }, paint: { c: 0xc8cbc7, r: 0.55, m: 0.12 },
+  paintd: { c: 0x7c8479, r: 0.55, m: 0.15 }, rubber: { c: 0x1e2023, r: 0.85 }, warn: { c: 0xe2b417, r: 0.5 },
+  gravel: { c: 0x8f8b84, r: 1 }, brass: { c: 0xb59a45, r: 0.35, m: 0.75 }, sign: { c: 0xf1f1ee, r: 0.6 },
 };
 
 /* ---- Primitives to geometry ---- */
@@ -457,5 +463,8 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  return { show, hide, rebuild, highlight, fit, exportGLB, snapshot, get shown() { return shown; } };
+  // look(target, from): put the camera at from looking at target (site metres), for the render audit
+  function look(tgt, from) { if (!camera) return; camera.position.set(from[0], from[1], from[2]); controls.target.set(tgt[0], tgt[1], tgt[2]); controls.update(); requestRender(); }
+
+  return { show, hide, rebuild, highlight, fit, exportGLB, snapshot, look, get shown() { return shown; } };
 }
