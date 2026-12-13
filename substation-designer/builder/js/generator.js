@@ -729,18 +729,12 @@ function fitSite(ctx) {
       items.push(it);
       return { it, s: [x0, y0], dx, dy, L };
     };
-    const bend = { e1: 'bendL', R: Rr };
-    const S_ = rec('rd1', 'RD1', xL + Rc, yS, 0, L1, Object.assign({ tag: 'on' }, bend));
-    const E_ = rec('rd2', 'RD1', xR, yS + Rc, 90, L2, bend);
-    const N_ = rec('rd3', 'RD1', xR - Rc, yN, 180, L1, bend);
-    const W_ = rec('rd4', 'RD1', xL, yN - Rc, 270, L2, bend);
+    // Four legs meeting at the corners, where they turn on arcs of inside radius R (net.js)
+    const S_ = rec('rd1', 'RD1', xL, yS, 0, xR - xL, { tag: 'on', R: Rr });
+    const E_ = rec('rd2', 'RD1', xR, yS, 90, yN - yS, { R: Rr });
+    const N_ = rec('rd3', 'RD1', xR, yN, 180, xR - xL, { R: Rr });
+    const W_ = rec('rd4', 'RD1', xL, yN, 270, yN - yS, { R: Rr });
     main = S_;
-    // A branch off a leg: its start point on the leg's centre line and a point inside the branch
-    const junc = (leg, px, py, qx, qy, w, r) => {
-      const a = (px - leg.s[0]) * leg.dx + (py - leg.s[1]) * leg.dy;
-      const key = (qx - px) * -leg.dy + (qy - py) * leg.dx > 0 ? 'jl' : 'jr';
-      leg.it.P[key] = (leg.it.P[key] ? leg.it.P[key] + '; ' : '') + [R2(a), w, r].join(' ');
-    };
     const legRect = (l, dir) => rc(Math.min(l.s[0], l.s[0] + l.dx * l.L) - (l.dx ? 0 : half), Math.min(l.s[1], l.s[1] + l.dy * l.L) - (l.dy ? 0 : half), Math.max(l.s[0], l.s[0] + l.dx * l.L) + (l.dx ? 0 : half), Math.max(l.s[1], l.s[1] + l.dy * l.L) + (l.dy ? 0 : half));
     civil.push({ r: legRect(S_), dir: 'x' }, { r: legRect(N_), dir: 'x' }, { r: legRect(E_), dir: 'y' }, { r: legRect(W_), dir: 'y' });
     civil.push({ r: rc(xL - half, yS - half, xL + Rc, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yS - half, xR + half, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yN - Rc, xR + half, yN + half), dir: 'b' }, { r: rc(xL - half, yN - Rc, xL + Rc, yN + half), dir: 'b' });
@@ -749,7 +743,6 @@ function fitSite(ctx) {
     if (txs.length) {
       if (hasLVyard) {
         txRoad = rec('rd5', 'RD1', xL + Wr / 2, roadY, 0, xR - xL - Wr, { tag: 'on' });
-        junc(W_, xL, roadY, xL + 3, roadY, Wr, 6); junc(E_, xR, roadY, xR - 3, roadY, Wr, 6);
         civil.push({ r: legRect(txRoad), dir: 'x' });
       } else txRoad = sd < 0 ? S_ : N_;
       // A short hardstanding to a transformer the bays keep the road away from
@@ -757,10 +750,9 @@ function fitSite(ctx) {
         const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
         if (face - K - bundOut <= 2) continue;
         const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
-        const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, e1: 'kerb', cl: 'off', tag: 'off' } };
+        const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
         items.push(a); aprons.push({ x: T.x, w: Wr, T });
         civil.push({ r: rc(T.x - Wr / 2 - K, sd * face, T.x + Wr / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
-        junc(txRoad, T.x, roadY, T.x, roadY - sd * 3, Wr, 3);
       }
     }
     // The entrance: from the gate in the west fence to the ring's west leg, level with the
@@ -774,7 +766,6 @@ function fitSite(ctx) {
     const Lb = L0, Wb = Wb0, parkW = 5.5;
     const xPark = xbE - Wb - 1 - parkW / 2, xSp0 = xPark - parkW / 2 - 3;
     spur = rec('rd6', 'RD2', xSp0, yG, 0, xFace - xSp0, { tag: 'on' });
-    junc(W_, xL, yG, xL - 3, yG, Wr, 6);
     civil.push({ r: rc(xSp0, yG - half, xFace, yG + half), dir: 'x' });
     // The control building, its front (doors, cable entry) to the yard side
     const yb0 = yG + bs * (Wr / 2 + 3), yb1 = yb0 + bs * Lb, ym = (yb0 + yb1) / 2;
@@ -784,8 +775,7 @@ function fitSite(ctx) {
       d.items.push(bld);
       // Car park along the building's back, joined to the entrance road
       const lenP = Wr / 2 + 3 + Lb + 1, yPs = yG + bs * Wr / 2, yPm = yPs + bs * lenP / 2;
-      items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, e1: 'kerb', cl: 'off', tag: 'off' } });
-      junc(spur, xPark, yG, xPark, yG + bs * 3, parkW, 3);
+      items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, R: 6, cl: 'off', tag: 'off' } });
       civil.push({ r: rc(xPark - parkW / 2 - K, Math.min(yPs, yPs + bs * lenP), xPark + parkW / 2 + K, Math.max(yPs, yPs + bs * lenP)), dir: 'y' });
     }
     d.items.push(...items);
@@ -1047,9 +1037,8 @@ function fitSite(ctx) {
   d.site.W = W; d.site.D = D;
   if (spur) {
     // The entrance road runs out through the gate in the west fence to the boundary
-    const sp = spur.it, x1 = sp.x + sp.P.L / 2, x0 = sp.x - sp.P.L / 2;
+    const sp = spur.it, x1 = sp.x + sp.P.L / 2;
     sp.P.L = R2(x1); sp.x = R2(x1 / 2);
-    for (const k of ['jl', 'jr']) if (sp.P[k]) sp.P[k] = sp.P[k].split(';').map(s => { const n = s.trim().split(/\s+/).map(Number); n[0] = R2(n[0] + x0); return n.join(' '); }).join('; ');
     d.site.gateSide = 'w';
     d.site.gateW = Math.max(+d.site.gateW || 0, Wr + 1);
     d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - sp.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;

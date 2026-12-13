@@ -12,6 +12,7 @@
 
 import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
 import { DEFS } from './library.js';
+import { endsOf, setEnds, paramsOf } from './net.js';
 
 export const VERSION = 1;
 
@@ -131,6 +132,7 @@ export function normalise(src) {
     }
     d.yards.push(yard);
   }
+  const bends = [];
   for (const it of Array.isArray(src.items) ? src.items : []) {
     if (!it || !DEFS[it.type] || DEFS[it.type].kind !== 'item') continue;
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
@@ -138,9 +140,36 @@ export function normalise(src) {
     if (it.yard) item.yard = String(it.yard);
     if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);
+    if (it.type === 'road' && it.P && (it.P.e1 === 'bendL' || it.P.e1 === 'bendR')) bends.push({ item, sd: it.P.e1 === 'bendL' ? 1 : -1 });
   }
   d.seq = Math.max(num(src.seq, 1), maxId + 1);
+  migrateBends(d, bends);
   return d;
+}
+
+/* Roads before they were drawn as networks (net.js) carried a quarter bend at their end
+   (P.e1 'bendL' or 'bendR', inside radius R) and the next road started where the bend ended.
+   Now two pieces meeting at a corner make the bend themselves: this piece runs on to the corner
+   and so does the one the bend led into (or a new piece takes its place), with the same R. Its
+   old ends and junction lists (e0, e1, jl, jr) are not kept: what the ends meet says it all. */
+function migrateBends(d, bends) {
+  for (const { item, sd } of bends) {
+    const P = paramsOf(item), [a, b] = endsOf(item, P), u = [(b[0] - a[0]) / P.L, (b[1] - a[1]) / P.L];
+    const Rc = P.R + P.W / 2, corner = [b[0] + u[0] * Rc, b[1] + u[1] * Rc];
+    const out = [corner[0] - u[1] * sd * Rc, corner[1] + u[0] * sd * Rc];
+    setEnds(item, a, corner);
+    const next = d.items.find(i => i !== item && i.type === 'road' && endsOf(i).some(e => Math.hypot(e[0] - out[0], e[1] - out[1]) < 0.5));
+    if (next) {
+      const e = endsOf(next), k = Math.hypot(e[0][0] - out[0], e[0][1] - out[1]) < 0.5 ? 0 : 1;
+      e[k] = corner;
+      setEnds(next, e[0], e[1]);
+    } else {
+      const it = { id: nextId(d, 'i'), type: 'road', x: 0, y: 0, rot: 0, desig: item.desig, P: Object.assign({}, item.P, { tag: 'off' }) };
+      if (item.yard) it.yard = item.yard;
+      setEnds(it, corner, out);
+      d.items.push(it);
+    }
+  }
 }
 
 // Keep only parameters the component knows, as numbers or one of its options.

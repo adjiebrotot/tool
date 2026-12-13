@@ -87,8 +87,9 @@ export function schedule(S, d) {
   rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: 'crushed rock inside the fence', unit: 'm²', qty: r1((f[1][0] - f[0][0]) * (f[2][1] - f[1][1])) });
   let road = 0, trench = 0, wall = 0, bund = 0;
   for (const R of Object.values(S.items)) {
-    if (R.item.type === 'road') road += R.P.L * R.P.W;
-    if (R.item.type === 'trench') trench += R.P.L;
+    // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
+    if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
+    if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) bund += R.out.bund.area * (R.P.bundD || 0.9);
