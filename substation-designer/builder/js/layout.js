@@ -210,6 +210,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
       tips.push(fr.tips);
     }
     // Shield wires along the busbar, peak to peak
+    if (peak > 0 && tips.length > 1) S.shieldWires = true;
     if (peak > 0 && tips.length > 1) for (const j of [0, 1]) {
       const pts = [];
       for (let i = 0; i < tips.length - 1; i++) { const seg = span(tips[i][j], tips[i + 1][j], 0.01, 8); if (i) seg.shift(); pts.push(...seg); }

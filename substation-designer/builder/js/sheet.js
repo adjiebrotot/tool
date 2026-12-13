@@ -398,7 +398,7 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   if (d.draw.dims !== false) for (const yi of S.yards) {
     const G = yardGeom(S, yi, d, k, T, xy);
     if (!G) continue;
-    const a = G.U(G.c0 * G.c.W, G.sMax), e = G.U((G.c1 + 1) * G.c.W, G.sMax), q = G.U(G.c0 * G.c.W, G.sMax - 1);
+    const a = G.U(G.c0 * G.c.W, G.sMax), e = G.U((G.c1 + 1) * G.c.W, G.sMax), q = G.U(G.c0 * G.c.W, G.sMax - G.sg);
     const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, w = G.c1 > G.c0 ? 18 : 10;
     plant.push(pbox([a, e, [a[0] + nx * w, a[1] + ny * w], [e[0] + nx * w, e[1] + ny * w]]));
   }
@@ -425,13 +425,13 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   if (d.draw.cl !== false) for (const yi of S.yards) {
     const G = yardGeom(S, yi, d, k, T, xy);
     if (!G) continue;
-    const { U, sMax, c0, c1, c } = G, rb = 0.62 * T.h.head + 1.4;
+    const { U, sMax, sg, c0, c1, c } = G, rb = 0.62 * T.h.head + 1.4;
     if (c.W * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
     let out = (d.draw.dims !== false ? (c1 > c0 ? 14 : 6) : 0) + 3, put = null;
     for (let step = 0; step < 8 && !put; step++, out += 4) {
       const list = [];
       for (let i = c0; i <= c1 + 1; i++) {
-        const a = U(i * c.W, sMax), q = U(i * c.W, sMax - 1), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
+        const a = U(i * c.W, sMax), q = U(i * c.W, sMax - sg), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
         const nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, cc = [a[0] + nx * (out + rb + 3), a[1] + ny * (out + rb + 3)];
         list.push({ a, nx, ny, cc, box: [cc[0] - rb - 0.5, cc[1] - rb - 0.5, cc[0] + rb + 0.5, cc[1] + rb + 0.5], n: i - c0 + 1 });
       }
@@ -540,9 +540,10 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
     for (const yi of S.yards) {
       const G = yardGeom(S, yi, d, k, T, xy);
       if (!G) continue;
-      const { U, sMax, c0, c1, c, bays } = G;
-      for (let i = c0; i <= c1; i++) o.push(dim(U(i * c.W, sMax), U((i + 1) * c.W, sMax), 6, c.W, sw, null, T));
-      if (c1 > c0) o.push(dim(U(c0 * c.W, sMax), U((c1 + 1) * c.W, sMax), 14, (c1 - c0 + 1) * c.W, sw, null, T));
+      const { U, sMax, sg, c0, c1, c, bays } = G;
+      const D = (u0, u1, off, v) => o.push(sg > 0 ? dim(U(u0, sMax), U(u1, sMax), off, v, sw, null, T) : dim(U(u1, sMax), U(u0, sMax), off, v, sw, null, T));
+      for (let i = c0; i <= c1; i++) D(i * c.W, (i + 1) * c.W, 6, c.W);
+      if (c1 > c0) D(c0 * c.W, (c1 + 1) * c.W, 14, (c1 - c0 + 1) * c.W);
       // Bay length, bus centre line to the end of the longest bay on the + side
       const lb = bays.filter(b => b.bay.side > 0 && b.placed.length).sort((a, b) => b.x1 - a.x1)[0];
       if (lb && yi.buses.length) {
@@ -562,9 +563,22 @@ function yardGeom(S, yi, d, k, T, xy) {
   if (!bays.length) return null;
   const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
   const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
-  const sMax = Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + (d.draw.cl !== false ? Math.max(3, 1 + (10 + T.h.sec) / k) : 3);
+  const pad = d.draw.cl !== false ? Math.max(3, 1 + (10 + T.h.sec) / k) : 3;
   const colsUsed = [...new Set(bays.map(b => b.bay.col))].sort((a, b) => a - b);
-  return { U, sMax, c0: colsUsed[0], c1: colsUsed[colsUsed.length - 1], c, bays };
+  const c0 = colsUsed[0], c1 = colsUsed[colsUsed.length - 1];
+  // The dimensions and grid bubbles go past the bays on the side that is clear: the front (+s)
+  // unless plant or another switchyard's bays stand there (a transformer beside an LV yard)
+  const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1)) - pad;
+  const box = pg => [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))];
+  const others = [];
+  for (const R of Object.values(S.items)) { if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'duct') continue; try { others.push(box(footprint(R).map(xy))); } catch (e) { /* no outline */ } }
+  for (const b of S.bays) if (b.yardId !== y.id && b.strip) others.push(box(b.strip.map(xy)));
+  const hits = sg => {
+    const sE = edge(sg), w = 40 / k, B = box([U(c0 * c.W, sE), U((c1 + 1) * c.W, sE), U(c0 * c.W, sE + sg * w), U((c1 + 1) * c.W, sE + sg * w)]);
+    return others.filter(q => B[0] < q[2] && B[2] > q[0] && B[1] < q[3] && B[3] > q[1]).length;
+  };
+  const sg = hits(1) > hits(-1) ? -1 : 1, sMax = edge(sg);
+  return { U, sMax, sg, c0, c1, c, bays };
 }
 /* A section mark for bay b on the plan: { svg, box } in paper mm */
 function secMark(S, b, xy, T, at, dir, small) {

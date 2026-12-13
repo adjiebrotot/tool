@@ -607,14 +607,18 @@ function siteScene(d) {
     const f = R.out.foot ? ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => R.toWorld([a * R.out.foot.x, e * R.out.foot.y, 0]))) : b;
     items[R.item.id] = { box: b, foot: f, type: R.item.type, P: R.P };
   }
-  const plinths = [];
+  const plinths = [], feet = {};
   for (const p of S.prims) {
     if (p.L !== 'eq' && p.L !== 'bus') continue;
     if (p.m === 'cond' || p.m === 'cable' || p.m === 'cu' || p.m === 'steelw') continue;
     const q = primRect(p);
-    if (q && q.z < 0.4) plinths.push(q.r);
+    if (q && q.z < 0.4) {
+      plinths.push(q.r);
+      // Whole footprint of each piece of bay equipment, legs and the ground between them
+      if (p.L === 'eq' && p.o) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
+    }
   }
-  return { S, strips, exits, items, plinths };
+  return { S, strips, exits, items, plinths, feet: Object.values(feet) };
 }
 
 function fitSite(ctx) {
@@ -773,7 +777,8 @@ function fitSite(ctx) {
       let ys = null;
       for (let k = 0; k <= 200 && ys == null; k++) {
         const v = tgt + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1;
-        if (clear(rc(x0, v - hw, xe, v + hw), 'x')) ys = v;
+        const r = rc(x0, v - hw, xe, v + hw);
+        if (clear(r, 'x') && !sc.feet.some(f => hits(r, f, 0.3))) ys = v;
       }
       if (ys == null) continue;
       const it = add('wt' + yd.id + side, x0, ys, xe, ys, TR.main, 'W1');

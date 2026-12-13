@@ -134,6 +134,7 @@ export function normalise(src) {
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
     if (typeof it.name === 'string') item.name = it.name;
     if (it.yard) item.yard = String(it.yard);
+    if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);
   }
   d.seq = Math.max(num(src.seq, 1), maxId + 1);

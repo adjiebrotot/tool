@@ -73,8 +73,10 @@ export const ITEM_RULES = {
   kiosk: { solid: true, cross: ['trench'], inBay: true, why: 'a marshalling kiosk' },
   fw: { solid: true, cross: ['tx', 'reactor', 'trench'], near: { types: ['tx', 'reactor'], m: 3 }, why: 'a fire wall' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
-  trench: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast'], inBay: true, why: 'a cable trench' },
-  road: { solid: false, cross: ['road', 'trench'], why: 'a road' },
+  dg: { solid: true, cross: ['trench', 'duct'], why: 'a standby generator' },
+  trench: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable trench' },
+  duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable duct' },
+  road: { solid: false, cross: ['road', 'trench', 'duct'], why: 'a road' },
 };
 
 /* ---- Quick questions the palette and a drop ask ---------------------------------------------- */
@@ -208,6 +210,21 @@ function siteRules(d, S, add) {
           : cap(r.why) + ' cannot stand on a bay\'s equipment area. Move it clear of the bay.');
         break;
       }
+    }
+  }
+  // A trench or duct runs beside the plinths, never under them
+  const plinths = [];
+  for (const p of S.prims || []) {
+    if (p.L !== 'eq' || p.k !== 'box' || p.m !== 'conc' || p.c[2] - p.s[2] / 2 > 0.4) continue;
+    const c = Math.abs(Math.cos(p.yaw || 0)), s = Math.abs(Math.sin(p.yaw || 0)), ex = (p.s[0] * c + p.s[1] * s) / 2, ey = (p.s[0] * s + p.s[1] * c) / 2;
+    plinths.push({ o: p.o, r: [[p.c[0] - ex, p.c[1] - ey], [p.c[0] + ex, p.c[1] - ey], [p.c[0] + ex, p.c[1] + ey], [p.c[0] - ex, p.c[1] + ey]] });
+  }
+  for (const R of items) {
+    if (R.item.type !== 'trench' && R.item.type !== 'duct') continue;
+    const q = plinths.find(P => overlapArea(foot(R), P.r) > 0.05);
+    if (q) {
+      const el = S.els && S.els[q.o], what = el ? (el.el.desig || el.defn.desig || el.el.type) : 'a plinth';
+      add('warn', 'under-plinth', [R.item.id, q.o], nm(R) + ' runs under ' + what, 'A cable route keeps clear of foundations: run it beside the plinths, where the cables can be pulled in and the foundation is not undermined.');
     }
   }
   // Fire walls stand against what they protect
