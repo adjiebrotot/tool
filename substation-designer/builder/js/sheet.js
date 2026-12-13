@@ -10,7 +10,7 @@
 
 import { project, bboxOf } from './project.js';
 import { SCHEMES } from './model.js';
-import { DEFS, BAY_KINDS } from './library.js';
+import { DEFS, BAY_KINDS, stateTag } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
@@ -258,7 +258,7 @@ function drawSLD(S, d, opts) {
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'sld', print, T));
   out.push('</svg>');
   let svg = out.join('');
-  if (opts.idp) svg = svg.replace(/\bsdClip\b/g, opts.idp + 'Clip');
+  if (opts.idp) svg = svg.replace(/\bsdClip(\w*)\b/g, opts.idp + 'Clip$1');
   const map = { k: L.k, ox: L.ox, oy: L.oy, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], kind: 'sld', V };
   return { svg, map };
 }
@@ -348,7 +348,7 @@ export function draw(S, d, view, opts = {}) {
   out.push('</svg>');
   let svg = out.join('');
   // More than one sheet on a page (the template pictures) keeps its own clip and patterns
-  if (opts.idp) svg = svg.replace(/\bsd(Clip|Earth|Wall)\b/g, opts.idp + '$1');
+  if (opts.idp) svg = svg.replace(/\bsd(Clip\w*|Earth|Wall)\b/g, opts.idp + '$1');
   return { svg, map };
 }
 
@@ -788,7 +788,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       // first clear place beside the bay (clear of conductors, plant and the other tags)
       const R = S.els[L.o];
       if (R && R.F && R.F.ph && R.F.ph.length) {
-        const F = R.F, x = R.el.x, W = F.toWorld, code = R.el.desig || R.defn.desig, tws = tw(code, fn, true) + 1.2, hh = hn + 0.9;
+        const F = R.F, x = R.el.x, W = F.toWorld, tg = stateTag(R.el), code = (R.el.desig || R.defn.desig) + (tg ? ' ' + tg : ''), tws = tw(code, fn, true) + 1.2, hh = hn + 0.9;
         const lats = [F.ph[F.ph.length - 1], F.ph[0]], dones = [];
         let put = false;
         for (const rr of [3.4, 5, 7, 10, 14]) {
@@ -1046,7 +1046,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
       if (R.el.x < bb.x0 - 1e-6 || R.el.x > bb.x1 + 1e-6) continue;
       const top = Math.max(...R.term.flatMap(t => Object.values(t).map(v => v[2])), 1);
       const x = X(R.el.x);
-      const s = R.el.desig || R.defn.desig, w = tw(s, fn, true) + 2;
+      const tg = stateTag(R.el), s = (R.el.desig || R.defn.desig) + (tg ? ' ' + tg : ''), w = tw(s, fn, true) + 2;
       let y = Y(top) - 6 - hn;
       while (seen.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < T.pitch)) y -= T.pitch + 0.5;
       seen.push([x, y, w]);
@@ -1478,8 +1478,17 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   return o.join('');
 }
 
-/* A small plan of the site, the bay the section cuts filled in and the cut marked A–A, or for a
-   side elevation the switchyard filled in and the way it is seen. */
+/* A small plan of the site: the general arrangement itself at the key's scale (equipment,
+   busbars and conductors, gantries, buildings, roads, trenches and the fence, in fine lines), the
+   bay the section cuts tinted over it and the cut marked A–A, or for a side elevation the
+   switchyard tinted and the way it is seen. */
+// The plan's shapes for the key plan, worked out once for a scene however many sheets ask
+const KEY_SHAPES = new WeakMap();
+function keyShapes(S) {
+  let sh = KEY_SHAPES.get(S);
+  if (!sh) { sh = project(S.prims, { mode: 'plan' }).sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0)); KEY_SHAPES.set(S, sh); }
+  return sh;
+}
 function keyBounds(S, d) {
   let x0 = 0, y0 = 0, x1 = d.site.W, y1 = d.site.D;
   for (const b of S.bays) for (const p of b.strip) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
@@ -1492,21 +1501,27 @@ function keyPlan(S, d, V, kb, box, T) {
   if (mw <= 0 || mh <= 0 || bh < 20) return '';
   const k = Math.min(bw / mw, bh / mh);
   const ox = box.x0 + (bw - mw * k) / 2 - bx0 * k, oy = box.y0 + T.h.head + (bh + mh * k) / 2 + by0 * k;
-  const X = x => ox + x * k, Y = y => oy - y * k, P = p => f2(X(p[0])) + ',' + f2(Y(p[1]));
+  const X = x => ox + x * k, Y = y => oy - y * k, C = p => [X(p[0]), Y(p[1])], P = p => f2(X(p[0])) + ',' + f2(Y(p[1]));
   const st = S.site;
+  // The plan's own shapes, far to near as the plan draws them. Left out: alternate positions and
+  // swept paths (dashed, too fine to read here) and anything under a fifth of a millimetre across.
+  const min = 0.2 / k;
+  const shapes = keyShapes(S).filter(q => {
+    if (q.hid || q.cls === 'sym') return false;
+    if (q.t === 'circle' || q.t === 'ring') return q.r >= min / 2;
+    const bb = bboxOf([q]);
+    return bb.x1 - bb.x0 >= min || bb.y1 - bb.y0 >= min;
+  });
+  const clip = 'sdClipKey';
+  o.push('<clipPath id="' + clip + '"><rect x="' + f2(box.x0) + '" y="' + f2(box.y0) + '" width="' + f2(bw) + '" height="' + f2(box.y1 - box.y0) + '"/></clipPath>');
+  o.push('<g class="sd-kpg" clip-path="url(#' + clip + ')">');
+  for (const q of shapes) o.push(shapeSvg(q.o ? Object.assign({}, q, { o: null }) : q, P, C, k, () => '', true));
+  o.push('</g>');
   o.push('<polygon class="sd-kp sd-kp-site" points="' + st.boundary.map(P).join(' ') + '"/>');
   o.push('<polygon class="sd-kp sd-kp-fence" points="' + st.fence.map(P).join(' ') + '"/>');
-  for (const R of Object.values(S.items)) {
-    if (R.item.type === 'trench') continue;
-    let pg; try { pg = footprint(R); } catch (e) { continue; }
-    o.push('<polygon class="sd-kp' + (R.item.type === 'road' ? ' sd-kp-road' : '') + '" points="' + pg.map(P).join(' ') + '"/>');
-  }
+  // What the view shows, tinted over the plan
   const on = b => (V.kind === 'sec' && b.id === V.bay.id) || (V.kind === 'side' && b.yardId === V.yard.id);
-  for (const b of S.bays) o.push('<polygon class="sd-kp' + (on(b) ? ' sd-kp-on' : '') + '" points="' + b.strip.map(P).join(' ') + '"/>');
-  for (const bus of Object.values(S.buses)) {
-    const ph = bus.phases[Math.floor(bus.phases.length / 2)] || bus.phases[0];
-    if (ph && ph.length) o.push('<polyline class="sd-kp-bus" points="' + [ph[0], ph[ph.length - 1]].map(P).join(' ') + '"/>');
-  }
+  for (const b of S.bays) if (on(b)) o.push('<polygon class="sd-kp sd-kp-on" points="' + b.strip.map(P).join(' ') + '"/>');
   // The cutting plane (ISO 128-44): a chain line along the bay, arrows the way it is seen
   const arrow = (p, dx, dy, lab) => {
     const L = Math.max(4, 1.6 * T.h.head), w = 0.32 * L, ex = p[0] + dx * L, ey = p[1] + dy * L;
@@ -1567,10 +1582,10 @@ function legendRows(S, V, d) {
   return [...groups.values()].sort((a, b) => [...a.tags][0].localeCompare([...b.tags][0], 'en', { numeric: true })).map(g => [range(g.tags), g.name, String(g.n), g.rating]);
 }
 function paramNote(R) {
-  const P = R.P;
-  if (R.el.type === 'ds') return ', ' + ({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es !== 'none' ? ', earthing switch' : '');
-  if (R.el.type === 'cb') return P.variant === 'double' ? ', T-type' : ', I-type';
-  return '';
+  const P = R.P, tg = stateTag(R.el), st = tg === 'N.O.' ? ', normally open' : tg === 'N.C.' ? ', normally closed' : '';
+  if (R.el.type === 'ds') return ', ' + ({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es !== 'none' ? ', earthing switch' : '') + st;
+  if (R.el.type === 'cb') return (P.variant === 'double' ? ', T-type' : ', I-type') + st;
+  return st;
 }
 
 function fmtDate(iso) {
@@ -1614,7 +1629,9 @@ const PRINT_CSS = [
   '.sd-t-yard,.sd-t-bay,.sd-t-bus,.sd-t-item,.sd-sec{font-weight:700}',
   '.sd-head{font-weight:700}', '.sd-b{font-weight:700}', '.sd-dot{fill:#173f8a;stroke:#173f8a}',
   '.sd-kp{fill:none;stroke:#555;stroke-width:0.13}', '.sd-kp-site{stroke:#111;stroke-width:0.25;stroke-dasharray:4 1 1 1}', '.sd-kp-fence{stroke-dasharray:1.5 0.8}',
-  '.sd-kp-road{fill:#ececec}', '.sd-kp-on{fill:#c9d3e6;stroke:#111;stroke-width:0.25}', '.sd-kp-bus{stroke:#173f8a;stroke-width:0.35;fill:none}',
+  '.sd-kp-road{fill:#ececec}', '.sd-kp-on{fill:#3b5fa8;fill-opacity:0.22;stroke:#111;stroke-width:0.25}',
+  '.sd-kpg *{stroke-width:0.07;stroke:#555}', '.sd-kpg .sd-cond,.sd-kpg .sd-bus{stroke:#173f8a}', '.sd-kpg .sd-bus{stroke-width:0.13}', '.sd-kpg .sd-bld,.sd-kpg .sd-wall{stroke:#222;stroke-width:0.1}', '.sd-kpg .sd-dot{fill:#173f8a;stroke:none}',
+  '.sd-kpg .sd-fence,.sd-kpg .sd-trench,.sd-kpg .sd-drain,.sd-kpg .sd-cable{stroke-dasharray:0.8 0.4}', '.sd-kpg .sd-cl,.sd-kpg .sd-gl{display:none}', '.sd-kp-bus{stroke:#173f8a;stroke-width:0.35;fill:none}',
   '.sd-kp-cut{stroke:#111;stroke-width:0.5;fill:none}', '.sd-kp-chain{stroke-width:0.25;stroke-dasharray:6 1 1 1}', '.sd-kp-arrow{fill:#111}',
   '.sd-pick{fill:none;stroke:none}', '.sd-halo{fill:#fff;stroke:#fff;stroke-linejoin:round}',
   '.sd-sb{font-weight:700}', '.sd-sbus{font-weight:700;fill:#173f8a}', '.sd-soft{fill:#444}',

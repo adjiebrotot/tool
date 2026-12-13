@@ -18,7 +18,7 @@
 
    The components themselves live in parts/, one file per family; this module gathers them. */
 
-import { DEFS } from './parts/common.js';
+import { DEFS, SWITCH_STATE, stateOf, stateTag } from './parts/common.js';
 import './parts/breakers.js';
 import './parts/disconnectors.js';
 import './parts/instr.js';
@@ -27,7 +27,7 @@ import './parts/structures.js';
 import './parts/power.js';
 import './parts/buildings.js';
 import './parts/civil.js';
-export { DEFS };
+export { DEFS, SWITCH_STATE, stateOf, stateTag };
 
 // The palette lists components in this order; a type not named here follows the rest.
 const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];

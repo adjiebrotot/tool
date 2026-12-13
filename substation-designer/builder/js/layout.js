@@ -25,7 +25,7 @@
      bay.feeds                                       on to a transformer's bushings (HV), or by
                                                      cable below ground (LV, or a cable box)     */
 
-import { DEFS, resolveParams } from './library.js';
+import { DEFS, resolveParams, stateTag } from './library.js';
 import { figs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
@@ -369,7 +369,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const mid = term[1] || term[0];
     const tz = mid ? Math.max(...Object.values(mid).map(v => v[2])) : 3;
     const lx = mid ? (Math.min(...Object.values(mid).map(v => v[0])) + Math.max(...Object.values(mid).map(v => v[0]))) / 2 : el.x;
-    S.labels.push({ o: el.id, text: el.desig || defn.desig, at: W([stag ? lx : el.x, 0, tz + 0.6]), kind: 'el', bay: bay.id });
+    // A switch standing other than its kind usually does carries N.O. or N.C. after its code
+    const tg = stateTag(el);
+    S.labels.push({ o: el.id, text: (el.desig || defn.desig) + (tg ? ' ' + tg : ''), at: W([stag ? lx : el.x, 0, tz + 0.6]), kind: 'el', bay: bay.id });
   }
 
   const conds = [], cables = [], portalsAt = [], g = new Geo();
@@ -680,6 +682,7 @@ function shiftX(p, dx) {
   if (p.p) p.p = s(p.p);
   if (p.q) p.q = s(p.q);
   if (p.pts) p.pts = p.pts.map(s);
+  if (p.mv && p.mv.p) p.mv = Object.assign({}, p.mv, { p: s(p.mv.p) });
 }
 
 function nearestOnBusLocal(bus, k, W, inv, exit, entry) {

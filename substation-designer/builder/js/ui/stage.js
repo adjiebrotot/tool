@@ -315,7 +315,10 @@ export function createStage(app, host) {
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
     if (!t) { fit(); return; }
-    // Double-click a bay's equipment in the plan or the single line diagram: its section
+    // Double-click a switch (breaker, disconnector, earthing switch) in any drawing: it opens or
+    // closes, and every view follows
+    if (app.toggleSwitch(t.getAttribute('data-o'))) return;
+    // Double-click a bay's other equipment in the plan or the single line diagram: its section
     const f = findAny(app.d, t.getAttribute('data-o'));
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (bay && (map.kind === 'plan' || map.kind === 'sld')) app.showSection('sec:' + bay.id);

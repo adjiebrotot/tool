@@ -10,10 +10,15 @@
    scissor rises from its column to a fixed contact bar hung from the busbar.
 
    An integral earthing switch lies folded along the base frame, beside the column line, and
-   rises to a fixed contact under the terminal it earths. Open blades are drawn dashed in the
-   plan and the elevations, with the path they sweep (ISO 128-20 for the alternate position). */
+   rises to a fixed contact under the terminal it earths.
 
-import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT } from './common.js';
+   Each switch stands in its normal state (its 'state' parameter, the same the single line
+   diagram draws): its blades are solid in that position in the plan, the elevations and the 3D
+   model, and dashed in the other, with the path they sweep (ISO 128-20 for the alternate
+   position). A disconnector is normally closed, an earthing switch normally open. */
+
+import { movePrim } from '../geo.js';
+import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
 // A flat terminal pad (a four hole palm) at height z, from x0 outwards by dx.
@@ -49,29 +54,45 @@ function arc(cx, cy, z, r, a0, a1, n = 9) {
   for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z]); }
   return out;
 }
-// Drawing-only helpers: the open position (dashed) and a swept path (thin line).
-function openTube(g, pts, r) { const q = g.tube(pts, r, 'alu'); q.only2d = 1; q.hid = 1; }
+// Drawing-only helper: the path a blade tip sweeps (thin line).
 function sweep(g, pts) { g.tube(pts, 0.008, 'sym').only2d = 1; }
+// A blade in its normal position (solid, and in 3D) and its other position (dashed, drawings only)
+/* The parts that move when the switch operates: draw(sub) draws them closed, mv says how they go
+   to open (movePrim, geo.js), and they are placed in the pose open says. Each carries mv and the
+   pose it stands in, so the 3D view can swing it from one pose to the other; their tubes are drawn
+   again dashed in the other pose, for the drawings. tag false leaves mv off (a part that does not
+   move with this switch, such as a disconnector's own earthing blade). */
+function moving(g, open, mv, draw, tag = true) {
+  const sub = new Geo(), at = open ? 1 : 0;
+  draw(sub);
+  for (const q of sub.p) {
+    const n = movePrim(q, mv, 0, at);
+    if (tag) n.mv = Object.assign({ at }, mv);
+    g.p.push(n);
+    if (q.k === 'tube') { const alt = movePrim(q, mv, 0, 1 - at); alt.only2d = 1; alt.hid = 1; g.p.push(alt); }
+  }
+}
+const UP = [0, 0, 1], QUARTER = Math.PI / 2;
 
 /* An earthing blade on the base frame: hinged on a bracket at x = xh, lying folded along the
    frame toward -s (inward) at height zr when open, and standing vertical at xh to its fixed
    contact under the live part at height zt when closed. y is the pole line, yc the blade line
-   (off to one side of the columns), xs the x of the live part the contact hangs from. */
+   (off to one side of the columns), xs the x of the live part the contact hangs from; closed
+   draws it standing in the contact, the folded position dashed. */
 function earthBlade(g, o) {
-  const { xh, s, y, yc, zf1, zt, xs, Lb } = o, zr = zf1 + 0.16, zc = zr + Lb;
+  const { xh, s, y, yc, zf1, zt, xs, Lb, closed } = o, zr = zf1 + 0.16, zc = zr + Lb;
   const sy = Math.sign(yc - y) || 1;
   g.box(xh, (y + yc) / 2, zf1 - 0.08, 0.16, Math.abs(yc - y) + 0.12, 0.1, 'galv');            // bracket off the frame
   g.box(xh, yc, zf1, 0.18, 0.14, 0.16, 'galv');                                                // hinge block
   g.cyl(xh, yc, zr - 0.07, 0.05, 0.14, 'alu');                                                 // pivot
-  g.tube([[xh, yc, zr], [xh - s * Lb, yc, zr]], 0.026, 'alu');                                 // blade folded along the frame
   g.box(xh - s * (Lb + 0.02), yc, zf1 + 0.03, 0.06, 0.1, 0.14, 'galv');                        // rest clamp
   g.tube([[xh, yc - sy * 0.03, zr - 0.05], [xh, y, zf1 + 0.02]], 0.014, 'cu');                // earth braid to the frame
   // The fixed contact: a bracket from the live part and a jaw the blade tip enters
   if (Math.abs(xh - xs) > 0.05) g.box((xh + xs) / 2, y, zt - 0.1, Math.abs(xh - xs) + 0.1, 0.1, 0.06, 'alu');
   g.box(xh, (y + yc) / 2, zt - 0.1, 0.12, Math.abs(yc - y) + 0.1, 0.06, 'alu');
   g.box(xh, yc, zc + 0.05, 0.1, 0.1, Math.max(0.05, zt - 0.1 - zc - 0.02), 'alu');
-  // Closed position and the path the tip sweeps (front elevation)
-  openTube(g, [[xh, yc, zr], [xh, yc, zc]], 0.026);
+  // The blade, folded along the frame (open) or standing in the jaw (closed), and the path the tip sweeps
+  moving(g, !closed, { k: 'rot', p: [xh, yc, zr], a: [0, -s, 0], ang: QUARTER }, q => q.tube([[xh, yc, zr], [xh, yc, zc]], 0.026, 'alu'), !!o.tag);
   const pts = [];
   for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; pts.push([xh - s * Lb * Math.cos(a), yc, zr + Lb * Math.sin(a)]); }
   sweep(g, pts);
@@ -89,6 +110,7 @@ def({
       db: 'Three columns: the centre one turns a blade that opens at both ends. Shorter blades swing across the bay than a centre break.',
       vb: 'The blade lifts upwards to open, so the phase spacing can be tight, but it needs height above it.',
       pg: 'A scissor arm reaches up to the busbar right above it. Each phase sits under its own busbar phase, so the three poles stand on a diagonal.' } },
+    STATE('ds'),
     SUPH,
     { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000) },
     { k: 'A', label: 'Column spacing', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => r2((P.variant === 'db' ? interp(DS_DB, c.Um)[0] : P.variant === 'pg' ? 0.6 : interp(DS_CB, c.Um)[0]) / 1000), when: P => P.variant !== 'pg', tip: 'Centre to centre of the outer insulator columns of one pole.' },
@@ -102,7 +124,7 @@ def({
   len: P => P.variant === 'pg' ? 1.2 : P.A + 0.9,
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, C = P.insH, A = P.A, ri = insR(C), term = [];
-    const big = c.Um >= 300, hv = c.Um >= 245, zi = P.supH;
+    const big = c.Um >= 300, hv = c.Um >= 245, zi = P.supH, open = P.state === 'open';
     const fh = r2(0.14 + 0.0002 * c.Um), bh = r2(0.1 + 0.0002 * c.Um);
     const zf1 = zi - bh, zf0 = zf1 - fh;                 // base frame top, and its bottom (the support top)
     const k0 = Math.min(1.25, Math.max(0.9, Math.sqrt((P.Ir || c.Irf || 2000) / (c.Irf || 2000))));
@@ -125,19 +147,21 @@ def({
         palm(g, x + 0.25, y, zh + 0.19, 0.35);
         const zb = zh + 0.38;
         const zfc = ctx.link ? ctx.link.z - 0.35 : zb + 2.6;            // fixed contact under the busbar
+        // The scissor: risen into the fixed contact when closed, folded down onto its gearbox when
+        // open (spread wider, its arms near flat); the other position dashed
         const zc = zfc - 0.08, zm = (zb + zc) / 2, w = Math.min(0.6, Math.max(0.25, (zc - zb) / 6));
-        for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) g.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
-        for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) g.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // pivots
-        rod(g, [x - w, y, zm], [x + w, y, zm], 0.02);
-        g.box(x, y, zc - 0.05, 0.25, 0.25, 0.08, 'alu');
-        g.cylAx([x - 0.45, y, zc + 0.03], [x + 0.45, y, zc + 0.03], 0.03, 'alu');      // contact shoe
+        moving(g, open, { k: 'scale', p: [x, y, zb], s: [0.45 / w, 1, 0.55 / Math.max(0.6, zc - zb)] }, q => {
+          for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) q.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
+          for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) q.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // pivots
+          rod(q, [x - w, y, zm], [x + w, y, zm], 0.02);
+          q.box(x, y, zc - 0.05, 0.25, 0.25, 0.08, 'alu');
+          q.cylAx([x - 0.45, y, zc + 0.03], [x + 0.45, y, zc + 0.03], 0.03, 'alu');      // contact shoe
+        });
         if (ctx.link) {
           // The fixed contact: a bar along the bay hung from the busbar phase
           g.cylAx([x - 0.6, y, zfc], [x + 0.6, y, zfc], 0.025, 'alu');
           for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfc], [x + s * 0.15, y, ctx.link.z], 0.02, 'alu');
         }
-        // The folded scissor, as the open position
-        for (const s of [-1, 1]) openTube(g, [[x, y, zb + 0.05], [x + s * 0.45, y, zb + 0.28], [x, y, zb + 0.5]], 0.035);
         if (big) g.ring(x, y, zh + 0.45, 0.3, 0.035);
         mechBox(g, x - 0.45, y + rc + 0.22, zf0 - 0.05, false);
         rod(g, [x - 0.45, y + rc + 0.22, zf0 - 0.05], [x - 0.45, y, zf0 - 0.05], 0.025);
@@ -171,16 +195,18 @@ def({
       let reach = A / 2 + 0.1;
       if (P.variant === 'db') {
         // The blade on the centre column, its contacts at both ends entering jaws on the outer columns
-        g.box(0, y, zh, 0.36, 0.2, 0.12, 'alu');
-        g.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.1, y, zb]], rb, 'alu');
+        // The centre column turns the blade and its head a quarter, across the bay, to open
+        const Lr = A / 2 - 0.1;
+        moving(g, open, { k: 'rot', p: [0, y, zb], a: UP, ang: QUARTER }, q => {
+          q.box(0, y, zh, 0.36, 0.2, 0.12, 'alu');
+          q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.1, y, zb]], rb, 'alu');
+        });
         for (const s of [-1, 1]) {
           g.box(s * A / 2, y, zh, 0.26, 0.22, 0.12 + rb * 2, 'alu');
           g.cylAx([s * (A / 2 - 0.08), y, zb], [s * (A / 2 - 0.2), y, zb], rb * 1.5, 'alu');
         }
         if (hv) g.ring(0, y, zb, 0.28, 0.035);
-        const Lr = A / 2 - 0.1;
         for (const s of [-1, 1]) sweep(g, arc(0, y, zb, Lr, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI / 2 : 3 * Math.PI / 2));
-        openTube(g, [[0, y - Lr, zb], [0, y + Lr, zb]], rb);
         reach = A / 2 + 0.05;
       } else if (P.variant === 'vb') {
         // Operating insulator beside the hinge column, its crank to the hinge gearbox
@@ -189,11 +215,11 @@ def({
         column(g, xo, y, zi, C * 0.96, { r: ri.r * 0.8, rc: ri.rc * 0.85 }, P.mat);
         rod(g, [xo, y, zi + C * 0.96], [-A / 2, y, zh + 0.1], 0.03);
         g.box(-A / 2 - 0.05, y, zh - 0.05, 0.42, 0.28, 0.3, 'alu');                 // hinge gearbox
-        g.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu');
+        // The blade lifts on its hinge to stand upright when open
+        moving(g, open, { k: 'rot', p: [-A / 2 + 0.1, y, zb], a: [0, -1, 0], ang: QUARTER }, q => q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu'));
         g.box(A / 2, y, zh, 0.24, 0.24, 0.12 + rb * 2, 'alu');                        // jaw
         g.cylAx([-A / 2 + 0.1, y + 0.1, zh - 0.1], [-A / 2 + A * 0.3, y + 0.1, zb - 0.05], 0.035, 'galv');   // balance spring
         g.cylAx([-A / 2 - 0.3, y, zb], [-A / 2 - 0.3, y, zb - 0.35], 0.07, 'galv');  // counterweight
-        openTube(g, [[-A / 2 + 0.1, y, zb], [-A / 2 + 0.1, y, zb + Lv]], rb);
         const pts = [];
         for (let i = 0; i <= 9; i++) { const a = Math.PI / 2 * i / 9; pts.push([-A / 2 + 0.1 + (Lv - 0.1) * Math.cos(a), y, zb + (Lv - 0.1) * Math.sin(a)]); }
         sweep(g, pts);
@@ -201,20 +227,23 @@ def({
       } else {
         // Coupling between the two turning columns, under the frame
         rod(g, [-A / 2 + 0.2, y - 0.16, zf0 + fh / 2], [A / 2 - 0.2, y - 0.16, zf0 + fh / 2], 0.02);
-        for (const s of [-1, 1]) {
-          g.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
-          g.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
-        }
-        // Male rod from the left arm into the finger contact on the right arm
-        g.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
-        g.cylAx([0.2, y, zb], [0.06, y, zb], rb * 1.6, 'alu');
-        if (hv) g.ring(0.04, y, zb, 0.28, 0.035);
         // Open: both arms turn 90 degrees, one each way, and sweep a quarter circle
-        const Lr = A / 2 - 0.02;
+        // Each column turns its head and arm: the male rod on the left arm, the finger contact
+        // (and its corona ring) on the right one
+        const Lr = A / 2 - 0.09;
+        for (const s of [-1, 1]) {
+          moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: QUARTER }, q => {
+            q.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
+            q.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
+            if (s < 0) q.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
+            else {
+              q.cylAx([0.2, y, zb], [0.06, y, zb], rb * 1.6, 'alu');
+              if (hv) q.ring(0.04, y, zb, 0.28, 0.035);
+            }
+          });
+        }
         sweep(g, arc(-A / 2, y, zb, Lr, 0, Math.PI / 2));
         sweep(g, arc(A / 2, y, zb, Lr, Math.PI, 3 * Math.PI / 2));
-        openTube(g, [[-A / 2, y, zb], [-A / 2, y + Lr, zb]], rb);
-        openTube(g, [[A / 2, y, zb], [A / 2, y - Lr, zb]], rb);
       }
       for (const s of [-1, 1]) {
         palm(g, s * (A / 2 + 0.08), y, zt + 0.04, s * 0.26);                                  // terminal pad
@@ -265,7 +294,7 @@ def({
    busbar earthing switch). */
 def({
   type: 'es', name: 'Earthing switch', short: 'Earthing switch', group: 'switch', desig: 'Q8', role: 'shunt', kind: 'bay',
-  params: [SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
+  params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
     { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 5, max: 100, step: 1, def: c => c.Ik || 40 },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: () => 'common' }, SUPSTYLE, MAT],
   len: P => 0.9 + P.insH * 0.85,
@@ -285,7 +314,7 @@ def({
       g.cyl(xp, y, zt, 0.13, 0.12, 'alu');
       palm(g, xp - 0.05, y, zt + 0.1, -0.3);                                           // line terminal pad
       if (hv) g.ring(xp, y, zt + 0.12, 0.28, 0.035);
-      earthBlade(g, { xh, s: 1, y, yc: y + yo, zf1, zt: zt + 0.1, xs: xp, Lb });
+      earthBlade(g, { xh, s: 1, y, yc: y + yo, zf1, zt: zt + 0.1, xs: xp, Lb, closed: P.state === 'closed', tag: true });
       term.push({ t: [xp, y, zt + 0.12] });
       ctx.live.push({ k, lowZ: zt - 0.1, insBase: zi, halfW: Math.max(0.15, yo + 0.05) });
       if (!sup) {

@@ -127,7 +127,15 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-kp-site { stroke: var(--sd-ink); stroke-dasharray: 6 1.5 1.5 1.5; }
 .sd-svg .sd-kp-fence { stroke-dasharray: 2 1; }
 .sd-svg .sd-kp-road { fill: var(--sd-road); }
-.sd-svg .sd-kp-on { fill: color-mix(in srgb, var(--sd-cond) 28%, var(--sd-paper)); stroke: var(--sd-ink); stroke-width: 1; }
+.sd-svg .sd-kp-on { fill: var(--sd-cond); fill-opacity: .22; stroke: var(--sd-ink); stroke-width: 1; }
+/* The key plan's own drawing of the plan: every line hairline, the conductors in their colour */
+.sd-svg .sd-kpg * { stroke-width: .35; stroke: var(--sd-soft); }
+.sd-svg .sd-kpg .sd-cond, .sd-svg .sd-kpg .sd-bus { stroke: var(--sd-cond); }
+.sd-svg .sd-kpg .sd-bus { stroke-width: .6; }
+.sd-svg .sd-kpg .sd-bld, .sd-svg .sd-kpg .sd-wall { stroke: var(--sd-ink); stroke-width: .5; }
+.sd-svg .sd-kpg .sd-dot { fill: var(--sd-cond); stroke: none; }
+.sd-svg .sd-kpg .sd-fence, .sd-svg .sd-kpg .sd-trench, .sd-svg .sd-kpg .sd-drain, .sd-svg .sd-kpg .sd-cable { stroke-dasharray: 2 1; }
+.sd-svg .sd-kpg .sd-cl, .sd-svg .sd-kpg .sd-gl { display: none; }
 .sd-svg .sd-kp-bus { fill: none; stroke: var(--sd-cond); stroke-width: 1; }
 .sd-svg .sd-kp-cut { fill: none; stroke: var(--sd-ink); stroke-width: 1.4; }
 .sd-svg .sd-kp-chain { stroke-width: .9; stroke-dasharray: 10 3 2 3; }

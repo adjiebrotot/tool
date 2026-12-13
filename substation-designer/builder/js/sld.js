@@ -17,7 +17,7 @@
    sldScene(S, d) gives { prims, x0, y0, W, H, legend } in diagram units (y down, about a
    millimetre at full size); sheet.js fits it on the sheet and draws it with sldSvg. */
 
-import { DEFS } from './library.js';
+import { DEFS, stateOf, stateTag } from './library.js';
 import { SCHEMES } from './model.js';
 import { designations, eqTag } from './names.js';
 import { ratingsOf as CL_RT } from './classes.js';
@@ -72,10 +72,12 @@ function earth(sc, F, b, o) {
 }
 // A frame along the same conductor direction, moved to (a, b) in F, for a symbol drawn sideways
 function H2(F, a, b) { const p = F.T(a, b), q = F.T(a + 1, b); return frame(p[0], p[1], q[0] - p[0], q[1] - p[1], F.s); }
-// Breaker, disconnector: a make contact, its fixed contact marked × or with a bar
-function contact(sc, F, kind, o) {
+// Breaker, disconnector: a make contact, its fixed contact marked × or with a bar. Drawn in its
+// normal state, the one the plan, the sections and the 3D model show: open, the blade stands off
+// at an angle; closed, it lies in line on the fixed contact.
+function contact(sc, F, kind, o, closed) {
   const T = F.T;
-  sc.pl([T(0, 4.5), T(0, 2.2), T(-2.6, -2.3)], C_EQ, o);
+  sc.pl(closed ? [T(0, 4.5), T(0, -2.2)] : [T(0, 4.5), T(0, 2.2), T(-2.6, -2.3)], C_EQ, o);
   sc.pl([T(0, -2.2), T(0, -4.5)], C_EQ, o);
   if (kind === 'ds') sc.pl([T(-1.4, -2.2), T(1.4, -2.2)], C_EQ, o);
   else { sc.pl([T(-1, -3.2), T(1, -1.2)], C_EQ, o); sc.pl([T(-1, -1.2), T(1, -3.2)], C_EQ, o); }
@@ -89,10 +91,10 @@ function bumps(F, b0, b1, n) {
   }
   return pts;
 }
-function series(sc, type, F, o, cores = 0) {
+function series(sc, type, F, o, cores = 0, closed = false) {
   const T = F.T;
-  if (type === 'cb' || type === 'cbdt') contact(sc, F, 'cb', o);
-  else if (type === 'ds') contact(sc, F, 'ds', o);
+  if (type === 'cb' || type === 'cbdt') contact(sc, F, 'cb', o, closed);
+  else if (type === 'ds') contact(sc, F, 'ds', o, closed);
   else if (type === 'ct') {
     // The primary through a ring, a secondary tick for each core (IEC 60617 current transformer)
     sc.pl([T(0, 3.2), T(0, -3.2)], C_EQ, o); sc.circ(T(0, 0), 2 * F.s, C_EQ, o);
@@ -105,7 +107,7 @@ function series(sc, type, F, o, cores = 0) {
   }
   else { sc.pl([T(0, 3), T(0, -3)], C_EQ, o); sc.pl([T(-1.5, -1.5), T(1.5, -1.5), T(1.5, 1.5), T(-1.5, 1.5), T(-1.5, -1.5)], C_EQ, o); }
 }
-function shunt(sc, type, F, o) {
+function shunt(sc, type, F, o, closed = false) {
   const T = F.T, s = F.s;
   if (type === 'sa') {
     sc.pl([T(0, 0), T(0, 1.5)], C_EQ, o);
@@ -136,7 +138,7 @@ function shunt(sc, type, F, o) {
     // Earthing switch: a disconnector to earth
     sc.pl([T(0, 0), T(0, 1.6)], C_EQ, o);
     sc.pl([T(-1.3, 1.6), T(1.3, 1.6)], C_EQ, o);
-    sc.pl([T(0, 7), T(0, 5.4), T(-2.3, 1.9)], C_EQ, o);
+    sc.pl(closed ? [T(0, 7), T(0, 1.6)] : [T(0, 7), T(0, 5.4), T(-2.3, 1.9)], C_EQ, o);
     earth(sc, F, 7, o);
   }
 }
@@ -242,7 +244,16 @@ const cableOf = (sc, e) => {
   const irf = figOf(R).Irf;
   return tstr(R.P && R.P.cable, '1 × ' + (irf <= 630 ? 300 : irf <= 1000 ? 630 : 1000) + ' mm² Cu XLPE');
 };
-const tagOf = (sc, bayId, e) => eqTag(sc.X.names, bayId, e.desig || (DEFS[e.type] || {}).desig || '');
+// A switch standing other than its kind usually does carries N.O. or N.C. after its tag, as on the plan
+const tagOf = (sc, bayId, e) => { const tg = stateTag(e); return eqTag(sc.X.names, bayId, e.desig || (DEFS[e.type] || {}).desig || '') + (tg ? ' ' + tg : ''); };
+/* A switch in its normal state (stateOf, the same the plan, the sections and the 3D model draw),
+   and its row in the key, open and closed apart. Anything else as it always was. */
+const isClosed = e => stateOf(e) === 'closed';
+function useOf(e) {
+  const t = e.type === 'cbdt' ? 'cb' : e.type, st = stateOf(e);
+  if (!st) return t;
+  return t === 'es' ? (st === 'closed' ? 'esc' : 'es') : (st === 'open' ? t + 'o' : t);
+}
 /* A station's label: its tag, then its ratings in the small type, down from yc */
 function eqLabel(sc, e, bayId, x, yc, anchor, o, dy = 0) {
   const lines = ratingLines(sc, e);
@@ -756,8 +767,8 @@ function drawStations(sc, x, y0, dir, st, o) {
     if (s.k === 'series') {
       const e = s.e, oe = e.id;
       sc.pick(x - 3, ya, x + 3, yb, oe);
-      series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0);
-      sc.used.add(e.type === 'cbdt' ? 'cb' : e.type);
+      series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
+      sc.used.add(useOf(e));
       eqLabel(sc, e, o, x + 3.8, yc, 'start', oe);
       if (e.type === 'ct') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'ct', x, y: yc });
       if (e.type === 'ds') esOf(sc, e, x, yc, dir, -1, o);
@@ -767,8 +778,8 @@ function drawStations(sc, x, y0, dir, st, o) {
       sc.pick(x + 3.5, a, x + 8.5, a + 10.5, oe);
       sc.pl([[x, a], [x + 6, a]], C_COND, o);
       sc.dot([x, a], o);
-      shunt(sc, e.type, V(x + 6, a), oe);
-      sc.used.add(e.type);
+      shunt(sc, e.type, V(x + 6, a), oe, isClosed(e));
+      sc.used.add(useOf(e));
       const lx = x + (e.type === 'cvt' ? 18 : 8.6);
       eqLabel(sc, e, o, lx, a, 'start', oe, e.type === 'vt' || e.type === 'cvt' ? 3.2 : 4.4);
       if (e.type === 'vt' || e.type === 'cvt') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'vt', x: x + 6 + (e.type === 'cvt' ? 9.2 : 0), y: a + (e.type === 'cvt' ? 0.6 : 2.2) });
@@ -816,8 +827,8 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
       const yb = Y(rowOf(e.bus));
       sc.pick(xi - 3, yS - 4.5, xi + 3, yS + 4.5, e.id);
       sc.pl([[xi, yb], [xi, yS - dir * 4.5]], C_COND, o);
-      series(sc, e.type, V(xi, yS), e.id);
-      sc.used.add(e.type === 'cbdt' ? 'cb' : e.type);
+      series(sc, e.type, V(xi, yS), e.id, 0, isClosed(e));
+      sc.used.add(useOf(e));
       sc.pl([[xi, yS + dir * 4.5], [xi, yN]], C_COND, o);
       sc.dot([xi, yb], o);
       at(e.bus, xi);
@@ -850,8 +861,8 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     const yS = (yS0 - pt[1]) * (yS0 - yb) < 0 && Math.abs(yS0 - pt[1]) > 6 ? yS0 : (pt[1] + yb) / 2;
     sc.pl([pt, [xb, pt[1]], [xb, yS - sg * 4.5]], C_COND, o);
     sc.pick(xb - 3, yS - 4.5, xb + 3, yS + 4.5, bp.el.id);
-    series(sc, bp.el.type, V(xb, yS), bp.el.id);
-    sc.used.add(bp.el.type === 'cbdt' ? 'cb' : bp.el.type);
+    series(sc, bp.el.type, V(xb, yS), bp.el.id, 0, isClosed(bp.el));
+    sc.used.add(useOf(bp.el));
     sc.pl([[xb, yS + sg * 4.5], [xb, yb]], C_COND, o);
     eqLabel(sc, bp.el, o, xb + 3.8, yS, 'start', bp.el.id);
     sc.dot(pt, o); sc.dot([xb, yb], o);
@@ -881,8 +892,8 @@ function drawInline(sc, band, B, xc, Y, at) {
     sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
     const xm = x + s.len / 2, e = s.e;
     sc.pick(x, yr - 3, x + s.len, yr + 3, e.id);
-    series(sc, e.type, H(xm, yr), e.id, e.type === 'ct' ? coresOf((sc.X.S.els[e.id] || { P: {} }).P, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0);
-    sc.used.add(e.type === 'cbdt' ? 'cb' : e.type);
+    series(sc, e.type, H(xm, yr), e.id, e.type === 'ct' ? coresOf((sc.X.S.els[e.id] || { P: {} }).P, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
+    sc.used.add(useOf(e));
     const rl = ratingLines(sc, e);
     sc.txt(xm, yr - 4.6 - rl.length * RP, tagOf(sc, o, e), FS.el, 'sd-s', 'middle', e.id);
     rl.forEach((l, i) => sc.txt(xm, yr - 4.6 - (rl.length - 1 - i) * RP, clip(l), FS.rt, 'sd-s sd-soft', 'middle', e.id));
@@ -1137,7 +1148,8 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1) {
 
 /* ---- The key to the symbols, for the sheet's side column ----------------------------------- */
 const KEY = [
-  ['bus', 'Busbar'], ['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch'],
+  ['bus', 'Busbar'], ['cb', 'Circuit breaker'], ['cbo', 'Circuit breaker, normally open'], ['ds', 'Disconnector'],
+  ['dso', 'Disconnector, normally open'], ['es', 'Earthing switch'], ['esc', 'Earthing switch, normally closed'],
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
@@ -1152,7 +1164,10 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
   rows.slice(0, n).forEach(([k, name], i) => {
     const yc = y + i * rowH + rowH / 2 - 1;
     if (k === 'bus') sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], C_BUS);
-    else if (['cb', 'ds', 'ct', 'lt'].includes(k)) series(sc, k, V(xs, yc, s));
+    else if (['cb', 'ds'].includes(k)) series(sc, k, V(xs, yc, s), undefined, 0, true);
+    else if (['cbo', 'dso'].includes(k)) series(sc, k.slice(0, 2), V(xs, yc, s));
+    else if (['ct', 'lt'].includes(k)) series(sc, k, V(xs, yc, s));
+    else if (k === 'esc') shunt(sc, 'es', V(xs, yc - 2.4, s * 0.95), undefined, true);
     else if (['vt', 'cvt', 'sa', 'es'].includes(k)) shunt(sc, k, V(xs, yc - 2.4, s * 0.95));
     else if (k === 'line') { sc.pl([[xs, yc + 2], [xs, yc - 0.6]], C_COND); arrow(sc, xs, yc - 0.6, -1); }
     else if (k === 'cse') { sc.pl([[xs - 1.2, yc + 1.6], [xs + 1.2, yc + 1.6], [xs, yc - 0.3], [xs - 1.2, yc + 1.6]], C_EQ); sc.pl([[xs, yc - 0.3], [xs, yc - 2.4]], 'sd-cable sd-l'); }
