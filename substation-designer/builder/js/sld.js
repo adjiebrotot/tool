@@ -330,14 +330,15 @@ function drawBox(sc, x, yt, box, o) {
   return [x, yt + 1.6];
 }
 // The column of boxes beside a bay, from y0 along dir, fed by dashed leaders from the bay's CT and VT
-function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX) {
+function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX, beyond = false) {
   if (!boxes.length) return;
   const pts = sc.X.pts[bayId] || [], ct = pts.find(p => p.k === 'ct'), vt = pts.find(p => p.k === 'vt');
   let cur = y0 + dir * 2, i = 0;
-  const bx = x + px;
+  const bx = beyond ? x - (WB + 2) / 2 : x + px;
   for (const b of boxes) {
     const yt = dir > 0 ? cur : cur - b.h;
-    const [ix, iy] = drawBox(sc, bx, yt, b, o);
+    let [ix, iy] = drawBox(sc, bx, yt, b, o);
+    if (beyond) ix = bx + WB + 2;
     const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : [ct, vt];
     feeds.forEach((p, j) => {
       if (!p) return;
@@ -588,32 +589,31 @@ function planBand(sc, S, yi, isTop) {
     const legs = B.kind === 'normal' ? A.lead.length : 0, spread = legs > 1 ? (legs - 1) * 5 : 0;
     const labR = Math.max(TXTW + 4, bay.eq.some(e => e.type === 'cvt') ? 58 : 0, spread + 20, A.byp.length ? OFF + 5 * (A.byp.length - 1) + TXTW + 4 : 0, A.taps.length ? OFF + TXTW + 4 : 0);
     B.px = labR + 7;
-    const pw = B.boxes.length ? B.px + WB + 5 : 0;
+    // Boxes go in a column past the end of a bay that simply ends; one that runs on to a transformer keeps them beside it
+    B.beyond = B.kind === 'normal' && !bay.feeds && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
+    const pw = B.boxes.length && !B.beyond ? B.px + WB + 5 : 0;
     B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : legs > 1 ? spread + 24 : 14;
-    B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(labR, pw);
+    B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(B.beyond ? labR + 10 : labR, pw);
     if (B.kind === 'inline') B.L = Math.max(B.L, B.R);
     band.bays.push(B);
   }
 
-  // Columns: a bay above and a bay below the busbars may share one
+  // Columns: the bays above the busbars and those below are packed on their own, each by the
+  // room it needs, so one side's gaps do not widen the other
   const cols = new Map();
   for (const B of band.bays) {
     if (!cols.has(B.col)) cols.set(B.col, { up: [], down: [], solo: [] });
     const g = cols.get(B.col);
     if (B.kind === 'inline' || B.kind === 'diam') g.solo.push(B); else (B.dir < 0 ? g.up : g.down).push(B);
   }
-  let cur = 0;
+  let cu = 0, cd = 0, cur = 0;
   band.colX = {};
   for (const col of [...cols.keys()].sort((a, b) => a - b)) {
-    const g = cols.get(col), x0 = cur;
-    for (const B of g.solo) { B.x = cur + B.L; cur += B.L + B.R; }
-    const n = Math.max(g.up.length, g.down.length);
-    for (let i = 0; i < n; i++) {
-      const u = g.up[i], dn = g.down[i];
-      const L = Math.max(u ? u.L : 0, dn ? dn.L : 0), R = Math.max(u ? u.R : 0, dn ? dn.R : 0);
-      if (u) u.x = cur + L; if (dn) dn.x = cur + L;
-      cur += L + R;
-    }
+    const g = cols.get(col), x0 = Math.min(cu, cd);
+    for (const B of g.solo) { const at = Math.max(cu, cd); B.x = at + B.L; cu = cd = at + B.L + B.R; }
+    for (const B of g.up) { B.x = cu + B.L; cu += B.L + B.R; }
+    for (const B of g.down) { B.x = cd + B.L; cd += B.L + B.R; }
+    cur = Math.max(cu, cd);
     band.colX[col] = [x0, cur];
   }
   band.width = Math.max(cur, 40);
@@ -651,7 +651,7 @@ function extents(band) {
     }
     const legs = B.A.lead.length ? LEG : 0;
     const main = B.ends[0];
-    const reach = Math.max(legs + (main ? lenOf(main.st) + main.extra : 0) + GAP, B.protH ? B.protH + 6 : 0);
+    const reach = B.beyond ? legs + (main ? lenOf(main.st) + main.extra : 0) + GAP + B.protH + 3 : Math.max(legs + (main ? lenOf(main.st) + main.extra : 0) + GAP, B.protH ? B.protH + 6 : 0);
     if (B.dir < 0) up = Math.max(up, reach); else down = Math.max(down, reach);
     // A tapped circuit beside the bay
     for (const E of B.ends.slice(1)) { const r = legs + lenOf(B.st) + lenOf(E.st) + E.extra; if (E.dir < 0) up = Math.max(up, r); else down = Math.max(down, r); }
@@ -862,7 +862,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     const ls = wrapName(main.title, 30, FS.bay);
     ls.forEach((l, i) => sc.txt(xm, dir > 0 ? res.y + 5.5 + i * LINE : res.y - 3 - (ls.length - 1 - i) * LINE, l, FS.bay, 'sd-sb', 'middle', o));
   } else endAt(sc, main, x, res.y, o);
-  if (sc.X.prot) drawProt(sc, o, x, yOuter, dir, B.boxes, o, B.px);
+  if (sc.X.prot) drawProt(sc, o, x, B.beyond ? res.y + dir * (main.extra + 1) : yOuter, dir, B.boxes, o, B.px, B.beyond);
   // Circuits teed off the bay (rare outside a diameter): beside it, on the right
   for (const E of B.ends.slice(1)) {
     const pt = nodes[E.tap.from] || [x, res.y], xt = x + OFF;
@@ -1062,7 +1062,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   }
   const ys = Math.min(y, yEnd) + 2.6;
   if (lab) plateText(sc, x + 6.2, ys, lab[0], lab[1], o);
-  if (lab && !loose) itemBox(sc, x + 6.2 + 34, Math.min(y, yEnd) + 1, it.type, o);
+  if (lab && !loose) itemBox(sc, x + 6.2 + 42, Math.min(y, yEnd) + 1, it.type, o);
   sc.pick(x - 5, y, x + 5, yEnd, o);
   return yEnd;
 }
@@ -1084,7 +1084,7 @@ function drawZoneTx(sc, band, p, d, S) {
   const yb = txSym(sc, x, zt, 1, P, 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc });
   sc.pick(x - 5, zt, x + 5, yb, o);
   plateText(sc, x + 6.2, zt + 2.6, pl.tag, pl.lines, o);
-  itemBox(sc, x + 6.2 + 34, zt, 'tx', o);
+  itemBox(sc, x + 6.2 + 42, zt, 'tx', o);
   if (p.lvEnd) {
     const L = p.lvEnd, idx = band.txs.filter(q => q.lvEnd).indexOf(p);
     const yr = yb + 4 + idx * 2.6;
