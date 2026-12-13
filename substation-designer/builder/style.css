@@ -286,6 +286,10 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .group-title { display: flex; align-items: center; gap: 8px; }
 .sdb-insp .group-title .sdb-link { margin-left: auto; }
 .sdb-insp .field-row { padding: 8px 0 10px; gap: 6px; }
+/* On and off switches: the label, its help, the switch at the right */
+.sdb-insp .toggle-row, .sdb-qb .toggle-row { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; }
+.sdb-insp .toggle-label, .sdb-qb .toggle-label { flex: 1 1 auto; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
+.sdb-insp .toggle-row .toggle-switch, .sdb-qb .toggle-row .toggle-switch { margin-left: auto; }
 .sdb-lab { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .sdb-lab .field-label { font-size: .86rem; }
 .sdb-lab-fill { flex: 1 1 auto; }

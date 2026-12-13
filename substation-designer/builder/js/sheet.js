@@ -334,7 +334,7 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   // Bay centre lines
   for (const b of S.bays) {
     const W = b.F.toWorld, a = W([b.x0 - 1, 0, 0]), e = W([b.x1 + 1, 0, 0]);
-    o.push('<line class="sd-cl" x1="' + f2(X(a[0])) + '" y1="' + f2(Y(a[1])) + '" x2="' + f2(X(e[0])) + '" y2="' + f2(Y(e[1])) + '"/>');
+    if (d.draw.cl !== false) o.push('<line class="sd-cl" x1="' + f2(X(a[0])) + '" y1="' + f2(Y(a[1])) + '" x2="' + f2(X(e[0])) + '" y2="' + f2(Y(e[1])) + '"/>');
     if (b.bay.kind === 'spare' && !b.placed.length) {
       o.push('<polygon class="sd-future" points="' + b.strip.map(P).join(' ') + '"/>');
     }
@@ -456,8 +456,10 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   // Level line at the minimum height of live parts
   // 2 m out from the drawing, but never more than 8 mm on paper: a large scale keeps it on the sheet
   const out = Math.min(2 * k, 8), xH0 = X(bb.x0) - out, xH1 = X(bb.x1) + out, yH = Y(sf.H / 1000);
-  o.push('<line class="sd-safe" x1="' + f2(xH0) + '" y1="' + f2(yH) + '" x2="' + f2(xH1) + '" y2="' + f2(yH) + '"/>');
-  o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (IEC 61936-1)', 'sd-t sd-t-safe', 'start', 0, fn));
+  if (d.draw.clear !== false) {
+    o.push('<line class="sd-safe" x1="' + f2(xH0) + '" y1="' + f2(yH) + '" x2="' + f2(xH1) + '" y2="' + f2(yH) + '"/>');
+    o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (IEC 61936-1)', 'sd-t sd-t-safe', 'start', 0, fn));
+  }
   o.push(text(xH0 + 1, Y(0) + 4.2 + hn, 'FGL ±0.000', 'sd-t sd-t-sub', 'start', 0, fn));
   if (d.draw.dims !== false) {
     // Equipment positions along the bay, chained under the ground line
@@ -473,6 +475,8 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
     for (let i = 0; i < pts.length - 1; i++) o.push(dim([X(pts[i]), Y(0)], [X(pts[i + 1]), Y(0)], -10, pts[i + 1] - pts[i], sw, null, T));
     if (pts.length > 2) o.push(dim([X(pts[0]), Y(0)], [X(pts[pts.length - 1]), Y(0)], -18, pts[pts.length - 1] - pts[0], sw, null, T));
     // Heights: a chain up the right side
+  }
+  if (d.draw.dims !== false && d.draw.levels !== false) {
     const lv = [0];
     const sup = b.placed.find(R => R.P.supH)?.P.supH;
     if (sup) lv.push(sup);

@@ -66,7 +66,7 @@ export function dxf(S, d, view) {
     const xs = V.shapes.flatMap(s => s.pts ? s.pts.map(p => p[0]) : s.c ? [s.c[0]] : []);
     const x0 = Math.min(...xs) - 3, x1 = Math.max(...xs) + 3;
     g(0, 'LINE'); g(8, 'SD-SITE'); g(10, n(x0)); g(20, 0); g(30, 0); g(11, n(x1)); g(21, 0); g(31, 0);
-    if (V.kind === 'sec') {
+    if (V.kind === 'sec' && d.draw.clear !== false) {
       const H = V.bay.sf.H / 1000;
       g(0, 'LINE'); g(8, 'SD-CLEARANCE'); g(10, n(x0)); g(20, n(H)); g(30, 0); g(11, n(x1)); g(21, n(H)); g(31, 0);
       text([x0, H + 0.15], 0.35, 'H = ' + H.toFixed(2) + ' m, minimum height of live parts', 'SD-CLEARANCE');

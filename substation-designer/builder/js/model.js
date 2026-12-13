@@ -28,7 +28,7 @@ export function blankDesign() {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction' },
     site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0 },
-    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true },
+    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true },
     yards: [], items: [], seq: 1,
   };
 }
@@ -88,7 +88,7 @@ export function normalise(src) {
     const w = src.draw;
     d.draw.sheet = ['A0', 'A1', 'A2', 'A3'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
-    for (const k of ['dims', 'labels', 'sheetOn']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
+    for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
   }
   let maxId = 1;
   const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };

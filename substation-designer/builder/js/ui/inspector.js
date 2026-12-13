@@ -119,6 +119,9 @@ export function createInspector(app, host) {
         select({ label: 'Scale', value: String(w.scale || 0), opts: scales, onChange: v => edit('Change the scale', d => { d.draw.scale = +v; }) })),
       toggle({ label: 'Dimensions', value: w.dims !== false, onChange: v => edit('Dimensions ' + (v ? 'on' : 'off'), d => { d.draw.dims = v; }) }),
       toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
+      toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
+      toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
+      toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
       toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })));
     const yl = h('div', { class: 'sdb-list' });
     for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
