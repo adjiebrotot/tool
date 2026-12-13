@@ -27,7 +27,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { figs } from './model.js';
-import { safety } from './classes.js';
+import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
 import { portalFrame, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn } from './parts/structures.js';
 
@@ -46,7 +46,7 @@ function yardXf(y) { return xf([y.x, y.y, 0], y.rot * D2R); }
 /* ---- Items ------------------------------------------------------------------------------- */
 function itemCtx(d, it) {
   const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0];
-  return y ? figs(y) : { kv: 132, Um: 145, spanZ: 11.5 };
+  return y ? figs(y) : Object.assign({ kv: 132, Um: 145, spanZ: 11.5 }, ratingsOf(145));
 }
 function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);

@@ -128,3 +128,17 @@ export function oilClearance(litres) {
   if (litres < 45000) return { other: 10, combustible: 20 };
   return { other: 15, combustible: 30 };
 }
+
+/* Typical ratings by Um, the starting point for a yard and its switchgear: IEC 62271-1 preferred
+   values (rated normal currents from the R10 series, short-time withstand currents of 25, 31.5,
+   40, 50 and 63 kA). Ir is the busbar's rated normal current, Irf a feeder bay's, Ik the yard's
+   short-time withstand current for tk seconds (its short-circuit level): a breaker's breaking
+   current and a disconnector's or earthing switch's short-time current default to it. A yard's
+   own figures (fig.Ir, fig.Irf, fig.Ik, fig.tk) replace these. */
+export function ratingsOf(Um) {
+  if (Um <= 36) return { Ir: 2500, Irf: 1250, Ik: 25, tk: 3 };
+  if (Um <= 72.5) return { Ir: 2000, Irf: 1250, Ik: 31.5, tk: 3 };
+  if (Um <= 245) return { Ir: 3150, Irf: 2000, Ik: 40, tk: 1 };
+  if (Um <= 300) return { Ir: 4000, Irf: 3150, Ik: 50, tk: 1 };
+  return { Ir: 4000, Irf: 3150, Ik: 63, tk: 1 };
+}

@@ -10,7 +10,7 @@
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
 
-import { CLASSES, classOf, levelsFor } from './classes.js';
+import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
 import { DEFS } from './library.js';
 
 export const VERSION = 1;
@@ -40,12 +40,14 @@ export function today() {
 
 export function nextId(d, prefix) { d.seq = (d.seq || 1) + 1; return prefix + d.seq; }
 
-// The figures a yard is laid out with: its class defaults, then the reader's own.
+// The figures a yard is laid out with: its class defaults, then the reader's own. Its ratings
+// (Ir, Irf, Ik, tk, see ratingsOf) ride along, so a part's rating defaults can read them from c.
 export function figs(yard) {
   const c = Object.assign({}, classOf(yard.kv));
   c.kv = yard.kv; c.Um = yard.Um || c.Um;
+  Object.assign(c, ratingsOf(c.Um));
   const f = yard.fig || {};
-  for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
+  for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube', 'Ir', 'Irf', 'Ik', 'tk']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
   c.dsType = yard.dsType || 'cb';
   c.busType = yard.busType || 'strung';
   return c;
