@@ -5,6 +5,8 @@
 import { DEFS, resolveParams } from './library.js';
 import { newEl, newYard, nextId, figs, findAny } from './model.js';
 import { classOf, safety, oilClearance } from './classes.js';
+import { eqFits, itemFits } from './rules.js';
+import { layout } from './layout.js';
 import { gap, run, legOff, lenOf, diameterGeom, diameterEq } from './generator.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -54,6 +56,7 @@ export function bayEquipment(d, y, kind, side) {
   if (y.scheme === 'dbb' && buses.length >= 2) tied = buses.slice(0, 2);
   else if (buses.length) tied = [buses.slice().sort((a, b) => Math.abs(a.s) - Math.abs(b.s))[0]];
   tied.sort((a, b) => bx(a) - bx(b));
+  if (kind === 'coupler') tied = tied.slice(0, 1);   // a coupler's first disconnector is under one busbar, the second (past the breaker) under the other
   const eq = [];
   tied.forEach((b, i) => eq.push(newEl(d, 'ds', R2(bx(b)), { bus: b.id, desig: i === tied.length - 1 && tied.length > 1 ? 'Q2' : 'Q1', P: pg ? { variant: 'pg' } : {} })));
   if (tied.length === 2 && eq[0].desig === 'Q2') { eq[0].desig = 'Q1'; eq[1].desig = 'Q2'; }
@@ -136,6 +139,9 @@ export function addEquipment(d, bayId, type, opts = {}) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay') return null;
   const y = f.yard, bay = f.bay, c = figs(y);
+  // The rules say first whether this part goes into this bay (the app shows the reason)
+  const fit = eqFits(y, bay, type);
+  if (fit && fit.level === 'block') throw new Error(fit.text);
   const el = newEl(d, type, 0);
   const list = bay.eq.slice().sort((a, b) => a.x - b.x);
   if (opts.x != null) el.x = R2(opts.x);
@@ -164,6 +170,8 @@ export function addEquipment(d, bayId, type, opts = {}) {
 /* ---- Items, yards, busbars ---------------------------------------------------------------- */
 export function addItem(d, type, x, y, opts = {}) {
   const defn = DEFS[type];
+  // A drop on a bay's equipment area, a future bay or other plant is refused with its reason
+  if (!opts.noCheck && d.yards.length) { let fit = null; try { fit = itemFits(d, layout(d), type, [x, y]); } catch (e) { /* the layout answers later */ } if (fit && fit.level === 'block') throw new Error(fit.text); }
   let n = 1; const base = defn.desig.replace(/\d+$/, '');
   while (d.items.some(i => i.desig === base + n)) n++;
   const it = { id: nextId(d, 'i'), type, x: R2(x), y: R2(y), rot: opts.rot || 0, desig: base + n, P: opts.P || {} };

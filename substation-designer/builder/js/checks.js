@@ -127,6 +127,22 @@ export function runChecks(S, d) {
   // ---- What may connect to what, and what may stand where (rules.js)
   for (const f of ruleIssues(d, S)) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
 
+  // ---- Ratings: what is connected has to carry what the yard can deliver (a figure a part does not carry yet is skipped)
+  const num = (...v) => { for (const x of v) if (x != null && isFinite(+x) && +x > 0) return +x; return null; };
+  for (const yi of S.yards) {
+    const Ik = num(yi.c.Ik);
+    for (const b of S.bays.filter(q => q.yardId === yi.id)) for (const R of b.placed) {
+      const t = R.el.type, nmR = (R.el.desig || R.defn.desig) + ' in ' + b.bay.name;
+      if (Ik && (t === 'cb' || t === 'cbdt')) { const isc = num(R.P.Isc, R.P.Ib); if (isc && isc < Ik - 1e-6) add('error', R.el.id, nmR + ': breaking current under the fault level', 'It breaks ' + isc + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. A breaker that cannot clear the fault cannot be connected here: pick a higher rating.', 'IEC 62271-100'); }
+      if (Ik && (t === 'ds' || t === 'es')) { const ik = num(R.P.Ik); if (ik && ik < Ik - 1e-6) add('error', R.el.id, nmR + ': short-time current under the fault level', 'It carries ' + ik + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. Pick a higher short-time rating.', 'IEC 62271-102'); }
+      const feed = t === 'cb' || t === 'cbdt' ? b.bay.feeds && S.items[b.bay.feeds.item] : null;
+      if (feed && feed.P.mva) {
+        const kv = +(b.bay.feeds.w === 'lv' ? feed.P.lv : feed.P.hv) || yi.yard.kv, need = feed.P.mva * 1000 / (Math.sqrt(3) * kv), ir = num(R.P.Ir, R.P.In);
+        if (ir && ir < need) add('warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A and ' + feed.P.mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A. Pick a higher rated current.', 'IEC 62271-1');
+      }
+    }
+  }
+
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
   const inset = p => Math.min(p[0] - fx0, fx1 - p[0], p[1] - fy0, fy1 - p[1]);

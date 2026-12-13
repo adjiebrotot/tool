@@ -6,6 +6,7 @@
 import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
+import { fitsWhere } from '../rules.js';
 
 // The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
@@ -70,7 +71,8 @@ function dragCard(e, g) {
   card.innerHTML = '<div class="sdb-drag-card"><span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-drag-txt"><b></b><small></small></span></div>';
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
-  card.querySelector('small').textContent = WHERE[e.part.kind] || '';
+  const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
+  card.querySelector('small').textContent = kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
   return card;
 }
 
@@ -111,7 +113,8 @@ export function createPalette(app, list, search) {
     b.dataset.part = e.key;
     b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-title"></span>';
     b.querySelector('.sdb-pal-title').textContent = e.name;
-    const tip = (DESC[e.key] || [''])[0];
+    const where = e.part.kind === 'eq' ? fitsWhere(e.key) : null;
+    const tip = [(DESC[e.key] || [''])[0], where ? 'Goes in ' + where + '.' : ''].filter(Boolean).join(' ');
     if (tip) { b.dataset.tip = tip; b.setAttribute('aria-label', e.name + '. ' + tip); }
     b.addEventListener('click', () => app.addPart(e.part));
     b.addEventListener('dragstart', ev => {
