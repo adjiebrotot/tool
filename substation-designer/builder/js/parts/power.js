@@ -155,9 +155,12 @@ function oilUnit(g, D, G) {
       const xb = -W * 0.46 + bw * (b + 0.5);
       for (let r = 0; r < nRad; r++) {
         const xr = xb + (r - (nRad - 1) / 2) * 0.58;
+        // Top and bottom headers, each with its butterfly valve at the tank and a blanking flange at the far end
         for (const zh of [zr1 - 0.08, zr0 + 0.08]) {
-          g.cylAx([xr, s * L / 2, zh], [xr, s * (L / 2 + radD - 0.05), zh], 0.05, 'tank');
-          g.cyl(xr, s * (L / 2 + 0.12), zh - 0.09, 0.09, 0.18, 'tank');
+          g.cylAx([xr, s * L / 2, zh], [xr, s * (L / 2 + radD - 0.02), zh], 0.05, 'tank');
+          g.cylAx([xr, s * (L / 2 + 0.06), zh], [xr, s * (L / 2 + 0.16), zh], 0.09, 'steel');
+          g.cylAx([xr, s * (L / 2 + radD - 0.06), zh], [xr, s * (L / 2 + radD), zh], 0.1, 'steel');
+          g.box(xr, s * (L / 2 + 0.11), zh + 0.13, 0.2, 0.03, 0.03, 'steel');   // valve lever
         }
         for (let f = 0; f < np; f++) g.box(xr, s * (L / 2 + 0.3 + f * (radD - 0.4) / (np - 1)), zr0, 0.52, 0.025, hr, 'rad');
       }
@@ -294,7 +297,7 @@ def({
         lvc.push([xc - 0.25, i * P.lvS, -0.9]);
       });
       for (const s of [-1, 1]) g.box(xc + 0.1, s * (P.lvS + 0.35), ZP, 0.08, 0.08, z0 - ZP - 0.08, 'steel');
-      for (let zz = ZP + 0.8; zz < z0 - 0.3; zz += 0.9) g.box(xc + 0.1, 0, zz, 0.08, 2 * P.lvS + 0.78, 0.06, 'steel');
+      for (let zz = (ZP + z0) / 2; zz < z0 - 0.3; zz += 9) g.box(xc + 0.1, 0, zz, 0.08, 2 * P.lvS + 0.78, 0.06, 'steel');
       g.box(xc - 0.25, 0, -0.9, 0.5, 2 * P.lvS + 0.8, 0.84, 'trench');                 // duct entry
       // LV surge arresters on a bracket by the box, leads into it, earth leads down the tank
       const ha = 0.25 + classOf(P.lv).ins * 0.9, ya0 = P.lvS + 0.8;
@@ -395,6 +398,7 @@ def({
     { k: 'kv', label: 'Voltage', unit: 'kV', min: 6, max: 500, step: 1, def: c => c.kv || 33, tip: 'Sets the insulators under the racks and the reactors at the entry.' },
     { k: 'L', label: 'Rack length', unit: 'm', min: 2, max: 30, step: 0.1, def: () => 6 },
     { k: 'W', label: 'Rack width', unit: 'm', min: 1, max: 10, step: 0.1, def: () => 2.5 },
+    { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['ext', 'External fuses']], def: () => 'fuseless', tip: 'External fuses: one expulsion fuse on each can. Fuseless: cans in series strings, watched by the unbalance CT.' },
     { k: 'tiers', label: 'Tiers', min: 1, max: 6, step: 1, def: () => 2 },
     { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 0.5, max: 6, step: 0.1, def: (c, P) => r2(Math.max(1.5, classOf(P.kv).ins + 0.8)), tip: 'From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.' }],
   build(P) {
@@ -426,6 +430,7 @@ def({
         const x = -L / 2 + 0.3 + i * (L - 0.6) / Math.max(1, nc - 1), z = z0 + t * th + 0.1;
         g.box(x, y + yy, z, 0.34, 0.15, 0.55, 'tank');
         g.cyl(x, y + yy, z + 0.55, 0.035, 0.14, 'porc');
+        if (P.fuse === 'ext') g.cylAx([x + 0.02, y + yy, z + 0.72], [x + 0.2, y + yy, z + 0.6], 0.012, 'porc');   // expulsion fuse tube
       }
     }
     const top = z0 + n * th + 0.08;
@@ -442,6 +447,9 @@ def({
     }
     // Neutral: an unbalance CT between the star points, at the -x end
     g.cyl(-L / 2 - 0.6, 0, 0.15, 0.25, 0.9, 'tank'); g.ins(-L / 2 - 0.6, 0, 1.05, 0.5, 0.12, 0.06);
+    // Earthing switch by the gate: its post insulator, hinged blade and earth lead
+    g.box(-L / 2 - 1.2, -W / 2 - 0.4, 0, 0.3, 0.3, 0.15, 'conc'); g.ins(-L / 2 - 1.2, -W / 2 - 0.4, 0.15, 0.9, 0.07, 0.04, 'porc');
+    g.tube([[-L / 2 - 1.2, -W / 2 - 0.4, 1.1], [-L / 2 - 1.2, -W / 2 + 0.5, 1.1]], 0.02, 'steel');
     // Fence with posts, and a double gate on the -x side
     const m = P.fenceM, fx0 = -L / 2 - m - 0.6, fx1 = xr + m * 0.8, fy = W / 2 + m, fh = 2.4, gw = Math.min(2 * fy - 1, 3.0);
     const sides = [[[fx0, -fy], [fx1, -fy]], [[fx1, -fy], [fx1, fy]], [[fx1, fy], [fx0, fy]], [[fx0, fy], [fx0, gw / 2]], [[fx0, -gw / 2], [fx0, -fy]]];
@@ -517,6 +525,7 @@ def({
     g.box(0, 0, 0.4 + 1.4 * s, 1.7 * s, 1.2 * s, 0.06, 'tank');
     for (const sg of [-1, 1]) for (let f = 0; f < 9; f++) g.box(-0.7 * s + f * 1.4 * s / 8, sg * (0.55 * s + 0.12), 0.5, 0.02, 0.24, 1.15 * s, 'rad');
     const zc = 0.46 + 1.4 * s;
+    if (P.kva >= 630) { g.cylAx([-0.2 * s, 0, zc + 0.5], [-0.2 * s + 0.7, 0, zc + 0.5], 0.12, 'tank'); g.tube([[-0.2 * s + 0.35, 0, zc + 0.5], [-0.2 * s + 0.35, 0, zc + 0.06]], 0.02, 'tank'); }
     const hv = [-1, 0, 1].map(i => bushing(g, 0.5 * s, i * 0.32 * s, zc, P.hv, { mul: 1.2, turret: 0.05, horns: false }));
     for (const i of [-1, 0, 1, 2]) g.cyl(-0.5 * s, (i - 0.5) * 0.18, zc, 0.04, 0.22, 'porc');
     g.box(-0.95 * s, 0, 0.4 + 0.5 * s, 0.35, 0.8 * s, 0.7 * s, 'cab');
