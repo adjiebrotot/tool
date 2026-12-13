@@ -22,36 +22,85 @@ export function interp(rows, Um) {
 export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 750], [123, 1500, 1813, 1250], [145, 1700, 2093, 1450], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3281, 2300], [420, 4100, 4580, 3223], [550, 5200, 5800, 4200]];
 export const DS_DB = [[36, 950, 795, 500], [72.5, 1500, 1326, 1000], [123, 1800, 1744, 1150], [145, 2130, 1917, 1430], [170, 2450, 2417, 1800], [245, 3200, 2980, 2500], [300, 3200, 2980, 2500], [420, 5280, 4595, 3500], [550, 6600, 5700, 4400]];
 
-/* ---- Structures ------------------------------------------------------------------------ */
-export function legR(h) { return 0.07 + 0.012 * h; }
-export function pad(g, x, y, w = 0.8) { g.box(x, y, 0, w, w, 0.15, 'conc'); }
-export function pedestal(g, x, y, h) {
-  pad(g, x, y);
-  g.cyl(x, y, 0.15, legR(h), h - 0.17, 'steel');
-  g.box(x, y, h - 0.02, 0.42, 0.42, 0.02, 'steel');
+/* ---- Structures ------------------------------------------------------------------------
+   Equipment stands on galvanised steel supports bolted to concrete plinths that stand a little
+   proud of the finished ground level. A support either carries the three poles on one frame
+   (two legs at the ends of the phase row and a beam across them, the way a breaker or a
+   disconnector is mounted on a "common" structure) or gives each pole its own column. The legs
+   are lattice (the angle-iron towers most AIS yards use) or tubular steel. */
+export const PLINTH = 0.2;
+export function legR(h) { return 0.09 + 0.014 * h; }
+export function legW(h) { return Math.min(0.5, Math.max(0.3, 0.22 + 0.045 * h)); }
+// A concrete plinth (foundation pier) seen above ground: w square, h high.
+export function pad(g, x, y, w = 0.8, h = 0.15) { g.box(x, y, 0, w, w, h, 'conc'); }
+/* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
+   on top (style 'tube'), or a square lattice tower (style 'lattice'). Gives back its half width. */
+export function pedestal(g, x, y, h, style = 'tube', r) {
+  if (style === 'lattice') {
+    const w = legW(h);
+    pad(g, x, y, w + 0.5, PLINTH);
+    g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
+    g.lat([x, y, PLINTH + 0.03], [x, y, h - 0.03], w);
+    g.box(x, y, h - 0.03, w + 0.1, w + 0.1, 0.03, 'steel');
+    return w / 2;
+  }
+  const rr = r || legR(h);
+  pad(g, x, y, Math.max(0.7, rr * 2 + 0.45), PLINTH);
+  g.box(x, y, PLINTH, rr * 2 + 0.22, rr * 2 + 0.22, 0.03, 'steel');
+  g.cyl(x, y, PLINTH + 0.03, rr, h - PLINTH - 0.06, 'steel', rr * 0.82);
+  g.box(x, y, h - 0.03, rr * 2 + 0.12, rr * 2 + 0.12, 0.03, 'steel');
+  return rr;
 }
-/* A common three-phase support: two legs at the ends of the phase row, a beam across, at each
-   x in xs. Individual: one pedestal per phase at each x. */
-export function support(g, ctx, P, xs, h, dx) {
+/* The support for a row of three poles, at each x in xs, with its top (the face the equipment
+   bolts to) at h. Common: two legs just outside the outer phases and a beam (a steel channel)
+   across them, knee braced; with more than one x the frames are tied together along the bay.
+   Individual: a column under each pole (dx moves pole k along x; r sets a tube's radius). Gives back null for
+   individual supports, else { y0, y1, w } (the leg centre lines and the leg width). */
+export function support(g, ctx, P, xs, h, dx, r) {
   const ph = ctx.ph, off = dx || ph.map(() => 0);
-  if (P.support === 'individual') {
-    ph.forEach((y, k) => xs.forEach(x => pedestal(g, x + off[k], y, h)));
+  const indiv = P.support === 'individual';
+  const style = P.supStyle || (indiv ? 'tube' : 'lattice');
+  if (indiv) {
+    ph.forEach((y, k) => xs.forEach(x => pedestal(g, x + off[k], y, h, style, r)));
     return null;
   }
-  const y0 = ph[0] - 0.6, y1 = ph[ph.length - 1] + 0.6, bd = h > 4 ? 0.35 : 0.25;
+  const w = style === 'lattice' ? legW(h) : 2 * legR(h);
+  const y0 = Math.min(...ph) - 0.45 - w / 2, y1 = Math.max(...ph) + 0.45 + w / 2;
+  const bd = h > 4 ? 0.3 : 0.22, zl = h - bd;
   for (const x of xs) {
-    pad(g, x, y0); pad(g, x, y1);
-    g.cyl(x, y0, 0.15, legR(h), h - bd - 0.15, 'steel');
-    g.cyl(x, y1, 0.15, legR(h), h - bd - 0.15, 'steel');
-    g.box(x, (y0 + y1) / 2, h - bd, 0.22, y1 - y0 + 0.3, bd, 'steel');
+    for (const y of [y0, y1]) {
+      if (style === 'lattice') {
+        pad(g, x, y, w + 0.5, PLINTH);
+        g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
+        g.lat([x, y, PLINTH + 0.03], [x, y, zl], w);
+      } else {
+        pad(g, x, y, w + 0.45, PLINTH);
+        g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
+        g.cyl(x, y, PLINTH + 0.03, w / 2, zl - PLINTH - 0.03, 'steel', w * 0.41);
+      }
+      // Knee brace from the leg to the beam
+      const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
+      g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');
+    }
+    g.box(x, (y0 + y1) / 2, zl, Math.max(0.2, w * 0.7), y1 - y0 + w + 0.1, bd, 'steel');
   }
-  return { y0, y1 };
+  if (xs.length > 1) {
+    const xa = Math.min(...xs), xb = Math.max(...xs), zt = zl - Math.min(0.9, zl * 0.3);
+    for (const y of [y0, y1]) style === 'lattice' ? g.lat([xa + w / 2, y, zt], [xb - w / 2, y, zt], Math.min(0.25, w * 0.6)) : g.cylAx([xa, y, zt], [xb, y, zt], 0.05, 'steel');
+  }
+  return { y0, y1, w, bd };
 }
-export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) { g.box(x, y, z, w, d, h, 'cab'); }
+/* An outdoor control or operating mechanism cabinet: a steel box (w along x, d along y, h high,
+   from z up) with a rain hood over it. */
+export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) {
+  g.box(x, y, z, w, d, h, 'cab');
+  g.box(x, y, z + h, w + 0.06, d + 0.06, 0.04, 'cab');
+}
 
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
 export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1.5, max: 12, step: 0.05, def: c => c.sup, tip: 'Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.' };
+export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
 /* ---- Bay equipment ------------------------------------------------------------------------ */
