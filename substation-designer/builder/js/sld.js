@@ -19,17 +19,23 @@
 
 import { DEFS } from './library.js';
 import { SCHEMES } from './model.js';
+import { designations, eqTag } from './names.js';
+import { ratingsOf as CL_RT } from './classes.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
-const GAP = 1.2;            // between two stations along a bay
+const GAP = 1.8;            // between two stations along a bay
 const LEG = 14;             // busbar to the bay's node, where the busbar disconnectors stand
 const ROWGAP = 9;           // between parallel busbars
-const OFF = 13;             // a return leg or a tapped circuit, right of the bay
+const OFF = 38;             // a return leg or a tapped circuit, right of the bay (clear of the labels)
+const TXTW = 36;            // room for a label's ratings, right of a station
+const PX = TXTW + 11;       // the protection column, right of the bay
+const WB = 27;              // the width a relay box takes
 const SHUNT = 12;           // a station with a branch to earth
-const SLEN = { cb: 9, cbdt: 9, ds: 9, ct: 6, lt: 8 };
-const FS = { el: 2.1, bay: 2.5, bus: 2.4, yard: 3.4, sub: 2.2, item: 2.3 };
-export const SLD_FS_MIN = FS.el;   // the smallest label, for the sheet to keep at its text height
+const SLEN = { cb: 9, cbdt: 9, ds: 9, ct: 9, lt: 9 };
+const FS = { el: 2.1, bay: 2.5, bus: 2.4, yard: 3.4, sub: 2.2, item: 2.3, rt: 1.8, dev: 1.7 };
+export const SLD_FS_MIN = FS.dev;   // the smallest label, for the sheet to keep at its text height
 const LINE = 2.9;           // text line pitch
+const RP = 3.0;             // the pitch of the small rating lines
 const tw = (s, size) => String(s).length * size * 0.56;
 const f2 = v => (Math.round(v * 100) / 100).toString();
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -39,8 +45,8 @@ const kvs = v => (Math.round(v * 100) / 100) + ' kV';
 function scene() {
   const prims = [], used = new Set();
   return {
-    prims, used,
-    pl(pts, cls, o) { prims.push({ t: 'pl', pts, cls, o }); },
+    prims, used, X: null,
+    pl(pts, cls, o, dash) { prims.push({ t: 'pl', pts, cls, o, dash }); },
     fill(pts, cls, o) { prims.push({ t: 'pg', pts, cls, o }); },
     circ(c, r, cls, o) { prims.push({ t: 'c', c, r, cls, o }); },
     dot(c, o) { prims.push({ t: 'c', c, r: 0.6, cls: 'sd-dot', o }); },
@@ -64,6 +70,8 @@ function earth(sc, F, b, o) {
   sc.pl([T(-1.05, b + 0.65), T(1.05, b + 0.65)], C_EQ, o);
   sc.pl([T(-0.5, b + 1.3), T(0.5, b + 1.3)], C_EQ, o);
 }
+// A frame along the same conductor direction, moved to (a, b) in F, for a symbol drawn sideways
+function H2(F, a, b) { const p = F.T(a, b), q = F.T(a + 1, b); return frame(p[0], p[1], q[0] - p[0], q[1] - p[1], F.s); }
 // Breaker, disconnector: a make contact, its fixed contact marked × or with a bar
 function contact(sc, F, kind, o) {
   const T = F.T;
@@ -81,12 +89,20 @@ function bumps(F, b0, b1, n) {
   }
   return pts;
 }
-function series(sc, type, F, o) {
+function series(sc, type, F, o, cores = 0) {
   const T = F.T;
   if (type === 'cb' || type === 'cbdt') contact(sc, F, 'cb', o);
   else if (type === 'ds') contact(sc, F, 'ds', o);
-  else if (type === 'ct') { sc.pl([T(0, 3), T(0, -3)], C_EQ, o); sc.circ(T(0, 0), 1.9 * F.s, C_EQ, o); }
-  else if (type === 'lt') { sc.pl([T(0, 4), T(0, 3)], C_EQ, o); sc.pl(bumps(F, 3, -3, 3), C_EQ, o); sc.pl([T(0, -3), T(0, -4)], C_EQ, o); }
+  else if (type === 'ct') {
+    // The primary through a ring, a secondary tick for each core (IEC 60617 current transformer)
+    sc.pl([T(0, 3.2), T(0, -3.2)], C_EQ, o); sc.circ(T(0, 0), 2 * F.s, C_EQ, o);
+    for (let i = 0; i < Math.min(cores, 6); i++) { const b = (i - (Math.min(cores, 6) - 1) / 2) * 0.9; sc.pl([T(-1.4, b), T(-2.9, b)], C_EQ, o); }
+  }
+  else if (type === 'lt') {
+    // An inductor on the line with its tuning unit across it
+    sc.pl([T(0, 4), T(0, 3)], C_EQ, o); sc.pl(bumps(F, 3, -3, 3), C_EQ, o); sc.pl([T(0, -3), T(0, -4)], C_EQ, o);
+    sc.pl([T(0, 3), T(2.6, 3), T(2.6, 1), T(1.5, 1), T(1.5, -1), T(2.6, -1), T(2.6, -3), T(0, -3)], C_EQ, o);
+  }
   else { sc.pl([T(0, 3), T(0, -3)], C_EQ, o); sc.pl([T(-1.5, -1.5), T(1.5, -1.5), T(1.5, 1.5), T(-1.5, 1.5), T(-1.5, -1.5)], C_EQ, o); }
 }
 function shunt(sc, type, F, o) {
@@ -100,16 +116,22 @@ function shunt(sc, type, F, o) {
     earth(sc, F, 7.5, o);
   } else if (type === 'vt') {
     sc.pl([T(0, 0), T(0, 1.5)], C_EQ, o);
-    sc.circ(T(0, 3.2), 1.7 * s, C_EQ, o); sc.circ(T(0, 5.6), 1.7 * s, C_EQ, o);
-    sc.pl([T(0, 7.3), T(0, 8.3)], C_EQ, o);
-    earth(sc, F, 8.3, o);
+    sc.circ(T(0, 3.2), 1.7 * s, C_EQ, o); sc.circ(T(0, 5.0), 1.7 * s, C_EQ, o);
+    sc.pl([T(0, 6.7), T(0, 7.7)], C_EQ, o);
+    earth(sc, F, 7.7, o);
+    sc.pl([T(1.7, 5.0), T(3.2, 5.0)], C_EQ, o); sc.pl([T(1.4, 5.9), T(3.2, 5.9)], C_EQ, o);
   } else if (type === 'cvt') {
     sc.pl([T(0, 0), T(0, 1.5)], C_EQ, o);
-    sc.pl([T(-1.6, 1.5), T(1.6, 1.5)], C_EQ, o); sc.pl([T(-1.6, 2.4), T(1.6, 2.4)], C_EQ, o);
-    sc.pl([T(0, 2.4), T(0, 3.2)], C_EQ, o);
-    sc.circ(T(0, 4.5), 1.3 * s, C_EQ, o); sc.circ(T(0, 6.3), 1.3 * s, C_EQ, o);
-    sc.pl([T(0, 7.6), T(0, 8.4)], C_EQ, o);
-    earth(sc, F, 8.4, o);
+    // Capacitor divider C1, C2, its tap to the electromagnetic unit (EMU: inductor and the VT)
+    sc.pl([T(-1.6, 1.5), T(1.6, 1.5)], C_EQ, o); sc.pl([T(-1.6, 2.3), T(1.6, 2.3)], C_EQ, o);
+    sc.pl([T(0, 2.3), T(0, 3.6)], C_EQ, o);
+    sc.pl([T(-1.6, 3.6), T(1.6, 3.6)], C_EQ, o); sc.pl([T(-1.6, 4.4), T(1.6, 4.4)], C_EQ, o);
+    sc.pl([T(0, 4.4), T(0, 6.8)], C_EQ, o); earth(sc, F, 6.8, o);
+    sc.dot(T(0, 3), o);
+    sc.pl([T(0, 3), T(3, 3)], C_EQ, o);
+    sc.pl([T(3, 1.2), T(10.4, 1.2), T(10.4, 6.6), T(3, 6.6), T(3, 1.2)], 'sd-st sd-l', o);
+    sc.pl(bumps(H2(F, 3, 3), 0, 3, 2), C_EQ, o);
+    sc.circ(T(6.6, 4.3), 1.2 * s, C_EQ, o); sc.circ(T(8.4, 4.3), 1.2 * s, C_EQ, o);
   } else {
     // Earthing switch: a disconnector to earth
     sc.pl([T(0, 0), T(0, 1.6)], C_EQ, o);
@@ -126,27 +148,205 @@ function winding(sc, c, r, w, o) {
   else if (/^y/i.test(w)) for (const a of [-90, 30, 150]) sc.pl([c, at(a)], C_EQ, o);
 }
 function vector(v) {
-  const m = /^\s*(YN|Y|D|ZN|Z)\s*(yn|y|d|zn|z)\s*(\d{1,2})?/i.exec(String(v || ''));
-  return m ? { hv: m[1], lv: m[2] } : null;
+  const m = /^\s*(YN|Y|D|ZN|Z)\s*(yn|y|d|zn|z)\s*(\d{1,2})?\s*(?:(yn|y|d|zn|z)\s*(\d{1,2}))?/i.exec(String(v || ''));
+  return m ? { hv: m[1], lv: m[2], tv: m[4] || '' } : null;
 }
-/* A two-winding transformer, its terminal `t0` at (x, y) and the conductor going on in dir:
-   two circles, winding `w0` (hv or lv) first. Gives the far terminal. */
-function txSym(sc, x, y, dir, P, w0, o, s = 1) {
+/* A two-winding transformer (three with a tertiary in its vector group), its terminal `t0` at
+   (x, y) and the conductor going on in dir: two circles, winding `w0` (hv or lv) first. The tap
+   changer arrow goes across the HV winding, an earthed neutral comes out of the side of a star
+   winding, to earth or through its resistor (opt.ner). Gives the far terminal. */
+function txSym(sc, x, y, dir, P, w0, o, s = 1, opt = {}) {
   const r = 4.5 * s, c1 = [x, y + dir * r], c2 = [x, y + dir * (r + 6.5 * s)];
   sc.circ(c1, r, C_EQ, o); sc.circ(c2, r, C_EQ, o);
   const vg = vector(P && P.vector);
   if (vg) {
     const near = w0 === 'lv' ? vg.lv : vg.hv, farW = w0 === 'lv' ? vg.hv : vg.lv;
     winding(sc, c1, 1.9 * s, near, o); winding(sc, c2, 1.9 * s, farW, o);
-    // An earthed neutral: out of the side of the star winding
-    [[c1, near], [c2, farW]].forEach(([c, w]) => {
+    [[c1, near, w0 === 'lv'], [c2, farW, w0 !== 'lv']].forEach(([c, w, isLv]) => {
       if (!/n$/i.test(w)) return;
       const ex = c[0] - r - 2.4 * s;
-      sc.pl([[c[0] - r, c[1]], [ex, c[1]], [ex, c[1] + 1.2 * s]], C_EQ, o);
-      earth(sc, V(ex, c[1], s), 1.2, o);
+      sc.pl([[c[0] - r * 0.8, c[1] - 0.2 * s], [ex, c[1] - 0.2 * s]], C_EQ, o);
+      if (isLv && opt.ner) {
+        const n = opt.ner;
+        sc.pl([[ex, c[1] - 0.2 * s], [ex, c[1] + 1.5]], C_EQ, n.it.id);
+        sc.pl([[ex - 0.9, c[1] + 1.5], [ex + 0.9, c[1] + 1.5], [ex + 0.9, c[1] + 5.5], [ex - 0.9, c[1] + 5.5], [ex - 0.9, c[1] + 1.5]], C_EQ, n.it.id);
+        sc.pl([[ex, c[1] + 5.5], [ex, c[1] + 7]], C_EQ, n.it.id);
+        earth(sc, V(ex, c[1], 1), 7, n.it.id);
+        sc.pick(ex - 3, c[1], ex + 3, c[1] + 10, n.it.id);
+        sc.txt(ex - 2, c[1] + 2.6, n.tag, FS.el, 'sd-s', 'end', n.it.id);
+        n.lines.forEach((l, i) => sc.txt(ex - 2, c[1] + 2.6 + (i + 1) * RP, l, FS.rt, 'sd-s sd-soft', 'end', n.it.id));
+        sc.used.add('ner');
+      } else {
+        sc.pl([[ex, c[1] - 0.2 * s], [ex, c[1] + 1.2 * s]], C_EQ, o);
+        earth(sc, V(ex, c[1], s), 1.2, o);
+      }
     });
+    if (vg.tv) {
+      // A tertiary: a third circle across the other two, its winding and a stub out
+      const ct = [x + r * 1.3, (c1[1] + c2[1]) / 2];
+      sc.circ(ct, r * 0.8, C_EQ, o); winding(sc, ct, 1.5 * s, vg.tv, o);
+      sc.pl([[ct[0] + r * 0.8, ct[1]], [ct[0] + r * 0.8 + 3, ct[1]]], C_EQ, o);
+    }
+  }
+  if (opt.oltc && P) {
+    // The tap changer arrow across the HV winding (an off-circuit tap changer is the arrow with a bar)
+    const c = w0 === 'lv' ? c2 : c1, a = [c[0] - r * 0.7, c[1] + r * 0.7], b = [c[0] + r * 1.05, c[1] - r * 1.05];
+    sc.pl([a, b], C_EQ, o);
+    sc.fill([[b[0] + 0.3, b[1] - 0.3], [b[0] - 2.1, b[1] - 0.4], [b[0] - 0.4, b[1] + 2.1]], 'sd-lvl', o);
+    if (opt.oltc === 'detc') sc.pl([[a[0] - 0.8, a[1] - 0.8], [a[0] + 0.8, a[1] + 0.8]], C_EQ, o);
   }
   return y + dir * (2 * r + 6.5 * s);
+}
+
+/* ---- Ratings and tags --------------------------------------------------------------------------
+   The ratings the component agents add (Ir, Isc, ratio, cores…) are read when a part has them;
+   an older part or design takes a typical figure from its yard (c.Ir, c.Irf, c.Ik, c.tk). */
+const pos = v => isFinite(+v) && +v > 0 ? +v : 0;
+const tstr = (v, def) => typeof v === 'string' && v.trim() ? v.trim() : def;
+const num1 = v => String(Math.round(v * 10) / 10);
+const SA_UR = [[36, 30], [72.5, 60], [123, 96], [145, 120], [170, 138], [245, 198], [300, 240], [362, 288], [420, 336], [550, 444]];
+function figOf(R) {
+  const c = R.c || {}, y = R.yard || {}, r = CL_RT(c.Um || y.Um || 145);
+  const f = y.fig || {}, pick = k => pos(f[k]) || pos(c[k]) || r[k];
+  return { Ir: pick('Ir'), Irf: pick('Irf'), Ik: pick('Ik'), tk: pick('tk') };
+}
+const kaS = (k, t) => num1(k) + ' kA' + (t ? ' ' + t + ' s' : '');
+// Cores of a CT as one line: '2×5P20, 0.5, 0.2S'
+function coreLine(s) {
+  const l = String(s).split(/\s*,\s*/).filter(Boolean), out = [];
+  for (const k of l) { const t = out[out.length - 1]; if (t && t.k === k) t.n++; else out.push({ k, n: 1 }); }
+  return out.map(t => (t.n > 1 ? t.n + '×' : '') + t.k).join(', ');
+}
+const coresOf = (P, Um) => tstr(P.cores, Um >= 245 ? '5P20, 5P20, 5P20, 0.5, 0.2S' : Um >= 72.5 ? '5P20, 5P20, 0.5, 0.2S' : '5P20, 0.5, 0.2S');
+const clip = s => s.length > 34 ? s.slice(0, 33) + '…' : s;
+/* The rating lines (after the tag) a bay part carries beside its symbol */
+function ratingLines(sc, e) {
+  const R = sc.X.S.els[e.id];
+  if (!R) return [];
+  const P = R.P || {}, f = figOf(R), Um = R.c.Um, kv = R.c.kv;
+  switch (e.type) {
+    case 'cb': case 'cbdt': return [num1(pos(P.Ir) || f.Irf).replace(/\.0$/, '') + ' A, ' + kaS(pos(P.Isc) || f.Ik)];
+    case 'ds': return [Math.round(pos(P.Ir) || f.Irf) + ' A'];
+    case 'es': return [kaS(pos(P.Ik) || f.Ik, f.tk)];
+    case 'ct': { const ir = pos(P.Ir) || f.Irf; return [tstr(P.ratio, ir + '-' + Math.round(ir / 2) + '/1 A'), coreLine(coresOf(P, Um))]; }
+    case 'vt': return [tstr(P.ratio, kv + '/√3 : 0.11/√3 : 0.11/√3 kV'), 'Class ' + tstr(P.cls, '0.2/3P')];
+    case 'cvt': return [tstr(P.ratio, kv + '/√3 : 0.11/√3 : 0.11/√3 kV'), tstr(P.cls, '0.2/3P') + ', ' + (pos(P.C) || 4400) + ' pF'];
+    case 'sa': { const ur = pos(P.Ur) || (SA_UR.find(r => r[0] >= Um) || SA_UR[SA_UR.length - 1])[1]; return ['Ur ' + ur + ' kV, ' + tstr(P.cls, Um <= 72.5 ? 'SL' : 'SM')]; }
+    case 'lt': return [Math.round(pos(P.Ir) || f.Irf) + ' A, ' + num1(pos(P.mH) || 0.5) + ' mH'];
+  }
+  return [];
+}
+const cableOf = (sc, e) => {
+  const R = e && sc.X.S.els[e.id];
+  if (!R) return '1 × 1000 mm² Cu XLPE';
+  const irf = figOf(R).Irf;
+  return tstr(R.P && R.P.cable, '1 × ' + (irf <= 630 ? 300 : irf <= 1000 ? 630 : 1000) + ' mm² Cu XLPE');
+};
+const tagOf = (sc, bayId, e) => eqTag(sc.X.names, bayId, e.desig || (DEFS[e.type] || {}).desig || '');
+/* A station's label: its tag, then its ratings in the small type, down from yc */
+function eqLabel(sc, e, bayId, x, yc, anchor, o, dy = 0) {
+  const lines = ratingLines(sc, e);
+  sc.txt(x, yc + 0.75 + dy, tagOf(sc, bayId, e), FS.el, 'sd-s', anchor, o);
+  lines.forEach((l, i) => sc.txt(x, yc + 0.75 + dy + (i + 1) * RP, clip(l), FS.rt, 'sd-s sd-soft', anchor, o));
+}
+/* The rating lines of a bay part, for the equipment schedule */
+export const ratingTextOf = (S, e) => ratingLines({ X: { S } }, e);
+const upper = s => String(s).toUpperCase();
+
+/* ---- Protection and metering: relay boxes with ANSI/IEEE C37.2 device numbers ------------------ */
+const DEVS = {
+  '21': 'Distance protection (phase and earth)', '67N': 'Directional earth fault', '79': 'Auto-reclose', '25': 'Synchro-check',
+  '27/59': 'Under and overvoltage', '87L': 'Line differential', '50/51': 'Instantaneous and time overcurrent', '50N/51N': 'Earth fault overcurrent',
+  '50BF': 'Breaker failure', '87T': 'Transformer differential', '64REF': 'Restricted earth fault', '51NS': 'Standby earth fault (neutral earthing resistor)',
+  '49': 'Winding temperature', '63': 'Pressure relay (sudden pressure, tap changer)', '63B': 'Buchholz relay', '26': 'Oil temperature', '71': 'Oil level',
+  '90': 'Voltage regulation (AVR)', '87B': 'Busbar differential', '87BC': 'Busbar check zone', '87R': 'Reactor differential', '46': 'Unbalance (capacitor bank)',
+  '59': 'Overvoltage', 'A': 'Ammeter', 'V': 'Voltmeter', 'W': 'Wattmeter', 'var': 'Varmeter', 'Wh': 'Revenue meter, watt-hour (0.2S core)', 'varh': 'Revenue meter, var-hour (0.2S core)',
+};
+const pillPts = (cx, cy, q) => { const pts = [], a0 = cx - q / 2 + 2.6, a1 = cx + q / 2 - 2.6; for (let t = -90; t <= 90; t += 15) pts.push([a1 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]); for (let t = 90; t <= 270; t += 15) pts.push([a0 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]); pts.push(pts[0]); return pts; };
+const dw = f => Math.max(5.2, f.length * FS.dev * 0.85 + 2.4);
+// The boxes' flow: circles left to right, a new row when the box is full
+function flow(box) {
+  const rows = [[]]; let w = 0;
+  for (const f of box.fns) { const q = dw(f); if (w && w + q > WB - 1) { rows.push([]); w = 0; } rows[rows.length - 1].push([f, q]); w += q + 0.8; }
+  box.rows = rows; box.h = 5.6 + rows.length * 6.2 + 0.2;
+  return box;
+}
+const BX = (title, fns, src) => flow({ title, fns, src });
+/* The boxes of a bay, by what it does. kv is the nominal voltage, hv true from 66 kV up. */
+function bayBoxes(sc, B, y) {
+  const kv = y.kv, hv = kv >= 66, ehv = kv >= 220, f = B.bay.feeds, out = [];
+  const end = B.ends[0] || {}, cable = end.endType === 'cable', line = end.endType === 'line';
+  if (B.kind === 'spare') return out;
+  const meter = fns => out.push(BX('METERING', fns, 'ctvt'));
+  const rev = () => out.push(BX('REVENUE METER 0.2S', ['Wh', 'varh'], 'ctvt'));
+  if (f && f.w === 'hv') {
+    const tx = sc.X.S.items[f.item], hasOltc = !tx || (tx.P.oltc || 'oltc') === 'oltc';
+    const fns = ['87T', '64REF', '50/51', '50N/51N']; if (hasOltc) fns.push('90');
+    out.push(BX('TRANSFORMER PROTECTION', fns, 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
+    meter(['A', 'W', 'var']); if (hv) rev();
+  } else if (f && f.w === 'lv') {
+    const fns = ['50/51', '50N/51N', '27/59']; if (sc.X.nerOf.has(f.item)) fns.push('51NS');
+    out.push(BX('INCOMER PROTECTION', fns, 'ctvt'), BX('SYNCHRO-CHECK', ['25'], 'vt'));
+    meter(['A', 'V', 'W', 'var']);
+  } else if (B.kind === 'coupler' || (B.kind === 'inline') || (!end.endType && B.A.byp.length)) {
+    out.push(BX('COUPLER PROTECTION', ['50/51', '50N/51N', '25'], 'ctvt'));
+    meter(['A']);
+  } else if (ehv) {
+    out.push(BX('MAIN 1', cable ? ['87L', '21', '67N', '25'] : ['21', '67N', '79', '25', '27/59'], 'ctvt'));
+    out.push(BX('MAIN 2', cable ? ['87L', '21'] : ['87L', '21', '67N'], 'ct'));
+    out.push(BX('BREAKER FAIL', ['50BF'], 'ct')); meter(['A', 'V', 'W', 'var']); rev();
+  } else if (hv) {
+    out.push(BX(cable ? 'FEEDER PROTECTION' : 'LINE PROTECTION', cable ? ['87L', '21', '67N', '25', '27/59'] : ['21', '67N', '79', '25', '27/59'], 'ctvt'));
+    out.push(BX('BREAKER FAIL', ['50BF'], 'ct')); meter(['A', 'V', 'W', 'var']); rev();
+  } else {
+    out.push(BX('FEEDER PROTECTION', line ? ['50/51', '50N/51N', '79'] : ['50/51', '50N/51N'], 'ct'));
+    meter(['A', 'W', 'var']);
+  }
+  return out;
+}
+const boxesH = bs => bs.reduce((s, b) => s + b.h + 2.5, 0);
+// A box with its top-left corner at (x, yt); the point its feed enters is left, level with the title
+function drawBox(sc, x, yt, box, o) {
+  const w = WB + 2, h = box.h;
+  sc.pl([[x, yt], [x + w, yt], [x + w, yt + h], [x, yt + h], [x, yt]], 'sd-st sd-l', o);
+  sc.pick(x, yt, x + w, yt + h, o);
+  sc.txt(x + 1.2, yt + 2.5, box.title, FS.dev, 'sd-s sd-soft', 'start', o);
+  box.rows.forEach((row, i) => {
+    let cx = x + 1.2;
+    for (const [f, q] of row) {
+      const cy = yt + 5.6 + i * 6.2 + 0.3 ;
+      if (q <= 5.6) sc.circ([cx + q / 2, cy], 2.6, C_EQ, o);
+      else {
+        // A long number sits in a pill, the circle stretched
+        const pts = [], a0 = cx + 2.6, a1 = cx + q - 2.6;
+        for (let t = -90; t <= 90; t += 15) pts.push([a1 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]);
+        for (let t = 90; t <= 270; t += 15) pts.push([a0 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]);
+        pts.push(pts[0]); sc.pl(pts, C_EQ, o);
+      }
+      sc.txt(cx + q / 2, yt + 5.6 + i * 6.2 + 0.3  + 0.6, f, FS.dev, 'sd-s', 'middle', o);
+      sc.used.add('p:' + f); sc.used.add('prot'); cx += q + 0.8;
+    }
+  });
+  return [x, yt + 1.6];
+}
+// The column of boxes beside a bay, from y0 along dir, fed by dashed leaders from the bay's CT and VT
+function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX) {
+  if (!boxes.length) return;
+  const pts = sc.X.pts[bayId] || [], ct = pts.find(p => p.k === 'ct'), vt = pts.find(p => p.k === 'vt');
+  let cur = y0 + dir * 2, i = 0;
+  const bx = x + px;
+  for (const b of boxes) {
+    const yt = dir > 0 ? cur : cur - b.h;
+    const [ix, iy] = drawBox(sc, bx, yt, b, o);
+    const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : [ct, vt];
+    feeds.forEach((p, j) => {
+      if (!p) return;
+      const xt = x + px - 8 + ((i * 2 + j) % 7) * 1.1, ya = p.y - (p.k === 'ct' ? 1.7 : 0);
+      sc.pl([[p.x + (p.k === 'ct' ? 0.9 : 1.2), ya], [xt, ya], [xt, iy + j * 2.4], [ix, iy + j * 2.4]], 'sd-thin sd-l', o, true);
+      sc.dot([ix, iy + j * 2.4], o);
+    });
+    cur += dir * (b.h + 2.5); i++;
+  }
 }
 
 /* ---- What a bay is made of ---------------------------------------------------------------- */
@@ -209,8 +409,19 @@ function wrapName(s, w, size) {
 /* ---- The diagram ------------------------------------------------------------------------- */
 export function sldScene(S, d) {
   const sc = scene();
+  // What every drawing routine reads: the design, its tags, the protection switch, and the points
+  // a bay's CTs and VTs sit at (for the secondary leaders)
+  sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: new Map(), nerUsed: new Set() };
+  // A neutral earthing resistor belongs to the transformer whose LV voltage it matches
+  for (const it of d.items) {
+    if (it.type !== 'tx') continue;
+    const R = S.items[it.id];
+    if (!R || !/n$/i.test((vector(R.P.vector) || {}).lv || '')) continue;
+    const ner = d.items.find(n => n.type === 'ner' && !sc.X.nerUsed.has(n.id) && S.items[n.id] && Math.abs(S.items[n.id].P.un - R.P.lv) <= 0.15 * R.P.lv);
+    if (ner) { sc.X.nerOf.set(it.id, ner); sc.X.nerUsed.add(ner.id); }
+  }
   const yards = S.yards.slice().sort((a, b) => (b.yard.kv || 0) - (a.yard.kv || 0));
-  const bands = yards.map((yi, i) => planBand(S, yi, i === 0));
+  const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0));
   const allB = bands.flatMap(b => b.bays);
 
   /* The ends of bays, and what each one does: a free end (arrow and name), a closed one (a
@@ -284,12 +495,29 @@ export function sldScene(S, d) {
 
   if (!bands.length && !loose.length) sc.txt(0, 0, 'Add a switchyard to draw its single line diagram.', FS.bay, 'sd-s sd-soft', 'middle');
 
+  if (sc.X.prot) protLegend(sc);
   const bb = bboxOf(sc.prims);
   return { prims: sc.prims, x0: bb.x0, y0: bb.y0, W: Math.max(10, bb.x1 - bb.x0), H: Math.max(10, bb.y1 - bb.y0), legend: [...sc.used] };
 }
 
+/* The device numbers the drawing uses, as a key under it */
+function protLegend(sc) {
+  const fns = Object.keys(DEVS).filter(f => sc.used.has('p:' + f));
+  if (!fns.length) return;
+  const bb = bboxOf(sc.prims), cols = Math.max(1, Math.min(4, Math.floor((bb.x1 - bb.x0) / 120)));
+  const per = Math.ceil(fns.length / cols), cw = (bb.x1 - bb.x0) / cols, y0 = bb.y1 + 10;
+  sc.txt(bb.x0, y0, 'PROTECTION AND METERING, DEVICE NUMBERS (ANSI/IEEE C37.2; INDICATING INSTRUMENTS IEC 60617)', FS.bay, 'sd-sb', 'start');
+  fns.forEach((f, i) => {
+    const cx = bb.x0 + Math.floor(i / per) * cw, cy = y0 + 6 + (i % per) * 6.2, q = dw(f);
+    if (q <= 5.6) sc.circ([cx + 3, cy], 2.6, C_EQ);
+    else { const pts = []; for (let t = -90; t <= 90; t += 15) pts.push([cx + q + 2.6 * Math.cos(t * Math.PI / 180) - 2.6, cy + 2.6 * Math.sin(t * Math.PI / 180)]); for (let t = 90; t <= 270; t += 15) pts.push([cx + 2.6 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]); pts.push(pts[0]); sc.pl(pts, C_EQ); }
+    sc.txt(cx + Math.max(q, 5.2) / 2 + (q <= 5.6 ? 0.5 : 0), cy + 0.6, f, FS.dev, 'sd-s', 'middle');
+    sc.txt(cx + Math.max(q, 6) + 3.5, cy + 0.7, DEVS[f], FS.rt, 'sd-s', 'start');
+  });
+}
+
 /* ---- One band: rows, bays, columns ---------------------------------------------------------- */
-function planBand(S, yi, isTop) {
+function planBand(sc, S, yi, isTop) {
   const y = yi.yard;
   const band = { yi, y, rows: [], busRow: {}, bays: [], conn: {} };
   const byS = new Map();
@@ -319,6 +547,7 @@ function planBand(S, yi, isTop) {
     const junction = new Set(A.byp.map(b => b.from).concat(A.taps.map(t => t.from)));
     if (B.kind === 'inline') {
       B.st = stations([A.lead[0], ...A.core, A.far], new Set()).st;
+      for (const q of B.st) q.len = Math.max(q.len, 22);
       B.len = lenOf(B.st) + GAP;
     } else if (B.kind === 'diam') {
       const s = stations([...A.lead, ...A.core, A.far], junction);
@@ -349,11 +578,20 @@ function planBand(S, yi, isTop) {
         B.ends.push({ kind: 'tap', tap: t, dir: B.dir, st: ts.st, endType: t.anchor ? (t.anchor.type === 'cse' ? 'cable' : 'line') : ts.endType, endEl: t.anchor, name: bay.name + (t.side === 'A' ? ' A' : ' B') });
       }
     }
+    // Titles: the bay's tag and name, and the protection and metering it carries
+    B.tag = sc.X.names.bays[bay.id] || '';
+    B.title = (B.tag + ' ' + upper(bay.name)).trim();
+    for (const E of B.ends) E.title = E.kind === 'tap' && B.kind === 'diam' ? upper(E.name) : E.spare ? B.title : (B.tag + ' ' + upper(E.name)).trim();
+    B.boxes = !sc.X.prot ? [] : B.kind === 'diam' ? [BX('CIRCUIT PROTECTION', y.kv >= 220 ? ['21', '87L', '67N', '79'] : ['21', '67N', '79', '25'], 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'), BX('METERING', ['A', 'W', 'var'], 'ctvt')] : bayBoxes(sc, B, y);
+    B.protH = boxesH(B.boxes);
     // Room it takes left and right of its centre line
     const legs = B.kind === 'normal' ? A.lead.length : 0, spread = legs > 1 ? (legs - 1) * 5 : 0;
-    B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 10 : Math.max(11, spread + (legs > 1 ? 11 : 0));
-    B.R = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 10 : B.kind === 'diam' ? OFF + 17
-      : Math.max(16, spread + 9, A.byp.length ? OFF + 9 + 5 * (A.byp.length - 1) : 0, A.taps.length ? OFF + 17 : 0);
+    const labR = Math.max(TXTW + 4, bay.eq.some(e => e.type === 'cvt') ? 58 : 0, spread + 20, A.byp.length ? OFF + 5 * (A.byp.length - 1) + TXTW + 4 : 0, A.taps.length ? OFF + TXTW + 4 : 0);
+    B.px = labR + 7;
+    const pw = B.boxes.length ? B.px + WB + 5 : 0;
+    B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : legs > 1 ? spread + 24 : 14;
+    B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(labR, pw);
+    if (B.kind === 'inline') B.L = Math.max(B.L, B.R);
     band.bays.push(B);
   }
 
@@ -382,7 +620,7 @@ function planBand(S, yi, isTop) {
   for (const B of band.bays) for (const E of B.ends) E.xRel = B.x + (E.kind === 'tap' ? OFF : 0);
 
   // Rows: a diameter needs its whole length between its two busbars
-  const diamLen = Math.max(0, ...band.bays.filter(B => B.kind === 'diam').map(B => B.len));
+  const diamLen = Math.max(0, ...band.bays.filter(B => B.kind === 'diam').map(B => Math.max(B.len, B.protH + 10)));
   let ry = 0;
   band.rows.forEach((r, i) => { r.y = ry; ry += diamLen ? diamLen + 6 : ROWGAP; void i; });
   return band;
@@ -390,7 +628,7 @@ function planBand(S, yi, isTop) {
 
 // How far an end reaches past its last station
 function endLen(E) {
-  const names = E.name ? wrapName(E.name, 24, FS.bay).length : 1;
+  const names = E.title ? wrapName(E.title, 30, FS.bay).length : 1;
   if (E.spare) return 16 + 2 + names * LINE;
   if (E.mode === 'zone') return 7;
   if (E.mode === 'lvzone') return 5;
@@ -406,14 +644,14 @@ function extents(band) {
   const rows = band.rows, last = rows[rows.length - 1].y;
   let up = 6, down = 6;
   for (const B of band.bays) {
-    if (B.kind === 'inline') { down = Math.max(down, 6); continue; }
+    if (B.kind === 'inline') { down = Math.max(down, 14 + (B.boxes.length ? 4 + Math.max(...B.boxes.map(b => b.h)) : 0)); continue; }
     if (B.kind === 'diam') {
       for (const E of B.ends) { const r = lenOf(E.st) + 6 + E.extra; if (E.dir < 0) up = Math.max(up, r); else down = Math.max(down, r); }
       continue;
     }
     const legs = B.A.lead.length ? LEG : 0;
     const main = B.ends[0];
-    const reach = legs + (main ? lenOf(main.st) + main.extra : 0) + GAP;
+    const reach = Math.max(legs + (main ? lenOf(main.st) + main.extra : 0) + GAP, B.protH ? B.protH + 6 : 0);
     if (B.dir < 0) up = Math.max(up, reach); else down = Math.max(down, reach);
     // A tapped circuit beside the bay
     for (const E of B.ends.slice(1)) { const r = legs + lenOf(B.st) + lenOf(E.st) + E.extra; if (E.dir < 0) up = Math.max(up, r); else down = Math.max(down, r); }
@@ -421,6 +659,8 @@ function extents(band) {
   }
   band.up = up; band.down = down;
 }
+
+const busRating = yi => { const f = yi.c || {}, r = CL_RT(yi.yard.Um || f.Um || 145), p = k => pos((yi.yard.fig || {})[k]) || pos(f[k]) || r[k]; return Math.round(p('Ir')) + ' A, ' + num1(p('Ik')) + ' kA ' + p('tk') + ' s'; };
 
 /* ---- Drawing a band ------------------------------------------------------------------------ */
 function drawBand(sc, band) {
@@ -465,13 +705,39 @@ function drawBand(sc, band) {
   rows.forEach((r, i) => {
     const rs = segs.filter(s => s.row === i && s.bus).sort((a, b) => a.x0 - b.x0);
     rs.forEach((s, j) => {
-      if (j === 0) { sc.txt(s.x0 - 2, s.yr + 0.85, s.bus.name, FS.bus, 'sd-sbus', 'end', s.bus.id); left = Math.min(left, s.x0 - 2 - tw(s.bus.name, FS.bus)); }
-      else sc.txt(s.x1 + 2, s.yr + 0.85, s.bus.name, FS.bus, 'sd-sbus', 'start', s.bus.id);
+      const nm = (/kV/i.test(s.bus.name) ? '' : kvs(y.kv) + ' ') + upper(s.bus.name), rt = busRating(band.yi);
+      if (j === 0) {
+        sc.txt(s.x0 - 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'end', s.bus.id); sc.txt(s.x0 - 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'end', s.bus.id);
+        left = Math.min(left, s.x0 - 2 - tw(nm, FS.bus), s.x0 - 2 - tw(rt, FS.rt));
+      } else { sc.txt(s.x1 + 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'start', s.bus.id); sc.txt(s.x1 + 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'start', s.bus.id); }
     });
     if (!rs.length) left = Math.min(left, band.ox);
   });
+  // Busbar differential: a zone for each busbar section (its circle off the busbar's right end,
+  // above the first row and below the others), and a check zone where busbars run in parallel
+  if (sc.X.prot) {
+    let n = 0;
+    for (const s of segs) {
+      if (!s.bus) continue;
+      n++;
+      const sg = s.row === 0 && rows.length > 1 ? -1 : 1, cy = s.yr + sg * 10.6;
+      sc.pl([[s.x1, s.yr], [s.x1, cy - sg * 2.6]], 'sd-thin sd-l', s.bus.id, true);
+      sc.circ([s.x1, cy], 2.6, C_EQ, s.bus.id);
+      sc.txt(s.x1, cy + 0.6, '87B', FS.dev, 'sd-s', 'middle', s.bus.id);
+      sc.txt(s.x1 + 4, cy + 0.6, 'BUS ZONE ' + n, FS.rt, 'sd-s', 'start', s.bus.id);
+      sc.used.add('p:87B');
+    }
+    if (rows.length > 1) {
+      const s0 = segs.find(q => q.bus && q.row === 0) || segs[0], cy = s0.yr - 10.6;
+      sc.pl([[s0.x0, s0.yr], [s0.x0, cy + 2.6]], 'sd-thin sd-l', y.id, true);
+      sc.pl(pillPts(s0.x0, cy, dw('87BC')), C_EQ, y.id);
+      sc.txt(s0.x0, cy + 0.6, '87BC', FS.dev, 'sd-s', 'middle', y.id);
+      sc.txt(s0.x0 - 6, cy + 0.6, 'CHECK ZONE', FS.rt, 'sd-s', 'end', y.id);
+      sc.used.add('p:87BC');
+    }
+  }
   // The yard: its name and arrangement, left of its busbars
-  const xt = Math.min(left, ...segs.map(s => s.x0)) - 5;
+  const xt = Math.min(left, ...segs.map(s => s.x0)) - 14;
   const yt = rows.length > 1 ? (yTop + yBot) / 2 - 1.2 : yTop - 0.6;
   const sub = [SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
   sc.txt(xt, yt, y.name, FS.yard, 'sd-sb', 'end', y.id);
@@ -490,10 +756,11 @@ function drawStations(sc, x, y0, dir, st, o) {
     if (s.k === 'series') {
       const e = s.e, oe = e.id;
       sc.pick(x - 3, ya, x + 3, yb, oe);
-      series(sc, e.type, V(x, yc), oe);
+      series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0);
       sc.used.add(e.type === 'cbdt' ? 'cb' : e.type);
-      sc.txt(x + 3.4, yc + 0.75, e.desig || DEFS[e.type].desig, FS.el, 'sd-s', 'start', oe);
-      if (e.type === 'ds') esOf(sc, e, x, yc, dir, -1);
+      eqLabel(sc, e, o, x + 3.8, yc, 'start', oe);
+      if (e.type === 'ct') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'ct', x, y: yc });
+      if (e.type === 'ds') esOf(sc, e, x, yc, dir, -1, o);
     } else if (s.k === 'shunt') {
       seg(ya, yb);
       const a = Math.min(ya, yb) + 1, e = s.e, oe = e.id;
@@ -502,14 +769,16 @@ function drawStations(sc, x, y0, dir, st, o) {
       sc.dot([x, a], o);
       shunt(sc, e.type, V(x + 6, a), oe);
       sc.used.add(e.type);
-      sc.txt(x + 8.6, a + 5.4, e.desig || DEFS[e.type].desig, FS.el, 'sd-s', 'start', oe);
+      const lx = x + (e.type === 'cvt' ? 18 : 8.6);
+      eqLabel(sc, e, o, lx, a, 'start', oe, e.type === 'vt' || e.type === 'cvt' ? 3.2 : 4.4);
+      if (e.type === 'vt' || e.type === 'cvt') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'vt', x: x + 6 + (e.type === 'cvt' ? 9.2 : 0), y: a + (e.type === 'cvt' ? 0.6 : 2.2) });
     } else if (s.k === 'node') { seg(ya, yb); nodes[s.id] = [x, yc]; }
     y = yb;
   }
   return { y, nodes };
 }
 // A disconnector's own earthing switch, on its busbar side (a), line side (b) or both
-function esOf(sc, e, x, yc, dir, side) {
+function esOf(sc, e, x, yc, dir, side, bayId) {
   const es = e.P && e.P.es;
   if (!es || es === 'none') return;
   const inner = yc - dir * 4.2, outer = yc + dir * 4.2;
@@ -518,6 +787,9 @@ function esOf(sc, e, x, yc, dir, side) {
     sc.pl([[x, ye], [x + side * 2, ye]], C_EQ, e.id);
     sc.dot([x, ye], e.id);
     shunt(sc, 'es', frame(x + side * 2, ye, side, 0), e.id);
+    // Its own tag: Q8 on a line side, Q51 on a busbar side
+    const t = eqTag(sc.X.names, bayId, ye === inner ? 'Q51' : (e.desig === 'Q9' ? 'Q8' : 'Q52'));
+    sc.txt(x + side * 2, ye + dir * 0 - 1.6, t, FS.rt, 'sd-s', side < 0 ? 'end' : 'start', e.id);
   }
   sc.used.add('es');
 }
@@ -531,7 +803,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     sc.pl([[x, yb], [x, ye]], 'sd-future sd-l', o);
     sc.used.add('future');
     at(B.leadBus, x);
-    nameAt(sc, B.ends[0].name, x, ye, dir, o);
+    nameAt(sc, B.ends[0].title, x, ye, dir, o);
     return;
   }
   let yN;
@@ -550,8 +822,8 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
       sc.dot([xi, yb], o);
       at(e.bus, xi);
       const right = off >= 0;
-      sc.txt(right ? xi + 3.4 : xi - 3.4, yS + 0.75, e.desig || DEFS[e.type].desig, FS.el, 'sd-s', right ? 'start' : 'end', e.id);
-      if (e.type === 'ds') esOf(sc, e, xi, yS, dir, right && n > 1 ? 1 : -1);
+      eqLabel(sc, e, o, right ? xi + 3.8 : xi - 3.8, yS, right ? 'start' : 'end', e.id, 0);
+      if (e.type === 'ds') esOf(sc, e, xi, yS, dir, right && n > 1 ? 1 : -1, o);
       nodes[e.id] = [x, yN];
     });
     if (n > 1) {
@@ -581,14 +853,16 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     series(sc, bp.el.type, V(xb, yS), bp.el.id);
     sc.used.add(bp.el.type === 'cbdt' ? 'cb' : bp.el.type);
     sc.pl([[xb, yS + sg * 4.5], [xb, yb]], C_COND, o);
-    sc.txt(xb + 3.4, yS + 0.75, bp.el.desig || DEFS[bp.el.type].desig, FS.el, 'sd-s', 'start', bp.el.id);
+    eqLabel(sc, bp.el, o, xb + 3.8, yS, 'start', bp.el.id);
     sc.dot(pt, o); sc.dot([xb, yb], o);
     at(bp.bus, xb);
   });
   if (main.closed) {
     const xm = x + OFF / 2;
-    sc.txt(xm, res.y + dir * 3 + (dir > 0 ? 2.2 : -0.6), B.bay.name, FS.bay, 'sd-sb', 'middle', o);
+    const ls = wrapName(main.title, 30, FS.bay);
+    ls.forEach((l, i) => sc.txt(xm, dir > 0 ? res.y + 5.5 + i * LINE : res.y - 3 - (ls.length - 1 - i) * LINE, l, FS.bay, 'sd-sb', 'middle', o));
   } else endAt(sc, main, x, res.y, o);
+  if (sc.X.prot) drawProt(sc, o, x, yOuter, dir, B.boxes, o, B.px);
   // Circuits teed off the bay (rare outside a diameter): beside it, on the right
   for (const E of B.ends.slice(1)) {
     const pt = nodes[E.tap.from] || [x, res.y], xt = x + OFF;
@@ -607,14 +881,28 @@ function drawInline(sc, band, B, xc, Y, at) {
     sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
     const xm = x + s.len / 2, e = s.e;
     sc.pick(x, yr - 3, x + s.len, yr + 3, e.id);
-    series(sc, e.type, H(xm, yr), e.id);
+    series(sc, e.type, H(xm, yr), e.id, e.type === 'ct' ? coresOf((sc.X.S.els[e.id] || { P: {} }).P, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0);
     sc.used.add(e.type === 'cbdt' ? 'cb' : e.type);
-    sc.txt(xm, yr - 3.6, e.desig || DEFS[e.type].desig, FS.el, 'sd-s', 'middle', e.id);
+    const rl = ratingLines(sc, e);
+    sc.txt(xm, yr - 4.6 - rl.length * RP, tagOf(sc, o, e), FS.el, 'sd-s', 'middle', e.id);
+    rl.forEach((l, i) => sc.txt(xm, yr - 4.6 - (rl.length - 1 - i) * RP, clip(l), FS.rt, 'sd-s sd-soft', 'middle', e.id));
+    if (e.type === 'ct') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'ct', x: xm, y: yr + 1.7, down: true });
     x += s.len;
   }
   sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
   at(A.far.bus, x, 'R');
-  sc.txt(xc, yr + 6, B.bay.name, FS.bay, 'sd-sb', 'middle', o);
+  const ytx = yr + 8;
+  sc.txt(xc, ytx, B.title, FS.bay, 'sd-sb', 'middle', o);
+  if (sc.X.prot && B.boxes.length) {
+    // Beside each other under the bay, fed from its CT
+    let bx = xc - (B.boxes.length * (WB + 4)) / 2;
+    const ct = (sc.X.pts[o] || [])[0];
+    B.boxes.forEach((b, i) => {
+      const [ix, iy] = drawBox(sc, bx, ytx + 4, b, o);
+      if (ct) sc.pl([[ct.x, ct.y + 0.3], [ct.x, ytx + 1.5], [bx + (WB + 2) / 2, ytx + 1.5], [bx + (WB + 2) / 2, ytx + 4]], 'sd-thin sd-l', o, true);
+      bx += WB + 4; void ix; void iy;
+    });
+  }
 }
 
 function drawDiam(sc, band, B, x, Y, at) {
@@ -628,7 +916,9 @@ function drawDiam(sc, band, B, x, Y, at) {
   sc.pl([[x, res.y], [x, yF]], C_COND, o);
   sc.dot([x, yF], o); at(A.far.bus, x);
   const nm = String(B.bay.name).replace(/\s*\(.*\)\s*$/, '');
-  sc.txt(x - 2, yA - dir * 2.4 + (dir > 0 ? 0 : 2), nm, FS.bay, 'sd-sb', 'end', o);
+  const ty = dir > 0 ? yA - 3.2 - LINE * 1.1 : yA + 5.5;
+  sc.txt(x, ty, B.tag, FS.bay, 'sd-sb', 'middle', o);
+  sc.txt(x, ty + LINE * 1.1, upper(nm), FS.bay, 'sd-sb', 'middle', o);
   for (const E of B.ends) {
     const pt = res.nodes[E.tap.from] || [x, (yA + yF) / 2];
     const xt = x + OFF, yRow = E.tap.side === 'A' ? yA : yF, yc = yRow + E.dir * 5;
@@ -637,10 +927,11 @@ function drawDiam(sc, band, B, x, Y, at) {
     const r = drawStations(sc, xt, yc, E.dir, E.st, o);
     endAt(sc, E, xt, r.y, o);
   }
+  if (sc.X.prot && B.boxes.length) drawProt(sc, o, x, Math.min(yA, yF) + 4, 1, B.boxes, o, OFF + PX - 7);
 }
 
 function nameAt(sc, name, x, y, dir, o) {
-  const ls = wrapName(name, 24, FS.bay);
+  const ls = wrapName(name, 30, FS.bay);
   ls.forEach((l, i) => sc.txt(x, dir < 0 ? y - 1.4 - (ls.length - 1 - i) * LINE : y + 3 + i * LINE, l, FS.bay, 'sd-sb', 'middle', o));
 }
 
@@ -650,21 +941,21 @@ function endAt(sc, E, x, y, o) {
   E.x = x; E.yEnd = y; E.o = o;
   if (E.mode === 'zone' || E.mode === 'lvzone') {
     // Joined later to the transformer; the bay's name beside the joining conductor
-    sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.name, FS.el, 'sd-sb', 'start', o);
+    sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
     return;
   }
   if (E.mode === 'decor') {
     const p = E.tx;
     sc.pl([[x, y], [x, y + dir * 4]], C_COND, o);
-    sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.name, FS.el, 'sd-sb', 'start', o);
+    sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
     drawItem(sc, p, x, y + dir * 4, dir, E.B && E.B.bay.feeds ? E.B.bay.feeds.w : 'hv', E.d, E.S, false);
     return;
   }
   if (E.mode === 'to') {
     sc.pl([[x, y], [x, y + dir * 4.5]], C_COND, o);
     arrow(sc, x, y + dir * 4.5, dir, o);
-    const tip = y + dir * 6.8, it = E.tx && E.tx.it, n = wrapName(E.name, 24, FS.bay).length;
-    nameAt(sc, E.name, x, tip, dir, o);
+    const tip = y + dir * 6.8, it = E.tx && E.tx.it, n = wrapName(E.title, 30, FS.bay).length;
+    nameAt(sc, E.title, x, tip, dir, o);
     if (it) sc.txt(x, dir < 0 ? tip - 1.4 - n * LINE : tip + 3 + n * LINE, 'To ' + it.desig, FS.el, 'sd-s', 'middle', it.id);
     return;
   }
@@ -673,7 +964,8 @@ function endAt(sc, E, x, y, o) {
     const oe = E.endEl ? E.endEl.id : o;
     sc.pl([[x, yy], [x, yy + dir * 0.8]], C_COND, o);
     sc.pl([[x - 1.6, yy + dir * 0.8], [x + 1.6, yy + dir * 0.8], [x, yy + dir * 3.4], [x - 1.6, yy + dir * 0.8]], C_EQ, oe);
-    if (E.endEl) { sc.pick(x - 2, yy, x + 2, yy + dir * 3.4, oe); sc.txt(x + 3.4, yy + dir * 2 + 0.75, E.endEl.desig || 'X1', FS.el, 'sd-s', 'start', oe); }
+    if (E.endEl) { sc.pick(x - 2, yy, x + 2, yy + dir * 3.4, oe); sc.txt(x + 3.4, yy + dir * 2 + 0.75, eqTag(sc.X.names, o, E.endEl.desig || 'X1'), FS.el, 'sd-s', 'start', oe); }
+    sc.txt(x + 3, yy + dir * 6.2 + 0.7, cableOf(sc, E.endEl), FS.rt, 'sd-s sd-soft', 'start', o);
     sc.pl([[x, yy + dir * 3.4], [x, yy + dir * 8.5]], 'sd-cable sd-l', o);
     sc.used.add('cse');
     yy += dir * 8.5;
@@ -686,20 +978,49 @@ function endAt(sc, E, x, y, o) {
     sc.used.add('line');
     yy += dir * 6.8;
   }
-  nameAt(sc, E.name, x, yy, dir, o);
+  nameAt(sc, E.title, x, yy, dir, o);
 }
 function arrow(sc, x, y, dir, o) { sc.fill([[x - 1.2, y], [x + 1.2, y], [x, y + dir * 2.3]], 'sd-lvl', o); }
+
+/* What a transformer's nameplate says on the diagram: its tag and the lines under it */
+function txPlate(sc, p) {
+  const it = p.it, P = p.R.P, E = p.hv[0] || p.lv[0], X = sc.X;
+  const tag = E && E.B ? eqTag(X.names, E.B.bay.id, it.desig) : it.desig;
+  const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling;
+  const z = pos(P.z) || (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
+  const oltc = P.oltc === 'detc' ? 'detc' : 'oltc';
+  const taps = tstr(P.taps, oltc === 'oltc' ? '±10 %' : '±5 %');
+  const k = v => String(Math.round(v * 100) / 100);
+  const ner = X.nerOf.get(it.id);
+  let nerI = null;
+  if (ner) {
+    const NP = X.S.items[ner.id].P, amp = Math.round(NP.un * 1000 / Math.sqrt(3) / NP.ohm);
+    nerI = { it: ner, tag: ner.desig, lines: [num1(NP.ohm) + ' Ω', amp + ' A, 10 s'] };
+  }
+  return { tag, oltc, ner: nerI, lines: [P.mva + ' MVA', k(P.hv) + '/' + k(P.lv) + ' kV', [P.vector, cool].filter(Boolean).join(', '), 'Z ' + z + ' %', (oltc === 'oltc' ? 'OLTC ' : 'DETC ') + taps] };
+}
+function plateText(sc, x, y, tag, lines, o, anchor = 'start') {
+  sc.txt(x, y, tag, FS.item, 'sd-sb', anchor, o);
+  lines.filter(Boolean).forEach((l, i) => sc.txt(x, y + LINE * 1.1 + i * RP, clip(l), i ? FS.rt : FS.el, i ? 'sd-s sd-soft' : 'sd-s', anchor, o));
+}
+// The devices that stand on a transformer, a reactor or a capacitor bank, beside its plate
+function itemBox(sc, x, yt, type, o) {
+  if (!sc.X.prot) return;
+  if (type === 'tx') drawBox(sc, x, yt, BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], null), o);
+  else if (type === 'reactor') drawBox(sc, x, yt, BX('REACTOR PROTECTION', ['87R', '50/51', '63B'], null), o);
+  else if (type === 'capbank') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
+}
 
 /* An item on the end of a conductor at (x, y) going on in dir: a transformer (winding w0 met
    first), a reactor, a capacitor bank or an auxiliary transformer, with its ratings. */
 function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   const it = p.it, P = p.R.P, o = it.id;
-  const lab = [];
-  let yEnd = y;
+  let lab = null, yEnd = y;
   if (it.type === 'tx') {
     sc.used.add('tx');
-    yEnd = txSym(sc, x, y, dir, P, w0 || 'hv', o);
-    lab.push(it.desig, P.mva + ' MVA', kvs(P.hv).replace(' kV', '') + '/' + kvs(P.lv), [P.vector, P.cooling].filter(Boolean).join(' '));
+    const pl = txPlate(sc, p);
+    yEnd = txSym(sc, x, y, dir, P, w0 || 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc });
+    lab = [pl.tag, pl.lines];
     // The winding not met first: a stub out to where it goes
     if (!loose) {
       const other = w0 === 'lv' ? 'hv' : 'lv';
@@ -717,7 +1038,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     sc.pl([[x, y + dir * 7.5], [x, y + dir * 9]], C_EQ, o);
     earth(sc, frame(x, y + dir * 9, 0, dir, 1), 0, o);
     yEnd = y + dir * 10.5;
-    lab.push(it.desig, P.mvar + ' Mvar', kvs(P.hv));
+    lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.hv)]];
   } else if (it.type === 'capbank') {
     sc.used.add('capbank');
     sc.pl([[x, y], [x, y + dir * 2]], C_COND, o);
@@ -726,7 +1047,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     sc.pl([[x, y + dir * 3.2], [x, y + dir * 4.6]], C_EQ, o);
     earth(sc, frame(x, y + dir * 4.6, 0, dir, 1), 0, o);
     yEnd = y + dir * 6;
-    lab.push(it.desig, P.mvar + ' Mvar');
+    lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.kv || 0)]];
   } else if (it.type === 'aux') {
     sc.used.add('aux');
     const r = 2.5;
@@ -737,10 +1058,11 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
       arrow(sc, x, yEnd + dir * 3, dir, o);
       sc.txt(x, dir < 0 ? yEnd - 6.7 : yEnd + 8.1, 'LV supplies', FS.el, 'sd-s', 'middle', o);
     }
-    lab.push(it.desig, P.kva + ' kVA', kvs(P.hv).replace(' kV', '') + '/0.4 kV');
+    lab = [it.desig, [P.kva + ' kVA', kvs(P.hv).replace(' kV', '') + '/0.4 kV', tstr(P.vector, 'Dyn11')]];
   }
   const ys = Math.min(y, yEnd) + 2.6;
-  lab.filter(Boolean).forEach((l, i) => sc.txt(x + 6.2, ys + i * LINE, l, i ? FS.el : FS.item, i ? 'sd-s' : 'sd-sb', 'start', o));
+  if (lab) plateText(sc, x + 6.2, ys, lab[0], lab[1], o);
+  if (lab && !loose) itemBox(sc, x + 6.2 + 34, Math.min(y, yEnd) + 1, it.type, o);
   sc.pick(x - 5, y, x + 5, yEnd, o);
   return yEnd;
 }
@@ -758,10 +1080,11 @@ function drawZoneTx(sc, band, p, d, S) {
   sc.pl([[x, E.yEnd], [x, zt]], C_COND, E.o);
   const it = p.it, P = p.R.P, o = it.id;
   sc.used.add('tx');
-  const yb = txSym(sc, x, zt, 1, P, 'hv', o);
+  const pl = txPlate(sc, p);
+  const yb = txSym(sc, x, zt, 1, P, 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc });
   sc.pick(x - 5, zt, x + 5, yb, o);
-  [it.desig, P.mva + ' MVA', kvs(P.hv).replace(' kV', '') + '/' + kvs(P.lv), [P.vector, P.cooling].filter(Boolean).join(' ')]
-    .filter(Boolean).forEach((l, i) => sc.txt(x + 6.2, zt + 2.6 + i * LINE, l, i ? FS.el : FS.item, i ? 'sd-s' : 'sd-sb', 'start', o));
+  plateText(sc, x + 6.2, zt + 2.6, pl.tag, pl.lines, o);
+  itemBox(sc, x + 6.2 + 34, zt, 'tx', o);
   if (p.lvEnd) {
     const L = p.lvEnd, idx = band.txs.filter(q => q.lvEnd).indexOf(p);
     const yr = yb + 4 + idx * 2.6;
@@ -786,7 +1109,7 @@ function bboxOf(prims) {
     else if (p.t === 'c') { add(p.c[0] - p.r, p.c[1] - p.r); add(p.c[0] + p.r, p.c[1] + p.r); }
     else if (p.t === 'pk') { add(p.x0, p.y0); add(p.x1, p.y1); }
     else if (p.t === 'tx') {
-      const w = tw(p.s, p.size), xa = p.anchor === 'end' ? p.x - w : p.anchor === 'middle' ? p.x - w / 2 : p.x;
+      const w = tw(p.s, p.size) * 1.3, xa = p.anchor === 'end' ? p.x - w : p.anchor === 'middle' ? p.x - w / 2 : p.x;
       add(xa, p.y - p.size * 0.8); add(xa + w, p.y + p.size * 0.25);
     }
   }
@@ -804,7 +1127,7 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1) {
   const sw = cls => print ? ' stroke-width="' + PW(cls) + '"' : '';
   for (const p of prims) if (p.t === 'pk' && !print) out.push('<rect class="sd-pick"' + dat(p) + ' x="' + X(p.x0) + '" y="' + Y(p.y0) + '" width="' + f2((p.x1 - p.x0) * k) + '" height="' + f2((p.y1 - p.y0) * k) + '"/>');
   for (const p of prims) {
-    if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + '/>');
+    if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
     else if (p.t === 'pg') out.push('<polygon class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
     else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
     else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '">' + esc(p.s) + '</text>');
@@ -818,7 +1141,7 @@ const KEY = [
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
-  ['future', 'Future bay'],
+  ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
 ];
 /* The rows of the key for the symbols used, from (x, y) down, at most maxH tall. */
 export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
@@ -838,6 +1161,8 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
     else if (k === 'reactor') sc.pl(bumps(V(xs, yc - 1.8, s), 0, 7.5, 3), C_EQ);
     else if (k === 'capbank') { sc.pl([[xs - 1.8, yc - 0.4], [xs + 1.8, yc - 0.4]], C_EQ); sc.pl([[xs - 1.8, yc + 0.6], [xs + 1.8, yc + 0.6]], C_EQ); sc.pl([[xs, yc - 2], [xs, yc - 0.4]], C_EQ); sc.pl([[xs, yc + 0.6], [xs, yc + 2]], C_EQ); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');
+    else if (k === 'ner') { sc.pl([[xs - 0.8, yc - 2], [xs + 0.8, yc - 2], [xs + 0.8, yc + 1], [xs - 0.8, yc + 1], [xs - 0.8, yc - 2]], C_EQ); sc.pl([[xs, yc + 1], [xs, yc + 2.2]], C_EQ); }
+    else if (k === 'prot') { sc.circ([xs, yc], 2.1, C_EQ); sc.txt(xs, yc + 0.6, '87', 1.7, 'sd-s', 'middle'); }
     sc.txt(x + 11, yc + fs * 0.35, name, fs, 'sd-s', 'start');
   });
   void w;

@@ -42,7 +42,9 @@ export function renderSchedule(app, host, onCSV) {
   let grp = '';
   for (const r of rows) {
     if (r.group !== grp) { grp = r.group; tb.appendChild(h('tr', { class: 'grp' }, h('td', { colspan: '3', text: grp }))); }
-    const item = h('td', null, h('div', { text: (r.desig ? r.desig + '  ' : '') + r.item }), r.spec ? h('div', { class: 'spec', text: r.spec }) : null);
+    // Item and what it is rated for, then its tags as the drawings carry them (=A01-Q0, =A02-Q0 …)
+    const tags = r.desig && r.desig.length > 70 ? r.desig.slice(0, r.desig.lastIndexOf(',', 70)) + ' … +' + (r.desig.split(',').length - r.desig.slice(0, r.desig.lastIndexOf(',', 70)).split(',').length) : r.desig;
+    const item = h('td', null, h('div', { text: r.item }), r.spec ? h('div', { class: 'spec', text: r.spec }) : null, tags ? h('div', { class: 'spec', text: tags, title: r.desig }) : null);
     tb.appendChild(h('tr', null, item, h('td', { class: 'n', text: typeof r.qty === 'number' ? (Number.isInteger(r.qty) ? String(r.qty) : r.qty.toFixed(1)) : r.qty }), h('td', { text: r.unit })));
   }
   t.appendChild(tb);
