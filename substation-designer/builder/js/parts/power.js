@@ -137,6 +137,15 @@ function oilUnit(g, D, G) {
   g.cyl(-W * 0.15, L * 0.1, zc, 0.16, 0.2, 'tank');
   g.box(-W * 0.15, L * 0.1 + 0.12, zc + 0.2, 0.36, 0.1, 0.25, 'tank');
 
+  // Fittings on the tank sides: rating plate, oil and winding temperature gauges, magnetic oil
+  // level gauge, earthing pads at the base corners with their copper leads
+  g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
+  for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
+  g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    g.box(sx * (W / 2 + 0.03), sy * (L / 2 - 0.12), zb + 0.05, 0.06, 0.1, 0.16, 'steel');
+    g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu');
+  }
   // Radiators at both ends: each a stack of panels on top and bottom headers, in banks
   if (D.radN > 0) {
     const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + (fans ? 0.95 : 0.35), zr1 = zt - 0.3, hr = zr1 - zr0;
@@ -186,8 +195,8 @@ function oilUnit(g, D, G) {
   // Silica gel breathers, one per compartment, off the -x end
   for (const [xx, o] of [[ce0 + 0.12, 0], [xo + 0.12, 0.25]]) {
     const xd = xx - 0.25 - o;
-    g.tube([[xx, cy, cz - cr], [xd, cy + 0.25, cz - cr - 0.3], [xd, cy + 0.25, zb + 1.7]], 0.025, 'tank');
-    g.cyl(xd, cy + 0.25, zb + 1.2, 0.09, 0.5, 'glass');
+    g.tube([[xx, cy, cz - cr], [xd, cy + 0.25, cz - cr - 0.3], [xd, cy + 0.25, 2.0]], 0.025, 'tank');
+    g.cyl(xd, cy + 0.25, 1.5, 0.09, 0.5, 'glass');   // breather hangs to 1.5 m
   }
 }
 
@@ -228,6 +237,9 @@ const fwHParam = dims => ({ k: 'fwH', label: 'Fire wall height', unit: 'm', min:
   return r2((P.fwTo === 'bush' ? G.zc + bushTop(P.hv, 1.12) : G.consTop) + 0.3);
 }, when: P => P.fw !== 'none' });
 
+// Typical impedance: higher with the rating and with the HV system voltage
+function txZ(mva, hv) { return r2(Math.min(18, Math.max(6, (hv >= 400 ? 13 : hv >= 220 ? 12 : hv >= 110 ? 10 : 7) + 2 * Math.log10(Math.max(1, mva / 60))))); }
+
 /* ---- Power transformer ---------------------------------------------------------------------- */
 function txDims(P) { return { hv: P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fw: P.fw, fwH: P.fwH }; }
 
@@ -247,6 +259,9 @@ def({
     { k: 'lvTerm', label: 'LV connection', opts: [['auto', 'Cable box up to 36 kV, else bushings'], ['cable', 'Cable box'], ['bush', 'Open bushings']], def: () => 'auto', tip: 'A cable box on the tank side takes the LV cables down into a duct, to the LV yard or the switchgear building. Open bushings take a strung or tubular connection.' },
     { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 300000, step: 100, def: (c, P) => txDefaults(P.mva).oil, tip: 'Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and the oil containment the bund must hold.' },
     { k: 'radN', label: 'Radiator banks per end', min: 0, max: 6, step: 1, def: (c, P) => P.mva < 10 ? 1 : P.mva < 100 ? 2 : 3 },
+    { k: 'z', label: 'Impedance', unit: '%', min: 2, max: 30, step: 0.1, def: (c, P) => txZ(P.mva, P.hv), tip: 'Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.' },
+    { k: 'oltc', label: 'Tap changer', opts: [['oltc', 'On-load tap changer'], ['detc', 'Off-circuit tap changer']], def: () => 'oltc', tip: 'An on-load changer adds its own head, drive cabinet and oil compartment. An off-circuit changer is a hand wheel on the tank side.' },
+    { k: 'taps', label: 'Tap range', text: true, def: () => '+/-10 %, 17 positions' },
     BUNDM,
     { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 3, step: 0.05, def: (c, P) => bundDepth(txDims(P)), tip: 'Effective depth of the oil containment pit under the stone fill. The default holds 110% of the oil, and at least 0.9 m.' },
     FW, FWTO, fwHParam(txDims),
@@ -294,18 +309,23 @@ def({
       term.lv = [-1, 0, 1].map(i => bushing(g, -W / 2 + 0.45, i * P.lvS, zc, P.lv, { mul: 1.2, dir: [-1, 0] }));
     }
     if (lvNeutral(P.vector)) term.ln = cable ? [-W / 2 - 0.45, -(P.lvS + 0.3), term.lv[0][2]] : bushing(g, -W / 2 + 0.45, -Math.min(L / 2 - 0.35, P.lvS + 0.7), zc, Math.min(P.lv * 0.3, 36), { mul: 0.7, dir: [-1, 0] });
-    // On-load tap changer head at the -y end, its drive shaft and motor drive cabinet on the +x wall
-    const oy = -(L / 2 - 0.6), ox = -W * 0.08;
-    g.cyl(ox, oy, zc, 0.34, 0.35, 'tank');
-    g.cyl(ox, oy, zc + 0.35, 0.22, 0.12, 'tank');
-    g.box(W / 2 + 0.3, oy, G.zb + 0.8, 0.45, 0.65, 1.25, 'cab');
-    g.cylAx([W / 2 + 0.2, oy, G.zb + 2.05], [W / 2 + 0.2, oy, zc + 0.12], 0.025, 'steel');
-    g.box(W / 2 + 0.2, oy, zc + 0.1, 0.16, 0.16, 0.14, 'steel');
-    g.cylAx([W / 2 + 0.2, oy, zc + 0.17], [ox + 0.34, oy, zc + 0.17], 0.025, 'steel');
-    // Its own oil pipe and protective relay, to the tap changer compartment of the conservator
-    const xo = G.cx - G.clen / 2 + 0.3;
-    g.tube([[ox, oy, zc + 0.47], [ox, oy, zc + 0.75], [xo, G.cy - 0.6, zc + 0.75], [xo, G.cy, G.cz - G.cr + 0.02]], 0.03, 'tank');
-    g.box(ox, oy + 0.4, zc + 0.66, 0.2, 0.2, 0.18, 'cab');
+    if (P.oltc === 'detc') {
+      // Off-circuit changer: a hand wheel box on the +x wall, its cover on the tank
+      g.box(W / 2 + 0.1, -L * 0.05, G.zb + 1.3, 0.2, 0.3, 0.3, 'cab');
+    } else {
+      // On-load tap changer head at the -y end, its drive shaft and motor drive cabinet on the +x wall
+      const oy = Math.min(L / 2 - 1.1, P.hvS + 0.95), ox = -W * 0.15;
+      g.cyl(ox, oy, zc, 0.34, 0.35, 'tank');
+      g.cyl(ox, oy, zc + 0.35, 0.22, 0.12, 'tank');
+      g.box(W / 2 + 0.3, oy, G.zb + 0.8, 0.45, 0.65, 1.25, 'cab');
+      g.cylAx([W / 2 + 0.2, oy, G.zb + 2.05], [W / 2 + 0.2, oy, zc + 0.12], 0.025, 'steel');
+      g.box(W / 2 + 0.2, oy, zc + 0.1, 0.16, 0.16, 0.14, 'steel');
+      g.cylAx([W / 2 + 0.2, oy, zc + 0.17], [ox + 0.34, oy, zc + 0.17], 0.025, 'steel');
+      // Its own oil pipe and protective relay, to the tap changer compartment of the conservator
+      const xo = G.cx - G.clen / 2 + 0.3;
+      g.tube([[ox, oy, zc + 0.47], [ox, oy, zc + 0.75], [xo, oy + 0.3, zc + 0.75], [xo, G.cy, G.cz - G.cr + 0.02]], 0.03, 'tank');
+      g.box((ox + xo) / 2, oy + 0.3, zc + 0.8, 0.2, 0.2, 0.18, 'cab');   // its protective relay
+    }
     // Marshalling (control) cabinet on the -x wall
     g.box(-W / 2 - 0.3, -(L / 2 - 0.6), G.zb + 0.5, 0.45, 0.9, 1.45, 'cab');
     const tops = term.hv.concat(term.lv).map(t => t[2]);
