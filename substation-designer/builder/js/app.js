@@ -9,7 +9,7 @@ import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, eqFits } from './rules.js';
 import { blankDesign, normalise, findAny, clone } from './model.js';
-import { DEFS, BAY_KINDS } from './library.js';
+import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { CLASSES } from './classes.js';
 import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
@@ -155,6 +155,19 @@ app.nameOf = function (o) {
   if (f.kind === 'yard') return f.yard.name;
   if (f.kind === 'item') return f.item.desig + ' ' + (f.item.name || DEFS[f.item.type].short || DEFS[f.item.type].name);
   return o;
+};
+/* Operate a switch: a breaker, disconnector or earthing switch double-clicked in a drawing or the
+   3D model changes its normal state, open to closed or closed to open, one undo step. Gives
+   { from, to } (the states before and after) or null for anything that is not a switch. */
+app.toggleSwitch = function (id) {
+  const f = id && findAny(app.d, id);
+  if (!f || f.kind !== 'el') return null;
+  const from = stateOf(f.el);
+  if (!from) return null;
+  const to = from === 'open' ? 'closed' : 'open', nm = app.nameOf(id);
+  app.commit((to === 'open' ? 'Open ' : 'Close ') + nm, d => { const g = findAny(d, id); g.el.P = Object.assign({}, g.el.P, { state: to }); }, { force: true });
+  toast(nm + (to === 'open' ? ' opened' : ' closed') + '. Every drawing shows it ' + to + '.', 'ok', true);
+  return { from, to };
 };
 // Bring what a check points at into view: its section if it is in another bay, else the plan
 function reveal(id) {

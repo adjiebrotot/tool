@@ -682,6 +682,7 @@ function shiftX(p, dx) {
   if (p.p) p.p = s(p.p);
   if (p.q) p.q = s(p.q);
   if (p.pts) p.pts = p.pts.map(s);
+  if (p.mv && p.mv.p) p.mv = Object.assign({}, p.mv, { p: s(p.mv.p) });
 }
 
 function nearestOnBusLocal(bus, k, W, inv, exit, entry) {

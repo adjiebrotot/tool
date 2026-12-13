@@ -9,6 +9,8 @@
 
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
+import { movePrim } from './geo.js';
+
 export function loadThree() {
   if (T) return Promise.resolve(T);
   if (!loading) loading = (async () => {
@@ -390,7 +392,7 @@ export function createView3d(app, host, msg) {
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = T.SRGBColorSpace;
     host.appendChild(renderer.domElement);
-    renderer.domElement.setAttribute('aria-label', 'The 3D model. Drag to orbit, right-drag to pan, scroll to zoom, click to select.');
+    renderer.domElement.setAttribute('aria-label', 'The 3D model. Drag to orbit, right-drag to pan, scroll to zoom, click to select, double-click a switch to open or close it.');
     renderer.domElement.tabIndex = 0;
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(38, 1, 0.3, 6000);
@@ -421,6 +423,8 @@ export function createView3d(app, host, msg) {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
       app.select(pick(e.clientX, e.clientY));
     });
+    // A double-click on a breaker, disconnector or earthing switch operates it, slowly
+    renderer.domElement.addEventListener('dblclick', e => { const o = pick(e.clientX, e.clientY); if (o) operate(o); });
     new MutationObserver(() => { if (shown) { theme(); requestRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   function theme() {
@@ -459,7 +463,7 @@ export function createView3d(app, host, msg) {
     model = new T.Group();
     picks = [];
     const byMat = {};
-    for (const q of app.S.prims) (byMat[matOf(q)] = byMat[matOf(q)] || []).push(q);
+    for (const q of app.S.prims) if (!swinging(q)) (byMat[matOf(q)] = byMat[matOf(q)] || []).push(q);
     for (const m of Object.keys(byMat)) {
       const geoms = [], owners = [];
       for (const q of byMat[m]) {
@@ -600,13 +604,73 @@ export function createView3d(app, host, msg) {
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
-    for (const q of app.S.prims) if (set.has(q.o)) primGeoms(q, list);
+    for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) primGeoms(q, list);
     const g = mergeAll(list);
     if (!g) { requestRender(); return; }
     hi = new T.Mesh(g, new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.55, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     hi.renderOrder = 2;
     scene.add(hi);
     requestRender();
+  }
+
+  /* Operating a switch: its moving parts (each prim with mv, geo.js: the blades, their heads and
+     contacts, a pantograph's scissor) swing slowly from the old pose to the new one. The design
+     changes at once (app.toggleSwitch), so the drawings and the merged model are already in the
+     new state; the moving parts stay out of the merged model while they swing and are drawn each
+     frame between the poses, then join the model where they stopped. */
+  const SWING = 2800;                                                     // ms, a motor drive's pace
+  const ease = u => 0.5 - 0.5 * Math.cos(Math.PI * u);                    // slow off, slow in
+  let anim = null;
+  function swinging(q) { return !!(anim && q.mv && q.o === anim.id); }
+  function dropSwing(a) {
+    if (!a) return;
+    if (a.raf) cancelAnimationFrame(a.raf);
+    if (a.group) { if (a.group.parent) a.group.parent.remove(a.group); a.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  }
+  // ms: how long the swing takes (SWING; the audit slows it down to look at its frames)
+  function operate(id, ms) {
+    const R = app.S.els[id];
+    if (!R || !R.P || !R.P.state) return;                                 // not a switch
+    const prev = anim;
+    anim = { id, f0: 0, f1: 0, t0: 0, raf: 0, group: null, ms: ms > 0 ? ms : SWING };
+    dropSwing(prev);
+    const r = app.toggleSwitch(id);                                       // lays out and rebuilds without the moving parts
+    if (!r) { anim = null; if (prev) rebuild(true); return; }
+    anim.f0 = r.from === 'open' ? 1 : 0; anim.f1 = r.to === 'open' ? 1 : 0; anim.t0 = performance.now();
+    swingFrame();
+  }
+  function swingFrame() {
+    const a = anim, now = performance.now();
+    if (!a || !renderer || !model) return;
+    a.raf = 0;
+    const u = Math.min(1, Math.max(0, (now - a.t0) / a.ms)), f = a.f0 + (a.f1 - a.f0) * ease(u);
+    if (a.group) { a.group.parent && a.group.parent.remove(a.group); a.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    const by = {};
+    for (const q of app.S.prims) if (q.o === a.id && q.mv) { const n = movePrim(q, q.mv, q.mv.at, f); (by[matOf(n)] = by[matOf(n)] || []).push(n); }
+    const grp = new T.Group();
+    for (const m of Object.keys(by)) {
+      const list = [];
+      for (const q of by[m]) primGeoms(q, list);
+      const g = mergeAll(list);
+      if (!g) continue;
+      const mesh = new T.Mesh(g, mat(m));
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      grp.add(mesh);
+    }
+    a.group = grp;
+    if (u < 1) {
+      scene.add(grp);
+      renderer.shadowMap.needsUpdate = true;
+      requestRender();
+      a.raf = requestAnimationFrame(swingFrame);
+      return;
+    }
+    // Stopped: the parts join the model (picked as their switch) until the next rebuild merges them
+    model.add(grp);
+    for (const mesh of grp.children) picks.push({ mesh, cum: [[mesh.geometry.index ? mesh.geometry.index.count / 3 : mesh.geometry.attributes.position.count / 3, a.id]] });
+    anim = null;
+    renderer.shadowMap.needsUpdate = true;
+    highlight();
   }
 
   /* A GLB of the model: one node per piece of equipment or plant, named, in glTF's y up */
@@ -651,7 +715,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, preset, exportGLB, snapshot, get shown() { return shown; } };
+  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, get shown() { return shown; } };
   app.view3d = api;
   return api;
 }

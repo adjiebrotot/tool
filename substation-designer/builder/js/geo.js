@@ -44,6 +44,9 @@ export function sheds(h) { return Math.max(3, Math.round(h / 0.11)); }
 export function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 export function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
 export function len(d) { return Math.hypot(d[0], d[1], d[2]); }
+export function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+export function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+export function norm(a) { const L = len(a) || 1; return a.map(x => x / L); }
 export function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
 // Shed and core radii a station post insulator of height h (m) has, roughly.
@@ -124,6 +127,7 @@ export function place(prims, o, yaw, owner, layer) {
   const out = [];
   for (const q of prims) {
     const n = Object.assign({}, q);
+    if (q.mv) n.mv = Object.assign({}, q.mv, q.mv.p ? { p: P(q.mv.p) } : {}, q.mv.a ? { a: A(q.mv.a) } : {}, q.mv.ax ? { ax: q.mv.ax.map(A) } : {});
     if (q.c) n.c = P(q.c);
     if (q.p && q.k !== 'lat') n.p = P(q.p);
     if (q.a) n.a = A(q.a);
@@ -146,3 +150,36 @@ export function xf(o, yaw) {
    beside the 3D lattice that meshes them, so that file stays whole on its own; the drawings take
    them from here. */
 export { latMembers } from './view3d.js';
+
+/* ---- A switch's moving parts --------------------------------------------------------------
+   A prim that moves when its switch operates carries mv: how it goes from the closed pose
+   (f = 0) to the open one (f = 1), and at, the pose it was built in. Either a turn about the
+   axis a through p by ang radians (a blade on its column or hinge), or a stretch from p by the
+   factors s along the axes ax (a pantograph's scissor folding). movePrim(q, mv, from, to) gives
+   the prim moved from pose from to pose to; the 3D view eases between them to animate the
+   switch, and the parts build their open pose from the closed one with it. */
+export function movePrim(q, mv, from, to) {
+  const n = Object.assign({}, q);
+  if (from === to) return n;
+  let F, D;
+  if (mv.k === 'rot') {
+    const th = (to - from) * mv.ang, k = norm(mv.a), co = Math.cos(th), si = Math.sin(th);
+    D = v => { const kv = dot(k, v), kx = cross(k, v); return [0, 1, 2].map(i => v[i] * co + kx[i] * si + k[i] * kv * (1 - co)); };
+    F = v => add(mv.p, D(sub(v, mv.p)));
+    // A box turns with a turn about the vertical only (its yaw); a horizontal ring keeps level the same way
+    if (q.k === 'box' && Math.abs(k[2]) > 0.999) n.yaw = (q.yaw || 0) + th * Math.sign(k[2]);
+  } else {
+    const ax = mv.ax || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], fac = i => (1 + (mv.s[i] - 1) * to) / (1 + (mv.s[i] - 1) * from);
+    F = v => { const d = sub(v, mv.p); let r = mv.p.slice(); for (let i = 0; i < 3; i++) r = add(r, ax[i].map(x => x * dot(d, ax[i]) * fac(i))); return r; };
+  }
+  if (q.pts) n.pts = q.pts.map(F);
+  if (q.c) n.c = F(q.c);
+  if (q.q) n.q = F(q.q);
+  if (q.p && q.a && q.len != null) {
+    // A cylinder or insulator: move both its ends, so a stretched rod keeps reaching its pivots
+    const e = F(add(q.p, q.a.map(x => x * q.len))), p0 = F(q.p), d = sub(e, p0), L = len(d);
+    n.p = p0;
+    if (L > 1e-9) { n.a = d.map(x => x / L); n.len = L; }
+  } else if (q.p) n.p = F(q.p);
+  return n;
+}

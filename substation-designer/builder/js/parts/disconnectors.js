@@ -17,6 +17,7 @@
    model, and dashed in the other, with the path they sweep (ISO 128-20 for the alternate
    position). A disconnector is normally closed, an earthing switch normally open. */
 
+import { movePrim } from '../geo.js';
 import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
@@ -53,14 +54,25 @@ function arc(cx, cy, z, r, a0, a1, n = 9) {
   for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z]); }
   return out;
 }
-// Drawing-only helpers: the alternate position (dashed) and a swept path (thin line).
-function openTube(g, pts, r) { const q = g.tube(pts, r, 'alu'); q.only2d = 1; q.hid = 1; }
+// Drawing-only helper: the path a blade tip sweeps (thin line).
 function sweep(g, pts) { g.tube(pts, 0.008, 'sym').only2d = 1; }
 // A blade in its normal position (solid, and in 3D) and its other position (dashed, drawings only)
-function blade(g, open, closedPts, openPts, r) {
-  g.tube(open ? openPts : closedPts, r, 'alu');
-  openTube(g, open ? closedPts : openPts, r);
+/* The parts that move when the switch operates: draw(sub) draws them closed, mv says how they go
+   to open (movePrim, geo.js), and they are placed in the pose open says. Each carries mv and the
+   pose it stands in, so the 3D view can swing it from one pose to the other; their tubes are drawn
+   again dashed in the other pose, for the drawings. tag false leaves mv off (a part that does not
+   move with this switch, such as a disconnector's own earthing blade). */
+function moving(g, open, mv, draw, tag = true) {
+  const sub = new Geo(), at = open ? 1 : 0;
+  draw(sub);
+  for (const q of sub.p) {
+    const n = movePrim(q, mv, 0, at);
+    if (tag) n.mv = Object.assign({ at }, mv);
+    g.p.push(n);
+    if (q.k === 'tube') { const alt = movePrim(q, mv, 0, 1 - at); alt.only2d = 1; alt.hid = 1; g.p.push(alt); }
+  }
 }
+const UP = [0, 0, 1], QUARTER = Math.PI / 2;
 
 /* An earthing blade on the base frame: hinged on a bracket at x = xh, lying folded along the
    frame toward -s (inward) at height zr when open, and standing vertical at xh to its fixed
@@ -80,7 +92,7 @@ function earthBlade(g, o) {
   g.box(xh, (y + yc) / 2, zt - 0.1, 0.12, Math.abs(yc - y) + 0.1, 0.06, 'alu');
   g.box(xh, yc, zc + 0.05, 0.1, 0.1, Math.max(0.05, zt - 0.1 - zc - 0.02), 'alu');
   // The blade, folded along the frame (open) or standing in the jaw (closed), and the path the tip sweeps
-  blade(g, !closed, [[xh, yc, zr], [xh, yc, zc]], [[xh, yc, zr], [xh - s * Lb, yc, zr]], 0.026);
+  moving(g, !closed, { k: 'rot', p: [xh, yc, zr], a: [0, -s, 0], ang: QUARTER }, q => q.tube([[xh, yc, zr], [xh, yc, zc]], 0.026, 'alu'), !!o.tag);
   const pts = [];
   for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; pts.push([xh - s * Lb * Math.cos(a), yc, zr + Lb * Math.sin(a)]); }
   sweep(g, pts);
@@ -136,22 +148,20 @@ def({
         const zb = zh + 0.38;
         const zfc = ctx.link ? ctx.link.z - 0.35 : zb + 2.6;            // fixed contact under the busbar
         // The scissor: risen into the fixed contact when closed, folded down onto its gearbox when
-        // open; the other position dashed
-        const zcU = zfc - 0.08, wU = Math.min(0.6, Math.max(0.25, (zcU - zb) / 6));
-        const zc = open ? zb + 0.55 : zcU, zm = (zb + zc) / 2, w = open ? 0.45 : wU;
-        for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) g.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
-        for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) g.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // pivots
-        rod(g, [x - w, y, zm], [x + w, y, zm], 0.02);
-        g.box(x, y, zc - 0.05, 0.25, 0.25, 0.08, 'alu');
-        g.cylAx([x - 0.45, y, zc + 0.03], [x + 0.45, y, zc + 0.03], 0.03, 'alu');      // contact shoe
-        const zmU = (zb + zcU) / 2;
+        // open (spread wider, its arms near flat); the other position dashed
+        const zc = zfc - 0.08, zm = (zb + zc) / 2, w = Math.min(0.6, Math.max(0.25, (zc - zb) / 6));
+        moving(g, open, { k: 'scale', p: [x, y, zb], s: [0.45 / w, 1, 0.55 / Math.max(0.6, zc - zb)] }, q => {
+          for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) q.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
+          for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) q.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // pivots
+          rod(q, [x - w, y, zm], [x + w, y, zm], 0.02);
+          q.box(x, y, zc - 0.05, 0.25, 0.25, 0.08, 'alu');
+          q.cylAx([x - 0.45, y, zc + 0.03], [x + 0.45, y, zc + 0.03], 0.03, 'alu');      // contact shoe
+        });
         if (ctx.link) {
           // The fixed contact: a bar along the bay hung from the busbar phase
           g.cylAx([x - 0.6, y, zfc], [x + 0.6, y, zfc], 0.025, 'alu');
           for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfc], [x + s * 0.15, y, ctx.link.z], 0.02, 'alu');
         }
-        // The other position, dashed: the folded scissor, or the one risen to the busbar
-        for (const s of [-1, 1]) openTube(g, open ? [[x, y, zb + 0.05], [x + s * wU, y, zmU], [x, y, zcU - 0.05]] : [[x, y, zb + 0.05], [x + s * 0.45, y, zb + 0.28], [x, y, zb + 0.5]], 0.035);
         if (big) g.ring(x, y, zh + 0.45, 0.3, 0.035);
         mechBox(g, x - 0.45, y + rc + 0.22, zf0 - 0.05, false);
         rod(g, [x - 0.45, y + rc + 0.22, zf0 - 0.05], [x - 0.45, y, zf0 - 0.05], 0.025);
@@ -185,9 +195,12 @@ def({
       let reach = A / 2 + 0.1;
       if (P.variant === 'db') {
         // The blade on the centre column, its contacts at both ends entering jaws on the outer columns
-        g.box(0, y, zh, 0.36, 0.2, 0.12, 'alu');
+        // The centre column turns the blade and its head a quarter, across the bay, to open
         const Lr = A / 2 - 0.1;
-        blade(g, open, [[-A / 2 + 0.1, y, zb], [A / 2 - 0.1, y, zb]], [[0, y - Lr, zb], [0, y + Lr, zb]], rb);
+        moving(g, open, { k: 'rot', p: [0, y, zb], a: UP, ang: QUARTER }, q => {
+          q.box(0, y, zh, 0.36, 0.2, 0.12, 'alu');
+          q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.1, y, zb]], rb, 'alu');
+        });
         for (const s of [-1, 1]) {
           g.box(s * A / 2, y, zh, 0.26, 0.22, 0.12 + rb * 2, 'alu');
           g.cylAx([s * (A / 2 - 0.08), y, zb], [s * (A / 2 - 0.2), y, zb], rb * 1.5, 'alu');
@@ -202,7 +215,8 @@ def({
         column(g, xo, y, zi, C * 0.96, { r: ri.r * 0.8, rc: ri.rc * 0.85 }, P.mat);
         rod(g, [xo, y, zi + C * 0.96], [-A / 2, y, zh + 0.1], 0.03);
         g.box(-A / 2 - 0.05, y, zh - 0.05, 0.42, 0.28, 0.3, 'alu');                 // hinge gearbox
-        blade(g, open, [[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], [[-A / 2 + 0.1, y, zb], [-A / 2 + 0.1, y, zb + Lv]], rb);
+        // The blade lifts on its hinge to stand upright when open
+        moving(g, open, { k: 'rot', p: [-A / 2 + 0.1, y, zb], a: [0, -1, 0], ang: QUARTER }, q => q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu'));
         g.box(A / 2, y, zh, 0.24, 0.24, 0.12 + rb * 2, 'alu');                        // jaw
         g.cylAx([-A / 2 + 0.1, y + 0.1, zh - 0.1], [-A / 2 + A * 0.3, y + 0.1, zb - 0.05], 0.035, 'galv');   // balance spring
         g.cylAx([-A / 2 - 0.3, y, zb], [-A / 2 - 0.3, y, zb - 0.35], 0.07, 'galv');  // counterweight
@@ -214,20 +228,19 @@ def({
         // Coupling between the two turning columns, under the frame
         rod(g, [-A / 2 + 0.2, y - 0.16, zf0 + fh / 2], [A / 2 - 0.2, y - 0.16, zf0 + fh / 2], 0.02);
         // Open: both arms turn 90 degrees, one each way, and sweep a quarter circle
-        const Lr = A / 2 - 0.02;
+        // Each column turns its head and arm: the male rod on the left arm, the finger contact
+        // (and its corona ring) on the right one
+        const Lr = A / 2 - 0.09;
         for (const s of [-1, 1]) {
-          g.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
-          blade(g, open, [[s * A / 2, y, zb], [s * 0.09, y, zb]], [[s * A / 2, y, zb], [s * A / 2, y - s * Lr, zb]], rb);
-        }
-        // Male rod from the left arm into the finger contact on the right arm, apart at the arm
-        // tips when open
-        if (open) {
-          g.cylAx([-A / 2, y + Lr - 0.07, zb], [-A / 2, y + Lr + 0.07, zb], rb * 0.55, 'alu');
-          g.cylAx([A / 2, y - Lr - 0.11, zb], [A / 2, y - Lr + 0.03, zb], rb * 1.6, 'alu');
-        } else {
-          g.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
-          g.cylAx([0.2, y, zb], [0.06, y, zb], rb * 1.6, 'alu');
-          if (hv) g.ring(0.04, y, zb, 0.28, 0.035);
+          moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: QUARTER }, q => {
+            q.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
+            q.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
+            if (s < 0) q.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
+            else {
+              q.cylAx([0.2, y, zb], [0.06, y, zb], rb * 1.6, 'alu');
+              if (hv) q.ring(0.04, y, zb, 0.28, 0.035);
+            }
+          });
         }
         sweep(g, arc(-A / 2, y, zb, Lr, 0, Math.PI / 2));
         sweep(g, arc(A / 2, y, zb, Lr, Math.PI, 3 * Math.PI / 2));
@@ -301,7 +314,7 @@ def({
       g.cyl(xp, y, zt, 0.13, 0.12, 'alu');
       palm(g, xp - 0.05, y, zt + 0.1, -0.3);                                           // line terminal pad
       if (hv) g.ring(xp, y, zt + 0.12, 0.28, 0.035);
-      earthBlade(g, { xh, s: 1, y, yc: y + yo, zf1, zt: zt + 0.1, xs: xp, Lb, closed: P.state === 'closed' });
+      earthBlade(g, { xh, s: 1, y, yc: y + yo, zf1, zt: zt + 0.1, xs: xp, Lb, closed: P.state === 'closed', tag: true });
       term.push({ t: [xp, y, zt + 0.12] });
       ctx.live.push({ k, lowZ: zt - 0.1, insBase: zi, halfW: Math.max(0.15, yo + 0.05) });
       if (!sup) {

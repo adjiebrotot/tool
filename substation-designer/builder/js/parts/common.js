@@ -111,8 +111,8 @@ export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain']
 export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open' };
 export const STATE = type => ({
   k: 'state', label: 'Normally', opts: [['closed', 'Closed'], ['open', 'Open']], def: () => SWITCH_STATE[type],
-  tip: type === 'es' ? 'How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C.'
-    : 'How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O.',
+  tip: type === 'es' ? 'How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C. Double-click it in any view to open or close it.'
+    : 'How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.',
 });
 // The normal state of an element, from what the reader set or its kind's default; null for a non-switch
 export function stateOf(el) {
