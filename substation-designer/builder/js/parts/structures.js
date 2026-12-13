@@ -27,6 +27,47 @@ export function baseW(cw, h) { return r2(Math.max(cw * 1.4, h / 8.5)); }
 // Overall length of a strain string with its fittings (m), by Um (kV)
 export function strainLen(Um) { return r2(1.2 + 0.0065 * Um); }
 
+/* ---- Bundled conductors ---------------------------------------------------------------------
+   From 300 kV a phase is a twin bundle (quad from 550 kV): sub-conductors 0.45 m apart, held by a
+   spacer about every 6 m. The centre line of the bundle is what the checks and the schedule use. */
+export function bundleN(Um) { return Um >= 500 ? 4 : Um >= 300 ? 2 : 1; }
+export const BUNDLE_SP = 0.45;
+/* The primitives of a bundle of n round about the centre line pts (r each): the sub-conductor
+   tubes, offset square to the run in plan (and in height for a quad), and the spacers. A run that
+   is plumb takes the direction of the last one that was not. Taper t0 / t1 (m) brings the bundle
+   to a point over that length at the start / end, where it lands on one terminal. */
+export function bundleParts(pts, n, r, o = {}) {
+  const sp = o.sp || BUNDLE_SP, t0 = o.t0 || 0, t1 = o.t1 || 0, m = o.m || 'cond';
+  if (n < 2 || pts.length < 2) return [{ k: 'tube', pts: pts.map(v => v.slice()), r, m }];
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+  const tot = cum[cum.length - 1];
+  let last = null;
+  const nrm = pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy);
+    if (h > 0.2 * Math.hypot(dx, dy, b[2] - a[2]) && h > 1e-6) last = [-dy / h, dx / h];
+    return last;
+  });
+  const first = nrm.find(v => v) || [0, 1];
+  for (let i = 0; i < nrm.length; i++) if (!nrm[i]) nrm[i] = first;
+  const offs = n >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : [[1, 0], [-1, 0]];
+  const at = (i, q) => {
+    const f = Math.min(1, t0 > 0 ? cum[i] / t0 : 1, t1 > 0 ? (tot - cum[i]) / t1 : 1), w = sp / 2 * f;
+    return [pts[i][0] + nrm[i][0] * q[0] * w, pts[i][1] + nrm[i][1] * q[0] * w, pts[i][2] + q[1] * w];
+  };
+  const out = offs.map(q => ({ k: 'tube', pts: pts.map((p, i) => at(i, q)), r, m }));
+  const spacer = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L > 0.1) out.push({ k: 'cyl', p: a, a: d.map(v => v / L), len: L, r: 0.02, r2: 0.02, m: 'alu' }); };
+  const every = o.every || 6;
+  for (let d = every / 2; d < tot - 1; d += every) {
+    let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+    const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), P = [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t);
+    const w = Math.min(1, t0 > 0 ? d / t0 : 1, t1 > 0 ? (tot - d) / t1 : 1) * sp / 2, nn = nrm[i];
+    const ps = offs.map(q => [P[0] + nn[0] * q[0] * w, P[1] + nn[1] * q[0] * w, P[2] + q[1] * w]);
+    if (n >= 4) for (let j = 0; j < 4; j++) spacer(ps[j], ps[(j + 1) % 4]); else spacer(ps[0], ps[1]);
+  }
+  return out;
+}
+
 /* ---- Pieces ---------------------------------------------------------------------------------- */
 // A concrete pier (chimney) standing h above FGL, ax by ay, with the steel base plate on it.
 export function pier(g, x, y, ax, ay, h = 0.3) {
@@ -75,6 +116,20 @@ export function strainString(g, a, b, Um, mat = 'glass') {
   }
   // Dead-end tension clamp, in line with the conductor
   g.cylAx(at(b, -0.15), at(b, 0.15), 0.035, 'alu');
+  // Arcing horns from 170 kV: a rod down from each end fitting, its tip bent in over the string, so a
+  // flashover strikes the horns and not the discs. From 420 kV the live end also carries a grading ring.
+  if (Um >= 170 && L > 1.2) {
+    const hz = Math.min(0.32, 0.12 + 0.0007 * Um), bend = Math.min(0.18, L * 0.1);
+    for (const [p, s] of [[at(a, fs + 0.04), 1], [at(b, -fl - 0.02), -1]]) {
+      const top = [p[0], p[1], p[2] - hz], tip = [top[0] + e[0] * s * bend, top[1] + e[1] * s * bend, top[2] + e[2] * s * bend];
+      g.cylAx(p, top, 0.011, 'galv'); g.cylAx(top, tip, 0.011, 'galv');
+    }
+    if (Um >= 420) {
+      const hl = Math.hypot(e[0], e[1]) || 1, u = [-e[1] / hl, e[0] / hl, 0], w = [0, 0, 1], R = Um >= 500 ? 0.34 : 0.3, c0 = at(b, -fl * 0.9), pr = [];
+      for (let i = 0; i <= 16; i++) { const t = i / 16 * 2 * Math.PI; pr.push([c0[0] + (u[0] * Math.cos(t)) * R, c0[1] + (u[1] * Math.cos(t)) * R, c0[2] + Math.sin(t) * R * w[2]]); }
+      g.tube(pr, 0.016, 'alu');
+    }
+  }
 }
 /* A portal: two lattice columns at (x, ya) and (x, yb) on piers, a lattice girder across them
    whose bottom chord is at zBot, and earthwire peaks when peak > 0. The columns taper along x
@@ -137,12 +192,14 @@ def({
       const zc = zBot - 0.1, b = [face + e, y, zc], t = [-(face + e), y, zc];
       strainString(g, [face, y, zBot + 0.05], b, c.Um);
       strainString(g, [-face, y, zBot + 0.05], t, c.Um);
-      if (P.stub > 0) g.tube(lineStub(b, P.stub, 1, 0), c.cond / 2);
+      const nb = bundleN(c.Um), rc = c.cond / 2;
+      const put = (pts, tp) => { for (const q of bundleParts(pts, nb, rc, tp)) g.add(q); };
+      if (P.stub > 0) put(lineStub(b, P.stub, 1, 0));
       // Jumper under the girder, line side to station side, passing its faces N + 0.1 m below
       // the bottom chord
       const jp = [];
       for (let j = 0; j <= 12; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
-      g.tube(jp, c.cond / 2);
+      put(jp);
       term.push({ t });
       ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
     });

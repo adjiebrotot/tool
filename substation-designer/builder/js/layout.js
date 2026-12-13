@@ -29,7 +29,7 @@ import { DEFS, resolveParams } from './library.js';
 import { figs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
-import { portalFrame, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn } from './parts/structures.js';
+import { portalFrame, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, bundleParts } from './parts/structures.js';
 
 const D2R = Math.PI / 180;
 
@@ -170,6 +170,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
     const lmax = Math.max(c.W, Math.min(20, 85 * c.tube));
     const us = stations(lmax).map((u, i, a) => i === 0 ? u + 0.3 : i === a.length - 1 ? u - 0.3 : u);
     const ir = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
+    const fixedGap = us.length > 1 ? Math.min(...us.slice(1).map((v, i) => Math.abs(v - (u0 + u1) / 2)).concat(Math.abs(us[0] - (u0 + u1) / 2))) + 0.01 : 1e9;
     for (const u of us) for (const o of off) {
       const s = bus.s + o;
       if (zs > 6.5) {
@@ -185,6 +186,22 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
       // Tube clamp: a base on the insulator's top fitting and a saddle round the tube
       g.box(u, s, zs + c.ins, 0.26, 0.2, 0.05, 'alu');
       g.box(u, s, zs + c.ins + 0.05, Math.max(0.2, c.tube * 1.6), Math.max(0.12, c.tube + 0.06), hc - 0.05 + r * 0.6, 'alu');
+      // The support nearest the middle holds the tube (a fixed clamp, bolted down); the others let
+      // it slide along as it warms (a longer clamp on a slotted base plate)
+      if (Math.abs(u - (u0 + u1) / 2) <= fixedGap) {
+        for (const dy of [-1, 1]) g.cyl(u + 0.07, s + dy * (c.tube / 2 + 0.03), zs + c.ins + 0.05 + hc - 0.05 + r * 0.6, 0.012, 0.03, 'steel');
+      } else g.box(u, s, zs + c.ins + 0.03, Math.max(0.4, c.tube * 3), Math.max(0.2, c.tube + 0.1), 0.03, 'alu');
+    }
+    // Expansion joints: a braided flexible connector in the tube about every 40 m, with a collar at
+    // each end (the damping cable runs inside the tube and shows nowhere)
+    const nj = Math.floor((u1 - u0) / 40);
+    for (let i = 1; i <= nj; i++) {
+      const uj = u0 + (u1 - u0) * i / (nj + 1), us1 = us.reduce((b, v) => Math.abs(v - uj) < Math.abs(b - uj) ? v : b, us[0]) + 1.2;
+      for (const o of off) {
+        const s = bus.s + o;
+        g.cylAx([us1 - 0.3, s, z], [us1 + 0.3, s, z], r * 1.22, 'cond');
+        for (const d of [-0.32, 0.32]) g.cylAx([us1 + d - 0.03, s, z], [us1 + d + 0.03, s, z], r * 1.35, 'alu');
+      }
     }
     // End fittings: a corona shield from 245 kV, else an end cap
     for (const u of [u0, u1]) for (const o of off) {
@@ -239,7 +256,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
         }
         pts.push(...span(ends[i].R, ends[i + 1].L, 0.03, 12));
       }
-      g.tube(pts, c.cond / 2, 'cond');
+      for (const q of bundleParts(pts, bundleN(c.Um), c.cond / 2)) g.add(q);
       phases.push(pts);
     }
   }
@@ -360,7 +377,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const joinZ = (a, b) => { const lo = Math.max(a, b); return Math.max(lo + 0.8, Math.min(lo + raise, busLow - Npp - 0.25, steelLow - N - 0.1)); };
   const zMin = H + 0.1;
   // A jumper is cut with a little slack, a dropper with more; a raised route keeps its height.
-  const hung = { zMin, slack: 0.012, dmax: 0.6 }, slack = { zMin, slack: 0.03, dmax: 1.0 }, raised = { zMin, slack: 0.006, dmax: 0.3 }, down = { zMin, slack: 0.02, dmax: 1.2 };
+  // Equipment-to-equipment jumpers are cut for a designed sag of about 2.5 to 3 % of the span (a
+  // catenary of slack s sags about sqrt(3s/8) of its span); a dropper or downlead a little more.
+  const hung = { zMin, slack: 0.0018, dmax: 0.5 }, slack = { zMin, slack: 0.006, dmax: 0.8 }, raised = { zMin, slack: 0.002, dmax: 0.25 }, down = { zMin, slack: 0.004, dmax: 1.0 };
   const rigidR = Math.max(0.04, c.tube * 0.4);
   const sL = Math.min(1.2 + 0.0065 * c.Um, 3);       // tension string, as the portals draw it
   // The dead end of a line on its gantry: the live end of the tension string on the line side.
@@ -380,7 +399,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const push = (pts, kind, how = hung, rigid) => runs.push({ pts: how ? hang(pts, how) : pts, kind, rigid });
     // Equipment to equipment: tube in a tubular yard, else flexible.
     const join = (a, b) => {
-      if (tubularYard && Math.abs(a[2] - b[2]) < 1.2 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 * c.pitch) push([a, b], 'run', null, true);
+      if ((tubularYard || c.Um >= 245) && Math.abs(a[2] - b[2]) < 0.6 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 * c.pitch) push([a, b], 'run', null, true);
       else push([a, b], 'run');
     };
     // From a line's dead end on its gantry, under the beam, down to the first equipment.
@@ -612,7 +631,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     for (const r of runs) {
       const pts = r.pts.map(W);
       conds.push({ pts, kind: r.kind, k, local: r.pts, rigid: !!r.rigid });
-      S.prims.push(r.rigid ? { k: 'tube', pts, r: rigidR, m: 'alu', o: bay.id, L: 'cond', ck: r.kind } : { k: 'tube', pts, r: c.cond / 2, m: 'cond', o: bay.id, L: 'cond', ck: r.kind });
+      // High-level spans are bundles from 300 kV; everything else a single conductor
+      const bn = !r.rigid && r.kind === 'span' ? bundleN(c.Um) : 1, hl = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
+      if (bn > 1 && hl > 4) for (const q of bundleParts(pts, bn, c.cond / 2)) S.prims.push(Object.assign(q, { o: bay.id, L: 'cond', ck: r.kind }));
+      else S.prims.push(r.rigid ? { k: 'tube', pts, r: rigidR, m: 'alu', o: bay.id, L: 'cond', ck: r.kind } : { k: 'tube', pts, r: c.cond / 2, m: 'cond', o: bay.id, L: 'cond', ck: r.kind });
     }
   }
   // Portals for the high-level spans, unless a gantry already stands there.
