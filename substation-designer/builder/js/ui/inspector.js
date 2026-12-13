@@ -10,6 +10,7 @@ import { SCHEMES, figs, findAny } from '../model.js';
 import { SHEETS, SCALES } from '../sheet.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
+import { endsOf, paramsOf } from '../net.js';
 import { glyph, catOf } from './icons.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -281,6 +282,7 @@ export function createInspector(app, host) {
     const R = resolveParams(defn, P, c);
     const out = [];
     for (const p of defn.params) {
+      if (p.hide) continue;
       const has = P && P[p.k] !== undefined && P[p.k] !== null && P[p.k] !== '';
       const without = Object.assign({}, P); delete without[p.k];
       const def = resolveParams(defn, without, c)[p.k];
@@ -326,6 +328,7 @@ export function createInspector(app, host) {
   /* ---- An item: a transformer, a building, a mast, a road ---- */
   function itemPanel(it) {
     const defn = DEFS[it.type];
+    if (defn.route) return routePanel(it);
     const y = (it.yard && app.d.yards.find(v => v.id === it.yard)) || app.d.yards[0];
     const c = y ? figs(y) : Object.assign({}, classOf(132));
     const set = (label, fn) => edit(label, d => { const i = d.items.find(v => v.id === it.id); if (i) fn(i); });
@@ -348,6 +351,39 @@ export function createInspector(app, host) {
       wrap.appendChild(group('Connected bays', l));
     }
     wrap.appendChild(actions(btn('Duplicate', () => app.duplicate(it.id), 'duplicate'), delBtn('Delete', it.id)));
+    return wrap;
+  }
+
+  /* ---- A piece of road or cable trench: drawn, so its place is its ends ---- */
+  function routePanel(it) {
+    const defn = DEFS[it.type], road = it.type === 'road', word = road ? 'road' : 'trench';
+    const set = (label, fn) => edit(label, d => { const i = d.items.find(v => v.id === it.id); if (i) fn(i); });
+    const N = app.S && app.S.net && app.S.net[it.id], P = paramsOf(it), [a, b] = endsOf(it, P);
+    const f1 = v => v.toFixed(1);
+    const END = { dead: road ? 'is a dead end, kerbed' : 'stops at an end wall', open: 'runs out at the edge of the land', through: 'runs straight on', bend: road ? 'turns a corner' : 'meets another at a corner', tee: 'branches off another ' + word, hub: 'meets several others' };
+    const wrap = h('div');
+    wrap.appendChild(crumbs([]));
+    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name + ', one piece of the network',
+      'Drag an end to move it with every end it meets, or the middle dot to bend it. Drag the piece to move it; the pieces joined to it stretch to follow.'));
+    const ends = N ? N.ends.map((e, i) => (i ? 'The far end ' : 'The start ') + END[e.kind] + '.').join(' ') : '';
+    wrap.appendChild(group('Placement',
+      text({ label: 'Designation', value: it.desig, tip: 'Pieces of one road or trench can share a name; the plan labels it once.', onChange: v => set('Rename ' + it.desig, i => { i.desig = v; }) }),
+      h('p', { class: 'sdb-insp-desc', text: f1(P.L) + ' m long, from E ' + f1(a[0]) + ', N ' + f1(a[1]) + ' to E ' + f1(b[0]) + ', N ' + f1(b[1]) + '. ' + ends })));
+    if (N && N.links.length) {
+      const HOW = { end: 'end to end', branch: 'this one branches off it', side: 'branches off this one' }, seen = new Set();
+      const l = h('div', { class: 'sdb-list' });
+      for (const k of N.links) {
+        if (seen.has(k.id)) continue;
+        seen.add(k.id);
+        const o = app.d.items.find(i => i.id === k.id);
+        if (o) l.appendChild(row(o.id, o.desig, HOW[k.how] || '', null));
+      }
+      wrap.appendChild(group('Joined to', l));
+    }
+    const c = Object.assign({}, classOf(132));
+    const apply = (label, fn) => set(label, i => { i.P = Object.assign({}, i.P); fn(i.P); });
+    wrap.appendChild(group(h('div', { class: 'group-title' }, 'Dimensions', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every parameter back to its default', onclick: () => set('Restore defaults', i => { i.P = { L: i.P.L }; }) })), ...params(defn, it.P, c, apply)));
+    wrap.appendChild(actions(btn('Draw more ' + (road ? 'road' : 'trench'), () => app.startRoute(it.type), 'edit'), delBtn('Delete', it.id)));
     return wrap;
   }
 

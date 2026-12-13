@@ -38,8 +38,8 @@ const DESC = {
   kiosk: ['', 'kiosk cabinet marshalling'],
   fw: ['Between oil-filled plant closer than the fire separation allows.', 'fire wall barrier'],
   mast: ['', 'lightning mast shield'],
-  trench: ['', 'cable trench duct'],
-  road: ['', 'road access'],
+  trench: ['Drawn on the plan from point to point; it joins the trenches it meets, and goes under a road in ducts.', 'cable trench duct'],
+  road: ['Drawn on the plan from point to point; corners bend and junctions open where it meets other roads.', 'road access'],
 };
 
 export function entries() {

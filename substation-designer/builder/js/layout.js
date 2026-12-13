@@ -26,6 +26,7 @@
                                                      cable below ground (LV, or a cable box)     */
 
 import { DEFS, resolveParams, stateTag } from './library.js';
+import { analyse } from './net.js';
 import { figs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
@@ -35,6 +36,7 @@ const D2R = Math.PI / 180;
 
 export function layout(d) {
   const S = { prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
+  S.net = analyse(d);   // how the road and trench pieces join (net.js)
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
   buildSite(S, d);
@@ -51,14 +53,14 @@ function itemCtx(d, it) {
 function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
   const P = resolveParams(defn, it.P, c);
-  const out = defn.build(P, { c });
+  const out = defn.build(P, { c, net: S.net && S.net[it.id] });
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
   const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
   for (const p of place(out.prims, [it.x, it.y, 0], yaw, it.id, layer)) S.prims.push(p);
   const term = {};
   for (const k of Object.keys(out.term || {})) term[k] = Array.isArray(out.term[k][0]) ? out.term[k].map(W) : W(out.term[k]);
   S.items[it.id] = { item: it, defn, P, c, term, out, toWorld: W, yaw };
-  const top = Math.max(...out.prims.map(topZ));
+  const top = out.prims.length ? Math.max(...out.prims.map(topZ)) : 0;
   if (!out.nolabel) S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
   for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
 }
@@ -866,20 +868,29 @@ function siteWorks(S, d, g, o) {
   for (const it of d.items) {
     if (!['road', 'trench', 'duct'].includes(it.type) || !S.items[it.id]) continue;
     const P = S.items[it.id].P, yaw = (it.rot || 0) * D2R, L = P.L, Wd = it.type === 'duct' ? (S.items[it.id].out.foot ? S.items[it.id].out.foot.y * 2 : 1) : P.W;
-    rects.push({ it, x: it.x, y: it.y, c: Math.cos(yaw), s: Math.sin(yaw), hl: L / 2, hw: Wd / 2 + (it.type === 'road' ? 0.15 : 0), yaw });
+    // a, b: where its straight run starts and ends (a road stops short of a bend it turns at)
+    const N = S.net && S.net[it.id], a = N ? -L / 2 + Math.max(0, N.ends[0].trim) : -L / 2, b = N ? L / 2 - Math.max(0, N.ends[1].trim) : L / 2;
+    rects.push({ it, x: it.x, y: it.y, c: Math.cos(yaw), s: Math.sin(yaw), hl: L / 2, hw: Wd / 2 + (it.type === 'road' ? 0.15 : 0), yaw, a, b });
   }
+  // The bends of the roads, as rings round their centres (in site coordinates)
+  const bends = [];
+  for (const it of d.items) {
+    const N = S.net && S.net[it.id], R = S.items[it.id];
+    if (N && R) for (const A of N.arcs) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.ri, A.ro]); }
+  }
+  const onBend = (x, y, m) => bends.some(q => { const r = Math.hypot(x - q[0], y - q[1]); return r > q[2] - m && r < q[3] + m; });
   const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
   const inside = (x, y, m) => x > f + m && x < W - f - m && y > f + m && y < D - f - m;
   // Floodlight masts
   for (const r of rects) {
-    if (r.it.type !== 'road' || r.it.P.cl === 'off' || r.hl < 6) continue;
-    const L = r.hl * 2, n = Math.max(1, Math.round((L - 10) / 40));
+    if (r.it.type !== 'road' || r.it.P.cl === 'off' || r.b - r.a < 12) continue;
+    const L = r.b - r.a, n = Math.max(1, Math.round((L - 10) / 40));
     for (let k = 0; k < n; k++) {
-      const lx = n === 1 ? 0 : -r.hl + 6 + (L - 12) * k / (n - 1);
+      const lx = n === 1 ? (r.a + r.b) / 2 : r.a + 6 + (L - 12) * k / (n - 1);
       for (const sd of k % 2 ? [-1, 1] : [1, -1]) {
         const ly = sd * (r.hw + 1.1), x = r.x + lx * r.c - ly * r.s, y = r.y + lx * r.s + ly * r.c;
         if (!inside(x, y, 1.5) || !clear(x, y, 1.2) || R.lights.some(l => Math.hypot(l[0] - x, l[1] - y) < 15)) continue;
-        if (rects.some(q => q !== r && inRect(q, x, y, 0.8))) continue;
+        if (rects.some(q => q !== r && inRect(q, x, y, 0.8)) || onBend(x, y, 1.2)) continue;
         R.lights.push([x, y]);
         mast(g, x, y, Math.atan2(-sd * r.c, sd * r.s) + 0, only3d, plan, noPlan);
         break;

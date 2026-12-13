@@ -185,6 +185,17 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-overlay .sd-ghost-t { font-size: 3px; font-weight: 700; fill: var(--sd-sel); stroke: var(--sd-paper); stroke-width: .28em; paint-order: stroke; stroke-linejoin: round; }
 .sd-overlay .sd-ghost-tbad { fill: var(--sdb-err); }
 .sd-overlay { pointer-events: none; }
+/* Drawing roads and trenches: the piece to come, the snap point, and the selected piece's handles */
+.sdb-stage.is-route { cursor: crosshair; }
+.sdb-route-bar { position: absolute; z-index: 25; top: calc(var(--sdb-dock-top, 72px) + 4px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(620px, calc(100% - 2 * var(--sdb-side-w) - 40px)); padding: 6px 6px 6px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--sd-sel, var(--accent2)); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .82rem; line-height: 1.4; }
+.sdb-route-bar[hidden] { display: none; }
+.sd-overlay .sd-rt-band { stroke: var(--sd-sel); stroke-opacity: .28; stroke-linecap: butt; fill: none; }
+.sd-overlay .sd-rt-cl { stroke: var(--sd-sel); fill: none; }
+.sd-overlay .sd-rt-snap { fill: var(--sd-paper); stroke: var(--sd-sel); }
+.sd-overlay .sd-rt-snap.is-join, .sd-overlay .sd-rt-snap.is-start { fill: var(--sd-sel); }
+.sd-rt-handles .sd-rt-h { fill: var(--sd-paper); stroke: var(--sd-sel); cursor: grab; pointer-events: all; }
+.sd-rt-handles .sd-rt-h.is-mid { fill: color-mix(in srgb, var(--sd-sel) 35%, var(--sd-paper)); }
+.sd-rt-handles .sd-rt-h:hover { fill: var(--sd-sel); }
 /* A part dragged in from Components: what it would make, drawn where it would land, and the bay
    or switchyard it would go into */
 .sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
@@ -502,6 +513,7 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-start-left { border-right: 0; border-bottom: 1px solid var(--border); }
 }
 @media (max-width: 767px) {
+  .sdb-route-bar { max-width: calc(100% - 24px); width: max-content; font-size: .78rem; }
   .sdb-app { --sdb-dock-top: 106px; }
   .sdb-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
   .sdb-brand { padding: 6px 10px; flex: 1 1 0; min-width: 0; max-width: none; }

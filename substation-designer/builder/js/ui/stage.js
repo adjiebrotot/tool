@@ -9,12 +9,20 @@
      a bay       to another column or side of its yard (swaps with a bay already there)
      a busbar    moves its whole yard (0.5 m steps)
    A component dragged from the Components panel drops into the bay under the pointer, an item
-   where it falls, a whole bay at the column under the pointer. */
+   where it falls, a whole bay at the column under the pointer.
+
+   Roads and cable trenches are drawn, not dropped (net.js): with the tool on, a click or a drag
+   from point to point lays a piece, and the next starts where it ended until Esc, a right-click
+   or a click on the same point. A point snaps to the end of another piece, then onto one's
+   centre line (a branch), else to a 15° bearing and a half metre length from the last point (Alt
+   draws freely). A selected piece shows a handle at each end, which moves every end that meets
+   there, and one in the middle, which bends it in two. */
 
 import { draw, ghostSvg, effSheet } from '../sheet.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
 import { yardSpot } from '../edit.js';
+import * as NET from '../net.js';
 
 const SNAP_EL = 0.05, SNAP_IT = 0.5;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -53,6 +61,7 @@ export function createStage(app, host) {
     const w = r.width / cam.z, h = r.height / cam.z;
     svg.setAttribute('viewBox', (cam.cx - w / 2) + ' ' + (cam.cy - h / 2) + ' ' + w + ' ' + h);
     status();
+    drawHandles();
   }
   function zoomAt(f, sx, sy) {
     if (!cam) return;
@@ -89,7 +98,9 @@ export function createStage(app, host) {
     const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(); }
     else { sheetKey = key; applyCam(); }
+    if (route && map.kind !== 'plan') stopRoute();
     mark();
+    if (route) drawRoute();
   }
   function owners(id) {
     // What lights up for a selection: the thing, and for a yard its busbars too.
@@ -104,6 +115,7 @@ export function createStage(app, host) {
     for (const c of app.checks) if (c.sev === 'error' && c.o) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     if (hov) setHov(hov, true);
+    drawHandles();
   }
   function setHov(id, force) {
     if (hov === id && !force) return;
@@ -193,6 +205,9 @@ export function createStage(app, host) {
     if (D.kind === 'el') {
       if (!r.t) return;
       app.commit('Move ' + (D.f.el.desig || 'equipment'), d => { const f = findAny(d, D.f.el.id); if (f) f.el.x = Math.round((f.el.x + r.t) * 100) / 100; });
+    } else if (D.kind === 'item' && DEFS[D.f.item.type].route) {
+      if (!r.tx && !r.ty) return;
+      app.commit('Move ' + (D.f.item.desig || 'it'), d => { NET.moveRoute(d, D.f.item.id, r.tx, r.ty); });
     } else if (D.kind === 'item') {
       if (!r.tx && !r.ty) return;
       app.commit('Move ' + (D.f.item.desig || 'item'), d => { const it = d.items.find(i => i.id === D.f.item.id); if (it) { it.x = Math.round((it.x + r.tx) * 100) / 100; it.y = Math.round((it.y + r.ty) * 100) / 100; } });
@@ -224,6 +239,22 @@ export function createStage(app, host) {
       return;
     }
     if (e.button !== 0 && e.button !== 1) return;
+    if (route && e.button === 0 && !e.shiftKey && map.kind === 'plan') {
+      const s = routeHit(e);
+      gest = { kind: 'route', sx: e.clientX, sy: e.clientY, moved: false, hadA: !!route.a };
+      if (!route.a) { route.a = s.p; route.W = s.P ? s.P.W : null; }
+      route.hover = s;
+      host.setPointerCapture(e.pointerId);
+      drawRoute();
+      return;
+    }
+    const hd = e.button === 0 && e.target.closest && e.target.closest('[data-h]');
+    if (hd && handles) {
+      const k = hd.getAttribute('data-h');
+      gest = { kind: 'handle', k, sx: e.clientX, sy: e.clientY, moved: false, from: k === 'm' ? handles.mid : handles.e[+k] };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const t = e.target.closest && e.target.closest('[data-o]');
     const o = t && e.button === 0 && !e.shiftKey ? t.getAttribute('data-o') : null;
     gest = { kind: 'press', o, sx: e.clientX, sy: e.clientY, p0: toPaper(e.clientX, e.clientY), cx: cam.cx, cy: cam.cy, moved: false, pan: !o || e.button === 1 };
@@ -237,6 +268,20 @@ export function createStage(app, host) {
       const [a, b] = [...pts.values()];
       const dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
       zoomAt(gest.z0 * dd / gest.d0 / cam.z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      return;
+    }
+    if (route && (!gest || gest.kind === 'route')) {
+      if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 4) gest.moved = true;
+      route.hover = routeHit(e);
+      drawRoute();
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'handle') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 4) return;
+      gest.moved = true;
+      handleMove(gest, e);
+      status();
       return;
     }
     if (!gest) {
@@ -293,6 +338,13 @@ export function createStage(app, host) {
     if (gest.kind === 'pinch') { if (pts.size === 0) gest = null; return; }
     const G = gest; gest = null;
     host.classList.remove('is-panning', 'is-dragging');
+    if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'handle') {
+      ghost('');
+      if (e.type === 'pointercancel' || !G.moved || !G.to) { drawHandles(); return; }
+      if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
+      return;
+    }
     if (e.type === 'pointercancel') { if (G.D) render(); return; }
     if (!G.moved) {
       // A click: select what is under it, or nothing
@@ -310,7 +362,9 @@ export function createStage(app, host) {
     if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     else { cam.cx += e.deltaX / cam.z; cam.cy += e.deltaY / cam.z; applyCam(); }
   }, { passive: false });
+  host.addEventListener('contextmenu', e => { if (route) { e.preventDefault(); routeEsc(); } });
   host.addEventListener('dblclick', e => {
+    if (route) return;
     // The pointer is captured by the stage, so the event's target is the stage: look under it
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
@@ -335,6 +389,126 @@ export function createStage(app, host) {
       applyCam(); e.preventDefault();
     }
   });
+
+  /* ---- Drawing roads and trenches ---- */
+  let route = null;          // { type, a: the point the next piece starts from, or null, W, hover }
+  let handles = null;        // the selected piece's handles: { id, type, e: [end, end], mid }
+  const pxM = px => px / cam.z / map.k;        // screen pixels to model metres
+  const P2 = q => { const v = map.toPaper(q[0], q[1]); return v[0].toFixed(2) + '" y="' + v[1].toFixed(2); };
+  const XY = (q, n) => { const v = map.toPaper(q[0], q[1]); return 'x' + n + '="' + v[0].toFixed(2) + '" y' + n + '="' + v[1].toFixed(2) + '"'; };
+  function defW(type) { return type === 'road' ? 4.5 : 0.9; }
+  // Where the pointer snaps: a node or a centre line of the network, else a bearing and length from `from`, else the grid
+  function snapAt(m, from, free, skip) {
+    const hit = NET.snapRoute(app.d, route ? route.type : handles.type, m, pxM(14), skip || []);
+    if (hit) return hit;
+    if (from && !free) {
+      const st = 15 * Math.PI / 180, a = Math.round(Math.atan2(m[1] - from[1], m[0] - from[0]) / st) * st;
+      const L = Math.max(0.5, Math.round(Math.hypot(m[0] - from[0], m[1] - from[1]) * 2) / 2);
+      return { p: [Math.round((from[0] + L * Math.cos(a)) * 100) / 100, Math.round((from[1] + L * Math.sin(a)) * 100) / 100], kind: null };
+    }
+    return { p: free ? [Math.round(m[0] * 100) / 100, Math.round(m[1] * 100) / 100] : [Math.round(m[0] * 2) / 2, Math.round(m[1] * 2) / 2], kind: null };
+  }
+  function routeHit(e) { return snapAt(toModel(e.clientX, e.clientY), route.a, e.altKey); }
+  function band(a, b, W, cls) {
+    return '<line class="sd-rt-band' + (cls || '') + '" ' + XY(a, 1) + ' ' + XY(b, 2) + ' style="stroke-width:' + (W * map.k).toFixed(3) + 'px"/>' +
+      '<line class="sd-rt-cl" ' + XY(a, 1) + ' ' + XY(b, 2) + ' style="stroke-width:' + (1.5 / cam.z).toFixed(3) + 'px;stroke-dasharray:' + (6 / cam.z).toFixed(2) + ' ' + (4 / cam.z).toFixed(2) + '"/>';
+  }
+  function dot(q, cls) { return '<circle class="sd-rt-snap' + (cls ? ' ' + cls : '') + '" cx="' + P2(q).replace('" y="', '" cy="') + '" r="' + (5 / cam.z).toFixed(3) + '" style="stroke-width:' + (1.5 / cam.z).toFixed(3) + 'px"/>'; }
+  function label(q, text, bad) {
+    const v = map.toPaper(q[0], q[1]), fs = 12 / cam.z;
+    return '<text class="sd-ghost-t' + (bad ? ' sd-ghost-tbad' : '') + '" x="' + (v[0] + fs).toFixed(2) + '" y="' + (v[1] - fs).toFixed(2) + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(text) + '</text>';
+  }
+  function joinWord(s) {
+    if (!s || !s.kind) return '';
+    const it = app.d.items.find(i => i.id === s.id);
+    return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
+  }
+  function drawRoute() {
+    if (!route || !svg || !map || map.kind !== 'plan') return;
+    const s = route.hover, W = route.W || defW(route.type), word = app.routeWord(route.type);
+    let g = '';
+    if (route.a && s) {
+      const L = Math.hypot(s.p[0] - route.a[0], s.p[1] - route.a[1]), brg = ((90 - Math.atan2(s.p[1] - route.a[1], s.p[0] - route.a[0]) * 180 / Math.PI) % 360 + 360) % 360;
+      const short = L < NET.minLen(route.type);
+      if (!short) g += band(route.a, s.p, W);
+      g += dot(route.a, 'is-start');
+      g += dot(s.p, s.kind ? 'is-join' : '');
+      g += label(s.p, short ? 'Click again here to finish' : L.toFixed(1) + ' m, bearing ' + Math.round(brg) + '°' + joinWord(s));
+    } else if (s) {
+      g += dot(s.p, s.kind ? 'is-join' : '');
+      g += label(s.p, 'Click or drag to draw the ' + word + joinWord(s));
+    }
+    ghost(g);
+  }
+  function routeUp(G, e) {
+    const s = route.hover || routeHit(e);
+    const a = route.a, L = a ? Math.hypot(s.p[0] - a[0], s.p[1] - a[1]) : 0;
+    if (a && L >= NET.minLen(route.type)) {
+      const ids = app.addRoute(route.type, a, s.p);
+      // On to the next piece from where this one ended, unless it joined the network there
+      if (ids.length && route) { route.a = s.kind ? null : s.p; route.W = null; if (!s.kind) { const it = app.d.items.find(i => i.id === ids[ids.length - 1]); if (it) route.W = NET.paramsOf(it).W; } }
+    } else if (G.hadA && !G.moved) route.a = null;   // a click on the same point: this stroke is done
+    drawRoute();
+  }
+  function startRoute(type, at) {
+    route = { type, a: null, W: null, hover: null };
+    host.classList.add('is-route');
+    if (app.sel) app.select(null);
+    if (at) { const s = snapAt(at, null, false); route.a = s.p; route.W = s.P ? s.P.W : null; route.hover = s; }
+    drawHandles();
+    drawRoute();
+    host.focus({ preventScroll: true });
+    // A bar over the drawing says what the tool does and ends it (a phone has no Esc or right-click)
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'sdb-route-bar';
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="sdb-route-txt"></span><button type="button" class="btn-secondary">Done</button>';
+      bar.querySelector('button').addEventListener('click', () => stopRoute());
+      host.parentNode.appendChild(bar);
+    }
+    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click or drag from point to point. Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '. Esc, a right-click or a second click on the same point ends a run.';
+    bar.hidden = false;
+  }
+  let bar = null;
+  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; ghost(''); drawHandles(); }
+  function routeEsc() {
+    if (!route) return false;
+    if (route.a) { route.a = null; drawRoute(); } else stopRoute();
+    return true;
+  }
+
+  /* The selected piece's handles: an end moves every end that meets it, the middle bends it */
+  function drawHandles() {
+    if (!svg) return;
+    const old = svg.querySelector('.sd-rt-handles');
+    if (old) old.remove();
+    handles = null;
+    const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
+    if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
+    const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
+    handles = { id: it.id, type: it.type, e, mid };
+    const r = 6 / cam.z, sw = 1.6 / cam.z;
+    const c = (q, k, cls, tip) => '<circle class="sd-rt-h' + cls + '" data-h="' + k + '" cx="' + P2(q).replace('" y="', '" cy="') + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw.toFixed(3) + 'px"><title>' + tip + '</title></circle>';
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'sd-rt-handles');
+    g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
+    svg.appendChild(g);
+  }
+  function handleMove(G, e) {
+    const m = toModel(e.clientX, e.clientY), H = handles;
+    const meet = G.k === 'm' ? [H.id] : app.d.items.filter(i => i.type === H.type && NET.endsOf(i).some(q => Math.hypot(q[0] - G.from[0], q[1] - G.from[1]) < NET.TOL)).map(i => i.id);
+    const s = snapAt(m, null, e.altKey, meet);
+    G.to = s.p;
+    let g = '';
+    if (G.k === 'm') { const W = NET.paramsOf(app.d.items.find(i => i.id === H.id)).W; g += band(H.e[0], s.p, W) + band(s.p, H.e[1], W); }
+    else for (const id of meet) {
+      const it = app.d.items.find(i => i.id === id), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
+      g += band(far, s.p, NET.paramsOf(it).W);
+    }
+    g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, 'E ' + s.p[0].toFixed(1) + ', N ' + s.p[1].toFixed(1) + joinWord(s));
+    ghost(g);
+  }
 
   /* ---- Drop from the Components panel ----
      While a part is dragged over the drawing, what it would make is drawn where it would land:
@@ -404,7 +578,8 @@ export function createStage(app, host) {
   window.addEventListener('resize', () => { if (cam) applyCam(); });
 
   return {
-    render, fit, mark, insets,
+    render, fit, mark, insets, startRoute, stopRoute, routeEsc,
+    get drawing() { return route ? route.type : null; },
     zoom: f => zoomAt(f),
     get map() { return map; },
     // A bay's local x at a model point on the plan (for a drop into a bay)

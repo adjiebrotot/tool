@@ -14,6 +14,7 @@ import { CLASSES } from './classes.js';
 import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
+import * as NET from './net.js';
 import { createStage } from './ui/stage.js';
 import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
@@ -202,6 +203,7 @@ function setView(v, quiet) {
   if (v === 'sec' && !viewsOf(app.S || layout(app.d)).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
   const was = app.view;
   app.view = v;
+  if (v !== 'plan') stage.stopRoute();
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   $('sdbViewbar').hidden = v !== 'sec';
   $('sdbCambar').hidden = v !== '3d';
@@ -297,11 +299,35 @@ app.addItem = function (type, at) {
   if (id) app.select(id);
 };
 app.addPart = function (part) {
+  if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
   if (part.kind === 'bay') app.addBay(part.type);
   else if (part.kind === 'bus') app.addBus();
   else if (part.kind === 'yard') app.addYard();
   else if (part.kind === 'eq') app.addEquipment(part.type);
+  else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type);
   else if (part.kind === 'item') app.addItem(part.type);
+};
+
+/* ---- Roads and trenches: drawn on the plan, piece by piece, joined where they meet (net.js) ---- */
+const ROUTE_WORD = { road: 'road', trench: 'cable trench' };
+app.startRoute = function (type, at) {
+  if (app.view !== 'plan') setView('plan');
+  stage.startRoute(type, at);
+};
+app.routeWord = t => ROUTE_WORD[t] || t;
+// Draw a piece from a to b; gives back the ids made (empty when refused)
+app.addRoute = function (type, a, b) {
+  const ids = app.commit('Draw ' + ROUTE_WORD[type], d => NET.addRoute(d, type, a, b), { keepSel: true });
+  return ids || [];
+};
+app.moveNode = function (type, from, to) {
+  app.commit('Move the end of a ' + ROUTE_WORD[type], d => { NET.moveNode(d, type, from, to); });
+};
+// Bend a piece: split it at p, and move the new joint to `to`
+app.bendRoute = function (id, p, to) {
+  const it = app.d.items.find(i => i.id === id);
+  if (!it) return;
+  app.commit('Bend ' + (it.desig || ROUTE_WORD[it.type]), d => { const m = NET.splitRoute(d, id, p); if (m) NET.moveNode(d, it.type, m, to); });
 };
 /* A drop on the drawing: m is the model point (plan: east, north; section: along, up). Where it
    would go: a bay and a place along it for equipment, a point for plant or a switchyard, a yard
@@ -333,6 +359,7 @@ app.dropPart = function (part, at) {
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x });
+  else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
   else if (part.kind === 'yard') app.addYard(null, t.at);
   else if (part.kind === 'bus') app.addBus(t.yard ? t.yard.id : null);
@@ -357,6 +384,8 @@ app.previewDrop = function (part, at) {
       id = E.addEquipment(d, t.bay.id, part.type, { x: t.x });
       target = t.bay.id;
       text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : '');
+    } else if (part.kind === 'item' && DEFS[part.type].route) {
+      return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
       id = E.addItem(d, part.type, t.at[0], t.at[1]);
       text = nm + ' at E ' + t.at[0].toFixed(1) + ', N ' + t.at[1].toFixed(1);
@@ -435,6 +464,7 @@ function nudge(dx, dy, big) {
     return true;
   }
   const st = big ? 5 : 0.5;
+  if (f.kind === 'item' && DEFS[f.item.type].route) { app.commit('Move ' + f.item.desig, d => { NET.moveRoute(d, f.item.id, dx * st, dy * st); }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'item') { app.commit('Move ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.x = Math.round((i.x + dx * st) * 100) / 100; i.y = Math.round((i.y + dy * st) * 100) / 100; }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'yard' || f.kind === 'bus') {
     app.commit('Move ' + f.yard.name, d => {
@@ -476,6 +506,7 @@ function save() { if (persist) persist.schedule(); }
 
 /* ---- Wiring ---- */
 const stage = createStage(app, $('sdbStage'));
+app.stage = stage;   // for the tests
 // The 3D view frames the model in the same free area between the panels as the drawings
 app.insets = ref => stage.insets(ref);
 stage.centre = function () {
@@ -618,7 +649,7 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); app.duplicate(); return; }
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
-  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (app.sel) app.select(null); return; }
+  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel) app.select(null); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site') { e.preventDefault(); app.remove(app.sel); return; }
   if (e.key === 'r' || e.key === 'R') { turn(e.shiftKey); return; }
   if (e.key.startsWith('Arrow') && app.sel) {
