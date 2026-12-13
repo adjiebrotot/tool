@@ -125,9 +125,16 @@ def({
         ztop = bellows(g, y, zc + 0.15 + Hh, Rh * 0.55, 0.16 + 0.0004 * c.Um);
       }
       p12(g, y, zm, Rh);
-      topRing(g, y, ztop - 0.1, c, Rh * 0.8);
+      // Primary reconnection (series/parallel) housing on the head flank, its two link plates
+      // bolted on the face
+      g.box(0, y - Rh - 0.04, zm, 0.34, 0.1, 0.2, 'cab');
+      for (const s of [-1, 1]) g.box(s * 0.09, y - Rh - 0.1, zm, 0.1, 0.012, 0.12, 'alu');
+      // A ring on the head where the maker fits one: from 245 kV on the hairpin (small head,
+      // field concentrates), from 362 kV on the top-core head
+      const ringR = (P.variant === 'tank' ? c.Um >= 245 : c.Um >= 362) ? Rh * 0.85 : 0;
+      if (ringR) g.ring(0, y, ztop - 0.1, ringR, 0.04);
       term.push({ a: [-(Rh + 0.33), y, zm], b: [Rh + 0.33, y, zm] });
-      ctx.live.push({ k, lowZ: zc, insBase: zb, halfW: Math.max(Rh, c.Um >= 362 ? Rh * 0.8 + 0.04 : 0) });
+      ctx.live.push({ k, lowZ: zc, insBase: zb, halfW: Math.max(Rh + 0.14, ringR ? ringR + 0.04 : 0) });
     });
     return { prims: g.p, term };
   },
@@ -149,10 +156,12 @@ def({
       // The earthed tank holds the active part (core and windings); one insulator carries the
       // HV lead down to it; the expansion dome on top takes the oil movement
       base(g, y, z0, 2 * Rt + 0.1);
-      g.cyl(0, y, z0 + 0.04, Rt, Ht * 0.85, 'tank');
-      g.ring(0, y, z0 + 0.04 + Ht * 0.45, Rt, 0.02, 'tank');
-      g.cyl(0, y, z0 + 0.04 + Ht * 0.85, Rt, Ht * 0.15, 'tank', ri.rc * 2);
-      itBase(g, y, z0 + 0.04, Rt, Rt + 0.13, Ht * 0.85);
+      // A welded rectangular tank with a bolted lid and a drain valve, unlike the round CT base
+      g.box(0, y, z0 + 0.04, 2 * Rt * 0.92, 2 * Rt * 0.92, Ht * 0.85, 'tank');
+      g.box(0, y, z0 + 0.04 + Ht * 0.85, 2 * Rt, 2 * Rt, 0.04, 'tank');
+      g.cyl(0, y, z0 + 0.04 + Ht * 0.89, Rt * 0.7, Ht * 0.11, 'tank', ri.rc * 2);
+      g.cylAx([Rt * 0.92, y - 0.12, z0 + 0.14], [Rt * 0.92 + 0.1, y - 0.12, z0 + 0.14], 0.025, 'steel');
+      itBase(g, y, z0 + 0.04, Rt * 0.92, Rt * 0.92 + 0.13, Ht * 0.85);
       const zb = z0 + 0.04 + Ht;
       flange(g, y, zb, ri.rc * 1.7);
       g.ins(0, y, zb + 0.05, P.insH, ri.r, ri.rc, P.mat);
@@ -204,8 +213,11 @@ def({
       if (P.hf === 'yes') {
         // The carrier lead-out bushing and its earthing switch on the side of the terminal box
         const zh = z0 + 0.1 + hb * 0.6;
-        g.insAx([xb + 0.13, y + 0.12, zh], [xb + 0.34, y + 0.12, zh], 0.05, 0.022, 'porc');
-        g.box(xb + 0.19, y - 0.1, zh - 0.12, 0.1, 0.08, 0.16, 'cab');
+        g.insAx([xb + 0.13, y + 0.1, zh], [xb + 0.4, y + 0.1, zh], 0.06, 0.03, 'porc');
+        g.cylAx([xb + 0.4, y + 0.1, zh], [xb + 0.47, y + 0.1, zh], 0.03, 'alu');
+        g.cylAx([xb + 0.47, y + 0.1, zh], [xb + 0.5, y + 0.1, zh], 0.045, 'alu');
+        g.box(xb + 0.19, y - 0.12, zh - 0.12, 0.12, 0.1, 0.18, 'cab');
+        g.cylAx([xb + 0.25, y - 0.12, zh - 0.03], [xb + 0.34, y - 0.12, zh - 0.03], 0.012, 'steel');
       }
       // Capacitor divider: stacked units, a flange at each joint, the expansion cap on top
       let z = D.zb;
