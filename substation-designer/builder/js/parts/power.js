@@ -34,8 +34,10 @@ function txDefaults(mva) {
   return { L: r2(L), W: r2(Math.min(4.2, 0.3 * L + 1.0)), H: r2(1.5 + 0.36 * L), oil: Math.round(1400 * Math.pow(mva, 0.7) / 100) * 100 };
 }
 function reactorDims(P) {
-  const L = 1.8 * Math.pow(P.mvar, 0.25) + 1;
-  return { L, W: Math.min(4.0, 0.5 * L + 0.4), H: 1.6 + 0.3 * L, radN: P.mvar < 30 ? 1 : 2 };
+  // A gapped-core shunt reactor is a squat, nearly square tank (a three-limb core in one tank), far
+  // lower than a transformer of the same Mvar, with radiators on one side up to about 60 Mvar.
+  const L = 1.35 * Math.pow(P.mvar, 0.25) + 1.2;
+  return { L, W: Math.min(3.8, 0.8 * L), H: 1.7 + 0.18 * L, radN: P.mvar < 30 ? 1 : 2, radOne: P.mvar < 60, single: true };
 }
 /* The outline of an oil-filled unit, from its tank (L, W, H), radiator banks, bund margin and oil.
    bx, by: half sizes of the inside of the bund; area: its free area (plinth and rail beams out). */
@@ -90,10 +92,11 @@ const lvNeutral = v => /^[yz]n/.test(String(v || '').trim().replace(/^[A-Z]+/, '
 function bushing(g, x, y, z, kv, o = {}) {
   const mul = o.mul == null ? 1.1 : o.mul, mat = o.mat || 'porc', L = bushLen(kv, mul), ri = insR(L);
   const tr = 0.2 + kv / 1500, th = o.turret == null ? turretH(kv) : o.turret;
-  g.cyl(x, y, z, tr, th, 'tank');
+  g.cyl(x, y, z, tr, th, 'tank', tr * 0.9);
   g.cyl(x, y, z + th, tr + 0.05, 0.06, 'tank');
   const z0 = z + th + 0.06;
   g.ins(x, y, z0, L, ri.r * 1.05, ri.rc * 1.5, mat);
+  if (kv >= 33) g.cyl(x, y, z0 + L * 0.12, ri.r * 1.6, 0.05, 'alu');      // mounting flange between the oil end and the air end
   const zt = z0 + L;
   g.cyl(x, y, zt, ri.rc * 1.7, 0.14, 'alu');
   g.cyl(x, y, zt + 0.14, 0.03, 0.14, 'alu');
@@ -151,7 +154,7 @@ function oilUnit(g, D, G) {
     const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + (fans ? 0.95 : 0.35), zr1 = zt - 0.3, hr = zr1 - zr0;
     const bw = W * 0.92 / D.radN, nRad = Math.max(1, Math.floor((bw - 0.06) / 0.58));
     const np = Math.max(6, Math.round((radD - 0.35) / 0.085));
-    for (const s of [-1, 1]) for (let b = 0; b < D.radN; b++) {
+    for (const s of (D.radOne ? [-1] : [-1, 1])) for (let b = 0; b < D.radN; b++) {
       const xb = -W * 0.46 + bw * (b + 0.5);
       for (let r = 0; r < nRad; r++) {
         const xr = xb + (r - (nRad - 1) / 2) * 0.58;
@@ -180,9 +183,12 @@ function oilUnit(g, D, G) {
 
   // Conservator over the +y end: main tank and a separate tap changer compartment
   const { clen, cx, cr, cy, cz } = G, ce0 = cx - clen / 2, ce1 = cx + clen / 2;
-  const xo = ce0 + 0.55;
-  g.cylAx([ce1, cy, cz], [xo + 0.05, cy, cz], cr, 'tank');
-  g.cylAx([xo - 0.05, cy, cz], [ce0, cy, cz], cr, 'tank');
+  const xo = ce1 - 0.55;                 // the tap changer compartment is the short +x end, over its housing
+  if (D.single) g.cylAx([ce1, cy, cz], [ce0, cy, cz], cr, 'tank');       // no tap changer compartment
+  else {
+    g.cylAx([ce1, cy, cz], [xo + 0.05, cy, cz], cr, 'tank');
+    g.cylAx([xo - 0.05, cy, cz], [ce0, cy, cz], cr, 'tank');
+  }
   g.cylAx([ce1, cy, cz], [ce1 + 0.06, cy, cz], cr * 0.35, 'glass');      // oil level gauge
   for (const s of [-1, 1]) {
     const xs = cx + s * clen * 0.3;
@@ -196,7 +202,7 @@ function oilUnit(g, D, G) {
   g.tube([[xbp, yb0, zc], pB, pC], 0.045, 'tank');
   g.box(xbp, (pB[1] + pC[1]) / 2, (pB[2] + pC[2]) / 2 - 0.15, 0.28, 0.3, 0.3, 'cab');
   // Silica gel breathers, one per compartment, off the -x end
-  for (const [xx, o] of [[ce0 + 0.12, 0], [xo + 0.12, 0.25]]) {
+  for (const [xx, o] of D.single ? [[ce0 + 0.12, 0]] : [[ce0 + 0.12, 0], [xo + 0.3, 0]]) {
     const xd = xx - 0.25 - o;
     g.tube([[xx, cy, cz - cr], [xd, cy + 0.25, cz - cr - 0.3], [xd, cy + 0.25, 2.0]], 0.025, 'tank');
     g.cyl(xd, cy + 0.25, 1.5, 0.09, 0.5, 'glass');   // breather hangs to 1.5 m
@@ -227,7 +233,7 @@ function bund(g, D, G) {
     g.box(0, yw, -0.15, len, T, D.fwH + 0.15, 'wall');
     const np = Math.max(1, Math.round(len / 4));
     for (let i = 0; i <= np; i++) g.box(-len / 2 + 0.25 + i * (len - 0.5) / np, yw, -0.15, 0.5, T + 0.2, D.fwH + 0.15, 'wall');
-    g.box(0, yw, D.fwH, len + 0.1, T + 0.1, 0.08, 'conc');
+    g.box(0, yw, D.fwH - 0.1, len + 0.1, T + 0.1, 0.1, 'conc');
   }
 }
 
@@ -244,7 +250,7 @@ const fwHParam = dims => ({ k: 'fwH', label: 'Fire wall height', unit: 'm', min:
 function txZ(mva, hv) { return r2(Math.min(18, Math.max(6, (hv >= 400 ? 13 : hv >= 220 ? 12 : hv >= 110 ? 10 : 7) + 2 * Math.log10(Math.max(1, mva / 60))))); }
 
 /* ---- Power transformer ---------------------------------------------------------------------- */
-function txDims(P) { return { hv: P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fw: P.fw, fwH: P.fwH }; }
+function txDims(P) { return { single: P.oltc === 'detc', hv: P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fw: P.fw, fwH: P.fwH }; }
 
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
@@ -318,16 +324,19 @@ def({
     } else {
       // On-load tap changer head at the -y end, its drive shaft and motor drive cabinet on the +x wall
       const oy = Math.min(L / 2 - 1.1, P.hvS + 0.95), ox = -W * 0.15;
-      g.cyl(ox, oy, zc, 0.34, 0.35, 'tank');
-      g.cyl(ox, oy, zc + 0.35, 0.22, 0.12, 'tank');
-      g.box(W / 2 + 0.3, oy, G.zb + 0.8, 0.45, 0.65, 1.25, 'cab');
-      g.cylAx([W / 2 + 0.2, oy, G.zb + 2.05], [W / 2 + 0.2, oy, zc + 0.12], 0.025, 'steel');
-      g.box(W / 2 + 0.2, oy, zc + 0.1, 0.16, 0.16, 0.14, 'steel');
-      g.cylAx([W / 2 + 0.2, oy, zc + 0.17], [ox + 0.34, oy, zc + 0.17], 0.025, 'steel');
+      // Diverter housing on the +x wall (its head rises over the cover), the motor drive cabinet
+      // below it with its bottom at about 1.2 m and its top at about 2.3 m, a shaft between them
+      const hx = W / 2 + 0.28, zh0 = G.zb + 2.0;
+      g.box(hx, oy, zh0, 0.5, 0.8, G.zt + 0.12 - zh0, 'tank');
+      g.cyl(hx - 0.05, oy, G.zt + 0.12, 0.3, 0.16, 'tank');
+      g.cyl(hx - 0.05, oy, G.zt + 0.28, 0.18, 0.1, 'tank');
+      g.box(hx + 0.05, oy, G.zb + 0.55, 0.45, 0.7, 1.2, 'cab');
+      g.cylAx([hx, oy, G.zb + 1.78], [hx, oy, zh0], 0.03, 'steel');
+      g.box(hx + 0.28, oy, G.zb + 1.0, 0.02, 0.4, 0.4, 'glass');          // position indicator window
       // Its own oil pipe and protective relay, to the tap changer compartment of the conservator
-      const xo = G.cx - G.clen / 2 + 0.3;
-      g.tube([[ox, oy, zc + 0.47], [ox, oy, zc + 0.75], [xo, oy + 0.3, zc + 0.75], [xo, G.cy, G.cz - G.cr + 0.02]], 0.03, 'tank');
-      g.box((ox + xo) / 2, oy + 0.3, zc + 0.8, 0.2, 0.2, 0.18, 'cab');   // its protective relay
+      const xo = G.cx + G.clen / 2 - 0.3;
+      g.tube([[hx - 0.05, oy, G.zt + 0.38], [hx - 0.05, oy, zc + 0.75], [xo, oy + 0.3, zc + 0.75], [xo, G.cy, G.cz - G.cr + 0.02]], 0.03, 'tank');
+      g.box(hx - 0.3, oy + 0.1, zc + 0.8, 0.2, 0.2, 0.18, 'cab');   // its protective relay
     }
     // Marshalling (control) cabinet on the -x wall
     g.box(-W / 2 - 0.3, -(L / 2 - 0.6), G.zb + 0.5, 0.45, 0.9, 1.45, 'cab');
@@ -344,7 +353,7 @@ def({
 
 const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, bushGap(P.hv)));
 /* ---- Shunt reactor -------------------------------------------------------------------------- */
-function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fw: P.fw, fwH: P.fwH }); }
+function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, single: true, radOne: R.radOne, bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fw: P.fw, fwH: P.fwH }); }
 def({
   type: 'reactor', name: 'Shunt reactor', short: 'Shunt reactor', group: 'tx', desig: 'R1', kind: 'item',
   params: [
@@ -363,7 +372,7 @@ def({
     bund(g, D, G);
     const s = reS(P, D);
     const hv = [-1, 0, 1].map(i => bushing(g, W / 2 - 0.55, i * s, zc, P.hv, { mul: 1.12, dir: [1, 0] }));
-    const n = bushing(g, -W / 2 + 0.45, -(L / 2 - 0.6), zc, Math.min(P.hv * 0.3, 72.5), { mul: 0.7, dir: [-1, 0] });
+    const n = bushing(g, W / 2 - 0.5, -Math.min(L / 2 - 0.35, s + 0.8), zc, Math.min(P.hv * 0.3, 72.5), { mul: 0.7, dir: [1, 0] });
     g.box(-W / 2 - 0.3, -(L / 2 - 0.6), G.zb + 0.5, 0.45, 0.9, 1.45, 'cab');
     return {
       prims: g.p, term: { hv, n }, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: L / 2 + G.radD + 0.5 },
@@ -378,15 +387,20 @@ def({
   type: 'fw', name: 'Fire wall', short: 'Fire wall', group: 'site', desig: 'FW1', kind: 'item',
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10 },
     { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3 },
-    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for the top of the conservator at least, and the length of the bund. A wall between transformers is usually rated EI 60.' }],
+    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for the top of the conservator at least, and the length of the unit plus 1 m each end. A wall between transformers is usually rated EI 60.' }],
   build(P) {
-    // Reinforced concrete panels between columns, on a strip footing, with a coping
+    // Reinforced concrete panels between columns on a stepped strip footing, with a projecting cap
+    // and a visible joint (a 20 mm gap, filled with fire sealant) between panels. Panels of about
+    // 5 m; a column at every joint. IEC 61936-1 clause 8.7: as long as the unit plus 1 m each
+    // end, as high as the conservator top (or the bushing turrets).
     const g = new Geo();
-    g.box(0, 0, -0.6, P.L + 0.6, P.T + 0.6, 0.45, 'conc');
-    g.box(0, 0, -0.15, P.L, P.T, P.H + 0.15, 'wall');
-    const n = Math.max(1, Math.round(P.L / 4));
-    for (let i = 0; i <= n; i++) g.box(-P.L / 2 + 0.25 + i * (P.L - 0.5) / n, 0, -0.15, 0.5, P.T + 0.2, P.H + 0.15, 'wall');
-    g.box(0, 0, P.H, P.L + 0.1, P.T + 0.1, 0.08, 'conc');
+    g.box(0, 0, -0.9, P.L + 0.8, P.T + 0.8, 0.3, 'conc');
+    g.box(0, 0, -0.6, P.L + 0.4, P.T + 0.4, 0.45, 'conc');
+    const n = Math.max(1, Math.round(P.L / 5)), pw = (P.L - 0.4) / n;
+    for (let i = 0; i < n; i++) g.box(-P.L / 2 + 0.2 + (i + 0.5) * pw, 0, -0.15, pw - 0.04, P.T, P.H + 0.15 - 0.15, 'wall');
+    for (let i = 0; i <= n; i++) g.box(-P.L / 2 + 0.2 + i * pw, 0, -0.15, 0.5, P.T + 0.16, P.H, 'wall');
+    g.box(0, 0, P.H - 0.15, P.L + 0.2, P.T + 0.2, 0.1, 'conc');
+    g.box(0, 0, P.H - 0.05, P.L + 0.3, P.T + 0.3, 0.08, 'conc');
     return { prims: g.p, term: {}, foot: { x: P.L / 2, y: P.T / 2 } };
   },
 });
@@ -471,22 +485,33 @@ def({
   params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
     { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths. Sets the entry bushing and the insulators under the enclosure.' }],
   build(P) {
-    // A louvred enclosure on post insulators over a steel frame and plinth. The neutral comes in
-    // through a bushing on the roof, past a neutral CT; the earth lead goes down to the grid.
-    const g = new Geo(), cl = classOf(P.un), hi = Math.max(0.35, Math.min(1.2, cl.ins * 0.6)), z0 = 2.4;
-    g.box(0, 0, 0, 2.4, 2.0, 0.2, 'conc');
-    for (const x of [-0.7, 0.7]) for (const y of [-0.5, 0.5]) {
-      g.cyl(x, y, 0.2, 0.06, z0 - hi - 0.2, 'steel');
-      const ri = insR(hi); g.ins(x, y, z0 - hi, hi, ri.r * 0.8, ri.rc);
+    // A stainless steel ventilated box on a galvanised steel stand over a concrete pad, the stand
+    // on post insulators when the system voltage asks for them. The neutral enters through a
+    // bushing on the roof under a rain hood; the earth side leaves by a copper bar through a
+    // window CT to an earth terminal on the stand, then down to the grid.
+    const g = new Geo(), cl = classOf(P.un), hi = P.un > 11 ? Math.max(0.35, Math.min(1.2, cl.ins * 0.6)) : 0, z0 = 1.3 + hi;
+    g.box(0, 0, 0, 2.4, 2.0, 0.15, 'conc');
+    for (const x of [-0.75, 0.75]) for (const y of [-0.55, 0.55]) {
+      g.box(x, y, 0.15, 0.18, 0.18, 0.05, 'steel');
+      if (hi) { const ri = insR(hi); g.ins(x, y, 0.2, hi, ri.r * 0.8, ri.rc); }
+      g.box(x, y, 0.2 + hi, 0.1, 0.1, z0 - 0.3 - hi, 'galv');          // stand leg
     }
-    for (const x of [-0.7, 0.7]) g.box(x, 0, z0 - hi - 0.1, 0.1, 1.1, 0.1, 'steel');
-    g.box(0, 0, z0, 1.8, 1.4, 1.6, 'cab');
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) g.box(0, s * 0.71, z0 + 0.2 + i * 0.28, 1.5, 0.03, 0.1, 'steel');
-    g.box(0, 0, z0 + 1.6, 1.95, 1.55, 0.08, 'cab');
-    const t = bushing(g, 0.5, 0, z0 + 1.68, Math.max(12, P.un / Math.sqrt(3)), { mul: 0.6, turret: 0.1, horns: false });
-    g.cyl(-0.5, 0, z0 + 1.68, 0.18, 0.3, 'tank');
-    g.tube([[-0.6, 0.6, z0], [-0.6, 0.9, z0 - 0.3], [-0.6, 0.9, 0.2], [-0.6, 1.0, 0]], 0.012, 'cu');
-    return { prims: g.p, term: { n: t }, foot: { x: 1.2, y: 1.0 } };
+    for (const x of [-0.75, 0.75]) g.box(x, 0, z0 - 0.3, 0.08, 1.2, 0.08, 'galv');
+    for (const y of [-0.55, 0.55]) g.box(0, y, z0 - 0.3, 1.6, 0.08, 0.08, 'galv');
+    g.box(0, 0, z0 - 0.22, 1.9, 1.4, 0.1, 'galv');                    // base plate under the box
+    g.box(0, 0, z0 - 0.12, 1.8, 1.3, 1.5, 'alu');                     // stainless steel enclosure
+    for (let i = 0; i < 6; i++) for (const sg of [-1, 1]) g.box(0, sg * 0.66, z0 + 0.15 + i * 0.2, 1.4, 0.03, 0.09, 'steel');   // louvres
+    g.box(0, 0, z0 + 1.38, 1.9, 1.4, 0.07, 'alu');                    // roof with an overhang
+    g.box(0.5, 0, z0 + 1.45, 0.7, 0.5, 0.18, 'alu');                  // rain hood over the entry
+    const t = bushing(g, 0.5, 0, z0 + 1.63, Math.max(12, P.un / Math.sqrt(3)), { mul: 0.6, turret: 0.1, horns: false });
+    // Earth side: bar down the stand through a window CT to the earth terminal
+    g.box(-0.6, 0.62, z0 + 0.5, 0.2, 0.1, 0.12, 'cu');
+    g.tube([[-0.6, 0.67, z0 + 0.5], [-0.95, 0.67, z0 + 0.5], [-0.95, 0.67, 0.45]], 0.015, 'cu');
+    g.cyl(-0.95, 0.67, 0.85, 0.12, 0.3, 'tank');                      // window CT round the bar
+    g.box(-0.97, 0.67, 0.3, 0.14, 0.04, 0.14, 'brass');               // earth terminal
+    g.tube([[-0.95, 0.67, 0.45], [-0.95, 1.0, 0.2], [-0.95, 1.0, -0.4]], 0.012, 'cu');
+    g.box(0, -0.66, z0 + 1.0, 0.02, 0.3, 0.2, 'sign');
+    return { prims: g.p, term: { n: t }, foot: { x: 1.2, y: 1.1 } };
   },
 });
 
