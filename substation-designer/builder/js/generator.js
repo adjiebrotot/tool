@@ -18,6 +18,7 @@ import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance } from './classes.js';
 import { layout } from './layout.js';
 import { project, bboxOf } from './project.js';
+import { oilGeom, lvCable } from './parts/power.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
@@ -284,27 +285,33 @@ function buildBH(ctx) {
 function txParams(o, c) {
   return { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33 };
 }
+// The outline of the generator's transformer, from the same figures its drawing uses.
+function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
+/* How many yard columns one transformer takes: its bund, the bund walls and a fire wall at each
+   end (should one be needed), and a 1.3 m walkway between neighbouring bunds. */
 function txStep(ctx) {
   const { o, c } = ctx;
   if (!o.txs) return 1;
-  const P = resolveParams(DEFS.tx, txParams(o, c), c);
-  const radD = P.radN > 0 ? 1.15 : 0, by = P.L / 2 + radD + 0.5 + P.bundM;
-  return Math.max(1, Math.ceil((2 * (by + 0.2) + 1.3) / c.W));
+  const P = resolveParams(DEFS.tx, txParams(o, c), c), G = txOutline(P);
+  return Math.max(1, Math.ceil((2 * (G.by + 0.25) + 1.3) / c.W));
 }
+/* Each transformer stands at the end of its bay, its HV bushings to the bay and its LV side (and
+   the rails it is rolled out on) to the road, so it can be taken out without moving other plant.
+   Fire walls stand at the ends that face a neighbour closer than the separation G the oil asks
+   for (IEC 61936-1 Table 3, measured between the units, radiators included). */
 function placeTransformers(ctx) {
   const { d, o, y, c } = ctx;
   const bays = y.bays.filter(b => b.feeds);
   if (!bays.length) return;
   const yaw0 = y.rot * Math.PI / 180;
-  const P0 = resolveParams(DEFS.tx, txParams(o, c), c);
-  const radD = P0.radN > 0 ? 1.15 : 0;
-  const bx = P0.W / 2 + 0.6 + P0.bundM, by = P0.L / 2 + radD + 0.5 + P0.bundM;
+  const P0 = resolveParams(DEFS.tx, txParams(o, c), c), G0 = txOutline(P0);
+  const bx = G0.bx, by = G0.by;
   const G = oilClearance(P0.oil).other;
-  const foot = P0.L + 2 * radD + 1.0;
+  const foot = P0.L + 2 * G0.radD + 1.0;               // along the row: tank, radiators, 0.5 m each end
   const list = [];
   for (const bay of bays) {
     const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-    const sx = last + 2.5 + bx;                        // bay x of the transformer centre
+    const sx = last + 2.5 + bx + 0.25;                  // bay x of the transformer centre, past the bund wall
     const u = (bay.col + 0.5) * c.W, s = bay.side * sx;
     const wx = y.x + u * Math.cos(yaw0) - s * Math.sin(yaw0), wy = y.y + u * Math.sin(yaw0) + s * Math.cos(yaw0);
     const bayYaw = y.rot + (bay.side > 0 ? 90 : -90);
@@ -314,7 +321,6 @@ function placeTransformers(ctx) {
     delete bay._tx;
     list.push({ it, u, bay, sx });
   }
-  // Fire walls where neighbours are closer than the separation the oil asks for
   list.sort((a, b) => a.u - b.u);
   for (let i = 0; i < list.length; i++) {
     const L = list[i];
@@ -329,7 +335,7 @@ function placeTransformers(ctx) {
     }
     if (sides.length) L.it.P.fw = sides.length === 2 ? 'both' : sides[0];
   }
-  ctx.tx = { list, bx, by, P0 };
+  ctx.tx = { list, bx: bx + 0.25, by, P0, G: G0, cable: lvCable(P0) };
 }
 
 /* ---- LV yard, beyond the transformers ----------------------------------------------------- */
@@ -345,13 +351,17 @@ function buildLV(ctx) {
   const cL = figs(lv), sfL = safety(lv);
   // Incomers point back at the transformers; feeders the other way
   const inSide = -side;
-  const incomer = n => run(d, cL, 0, [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'sa', desig: 'F1' }]);
+  // An incomer starts, at the transformer end, at the sealing ends of the cables from the
+  // transformer's LV cable box (whose arresters stand on the tank, by the box), or takes a strung
+  // connection to open LV bushings past its own arresters
+  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }]);
+  const incomer = () => run(d, cL, 0, inList);
   const proto = incomer();
   const inLen = proto[proto.length - 1].x;
   // Bay x of the LV busbar, measured along the HV transformer bays
   const tMax = Math.max(...tx.list.map(t => t.sx));
   const road = o.roads ? 6.5 : 0;
-  const sLV = tMax + tx.bx + 1.5 + road + inLen + 3.5;
+  const sLV = tMax + tx.bx + 1.5 + road + inLen + (tx.cable ? 2.5 : 3.5);   // a sealing end may stand nearer the road than open plant
   // Columns: incomers under their transformers, feeders filling around them
   const yaw0 = y.rot * Math.PI / 180;
   lv.rot = y.rot;
@@ -378,7 +388,8 @@ function buildLV(ctx) {
   if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'u1', span: 1, eq: [
     newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.4), { bus: 'u1', desig: 'Q1' }), newEl(d, 'cb', R2(Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(Wl - dsLen(cL) / 2 - 0.4), { bus: 'u2', desig: 'Q2' })] });
   feedCols.forEach((col, i) => {
-    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' }]);
+    // Line disconnector with its earthing switch, so the breaker can be isolated from the cable
+    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' }]);
     lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: 'cable', col, side: -inSide, eq });
   });
   d.yards.push(lv);
