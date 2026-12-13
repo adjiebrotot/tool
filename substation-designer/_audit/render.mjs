@@ -1,11 +1,12 @@
 /* Render the Substation Designer's views for a template to PNG, for looking at by eye.
 
-     node substation-designer/_audit/render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir]
+     node substation-designer/_audit/render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir] [--prot]
 
    Needs a static server over the repo root (PORT, default 8765; `python3 -m http.server 8765`
    from the repo root). Each sheet is drawn as it prints (draw(..., { print: true })) and
    rasterised at 2 px per paper mm; the 3D view is a screenshot of the canvas. Templates default
-   to zone132 and bh400; pass ids from generator.js TEMPLATES, or "all". */
+   to zone132 and bh400; pass ids from generator.js TEMPLATES, or "all". --prot turns on the
+   single line diagram's protection and metering layer (draw.prot). */
 
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 const { chromium } = pw;
@@ -15,6 +16,7 @@ import path from 'node:path';
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const views = opt('--views', 'plan,sec,side,sld,3d').split(',');
+const prot = args.includes('--prot'); if (prot) args.splice(args.indexOf('--prot'), 1);
 const out = opt('--out', path.resolve('substation-designer/_audit/out'));
 const pxmm = +opt('--pxmm', '2');
 const PORT = process.env.PORT || 8765;
@@ -31,15 +33,17 @@ await page.waitForFunction(() => window.SDB && window.SDB.S);
 if (tpls[0] === 'all') tpls = await page.evaluate(async () => (await import('./js/generator.js')).TEMPLATES.map(t => t.id));
 
 for (const id of tpls) {
-  const list = await page.evaluate(async ({ id }) => {
+  const list = await page.evaluate(async ({ id, prot }) => {
     const G = await import('./js/generator.js');
     const t = G.TEMPLATES.find(x => x.id === id);
     if (!t) throw new Error('no template ' + id);
-    window.SDB.load(G.generate(t.o), 'render ' + id);
+    const d = G.generate(t.o);
+    if (prot) d.draw = Object.assign({}, d.draw, { prot: true });
+    window.SDB.load(d, 'render ' + id);
     document.getElementById('sdbStart').hidden = true;
     const { viewsOf } = await import('./js/sheet.js');
     return viewsOf(window.SDB.S).map(v => v.id);
-  }, { id });
+  }, { id, prot });
   const want = [];
   if (views.includes('plan')) want.push('plan');
   if (views.includes('sld')) want.push('sld');
