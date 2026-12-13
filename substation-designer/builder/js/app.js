@@ -7,6 +7,7 @@
 
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
+import { ruleIssues, newBlocks, eqFits } from './rules.js';
 import { blankDesign, normalise, findAny, clone } from './model.js';
 import { DEFS, BAY_KINDS } from './library.js';
 import { CLASSES } from './classes.js';
@@ -38,6 +39,12 @@ app.commit = function (label, fn, opts = {}) {
   try { res = fn(app.d); }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
   if (JSON.stringify(app.d) === before) { refresh({ quiet: true, keepPanel: opts.keepPanel }); return res; }
+  // A change that newly breaks a connection or containment rule is not kept (rules.js)
+  if (!opts.force) {
+    let nb = [];
+    try { nb = newBlocks(app.rules || [], ruleIssues(app.d, layout(app.d))); } catch (e) { console.error(e); }
+    if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
+  }
   const now = Date.now();
   const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
@@ -61,7 +68,7 @@ app.doRedo = () => { const e = app.redo.pop(); if (!e) return; restoreTo(e, app.
 // A whole new design (Quick Builder, a template, a file, Clear): one undo step.
 app.load = function (design, label, opts = {}) {
   const had = app.d.yards.length || app.d.items.length;
-  app.commit(label, () => { app.d = normalise(design); });
+  app.commit(label, () => { app.d = normalise(design); }, { force: true });
   app.sel = null;
   if (opts.qb) app.qb = opts.qb;
   setView('plan');
@@ -77,6 +84,7 @@ function refresh(opts = {}) {
   catch (e) { console.error(e); showAlert('The design could not be laid out: ' + (e && e.message ? e.message : e)); return; }
   showAlert('');
   try { app.checks = runChecks(app.S, app.d); } catch (e) { console.error(e); app.checks = []; }
+  try { app.rules = ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
   app.rev++;
   if (app.sel && app.sel !== 'site' && !findAny(app.d, app.sel)) app.sel = null;
   sections();
@@ -290,6 +298,8 @@ function dropTarget(part, at) {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
     if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
+    const fit = eqFits(findAny(app.d, bay.id).yard, bay, part.type);
+    if (fit && fit.level === 'block') return { warn: fit.text };
     const x = stage.bayX(bay.id, at.m);
     return { bay, x: x == null ? undefined : Math.round(x * 20) / 20 };
   }
@@ -357,6 +367,7 @@ app.previewDrop = function (part, at) {
   if (!id) return { warn: 'That cannot go there.' };
   let S;
   try { S = layout(d); } catch (e) { return { warn: 'That cannot go there.' }; }
+  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   const moved = [];
   if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }

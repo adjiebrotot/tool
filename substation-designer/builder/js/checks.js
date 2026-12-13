@@ -12,9 +12,11 @@
      transformers         oil fire separation G between transformers and to buildings (IEC
                           61936-1, by liquid volume), bund volume against the oil, bushing heights
      the layout           bays tied to a busbar, equipment overlaps, bays sharing a column,
-                          lightning shielding present (IEEE 998)                               */
+                          lightning shielding present (IEEE 998)
+     the rules            what may connect to what and what may stand where (rules.js)                               */
 
 import { safety, oilClearance, classOf } from './classes.js';
+import { ruleIssues } from './rules.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -121,20 +123,8 @@ export function runChecks(S, d) {
       else if (dd < G.combustible) add('info', Bd.item.id, (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
     }
   }
-  // Overlaps: items with each other and with bays
-  const solid = items.filter(R => !['road', 'trench'].includes(R.item.type));
-  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
-    const a = solid[i], b = solid[j];
-    if (a.item.type === 'fw' || b.item.type === 'fw') continue;
-    if (polyDist(foot(a), foot(b)) <= 0) add('warn', a.item.id, a.item.desig + ' overlaps ' + b.item.desig, 'Move one of them.');
-  }
-  for (const R of solid) {
-    if (R.item.type === 'mast') continue;
-    for (const b of S.bays) {
-      if (!b.placed.length) continue;
-      if (polyDist(foot(R), b.strip) <= -0.5) add('warn', R.item.id, R.item.desig + ' stands in ' + b.bay.name, 'It overlaps the bay\'s equipment area.');
-    }
-  }
+  // ---- What may connect to what, and what may stand where (rules.js)
+  for (const f of ruleIssues(d, S)) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
 
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
