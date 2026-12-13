@@ -56,6 +56,38 @@ export function span(p, q, ratio = 0.03, n = 10) {
   return out;
 }
 
+/* A slack conductor under its own weight, leg by leg along a route of points. Each leg with a
+   horizontal reach h hangs in a parabola (a short catenary) whose sag at mid span is
+   h² / 8c, c being the conductor's tension over its weight per metre, capped at rmax x h and
+   at dmax. A near vertical leg barely sags and stays straight, as a dropper does; an inclined
+   one may dip below its lower end, as a real jumper does. No point comes below zMin (the
+   least height of live parts), unless an end already sits there. */
+export function hang(pts, o = {}) {
+  const c = o.c || 8, rmax = o.rmax == null ? 0.08 : o.rmax, dmax = o.dmax == null ? 0.9 : o.dmax;
+  const zMin = o.zMin == null ? -Infinity : o.zMin, n = o.n || 8;
+  const out = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p = pts[i], q = pts[i + 1], h = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    let d = Math.min(h * h / (8 * c), h * rmax, dmax);
+    if (h < 1 || d < 0.02) { out.push(q); continue; }
+    // The low point of z(t) = p + (q - p) t - 4 d t (1 - t), kept at or over zMin
+    const floor = Math.min(zMin, p[2], q[2]);
+    const low = dd => {
+      const t = Math.min(1, Math.max(0, 0.5 - (q[2] - p[2]) / (8 * dd)));
+      return p[2] + (q[2] - p[2]) * t - 4 * dd * t * (1 - t);
+    };
+    if (low(d) < floor) { let a = 0, b = d; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (low(m) < floor) b = m; else a = m; } d = a; }
+    if (d < 0.02) { out.push(q); continue; }
+    const m = Math.max(n, Math.min(16, Math.round(h / 0.6)));
+    for (let j = 1; j <= m; j++) {
+      const t = j / m, pt = lerp(p, q, t);
+      pt[2] -= 4 * d * t * (1 - t);
+      out.push(pt);
+    }
+  }
+  return out;
+}
+
 /* Place: apply a frame (origin o, yaw in radians, optional mirror of local y) to a primitive
    list, giving a new list. Every primitive is copied; the source is left alone. */
 export function place(prims, o, yaw, owner, layer) {

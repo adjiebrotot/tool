@@ -5,7 +5,7 @@
 
 import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
-import { PART_MIME } from './stage.js';
+import { PART_MIME, dragging } from './stage.js';
 
 // The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
@@ -53,6 +53,27 @@ export function entries() {
   return out;
 }
 
+// What the drag card says about where a part can go
+const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column' };
+
+/* The card that follows the pointer while a part is dragged: its symbol, its name and where it
+   can go. It sits right of and below the pointer, so the drop point and the preview drawn there
+   stay in sight. The browser takes a picture of it as the drag starts. */
+let card = null;
+function dragCard(e, g) {
+  if (!card) {
+    card = document.createElement('div');
+    card.className = 'sdb-drag-img';
+    card.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(card);
+  }
+  card.innerHTML = '<div class="sdb-drag-card"><span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-drag-txt"><b></b><small></small></span></div>';
+  card.firstChild.style.setProperty('--cat', catOf(g));
+  card.querySelector('b').textContent = e.name;
+  card.querySelector('small').textContent = WHERE[e.part.kind] || '';
+  return card;
+}
+
 export function createPalette(app, list, search) {
   const all = entries();
   const open = new Set(GROUPS.map(g => g.id));
@@ -97,7 +118,13 @@ export function createPalette(app, list, search) {
       ev.dataTransfer.setData(PART_MIME, JSON.stringify(e.part));
       ev.dataTransfer.setData('text/plain', e.name);
       ev.dataTransfer.effectAllowed = 'copy';
+      dragging.part = e.part;
+      b.classList.add('is-dragged');
+      // A drag sends no mouseout, so the row's tooltip is put away here
+      b.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null }));
+      try { ev.dataTransfer.setDragImage(dragCard(e, e.group), 2, 2); } catch (_) { /* the browser's own picture of the row */ }
     });
+    b.addEventListener('dragend', () => { dragging.part = null; b.classList.remove('is-dragged'); });
     return b;
   }
   search.addEventListener('input', render);

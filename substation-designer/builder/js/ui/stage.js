@@ -11,12 +11,13 @@
    A component dragged from the Components panel drops into the bay under the pointer, an item
    where it falls, a whole bay at the column under the pointer. */
 
-import { draw } from '../sheet.js';
+import { draw, ghostSvg } from '../sheet.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
 import { yardSpot } from '../edit.js';
 
 const SNAP_EL = 0.05, SNAP_IT = 0.5;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const snap = (v, s) => Math.round(v / s) * s;
 
 export function createStage(app, host) {
@@ -330,25 +331,69 @@ export function createStage(app, host) {
     }
   });
 
-  /* ---- Drop from the Components panel ---- */
-  const DT = 'application/x-sd-part';
+  /* ---- Drop from the Components panel ----
+     While a part is dragged over the drawing, what it would make is drawn where it would land:
+     the equipment in its bay at the place it takes (and what it pushes along, fainter), a bay at
+     its column, plant at the pointer. The bay or switchyard it goes into lights up, and a line
+     by the pointer says where it goes, or why it cannot go there. */
+  const DT = PART_MIME;
+  let dropRaf = 0, dropEv = null, dropKey = '', dropRes = null, dropLit = [];
+  function dropSpot(x, y) {
+    const m = toModel(x, y);
+    const under = document.elementFromPoint(x, y);
+    const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
+    return { m, o: t ? t.getAttribute('data-o') : null, kind: map.kind, secBay: map.V && map.V.bay ? map.V.bay.id : null };
+  }
+  function light(ids) {
+    for (const n of dropLit) n.classList.remove('is-target');
+    dropLit = [];
+    for (const id of ids) for (const n of idx.get(id) || []) { n.classList.add('is-target'); dropLit.push(n); }
+  }
+  function showDrop() {
+    dropRaf = 0;
+    const e = dropEv, part = dragging.part;
+    if (!e || !part || !map) return;
+    const at = dropSpot(e.x, e.y);
+    const key = JSON.stringify([part, at.o, Math.round(at.m[0] / SNAP_EL), Math.round(at.m[1] / SNAP_EL), map.kind]);
+    if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
+    const r = dropRes, p = toPaper(e.x, e.y), fs = 12 / cam.z;
+    let g = '';
+    if (r.warn) light([]);
+    else {
+      light(r.target ? owners(r.target) : []);
+      g += ghostSvg(r.S, map, r.ids, r.moved);
+    }
+    const msg = r.warn || r.text;
+    if (msg) {
+      // Right of the pointer, or left of it where a panel would cover it
+      const hr = host.getBoundingClientRect(), left = e.x + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
+      g += '<text class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs * 1.4).toFixed(2) + '" y="' + (p[1] - fs * 1.2).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
+    }
+    ghost(g);
+  }
+  function endDrop() {
+    if (dropRaf) cancelAnimationFrame(dropRaf);
+    dropRaf = 0; dropEv = null; dropKey = ''; dropRes = null;
+    host.classList.remove('is-drop');
+    light([]); ghost('');
+  }
   host.addEventListener('dragover', e => {
     if (!map || ![...e.dataTransfer.types].includes(DT)) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
     host.classList.add('is-drop');
+    dropEv = { x: e.clientX, y: e.clientY };
+    if (!dropRaf) dropRaf = requestAnimationFrame(showDrop);
   });
-  host.addEventListener('dragleave', () => host.classList.remove('is-drop'));
+  host.addEventListener('dragleave', e => { if (!e.relatedTarget || !host.contains(e.relatedTarget)) endDrop(); });
+  window.addEventListener('dragend', endDrop);
   host.addEventListener('drop', e => {
-    host.classList.remove('is-drop');
+    endDrop();
     if (!map) return;
     let part;
     try { part = JSON.parse(e.dataTransfer.getData(DT)); } catch (_) { return; }
     if (!part) return;
     e.preventDefault();
-    const m = toModel(e.clientX, e.clientY);
-    const under = document.elementFromPoint(e.clientX, e.clientY);
-    const t = under && under.closest && under.closest('[data-o]');
-    app.dropPart(part, { m, o: t ? t.getAttribute('data-o') : null, kind: map.kind, secBay: map.V && map.V.bay ? map.V.bay.id : null });
+    app.dropPart(part, dropSpot(e.clientX, e.clientY));
   });
 
   window.addEventListener('resize', () => { if (cam) applyCam(); });
@@ -370,4 +415,6 @@ export function createStage(app, host) {
 }
 
 export const PART_MIME = 'application/x-sd-part';
+// The part a drag from the Components panel carries: a drag's data cannot be read until the drop
+export const dragging = { part: null };
 export function partLabel(type) { const d = DEFS[type]; return d ? d.short || d.name : type; }
