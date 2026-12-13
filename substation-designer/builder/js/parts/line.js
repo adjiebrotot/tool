@@ -206,9 +206,11 @@ def({
 /* ---- Cable sealing end ---------------------------------------------------------------------
    The cable size follows the feeder current: one copper XLPE cable per phase up to about 1.4 kA
    (conductor sizes from IEC 60228), more cables in parallel above that. */
+/* A cable is sized for the circuit it carries, not for the switchgear rating: about half the
+   feeder bay's rated current, single-core copper XLPE laid in trefoil. */
 function cableText(c) {
-  const I = c.Irf || 800, A = [[450, 240], [600, 400], [800, 630], [900, 800], [1000, 1000], [1100, 1200], [1250, 1600], [1400, 2000]];
-  const n = Math.max(1, Math.ceil(I / 1400)), per = I / n, a = (A.find(r => per <= r[0]) || A[A.length - 1])[1];
+  const I = c.Irf ? Math.max(400, c.Irf * 0.5) : 800, A = [[450, 240], [600, 400], [800, 630], [900, 800], [1000, 1000], [1100, 1200], [1250, 1600], [1400, 2000], [1600, 2500]];
+  const n = Math.max(1, Math.ceil(I / 1600)), per = I / n, a = (A.find(r => per <= r[0]) || A[A.length - 1])[1];
   return n + ' × ' + a + ' mm² Cu XLPE';
 }
 def({
