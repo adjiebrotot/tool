@@ -1,7 +1,7 @@
 /* Regression suite for the connection and containment rules (builder/js/rules.js, checks.js):
    each rule is broken once on a Quick Builder design and the finding (rule id and level) is
-   asserted; the untouched design must not show it; every template must come out with no block
-   finding and no warn other than the known 'cut-off' ones (the generator's cable routes).
+   asserted; the untouched design must not show it; every template must come out with no
+   finding at all and no check error.
 
      node substation-designer/_audit/rules.mjs [--verbose]       needs a static server (PORT, default 8765)
 
@@ -128,15 +128,13 @@ const res = await page.evaluate(async () => {
     ok('breaker under the fault level is an error', f.length && f[0].sev === 'error', 'no finding');
   } else out.push({ name: 'ratings: skipped (breaker has no Isc parameter yet)', pass: true, skip: true, detail: '' });
 
-  // ---- Every template: nothing but the generator's known cable route gaps
-  const known = [];
+  // ---- Every template: no rule finding and no check error
   for (const t of G.TEMPLATES) {
-    const d = G.generate(t.o), S = layout(d), f = R.ruleIssues(d, S), bad = f.filter(x => x.level === 'block' || x.rule !== 'cut-off');
+    const d = G.generate(t.o), S = layout(d), f = R.ruleIssues(d, S);
     const errs = runChecks(S, d).filter(x => x.sev === 'error');
-    ok('template ' + t.id + ': no block, no warn but cut-off, no check error', !bad.length && !errs.length, bad.concat(errs).map(x => (x.rule || '') + ' ' + x.title).join('; '));
-    for (const x of f.filter(x => x.rule === 'cut-off')) known.push(t.id + ': ' + x.title);
+    ok('template ' + t.id + ': no rule finding, no check error', !f.length && !errs.length, f.concat(errs).map(x => (x.rule || '') + ' ' + x.title).join('; '));
   }
-  return { out, known };
+  return { out };
 });
 
 let bad = 0;
@@ -145,7 +143,6 @@ for (const r of res.out) {
   else if (verbose || r.skip) console.log((r.skip ? 'SKIP  ' : 'ok    ') + r.name);
 }
 console.log(`${res.out.length - bad} of ${res.out.length} assertions passed`);
-if (res.known.length) console.log(`known generator gaps (cut-off): ${res.known.length}` + (verbose ? '\n  ' + res.known.join('\n  ') : ''));
 if (errs.length) { console.log('page errors:\n  ' + errs.join('\n  ')); bad++; }
 await browser.close();
 process.exit(bad ? 1 : 0);
