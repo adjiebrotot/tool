@@ -6,38 +6,47 @@ import { footprint } from './checks.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 
+/* Each row: { group, desig, item, desc, rating, spec, unit, qty, bays }. desc says what kind it is
+   (break type, earthing switch, units), rating what it is rated for (Um and the insulation levels
+   of IEC 60071-1 for switchgear and instrument transformers, the nameplate for plant); spec is the
+   two together, for a one-line listing. Bay equipment is counted in three-phase sets, its
+   designations (IEC 81346-2) listed as they stand in the bays. */
 export function schedule(S, d) {
-  const rows = [];   // { group, desig, item, spec, unit, qty }
+  const rows = [];
   const eq = new Map();
   for (const R of Object.values(S.els)) {
-    const P = R.P, kv = R.c.kv;
-    let spec = kv + ' kV, Um ' + R.c.Um + ' kV';
-    if (R.el.type === 'ds') spec += ', ' + ({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es && P.es !== 'none' ? ', with earthing switch' : '');
-    if (R.el.type === 'cb') spec += ', ' + (P.variant === 'double' ? 'two breaks per pole' : 'one break per pole');
-    if (R.el.type === 'sa') spec += ', ' + P.units + ' unit' + (P.units > 1 ? 's' : '');
-    if (R.el.type === 'gantry') spec += ', beam ' + P.beamZ + ' m';
-    if (R.P.mat === 'poly') spec += ', composite';
-    const key = R.el.type + '|' + spec;
-    const e = eq.get(key) || { group: 'Bay equipment', desig: R.el.desig || R.defn.desig, item: R.defn.name, spec, unit: R.el.type === 'gantry' ? 'structure' : 'set of 3', qty: 0, bays: [] };
-    e.qty++; e.bays.push(R.bay.name);
+    const P = R.P, y = R.yard || {}, kv = R.c.kv;
+    const parts = [];
+    if (R.el.type === 'ds') parts.push(({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es && P.es !== 'none' ? ', with earthing switch' : ''));
+    if (R.el.type === 'cb') parts.push(P.variant === 'double' ? 'two breaks per pole' : 'one break per pole');
+    if (R.el.type === 'sa') parts.push(P.units + ' unit' + (P.units > 1 ? 's' : ''));
+    if (R.el.type === 'gantry') parts.push('beam at ' + P.beamZ + ' m');
+    if (R.P.mat === 'poly') parts.push('composite insulators');
+    const desc = parts.filter(Boolean).join(', ');
+    const rating = R.el.type === 'gantry' ? kv + ' kV bays' : kv + ' kV, Um ' + R.c.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : '') + (y.SI ? ', SIWV ' + y.SI + ' kV' : '');
+    const key = R.el.type + '|' + desc + '|' + rating;
+    const e = eq.get(key) || { group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit: R.el.type === 'gantry' ? 'structure' : 'set of 3', qty: 0, bays: [] };
+    e.qty++; e.bays.push(R.bay.name); e.ds.add(R.el.desig || R.defn.desig);
     eq.set(key, e);
   }
-  rows.push(...[...eq.values()].sort((a, b) => a.item.localeCompare(b.item) || a.spec.localeCompare(b.spec)));
+  for (const e of eq.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
+  rows.push(...[...eq.values()].sort((a, b) => a.item.localeCompare(b.item) || a.rating.localeCompare(b.rating, 'en', { numeric: true }) || a.desc.localeCompare(b.desc)));
   // Busbars: length of each phase conductor or tube
   for (const yi of S.yards) for (const b of yi.buses) {
     const L = b.u1 - b.u0;
-    rows.push({ group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', spec: (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', unit: 'm (3 phases)', qty: r1(3 * L) });
+    const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
+    rows.push({ group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
   }
   // Bay conductors
   let cl = 0;
   for (const b of S.bays) for (const c of b.conds) for (let i = 0; i < c.pts.length - 1; i++) cl += Math.hypot(c.pts[i + 1][0] - c.pts[i][0], c.pts[i + 1][1] - c.pts[i][1], c.pts[i + 1][2] - c.pts[i][2]);
-  if (cl) rows.push({ group: 'Busbars', desig: '', item: 'Bay connections and droppers', spec: 'flexible conductor, all bays', unit: 'm', qty: r1(cl) });
+  if (cl) rows.push({ group: 'Busbars', desig: '', item: 'Bay connections and droppers', desc: 'flexible conductor, all bays', rating: '', spec: 'flexible conductor, all bays', unit: 'm', qty: r1(cl) });
   // Plant and site items
   const items = new Map();
   for (const R of Object.values(S.items)) {
     const it = R.item, P = R.P;
     if (['road', 'trench', 'fw'].includes(it.type)) continue;
-    let spec = '';
+    let spec = '', desc = '';
     if (it.type === 'tx') spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + ' kV, ' + P.vector + ', ' + P.cooling + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
     else if (it.type === 'capbank') spec = P.mvar + ' Mvar';
@@ -46,12 +55,15 @@ export function schedule(S, d) {
     else if (it.type === 'ner') spec = P.ohm + ' Ω';
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
+    // Plant carries its nameplate as its rating; a building or a mast its size as its description
+    const plate = ['tx', 'reactor', 'capbank', 'ner', 'aux'].includes(it.type);
+    if (!plate) { desc = spec; }
     const key = it.type + '|' + spec;
-    const e = items.get(key) || { group: 'Plant and buildings', desig: it.desig || R.defn.desig, item: R.defn.name, spec, unit: 'no.', qty: 0 };
-    e.qty++;
-    if (e.qty > 1) e.desig = R.defn.desig.replace(/\d+$/, '') + '…';
+    const e = items.get(key) || { group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
+    e.qty++; e.ds.push(it.desig || R.defn.desig);
     items.set(key, e);
   }
+  for (const e of items.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...items.values());
   // Site works
   const st = S.site, f = st.fence, fl = 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1])) - (d.site.gateW || 0);
@@ -71,12 +83,13 @@ export function schedule(S, d) {
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bunds with stone fill', unit: 'm³', qty: r1(bund) });
+  for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; }
   return rows;
 }
 
 export function scheduleCSV(rows, d) {
   const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const out = [['Group', 'Designation', 'Item', 'Specification', 'Unit', 'Quantity'].join(',')];
-  for (const r of rows) out.push([r.group, r.desig, r.item, r.spec, r.unit, r.qty].map(q).join(','));
+  const out = [['Group', 'Designation', 'Item', 'Description', 'Rating', 'Unit', 'Quantity', 'Bays'].join(',')];
+  for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.unit, r.qty, r.bays ? [...new Set(r.bays)].join('; ') : ''].map(q).join(','));
   return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n';
 }
