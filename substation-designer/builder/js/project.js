@@ -11,6 +11,7 @@ const MATCLS = {
   alu: 'eq', cab: 'eq', tank: 'eq', coil: 'eq', rad: 'eq',
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
   fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone',
+  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin',
 };
 
 /* view: { mode: 'plan' } or { mode: 'elev', o: [x, y], h: [hx, hy] (unit, to the right),

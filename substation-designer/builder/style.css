@@ -86,6 +86,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-cable { stroke: var(--sd-cable); fill: none; stroke-width: 1; stroke-dasharray: 5 3; }
 .sd-svg .sd-thin { stroke: var(--sd-soft); fill: none; stroke-width: .5; }
 .sd-svg .sd-road { fill: var(--sd-road); stroke: var(--sd-soft); stroke-width: .7; }
+.sd-svg .sd-rsf { fill: var(--sd-road); stroke: none; }
 .sd-svg .sd-trench { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 4 2; }
 .sd-svg .sd-stone { fill: var(--sd-stone); stroke: var(--sd-faint); stroke-width: .45; }
 .sd-svg .sd-bld { stroke-width: 1.3; }

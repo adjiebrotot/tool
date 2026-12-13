@@ -48,13 +48,13 @@ function buildItem(S, d, it) {
   const P = resolveParams(defn, it.P, c);
   const out = defn.build(P, { c });
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
-  const layer = it.type === 'road' || it.type === 'trench' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
+  const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
   for (const p of place(out.prims, [it.x, it.y, 0], yaw, it.id, layer)) S.prims.push(p);
   const term = {};
   for (const k of Object.keys(out.term || {})) term[k] = Array.isArray(out.term[k][0]) ? out.term[k].map(W) : W(out.term[k]);
   S.items[it.id] = { item: it, defn, P, c, term, out, toWorld: W, yaw };
   const top = Math.max(...out.prims.map(topZ));
-  S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
+  if (!out.nolabel) S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
 }
 function itemSub(it, defn, P) {
   if (it.type === 'tx') return P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV';
@@ -432,15 +432,20 @@ function worldToBay(F) {
 }
 
 /* ---- Site --------------------------------------------------------------------------------- */
+/* The boundary, and the security fence inside it: a 2.4 m chain-link fence on steel posts at
+   3 m (stouter straining posts at the corners and the gate), top and bottom rails, and an
+   outrigger at 45 degrees outward carrying three strands of barbed wire. The vehicle gate is a
+   double-leaf gate on heavy posts, each leaf a braced frame filled with the same mesh, hung to
+   open inward; its swing shows on the plan. */
 function buildSite(S, d) {
-  const s = d.site, f = s.fence, W = s.W, D = s.D, g = new Geo();
+  const s = d.site, f = s.fence, W = s.W, D = s.D, g = new Geo(), H = s.fenceH;
   const boundary = [[0, 0], [W, 0], [W, D], [0, D]];
   const fence = [[f, f], [W - f, f], [W - f, D - f], [f, D - f]];
   // The gate: a gap in one side of the fence.
   const sides = { s: [fence[0], fence[1]], e: [fence[1], fence[2]], n: [fence[2], fence[3]], w: [fence[3], fence[0]] };
   const [ga, gb] = sides[s.gateSide] || sides.s;
   const glen = Math.hypot(gb[0] - ga[0], gb[1] - ga[1]);
-  const gw = Math.min(s.gateW, glen - 1), gc = Math.max(gw / 2 + 0.5, Math.min(glen - gw / 2 - 0.5, s.gatePos * glen));
+  const gw = Math.max(0, Math.min(s.gateW, glen - 1)), gc = Math.max(gw / 2 + 0.5, Math.min(glen - gw / 2 - 0.5, s.gatePos * glen));
   const ux = (gb[0] - ga[0]) / glen, uy = (gb[1] - ga[1]) / glen;
   const g0 = [ga[0] + ux * (gc - gw / 2), ga[1] + uy * (gc - gw / 2)], g1 = [ga[0] + ux * (gc + gw / 2), ga[1] + uy * (gc + gw / 2)];
   const runs = [];
@@ -449,19 +454,48 @@ function buildSite(S, d) {
     const a = fence[i], b = fence[(i + 1) % 4];
     if (sideKeys[i] === s.gateSide && gw > 0) { runs.push([a, g0]); runs.push([g1, b]); } else runs.push([a, b]);
   }
+  const arm = 0.45, ca = Math.cos(Math.PI / 4), only3d = p => { if (p) p.only3d = true; return p; };
   for (const [a, b] of runs) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.1) continue;
+    const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, ox = ty, oy = -tx;     // outward: right of a fence run going round anticlockwise
     const n = Math.max(1, Math.round(L / 3));
-    for (let i = 0; i <= n; i++) { const t = i / n; g.cyl(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0, 0.04, s.fenceH, 'steel'); }
-    const yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    g.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.05, L, 0.02, s.fenceH - 0.1, 'fence', yaw);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, end = i === 0 || i === n;
+      g.cyl(x, y, 0, end ? 0.05 : 0.038, H, 'steel');
+      // Outrigger arm, 45 degrees outward from the post top
+      only3d(g.cylAx([x, y, H - 0.05], [x + ox * arm * ca, y + oy * arm * ca, H - 0.05 + arm * ca], 0.02, 'steel'));
+    }
+    const yaw = Math.atan2(b[1] - a[1], b[0] - a[0]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    g.box(mx, my, 0.05, L, 0.02, H - 0.1, 'fence', yaw);
+    // Top and bottom rails (with the mesh, part of the fence line on the plan)
+    for (const z of [0.08, H - 0.05]) g.tube([[a[0], a[1], z], [b[0], b[1], z]], 0.021, 'fence');
+    // Barbed wire, three strands along the outriggers
+    for (const k of [1, 2, 3]) {
+      const o = arm * ca * k / 3, z = H - 0.05 + arm * ca * k / 3;
+      only3d(g.tube([[a[0] + ox * o, a[1] + oy * o, z], [b[0] + ox * o, b[1] + oy * o, z]], 0.005, 'steelw'));
+    }
   }
   if (gw > 0) {
-    const yaw = Math.atan2(uy, ux);
+    // Gate posts, then two leaves meeting in the middle, each a braced frame with mesh
+    const ix = -uy, iy = ux;                         // inward, into the site, for the swing
+    const gh = H, lw = gw / 2 - 0.1;
+    for (const p of [g0, g1]) g.box(p[0], p[1], 0, 0.2, 0.2, H + 0.3, 'steel', Math.atan2(uy, ux));
     for (const sg of [0, 1]) {
-      const c0 = sg ? g1 : g0, dirx = sg ? -ux : ux, diry = sg ? -uy : uy;
-      g.box(c0[0] + dirx * gw / 4, c0[1] + diry * gw / 4, 0.1, gw / 2 - 0.1, 0.05, s.fenceH - 0.2, 'gate', yaw);
+      const h0 = sg ? g1 : g0, dx = sg ? -ux : ux, dy = sg ? -uy : uy;
+      const P0 = [h0[0] + dx * 0.12, h0[1] + dy * 0.12], P1 = [P0[0] + dx * lw, P0[1] + dy * lw];
+      const at = (p, z) => [p[0], p[1], z];
+      const fr = [[at(P0, 0.1), at(P1, 0.1)], [at(P0, gh - 0.05), at(P1, gh - 0.05)], [at(P0, 0.1), at(P0, gh - 0.05)], [at(P1, 0.1), at(P1, gh - 0.05)], [at(P0, 0.1), at(P1, gh - 0.05)]];
+      for (const [p, q] of fr) g.tube([p, q], 0.024, 'gate');
+      g.box((P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, 0.12, lw, 0.02, gh - 0.2, 'fence', Math.atan2(dy, dx));
+      // The swing, on the plan: a quarter arc from the closed leaf to its open position inside
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const a = i / 12 * Math.PI / 2;
+        pts.push([P0[0] + lw * (dx * Math.cos(a) + ix * Math.sin(a)), P0[1] + lw * (dy * Math.cos(a) + iy * Math.sin(a)), 0.01]);
+      }
+      g.tube(pts, 0.01, 'sym').only2d = true;
+      g.tube([[P0[0], P0[1], 0.01], [P0[0] + ix * lw, P0[1] + iy * lw, 0.01]], 0.01, 'sym').only2d = true;
     }
   }
   for (const p of g.p) { p.o = 'site'; p.L = 'site'; S.prims.push(p); }
