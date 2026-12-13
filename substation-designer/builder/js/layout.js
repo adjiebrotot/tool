@@ -25,6 +25,7 @@ import { DEFS, resolveParams } from './library.js';
 import { figs } from './model.js';
 import { safety } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
+import { portalFrame, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn } from './parts/structures.js';
 
 const D2R = Math.PI / 180;
 
@@ -130,47 +131,107 @@ function buildYard(S, d, yard) {
 
 const OFF = c => [-c.bp, 0, c.bp];
 
+/* A busbar: its conductors and the steel that carries them.
+   Strung: lattice portals (A-frame columns on piers, a lattice girder) at both ends and at bay
+   boundaries no more than about two bays apart. Each span is strained between portals on strain
+   strings off the girder's bottom chord; at an intermediate portal a jumper loops under the
+   girder, N clear of it. With no lightning masts on the site, the columns carry earthwire peaks
+   and shield wires run the length of the busbar (IEEE 998).
+   Tubular: the tube on station post insulators with clamps, one support per phase on a steel
+   pedestal (tubular, or lattice when tall), at the ends and at bay boundaries. */
 function buildBus(S, yard, c, sf, bus, u0, u1) {
   const g = new Geo(), z = busZ(c, bus), type = busType(yard, bus), off = OFF(c), yx = yardXf(yard), Y = yard.rot * D2R;
-  const phases = [];
+  const phases = [], N = sf.N / 1000;
   let legOff = 0.7, legGap = c.ins + 0.15;
-  if (type === 'tubular') {
-    const r = c.tube / 2, zs = z - c.ins - 0.15;
-    for (const o of off) { const s = bus.s + o; g.tube([[u0, s, z], [u1, s, z]], r, 'alu'); phases.push([[u0, s, z], [u1, s, z]]); }
-    const n = Math.max(1, Math.round((u1 - u0) / c.W));
-    for (let i = 0; i <= n; i++) {
-      const u = u0 + 0.3 + (u1 - u0 - 0.6) * i / n, sa = bus.s - c.bp - 0.7, sb = bus.s + c.bp + 0.7;
-      for (const s of [sa, sb]) { g.box(u, s, 0, 0.8, 0.8, 0.15, 'conc'); g.cyl(u, s, 0.15, 0.07 + 0.012 * zs, zs - 0.45, 'steel'); }
-      g.box(u, bus.s, zs - 0.3, 0.25, sb - sa + 0.3, 0.3, 'steel');
-      for (const o of off) {
-        const ins = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
-        g.ins(u, bus.s + o, zs, c.ins, ins.r, ins.rc);
-        g.box(u, bus.s + o, z - 0.15, 0.3, 0.2, 0.12, 'alu');
-      }
+  // Stations: the two ends, and bay boundaries so no gap exceeds gmax
+  const stations = gmax => {
+    const cand = [];
+    for (let j = Math.ceil((u0 + 0.6 * c.W) / c.W); j * c.W <= u1 - 0.6 * c.W + 1e-6; j++) cand.push(j * c.W);
+    // As few stations as keep every gap within gmax, each the boundary nearest an even split
+    const n = Math.max(1, Math.ceil((u1 - u0) / gmax - 1e-6)), xs = [u0];
+    for (let i = 1; i < n && cand.length; i++) {
+      const tgt = u0 + (u1 - u0) * i / n;
+      const best = cand.filter(u => u > xs[xs.length - 1] + 1e-6).sort((a, b) => Math.abs(a - tgt) - Math.abs(b - tgt))[0];
+      if (best != null) xs.push(best);
     }
-  } else {
-    const zb = z + 1.4, strL = 1.2 + 0.0065 * c.Um, cw = Math.min(1.2, 0.55 + 0.0014 * c.Um);
-    const step = 2 * c.W, xs = [u0];
-    for (let u = u0 + step; u < u1 - step * 0.4; u += step) xs.push(u);
     xs.push(u1);
-    // Portal legs far enough out that the outer phase keeps N to the steel
-    legOff = Math.max(1.8, sf.N / 1000 + cw / 2 + 0.5); legGap = legOff - cw / 2;
-    const sa = bus.s - c.bp - legOff, sb = bus.s + c.bp + legOff;
-    for (const u of xs) {
-      for (const s of [sa, sb]) { g.box(u, s, 0, cw + 0.6, cw + 0.6, 0.15, 'conc'); g.lat([u, s, 0.15], [u, s, zb + 0.5], cw); }
-      g.lat([u, sa, zb], [u, sb, zb], Math.max(0.5, cw * 0.75));
+    return xs;
+  };
+  if (type === 'tubular') {
+    const r = c.tube / 2, hc = 0.15, zs = z - r - hc - c.ins;
+    for (const o of off) { const s = bus.s + o; g.tube([[u0, s, z], [u1, s, z]], r, 'alu'); phases.push([[u0, s, z], [u1, s, z]]); }
+    // Spans: as long as the tube allows (about 85 tube diameters, up to 20 m), at least a bay
+    const lmax = Math.max(c.W, Math.min(20, 85 * c.tube));
+    const us = stations(lmax).map((u, i, a) => i === 0 ? u + 0.3 : i === a.length - 1 ? u - 0.3 : u);
+    const ir = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
+    for (const u of us) for (const o of off) {
+      const s = bus.s + o;
+      if (zs > 6.5) {
+        // A tall support: a tapered lattice pedestal
+        const wb = Math.max(0.9, Math.round(zs / 9 * 20) / 20), z0 = pier(g, u, s, wb + 0.4, wb + 0.4);
+        latColumn(g, u, s, z0, zs - 0.03, wb, 0.5, wb, 'z');
+      } else {
+        const rp = 0.09 + 0.012 * zs, z0 = pier(g, u, s, 0.75, 0.75);
+        g.cyl(u, s, z0, rp, zs - z0 - 0.03, 'steel', Math.max(0.08, rp * 0.7));
+      }
+      g.box(u, s, zs - 0.03, 0.45, 0.45, 0.03, 'steel');
+      g.ins(u, s, zs, c.ins, ir.r, ir.rc);
+      // Tube clamp: a base on the insulator's top fitting and a saddle round the tube
+      g.box(u, s, zs + c.ins, 0.26, 0.2, 0.05, 'alu');
+      g.box(u, s, zs + c.ins + 0.05, Math.max(0.2, c.tube * 1.6), Math.max(0.12, c.tube + 0.06), hc - 0.05 + r * 0.6, 'alu');
     }
+    // End fittings: a corona shield from 245 kV, else an end cap
+    for (const u of [u0, u1]) for (const o of off) {
+      if (c.Um >= 245) g.sph(u, bus.s + o, z, Math.max(0.15, c.tube * 0.9), 'alu');
+      else g.cylAx([u, bus.s + o, z], [u + (u === u0 ? -0.04 : 0.04), bus.s + o, z], r * 1.05, 'alu');
+    }
+    legGap = c.ins + hc;
+  } else {
+    const cw = portalCw(c.Um), gd = girderD(c.Um);
+    const zBot = z + 0.12, wb = baseW(cw, zBot + gd);
+    const xs = stations(2.2 * c.W);
+    // Strings shortened only where a span is too short to take two at full length
+    const gapMin = Math.min(...xs.slice(1).map((u, i) => u - xs[i]));
+    const strL = Math.max(0.6, Math.min(strainLen(c.Um), (gapMin - cw) / 2 - 0.6));
+    // Portal legs far enough out that the outer phase keeps N to the steel
+    legOff = Math.max(1.8, N + cw / 2 + 0.5); legGap = legOff - cw / 2;
+    const sa = bus.s - c.bp - legOff, sb = bus.s + c.bp + legOff;
+    const masts = Object.values(S.items).some(R => R.item.type === 'mast');
+    const peak = masts ? 0 : Math.round((2 + c.Um / 200) * 10) / 10;
+    const tips = [];
+    for (const u of xs) {
+      const fr = portalFrame(g, u, sa, sb, { zBot, gd, cw, wb, peak, colBr: c.Um >= 245 ? 'x' : 'z' });
+      tips.push(fr.tips);
+    }
+    // Shield wires along the busbar, peak to peak
+    if (peak > 0 && tips.length > 1) for (const j of [0, 1]) {
+      const pts = [];
+      for (let i = 0; i < tips.length - 1; i++) { const seg = span(tips[i][j], tips[i + 1][j], 0.01, 8); if (i) seg.shift(); pts.push(...seg); }
+      g.tube(pts, 0.006, 'steelw');
+    }
+    const fa = cw / 2;   // strings start at the girder's face
     for (const o of off) {
       const s = bus.s + o, pts = [];
-      g.insAx([u0, s, zb - 0.3], [u0 + strL, s, z], 0.13, 0.03, 'glass');
-      g.insAx([u1, s, zb - 0.3], [u1 - strL, s, z], 0.13, 0.03, 'glass');
-      const stops = [u0 + strL].concat(xs.slice(1, -1), [u1 - strL]);
-      for (let i = 0; i < stops.length - 1; i++) {
-        const seg = span([stops[i], s, z], [stops[i + 1], s, z], 0.018, 8);
-        if (i > 0) seg.shift();
-        pts.push(...seg);
+      // String ends (the conductor's dead-end clamps), station by station
+      const ends = xs.map((u, i) => ({
+        L: i > 0 ? [u - fa - strL, s, z] : null,
+        R: i < xs.length - 1 ? [u + fa + strL, s, z] : null,
+        u,
+      }));
+      for (const E of ends) {
+        if (E.L) strainString(g, [E.u - fa, s, zBot + 0.05], E.L, c.Um);
+        if (E.R) strainString(g, [E.u + fa, s, zBot + 0.05], E.R, c.Um);
       }
-      for (const u of xs.slice(1, -1)) g.insAx([u, s, zb - 0.3], [u, s, z + 0.05], 0.13, 0.03, 'glass');
+      for (let i = 0; i < xs.length - 1; i++) {
+        if (i > 0) {
+          // Jumper under portal i: a loop deep enough that it passes the girder's faces N + 0.1 m
+          // below its bottom chord
+          const a = ends[i].L, b = ends[i].R, h = b[0] - a[0], tf = strL / h;
+          const D = (zBot - z + N + 0.1) / (4 * tf * (1 - tf));
+          for (let j = 1; j < 12; j++) { const t = j / 12; pts.push([a[0] + h * t, s, z - 4 * D * t * (1 - t)]); }
+        }
+        pts.push(...span(ends[i].R, ends[i + 1].L, 0.018, 8));
+      }
       g.tube(pts, c.cond / 2, 'cond');
       phases.push(pts);
     }
@@ -418,11 +479,13 @@ function distXZ(p, a, b) {
   return Math.hypot(a[0] + dx * t - p[0], a[2] + dz * t - p[2]);
 }
 
+/* A span portal over a bay: lattice A-frame columns at the bay's edges and a lattice girder,
+   whose strain strings take the high-level span off its bottom chord on the span's side. */
 function portal(g, x, dir, F, c) {
-  const W = F.W, Z = c.spanZ, cw = Math.min(1.2, 0.55 + 0.0014 * c.Um), strL = 1.2 + 0.0065 * c.Um;
-  for (const y of [-W / 2, W / 2]) { g.box(x, y, 0, cw + 0.6, cw + 0.6, 0.15, 'conc'); g.lat([x, y, 0.15], [x, y, Z + 1.2], cw); }
-  g.lat([x, -W / 2, Z], [x, W / 2, Z], Math.max(0.5, cw * 0.75));
-  for (const y of F.ph) g.insAx([x, y, Z - 0.35], [x + dir * Math.min(strL, 3), y, Z - 0.55], 0.13, 0.03, 'glass');
+  const W = F.W, cw = portalCw(c.Um), gd = girderD(c.Um), strL = strainLen(c.Um), zs = c.spanZ - 0.55;
+  const zBot = zs + 0.15;
+  portalFrame(g, x, -W / 2, W / 2, { zBot, gd, cw, wb: baseW(cw, zBot + gd), peak: 0, colBr: c.Um >= 245 ? 'x' : 'z' });
+  for (const y of F.ph) strainString(g, [x + dir * cw / 2, y, zBot + 0.05], [x + dir * Math.max(strL, cw / 2 + 0.6), y, zs], c.Um);
 }
 
 // Bay coordinates of a world point.

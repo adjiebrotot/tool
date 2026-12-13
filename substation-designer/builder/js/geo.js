@@ -7,7 +7,7 @@
    ins   { p, a, len, r (shed radius), rc (core radius), n (sheds) }    an insulator
    ring  { c, R, r }                                                    a horizontal torus
    sph   { c, r }
-   lat   { p, q, w }                                                    a lattice member, square section w
+   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
    tube  { pts, r }                                                     a conductor or a pipe
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
@@ -29,7 +29,14 @@ export class Geo {
   }
   ring(x, y, z, R, r, m = 'alu') { return this.add({ k: 'ring', c: [x, y, z], R, r, m }); }
   sph(x, y, z, r, m) { return this.add({ k: 'sph', c: [x, y, z], r, m }); }
-  lat(p, q, w, m = 'steel') { return this.add({ k: 'lat', p: p.slice(), q: q.slice(), w, m }); }
+  /* A lattice member from p to q: four angle chords with bracing between them. w is the width
+     across one pair of faces at p, h across the other (default w); w2 and h2 the same at q, for
+     a member that tapers (default: no taper). br is the bracing pattern on every face: 'z' a
+     single warren of alternate diagonals (the default), 'n' single diagonals with horizontals,
+     'x' cross bracing, 'k' K bracing (diagonals meeting at the middle of each horizontal). pan
+     is the panel length (default: about the local width, so diagonals run near 45 degrees); hz
+     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member. */
+  lat(p, q, w, m = 'steel', o) { return this.add(Object.assign({ k: 'lat', p: p.slice(), q: q.slice(), w, m }, o || {})); }
   tube(pts, r, m = 'cond') { return this.add({ k: 'tube', pts: pts.map(v => v.slice()), r, m }); }
 }
 
@@ -114,3 +121,8 @@ export function xf(o, yaw) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   return v => [o[0] + v[0] * c - v[1] * s, o[1] + v[0] * s + v[1] * c, o[2] + (v[2] || 0)];
 }
+
+/* The members of a lattice primitive (chords, bracing, end frames) are worked out in view3d.js,
+   beside the 3D lattice that meshes them, so that file stays whole on its own; the drawings take
+   them from here. */
+export { latMembers } from './view3d.js';
