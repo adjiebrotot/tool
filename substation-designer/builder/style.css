@@ -67,7 +67,10 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-canvas-msg > div { max-width: 440px; pointer-events: auto; }
 
 /* ---- The drawing sheet on screen (js/sheet.js classes) ------------------------------------- */
-.sd-svg { font-family: 'DM Sans', Arial, Helvetica, sans-serif; }
+.sd-svg { font-family: ISOCPEUR, osifont, Arial, Helvetica, sans-serif; }
+.sd-svg .sd-match { stroke: var(--sd-ink); stroke-width: 1.4; stroke-dasharray: 14 3 3 3; fill: none; }
+.sd-svg .sd-rock { stroke: var(--sd-soft); stroke-width: .4; stroke-dasharray: .8 1.6; fill: none; }
+.sd-svg .sd-egrid { stroke: var(--sd-cable); stroke-width: .6; stroke-dasharray: 10 2 2 2; fill: none; }
 .sd-svg text { fill: var(--sd-ink); }
 .sd-svg polygon, .sd-svg circle, .sd-svg path, .sd-svg polyline, .sd-svg rect, .sd-svg line {
   stroke: var(--sd-ink); fill: var(--sd-fill); stroke-linejoin: round; stroke-linecap: round;

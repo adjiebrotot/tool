@@ -191,6 +191,7 @@ function setView(v, quiet) {
   app.view = v;
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   $('sdbViewbar').hidden = v !== 'sec';
+  $('sdbCambar').hidden = v !== '3d';
   $('sdbStage').hidden = v === '3d';
   $('sdbStatus').hidden = v === '3d';
   for (const id of ['sdbZoomIn', 'sdbZoomOut']) $(id).disabled = v === '3d';
@@ -474,6 +475,7 @@ stage.centre = function () {
   return st.width ? p : null;
 };
 const view3d = createView3d(app, $('sdbThree'), $('sdbCanvasMsg'));
+app.view3d = view3d;
 const inspector = createInspector(app, $('sdbInspector'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
 createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
@@ -529,6 +531,7 @@ for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListe
 $('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); save(); });
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
+for (const b of document.querySelectorAll('#sdbCambar [data-cam]')) b.addEventListener('click', () => view3d.preset(b.dataset.cam));
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
 $('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });

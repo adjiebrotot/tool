@@ -3,6 +3,8 @@
 
 import { DEFS } from './library.js';
 import { footprint } from './checks.js';
+import { designations, eqTag } from './names.js';
+import { ratingTextOf } from './sld.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 
@@ -14,6 +16,7 @@ const r1 = v => Math.round(v * 10) / 10;
 export function schedule(S, d) {
   const rows = [];
   const eq = new Map();
+  const names = designations(d);
   for (const R of Object.values(S.els)) {
     const P = R.P, y = R.yard || {}, kv = R.c.kv;
     const parts = [];
@@ -23,10 +26,11 @@ export function schedule(S, d) {
     if (R.el.type === 'gantry') parts.push('beam at ' + P.beamZ + ' m');
     if (R.P.mat === 'poly') parts.push('composite insulators');
     const desc = parts.filter(Boolean).join(', ');
-    const rating = R.el.type === 'gantry' ? kv + ' kV bays' : kv + ' kV, Um ' + R.c.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : '') + (y.SI ? ', SIWV ' + y.SI + ' kV' : '');
+    const rate = R.el.type === 'gantry' ? [] : ratingTextOf(S, R.el);
+    const rating = R.el.type === 'gantry' ? kv + ' kV bays' : [kv + ' kV, Um ' + R.c.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : '') + (y.SI ? ', SIWV ' + y.SI + ' kV' : ''), ...rate].join(', ');
     const key = R.el.type + '|' + desc + '|' + rating;
     const e = eq.get(key) || { group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit: R.el.type === 'gantry' ? 'structure' : 'set of 3', qty: 0, bays: [] };
-    e.qty++; e.bays.push(R.bay.name); e.ds.add(R.el.desig || R.defn.desig);
+    e.qty++; e.bays.push(R.bay.name); e.ds.add(eqTag(names, R.bay.id, R.el.desig || R.defn.desig));
     eq.set(key, e);
   }
   for (const e of eq.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
@@ -47,12 +51,15 @@ export function schedule(S, d) {
     const it = R.item, P = R.P;
     if (['road', 'trench', 'fw'].includes(it.type)) continue;
     let spec = '', desc = '';
-    if (it.type === 'tx') spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + ' kV, ' + P.vector + ', ' + P.cooling + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
+    if (it.type === 'tx') {
+      const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
+      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
+    }
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
-    else if (it.type === 'capbank') spec = P.mvar + ' Mvar';
+    else if (it.type === 'capbank') spec = P.mvar + ' Mvar, ' + P.kv + ' kV';
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice');
-    else if (it.type === 'ner') spec = P.ohm + ' Ω';
+    else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for 10 s';
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
@@ -60,16 +67,23 @@ export function schedule(S, d) {
     if (!plate) { desc = spec; }
     const key = it.type + '|' + spec;
     const e = items.get(key) || { group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
-    e.qty++; e.ds.push(it.desig || R.defn.desig);
+    e.qty++;
+    const fb = S.bays.find(b => b.bay.feeds && b.bay.feeds.item === it.id);
+    e.ds.push(fb ? eqTag(names, fb.bay.id, it.desig || R.defn.desig) : (it.desig || R.defn.desig));
     items.set(key, e);
   }
   for (const e of items.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...items.values());
   // Site works
-  const st = S.site, f = st.fence, fl = 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1])) - (d.site.gateW || 0);
+  const st = S.site, f = st.fence, fl = 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1])) - (d.site.gateW || 0) - (st.ped ? 1.3 : 0);
   rows.push({ group: 'Site works', desig: '', item: 'Land', spec: d.site.W + ' × ' + d.site.D + ' m', unit: 'm²', qty: r1(d.site.W * d.site.D) });
   rows.push({ group: 'Site works', desig: '', item: 'Perimeter fence', spec: d.site.fenceH + ' m high, wire mesh', unit: 'm', qty: r1(Math.max(0, fl)) });
   rows.push({ group: 'Site works', desig: '', item: 'Gate', spec: d.site.gateW + ' m wide', unit: 'no.', qty: d.site.gateW > 0 ? 1 : 0 });
+  if (st.ped) rows.push({ group: 'Site works', desig: '', item: 'Pedestrian gate', spec: '1.2 m clear, beside the vehicle gate', unit: 'no.', qty: 1 });
+  if (st.lights && st.lights.length) rows.push({ group: 'Site works', desig: '', item: 'Floodlight mast', spec: '10 m, two floodlights', unit: 'no.', qty: st.lights.length });
+  const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
+  if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
+  if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
   rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: 'crushed rock inside the fence', unit: 'm²', qty: r1((f[1][0] - f[0][0]) * (f[2][1] - f[1][1])) });
   let road = 0, trench = 0, wall = 0, bund = 0;
   for (const R of Object.values(S.items)) {
@@ -89,7 +103,7 @@ export function schedule(S, d) {
 
 export function scheduleCSV(rows, d) {
   const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const out = [['Group', 'Designation', 'Item', 'Description', 'Rating', 'Unit', 'Quantity', 'Bays'].join(',')];
-  for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.unit, r.qty, r.bays ? [...new Set(r.bays)].join('; ') : ''].map(q).join(','));
+  const out = [['Group', 'Tags', 'Item', 'Description', 'Rating', 'Quantity', 'Unit', 'Bays'].join(',')];
+  for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.qty, r.unit, r.bays ? [...new Set(r.bays)].join('; ') : ''].map(q).join(','));
   return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n';
 }

@@ -33,7 +33,8 @@ export const TEMPLATES = [
   { id: 'dbb150', name: '150/20 kV double busbar', text: 'Four lines, two 100 MVA transformers, coupler between the busbars', o: { title: '150/20 kV substation', kv: 150, scheme: 'dbb', lines: 4, txs: 2, mva: 100, lv: 20, lvMode: 'indoor', spares: 1 } },
   { id: 'mtb220', name: '220 kV main and transfer', text: 'Three lines, two 160 MVA transformers, bypass to the transfer busbar', o: { title: '220/66 kV substation', kv: 220, scheme: 'mtb', lines: 3, txs: 2, mva: 160, lv: 66, lvMode: 'indoor', spares: 0, busType: 'strung' } },
   { id: 'dbb275', name: '275 kV double busbar', text: 'Four lines, two 240 MVA transformers, tubular busbars', o: { title: '275/132 kV substation', kv: 275, scheme: 'dbb', lines: 4, txs: 2, mva: 240, lv: 132, lvMode: 'none', spares: 0, busType: 'tubular' } },
-  { id: 'bh400', name: '400 kV breaker and a half', text: 'Three diameters: four lines and two 500 MVA transformers', o: { title: '400/132 kV substation', kv: 400, scheme: 'bh', lines: 4, txs: 2, mva: 500, lv: 132, lvMode: 'none', spares: 0, busType: 'tubular', dsType: 'db' } },
+  { id: 'bh400', name: '400 kV breaker and a half', text: 'Three diameters: four lines and two 500 MVA transformers', o: { title: '400/132 kV substation', kv: 400, scheme: 'bh', lines: 4, txs: 2, mva: 500, lv: 132, lvMode: 'none', spares: 1, busType: 'tubular', dsType: 'db' } },
+  { id: 'dbb220', name: '220/66 kV double busbar, dead tank', text: 'Four lines, two 160 MVA transformers, dead tank breakers with bushing CTs', o: { title: '220/66 kV substation', kv: 220, scheme: 'dbb', lines: 4, txs: 2, mva: 160, lv: 66, lvMode: 'indoor', spares: 1, cbType: 'cbdt', busType: 'tubular', dsType: 'db' } },
   { id: 'ren132', name: 'Renewable connection 132/33 kV', text: 'One line out, two 100 MVA transformers for a wind or solar farm', o: { title: 'Renewable connection substation', kv: 132, scheme: 'sbb', lines: 1, txs: 2, mva: 100, lv: 33, lvMode: 'indoor', spares: 1 } },
 ];
 
@@ -50,7 +51,7 @@ export function generate(input) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   const c = figs(y), sf = safety(y);
-  const ctx = { d, o, y, c, sf, items: [], walls: [] };
+  const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
 
   if (o.scheme === 'bh') buildBH(ctx); else buildBays(ctx);
   placeTransformers(ctx);
@@ -209,7 +210,7 @@ function buildBays(ctx) {
     } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', half, 'Q1'));
     // The feeder's run outward
     const list = [{ type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []);
-    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'hang' } }] : []), { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
     else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
     const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
@@ -321,8 +322,18 @@ function buildBH(ctx) {
 }
 
 /* ---- Transformers ------------------------------------------------------------------------ */
+/* The vector group and how the lower voltage neutral is earthed. Transmission autotransformers
+   (220 kV and up) have a solidly earthed neutral and a delta tertiary; a star LV winding up to
+   36 kV is earthed through a neutral earthing resistor beside the unit (a delta LV would need an
+   earthing transformer, which the Quick Builder does not draw); a higher LV is solidly earthed. */
+export function vectorOf(o, kv) {
+  const lv = +o.lv || 33;
+  if (kv >= 220) return { vector: 'YNa0d11', earth: null };
+  if (lv > 36) return { vector: 'YNyn0', earth: null };
+  return kv <= 66 ? { vector: 'Dyn11', earth: 'ner' } : { vector: 'YNyn0', earth: 'ner' };
+}
 function txParams(o, c) {
-  return { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33 };
+  return { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33, vector: vectorOf(o, c.kv).vector };
 }
 // The outline of the generator's transformer, from the same figures its drawing uses.
 function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
@@ -623,21 +634,21 @@ function siteScene(d) {
 
 function fitSite(ctx) {
   const { d, o, y, c } = ctx;
-  const tx = ctx.tx, K = ROAD.K, Wr = ROAD.W, R = ROAD.R;
+  const tx = ctx.tx, K = ROAD.K, Wr = ROAD.W;
   let sc = siteScene(d);
   const allStrips = sc.strips.map(s => s.r);
   const hvStrips = sc.strips.filter(s => s.b.yardId === y.id);
   const itemBoxesNow = () => Object.values(sc.items).map(v => v.box);
   const txs = tx ? tx.list.filter(t => sc.items[t.it.id]).map(t => ({ t, id: t.it.id, x: t.it.x, bund: sc.items[t.it.id].box, tank: sc.items[t.it.id].foot, oil: +sc.items[t.it.id].P.oil || 0 })) : [];
-  // The side of the yard the road runs along: the transformers' side, else the side with no lines
+  // The side of the yard the transformer road runs along: the transformers' side, else the side with no lines
   const sd = txs.length ? Math.sign(txs[0].t.bay.side * Math.cos(y.rot * Math.PI / 180)) || -1 : (hvStrips.some(s => s.b.bay.side < 0 && s.b.bay.kind === 'line') ? 1 : -1);
   const out = v => sd * v;                                   // measured outward, toward the road
   const edgeOut = r => sd > 0 ? r.y1 : r.y0, edgeIn = r => sd > 0 ? r.y0 : r.y1;
-  const xT1 = txs.length ? Math.max(...txs.map(T => T.bund.x1)) : Infinity;
-  // The road's inner kerb clears the transformer bunds and the bays on its side
+  const hasLVyard = d.yards.length > 1;
+  // The transformer road's inner kerb clears the transformer bunds and the bays on its side
   let inner = -Infinity;
   for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + 1.0);
-  for (const s of hvStrips) if (s.b.bay.side * (y.rot === 0 ? 1 : 1) === sd) inner = Math.max(inner, out(edgeOut(s.r)) + 1.5);
+  for (const s of hvStrips) if (s.b.bay.side === sd) inner = Math.max(inner, out(edgeOut(s.r)) + (c.kv >= 220 ? 3 : 1.5));
   if (!isFinite(inner)) inner = out(y.y) + 6;
   const roadY = sd * (inner + K + Wr / 2);
   const roadOut = out(roadY) + Wr / 2 + K;                    // outer edge of the road, outward measure
@@ -660,91 +671,181 @@ function fitSite(ctx) {
       if (!busy.some(([b, m]) => hits(r, b, m))) at = x;
     }
     if (at == null) at = x0;
+    // Its back (the wall the panels stand against) to the yard, its doors and cable entry to the road side
     lvb = { id: 'lvb', type: 'bld', x: R2(at), y: R2(yc), rot: 0, desig: 'B2', P: { L: Lb, W: Wb, H: 5, label: lvkv + ' kV switchgear building' } };
     d.items.push(lvb);
     lvb.r = rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2);
   }
 
-  // Control building: beside the road inside the gate, on the yard side, west of the yards
-  let bld = null;
+  /* The ring road. Everything the road must keep clear of (bays, kiosks, transformer bunds, the
+     outdoor lower voltage yard) is boxed; the ring runs round the box, 5 to 6 m off it, with
+     quarter bends at the corners (12 m inside radius, so a low loader turns). Where the
+     transformers stand at the edge of the works the ring's own leg is the transformer road, close
+     enough that a low loader stands beside each plinth; where the lower voltage yard lies beyond
+     the transformers, the transformer road is a cross road between the two legs. One entrance
+     road comes in from the gate in the west fence, with the control building and its car park
+     beside it, outside the ring.                                                                */
+  let bld = null, main = null, spur = null;
+  const aprons = [];
   const bb0 = extent(d);
-  if (o.building) {
-    const L = c.kv >= 220 ? 30 : 22, Wb = c.kv >= 220 ? 12 : 10;
-    let east = Math.min(bb0.x0 - 4, ...allStrips.map(r => r.x0 - 3));
-    for (const T of txs) east = Math.min(east, T.tank.x0 - oilClearance(T.oil).other - 0.6);
-    let ym;
-    if (o.roads) ym = sd < 0 ? roadY + Wr / 2 + K + ROAD.setback + L / 2 : roadY - Wr / 2 - K - ROAD.setback - L / 2;
-    else ym = (bb0.y0 + bb0.y1) / 2;
-    bld = { id: 'cb1', type: 'bld', x: R2(east - Wb / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L, W: Wb, H: 4.5, label: 'Control and relay building' } };
-    bld.r = rc(east - Wb, ym - L / 2, east, ym + L / 2);
+  const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
+  let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+    Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
+  if (o.roads && Cb) {
+    const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K;
+    const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
+    const busy = allStrips.concat(itemBoxesNow(), lvb ? [lvb.r] : []);
+    const mR = c.kv >= 220 ? 6 : 5;
+    const pad = [0, 0, 0, 0];                                  // extra room west, east, south, north
+    const fixedS = txs.length && !hasLVyard && sd < 0, fixedN = txs.length && !hasLVyard && sd > 0, need = 2 * Rc + 2 * (half + 7) + 1;
+    let ring = null;
+    for (let tries = 0; tries < 16; tries++) {
+      const xL = Cb.x0 - mR - half - pad[0], xR = Cb.x1 + mR + half + pad[1];
+      let yS = fixedS ? roadY : Cb.y0 - mR - half - pad[2], yN = fixedN ? roadY : Cb.y1 + mR + half + pad[3];
+      if (yN - yS < need) { if (fixedN) yS = yN - need; else yN = yS + need; }
+      const bendOk = (cx, cy, sx, sy) => {
+        for (let a = 0; a <= 90; a += 3) for (let rr = Rr - K; rr <= Rr + Wr + K + 0.01; rr += 0.5) {
+          const t = a * Math.PI / 180, px = cx + sx * rr * Math.cos(t), py = cy + sy * rr * Math.sin(t);
+          if (busy.some(b => px > b.x0 - 0.5 && px < b.x1 + 0.5 && py > b.y0 - 0.5 && py < b.y1 + 0.5)) return false;
+        }
+        return true;
+      };
+      const legsOk = [rc(xL - half, yS - half, xR + half, yS + half), rc(xL - half, yN - half, xR + half, yN + half), rc(xL - half, yS, xL + half, yN), rc(xR - half, yS, xR + half, yN)].every(r => !busy.some(b => hits(r, b, 0.5)));
+      const cOk = [[xL + Rc, yS + Rc, -1, -1], [xR - Rc, yS + Rc, 1, -1], [xR - Rc, yN - Rc, 1, 1], [xL + Rc, yN - Rc, -1, 1]].map(v => bendOk(...v));
+      ring = { xL, xR, yS, yN };
+      if (legsOk && cOk.every(Boolean)) break;
+      if (!cOk[0] || !cOk[3]) pad[0] += 1.5;
+      if (!cOk[1] || !cOk[2]) pad[1] += 1.5;
+      if (!cOk[0] || !cOk[1]) { if (fixedS) { pad[0] += 1; pad[1] += 1; } else pad[2] += 1.5; }
+      if (!cOk[2] || !cOk[3]) { if (fixedN) { pad[0] += 1; pad[1] += 1; } else pad[3] += 1.5; }
+      if (!legsOk) for (let i = 0; i < 4; i++) pad[i] += 1;
+    }
+    const { xL, xR, yS, yN } = ring;
+    const L1 = xR - xL - 2 * Rc, L2 = yN - yS - 2 * Rc;
+    const rec = (id, desig, x0, y0, h, L, extra) => {
+      const [dx, dy] = dirOf(h);
+      const it = { id, type: 'road', x: R2(x0 + dx * L / 2), y: R2(y0 + dy * L / 2), rot: h, desig, P: Object.assign({ L: R2(L), W: Wr, cl: 'on', tag: 'off' }, extra) };
+      items.push(it);
+      return { it, s: [x0, y0], dx, dy, L };
+    };
+    const bend = { e1: 'bendL', R: Rr };
+    const S_ = rec('rd1', 'RD1', xL + Rc, yS, 0, L1, Object.assign({ tag: 'on' }, bend));
+    const E_ = rec('rd2', 'RD1', xR, yS + Rc, 90, L2, bend);
+    const N_ = rec('rd3', 'RD1', xR - Rc, yN, 180, L1, bend);
+    const W_ = rec('rd4', 'RD1', xL, yN - Rc, 270, L2, bend);
+    main = S_;
+    // A branch off a leg: its start point on the leg's centre line and a point inside the branch
+    const junc = (leg, px, py, qx, qy, w, r) => {
+      const a = (px - leg.s[0]) * leg.dx + (py - leg.s[1]) * leg.dy;
+      const key = (qx - px) * -leg.dy + (qy - py) * leg.dx > 0 ? 'jl' : 'jr';
+      leg.it.P[key] = (leg.it.P[key] ? leg.it.P[key] + '; ' : '') + [R2(a), w, r].join(' ');
+    };
+    const legRect = (l, dir) => rc(Math.min(l.s[0], l.s[0] + l.dx * l.L) - (l.dx ? 0 : half), Math.min(l.s[1], l.s[1] + l.dy * l.L) - (l.dy ? 0 : half), Math.max(l.s[0], l.s[0] + l.dx * l.L) + (l.dx ? 0 : half), Math.max(l.s[1], l.s[1] + l.dy * l.L) + (l.dy ? 0 : half));
+    civil.push({ r: legRect(S_), dir: 'x' }, { r: legRect(N_), dir: 'x' }, { r: legRect(E_), dir: 'y' }, { r: legRect(W_), dir: 'y' });
+    civil.push({ r: rc(xL - half, yS - half, xL + Rc, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yS - half, xR + half, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yN - Rc, xR + half, yN + half), dir: 'b' }, { r: rc(xL - half, yN - Rc, xL + Rc, yN + half), dir: 'b' });
+    // The transformer road: the ring's own leg, or a cross road between the two side legs
+    let txRoad = null;
+    if (txs.length) {
+      if (hasLVyard) {
+        txRoad = rec('rd5', 'RD1', xL + Wr / 2, roadY, 0, xR - xL - Wr, { tag: 'on' });
+        junc(W_, xL, roadY, xL + 3, roadY, Wr, 6); junc(E_, xR, roadY, xR - 3, roadY, Wr, 6);
+        civil.push({ r: legRect(txRoad), dir: 'x' });
+      } else txRoad = sd < 0 ? S_ : N_;
+      // A short hardstanding to a transformer the bays keep the road away from
+      for (const T of txs) {
+        const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
+        if (face - K - bundOut <= 2) continue;
+        const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
+        const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, e1: 'kerb', cl: 'off', tag: 'off' } };
+        items.push(a); aprons.push({ x: T.x, w: Wr, T });
+        civil.push({ r: rc(T.x - Wr / 2 - K, sd * face, T.x + Wr / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
+        junc(txRoad, T.x, roadY, T.x, roadY - sd * 3, Wr, 3);
+      }
+    }
+    // The entrance: from the gate in the west fence to the ring's west leg, level with the
+    // transformer road where there is a cross road, else a little way along the leg from the
+    // transformer end; the control building and its car park on the side away from that corner
+    const tn = txs.length ? sd : -1;
+    let yG = hasLVyard && txs.length ? roadY : tn < 0 ? yS + Rc + half + 9 : yN - Rc - half - 9;
+    yG = Math.max(yS + Rc + half + 6.5, Math.min(yN - Rc - half - 6.5, yG));
+    const bs = hasLVyard && txs.length ? -sd : -tn;           // which way from the entrance road the building lies
+    const xFace = xL - half, xbE = xFace - 5;
+    const Lb = L0, Wb = Wb0, parkW = 5.5;
+    const xPark = xbE - Wb - 1 - parkW / 2, xSp0 = xPark - parkW / 2 - 3;
+    spur = rec('rd6', 'RD2', xSp0, yG, 0, xFace - xSp0, { tag: 'on' });
+    junc(W_, xL, yG, xL - 3, yG, Wr, 6);
+    civil.push({ r: rc(xSp0, yG - half, xFace, yG + half), dir: 'x' });
+    // The control building, its front (doors, cable entry) to the yard side
+    const yb0 = yG + bs * (Wr / 2 + 3), yb1 = yb0 + bs * Lb, ym = (yb0 + yb1) / 2;
+    if (o.building) {
+      bld = { id: 'cb1', type: 'bld', x: R2(xbE - Wb / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L: Lb, W: Wb, H: 4.5, label: 'Control and relay building' } };
+      bld.r = rc(xbE - Wb, Math.min(yb0, yb1), xbE, Math.max(yb0, yb1));
+      d.items.push(bld);
+      // Car park along the building's back, joined to the entrance road
+      const lenP = Wr / 2 + 3 + Lb + 1, yPs = yG + bs * Wr / 2, yPm = yPs + bs * lenP / 2;
+      items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, e1: 'kerb', cl: 'off', tag: 'off' } });
+      junc(spur, xPark, yG, xPark, yG + bs * 3, parkW, 3);
+      civil.push({ r: rc(xPark - parkW / 2 - K, Math.min(yPs, yPs + bs * lenP), xPark + parkW / 2 + K, Math.max(yPs, yPs + bs * lenP)), dir: 'y' });
+    }
+    d.items.push(...items);
+    ctx.road = { y: yG, x0: 0, x1: xFace, W: Wr };
+    ctx.ring = ring;
+  } else if (o.building) {
+    // No roads: the control building on the west of the works, level with the middle of the yard
+    const xb = Math.min(bb0.x0, ...allStrips.map(r => r.x0)) - 8, ym = (bb0.y0 + bb0.y1) / 2;
+    bld = { id: 'cb1', type: 'bld', x: R2(xb - Wb0 / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L: L0, W: Wb0, H: 4.5, label: 'Control and relay building' } };
+    bld.r = rc(xb - Wb0, ym - L0 / 2, xb, ym + L0 / 2);
     d.items.push(bld);
   }
 
-  // Roads
-  let main = null;
-  const aprons = [];
-  if (o.roads) {
-    const xw = Math.min(bb0.x0, bld ? bld.r.x0 : Infinity, lvb ? lvb.r.x0 : Infinity) - 4;
-    const band = (x0, x1) => rc(x0, roadY - Wr / 2 - K, x1, roadY + Wr / 2 + K);
-    const busy = allStrips.concat(itemBoxesNow(), lvb ? [lvb.r] : [], bld ? [bld.r] : []);
-    const free = r => !busy.some(b => hits(r, b, 0.5));
-    // Far end of the yard from the road, and the east edge of everything
-    const farIn = Math.max(...hvStrips.map(s => -sd * edgeIn(s.r)).concat([-sd * y.y]));
-    const xAll = Math.max(...allStrips.map(r => r.x1), ...txs.map(T => T.bund.x1), lvb ? lvb.r.x1 : -Infinity);
-    const yHead = -sd * (farIn + 1.5 + K + Wr / 2), Lh = Wr + 2 * ROAD.arm;
-    // The quarter bend, as points over its ring, clear of everything
-    const bendFree = (xb, cy) => {
-      for (let a = 0; a <= 90; a += 3) for (let rr = R - K; rr <= R + Wr + K + 0.01; rr += 0.5) {
-        const t = a * Math.PI / 180, px = xb + rr * Math.sin(t), py = cy + sd * rr * Math.cos(t);
-        if (busy.some(b => px > b.x0 - 0.5 && px < b.x1 + 0.5 && py > b.y0 - 0.5 && py < b.y1 + 0.5)) return false;
+  /* Plant that belongs beside the transformers and the control building: the neutral earthing
+     resistor of each transformer whose LV winding is star (an earthing transformer with its
+     resistor where the LV is delta), the station service transformers fed from the LV or
+     tertiary system and, at transmission voltage, a standby generator. Each takes the nearest
+     free ground to where it belongs, off the roads, the bays and the transformer bunds.     */
+  const occ = [];
+  const spot = (ax, ay, hx, hy, probe) => {
+    sc = siteScene(d);
+    const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 0.8]));
+    if (lvb) blocks.push([lvb.r, 1.2]);
+    for (let r = 0; r <= 40; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 8)); k++) {
+      const t = r ? 2 * Math.PI * k / Math.round(r * 8) : 0, x = ax + r * Math.cos(t), y2 = ay + r * Math.sin(t), q = rc(x - hx, y2 - hy, x + hx, y2 + hy);
+      if (!blocks.some(([b, m]) => hits(q, b, m))) { if (!probe) occ.push(q); return [R2(x), R2(y2)]; }
+    }
+    return null;
+  };
+  const lvkv = +o.lv || 33, earth = ctx.earthing || null;
+  if (txs.length && earth) {
+    const near = (T, hx, hy, ref) => {
+      // The nearer of the two ends of the unit along the row, towards its LV side
+      const r = T.t.it.rot * Math.PI / 180, ex = Math.cos(r), ey = Math.sin(r), by = ctx.tx.by + hy + 1.2;
+      const ps = [1, -1].map(sg => spot(ref ? ref[0] - sg * ey * (hx + 2.2) : T.t.it.x - ex * (ctx.tx.bx - 1.5) - sg * ey * by, ref ? ref[1] + sg * ex * (hx + 2.2) : T.t.it.y - ey * (ctx.tx.bx - 1.5) + sg * ex * by, hx, hy, true)).filter(Boolean);
+      const best = ps.sort((a, b) => Math.hypot(a[0] - T.t.it.x, a[1] - T.t.it.y) - Math.hypot(b[0] - T.t.it.x, b[1] - T.t.it.y))[0] || null;
+      if (best) occ.push(rc(best[0] - hx, best[1] - hy, best[0] + hx, best[1] + hy));
+      return best;
+    };
+    txs.forEach((T, i) => {
+      let at = null;
+      if (earth === 'et') {
+        at = near(T, 1.6, 1.4);
+        if (at) d.items.push({ id: 'et' + (i + 1), type: 'aux', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), P: { kva: 300, hv: Math.min(66, lvkv), mount: 'pad' } });
       }
-      return true;
-    };
-    let xr = xAll + 2 + K + Wr / 2;
-    // The turning head: centred on the inspection road, or all to the east of it
-    // where the west arm would run under an incoming line
-    const headAt = (xr, xc) => rc(xc - Lh / 2, yHead - Wr / 2 - K, xc + Lh / 2, yHead + Wr / 2 + K);
-    const headX = xr => sc.exits.some(e => hits(headAt(xr, xr), e, 0.5)) ? xr - Wr / 2 + Lh / 2 : xr;
-    const loopAt = xr => {
-      const xb = xr - R - Wr / 2, yBend = roadY - sd * (R + Wr / 2), xh = headX(xr);
-      return { xb, yBend, xh, ok: free(band(xw, xb)) && bendFree(xb, yBend) && free(rc(xr - Wr / 2 - K, yBend, xr + Wr / 2 + K, yHead)) && free(headAt(xr, xh)) };
-    };
-    let lp = loopAt(xr);
-    for (let k = 0; k < 30 && !lp.ok; k++) { xr += 0.5; lp = loopAt(xr); }
-    const { xb, yBend, xh } = lp;
-    const loop = [band(xw, xb), rc(xb, roadY + sd * (Wr / 2 + K), xr + Wr / 2 + K, yBend),
-      rc(xr - Wr / 2 - K, yBend, xr + Wr / 2 + K, yHead), headAt(xr, xh)];
-    const turnL = sd < 0;                                      // the road runs east; the yard is to its left when it is south
-    if (lp.ok) {
-      main = { id: 'rd1', type: 'road', x: R2((xw + xb) / 2), y: R2(roadY), rot: 0, desig: 'RD1', P: { L: R2(xb - xw), W: Wr, e1: turnL ? 'bendL' : 'bendR', R } };
-      const yNear = yHead + sd * Wr / 2;
-      items.push(main,
-        { id: 'rd2', type: 'road', x: R2(xr), y: R2((yBend + yNear) / 2), rot: turnL ? 90 : 270, desig: 'RD2', P: { L: R2(Math.abs(yNear - yBend)), W: Wr } },
-        { id: 'rd3', type: 'road', x: R2(xh), y: R2(yHead), rot: 0, desig: 'RD2', P: { L: R2(Lh), W: Wr, e0: 'kerb', e1: 'kerb', [sd > 0 ? 'jl' : 'jr']: R2(xr - xh + Lh / 2) + ' ' + Wr + ' 6', tag: 'off' } });
-      civil.push(...loop.map((r, i) => ({ r, dir: i === 0 || i === 3 ? 'x' : i === 2 ? 'y' : 'b' })));
-    } else {
-      // A turning head just past the last transformer (or the yard's end)
-      const xe = Math.min(isFinite(xT1) ? xT1 + 2 : xAll + 2, xAll + 2);
-      const xh = xe + Wr / 2;
-      let yc = roadY;
-      const head = yy => rc(xh - Wr / 2 - K, yy - Lh / 2, xh + Wr / 2 + K, yy + Lh / 2);
-      if (!free(head(yc))) yc = roadY + sd * ROAD.arm;
-      main = { id: 'rd1', type: 'road', x: R2((xw + xe) / 2), y: R2(roadY), rot: 0, desig: 'RD1', P: { L: R2(xe - xw), W: Wr } };
-      items.push(main, { id: 'rd3', type: 'road', x: R2(xh), y: R2(yc), rot: 90, desig: 'RD1', P: { L: R2(Lh), W: Wr, e0: 'kerb', e1: 'kerb', jl: R2(roadY - (yc - Lh / 2)) + ' ' + Wr + ' 6', tag: 'off' } });
-      civil.push({ r: band(xw, xe), dir: 'x' }, { r: head(yc), dir: 'y' });
+      const p = near(T, 1.5, 1.3, at);
+      if (p) d.items.push({ id: 'ner' + (i + 1), type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: { ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) } });
+    });
+  }
+  const sstn = [];
+  if (bld && o.txs > 0) {
+    const nAux = c.kv >= 132 ? 2 : 1, ym = bld.y, bsg = Math.sign((bld.r.y0 + bld.r.y1) / 2 - (spur ? spur.s[1] : ym)) || 1;
+    for (let i = 0; i < nAux; i++) {
+      const p = spot(bld.x, bsg > 0 ? bld.r.y1 + 5 + 4 * i : bld.r.y0 - 5 - 4 * i, 1.8, 1.4);
+      if (p) { d.items.push({ id: 'at' + (i + 1), type: 'aux', x: p[0], y: p[1], rot: 0, desig: 'AT' + (i + 1), P: { kva: c.kv >= 220 ? 800 : 500, hv: lvkv <= 66 ? lvkv : 33, mount: 'pad' } }); sstn.push({ x: p[0], y: p[1] }); }
     }
-    // Hardstanding from the road to a transformer the bays keep the road away from
-    for (const T of txs) {
-      const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-      if (face - K - bundOut <= 2) continue;
-      const len = face - (bundOut + 0.3), ym = sd * (face - len / 2), Wa = ROAD.W;
-      const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wa, e1: 'kerb', cl: 'off', tag: 'off' } };
-      items.push(a); aprons.push({ x: T.x, w: Wa, T });
-      civil.push({ r: rc(T.x - Wa / 2 - K, sd * face, T.x + Wa / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
+    if (c.kv >= 220) {
+      const p = spot(bld.x, bsg > 0 ? bld.r.y1 + 5 + 4 * nAux + 3 : bld.r.y0 - 5 - 4 * nAux - 3, 3.6, 1.9);
+      if (p) { d.items.push({ id: 'dg1', type: 'dg', x: p[0], y: p[1], rot: 0, desig: 'DG1', P: { kva: 400 } }); sstn.push({ x: p[0], y: p[1] }); }
     }
-    if (aprons.length) main.P[sd > 0 ? 'jr' : 'jl'] = aprons.map(A => R2(A.x - (main.x - main.P.L / 2)) + ' ' + A.w + ' 3').join('; ');
-    d.items.push(...items);
-    ctx.road = { y: roadY, x0: main.x - main.P.L / 2, x1: main.x + main.P.L / 2, W: Wr };
   }
 
   // Cable trenches
@@ -784,31 +885,6 @@ function fitSite(ctx) {
       const it = add('wt' + yd.id + side, x0, ys, xe, ys, TR.main, 'W1');
       if (it) mains.push({ it, yd, side, y: ys, x0, x1: xe });
     }
-    // Branches to the marshalling kiosks
-    for (const [id, v] of Object.entries(sc.items)) {
-      if (v.type !== 'kiosk') continue;
-      const kx = (v.box.x0 + v.box.x1) / 2, ky = (v.box.y0 + v.box.y1) / 2;
-      const m = mains.filter(q => kx > q.x0 && kx < q.x1).sort((a, b) => Math.abs(a.y - ky) - Math.abs(b.y - ky))[0];
-      if (!m) continue;
-      const up = ky > m.y, e0 = m.y + (up ? 1 : -1) * TR.main / 2, e1 = up ? v.box.y0 + 0.15 : v.box.y1 - 0.15;
-      if ((e1 - e0) * (up ? 1 : -1) < 0.3) continue;
-      for (const dx of [0, 0.7, -0.7, 1.4, -1.4]) {
-        const r = rc(kx + dx - TR.branch / 2, e0, kx + dx + TR.branch / 2, e1);
-        if (clear(r, 'y', [id])) { add('wk' + id, kx + dx, e0, kx + dx, e1, TR.branch, 'W2', 'off'); break; }
-      }
-    }
-    // Branches to the transformers' marshalling boxes, along the side of their bays
-    for (const T of txs) {
-      const m = mains.find(q => q.yd === y && q.side === T.t.bay.side);
-      if (!m) continue;
-      const up = (T.bund.y0 + T.bund.y1) / 2 > m.y, e0 = m.y + (up ? 1 : -1) * TR.main / 2, e1 = up ? T.bund.y0 : T.bund.y1;
-      const cx = y.x + T.t.u, hw = c.W / 2;
-      for (const dx of [hw - 1.0, -(hw - 1.0), hw - 1.8, -(hw - 1.8), hw - 2.6, -(hw - 2.6)]) {
-        const x = cx + dx;
-        if (x < T.bund.x0 + 0.5 || x > T.bund.x1 - 0.5) continue;
-        if (clear(rc(x - TR.branch / 2, e0, x + TR.branch / 2, e1), 'y', [T.id])) { add('wx' + T.id, x, e0, x, e1, TR.branch, 'W2', 'off'); break; }
-      }
-    }
     // Power cables from the transformers to an indoor switchgear building
     let lvLine = null;
     if (lvb) {
@@ -831,7 +907,8 @@ function fitSite(ctx) {
     }
     // The collector along the control building, into which every main trench runs, and in
     if (bld && xcol != null) {
-      const ys = mains.map(q => q.y).concat([bld.y]);
+      const ys = mains.map(q => q.y).concat([bld.y], sstn.map(q => q.y));
+      sstn.forEach((q, i) => { if (q.x + 2 < xcol - TR.power / 2) add('wss' + i, q.x + 1.8, q.y, xcol, q.y, TR.power, 'W3', 'off'); });
       if (lvb) {
         const yc = lvLine != null ? lvLine : lvb.y;
         if (lvLine == null) add('wlvc', xcol + TR.power / 2, lvb.y, lvb.r.x0 + 0.5, lvb.y, TR.main, 'W1');
@@ -842,25 +919,118 @@ function fitSite(ctx) {
       add('wcol', xcol, y0, xcol, y1, TR.power, 'W3');
       add('wbe', bld.r.x1 - 0.6, bld.y, xcol - TR.power / 2, bld.y, TR.power, 'W3', 'off');
     }
+    /* Control cable routes to every kiosk, transformer (its marshalling box and tap changer
+       drive) and indoor switchgear building: from each, the shortest straight run (or two) to
+       the trench network that already reaches the control building, round plinths, plant and
+       roads (a road is crossed in a duct by ductCrossings). Each new branch joins the network
+       for the ones after it.                                                                    */
+    if (bld) {
+      const rectOf = it => it.rot % 180 === 0 ? rc(it.x - it.P.L / 2, it.y - it.P.W / 2, it.x + it.P.L / 2, it.y + it.P.W / 2) : rc(it.x - it.P.W / 2, it.y - it.P.L / 2, it.x + it.P.W / 2, it.y + it.P.L / 2);
+      const netNow = () => {
+        const all = d.items.filter(i => i.type === 'trench').map(rectOf), seen = new Set(), todo = [];
+        all.forEach((r, i) => { if (hits(r, bld.r, 0.45)) { seen.add(i); todo.push(i); } });
+        while (todo.length) { const a = todo.pop(); all.forEach((r, i) => { if (!seen.has(i) && hits(all[a], r, 0.45)) { seen.add(i); todo.push(i); } }); }
+        return [...seen].map(i => all[i]);
+      };
+      const W = TR.branch, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      // The straight run from (sx, sy) in direction (dx, dy) to the nearest network face, or null
+      const straight = (sx, sy, dx, dy, net, id) => {
+        let best = null;
+        for (const n of net) {
+          let r, L;
+          if (dx) {
+            if (!(sy + W / 2 > n.y0 + 0.1 && sy - W / 2 < n.y1 - 0.1)) continue;
+            const face = dx > 0 ? n.x0 : n.x1; L = (face - sx) * dx;
+            if (L < -0.3) continue;
+            r = rc(sx, sy - W / 2, face + dx * 0.05, sy + W / 2);
+          } else {
+            if (!(sx + W / 2 > n.x0 + 0.1 && sx - W / 2 < n.x1 - 0.1)) continue;
+            const face = dy > 0 ? n.y0 : n.y1; L = (face - sy) * dy;
+            if (L < -0.3) continue;
+            r = rc(sx - W / 2, sy, sx + W / 2, face + dy * 0.05);
+          }
+                    if (best && best.L <= L) continue;
+          if (clear(r, dx ? 'x' : 'y', [id])) best = { L, segs: [[sx, sy, sx + dx * Math.max(L, 0.5), sy + dy * Math.max(L, 0.5)]] };
+        }
+        return best;
+      };
+      const route = (tb, id, net) => {
+        let best = null;
+        const take = v => { if (v && (!best || v.L < best.L)) best = v; };
+        const mid = [(tb.x0 + tb.x1) / 2, (tb.y0 + tb.y1) / 2];
+        for (const [dx, dy] of DIRS) {
+          // Start points along the side facing this way, just inside the item's own outline
+          const span = dx ? tb.y1 - tb.y0 : tb.x1 - tb.x0, n = Math.max(3, Math.min(12, Math.floor(span / 1.2)));
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n, sx = dx ? (dx > 0 ? tb.x1 - 0.35 : tb.x0 + 0.35) : tb.x0 + 0.1 + (tb.x1 - tb.x0 - 0.2) * t, sy = dy ? (dy > 0 ? tb.y1 - 0.35 : tb.y0 + 0.35) : tb.y0 + 0.1 + (tb.y1 - tb.y0 - 0.2) * t;
+            take(straight(sx, sy, dx, dy, net, id));
+            // Two runs: out a way first, then along to the network
+            for (let L1 = 1.5; L1 <= 30 && !(best && best.L <= L1); L1 += 1.5) {
+              const px = sx + dx * L1, py = sy + dy * L1, r1 = dx ? rc(Math.min(sx, px), sy - W / 2, Math.max(sx, px), sy + W / 2) : rc(sx - W / 2, Math.min(sy, py), sx + W / 2, Math.max(sy, py));
+              if (!clear(r1, dx ? 'x' : 'y', [id])) break;
+              for (const [ex, ey] of DIRS) {
+                if (ex === dx && ey === dy || ex === -dx && ey === -dy) continue;
+                const v = straight(px, py, ex, ey, net, id);
+                if (v && (!best || v.L + L1 < best.L)) best = { L: v.L + L1, segs: [[sx, sy, px, py]].concat(v.segs) };
+              }
+            }
+          }
+        }
+        return best;
+      };
+      let todo = [];
+      for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
+      for (const T of txs) todo.push({ id: T.id, box: T.tank });
+      if (lvb) todo.push({ id: 'lvb', box: lvb.r });
+      for (let guard = 0; todo.length && guard < 80; guard++) {
+        const net = netNow(), cand = [];
+        for (const t of todo) { const r = route(t.box, t.id, net); if (r) cand.push({ t, r }); }
+        if (!cand.length) break;
+        cand.sort((a, b) => a.r.L - b.r.L);
+        const { t, r } = cand[0];
+        r.segs.forEach((s, i) => add('wc' + t.id + '_' + i, s[0], s[1], s[2], s[3], W, 'W2', 'off'));
+        todo = todo.filter(q => q !== t);
+      }
+    }
   }
 
-  // Masts at the corners of the HV equipment area, and every few bays along its sides
+  /* Lightning masts on a grid over the equipment area, a metre or two outside it, spaced by
+     the rolling sphere (radius 30 m): at the middle of four masts the sphere must stay above
+     the highest live part. A mast keeps N + 1 m from live parts and busbars and out of the
+     bays' corridors, so it moves to the nearest clear ground, and a grid point with none is
+     left out.                                                                                */
   if (o.masts) {
-    const S = layout(d);
+    const S = layout(d), sc2 = siteScene(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
-    const e = bboxOf(shapes);
-    const h = Math.round(c.spanZ + 10);
-    const xsN = Math.max(1, Math.round((e.x1 - e.x0) / 45));
+    const e = bboxOf(shapes), Rs = 30;
+    const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
+    const Nm = ctx.sf.N / 1000 + 1.2;
+    const live = [];
+    for (const B of S.bays) {
+      if (!B.placed.length) continue;
+      const hw = Math.max(0.5, ...B.placed.flatMap(R => (R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0)))) + 0.3;
+      const pts = [[B.x0, Math.min(...B.F.ph) - hw], [B.x1, Math.max(...B.F.ph) + hw]].map(v => B.F.toWorld([v[0], v[1], 0]));
+      live.push(rc(pts[0][0], pts[0][1], pts[1][0], pts[1][1]));
+    }
+    for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1)); }
+    const boxes = itemBoxes(d, true).concat(civil.map(q => [q.r.x0, q.r.y0, q.r.x1, q.r.y1]));
+    const rg = ctx.ring, hf = ROAD.W / 2 + ROAD.K + 1.5;
+    const free = (x, y2) => (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => x > b[0] - 1.6 && x < b[2] + 1.6 && y2 > b[1] - 1.6 && y2 < b[3] + 1.6)
+      && !live.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm)
+      && !sc2.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
+    const gx0 = e.x0 - 2.5, gx1 = e.x1 + 2.5, gy0 = e.y0 - 2.5, gy1 = e.y1 + 2.5;
+    const nx = Math.max(1, Math.ceil((gx1 - gx0) / sMax)), ny = Math.max(1, Math.ceil((gy1 - gy0) / sMax));
     let n = 1;
-    const boxes = itemBoxes(d);
-    const clear = (x, y) => !boxes.some(b => x > b[0] - 1.6 && x < b[2] + 1.6 && y > b[1] - 1.6 && y < b[3] + 1.6);
-    for (let i = 0; i <= xsN; i++) for (const yy of [e.y0 - 2, e.y1 + 2]) {
-      const x0 = e.x0 + (e.x1 - e.x0) * i / xsN;
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+      const tx0 = gx0 + (gx1 - gx0) * i / nx, ty0 = gy0 + (gy1 - gy0) * j / ny, rad = Math.max(4, Math.min(sMax / 3, 12));
       let at = null;
-      for (let t = 0; t <= 30 && at == null; t++) for (const sg of [1, -1]) { const xx = x0 + sg * t; if (at == null && clear(xx, yy)) at = xx; }
-      if (at == null) continue;
-      d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at), y: R2(yy), rot: 0, desig: 'LM' + n, P: { h } });
-      boxes.push([at - 1.1, yy - 1.1, at + 1.1, yy + 1.1]); n++;
+      for (let r = 0; r <= rad && !at; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 6)) && !at; k++) {
+        const t = r ? 2 * Math.PI * k / Math.round(r * 6) : 0, x = tx0 + r * Math.cos(t), y2 = ty0 + r * Math.sin(t);
+        if (free(x, y2)) at = [x, y2];
+      }
+      if (!at) continue;
+      d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
+      boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
     }
   }
 
@@ -875,16 +1045,14 @@ function fitSite(ctx) {
   for (const yd of d.yards) { yd.x = R2(yd.x + dx); yd.y = R2(yd.y + dy); }
   for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); }
   d.site.W = W; d.site.D = D;
-  if (main) {
-    // The road runs out through the gate in the west fence to the boundary
-    const x1 = main.x + main.P.L / 2, x0 = main.x - main.P.L / 2;
-    main.P.L = R2(x1); main.x = R2(x1 / 2);
-    const shift = x0;
-    for (const k of ['jl', 'jr']) if (main.P[k]) main.P[k] = main.P[k].split(';').map(s => { const n = s.trim().split(/\s+/).map(Number); n[0] = R2(n[0] + shift); return n.join(' '); }).join('; ');
+  if (spur) {
+    // The entrance road runs out through the gate in the west fence to the boundary
+    const sp = spur.it, x1 = sp.x + sp.P.L / 2, x0 = sp.x - sp.P.L / 2;
+    sp.P.L = R2(x1); sp.x = R2(x1 / 2);
+    for (const k of ['jl', 'jr']) if (sp.P[k]) sp.P[k] = sp.P[k].split(';').map(s => { const n = s.trim().split(/\s+/).map(Number); n[0] = R2(n[0] + x0); return n.join(' '); }).join('; ');
     d.site.gateSide = 'w';
     d.site.gateW = Math.max(+d.site.gateW || 0, Wr + 1);
-    d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - main.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;
-    ctx.road = { y: main.y, x0: 0, x1: main.P.L, W: Wr };
+    d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - sp.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;
   } else if (bld) { d.site.gateSide = 'w'; d.site.gatePos = 0.5; }
   if (o.roads && o.trenches) ductCrossings(d);
   d.draw.sheet = Math.max(W, D) > 260 ? 'A0' : 'A1';
@@ -921,9 +1089,10 @@ function ductCrossings(d) {
 }
 
 // Plan boxes of the items placed so far (axis-aligned, for keeping masts clear of them).
-function itemBoxes(d) {
+function itemBoxes(d, noRoads) {
   const S = layout(d), out = [];
   for (const it of d.items) {
+    if (noRoads && it.type === 'road') continue;
     const sh = project(S.prims.filter(p => p.o === it.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
     const b = bboxOf(sh);
     if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1]);

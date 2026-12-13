@@ -7,34 +7,120 @@
    the breaker or the bay it lands on. The GLB file instead keeps one node per piece of
    equipment, named by its designation, and turns the model to the y-up glTF expects. */
 
-let T = null, Orbit = null, BGU = null, loading = null;
+let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
   if (!loading) loading = (async () => {
-    const [three, orbit, bgu] = await Promise.all([
+    const [three, orbit, bgu, ls, lg, lm] = await Promise.all([
       import('three'),
       import('three/addons/controls/OrbitControls.js'),
       import('three/addons/utils/BufferGeometryUtils.js'),
+      import('three/addons/lines/LineSegments2.js'),
+      import('three/addons/lines/LineSegmentsGeometry.js'),
+      import('three/addons/lines/LineMaterial.js'),
     ]);
     T = three; Orbit = orbit.OrbitControls; BGU = bgu;
+    SUN_DIR = new three.Vector3(-0.6, -0.9, 1.2).normalize();
+    L2 = { Seg: ls.LineSegments2, Geo: lg.LineSegmentsGeometry, Mat: lm.LineMaterial };
     return T;
   })().catch(e => { loading = null; throw e; });
   return loading;
 }
 
-/* ---- Materials ---- */
+/* ---- Materials ----
+   c colour, r roughness, m metalness, t procedural texture (tile = metres per repeat), o opacity.
+   For a textured material the colour is the colour the surface should average to. */
 const MAT = {
-  conc: { c: 0xb9b5ab, r: 0.95 }, steel: { c: 0xa3aab2, r: 0.5, m: 0.55 }, alu: { c: 0xcdd1d6, r: 0.35, m: 0.7 },
-  cab: { c: 0xc4c9c6, r: 0.6, m: 0.2 }, tank: { c: 0x8c949b, r: 0.55, m: 0.3 }, rad: { c: 0x848c93, r: 0.6, m: 0.3 },
-  coil: { c: 0x6a6f74, r: 0.6, m: 0.2 }, porc: { c: 0x7b3a22, r: 0.25 }, poly: { c: 0x8e9196, r: 0.7 },
-  glass: { c: 0x6e9e92, r: 0.15, o: 0.85 }, cond: { c: 0xa6adb4, r: 0.4, m: 0.6 }, cable: { c: 0x26282b, r: 0.8 },
-  cu: { c: 0xb87333, r: 0.4, m: 0.7 }, steelw: { c: 0x5c6167, r: 0.6, m: 0.4 }, fence: { c: 0x7d8590, r: 0.6, o: 0.35 },
-  gate: { c: 0x6d757d, r: 0.5, m: 0.4 }, road: { c: 0x4c4f54, r: 0.95 }, trench: { c: 0xa3a19a, r: 0.95 },
-  bld: { c: 0xd8d1c2, r: 0.9 }, roof: { c: 0x67707b, r: 0.7 }, door: { c: 0x56606b, r: 0.6 }, wall: { c: 0xb0aca2, r: 0.95 },
-  stone: { c: 0x9a958a, r: 1 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
-  asph: { c: 0x505357, r: 0.95 }, base: { c: 0x8f8a80, r: 1 }, kerb: { c: 0xc8c4ba, r: 0.9 }, tcov: { c: 0xbdb9af, r: 0.9 }, duct: { c: 0xd0782a, r: 0.6 },
+  conc: { c: 0xbab7ae, r: 0.92, t: 'conc', tile: 2.5 }, steel: { c: 0x9ca3a8, r: 0.55, m: 0.5 }, galv: { c: 0xa3a8a9, r: 0.6, m: 0.45 },
+  alu: { c: 0xd2d5d8, r: 0.3, m: 0.85 }, cab: { c: 0xc4c9c6, r: 0.55, m: 0.2 }, tank: { c: 0x8c949b, r: 0.5, m: 0.3 },
+  rad: { c: 0x848c93, r: 0.6, m: 0.3 }, coil: { c: 0x6a6f74, r: 0.6, m: 0.2 },
+  porc: { c: 0x6b3220, r: 0.1 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
+  glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
+  cu: { c: 0xb87333, r: 0.35, m: 0.8 }, steelw: { c: 0x464b50, r: 0.5, m: 0.5 },
+  fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
+  road: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, trench: { c: 0xa6a49d, r: 0.95, t: 'conc', tile: 2.5 },
+  bld: { c: 0xd9d4c8, r: 0.9, t: 'conc', tile: 2.5 }, roof: { c: 0x5d6670, r: 0.45, m: 0.35 }, door: { c: 0x4d5b69, r: 0.55, m: 0.2 },
+  wall: { c: 0xb6b2a8, r: 0.95, t: 'conc', tile: 2.5 }, stone: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
+  asph: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, base: { c: 0xa8a49b, r: 0.95, t: 'conc', tile: 2.5 },
+  kerb: { c: 0xcdcac2, r: 0.9, t: 'conc', tile: 2.5 }, tcov: { c: 0xa9acae, r: 0.7, m: 0.3 }, duct: { c: 0xd0782a, r: 0.6 },
+  paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
+  warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
+  sign: { c: 0xf1f1ee, r: 0.6 },
 };
+let SUN_DIR = null;   // set once three is loaded
+// A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
+const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence']);
+// Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
+const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
+
+/* ---- Procedural textures (made once, on canvas: they also go into a GLB) ---- */
+const TEX = {};
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function canvasTex(size, draw) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const ctx = cv.getContext('2d'); draw(ctx, size);
+  const t = new T.CanvasTexture(cv);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// Per-pixel grain around a grey level, then whatever the caller draws on top
+function grain(ctx, n, level, spread, rnd) {
+  const im = ctx.createImageData(n, n), d = im.data;
+  for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(255, level + (rnd() - 0.5) * spread)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  ctx.putImageData(im, 0, 0);
+}
+function texture(kind) {
+  if (TEX[kind]) return TEX[kind];
+  const rnd = rng(kind.length * 97 + kind.charCodeAt(0));
+  const g = v => 'rgb(' + v + ',' + v + ',' + v + ')';
+  let t;
+  if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
+    t = canvasTex(1024, (c, n) => {
+      grain(c, n, 120, 60, rnd);
+      for (let i = 0; i < 5500; i++) {
+        const x = rnd() * n, y = rnd() * n, r = 3 + rnd() * 6, v = 105 + rnd() * 90 | 0, rx = r * (0.6 + rnd() * 0.4), rot = rnd() * 3.14;
+        c.fillStyle = g(v); c.strokeStyle = 'rgba(30,28,25,0.55)'; c.lineWidth = 1;
+        // Drawn again across an edge so the tile repeats without a seam
+        for (const ox of x < r ? [0, n] : x > n - r ? [0, -n] : [0]) for (const oy of y < r ? [0, n] : y > n - r ? [0, -n] : [0]) {
+          c.beginPath(); c.ellipse(x + ox, y + oy, r, rx, rot, 0, 6.3); c.fill(); c.stroke();
+        }
+      }
+    });
+    t.userData = { mean: 0.5 };
+  } else if (kind === 'asph') {   // asphalt: dark binder, pale chippings
+    t = canvasTex(512, (c, n) => {
+      grain(c, n, 100, 30, rnd);
+      for (let i = 0; i < 2600; i++) { const v = 120 + rnd() * 90 | 0; c.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 4) + ',' + (0.25 + rnd() * 0.4) + ')'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 1 + rnd() * 2); }
+      for (let i = 0; i < 18; i++) { c.fillStyle = 'rgba(0,0,0,0.05)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 30 + rnd() * 70, 0, 6.3); c.fill(); }
+    });
+    t.userData = { mean: 0.43 };
+  } else if (kind === 'conc') {   // concrete: fine pores and soft stains
+    t = canvasTex(512, (c, n) => {
+      grain(c, n, 222, 22, rnd);
+      for (let i = 0; i < 40; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.07)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 25 + rnd() * 90, 0, 6.3); c.fill(); }
+      for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(60,60,60,' + (0.1 + rnd() * 0.2) + ')'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd(), 1 + rnd()); }
+    });
+    t.userData = { mean: 0.86 };
+  } else if (kind === 'grass') {  // rough grass: green with dry and dark flecks (coloured: its material colour is white)
+    t = canvasTex(512, (c, n) => {
+      c.fillStyle = '#6f8a4c'; c.fillRect(0, 0, n, n);
+      for (let i = 0; i < 9000; i++) { const k = rnd(); c.fillStyle = k < 0.5 ? 'rgba(40,70,25,0.35)' : k < 0.85 ? 'rgba(140,165,80,0.35)' : 'rgba(150,130,70,0.3)'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 2 + rnd() * 5); }
+      for (let i = 0; i < 20; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(20,40,10,0.07)' : 'rgba(180,190,100,0.07)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 30 + rnd() * 80, 0, 6.3); c.fill(); }
+    });
+  } else if (kind === 'mesh') {   // chain-link: diamond wires on a clear ground
+    t = canvasTex(128, (c, n) => {
+      const s = n / 3;
+      c.clearRect(0, 0, n, n); c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.lineCap = 'butt';
+      for (let i = -3; i <= 6; i++) {
+        c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s + n, n); c.stroke();
+        c.beginPath(); c.moveTo(i * s, n); c.lineTo(i * s + n, 0); c.stroke();
+      }
+    });
+    t.userData = { mean: 1 };
+  }
+  return (TEX[kind] = t);
+}
 
 /* ---- Primitives to geometry ---- */
 const UP = () => new T.Vector3(0, 1, 0);
@@ -129,7 +215,28 @@ function lattice(q, out) {
     out.push(beam(a, b, br));
   }
 }
+/* Texture coordinates for a textured material: metres over the tile, taken from the world
+   position on the plane most square to each face, so a road, a slab and a wall carry one grain.
+   A chain-link panel instead runs along its own length and up its height. */
+function projUV(g, tile, q) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), k = 1 / tile;
+  const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), fence = q.m === 'fence' && q.k === 'box';
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (fence) { uv[i * 2] = (x * c + y * s) * k; uv[i * 2 + 1] = z * k; continue; }
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (az >= ax && az >= ay) { uv[i * 2] = x * k; uv[i * 2 + 1] = y * k; }
+    else if (ay >= ax) { uv[i * 2] = x * k; uv[i * 2 + 1] = z * k; }
+    else { uv[i * 2] = y * k; uv[i * 2 + 1] = z * k; }
+  }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+}
 function primGeoms(q, out) {
+  const n0 = out.length, m = MAT[matOf(q)];
+  primGeoms0(q, out);
+  if (m && m.t) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
+}
+function primGeoms0(q, out) {
   if (q.planOnly || q.only2d) return;   // a plan symbol only (a door swing, a road centre line)
   if (q.k === 'box') {
     const g = new T.BoxGeometry(Math.max(q.s[0], 0.005), Math.max(q.s[1], 0.005), Math.max(q.s[2], 0.005));
@@ -201,7 +308,9 @@ function sweep(pts, r, sides) {
 function mergeAll(list) {
   const gs = list.filter(Boolean);
   if (!gs.length) return null;
-  for (const g of gs) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  // Keep uv only if every piece has it (a textured material); drop it otherwise
+  const uv = gs.every(g => g.attributes.uv);
+  for (const g of gs) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(uv && k === 'uv')) g.deleteAttribute(k);
   const use = gs.every(g => g.index) ? gs : gs.map(g => (g.index ? g.toNonIndexed() : g));
   const m = BGU.mergeGeometries(use, false);
   for (const g of gs) g.dispose();
@@ -211,17 +320,43 @@ function mergeAll(list) {
 /* ---- The view ---- */
 export function createView3d(app, host, msg) {
   let renderer = null, scene = null, camera = null, controls = null, model = null, hi = null, ground = null;
-  let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {};
+  let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {}, lineMats = [], env = null, hemi = null;
 
   function cssColor(name, fallback) {
     const v = getComputedStyle(document.body).getPropertyValue(name).trim();
     try { return new T.Color(v || fallback); } catch (_) { return new T.Color(fallback); }
   }
-  function mat(m) {
-    if (matCache[m]) return matCache[m];
-    const s = MAT[m] || MAT.alu;
-    const M = new T.MeshStandardMaterial({ color: s.c, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, transparent: s.o != null, opacity: s.o != null ? s.o : 1, side: s.o != null ? T.DoubleSide : T.FrontSide, depthWrite: s.o == null });
-    return (matCache[m] = M);
+  // A material as the view draws it; forExport leaves out what a GLB cannot carry
+  function makeMat(m) {
+    const s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
+    const col = new T.Color(s.c);
+    if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
+    const clear = m === 'fence';
+    const M = new T.MeshStandardMaterial({
+      color: col, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: tx,
+      transparent: clear, side: clear ? T.DoubleSide : T.FrontSide, depthWrite: !clear, alphaTest: clear ? 0.02 : 0,
+    });
+    M.name = m;
+    return M;
+  }
+  function mat(m) { return matCache[m] || (matCache[m] = makeMat(m)); }
+
+  /* The sky the metal and glaze reflect: a blue to pale horizon gradient, a ground that bounces
+     warm grey, and a bright sun patch where the sun light sits. Built once, z up as the scene. */
+  function makeEnv() {
+    const sc = new T.Scene();
+    const sky = new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 d; void main(){ float h = d.z; vec3 zen = vec3(0.22, 0.42, 0.78), hor = vec3(0.82, 0.88, 0.95), gr = vec3(0.30, 0.29, 0.26);'
+        + ' vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor * 0.55, gr, smoothstep(0.0, 0.35, -h)); gl_FragColor = vec4(c * 1.6, 1.0); }',
+    }));
+    sc.add(sky);
+    const sd = SUN_DIR.clone().multiplyScalar(40), disc = new T.Mesh(new T.SphereGeometry(5, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(16, 15, 13) }));
+    disc.position.copy(sd); sc.add(disc);
+    const pm = new T.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.03);
+    pm.dispose(); sky.geometry.dispose(); sky.material.dispose(); disc.geometry.dispose(); disc.material.dispose();
+    return rt.texture;
   }
 
   async function show() {
@@ -244,10 +379,13 @@ export function createView3d(app, host, msg) {
   function hide() { shown = false; host.hidden = true; msg.hidden = true; }
 
   function init() {
-    renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;   // the sun and the model only change on a rebuild
+    renderer.toneMapping = T.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = T.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     renderer.domElement.setAttribute('aria-label', 'The 3D model. Drag to orbit, right-drag to pan, scroll to zoom, click to select.');
@@ -259,13 +397,19 @@ export function createView3d(app, host, msg) {
     controls.enableDamping = false;
     controls.screenSpacePanning = false;
     controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 0.5;
     controls.addEventListener('change', requestRender);
-    scene.add(new T.HemisphereLight(0xe8f0ff, 0x5a5a48, 1.05));
-    sun = new T.DirectionalLight(0xffffff, 1.9);
+    env = makeEnv();
+    scene.environment = env;
+    scene.environmentIntensity = 0.75;
+    hemi = new T.HemisphereLight(0xdfe9ff, 0x6a675c, 0.35);
+    scene.add(hemi);
+    sun = new T.DirectionalLight(0xfff3e0, 2.6);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.03;
+    sun.shadow.mapSize.set(4096, 4096);
+    sun.shadow.bias = -0.0003;
+    sun.shadow.normalBias = 0.04;
+    sun.shadow.radius = 2.5;
     scene.add(sun); scene.add(sun.target);
     ro = new ResizeObserver(resize); ro.observe(host);
     // A click (no drag) picks
@@ -278,17 +422,22 @@ export function createView3d(app, host, msg) {
     new MutationObserver(() => { if (shown) { theme(); requestRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   function theme() {
-    scene.background = cssColor('--bg', '#f0f4ff');
+    const bg = cssColor('--bg', '#f0f4ff'), dark = !document.body.classList.contains('light');
+    scene.background = bg;
+    if (scene.fog) scene.fog.color.copy(bg);
+    // Night is the same yard under a dimmer sky, not a different place
+    scene.environmentIntensity = dark ? 0.5 : 0.75;
+    if (sun) sun.intensity = dark ? 1.9 : 2.6;
     if (ground) {
-      const dark = !document.body.classList.contains('light');
-      ground.grass.material.color.set(dark ? 0x3d4a36 : 0x8aa070);
-      ground.yard.material.color.set(dark ? 0x5d5a53 : 0xaaa497);
+      ground.grass.material.color.set(dark ? 0x6f7a69 : 0xcfd6c4);
+      ground.yard.material.color.set(0xb0aa9c).multiplyScalar(dark ? 1.5 : 2.5);   // the rock texture averages mid grey
     }
   }
   function resize() {
     if (!renderer || !shown) return;
     const w = host.clientWidth || 1, hh = host.clientHeight || 1;
     renderer.setSize(w, hh, false);
+    for (const lm of lineMats) lm.resolution.set(w, hh);
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
   }
@@ -302,11 +451,13 @@ export function createView3d(app, host, msg) {
     const first = !built;
     built = key;
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    if (ground) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); }
+    if (ground) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
+    for (const lm of lineMats) lm.dispose();
+    lineMats = [];
     model = new T.Group();
     picks = [];
     const byMat = {};
-    for (const q of app.S.prims) (byMat[q.m] = byMat[q.m] || []).push(q);
+    for (const q of app.S.prims) (byMat[matOf(q)] = byMat[matOf(q)] || []).push(q);
     for (const m of Object.keys(byMat)) {
       const geoms = [], owners = [];
       for (const q of byMat[m]) {
@@ -317,32 +468,51 @@ export function createView3d(app, host, msg) {
       const g = mergeAll(geoms);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = m !== 'road' && m !== 'stone' && m !== 'trench' && m !== 'fence';
-      mesh.receiveShadow = true;
+      mesh.castShadow = !NO_SHADOW.has(m);
+      mesh.receiveShadow = m !== 'fence';
+      if (m === 'fence') mesh.renderOrder = 1;
       model.add(mesh);
       // Cumulative triangle counts to owners, for picking
       const cum = []; let n = 0;
       for (const [o, t] of owners) { n += t; cum.push([n, o]); }
       picks.push({ mesh, cum });
     }
+    // Conductors and earthwires also as lines a few pixels wide, so they stay seen when the
+    // tube is thinner than a pixel; where the tube is wider it hides the line
+    const LW = { cond: [0xc4c9ce, 1.6], steelw: [0x5a6066, 1.2] };
+    for (const m of Object.keys(LW)) {
+      const pos = [];
+      for (const q of app.S.prims) if (q.k === 'tube' && q.m === m && !q.planOnly && !q.only2d) for (let i = 0; i + 1 < q.pts.length; i++) pos.push(...q.pts[i], ...q.pts[i + 1]);
+      if (!pos.length) continue;
+      const lg = new L2.Geo(); lg.setPositions(pos);
+      const lm = new L2.Mat({ color: LW[m][0], linewidth: LW[m][1], worldUnits: false, fog: true });
+      lm.resolution.set(host.clientWidth || 1, host.clientHeight || 1);
+      lineMats.push(lm);
+      const ls = new L2.Seg(lg, lm);
+      ls.frustumCulled = false; ls.raycast = () => {};
+      model.add(ls);
+    }
     scene.add(model);
-    // Ground: grass to the boundary, crushed rock inside the fence
-    const st = app.S.site;
+    // Ground: grass to the horizon, crushed rock inside the fence
+    const st = app.S.site, rr = Math.hypot(st.W, st.D) / 2, far = Math.max(600, rr * 16);
     const gg = new T.Group();
-    const grass = new T.Mesh(new T.PlaneGeometry(st.W + 80, st.D + 80), new T.MeshStandardMaterial({ roughness: 1 }));
-    grass.position.set(st.W / 2, st.D / 2, -0.03); grass.receiveShadow = true;
+    const gmat = (kind, tile, w, d) => { const t = texture(kind).clone(); t.needsUpdate = true; t.repeat.set(w / tile, d / tile); return new T.MeshStandardMaterial({ map: t, roughness: 1 }); };
+    const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far));
+    grass.position.set(st.W / 2, st.D / 2, -0.04); grass.receiveShadow = true;
     const fw = st.W - 2 * st.f, fd = st.D - 2 * st.f;
-    const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), new T.MeshStandardMaterial({ roughness: 1 }));
+    const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd)));
     yard.position.set(st.W / 2, st.D / 2, -0.01); yard.receiveShadow = true;
+    scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
     gg.add(grass); gg.add(yard);
     scene.add(gg);
     ground = { g: gg, grass, yard };
     theme();
     // The sun over the site, shadows covering it
     const R = Math.max(st.W, st.D) * 0.75 + 20;
-    sun.position.set(st.W / 2 - R * 0.6, st.D / 2 - R * 0.9, R * 1.2);
+    sun.position.set(st.W / 2 + SUN_DIR.x * R * 1.5, st.D / 2 + SUN_DIR.y * R * 1.5, SUN_DIR.z * R * 1.5);
     sun.target.position.set(st.W / 2, st.D / 2, 0);
-    const sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 4; sc.updateProjectionMatrix();
+    const sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 5; sc.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
     if (first) fit();
     highlight();
     requestRender();
@@ -384,6 +554,26 @@ export function createView3d(app, host, msg) {
     controls.target.copy(tgt);
     controls.update();
     requestRender();
+  }
+  /* Put the eye at `from` looking at `target` (metres, z up). The audit harness and the presets use it. */
+  function look(target, from) {
+    if (!camera) return;
+    controls.target.set(target[0], target[1], target[2]);
+    camera.position.set(from[0], from[1], from[2]);
+    camera.lookAt(controls.target);
+    controls.update();
+    requestRender();
+  }
+  /* Ready views of the yard: 'iso' (the opening view), 'plan' (from above), 'south', 'east',
+     'north', 'west' (low, along each side), 'walk' (eye height at the gate side, looking in). */
+  function preset(name) {
+    if (!camera) return;
+    const st = app.S.site, cx = st.W / 2, cy = st.D / 2, r = Math.hypot(st.W, st.D) / 2;
+    const side = { south: [0, -1], north: [0, 1], east: [1, 0], west: [-1, 0] }[name];
+    if (name === 'iso') fit();
+    else if (name === 'plan') look([cx, cy, 0], [cx, cy - 0.01 * r, r * 2.2]);
+    else if (side) look([cx, cy, 4], [cx + side[0] * r * 1.8, cy + side[1] * r * 1.8, r * 0.35]);
+    else if (name === 'walk') look([cx, cy, 3], [cx, st.f + 4, 1.7]);
   }
   function pick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -429,10 +619,12 @@ export function createView3d(app, host, msg) {
       const o = q.o || 'site';
       if (!byOwner.has(o)) byOwner.set(o, {});
       const g = byOwner.get(o);
-      (g[q.m] = g[q.m] || []).push(q);
+      (g[matOf(q)] = g[matOf(q)] || []).push(q);
     }
     const mats = {};
-    const matFor = m => mats[m] || (mats[m] = (() => { const s = MAT[m] || MAT.alu; const M = new T.MeshStandardMaterial({ color: s.c, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, transparent: s.o != null, opacity: s.o != null ? s.o : 1 }); M.name = m; return M; })());
+    // The same materials as the view (their canvas textures go into the file too); the fence
+    // panel is cut out with a mask, which every glTF viewer draws
+    const matFor = m => mats[m] || (mats[m] = (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);
@@ -457,5 +649,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  return { show, hide, rebuild, highlight, fit, exportGLB, snapshot, get shown() { return shown; } };
+  const api = { show, hide, rebuild, highlight, fit, look, preset, exportGLB, snapshot, get shown() { return shown; } };
+  app.view3d = api;
+  return api;
 }

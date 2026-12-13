@@ -19,6 +19,7 @@ const MATCLS = {
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
   fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
   asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin',
+  galv: 'st', porcg: 'ins', paint: 'eq', paintd: 'eq', rubber: 'thin', warn: 'thin', gravel: 'stone', brass: 'thin', sign: 'thin',
 };
 
 /* view: { mode: 'plan' } or { mode: 'elev', o: [x, y], h: [hx, hy] (unit, to the right),
@@ -48,9 +49,24 @@ export function project(prims, view) {
       if (!keep(lo, hi)) continue;
       base.dl = lo; base.dh = hi;
       projElev(q, base, out, H, Dp, (lo + hi) / 2, view);
+      // A plinth standing on the ground has a pad under it, typical and drawn hidden (ISO 128-20),
+      // in sections and elevations only
+      const f = fdnOf(q);
+      if (f) projElev(f, Object.assign({}, base, { hid: 1, fdn: 1 }), out, H, Dp, (lo + hi) / 2, view);
     }
   }
   return out;
+}
+
+/* The pad under a concrete plinth that stands on finished ground: 0.15 m wider each side, 1.0 m
+   deep (1.2 m under a base over 1.5 m), a typical foundation for a preliminary drawing. Slabs of
+   buildings, bunds and anything already below ground are left alone. */
+function fdnOf(q) {
+  if (q.m !== 'conc' || q.k !== 'box') return null;
+  const z0 = q.c[2] - q.s[2] / 2, w = Math.max(q.s[0], q.s[1]);
+  if (z0 < -0.02 || z0 > 0.1 || q.s[2] > 0.6 || w > 5 || Math.min(q.s[0], q.s[1]) < 0.2) return null;
+  const D = w > 1.5 ? 1.2 : 1.0;
+  return { k: 'box', c: [q.c[0], q.c[1], z0 - D / 2], s: [q.s[0] + 0.3, q.s[1] + 0.3, D], yaw: q.yaw || 0, m: 'conc' };
 }
 
 function depthRange(q, D) {

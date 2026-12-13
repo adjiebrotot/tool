@@ -1,7 +1,7 @@
 /* Files: the sheet as SVG, PNG and PDF (printed), the drawing as DXF, the model as GLB, the
    schedule as CSV and the design as JSON. Everything is made in this browser; nothing is sent. */
 
-import { draw } from './sheet.js';
+import { draw, sheetFile } from './sheet.js';
 import { dxf } from './dxf.js';
 import { schedule, scheduleCSV } from './schedule.js';
 
@@ -33,7 +33,7 @@ export function printSVG(S, d, view) {
 }
 
 export function exportSVG(S, d, view) {
-  download(new Blob([printSVG(S, d, view)], { type: 'image/svg+xml' }), slug(d.meta.title) + '-' + viewName(S, view) + '.svg');
+  download(new Blob([printSVG(S, d, view)], { type: 'image/svg+xml' }), sheetFile(S, d, view) + '.svg');
 }
 
 export function exportPNG(S, d, view) {
@@ -52,7 +52,7 @@ export function exportPNG(S, d, view) {
       g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
       g.drawImage(img, 0, 0, W, H);
       URL.revokeObjectURL(url);
-      c.toBlob(b => { if (b) { download(b, slug(d.meta.title) + '-' + viewName(S, view) + '.png'); resolve(); } else reject(new Error('The picture was too large to make.')); }, 'image/png');
+      c.toBlob(b => { if (b) { download(b, sheetFile(S, d, view) + '.png'); resolve(); } else reject(new Error('The picture was too large to make.')); }, 'image/png');
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The sheet could not be turned into a picture.')); };
     img.src = url;
@@ -81,7 +81,7 @@ export function exportPDF(S, d, view) {
 }
 
 export function exportDXF(S, d, view) {
-  download(new Blob([dxf(S, d, view)], { type: 'application/dxf' }), slug(d.meta.title) + '-' + viewName(S, view) + '.dxf');
+  download(new Blob([dxf(S, d, view)], { type: 'application/dxf' }), sheetFile(S, d, view) + '.dxf');
 }
 
 export function exportCSV(S, d) {

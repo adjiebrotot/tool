@@ -70,6 +70,23 @@ function cabRow(g, ax, u, v, n, w, d, h, z, m = 'cab') {
   }
 }
 
+/* One panel: a 2.2 m cubicle with its front door on the -v side (the side the operator faces).
+   The door and the vertical gap line are 3D detail; in plan the line a third of the way back
+   marks the front door and the cable gland plate (planOnly symbol line, as on a maker's GA). */
+function panel(g, ax, u, v, w, d, h, z, m = 'cab', front = -1) {
+  const [x, y] = XY(ax, u, v), [dx, dy] = XY(ax, w - 0.02, d);
+  g.box(x, y, z, dx, dy, h, m);
+  const [fx, fy] = XY(ax, u, v + front * (d / 2 + 0.005)), [fdx, fdy] = XY(ax, w - 0.08, 0.01);
+  g.box(fx, fy, z + 0.1, fdx, fdy, h - 0.25, 'door').noPlan = 1;
+  const a = XY(ax, u - w / 2 + 0.03, v + front * d * 0.3), b = XY(ax, u + w / 2 - 0.03, v + front * d * 0.3);
+  g.tube([[a[0], a[1], z + h + 0.01], [b[0], b[1], z + h + 0.01]], 0.004, 'sym').planOnly = 1;
+}
+// A circle in plan (a fan, a stack): a thin symbol line.
+function circle(g, x, y, z, r) {
+  const pts = []; for (let i = 0; i <= 16; i++) pts.push([x + r * Math.cos(Math.PI * 2 * i / 16), y + r * Math.sin(Math.PI * 2 * i / 16), z]);
+  g.tube(pts, 0.005, 'sym').planOnly = 1;
+}
+
 def({
   type: 'bld', name: 'Control building', short: 'Control building', group: 'site', desig: 'B1', kind: 'item',
   params: [
@@ -78,6 +95,8 @@ def({
     { k: 'H', label: 'Height', unit: 'm', min: 2.5, max: 20, step: 0.1, def: () => 4.5, tip: 'Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.' },
     { k: 'label', label: 'Name on the drawing', text: true, def: () => 'Control and relay building' },
     { k: 'use', label: 'Use', opts: [['control', 'Control and relay'], ['swgr', 'Indoor switchgear with control']], def: (c, P) => /switchgear|switchroom/i.test(P.label || '') ? 'swgr' : 'control', tip: 'Sets the rooms. Control and relay: battery, LVAC and DC, relay and control, telecom, entry and WC. Indoor switchgear adds a switchroom with a row of panels.' },
+    { k: 'panels', label: 'Protection panels', min: 0, max: 80, step: 1, def: () => 0, tip: '0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).' },
+    { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.' },
     { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: 'Cables come in through the front wall, where the doors are (the back wall, behind the panels, in a switchgear building). Turn the building so that wall faces the yard.' },
   ],
   build(P) {
@@ -152,7 +171,7 @@ def({
     // (in bays over the rooms, the way it is poured, which also keeps each face small for the renderers)
     for (const k of cols) for (let j = 0, nj = Math.max(1, Math.ceil(Wi / 5)); j < nj; j++) g.box(k.xc, yi0 + Wi * (j + 0.5) / nj, H - slab, k.w + ti, Wi / nj, slab, 'roof').noPlan = 1;
     for (const [u, v, dx, dy] of [[0, -W / 2 + t / 2, L, t + 0.06], [0, W / 2 - t / 2, L, t + 0.06], [-L / 2 + t / 2, 0, t + 0.06, W - 2 * t], [L / 2 - t / 2, 0, t + 0.06, W - 2 * t]]) g.box(u, v, Hp, dx, dy, 0.06, 'conc').noPlan = 1;
-    for (const u of [-L / 2 + 0.2, L / 2 - 0.2]) g.cyl(u, W / 2 + 0.08, 0.1, 0.05, H - 0.1, 'steelw').noPlan = 1;
+    for (const u of [-L / 2 + 0.2, L / 2 - 0.2]) for (const s of [-1, 1]) g.cyl(u, s * (W / 2 + 0.08), 0.1, 0.05, H - 0.1, 'steelw').noPlan = 1;
     // A step up to the floor at each outside door
     for (const o of front) g.box((o.a + o.b) / 2, -W / 2 - 0.5, 0.1, o.b - o.a + 0.4, 1.0, 0.1, 'conc');
 
@@ -162,44 +181,66 @@ def({
       if (k.id === 'bat') {
         // Two battery stands (duplicate 110 V DC banks) with an aisle between
         const sl = clamp(Wi - 2.6, 1.5, 6), yc = yi1 - 0.3 - sl / 2;
-        if (w >= 2.8) { g.box(k.x0 + 0.5, yc, F, 0.8, sl, 1.1, 'batt'); g.box(k.x1 - 0.5, yc, F, 0.8, sl, 1.1, 'batt'); }
-        else g.box(k.xc, yc, F, 0.8, sl, 1.1, 'batt');
+        // Each stand: a steel rack of two tiers of cells (0.4 m and 0.9 m up) on an acid-proof bund kerb
+        const stand = u => {
+          g.box(u, yc, F, 1.0, sl + 0.1, 0.05, 'kerb');
+          g.box(u, yc, F + 0.05, 0.7, sl, 0.1, 'steelw');
+          for (const z of [0.15, 0.65]) g.box(u, yc, F + z, 0.62, sl - 0.1, 0.4, 'batt');
+          g.box(u, yc, F + 1.1, 0.7, sl, 0.05, 'steelw');
+        };
+        if (w >= 2.8) { stand(k.x0 + 0.65); stand(k.x1 - 0.65); } else stand(k.xc);
+        // Eyewash station by the door and a floor sump, as IEC 62485-2 asks for a vented lead-acid room
+        g.box(k.x1 - 0.3, yi0 + 0.3, F, 0.3, 0.25, 1.1, 'door');
+        g.box(k.x0 + 0.4, yi0 + 0.4, F - 0.02, 0.4, 0.4, 0.04, 'trench');
         g.box(-L / 2 + t / 2, yi1 - 0.8, H - 1.0, t + 0.12, 0.5, 0.5, 'door').noPlan = 1;
         labels.push({ text: 'Battery', at: [k.xc, (yi0 + yc - sl / 2) / 2, F] });
       }
       if (k.id === 'lv') {
         // LVAC board on one wall, DC board and chargers on the other, the aisle between
         const n1 = Math.max(1, Math.floor(Math.min(Wi - 3.2, 4.8) / 0.8)), n2 = Math.max(1, Math.floor(Math.min(Wi - 3.6, 3.2) / 0.8));
-        cabRow(g, 'y', yi1 - 0.3 - n1 * 0.4, k.x0 + 0.4, n1, 0.8, 0.6, 2.2, F);
-        if (w >= 3) cabRow(g, 'y', yi1 - 0.3 - n2 * 0.4, k.x1 - 0.35, n2, 0.8, 0.5, 2.0, F);
+        for (let i = 0; i < n1; i++) panel(g, 'y', yi1 - 0.3 - n1 * 0.4 + (i - (n1 - 1) / 2) * 0.8 + n1 * 0.0, k.x0 + 0.4, 0.8, 0.6, 2.2, F, 'cab', 1);
+        if (w >= 3) for (let i = 0; i < n2; i++) panel(g, 'y', yi1 - 0.3 - n2 * 0.4 + (i - (n2 - 1) / 2) * 0.8, k.x1 - 0.35, 0.8, 0.5, 2.0, F, 'cab', -1);
         labels.push({ text: 'LVAC and DC', at: [k.xc, (yi0 + yi1) / 2 - 1.2, F] });
       }
       if (k.id === 'relay') {
         // Rows of protection and control panels with rear access, a floor trench under each row
-        const nr = clamp(Math.floor((Wi - 0.8 - 2.6 + 1.4) / 2.0), 0, 3), np = Math.floor((w - 2.0) / 0.8);
+        // Rows 2.0 m apart: 1.0 m front aisle, 0.6 m panel, 0.4 m rear access to the next row's back
+        let nr = clamp(Math.floor((Wi - 0.8 - 2.6 + 1.4) / 2.0), 0, 3), np = Math.floor((w - 2.0) / 0.8);
+        if (P.panels > 0 && nr > 0) { nr = Math.min(nr, Math.ceil(P.panels / Math.max(1, np))); np = Math.min(np, Math.ceil(P.panels / nr)); }
         if (np >= 1 && nr >= 1) {
           for (let r = 0; r < nr; r++) {
             const yb = yi1 - 0.8 - r * 2.0 - 0.3;
             g.box(k.xc, yb, F - 0.02, np * 0.8 + 0.2, 0.7, 0.04, 'trench');
-            cabRow(g, 'x', k.xc, yb, np, 0.8, 0.6, 2.2, F);
+            for (let i = 0; i < np; i++) panel(g, 'x', k.xc + (i - (np - 1) / 2) * 0.8, yb, 0.8, 0.6, 2.2, F);
           }
           // The trench the cables come in by, from the front wall to the rows
           const xt = k.x1 - Math.min(1.5, w / 4), yEnd = yi1 - 0.8 - (nr - 1) * 2.0;
           g.box(xt, (yi0 + yEnd) / 2, F - 0.02, 0.6, yEnd - yi0, 0.04, 'trench');
           k.cableX = xt;
+          labels.push({ text: 'Trench 600, chequer plate', at: [xt - 0.5, yi0 + 1.6, F] });
         }
+        // Fire indication panel by the equipment door, wall mounted
+        g.box(k.x0 + 0.4, yi0 + 0.1, F + 1.3, 0.4, 0.12, 0.5, 'cab');
+        // Wall-mounted split air conditioner over the front panel row, on the back wall
+        if (w >= 6) for (const u of [k.x0 + w * 0.3, k.x0 + w * 0.7]) g.box(u, yi1 - 0.12, F + 2.3, 1.0, 0.22, 0.3, 'paint').noPlan = 1;
         // Operator's desk by the front wall, clear of the double door
         if (w >= 7) g.box(k.x1 - 3.2, yi0 + 1.0, F, 2.4, 0.8, 0.75, 'cab');
         labels.push({ text: 'Relay and control', at: [k.xc, nr >= 1 ? yi1 - 0.8 - nr * 2.0 + 0.3 : 0, F] });
       }
       if (k.id === 'swgr') {
         // One row of metal-clad switchgear panels, rear access 1 m, the operating aisle in front
-        const dP = clamp(Wi * 0.2, 1.3, 2.4), np = Math.floor((w - 2.0) / 0.8), yb = yi1 - 1.0 - dP / 2;
+        // Front aisle at least 1.5 m (2 m to pull a breaker truck out) before the depth is taken
+        const pw = P.pw || 0.8, dP = clamp(Math.min(Wi * 0.2, Wi - 1.0 - 2.0), 1.3, 2.6), np = Math.floor((w - 2.0) / pw), yb = yi1 - 1.0 - dP / 2;
         if (np >= 1) {
-          g.box(k.xc, yb, F - 0.02, np * 0.8, 0.8, 0.04, 'trench');
-          cabRow(g, 'x', k.xc, yb, np, 0.8, dP, 2.3, F);
+          g.box(k.xc, yb, F - 0.02, np * pw, 0.8, 0.04, 'trench');
+          for (let i = 0; i < np; i++) {
+            panel(g, 'x', k.xc + (i - (np - 1) / 2) * pw, yb, pw, dP, 2.3, F);
+            // Pressure relief flap on the roof of each panel, and the busbar chamber line in plan
+            g.box(k.xc + (i - (np - 1) / 2) * pw, yb + dP * 0.2, F + 2.3, pw * 0.6, dP * 0.3, 0.12, 'galv').noPlan = 1;
+          }
           // The cables run in a trench under the row and leave through the back wall behind it
           k.cableX = k.x1 - Math.min(2, w / 3); k.cableBack = true;
+          labels.push({ text: 'Trench 800, GRP covers', at: [k.xc, yb - dP / 2 - 0.35, F] });
         }
         labels.push({ text: 'Switchroom', at: [k.xc, (yi0 + yb - dP / 2) / 2, F] });
       }
@@ -226,10 +267,11 @@ def({
       const sy = ce.cableBack ? 1 : -1;
       g.box(ce.cableX, sy * (W / 2 + 0.9), 0, 0.9, 1.8, 0.12, 'trench');
       g.box(ce.cableX, sy * (W / 2 - t / 2), F - 0.25, 0.6, t + 0.02, 0.2, 'trench');
+      labels.push({ text: 'Cable entry', at: [ce.cableX + 1.4, sy * (W / 2 + 0.9), 0] });
     }
     // Air conditioning condensers on the ground behind the main room
     const ac = col('relay') || col('swgr') || cols[0];
-    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab');
+    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab'); circle(g, u, W / 2 + 0.55, 0.92, 0.18); }
     return { prims: g.p, term: {}, foot: { x: L / 2, y: W / 2 }, labels: P.rooms === 'off' ? [] : labels };
   },
 });
@@ -240,16 +282,26 @@ def({
     { k: 'W', label: 'Depth', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.6 },
     { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.9, tip: 'Height of the cabinet on its plinth. An outdoor IP55 kiosk is usually 1.8 to 2.2 m.' }],
   // Doors at the front (local -y); the cables come up into it from the trench behind (local +y).
+  // A galvanised or stainless IP55 cabinet on a concrete plinth with an open base for the glands,
+  // a sloping rain hood over double doors, a nameplate and a louvred vent on each side.
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, H = P.H, pz = 0.2;
-    g.box(0, 0, 0, L + 0.4, W + 0.4, pz, 'conc');
+    g.box(0, 0, 0, L + 0.3, W + 0.3, pz, 'conc');
+    g.box(0, W / 2 - 0.15, pz - 0.01, Math.min(0.6, L - 0.2), 0.2, 0.02, 'trench');   // cable entry slot through the plinth
     g.box(0, 0, pz, L, W, H, 'cab');
-    g.box(0, 0.02, pz + H, L + 0.08, W + 0.12, 0.05, 'cab').noPlan = 1;   // rain hood
+    // Rain hood: a roof plate overhanging 40 mm, stepped down to the back so water runs off
+    g.box(0, 0.03, pz + H, L + 0.08, W + 0.1, 0.03, 'cab').noPlan = 1;
+    g.box(0, 0.06, pz + H + 0.03, L + 0.04, W + 0.04, 0.03, 'cab').noPlan = 1;
     const n = L >= 0.9 ? 2 : 1, w = L / n;
-    for (let i = 0; i < n; i++) g.box(-L / 2 + (i + 0.5) * w, -W / 2 - 0.01, pz + 0.05, w - 0.04, 0.02, H - 0.1, 'door').noPlan = 1;
+    for (let i = 0; i < n; i++) {
+      const u = -L / 2 + (i + 0.5) * w;
+      g.box(u, -W / 2 - 0.01, pz + 0.05, w - 0.04, 0.02, H - 0.1, 'door').noPlan = 1;
+      g.box(u + (i ? -1 : 1) * (w / 2 - 0.08), -W / 2 - 0.03, pz + H * 0.5, 0.02, 0.03, 0.14, 'steelw').noPlan = 1;   // door handle
+    }
+    g.box(0, -W / 2 - 0.025, pz + H - 0.25, Math.min(0.4, L - 0.2), 0.01, 0.08, 'sign').noPlan = 1;   // nameplate
     swing(g, 'x', -W / 2, 0, { a: -L / 2, b: L / 2, leaves: n, side: -1 }, pz);
     for (const s of [-1, 1]) g.box(s * (L / 2 + 0.005), 0, pz + H - 0.45, 0.01, W * 0.6, 0.25, 'door').noPlan = 1;   // vent louvres
-    return { prims: g.p, term: {}, foot: { x: L / 2 + 0.2, y: W / 2 + 0.2 } };
+    return { prims: g.p, term: {}, foot: { x: L / 2 + 0.15, y: W / 2 + 0.15 } };
   },
 });
 
@@ -259,16 +311,36 @@ def({
     { k: 'L', label: 'Length', unit: 'm', min: 1.5, max: 14, step: 0.1, def: (c, P) => r2(clamp(2.6 + P.kva / 120, 3, 12)) },
     { k: 'W', label: 'Width', unit: 'm', min: 0.8, max: 4, step: 0.05, def: (c, P) => r2(clamp(1.1 + P.kva / 1500, 1.2, 2.5)) },
     { k: 'H', label: 'Height', unit: 'm', min: 1, max: 4, step: 0.05, def: (c, P) => r2(clamp(1.8 + P.kva / 3000, 1.9, 2.8)) }],
-  // A sound-proofed enclosure on its base fuel tank, on a bunded plinth; radiator end at local +x.
+  /* A sound-attenuated canopy on a base fuel tank (skid), inside a bunded slab that holds 110 %
+     of the tank. The alternator is at local -x, the radiator and its fan at local +x, with the
+     residential silencer on the roof at the engine end, its exhaust going up through a rain cap.
+     Access doors on the -y side, louvres on the +y side and at the radiator. */
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, H = P.H, bL = L + 1.2, bW = W + 1.2;
     g.box(0, 0, 0, bL, bW, 0.2, 'conc');
     for (const [u, v, dx, dy] of [[0, -bW / 2 + 0.075, bL, 0.15], [0, bW / 2 - 0.075, bL, 0.15], [-bL / 2 + 0.075, 0, 0.15, bW - 0.3], [bL / 2 - 0.075, 0, 0.15, bW - 0.3]]) g.box(u, v, 0.2, dx, dy, 0.25, 'conc');
+    g.box(-bL / 2 + 0.4, bW / 2 - 0.4, 0.19, 0.4, 0.4, 0.02, 'trench');   // sump in the bund
+    // Skid and base tank, the canopy above it
     g.box(0, 0, 0.2, L, W, 0.5, 'tank');
     g.box(0, 0, 0.7, L, W, H - 0.5, 'cab');
-    g.box(L / 2 + 0.01, 0, 0.9, 0.02, W * 0.8, H - 0.8, 'door').noPlan = 1;
-    for (const s of [-1, 1]) for (const u of [-L / 4, L / 6]) g.box(u, s * (W / 2 + 0.01), 0.75, Math.min(1.0, L / 4), 0.02, H - 0.7, 'door').noPlan = 1;
-    g.cyl(-L / 2 + 0.4, 0, 0.2 + H, 0.09, 1.1, 'steel');
+    g.box(0, 0, 0.7 + H - 0.5, L + 0.06, W + 0.06, 0.04, 'cab').noPlan = 1;   // canopy roof overhang
+    g.box(L / 2 + 0.01, 0, 0.9, 0.02, W * 0.8, H - 0.8, 'door').noPlan = 1;   // radiator louvres
+    const dn = Math.max(1, Math.round(L / 1.6));
+    for (let i = 0; i < dn; i++) {
+      const u = -L / 2 + (i + 0.5) * L / dn, dw = Math.min(1.0, L / dn - 0.2);
+      g.box(u, -W / 2 - 0.01, 0.75, dw, 0.02, H - 0.7, 'door').noPlan = 1;   // doors, -y side
+      g.box(u, W / 2 + 0.01, 0.9, dw, 0.02, H - 0.9, 'door').noPlan = 1;   // louvres, +y side
+    }
+    // Door swing of the -y side, first leaf, the way the plan of a maker's GA shows it
+    swing(g, 'x', -W / 2, 0, { a: -L / 2 + 0.2, b: -L / 2 + 0.2 + Math.min(1.0, L / dn - 0.2), side: -1, hinge: 'a' }, 0.8);
+    // Exhaust: flexible, silencer lying on the roof, riser and rain cap
+    const zr = 0.7 + H - 0.5 + 0.04;
+    g.cylAx([-L / 2 + 0.3, 0, zr + 0.16], [-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 0.16], 0.16, 'steel');
+    g.cyl(-L / 2 + 0.3, 0, zr, 0.04, 0.16, 'steel');
+    g.cyl(-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 0.16, 0.05, 0.9, 'steel');
+    g.cyl(-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 1.06, 0.1, 0.03, 'steel');   // rain cap
+    circle(g, L / 2 - 0.45, 0, H + 0.74, 0.4);   // radiator fan
+    g.box(-L / 2 + 0.1, W / 2 + 0.08, 0.9, 0.2, 0.12, 0.3, 'sign').noPlan = 1;   // control panel window
     return { prims: g.p, term: {}, foot: { x: bL / 2, y: bW / 2 } };
   },
 });

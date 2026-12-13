@@ -10,7 +10,7 @@
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
 
-import { CLASSES, classOf, levelsFor } from './classes.js';
+import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
 import { DEFS } from './library.js';
 
 export const VERSION = 1;
@@ -26,9 +26,9 @@ export const SCHEMES = {
 export function blankDesign() {
   return {
     v: VERSION,
-    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction' },
+    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
     site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0 },
-    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true },
+    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false },
     yards: [], items: [], seq: 1,
   };
 }
@@ -40,12 +40,14 @@ export function today() {
 
 export function nextId(d, prefix) { d.seq = (d.seq || 1) + 1; return prefix + d.seq; }
 
-// The figures a yard is laid out with: its class defaults, then the reader's own.
+// The figures a yard is laid out with: its class defaults, then the reader's own. Its ratings
+// (Ir, Irf, Ik, tk, see ratingsOf) ride along, so a part's rating defaults can read them from c.
 export function figs(yard) {
   const c = Object.assign({}, classOf(yard.kv));
   c.kv = yard.kv; c.Um = yard.Um || c.Um;
+  Object.assign(c, ratingsOf(c.Um));
   const f = yard.fig || {};
-  for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
+  for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube', 'Ir', 'Irf', 'Ik', 'tk']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
   c.dsType = yard.dsType || 'cb';
   c.busType = yard.busType || 'strung';
   return c;
@@ -86,9 +88,9 @@ export function normalise(src) {
   }
   if (src.draw) {
     const w = src.draw;
-    d.draw.sheet = ['A0', 'A1', 'A2', 'A3'].includes(w.sheet) ? w.sheet : 'A1';
+    d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
-    for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
+    for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
   }
   let maxId = 1;
   const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };

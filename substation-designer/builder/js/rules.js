@@ -1,33 +1,59 @@
 /* Connection and containment rules: what may be connected to what, and what may be put into what.
    One table for the whole builder, read by the checks (checks.js), by every edit before it is
    kept (app.js refuses a change that breaks a hard rule it did not already break) and by the
-   palette and drop preview. The rules are the ones a primary design engineer works to on an
-   air-insulated (AIS) concept layout:
+   palette and drop preview. The rules are the ones a primary and secondary design engineer works
+   to on an air-insulated (AIS) concept layout (IEC 61936-1, IEC 62271-1/-102, IEC 60099-5,
+   IEC 60071-2, IEEE C37.122). 'block' = no engineer would draw it, the edit is refused; 'warn' =
+   unusual, the designer may still choose it.
 
-     into a bay       each piece of bay equipment has the bay kinds it belongs in (a line trap only
-                      on an overhead line, a sealing end only where a cable leaves), and how many
-                      of it one circuit takes
-     along a bay      bus disconnectors at the busbar end, then the breaker and its current
-                      transformers, then the line disconnector, then the line side equipment
-                      (voltage transformers, arresters, line trap), and the line gantry or the
-                      sealing end last of all: nothing in series past the end of the circuit
-     isolation        a breaker has a disconnector between it and every busbar, and (line and
-                      cable bays) one on its line side, so it can be made dead for maintenance
-     to a busbar      only disconnectors, and shunt equipment made for it (a busbar VT, arrester,
-                      earthing switch or post insulator), connect straight to a busbar
-     high-level spans run from equipment in the same bay to a disconnector, a gantry or a sealing
-                      end
-     feeds            a transformer bay feeds the winding of its own voltage, one bay per winding
-     on the site      plant does not stand on other plant, on a bay's equipment area or under its
-                      live parts; a road does not run through a bay; trenches may pass under roads
-                      (with a crossing) and into buildings and kiosks; fire walls stand against
-                      the plant they protect
+   CONNECT (what ties to what)
+     busbar        ds, es, pi, vt, cvt tie straight to a busbar                          (ok)
+                   sa on a busbar                                                        warn bus-arrester
+                   cb, cbdt, ct, lt, cse, gantry on a busbar                              block bus-tie
+     isolation     breaker with no ds to the busbar / on the line or cable side           warn isolate-bus, isolate-line
+                   (a transformer bay needs no line side ds); coupler with no ds on a side warn coupler-ds
+                   coupler tied to one busbar only                                        warn coupler-one-bus
+     earthing      es (own or a ds's 'a'/'both' side) with no ds between it and the bus    block es-live
+                   line es with no line ds on its line side                               warn es-line
+     order         CT outside the breaker zone (past the line ds, before the bus ds)     warn ct-zone
+                   VT/CVT between breaker and line ds                                     warn vt-line
+                   VT/CVT/arrester on the bus side of the breaker                         warn line-side
+                   line trap on the bus side of the breaker                               block trap-bus-side
+                   line trap with no CVT, or on the line side of its CVT                  warn trap-no-cvt, trap-order
+                   series equipment past a gantry or sealing end                          block past-end
+                   arrester not at the line entry                                         warn arrester-entry
+                   arrester farther than the protective distance from the transformer     warn arrester-far
+                   a transformer bay (33 kV and up) with no arrester                      warn tx-no-arrester
+     spans         a high-level span from outside the bay, or to a part that cannot take one  block link-lost, link-type
+     feeds         a bay feeds tx, reactor, capbank or aux, one bay per winding           block feed-type, feed-twice
+                   the winding fed is the yard's own voltage (15%)                        block feed-kv
+                   a transformer winding fed by nothing (LV by a bay, an outdoor yard or
+                   its LV cable box to a building)                                        warn winding-unfed
+                   gantry on a cable fed transformer, sealing end on an overhead one        warn end-mismatch
+     earthing res. an NER with no transformer within 15 m                                  warn ner-alone
+                   its only near transformers have no neutral (Dd, Yd ...)                block ner-no-neutral
+                   no near neutral at the NER's voltage                                    warn ner-kv
 
-   Each finding is { level: 'block' | 'warn', rule, ids[], o, title, text }. A block is a rule no
-   design should break (an edit that newly breaks one is refused); a warn is unusual practice that
-   a designer may still choose.                                                                 */
+   CONTAIN (what goes into what)
+     into a bay    each part has its bay kinds, soft kinds (unusual) and a count a circuit takes:
+                   wrong kind block wrong-bay / warn unusual-bay, too many block too-many;
+                   a bus section holds cb, ds, es, ct, pi only; a future bay holds nothing (warn spare-holds)
+     on the site   plant on plant block stands-on; plant or road on a bay's equipment area
+                   block in-bay; road into plant block road-over; trench under a plinth warn
+                   under-plinth; trench across a road without a duct crossing warn trench-road;
+                   fire wall alone warn alone
+                   kiosk, building, mast, generator or road under a strung conductor with
+                   less than the clearance (building roof H, others N, road: 4.5 m vehicle + N)
+                                                                                          warn under-wire
+                   kiosk, mast or generator closer than N, building closer than E, to live parts  warn live-near
+     secondary     a breaker bay no kiosk serves, or one over 50 m away                    warn no-kiosk
+                   a kiosk, transformer or switchgear building the cable trench and duct
+                   network from the control building does not reach (gap over 0.5 m)       warn cut-off
+
+   Each finding is { level: 'block' | 'warn', rule, ids[], o, title, text }.                  */
 
 import { DEFS } from './library.js';
+import { topZ } from './layout.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -42,8 +68,8 @@ export const EQ_RULES = {
   ds: { bays: LIVE, max: 4, bus: true, zone: 'any', link: true, why: 'a disconnector' },
   es: { bays: LIVE, max: 2, bus: true, zone: 'any', why: 'an earthing switch' },
   ct: { bays: LIVE, max: 2, bus: false, zone: 'mid', why: 'a current transformer' },
-  vt: { bays: ['line', 'cable', 'tx', 'coupler'], max: 1, bus: true, zone: 'out', why: 'a voltage transformer' },
-  cvt: { bays: ['line', 'coupler'], soft: ['cable', 'tx'], max: 1, bus: true, zone: 'out', why: 'a capacitor voltage transformer' },
+  vt: { bays: ['line', 'cable', 'tx'], soft: ['coupler'], max: 1, bus: true, zone: 'out', why: 'a voltage transformer' },
+  cvt: { bays: ['line'], soft: ['cable', 'tx', 'coupler'], max: 1, bus: true, zone: 'out', why: 'a capacitor voltage transformer' },
   sa: { bays: ['line', 'cable', 'tx'], soft: ['coupler'], max: 1, bus: true, zone: 'out', why: 'a surge arrester' },
   lt: { bays: ['line'], max: 1, bus: false, zone: 'out', why: 'a line trap' },
   pi: { bays: LIVE, max: 6, bus: true, zone: 'any', why: 'a post insulator' },
@@ -52,6 +78,7 @@ export const EQ_RULES = {
 };
 
 const KIND_WORD = { line: 'an overhead line bay', cable: 'a cable bay', tx: 'a transformer bay', coupler: 'a bus coupler', spare: 'a future bay' };
+const KIND_PLURAL = { line: 'line bays', cable: 'cable bays', tx: 'transformer bays', coupler: 'bus couplers' };
 const WHERE_GOES = {
   lt: 'A line trap carries the carrier signal of an overhead line, so it only goes in a line bay.',
   cse: 'A sealing end is where a cable leaves the yard, so it goes in a cable bay (or a transformer bay fed by cable).',
@@ -59,10 +86,13 @@ const WHERE_GOES = {
   cvt: 'A capacitor voltage transformer measures an overhead line (and couples its carrier signal), so it goes in a line bay or on a busbar.',
   sa: 'Surge arresters protect the line, cable or transformer at the end of a bay; a bus coupler has no such end.',
   vt: 'A voltage transformer needs a circuit to measure.',
+  cb: 'A breaker needs a circuit to switch.',
 };
 
 /* Site items. solid: takes ground others cannot share; cross: what it may overlap; inBay: may
-   stand on a bay's equipment area; near: must stand within this many metres of one of these. */
+   stand on a bay's equipment area; near: must stand within this many metres of one of these.
+   A trench meets a road only through a duct crossing (rule trench-road), so neither lists the
+   other. */
 export const ITEM_RULES = {
   tx: { solid: true, cross: ['fw', 'trench'], why: 'a transformer' },
   reactor: { solid: true, cross: ['fw', 'trench'], why: 'a shunt reactor' },
@@ -74,22 +104,62 @@ export const ITEM_RULES = {
   fw: { solid: true, cross: ['tx', 'reactor', 'trench'], near: { types: ['tx', 'reactor'], m: 3 }, why: 'a fire wall' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
   dg: { solid: true, cross: ['trench', 'duct'], why: 'a standby generator' },
-  trench: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable trench' },
+  trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable trench' },
   duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'reactor', 'capbank', 'ner', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable duct' },
-  road: { solid: false, cross: ['road', 'trench', 'duct'], why: 'a road' },
+  road: { solid: false, cross: ['road', 'duct'], why: 'a road' },
 };
 
+// Tuning figures, in metres
+const KIOSK_REACH = 50;      // a kiosk serves bays within this (CT and VT cable burden)
+const NEAR_NER = 15;         // an earthing resistor stands within this of its transformer
+const LINK_GAP = 0.5;        // trench and duct footprints touch within this
+const VEHICLE = 4.5;         // a low loader with a transformer on it: the vehicle profile under live parts
+
+/* Protective distance from a surge arrester to what it protects (IEC 60099-5 separation
+   distance, L = (Ut - Upl) * c / (2 * S), for the front steepness a line of that voltage brings
+   in). Stated as a concept limit in metres by system voltage; a surge study replaces it. */
+export function protectiveDistance(kv) { return kv <= 72.5 ? 30 : kv <= 170 ? 25 : kv <= 300 ? 20 : 15; }
+
 /* ---- Quick questions the palette and a drop ask ---------------------------------------------- */
+const known = k => !!KIND_WORD[k];
 // Can this piece of equipment go into this bay at all? null when it can, else { level, text }.
 export function eqFits(y, bay, type) {
   const r = EQ_RULES[type];
   if (!r || !bay) return null;
   if (bay.kind === 'spare') return { level: 'block', text: 'A future bay keeps space only. Change it to a line, cable, transformer or coupler bay first.' };
   if (bay.inline && !['cb', 'cbdt', 'ds', 'es', 'ct', 'pi'].includes(type)) return { level: 'block', text: 'A bus section holds a breaker, its disconnectors and CTs only.' };
-  if (bay.kind && !r.bays.includes(bay.kind) && !(r.soft || []).includes(bay.kind)) return { level: 'block', text: cap(r.why) + ' does not go in ' + (KIND_WORD[bay.kind] || 'this bay') + '. ' + (WHERE_GOES[type] || '') };
+  if (known(bay.kind) && !r.bays.includes(bay.kind) && !(r.soft || []).includes(bay.kind)) return { level: 'block', text: cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[type] || '') };
   const n = bay.eq.filter(e => e.type === type || (isCb(type) && isCb(e.type))).length;
   const max = r.max * (y && y.scheme === 'bh' ? 3 : 1);
   if (n >= max) return { level: 'block', text: bayName(bay) + ' already has ' + (max === 1 ? r.why : max + ' of ' + plural(type)) + '; one circuit takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + '.' };
+  if (known(bay.kind) && (r.soft || []).includes(bay.kind)) return { level: 'warn', text: cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '.' };
+  return null;
+}
+
+// The bay kinds a part goes into, in words, for the palette: "line and cable bays", or null for a part that is not bay equipment.
+export function fitsWhere(type) {
+  const r = EQ_RULES[type];
+  if (!r) return null;
+  const list = a => a.map(k => KIND_PLURAL[k]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  if (r.bays.length === LIVE.length) return 'any bay with a circuit';
+  return list(r.bays);
+}
+
+/* Can a site item stand at this point? A drop asks before it adds. null when it can, else
+   { level, text }. at is [x, y] on the plan; S the layout of d. */
+export function itemFits(d, S, type, at) {
+  const r = ITEM_RULES[type];
+  if (!r || !S || !at) return null;
+  for (const b of S.bays || []) {
+    if (!b.strip || !(b.placed.length || b.bay.kind === 'spare') || !inPoly(at, b.strip)) continue;
+    if (b.bay.kind === 'spare') { if (!r.inBay) return { level: 'block', text: 'That is the space kept for ' + b.bay.name + '. Plant does not stand in a future bay, or the bay could not be built later.' }; continue; }
+    if (!r.inBay) return { level: 'block', text: type === 'road' ? 'A road runs beside the bays, not through their equipment: vehicles under live parts need the clearance T, and the plinths are in the way.' : cap(r.why) + ' cannot stand on a bay\'s equipment area. Move it clear of ' + b.bay.name + '.' };
+  }
+  if (r.solid) for (const R of Object.values(S.items || {})) {
+    const o = ITEM_RULES[R.item.type];
+    if (!o || !o.solid || r.cross.includes(R.item.type) || o.cross.includes(type)) continue;
+    if (inPoly(at, R.foot || itemFoot(R))) return { level: 'block', text: cap(r.why) + ' cannot stand on ' + o.why + ' (' + (R.item.desig || R.item.type) + '). Pick a clear spot.' };
+  }
   return null;
 }
 
@@ -103,7 +173,7 @@ export function ruleIssues(d, S) {
   const add = (level, rule, ids, title, text) => out.push({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text });
   for (const y of d.yards) {
     const bh = y.scheme === 'bh';
-    for (const bay of y.bays) bayRules(d, y, bay, bh, add);
+    for (const bay of y.bays) bayRules(d, y, bay, bh, add, S);
     // One bay per transformer winding
     const fed = {};
     for (const bay of y.bays) if (bay.feeds && bay.feeds.item) {
@@ -119,12 +189,22 @@ export function ruleIssues(d, S) {
     if (allFed[k] && allFed[k].y !== y) add('block', 'feed-twice', [bay.id, allFed[k].bay.id], bay.name + ' and ' + allFed[k].bay.name + ' feed the same winding', 'Two bays cannot both feed one winding of a transformer.');
     allFed[k] = { y, bay };
   }
+  // Each transformer winding is connected to something
+  const lvDrawn = Object.keys(allFed).some(k => /:lv$/.test(k));
+  for (const it of d.items) {
+    if (it.type !== 'tx') continue;
+    const R = S && S.items && S.items[it.id], nm = it.desig || 'Transformer';
+    if (!allFed[it.id + ':hv']) add('warn', 'winding-unfed', [it.id], nm + ': its HV winding is fed by nothing', 'Feed the HV winding from a transformer bay of its own voltage (' + (R ? R.P.hv : 'HV') + ' kV).');
+    // An LV side that is not drawn at all (no LV yard, no switchgear building) is a choice; one half drawn is a gap
+    const cable = R && R.out && R.out.cable && R.out.cable.lv, sw = d.items.some(i => i.type === 'bld' && /switchgear/i.test(String((i.P && i.P.label) || '')));
+    if (!allFed[it.id + ':lv'] && !sw && (cable || lvDrawn)) add('warn', 'winding-unfed', [it.id], nm + ': its LV winding goes nowhere', 'Feed an LV yard bay from it, or run its LV cable box to a switchgear building.');
+  }
   if (S) siteRules(d, S, add);
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
 
-function bayRules(d, y, bay, bh, add) {
+function bayRules(d, y, bay, bh, add, S) {
   const eq = bay.eq.slice().sort((a, b) => a.x - b.x);
   const nm = e => (e.desig || (DEFS[e.type] && DEFS[e.type].desig) || e.type);
   if (bay.kind === 'spare' && eq.length) add('warn', 'spare-holds', [bay.id], bay.name + ' is a future bay with equipment in it', 'Change its kind to the circuit it now is, so the rules for that circuit apply.');
@@ -133,7 +213,7 @@ function bayRules(d, y, bay, bh, add) {
   for (const e of eq) {
     const r = EQ_RULES[e.type];
     if (!r) continue;
-    if (bay.kind && bay.kind !== 'spare' && !r.bays.includes(bay.kind)) {
+    if (known(bay.kind) && bay.kind !== 'spare' && !r.bays.includes(bay.kind)) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('block', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
@@ -146,6 +226,7 @@ function bayRules(d, y, bay, bh, add) {
   }
   // To a busbar
   for (const e of eq) if (e.bus && EQ_RULES[e.type] && !EQ_RULES[e.type].bus) add('block', 'bus-tie', [e.id, bay.id], nm(e) + ' connects straight to a busbar', cap(EQ_RULES[e.type].why) + ' never connects straight to a busbar: put a disconnector between them, so it can be isolated.');
+  for (const e of eq) if (e.bus && e.type === 'sa') add('warn', 'bus-arrester', [e.id, bay.id], nm(e) + ': a surge arrester on a busbar is unusual', 'Arresters stand at the line entry and by the transformer, where the surge arrives. Move it there, unless a study asks for it on the bus.');
   for (const e of eq) if (e.bus && !y.buses.some(b => b.id === e.bus)) add('warn', 'bus-gone', [e.id, bay.id], nm(e) + ' is tied to a busbar that is gone', 'Pick its busbar again in its properties.');
   // High-level spans
   for (const e of eq) if (e.link && e.link.from) {
@@ -163,13 +244,53 @@ function bayRules(d, y, bay, bh, add) {
     const past = main.filter(e => e.x > lastEnd.x + 0.01 && DEFS[e.type] && DEFS[e.type].role === 'series');
     if (past.length) add('block', 'past-end', [past[0].id, bay.id], nm(past[0]) + ' is past the end of ' + bay.name, nm(lastEnd) + ' is where the circuit leaves the yard; nothing in series goes beyond it.');
   }
+  const tied = eq.filter(e => e.type === 'ds' && e.bus), lineDs = cb ? main.filter(e => e.type === 'ds' && e.x > cb.x + 0.01) : [];
+  const lt = main.find(e => e.type === 'lt'), cvt = main.find(e => e.type === 'cvt');
   if (cb && bay.kind !== 'coupler') {
-    const out = main.filter(e => EQ_RULES[e.type].zone === 'out' && e.x < cb.x - 0.01);
+    const out = main.filter(e => EQ_RULES[e.type].zone === 'out' && e.type !== 'lt' && e.x < cb.x - 0.01);
     if (out.length) add('warn', 'line-side', [out[0].id, bay.id], nm(out[0]) + ' is on the busbar side of the breaker', cap(EQ_RULES[out[0].type].why) + ' belongs on the line side of ' + nm(cb) + ', where it sees the circuit when the breaker is open.');
     const busSide = eq.some(e => e.type === 'ds' && (e.bus || e.x < cb.x - 0.01));
     if (!busSide && y.buses.length) add('warn', 'isolate-bus', [cb.id, bay.id], nm(cb) + ' cannot be isolated from the busbar', 'Put a disconnector between the busbar and the breaker, so the breaker can be made dead for maintenance.');
     if ((bay.kind === 'line' || bay.kind === 'cable') && !eq.some(e => e.type === 'ds' && !e.bus && e.x > cb.x + 0.01)) add('warn', 'isolate-line', [cb.id, bay.id], nm(cb) + ' cannot be isolated from the ' + bay.kind, 'Add a line disconnector (with its earthing switch) past the breaker, so the breaker can be worked on with the ' + bay.kind + ' live.');
   }
+  if (cb && lt && lt.x < cb.x - 0.01) add('block', 'trap-bus-side', [lt.id, bay.id], nm(lt) + ' is on the busbar side of the breaker', 'A line trap keeps the carrier signal on the line: it stands on the line side, past the breaker and the line disconnector, never on the busbar side.');
+  if (lt && !cvt) add('warn', 'trap-no-cvt', [lt.id, bay.id], nm(lt) + ' has no coupling capacitor', 'A line trap works with a capacitor voltage transformer (the coupling capacitor) in the same bay; add one.');
+  else if (lt && cvt && lt.x > cvt.x + 0.01) add('warn', 'trap-order', [lt.id, bay.id], nm(lt) + ' is on the line side of ' + nm(cvt), 'The trap is in series between the coupling point and the yard, so the carrier stays on the line: put it on the yard side of the capacitor voltage transformer.');
+  // Earthing switches only on a section that can be isolated
+  const dsBefore = (e, skip) => eq.some(q => q !== skip && q.type === 'ds' && !q.link && (q.bus || q.x < e.x - 0.01));
+  if (y.buses.length) for (const e of eq) {
+    if (e.type === 'es' && !e.bus && !e.link && !dsBefore(e)) add('block', 'es-live', [e.id, bay.id], nm(e) + ' would earth a live busbar', 'An earthing switch needs a disconnector between it and every busbar. Put one on its busbar side, or tie it to the busbar as a busbar earthing switch.');
+    if (e.type === 'ds' && !e.bus && !e.link && DEFS.ds) {
+      const side = (S && S.els && S.els[e.id] && S.els[e.id].P.es) || (e.P && e.P.es) || 'none';
+      if ((side === 'a' || side === 'both') && !dsBefore(e, e)) add('block', 'es-live', [e.id, bay.id], nm(e) + ' has an earthing switch on its busbar side, which is live', 'With no other disconnector between it and the busbar, that earthing switch would earth the busbar. Set it to the line side, or add a bus disconnector.');
+    }
+  }
+  if (cb && (bay.kind === 'line' || bay.kind === 'cable')) {
+    const e = eq.find(q => q.type === 'es' && !q.bus && !q.link && q.x > cb.x + 0.01);
+    if (e && !lineDs.length) add('warn', 'es-line', [e.id, bay.id], nm(e) + ' has no line disconnector to earth behind', 'A line earthing switch sits on the line side of the line disconnector, so earthing the ' + bay.kind + ' cannot reach the breaker or the busbar. Add the disconnector.');
+  }
+  // Current transformers sit in the breaker zone
+  if (cb) {
+    const first = tied.length ? Math.min(...tied.map(e => e.x)) : null, ld = lineDs.length ? Math.min(...lineDs.map(e => e.x)) : null;
+    for (const e of main) if (e.type === 'ct' && ((ld != null && e.x > ld + 0.01) || (first != null && e.x < first - 0.01))) { add('warn', 'ct-zone', [e.id, bay.id], nm(e) + ' is outside the breaker zone', 'Current transformers stand between the bus and line disconnectors, next to ' + nm(cb) + ', so the breaker protection sees every fault it can clear.'); break; }
+    if (ld != null) for (const e of main) if ((e.type === 'vt' || e.type === 'cvt') && e.x < ld - 0.01 && e.x > cb.x) { add('warn', 'vt-line', [e.id, bay.id], nm(e) + ' is on the breaker side of the line disconnector', 'A line voltage transformer stands on the line side of the line disconnector, so it still sees the ' + bay.kind + ' with the disconnector open.'); break; }
+  }
+  // Coupler: a breaker with a disconnector on each side, to a different busbar each
+  if (bay.kind === 'coupler' && cb) {
+    const a = eq.some(e => e.type === 'ds' && (e.x < cb.x - 0.01 || (e.bus && !e.link))), b = eq.some(e => e.type === 'ds' && (e.link || e.x > cb.x + 0.01));
+    if (!a || !b) add('warn', 'coupler-ds', [cb.id, bay.id], bay.name + ' has no disconnector on one side of its breaker', 'A bus coupler has a disconnector between the breaker and each busbar, so the breaker can be isolated from both.');
+  }
+  // Surge arresters
+  for (const sa of main.filter(e => e.type === 'sa')) {
+    if ((bay.kind === 'line' || bay.kind === 'cable') && main.some(e => ['cb', 'cbdt', 'ct', 'ds'].includes(e.type) && e.x > sa.x + 0.01)) add('warn', 'arrester-entry', [sa.id, bay.id], nm(sa) + ' is not at the line entry', 'The arrester stands outermost on the ' + bay.kind + ', just before the ' + (bay.kind === 'line' ? 'gantry' : 'sealing end') + ', where the surge arrives.');
+    const R = S && S.els && S.els[sa.id], it = bay.feeds && S && S.items && S.items[bay.feeds.item];
+    if (bay.kind === 'tx' && R && it && it.term[bay.feeds.w]) {
+      const t = R.term[0] && (R.term[0].t || R.term[0].a || R.term[0].b), p = t && R.toWorld(t), lim = protectiveDistance(y.Um || y.kv);
+      const dist = p ? Math.min(...it.term[bay.feeds.w].map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))) : 0;
+      if (dist > lim) add('warn', 'arrester-far', [sa.id, it.item.id], nm(sa) + ' is ' + Math.round(dist) + ' m from ' + (it.item.desig || 'the transformer'), 'Past about ' + lim + ' m the surge reflected at the transformer can exceed its impulse level before the arrester limits it (IEC 60099-5 separation distance). Move the arrester next to the bushings.');
+    }
+  }
+  if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv' && y.kv >= 33 && !eq.some(e => e.type === 'sa')) add('warn', 'tx-no-arrester', [bay.id], bay.name + ' has no surge arrester', 'Put an arrester close to the transformer terminals (IEC 60071-2 insulation co-ordination).');
   if (bay.kind === 'line' && !eq.some(e => e.type === 'gantry')) add('warn', 'no-end', [bay.id], bay.name + ' has no line entry gantry', 'An overhead line bay ends at a gantry that takes the line in.');
   if (bay.kind === 'cable' && !eq.some(e => e.type === 'cse')) add('warn', 'no-end', [bay.id], bay.name + ' has no cable sealing end', 'A cable bay ends at the sealing ends where the cable leaves the yard.');
   if (bay.kind === 'tx' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
@@ -182,6 +303,13 @@ function bayRules(d, y, bay, bh, add) {
       const kv = bay.feeds.w === 'lv' ? it.P.lv : it.P.hv;
       if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('block', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'A bay connects to the winding of its own voltage. Change the transformer\'s ' + (bay.feeds.w === 'lv' ? 'LV' : 'HV') + ' rating or feed it from the ' + kv + ' kV yard.');
     }
+    // A strung connection takes a gantry, a cable a sealing end
+    const R = S && S.items && S.items[bay.feeds.item];
+    if (bay.kind === 'tx' && bay.feeds.w === 'hv' && R && R.term) {
+      const cabled = !!R.term.hvCable, g = eq.find(e => e.type === 'gantry'), c = eq.find(e => e.type === 'cse');
+      if (cabled && g) add('warn', 'end-mismatch', [g.id, bay.id], bay.name + ' ends in a gantry but its transformer is fed by cable', 'A cable connection ends at a sealing end, not a line entry gantry.');
+      else if (!cabled && c) add('warn', 'end-mismatch', [c.id, bay.id], bay.name + ' ends in a sealing end but its transformer is fed overhead', 'A strung connection to the transformer ends at a gantry or the bushings, not a cable sealing end.');
+    }
   }
 }
 
@@ -192,9 +320,17 @@ function siteRules(d, S, add) {
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const A = items[i], B = items[j], ra = ITEM_RULES[A.item.type], rb = ITEM_RULES[B.item.type];
     if (!ra || !rb) continue;
-    if (ra.cross.includes(B.item.type) || rb.cross.includes(A.item.type)) continue;
+    const ta = A.item.type, tb = B.item.type;
+    // A trench or duct bank meets a road only through a duct crossing
+    if ((ta === 'trench' && tb === 'road') || (ta === 'road' && tb === 'trench')) {
+      const T = ta === 'trench' ? A : B, Rd = ta === 'road' ? A : B;
+      if (overlapArea(foot(T), foot(Rd)) > 0.05 && !items.some(Q => Q.item.type === 'duct' && overlapArea(foot(Q), foot(T)) > 0.02 && overlapArea(foot(Q), foot(Rd)) > 0.02))
+        add('warn', 'trench-road', [T.item.id, Rd.item.id], nm(T) + ' crosses ' + nm(Rd) + ' with no duct crossing', 'Cables cross a road in a duct bank (a duct crossing under the road), not in an open trench a vehicle would break.');
+      continue;
+    }
+    if (ra.cross.includes(tb) || rb.cross.includes(ta)) continue;
     if (overlapArea(foot(A), foot(B)) > 0.05) {
-      const road = A.item.type === 'road' ? A : B.item.type === 'road' ? B : null;
+      const road = ta === 'road' ? A : tb === 'road' ? B : null;
       if (road) { const o = road === A ? B : A; add('block', 'road-over', [o.item.id, road.item.id], nm(road) + ' runs into ' + nm(o), 'A road keeps clear of plant and buildings. Move ' + (ITEM_RULES[o.item.type] || {}).why + ' off the road or the road round it.'); }
       else add('block', 'stands-on', [B.item.id, A.item.id], nm(B) + ' stands on ' + nm(A), cap(rb.why) + ' and ' + ra.why + ' cannot share the same ground. Move one of them.');
     }
@@ -234,6 +370,101 @@ function siteRules(d, S, add) {
     const ok = items.some(Q => r.near.types.includes(Q.item.type) && gapBetween(foot(R), foot(Q)) <= r.near.m);
     if (!ok) add('warn', 'alone', [R.item.id], nm(R) + ' protects nothing', cap(r.why) + ' stands within ' + r.near.m + ' m of the transformer or reactor it separates.');
   }
+  nerRules(items, foot, nm, add);
+  overheadRules(S, items, foot, nm, add);
+  secondaryRules(S, items, foot, nm, add);
+}
+
+/* A neutral earthing resistor sits by a transformer with a neutral to earth. The vector group
+   says which winding has one: capitals first for the HV (YN, ZN), lower case after for the LV. */
+export const neutralOf = (vector, hv, lv) => {
+  const v = String(vector == null ? 'YNd1' : vector).trim(), out = [];
+  if (/^(YN|ZN)/.test(v)) out.push(+hv);
+  if (/^[yz]n/.test(v.replace(/^[A-Z]+/, ''))) out.push(+lv);
+  return out;
+};
+function nerRules(items, foot, nm, add) {
+  const txs = items.filter(R => R.item.type === 'tx');
+  for (const N of items) {
+    if (N.item.type !== 'ner') continue;
+    const near = txs.filter(T => gapBetween(foot(N), foot(T)) <= NEAR_NER);
+    if (!near.length) { add('warn', 'ner-alone', [N.item.id], nm(N) + ' has no transformer beside it', 'An earthing resistor stands within ' + NEAR_NER + ' m of the transformer whose neutral it earths, so the neutral lead stays short.'); continue; }
+    const kvs = [].concat(...near.map(T => neutralOf(T.P.vector, T.P.hv, T.P.lv)));
+    if (!kvs.length) add('block', 'ner-no-neutral', [N.item.id, near[0].item.id], nm(N) + ' has no neutral to earth', nm(near[0]) + ' is ' + String(near[0].P.vector || 'YNd1') + ': no winding has a neutral point. Change its vector group to one with a neutral (YN or yn), or move the resistor to a transformer that has one.');
+    else if (!kvs.some(k => Math.abs(k - N.P.un) / N.P.un < 0.15)) add('warn', 'ner-kv', [N.item.id, near[0].item.id], nm(N) + ' is rated for ' + N.P.un + ' kV, the neutral beside it is at ' + kvs[0] + ' kV', 'Set its system voltage to the voltage of the winding whose neutral it earths.');
+  }
+}
+
+/* Clearances in the air round what stands on the ground: under a conductor, and beside live parts. */
+function overheadRules(S, items, foot, nm, add) {
+  const segs = [], live = [];
+  const ofYard = new Map(S.yards.map(yi => [yi.yard.id, yi]));
+  for (const yi of S.yards) {
+    const N = yi.sf.N / 1000, H = yi.sf.H / 1000, E = yi.sf.E / 1000;
+    const push = (pts, why) => { for (let i = 0; i < pts.length - 1; i++) segs.push({ a: pts[i], b: pts[i + 1], N, H, why }); for (const p of pts) live.push({ p, N, E }); };
+    for (const bus of yi.buses) for (const ph of bus.phases) push(ph, bus.bus.name);
+  }
+  for (const b of S.bays || []) {
+    const yi = ofYard.get(b.yardId); if (!yi) continue;
+    const N = yi.sf.N / 1000, H = yi.sf.H / 1000, E = yi.sf.E / 1000;
+    for (const c of b.conds || []) { for (let i = 0; i < c.pts.length - 1; i++) segs.push({ a: c.pts[i], b: c.pts[i + 1], N, H, why: b.bay.name }); for (const p of c.pts) live.push({ p, N, E }); }
+    for (const R of b.placed) for (const t of R.term) for (const v of Object.values(t)) live.push({ p: R.toWorld(v), N, E });
+  }
+  if (!segs.length) return;
+  const watch = { kiosk: 'N', bld: 'H', mast: 'N', dg: 'N', road: 'T' };
+  for (const R of items) {
+    const ty = R.item.type;
+    if (!watch[ty]) continue;
+    const poly = foot(R), xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+    const bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    let top = 0;
+    if (ty !== 'road') for (const p of (R.out && R.out.prims) || []) if (!p.only2d) top = Math.max(top, topZ(p));
+    // Under a conductor: the height of the thing, then the clearance over it (a roof is walked on: H; plant, N; a vehicle on a road: its profile and N)
+    let worst = null;
+    for (const s of segs) {
+      if (Math.max(s.a[0], s.b[0]) < bb[0] || Math.min(s.a[0], s.b[0]) > bb[2] || Math.max(s.a[1], s.b[1]) < bb[1] || Math.min(s.a[1], s.b[1]) > bb[3]) continue;
+      const need = ty === 'road' ? VEHICLE + s.N : top + (ty === 'bld' ? s.H : s.N), L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(1, Math.ceil(L / 0.5));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, p = [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t], z = s.a[2] + (s.b[2] - s.a[2]) * t;
+        if (z < need - 0.005 && inPoly(p, poly) && (!worst || z - need < worst.gap)) worst = { gap: z - need, z, need, why: s.why };
+      }
+    }
+    if (worst) add('warn', 'under-wire', [R.item.id], nm(R) + ' stands under ' + worst.why + ' with too little clearance', 'The conductor is ' + (Math.round(worst.z * 100) / 100) + ' m up over it and ' + (Math.round(worst.need * 100) / 100) + ' m is needed (' + (ty === 'road' ? 'a ' + VEHICLE + ' m vehicle profile plus N' : ty === 'bld' ? 'its roof plus H, people work there' : 'its top plus N') + '). Move it clear of the conductors or raise them.');
+    else if (ty !== 'road') {
+      // Beside live parts: N for plant, E for a building people occupy
+      let bad = null;
+      for (const l of live) {
+        if (l.p[0] < bb[0] - l.E || l.p[0] > bb[2] + l.E || l.p[1] < bb[1] - l.E || l.p[1] > bb[3] + l.E) continue;
+        const dxy = inPoly(l.p, poly) ? 0 : Math.min(...poly.map((q, i) => ptSeg(l.p, q, poly[(i + 1) % poly.length]))), dz = Math.max(0, l.p[2] - top), dd = Math.hypot(dxy, dz), c = ty === 'bld' ? l.E : l.N;
+        if (dd < c - 0.005 && (!bad || dd - c < bad.gap)) bad = { gap: dd - c, dd, c };
+      }
+      if (bad) add('warn', 'live-near', [R.item.id], nm(R) + ' is ' + (Math.round(bad.dd * 100) / 100) + ' m from live parts', 'Keep at least ' + (Math.round(bad.c * 100) / 100) + ' m (' + (ty === 'bld' ? 'the boundary clearance E' : 'the clearance N') + ') between ' + ITEM_RULES[ty].why + ' and anything live.');
+    }
+  }
+}
+
+/* The secondary side: a kiosk for every bay, and the cable routes that reach every kiosk,
+   transformer and switchgear building from the control building. */
+function secondaryRules(S, items, foot, nm, add) {
+  const kiosks = items.filter(R => R.item.type === 'kiosk');
+  const bays = (S.bays || []).filter(b => b.placed.length && b.strip && b.placed.some(R => isCb(R.el.type)));
+  if (bays.length && !kiosks.length) add('warn', 'no-kiosk', [bays[0].id], 'No marshalling kiosk serves the bays', 'Each bay with a breaker needs a marshalling kiosk for its CT, VT and breaker wiring (' + bays.length + ' bays have none).');
+  else for (const b of bays) {
+    const mine = kiosks.filter(K => (K.item.bays || []).includes(b.id));
+    if (!mine.length) { add('warn', 'no-kiosk', [b.id], b.bay.name + ' has no marshalling kiosk', 'Add a kiosk and list this bay in its properties, so the CT, VT and breaker wiring has somewhere to go.'); continue; }
+    const g = Math.min(...mine.map(K => gapBetween(foot(K), b.strip)));
+    if (g > KIOSK_REACH) add('warn', 'no-kiosk', [b.id, mine[0].item.id], b.bay.name + ' is ' + Math.round(g) + ' m from its kiosk', 'Keep the kiosk within ' + KIOSK_REACH + ' m of the bay: CT and VT cables that long overload the CT burden and pick up noise.');
+  }
+  // Cable routes: from a control building along trenches and ducts
+  const isSw = R => R.item.type === 'bld' && /switchgear/i.test(String((R.P && R.P.label) || ''));
+  const route = items.filter(R => R.item.type === 'trench' || R.item.type === 'duct');
+  const roots = items.filter(R => R.item.type === 'bld' && !isSw(R));
+  if (!route.length || !roots.length) return;
+  const net = roots.concat(route), polys = net.map(foot), seen = new Set(roots.map((_, i) => i)), todo = [...seen];
+  while (todo.length) { const i = todo.pop(); for (let j = 0; j < net.length; j++) if (!seen.has(j) && !(i < roots.length && j < roots.length) && gapBetween(polys[i], polys[j]) < LINK_GAP) { seen.add(j); todo.push(j); } }
+  const reached = polys.filter((_, i) => seen.has(i));
+  const cut = items.filter(R => (R.item.type === 'kiosk' || R.item.type === 'tx' || isSw(R)) && !reached.some(p => gapBetween(foot(R), p) < LINK_GAP));
+  for (const R of cut) add('warn', 'cut-off', [R.item.id], nm(R) + ' is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join its trench to the network, or the cables cannot be pulled in.');
 }
 
 /* ---- What a change newly breaks --------------------------------------------------------------- */
@@ -252,7 +483,7 @@ const PLURAL = { cb: 'circuit breakers', cbdt: 'circuit breakers', ds: 'disconne
 const plural = t => PLURAL[t] || t;
 
 // An item's plan outline from its primitives, when the layout gives none.
-function itemFoot(R) {
+export function itemFoot(R) {
   const P = R.P || {}, t = R.item.type;
   let hx, hy, cx = 0, cy = 0;
   if (R.out && R.out.foot) { hx = R.out.foot.x; hy = R.out.foot.y; }
@@ -291,8 +522,16 @@ export function overlapArea(A, B) {
   }
   return poly.length > 2 ? Math.abs(area(poly)) : 0;
 }
+function inPoly(pt, pg) {
+  let ins = false;
+  for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) {
+    const a = pg[i], b = pg[j];
+    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
+  }
+  return ins;
+}
 function area(P) { let s = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; }
-function gapBetween(A, B) {
+export function gapBetween(A, B) {
   if (overlapArea(A, B) > 0) return 0;
   let m = Infinity;
   for (const p of A) for (let i = 0; i < B.length; i++) m = Math.min(m, ptSeg(p, B[i], B[(i + 1) % B.length]));

@@ -12,12 +12,28 @@ import { project, bboxOf } from './project.js';
 import { SCHEMES } from './model.js';
 import { DEFS, BAY_KINDS } from './library.js';
 import { footprint } from './checks.js';
-import { sldScene, sldSvg, sldKey, SLD_FS_MIN } from './sld.js';
+import { designations } from './names.js';
+import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
+import { eqTag } from './names.js';
 
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
+// 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section below 1:250
+export const SHEET_AUTO = 'auto';
 export const SCALES = [50, 100, 200, 250, 500, 1000, 1250, 2000, 2500, 5000];
 
 const f2 = v => (Math.round(v * 100) / 100).toString();
+/* Lettering is upper case (ISO 3098, AS 1100.101). Unit symbols and the symbols of quantities
+   keep their case (kV, mm, Um), or the drawing would say a megavolt-ampere is a milli-anything. */
+const UNIT = { KV: 'kV', MM: 'mm', KA: 'kA', HZ: 'Hz', M: 'm', S: 's', KN: 'kN', KG: 'kg', KM: 'km', MW: 'MW', MVA: 'MVA', MVAR: 'MVAr', A: 'A' };
+const KEEP = /\b(Um|Ur|Ik|Ir|Irf|tk|ph|Ik'')\b/g;
+export function caps(s) {
+  s = String(s == null ? '' : s);
+  const keep = [];
+  let t = s.replace(KEEP, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
+  t = t.toUpperCase().replace(/(\d(?:\.\d+)?\s?)(KV|MM|KA|HZ|KN|KG|KM|MVAR|M|S|A)(?![A-Za-z0-9])/g, (m, a, u) => a + UNIT[u]);
+  return t.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
+}
+const FONT = 'ISOCPEUR, osifont, Arial, Helvetica, sans-serif';
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fm = v => (Math.round(v * 100) / 100).toFixed(2);
 
@@ -46,7 +62,7 @@ const HEIGHTS = {
 const CAP = 0.7;   // a capital's height in DM Sans (and Arial) as a share of the font size
 // Font sizes for the sheet: T.note is the font size whose capitals stand h.note high
 export function textSizes(sheet) {
-  const h = HEIGHTS[sheet === 'A0' ? 'A0' : 'A1'], T = { h };
+  const h = HEIGHTS[sheet === 'A0' ? 'A0' : 'A1'], T = { h, sheet };
   for (const k of Object.keys(h)) T[k] = h[k] / CAP;
   T.pitch = 1.6 * h.note;
   return T;
@@ -56,7 +72,7 @@ export function textSizes(sheet) {
 // a sheet falls back to where DM Sans is missing
 const tw = (s, fs, bold) => {
   let w = 0;
-  for (const ch of String(s)) w += ch === ' ' ? 0.28 : /[A-Z]/.test(ch) ? 0.69 : /[0-9]/.test(ch) ? 0.56 : /[iljtf.,:;|!'()-]/.test(ch) ? (bold ? 0.31 : 0.27) : /[a-z]/.test(ch) ? (bold ? 0.57 : 0.52) : 0.6;
+  for (const ch of caps(s)) w += ch === ' ' ? 0.28 : /[A-Z]/.test(ch) ? 0.69 : /[0-9]/.test(ch) ? 0.56 : /[iljtf.,:;|!'()-]/.test(ch) ? (bold ? 0.31 : 0.27) : /[a-z]/.test(ch) ? (bold ? 0.57 : 0.52) : 0.6;
   return w * fs;
 };
 
@@ -155,18 +171,70 @@ export function secLetter(S, bayId) {
 }
 
 // The sheet: its frame, the title block column and the drawing area left of it, in paper mm
-function sheetGeom(d) {
-  const [SW, SH] = SHEETS[d.draw.sheet] || SHEETS.A1;
+function sheetGeom(d, sh) {
+  const [SW, SH] = SHEETS[sh] || SHEETS.A1;
   const small = SW < 500;
   const fr = { x0: 20, y0: 10, x1: SW - 10, y1: SH - 10 };
   const colW = small ? 128 : 180;
   const area = { x0: fr.x0 + 6, y0: fr.y0 + 6, x1: fr.x1 - colW - 6, y1: fr.y1 - 6 };
-  return { SW, SH, small, fr, colW, area };
+  return { SW, SH, small, fr, colW, area, sh };
+}
+
+/* The model extents a view has to fit (metres): the site for a plan, the shapes for a section */
+function modelBox(d, V) {
+  let bb = bboxOf(V.shapes);
+  if (V.kind === 'plan') bb = { x0: Math.min(bb.x0, 0), y0: Math.min(bb.y0, 0), x1: Math.max(bb.x1, d.site.W), y1: Math.max(bb.y1, d.site.D) };
+  if (!isFinite(bb.x0)) bb = { x0: 0, y0: 0, x1: 10, y1: 10 };
+  if (V.kind !== 'plan') bb.y0 = Math.min(bb.y0, -1.5);
+  return bb;
+}
+/* The scale a view is drawn at on a sheet, and whether a plan is turned a quarter to get a larger
+   one: the largest standard scale that fits, or the reader's own when it does. A plan lies turned
+   (as real general arrangements are) only when that gives a larger scale, or when the reader's
+   scale fits no other way. */
+// Paper a section's levels take right of the view: the chain, the triangle and the longest name
+const levelRoom = T => 24 + tw('+00.000 Earthwire peak', T.note);
+function fitView(want, V, bb, G, canTurn) {
+  const py = V.kind === 'plan' ? 30 : 34;
+  // A section or elevation keeps room on its right for the height chain and the named levels
+  const aw = G.area.x1 - G.area.x0 - (V.kind === 'plan' ? 52 : Math.max(56, 16 + levelRoom(textSizes(G.sh)))), ah = G.area.y1 - G.area.y0 - 2 * py;
+  const mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0, turn = canTurn && V.kind === 'plan';
+  const fits = (sc, r) => (r ? mh : mw) * 1000 / sc <= aw && (r ? mw : mh) * 1000 / sc <= ah;
+  let scale, rot = 0;
+  if (want > 0) { scale = want; if (turn && !fits(scale, 0) && fits(scale, 1)) rot = 1; }
+  else {
+    const a = SCALES.find(v => fits(v, 0)), b = turn ? SCALES.find(v => fits(v, 1)) : undefined;
+    scale = a;
+    if (b && (!a || b < a)) { scale = b; rot = 1; }
+    if (!scale) scale = SCALES[SCALES.length - 1];
+  }
+  return { scale, rot, mw, mh, aw, ah };
+}
+/* The sheet a design is drawn on. 'auto' is A1, stepping up to A0 when A1 would force the plan
+   below 1:500 or a section below 1:250; every sheet of the set takes the same size. */
+const sheetCache = new WeakMap();
+export function effSheet(S, d) {
+  const s = d.draw.sheet;
+  if (s !== SHEET_AUTO) return SHEETS[s] ? s : 'A1';
+  let c = sheetCache.get(S);
+  if (c) return c;
+  c = 'A1';
+  try {
+    const G = sheetGeom(d, 'A1');
+    const pv = viewShapes(S, 'plan');
+    if (fitView(0, pv, modelBox(d, pv), G, true).scale > 500) c = 'A0';
+    else for (const b of S.bays) {
+      const sv = viewShapes(S, 'sec:' + b.id);
+      if (sv.kind === 'sec' && fitView(0, sv, modelBox(d, sv), G, false).scale > 250) { c = 'A0'; break; }
+    }
+  } catch (e) { c = 'A1'; }
+  sheetCache.set(S, c);
+  return c;
 }
 
 /* The single line diagram fitted in the drawing area: diagram units to paper mm by k. */
 export function sldLaid(S, d) {
-  const G = sheetGeom(d), scn = sldScene(S, d), pad = 14;
+  const G = sheetGeom(d, effSheet(S, d)), scn = sldScene(S, d), pad = 14;
   const aw = G.area.x1 - G.area.x0 - 2 * pad, ah = G.area.y1 - G.area.y0 - 2 * pad;
   const k = Math.max(0.25, Math.min(aw / scn.W, ah / scn.H, G.small ? 1.25 : 1.7));
   const ox = (G.area.x0 + G.area.x1) / 2 - (scn.x0 + scn.W / 2) * k, oy = (G.area.y0 + G.area.y1) / 2 - (scn.y0 + scn.H / 2) * k;
@@ -175,10 +243,10 @@ export function sldLaid(S, d) {
 
 function drawSLD(S, d, opts) {
   const print = !!opts.print, L = sldLaid(S, d), { SW, SH, fr, colW, area } = L;
-  const V = { kind: 'sld', legend: L.scn.legend }, T = textSizes(d.draw.sheet);
+  const V = { kind: 'sld', legend: L.scn.legend }, T = textSizes(L.sh);
   const sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
   const out = [];
-  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg sd-sld' + (print ? ' sd-print' : '') + '" font-family="DM Sans, Arial, Helvetica, sans-serif">');
+  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg sd-sld' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
   if (print) out.push('<style>' + PRINT_CSS + '</style>');
   out.push('<defs><clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath></defs>');
   out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
@@ -198,30 +266,48 @@ function drawSLD(S, d, opts) {
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
   const V = viewShapes(S, view || 'plan');
-  const print = !!opts.print, T = textSizes(d.draw.sheet);
-  const { SW, SH, fr, colW, area } = sheetGeom(d);
-  // Model extents: the site for a plan, the shapes for a section
-  let bb = bboxOf(V.shapes);
-  if (V.kind === 'plan') bb = { x0: Math.min(bb.x0, 0), y0: Math.min(bb.y0, 0), x1: Math.max(bb.x1, d.site.W), y1: Math.max(bb.y1, d.site.D) };
-  if (!isFinite(bb.x0)) bb = { x0: 0, y0: 0, x1: 10, y1: 10 };
-  if (V.kind !== 'plan') { bb.y0 = Math.min(bb.y0, -1.5); }
-  const mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0;
-  const padX = V.kind === 'plan' ? 30 : 28, padY = V.kind === 'plan' ? 30 : 34;
-  const aw = area.x1 - area.x0 - 2 * padX, ah = area.y1 - area.y0 - 2 * padY;
-  let scale = d.draw.scale > 0 ? d.draw.scale : SCALES.find(s => mw * 1000 / s <= aw && mh * 1000 / s <= ah) || SCALES[SCALES.length - 1];
+  const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh);
+  const G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G;
+  const bb = modelBox(d, V);
+  // A picture on a page of its own (opts.idp) never turns; a sheet's plan may
+  const fit = fitView(d.draw.scale > 0 ? d.draw.scale : 0, V, bb, G, !opts.idp);
+  // A long section or elevation that would land below 1:250 goes in two strips at the next larger
+  // scale, cut in a gap between items (the reader's own scale is left alone)
+  if ((V.kind === 'sec' || V.kind === 'side') && !(d.draw.scale > 0) && fit.scale > 250) {
+    const st = planStrips(V, bb, G, fit);
+    if (st) return drawStrips(S, d, V, view, opts, G, bb, st, T, sh);
+  }
+  const { scale, rot, mw, mh, aw } = fit;
   const k = 1000 / scale;
   // A section or an elevation carries its height chain and levels on its right: it sits left
   // of centre by as much as its width leaves free, so the scale is the one it always was
+  // and never so far right that the named levels run into the side column
   const shift = V.kind === 'plan' ? 0 : -Math.min(10, Math.max(0, (aw - mw * k) / 2));
-  const cx = (area.x0 + area.x1) / 2 + shift, cy = (area.y0 + area.y1) / 2;
-  const ox = cx - (bb.x0 + mw / 2) * k, oy = cy + (bb.y0 + mh / 2) * k;
+  let cx = (area.x0 + area.x1) / 2 + shift;
+  if (V.kind !== 'plan') {
+    const half = mw * k / 2, right = levelRoom(T);
+    cx = Math.max(area.x0 + 8 + half, Math.min(cx, area.x1 - right - half));
+  }
+  const cy = (area.y0 + area.y1) / 2;
+  const mx = bb.x0 + mw / 2, my = bb.y0 + mh / 2;
+  // Model (x east, y north) to paper (y down). Turned a quarter counter-clockwise, east is up the
+  // sheet and north to its left.
+  const C = rot ? p => [cx - (p[1] - my) * k, cy - (p[0] - mx) * k] : p => [cx + (p[0] - mx) * k, cy - (p[1] - my) * k];
+  const ox = cx - mx * k, oy = cy + my * k;
   const X = x => ox + x * k, Y = y => oy - y * k;
-  const P = p => f2(X(p[0])) + ',' + f2(Y(p[1]));
-  const map = { k, ox, oy, scale, SW, SH, toModel: (px, py) => [(px - ox) / k, (oy - py) / k], kind: V.kind, V };
+  const P = p => { const q = C(p); return f2(q[0]) + ',' + f2(q[1]); };
+  const map = {
+    k, ox, oy, rot, scale, SW, SH, kind: V.kind, V,
+    toPaper: (x, y) => C([x, y]),
+    toModel: rot ? (px, py) => [mx - (py - cy) / k, my - (px - cx) / k] : (px, py) => [(px - ox) / k, (oy - py) / k],
+    // A step on paper to the step in the model, and back
+    dModel: rot ? (dx, dy) => [-dy / k, -dx / k] : (dx, dy) => [dx / k, -dy / k],
+    dPaper: rot ? (dx, dy) => [-dy * k, -dx * k] : (dx, dy) => [dx * k, -dy * k],
+  };
 
   const sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
   const out = [];
-  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + (print ? ' sd-print' : '') + '" font-family="DM Sans, Arial, Helvetica, sans-serif">');
+  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
   if (print) out.push('<style>' + PRINT_CSS + '</style>');
   out.push('<defs><clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath>' +
     '<pattern id="sdEarth" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" class="sd-hatch"/></pattern>' +
@@ -234,21 +320,28 @@ export function draw(S, d, view, opts = {}) {
   if (!print && V.kind === 'plan') {
     for (const b of S.bays) out.push('<polygon class="sd-pick" data-o="' + b.id + '" points="' + b.strip.map(P).join(' ') + '"/>');
   }
-  if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw));
-  if (V.kind === 'plan') out.push(sitePlan(S, d, X, Y, P, sw, print));
+  if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw, T));
+  if (V.kind === 'plan') out.push(sitePlan(S, d, C, sw, print));
   // The drawing itself, far to near
   // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
   const rank = s => s.ly === 'bey' ? 0 : 1;
   const shapes = V.shapes.slice().sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
-  for (const s of shapes) out.push(shapeSvg(s, P, X, Y, k, sw, print));
+  for (const s of shapes) out.push(shapeSvg(s, P, C, k, sw, print));
   out.push('</g>');
 
+  // Furniture and the view's title go by the extent of the drawing on paper, whichever way it lies
+  let pbb = bb, PX = X, PY = Y;
+  if (V.kind === 'plan') {
+    const c0 = C([bb.x0, bb.y0]), c1 = C([bb.x1, bb.y1]);
+    pbb = { x0: Math.min(c0[0], c1[0]), x1: Math.max(c0[0], c1[0]), y0: -Math.max(c0[1], c1[1]), y1: -Math.min(c0[1], c1[1]) };
+    PX = x => x; PY = y => -y;
+  }
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
-  if (V.kind === 'plan') out.push(planAnnot(S, d, X, Y, P, k, sw, opts, T));
+  if (V.kind === 'plan') out.push(planAnnot(S, d, C, P, k, sw, opts, T, rot, V));
   else if (V.kind === 'sec') out.push(secAnnot(S, d, V, X, Y, P, k, sw, bb, T));
   else out.push(sideAnnot(S, d, V, X, Y, P, k, sw, bb, T));
-  out.push(viewTitle(d, V, X, Y, bb, area, scale, T));
-  out.push(furniture(S, d, V, X, Y, bb, area, T));
+  out.push(viewTitle(d, V, PX, PY, pbb, area, scale, T));
+  out.push(furniture(S, d, V, PX, PY, pbb, area, T, rot));
   out.push('</g>');
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, scale, sw, view, print, T));
@@ -256,6 +349,84 @@ export function draw(S, d, view, opts = {}) {
   let svg = out.join('');
   // More than one sheet on a page (the template pictures) keeps its own clip and patterns
   if (opts.idp) svg = svg.replace(/\bsd(Clip|Earth|Wall)\b/g, opts.idp + '$1');
+  return { svg, map };
+}
+
+/* Two strips for a long view: the next larger standard scale, and a cut in a gap between items
+   near the middle, when two strips at that scale fit the drawing area. */
+function planStrips(V, bb, G, fit) {
+  const i = SCALES.indexOf(fit.scale);
+  if (i < 1) return null;
+  const sc = SCALES[i - 1], k = 1000 / sc, mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0;
+  const iv = [];
+  for (const s of V.shapes) {
+    // Only what the plane cuts has to stay whole: plant beyond it is drawn thin on both strips
+    if (s.t === 'line' || !['eq', 'ins', 'st', 'conc', 'bld', 'wall'].includes(s.cls) || s.hid || s.ly === 'bey') continue;
+    const b = bboxOf([s]);
+    iv.push([b.x0 - 0.4, b.x1 + 0.4]);
+  }
+  let xc = null;
+  for (let off = 0; off <= 0.16 * mw && xc == null; off += 0.25) for (const sg of [0, 1, -1]) {
+    const c = bb.x0 + mw / 2 + sg * off;
+    if (!iv.some(q => c > q[0] && c < q[1])) { xc = c; break; }
+  }
+  if (xc == null) return null;
+  const wmax = Math.max(xc - bb.x0, bb.x1 - xc) * k, aw = G.area.x1 - G.area.x0 - 60, A = G.area.y1 - G.area.y0;
+  if (wmax > aw || 2 * mh * k + 30 + 24 + 34 + 12 > A) return null;
+  return { scale: sc, xc };
+}
+
+/* The strips drawn: each its own part of the length, both at the one scale, with a match line at the cut */
+function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
+  const print = !!opts.print, { SW, SH, fr, colW, area } = G, k = 1000 / st.scale, sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
+  const mh = bb.y1 - bb.y0, H = mh * k, gap = 30, total = 2 * H + gap + 24 + 34;
+  const top1 = area.y0 + Math.max(6, (area.y1 - area.y0 - total) / 2), cx = (area.x0 + area.x1) / 2 - 12;
+  const strips = [[bb.x0, st.xc], [st.xc, bb.x1]].map(([lo, hi], i) => {
+    const top = top1 + i * (H + gap), mid = (lo + hi) / 2;
+    return { lo, hi, top, X: x => cx + (x - mid) * k, Y: y => top + (bb.y1 - y) * k, bb: { x0: lo, x1: hi, y0: bb.y0, y1: bb.y1 } };
+  });
+  const out = [];
+  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
+  if (print) out.push('<style>' + PRINT_CSS + '</style>');
+  out.push('<defs>' + strips.map((q, i) => '<clipPath id="sdClipS' + i + '"><rect x="' + f2(q.X(q.lo)) + '" y="' + f2(q.top - 8) + '" width="' + f2((q.hi - q.lo) * k) + '" height="' + f2(H + 12) + '"/></clipPath>').join('') +
+    '<clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath>' +
+    '<pattern id="sdEarth" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" class="sd-hatch"/></pattern>' +
+    '<pattern id="sdWall" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.6" class="sd-hatch"/></pattern></defs>');
+  out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
+  if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
+  const rank = s => s.ly === 'bey' ? 0 : 1;
+  strips.forEach((q, i) => {
+    const C = p => [q.X(p[0]), q.Y(p[1])], P = p => { const c = C(p); return f2(c[0]) + ',' + f2(c[1]); };
+    out.push('<g clip-path="url(#sdClipS' + i + ')">');
+    out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T));
+    const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
+    for (const s of shapes) out.push(shapeSvg(s, P, C, k, sw, print));
+    out.push('</g>');
+  });
+  out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
+  strips.forEach((q, i) => {
+    out.push(V.kind === 'sec' ? secAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T) : sideAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T));
+    // The match line: a chain-thick line at the cut, the same words at both ends
+    const xm = q.X(st.xc), y0 = q.Y(bb.y1) - 3, y1 = q.Y(bb.y0) + 2;
+    out.push('<line class="sd-match" x1="' + f2(xm) + '" y1="' + f2(y0) + '" x2="' + f2(xm) + '" y2="' + f2(y1) + '" ' + sw('wall') + '/>');
+    out.push(text(xm, y0 - 1.2, 'Match line X–X, see ' + (i ? 'above' : 'below'), 'sd-t sd-b', 'middle', 0, T.note));
+  });
+  const q2 = strips[1], px0 = Math.min(...strips.map(q => q.X(q.lo))), px1 = Math.max(...strips.map(q => q.X(q.hi)));
+  out.push(viewTitle(d, V, x => x, q2.Y, { x0: cx, x1: cx, y0: bb.y0, y1: bb.y1 }, area, st.scale, T));
+  out.push(furniture(S, d, V, x => x, y => -y, { x0: px0, x1: px1, y0: -(q2.top + H), y1: -top1 }, area, T, 0));
+  out.push('</g>');
+  if (!print) out.push('<g class="sd-overlay"></g>');
+  if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, st.scale, sw, view, print, T));
+  out.push('</svg>');
+  let svg = out.join('');
+  if (opts.idp) svg = svg.replace(/\bsd(Clip\w*|Earth|Wall)\b/g, opts.idp + '$1');
+  const pick = x => x > st.xc ? 1 : 0;
+  const map = {
+    k, ox: strips[0].X(0), oy: strips[0].Y(0), rot: 0, scale: st.scale, SW, SH, kind: V.kind, V, strips: 2,
+    toPaper: (x, y) => { const q = strips[pick(x)]; return [q.X(x), q.Y(y)]; },
+    toModel: (px, py) => { const i = py > (strips[0].top + H + strips[1].top) / 2 ? 1 : 0, q = strips[i]; return [(px - cx) / k + (q.lo + q.hi) / 2, bb.y1 - (py - q.top) / k]; },
+    dModel: (dx, dy) => [dx / k, -dy / k], dPaper: (dx, dy) => [dx * k, -dy * k],
+  };
   return { svg, map };
 }
 
@@ -268,14 +439,14 @@ export function ghostSvg(S, map, ids, soft = []) {
   if (map.kind === 'plan') shapes = project(S.prims.filter(keep), { mode: 'plan' });
   else if (map.kind === 'sec' && map.V && map.V.bay) shapes = viewShapes(S, 'sec:' + map.V.bay.id).shapes.filter(keep);
   else return '';
-  const X = x => map.ox + x * map.k, Y = y => map.oy - y * map.k, P = p => f2(X(p[0])) + ',' + f2(Y(p[1]));
+  const C = p => map.toPaper(p[0], p[1]), P = p => { const q = C(p); return f2(q[0]) + ',' + f2(q[1]); };
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
-    .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, X, Y, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
+    .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
     .join('');
 }
 
 /* ---- One shape ----------------------------------------------------------------------------- */
-function shapeSvg(s, P, X, Y, k, sw, print) {
+function shapeSvg(s, P, C, k, sw, print) {
   const o = s.o ? ' data-o="' + esc(s.o) + '"' : '';
   let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
   if (s.sub) cls = 'sd-sub sd-' + s.cls;
@@ -289,10 +460,10 @@ function shapeSvg(s, P, X, Y, k, sw, print) {
   }
   if (s.t === 'circle') {
     const r = Math.max(s.r * k, s.dot ? 0.35 : 0.05);
-    return '<circle class="' + cls + (s.dot ? ' sd-dot' : '') + '"' + o + ' cx="' + f2(X(s.c[0])) + '" cy="' + f2(Y(s.c[1])) + '" r="' + f2(r) + '" ' + sw(wcls) + '/>';
+    return '<circle class="' + cls + (s.dot ? ' sd-dot' : '') + '"' + o + ' cx="' + f2(C(s.c)[0]) + '" cy="' + f2(C(s.c)[1]) + '" r="' + f2(r) + '" ' + sw(wcls) + '/>';
   }
   if (s.t === 'ring') {
-    const cx = X(s.c[0]), cy = Y(s.c[1]), R = s.r * k, r = s.r0 * k;
+    const cx = C(s.c)[0], cy = C(s.c)[1], R = s.r * k, r = s.r0 * k;
     return '<path class="' + cls + '"' + o + ' fill-rule="evenodd" d="M' + f2(cx - R) + ' ' + f2(cy) + 'a' + f2(R) + ' ' + f2(R) + ' 0 1 0 ' + f2(2 * R) + ' 0a' + f2(R) + ' ' + f2(R) + ' 0 1 0 ' + f2(-2 * R) + ' 0Z M' + f2(cx - r) + ' ' + f2(cy) + 'a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(2 * r) + ' 0a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(-2 * r) + ' 0Z" ' + sw(wcls) + '/>';
   }
   const tag = s.open ? 'polyline' : 'polygon';
@@ -329,26 +500,33 @@ function frame(fr, SW, SH, sw, T) {
 }
 
 /* ---- Site in plan: boundary, fence symbols, gate ----------------------------------------- */
-function sitePlan(S, d, X, Y, P, sw, print) {
-  const o = [], st = S.site;
+function sitePlan(S, d, C, sw, print) {
+  const o = [], st = S.site, P = p => C(p).map(f2).join(',');
   o.push('<polygon class="sd-boundary" data-o="site" points="' + st.boundary.map(P).join(' ') + '" ' + sw('eq') + '/>');
   // Fence: crosses along it, the drawing symbol for a fence line
   const f = st.fence;
   for (let i = 0; i < 4; i++) {
     const a = f[i], b = f[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
     for (let j = 0; j < n; j++) {
-      const t = (j + 0.5) / n, x = X(a[0] + (b[0] - a[0]) * t), y = Y(a[1] + (b[1] - a[1]) * t);
-      if (st.gate && Math.hypot(a[0] + (b[0] - a[0]) * t - (st.gate.a[0] + st.gate.b[0]) / 2, a[1] + (b[1] - a[1]) * t - (st.gate.a[1] + st.gate.b[1]) / 2) < d.site.gateW) continue;
+      const t = (j + 0.5) / n, [x, y] = C([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
+      if (st.gate && Math.hypot(px - (st.gate.a[0] + st.gate.b[0]) / 2, py - (st.gate.a[1] + st.gate.b[1]) / 2) < d.site.gateW) continue;
+      if (st.ped && Math.hypot(px - (st.ped.a[0] + st.ped.b[0]) / 2, py - (st.ped.a[1] + st.ped.b[1]) / 2) < 1.6) continue;
       o.push('<path class="sd-fencex" d="M' + f2(x - 0.9) + ' ' + f2(y - 0.9) + 'l1.8 1.8M' + f2(x - 0.9) + ' ' + f2(y + 0.9) + 'l1.8 -1.8"/>');
     }
   }
   return o.join('');
 }
 
-function ground(bb, X, Y, k, sw) {
+function ground(bb, X, Y, k, sw, T) {
   const x0 = X(bb.x0 - 4), x1 = X(bb.x1 + 4), y = Y(0);
+  const yr = Y(-0.15), ye = Y(-0.6);
   return '<rect class="sd-earth" x="' + f2(x0) + '" y="' + f2(y) + '" width="' + f2(x1 - x0) + '" height="3"/>' +
-    '<line class="sd-ground" x1="' + f2(x0) + '" y1="' + f2(y) + '" x2="' + f2(x1) + '" y2="' + f2(y) + '" ' + sw('wall') + '/>';
+    '<line class="sd-ground" x1="' + f2(x0) + '" y1="' + f2(y) + '" x2="' + f2(x1) + '" y2="' + f2(y) + '" ' + sw('wall') + '/>' +
+    // Crushed rock surfacing, 150 mm, and the earth grid 0.6 m down (IEEE 80), both typical
+    '<line class="sd-rock" x1="' + f2(x0) + '" y1="' + f2(yr) + '" x2="' + f2(x1) + '" y2="' + f2(yr) + '"/>' +
+    '<line class="sd-egrid" x1="' + f2(x0) + '" y1="' + f2(ye) + '" x2="' + f2(x1) + '" y2="' + f2(ye) + '"/>' +
+    textAt(x0 + 1, ye + T.h.lab + 1.2, 'Earth grid 0.6 m below FGL. 150 mm crushed rock', 'sd-tbl', 'start', 0, T.lab);
 }
 
 /* ---- Annotation helpers -------------------------------------------------------------------- */
@@ -362,7 +540,7 @@ function haloed(x, y, s, cls, anchor, rot, size) {
 function textAt(x, y, s, cls = 'sd-t', anchor = 'middle', rot = 0, size) {
   const t = rot ? ' transform="rotate(' + f2(rot) + ' ' + f2(x) + ' ' + f2(y) + ')"' : '';
   const fs = size ? ' font-size="' + f2(size) + '"' : '';
-  return '<text class="' + cls + '" x="' + f2(x) + '" y="' + f2(y) + '" text-anchor="' + anchor + '"' + t + fs + '>' + esc(s) + '</text>';
+  return '<text class="' + cls + '" x="' + f2(x) + '" y="' + f2(y) + '" text-anchor="' + anchor + '"' + t + fs + '>' + esc(caps(s)) + '</text>';
 }
 /* A linear dimension between paper points a and b, its line offset by off (mm) to the left of
    a→b, value in metres. The value stands over the line, read from the bottom or the right
@@ -403,12 +581,12 @@ function dim(a, b, off, value, sw, label, T) {
 }
 
 /* ---- Plan annotation ----------------------------------------------------------------------- */
-function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
-  const o = [], site = S.site, xy = p => [X(p[0]), Y(p[1])];
+function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
+  const o = [], site = S.site, names = designations(d);
   // Bay centre lines
   for (const b of S.bays) {
     const W = b.F.toWorld, a = W([b.x0 - 1, 0, 0]), e = W([b.x1 + 1, 0, 0]);
-    if (d.draw.cl !== false) o.push('<line class="sd-cl" x1="' + f2(X(a[0])) + '" y1="' + f2(Y(a[1])) + '" x2="' + f2(X(e[0])) + '" y2="' + f2(Y(e[1])) + '"/>');
+    if (d.draw.cl !== false) { const pa = xy(a), pe = xy(e); o.push('<line class="sd-cl" x1="' + f2(pa[0]) + '" y1="' + f2(pa[1]) + '" x2="' + f2(pe[0]) + '" y2="' + f2(pe[1]) + '"/>'); }
     if (b.bay.kind === 'spare' && !b.placed.length) {
       o.push('<polygon class="sd-future" points="' + b.strip.map(P).join(' ') + '"/>');
     }
@@ -437,7 +615,7 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   const reserved = [];
   if (d.draw.cl !== false) S.bays.forEach((b, bi) => {
     const others = stripB.filter((q, j) => j !== bi), tries = [];
-    for (const a of [1, 3, 5, 8, 12]) tries.push([b.x1 + a, 1]);
+    for (const a of [1, 3, 5, 8, 12, 16, 22]) tries.push([b.x1 + a, 1]);
     for (const a of [1, 3, 5]) tries.push([b.x0 - a, -1]);
     let m = null;
     for (const [a, dir] of tries) {
@@ -448,6 +626,52 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
     o.push(m.svg.replace('class="sd-secm"', 'class="sd-secm' + (opts.secBay === b.id ? ' sd-secon' : '') + '"'));
     reserved.push(m.box);
   });
+  // Bay titles (IEC 81346 tag over the bay's name) at each bay's outer end, staggered outwards from
+  // the end until clear of the plant, the other bays and each other, before the section marks
+  // take what is left
+  const obs = planObstacles(V, xy);
+  const sb0 = pbox(site.boundary.map(xy)), titles = [];
+  if (d.draw.labels !== false) S.bays.forEach((b, bi) => {
+    const tag = names.bays[b.id] || '', nm = b.bay.name || '', W = b.F.toWorld;
+    if (!tag && !nm) return;
+    const w = Math.max(tw(tag, T.note, true), tw(nm, T.note, true)) + 1.6, bh = T.h.note + T.pitch + 1;
+    const e0 = xy(W([b.x1, 0, 0])), e1 = xy(W([b.x1 + 1, 0, 0]));
+    let ex = e1[0] - e0[0], ey = e1[1] - e0[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
+    const vert = Math.abs(ey) >= Math.abs(ex) * 0.7, others = stripB.filter((q, j) => j !== bi);
+    let placed = false;
+    for (let i = 0; i < 24; i++) {
+      const a = 1 + 1.4 * i, Pp = xy(W([b.x1 + a, 0, 0]));
+      let bb, ax, an;
+      if (vert) { bb = [Pp[0] - w / 2, ey > 0 ? Pp[1] : Pp[1] - bh, Pp[0] + w / 2, ey > 0 ? Pp[1] + bh : Pp[1]]; ax = Pp[0]; an = 'middle'; }
+      else { bb = ex > 0 ? [Pp[0], Pp[1] - bh / 2, Pp[0] + w, Pp[1] + bh / 2] : [Pp[0] - w, Pp[1] - bh / 2, Pp[0], Pp[1] + bh / 2]; ax = ex > 0 ? Pp[0] + 0.8 : Pp[0] - 0.8; an = ex > 0 ? 'start' : 'end'; }
+      if (bb[0] < sb0[0] || bb[2] > sb0[2] || bb[1] < sb0[1] || bb[3] > sb0[3] || hitAny(bb, plant) || hitAny(bb, others) || hitAny(bb, reserved)) continue;
+      const y1 = bb[1] + T.h.note + 0.4;
+      titles.push(haloed(ax, y1, tag, 'sd-t sd-t-bay', an, 0, T.note) + haloed(ax, y1 + T.pitch, nm, 'sd-t sd-t-baynm', an, 0, T.note));
+      reserved.push(bb);
+      placed = true;
+      break;
+    }
+    if (placed) return;
+    // No room at the end: inside the bay on its centre line (over conductors, never over
+    // equipment), then on a leader from a free spot near the end
+    const fits = (bb) => !(bb[0] < sb0[0] || bb[2] > sb0[2] || bb[1] < sb0[1] || bb[3] > sb0[3] || hitAny(bb, reserved) || obs.boxes.some(q => bb[0] < q[2] && bb[2] > q[0] && bb[1] < q[3] && bb[3] > q[1]));
+    for (let a = b.x1 - 1; a > b.x0 + 1 && !placed; a -= 1) {
+      const Pp = xy(W([a, 0, 0])), bb = [Pp[0] - w / 2, Pp[1] - bh / 2, Pp[0] + w / 2, Pp[1] + bh / 2], y1 = bb[1] + T.h.note + 0.4;
+      if (!fits(bb)) continue;
+      titles.push(haloed(Pp[0], y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note) + haloed(Pp[0], y1 + T.pitch, nm, 'sd-t sd-t-baynm', 'middle', 0, T.note));
+      reserved.push(bb); placed = true;
+    }
+    for (const r of [10, 16, 22, 30, 40]) for (let q = 0; q < 8 && !placed; q++) {
+      const ang = q * Math.PI / 4, cx = e0[0] + Math.cos(ang) * (r + w / 2), cy = e0[1] + Math.sin(ang) * (r + bh / 2);
+      const bb = [cx - w / 2, cy - bh / 2, cx + w / 2, cy + bh / 2];
+      if (!fits(bb) || hitAny(bb, others) || obs.hits(bb)) continue;
+      const y1 = bb[1] + T.h.note + 0.4, lx = Math.max(bb[0], Math.min(bb[2], e0[0])), ly = Math.max(bb[1], Math.min(bb[3], e0[1]));
+      titles.push('<line class="sd-lead" x1="' + f2(e0[0]) + '" y1="' + f2(e0[1]) + '" x2="' + f2(lx) + '" y2="' + f2(ly) + '"/><circle class="sd-ldot" cx="' + f2(e0[0]) + '" cy="' + f2(e0[1]) + '" r="0.4"/>' +
+        textAt(cx, y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note) + textAt(cx, y1 + T.pitch, nm, 'sd-t sd-t-baynm', 'middle', 0, T.note));
+      reserved.push(bb); placed = true;
+    }
+  });
+  o.push(...titles);
   // The structure grid: a bubble on each line between bays, numbered along the busbars, out past
   // the bay dimensions (moved further out where plant stands there)
   if (d.draw.cl !== false) for (const yi of S.yards) {
@@ -505,7 +729,7 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
       solid.push([Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]);
     }
     const order = { yard: 0, item: 1, bay: 2, bus: 3, el: 4 };
-    for (const L of S.labels.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
+    for (let L of S.labels.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
       const p = xy(L.at);
       // On screen a label picks what it names
       const text = (...a) => { const t = textAt(...a); return opts.print || !L.o ? t : t.replace('<text ', '<text data-o="' + esc(L.o) + '" '); };
@@ -540,8 +764,11 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
         }
         continue;
       }
+      if (L.kind === 'bay') continue;
       if (L.kind === 'bay') {
-        let ang = -(L.yaw || 0) * 180 / Math.PI;
+        L = Object.assign({}, L, { text: (names.bays[L.o] ? names.bays[L.o] + ' ' : '') + L.text });
+        const pa = xy([L.at[0], L.at[1]]), pb = xy([L.at[0] + Math.cos(L.yaw || 0), L.at[1] + Math.sin(L.yaw || 0)]);
+        let ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
         if (ang > 90.01) ang -= 180; if (ang <= -90.01) ang += 180;
         const vertical = Math.abs(Math.abs(ang) - 90) < 1;
         const len = tw(L.text, fn, true), th = hn + 0.6;
@@ -557,18 +784,38 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
         if (!hit(bb, strips) && take(bb)) o.push(text(p[0], yb, L.text, 'sd-t sd-t-bus', 'end', 0, fn));
         continue;
       }
-      // A designation stands clear of its symbol: between the equipment rows where the bay runs up
-      // the sheet (it then crosses only the middle conductor), between the phases where it runs
-      // across, else where the layout put it
-      const R = S.els[L.o], wl = tw(L.text, fn) + 1, cands = [];
-      if (R && R.F) {
-        const W = R.F.toWorld, ph = R.F.ph, x = R.el.x, a0 = xy(W([x, 0, 0])), a1 = xy(W([x + 1, 0, 0]));
-        const ux = a1[0] - a0[0], uy = a1[1] - a0[1], up = Math.abs(uy) > Math.abs(ux), step = (hn / 2 + 2.2) / k;
-        if (up) for (const sx of [1, -1]) { const q = xy(W([x + sx * step, 0, 0])); cands.push([q[0], q[1] + hn / 2]); }
-        else if (ph.length > 1) for (const j of [0, ph.length - 2]) { const q = xy(W([x, (ph[j] + ph[j + 1]) / 2, 0])); cands.push([q[0], q[1] + hn / 2]); }
+      // Equipment: its code on a short leader ending in a dot on the outer phase, the text in the
+      // first clear place beside the bay (clear of conductors, plant and the other tags)
+      const R = S.els[L.o];
+      if (R && R.F && R.F.ph && R.F.ph.length) {
+        const F = R.F, x = R.el.x, W = F.toWorld, code = R.el.desig || R.defn.desig, tws = tw(code, fn, true) + 1.2, hh = hn + 0.9;
+        const lats = [F.ph[F.ph.length - 1], F.ph[0]], dones = [];
+        let put = false;
+        for (const rr of [3.4, 5, 7, 10, 14]) {
+          for (let si = 0; si < lats.length && !put; si++) {
+            const lat = lats[si], sg = si ? -1 : 1, A = xy(W([x, lat, 0])), Q = xy(W([x, lat + sg, 0])), Tn = xy(W([x + 1, lat, 0]));
+            let ex = Q[0] - A[0], ey = Q[1] - A[1], el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
+            let tx = Tn[0] - A[0], ty = Tn[1] - A[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+            for (const along of [0, 2.2, -2.2, 4.4, -4.4]) {
+              const cx = A[0] + ex * rr + tx * along, cy = A[1] + ey * rr + ty * along;
+              const an = ex > 0.35 ? 'start' : ex < -0.35 ? 'end' : 'middle';
+              const yy = an === 'middle' ? cy + ey * hh / 2 : cy;
+              const x0 = an === 'start' ? cx : an === 'end' ? cx - tws : cx - tws / 2, bx = [x0, yy - hh / 2, x0 + tws, yy + hh / 2];
+              if (bx[0] < sb[0] || bx[2] > sb[2] || bx[1] < sb[1] || bx[3] > sb[3] || hit(bx, boxes) || obs.hits(bx)) continue;
+              boxes.push(bx);
+              const ex2 = an === 'start' ? cx - 0.3 : an === 'end' ? cx + 0.3 : cx, ey2 = an === 'middle' ? yy - ey * hh / 2 : yy;
+              o.push('<line class="sd-lead" x1="' + f2(A[0]) + '" y1="' + f2(A[1]) + '" x2="' + f2(ex2) + '" y2="' + f2(ey2) + '"/><circle class="sd-ldot" cx="' + f2(A[0]) + '" cy="' + f2(A[1]) + '" r="0.4"/>');
+              o.push(textAt(an === 'middle' ? cx : (an === 'start' ? cx + 0.6 : cx - 0.6), yy + hn / 2, code, 'sd-t sd-t-el', an, 0, fn));
+              put = true; break;
+            }
+          }
+          if (put) break;
+        }
+        if (!put) { const wl = tws; if (free(p[0], p[1], wl, hn + 0.6)) o.push(haloed(p[0], p[1] - 0.6, code, 'sd-t sd-t-el', 'middle', 0, fn)); }
+        continue;
       }
-      cands.push([p[0], p[1] - 0.6]);
-      for (const [x, y] of cands) if (free(x, y + 0.6, wl, hn + 0.6)) { o.push(haloed(x, y, L.text, 'sd-t sd-t-el', 'middle', 0, fn)); break; }
+      const wl = tw(L.text, fn) + 1;
+      if (free(p[0], p[1] - 0.6 + 0.6, wl, hn + 0.6)) o.push(haloed(p[0], p[1] - 0.6, L.text, 'sd-t sd-t-el', 'middle', 0, fn));
     }
   }
   if (d.draw.dims !== false) {
@@ -611,6 +858,37 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
   return o.join('');
 }
 
+/* What a tag keeps off on the plan: the outlines of equipment and structures as boxes, the
+   conductors as segments, in paper mm. Big shapes (roads, the site) are not obstacles; a tag may
+   stand on them. */
+function planObstacles(V, xy) {
+  const boxes = [], segs = [], BOX = { eq: 1, ins: 1, st: 1, bld: 1, conc: 1, wall: 1 }, SEG = { cond: 1, cable: 1 };
+  for (const s of V && V.shapes || []) {
+    if (s.t === 'line' && SEG[s.cls] || (s.t === 'line' && s.L === 'bus')) {
+      const q = s.pts.map(xy);
+      for (let i = 0; i < q.length - 1; i++) segs.push([q[i], q[i + 1], Math.min(q[i][0], q[i + 1][0]), Math.min(q[i][1], q[i + 1][1]), Math.max(q[i][0], q[i + 1][0]), Math.max(q[i][1], q[i + 1][1])]);
+    } else if (BOX[s.cls]) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const add = q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); };
+      if (s.t === 'circle' || s.t === 'ring') { const c = xy(s.c), r = s.r * (xy([1, 0])[0] - xy([0, 0])[0] === 0 ? Math.abs(xy([0, 1])[1] - xy([0, 0])[1]) : Math.abs(xy([1, 0])[0] - xy([0, 0])[0])); add([c[0] - r, c[1] - r]); add([c[0] + r, c[1] + r]); }
+      else if (s.pts && s.t !== 'line') s.pts.map(xy).forEach(add);
+      else continue;
+      if (x1 - x0 < 60 && y1 - y0 < 60) boxes.push([x0, y0, x1, y1]);
+    }
+  }
+  const ov = (b, q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
+  const segHit = (sg, r) => {
+    // Liang-Barsky: does the segment cross the rectangle?
+    let t0 = 0, t1 = 1;
+    const dx = sg[1][0] - sg[0][0], dy = sg[1][1] - sg[0][1];
+    for (const [p, q] of [[-dx, sg[0][0] - r[0]], [dx, r[2] - sg[0][0]], [-dy, sg[0][1] - r[1]], [dy, r[3] - sg[0][1]]]) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+    }
+    return true;
+  };
+  return { boxes, segs, hits: r => boxes.some(q => ov(r, q)) || segs.some(sg => sg[2] < r[2] && sg[4] > r[0] && sg[3] < r[3] && sg[5] > r[1] && segHit(sg, r)) };
+}
+
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
    the line past the bays' far ends the bay dimensions hang from */
 function yardGeom(S, yi, d, k, T, xy) {
@@ -618,7 +896,7 @@ function yardGeom(S, yi, d, k, T, xy) {
   if (!bays.length) return null;
   const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
   const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
-  const pad = d.draw.cl !== false ? Math.max(3, 1 + (10 + T.h.sec) / k) : 3;
+  const pad = d.draw.cl !== false ? Math.max(3, 1 + (21 + T.h.sec) / k) : d.draw.labels !== false ? Math.max(3, 1 + 10 / k) : 3;
   const colsUsed = [...new Set(bays.map(b => b.bay.col))].sort((a, b) => a - b);
   const c0 = colsUsed[0], c1 = colsUsed[colsUsed.length - 1];
   // The dimensions and grid bubbles go past the bays on the side that is clear: the front (+s)
@@ -644,7 +922,7 @@ function secMark(S, b, xy, T, at, dir, small) {
   const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
   const st = small ? 4 : 6, p1 = [e0[0] + ux * st, e0[1] + uy * st];
   // The way the section looks: along +depth, to the left of the bay's x (project.js), on paper
-  const vx = -Math.sin(b.F.yaw), vy = -Math.cos(b.F.yaw), al = 4.5, aw = 1.1;
+  const q0 = xy([0, 0]), q1 = xy([-Math.sin(b.F.yaw), Math.cos(b.F.yaw)]), vl = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, vx = (q1[0] - q0[0]) / vl, vy = (q1[1] - q0[1]) / vl, al = 4.5, aw = 1.1;
   const t = [p1[0] + vx * al, p1[1] + vy * al];
   const lc = [t[0] + vx * (0.9 * T.h.sec), t[1] + vy * (0.9 * T.h.sec)];
   const svg = '<line class="sd-secm" x1="' + f2(e0[0]) + '" y1="' + f2(e0[1]) + '" x2="' + f2(p1[0]) + '" y2="' + f2(p1[1]) + '"/>' +
@@ -732,7 +1010,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   }
   if (d.draw.dims !== false) {
     // Equipment positions along the bay, chained under the ground line
-    const xs = b.placed.map(R => R.el.x).sort((a, b) => a - b);
+    const xs = b.placed.map(R => R.el.x).filter(x => x >= bb.x0 - 1e-6 && x <= bb.x1 + 1e-6).sort((a, b) => a - b);
     const busXs = cuts.map(q => q.ph.reduce((t, p) => t + p.x, 0) / q.ph.length).filter(x => x > bb.x0 - 1 && x < bb.x1 + 1);
     const pts = [...new Set(xs.concat(busXs).map(v => Math.round(v * 100) / 100))].sort((a, b) => a - b);
     for (let i = 0; i < pts.length - 1; i++) o.push(dim([X(pts[i]), Y(0)], [X(pts[i + 1]), Y(0)], -10, pts[i + 1] - pts[i], sw, null, T));
@@ -765,6 +1043,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   if (d.draw.labels !== false) {
     // Designations (IEC 81346) over the equipment, each on a leader ending in a dot on it
     for (const R of b.placed) {
+      if (R.el.x < bb.x0 - 1e-6 || R.el.x > bb.x1 + 1e-6) continue;
       const top = Math.max(...R.term.flatMap(t => Object.values(t).map(v => v[2])), 1);
       const x = X(R.el.x);
       const s = R.el.desig || R.defn.desig, w = tw(s, fn, true) + 2;
@@ -796,9 +1075,10 @@ function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
     const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline).map(b => b.bay.col);
     if (cols.length) {
       const c0 = Math.min(...cols), c1 = Math.max(...cols);
-      for (let i = c0; i <= c1; i++) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
+      for (let i = c0; i <= c1; i++) if ((i + 1) * c.W >= bb.x0 && i * c.W <= bb.x1) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
       // Each column's bays named under its width, when the name fits it
       if (d.draw.labels !== false) for (let i = c0; i <= c1; i++) {
+        if ((i + 1) * c.W < bb.x0 || i * c.W > bb.x1) continue;
         const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && b.bay.col === i).map(b => b.bay.name).join(' / ');
         if (names && tw(names, T.note) < c.W * k - 1) o.push(text(X((i + 0.5) * c.W), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
       }
@@ -823,7 +1103,7 @@ function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
 }
 
 /* ---- North arrow and legend, in a free corner of the drawing area ----------------------------- */
-function furniture(S, d, V, X, Y, bb, area, T) {
+function furniture(S, d, V, X, Y, bb, area, T, rot) {
   const o = [], m = V.kind === 'plan' ? [26, 30, 26, 30] : [30, 22, 78, 52];   // left, top, right, bottom
   const busy = [X(bb.x0) - m[0], Y(bb.y1) - m[1], X(bb.x1) + m[2], Y(bb.y0) + m[3]];
   const hit = (b, q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
@@ -837,7 +1117,7 @@ function furniture(S, d, V, X, Y, bb, area, T) {
   };
   if (V.kind === 'plan') {
     const b = corner(22, 26, [[1, 0], [0, 0], [1, 1], [0, 1]]);
-    if (b) o.push(north((b[0] + b[2]) / 2, b[1] + 15, d.site.north, T));
+    if (b) o.push(north((b[0] + b[2]) / 2, b[1] + 15, (d.site.north || 0) - 90 * (rot || 0), T));
   }
   const rows = legendItems(S, V);
   if (!rows.length) return o.join('');
@@ -899,6 +1179,10 @@ function sheetOf(S, d, v) {
   }
   return { no: base + '-01', name: 'General arrangement, plan' };
 }
+// The file name a sheet's copies go by (no extension): the title and the sheet's number, as the title block says
+export function sheetFile(S, d, view) {
+  return (String(d.meta.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + sheetOf(S, d, view || 'plan').no.toLowerCase();
+}
 // The drawing set in order: the single line diagram, the plan, the sections, the elevations
 const setOf = S => ['sld', 'plan'].concat(S.bays.map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
 const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id : V.kind;
@@ -909,9 +1193,9 @@ const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ?
 let planLow = -Infinity;
 function viewTitle(d, V, X, Y, bb, area, scale, T) {
   const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
-  const sub = V.kind === 'sec' ? V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
+  const sub = V.kind === 'sec' ? (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
     : V.kind === 'side' ? V.yard.yard.name : '';
-  const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + 8, planLow + 4) : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
+  const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + (d.draw.dims !== false ? 24 : 8), planLow + 4) : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
   const y1 = under + T.h.head + 2, y2 = y1 + T.h.note + 2.4, y3 = y2 + (sub ? T.pitch : 0), ybar = y3 + 2.5;
   if (y2 > area.y1 - 2) return '';
   const x = Math.max(area.x0 + 60, Math.min(area.x1 - 60, X((bb.x0 + bb.x1) / 2)));
@@ -954,47 +1238,73 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   };
   o.push('<line class="sd-frame" x1="' + x0 + '" y1="' + fr.y0 + '" x2="' + x0 + '" y2="' + fr.y1 + '"/>');
 
-  /* Title block, from the bottom up: the fields of ISO 7200 */
-  const title = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement, plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + V.bay.bay.name : 'Side elevation, ' + V.yard.yard.name;
-  // ISO 7200: the legal owner, the title, the document type, who made, checked and approved it,
-  // the date of issue, the identification number with its revision, and the sheet in the set
+  /* Title block, from the bottom up: the fields of ISO 7200 and AS 1100.101 */
+  const sh = T.sheet, yardNames = S.yards.map(yi => yi.yard.name);
+  const t1 = m.title || 'Substation';
+  const t2 = V.kind === 'sld' ? yardNames.join(' and ') : V.kind === 'plan' ? yardNames.join(' and ') : V.kind === 'sec' ? ((S.yards.find(y => y.id === V.bay.yardId) || {}).yard || {}).name || '' : V.yard.yard.name;
+  const t3 = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name : 'Side elevation';
+  // The document type, the sheet in the set and the file a CAD copy goes by
   const type = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' ? 'Section' : 'Elevation';
   const set = setOf(S), nth = set.indexOf(viewIdOf(V)) + 1;
+  const fileName = (String(m.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + me.no.toLowerCase() + '.dxf';
+  const nm = (v) => v || '–';
   const rows = [
-    [['Owner', m.client || '–', 1]],
-    [['Project', m.project || '–', 1]],
-    [['Title', m.title || 'Substation', 1, 'title']],
-    [['Drawing', title, 1, 'title']],
-    [['Document type', type, 0.5], ['Status', m.status || 'Concept', 0.5]],
-    [['Drawn', m.drawn || '–', 0.34], ['Checked', m.checked || '–', 0.33], ['Approved', m.approved || '–', 0.33]],
-    [['Date of issue', fmtDate(m.date), 0.34], ['Scale', V.kind === 'sld' ? 'NTS' : '1:' + scale, 0.22], ['Size', d.draw.sheet, 0.22], ['Sheet', nth + ' of ' + set.length, 0.22]],
-    [['Drawing no.', me.no, 0.78, 'num'], ['Rev', m.rev || 'A', 0.22, 'num']],
+    { h: 14, cells: [{ w: 0.26, kind: 'logo', lab: 'Owner logo' }, { w: 0.74, lab: 'Owner / client', val: nm(m.client || m.owner), size: 'title' }] },
+    { cells: [{ w: 0.5, lab: 'Project', val: nm(m.project) }, { w: 0.5, lab: 'Site / location', val: nm(m.site) }] },
+    { cells: [{ w: 1, lab: 'Drawing title', lines: [t1, t2, t3], size: 'title' }] },
+    { cells: [['Designed', m.designed], ['Drawn', m.drawn], ['Checked', m.checked], ['Approved', m.approved]].map(([lab, v]) => ({ w: 0.25, lab, val: nm(v), date: m.date && v ? fmtDate(m.date) : '' })) },
+    { h: 11, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sh, val: V.kind === 'sld' ? 'NTS' : '1:' + scale }, { w: 0.14, lab: 'Size', val: sh }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
+    { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: nth + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: m.rev || 'A', size: 'num' }] },
+    { foot: ['Do not scale. Use figured dimensions.', 'Levels in metres to FGL ±0.000. Copyright reserved.', 'File ' + fileName] },
   ];
-  const rowH = row => Math.max(...row.map(c => h.lab + h[c[3] || 'note'] + 4.4));
+  const rowH = r => r.foot ? 3 * (h.lab + 1.1) + 1 : Math.max(r.h || 0, ...r.cells.map(c => h.lab + 2.6 + (c.lines ? c.lines.length * (h[c.size || 'note'] + 1.4) : h[c.size || 'note'] + 1.4)));
   const tbH = rows.reduce((t, r) => t + rowH(r), 0);
   let y = fr.y1 - tbH;
   const tbTop = y;
   o.push('<rect class="sd-tb" x="' + x0 + '" y="' + f2(y) + '" width="' + colW + '" height="' + f2(tbH) + '"/>');
   for (const row of rows) {
     const rh = rowH(row);
+    if (row.foot) {
+      o.push(cell(x0, y, colW, rh));
+      row.foot.forEach((t, i) => o.push(text(x0 + cp, y + 1.1 + h.lab + i * (h.lab + 1.1), t, 'sd-tbl', 'start', 0, T.lab)));
+      y += rh;
+      continue;
+    }
     let x = x0;
-    for (const [lab, val, w, size] of row) {
-      const c = colW * w, v = fit(val, c - 2 * cp, T[size || 'note'], T.lab, true);
-      o.push(cell(x, y, c, rh));
-      o.push(text(x + cp, y + 1.3 + h.lab, lab, 'sd-tbl', 'start', 0, T.lab));
-      o.push(text(x + cp, y + rh - 1.7, v.s, 'sd-tbv', 'start', 0, v.fs));
-      x += c;
+    for (const c of row.cells) {
+      const cw2 = colW * c.w;
+      o.push(cell(x, y, cw2, rh));
+      o.push(text(x + cp, y + 1.1 + h.lab, c.lab, 'sd-tbl', 'start', 0, T.lab));
+      if (c.kind === 'logo') {
+        o.push('<rect class="sd-tbc" x="' + f2(x + cp) + '" y="' + f2(y + 2.6 + h.lab) + '" width="' + f2(cw2 - 2 * cp) + '" height="' + f2(rh - 4 - h.lab) + '" stroke-dasharray="1 1"/>');
+      } else if (c.kind === 'proj') {
+        // First angle projection (ISO 5456-2): the side of a truncated cone, then its end view
+        const pw = Math.min(cw2 - 2 * cp, 16), ph = Math.min(rh - 3.4 - h.lab, 8), px = x + cw2 / 2 - pw / 2;
+        const cy = y + 1.8 + h.lab + (rh - h.lab - 2.4) / 2, hh = Math.min(ph, 8) / 2, w1 = pw * 0.42, cxr = px + pw - hh * 1.0;
+        o.push('<path class="sd-tbc" stroke-width="0.25" d="M' + f2(px) + ' ' + f2(cy - hh) + 'L' + f2(px + w1) + ' ' + f2(cy - hh * 0.6) + 'L' + f2(px + w1) + ' ' + f2(cy + hh * 0.6) + 'L' + f2(px) + ' ' + f2(cy + hh) + 'Z"/>' +
+          '<circle class="sd-tbc" stroke-width="0.25" cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh) + '"/><circle class="sd-tbc" stroke-width="0.25" cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh * 0.6) + '"/>' +
+          '<line class="sd-dimx" x1="' + f2(px - 1) + '" y1="' + f2(cy) + '" x2="' + f2(cxr + hh + 1) + '" y2="' + f2(cy) + '"/>');
+      } else if (c.lines) {
+        let yy = y + 2.4 + h.lab + h[c.size || 'note'];
+        for (const ln of c.lines) { const v = fit(ln, cw2 - 2 * cp, T[c.size || 'note'], T.lab, true); o.push(text(x + cp, yy, v.s, 'sd-tbv', 'start', 0, v.fs)); yy += h[c.size || 'note'] + 1.4; }
+      } else {
+        const v = fit(c.val, cw2 - 2 * cp - (c.date ? tw(c.date, T.lab) + 1 : 0), T[c.size || 'note'], T.lab, true);
+        if (c.stamp) o.push('<rect class="sd-tbc" x="' + f2(x + cp) + '" y="' + f2(y + 2 + h.lab) + '" width="' + f2(cw2 - 2 * cp) + '" height="' + f2(rh - 3.2 - h.lab) + '" stroke-width="0.35"/>');
+        o.push(text(c.stamp ? x + cw2 / 2 : x + cp, y + rh - (c.stamp ? 2.4 : 1.7), v.s, 'sd-tbv', c.stamp ? 'middle' : 'start', 0, v.fs));
+        if (c.date) o.push(text(x + cw2 - cp, y + rh - 1.7, c.date, 'sd-tbl', 'end', 0, T.lab));
+      }
+      x += cw2;
     }
     y += rh;
   }
 
   /* Revisions, over the title block: its headings next to the title block and the revisions
      going up from them, the newest on top, with ruled rows kept for the ones to come */
-  const rvCols = [['Rev', 0.09], ['Date', 0.17], ['Description', 0.48], ['Drawn', 0.13], ['Checked', 0.13]];
-  const rvHead = rH, rvRow = rV, rvN = 5, rvTop = tbTop - rvHead - rvN * rvRow;
+  const rvCols = [['Rev', 0.08], ['Date', 0.16], ['Description', 0.42], ['Drn', 0.1], ['Chk', 0.1], ['App', 0.14]];
+  const rvHead = rH, rvRow = rV, rvN = 4, rvTop = tbTop - rvHead - rvN * rvRow;
   {
     let x = x0;
-    const vals = [m.rev || 'A', fmtDate(m.date), m.status || 'Concept', m.drawn || '–', m.checked || '–'];
+    const vals = [m.rev || 'A', fmtDate(m.date), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
     const yHead = tbTop - rvHead, yRow = yHead - rvRow;
     rvCols.forEach(([lab, w], i) => {
       const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
@@ -1018,25 +1328,26 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const notes = V.kind === 'sld' ? [
     'Not to scale. One line stands for the three phases.',
     'Symbols to IEC 60617. Designations as on the plan (IEC 81346).',
-    'Each bay shows its equipment in the order it stands in the bay. Protection, control and metering circuits are not shown.',
+    'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'),
   ] : [
-    'All dimensions in metres and levels in metres above finished ground level (FGL), unless noted.',
-    'Concept layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
+    'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
+    'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
   if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases L1, L2, L3.');
-  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. Grid bubbles number the lines between bays.');
+  if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, on a crushed rock layer.');
+  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
   } else if (S.yards.length) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
     const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
-    notes.push('Designations to IEC 81346-2: Q switching devices, T instrument and power transformers, F arresters, G structures, W trenches, X cable ends.');
+    notes.push('Tags to IEC 81346: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. The bay tag stands on the bay title.');
     notes.push('Earthing grid (IEEE 80) and lightning shielding (IEEE 998) are not shown; design and verify them before detailed design.');
   }
   {
     let y = heading('NOTES');
-    const ind = 2.6 * h.note, per = Math.floor((cw - ind) / (T.note * 0.5));
+    const ind = 2.6 * h.note, per = Math.floor((cw - ind) / (T.note * 0.62));
     notes.forEach((n, i) => {
       wrap(n, per).forEach((l, j) => {
         if (!j) o.push(text(x0 + pad, y, (i + 1) + '.', 'sd-note', 'start', 0, T.note));
@@ -1081,7 +1392,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
      drawings share it, each given what it needs at least before any gets more. */
   const room = yBottom - top;
   const kp = V.kind === 'sec' || V.kind === 'side';
-  const legRows = V.kind === 'sld' ? null : legendRows(S, V);
+  const legRows = V.kind === 'sld' ? null : legendRows(S, V, d);
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
   const legNeed = V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
   const others = setOf(S).filter(v => v !== viewIdOf(V));
@@ -1119,21 +1430,23 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       // A table like the clearances: designation, what it is, how many
       let y = heading(V.kind === 'sec' ? 'EQUIPMENT IN THIS BAY' : 'EQUIPMENT') - h.note;
       const y0 = y, xa = x0 + pad;
-      const dw = Math.max(tw('Item', T.lab) + 2 * cp, ...legRows.map(r => tw(r[0], T.note, true) + 2 * cp));
       const qw = Math.max(tw('Qty', T.lab) + 2 * cp, ...legRows.map(r => tw(r[2], T.note) + 2 * cp));
-      const nw = cw - dw - qw, per = Math.floor((nw - 2 * cp) / (T.note * 0.5));
+      const dw = Math.min(cw * 0.3, Math.max(tw('Item', T.lab) + 2 * cp, ...legRows.map(r => tw(r[0], T.note, true) + 2 * cp)));
+      const rw = Math.min(cw * 0.3, Math.max(tw('Rating', T.lab) + 2 * cp, ...legRows.map(r => tw(r[3], T.note) + 2 * cp)));
+      const nw = cw - dw - qw - rw;
       const max = Math.max(0, Math.floor((yEnd - y - rH) / rV + 0.01));
       const shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
-      const row = (hh, a, b, c, cls, fs, cap, bold) => {
-        o.push(cell(xa, y, dw, hh), cell(xa + dw, y, nw, hh), cell(xa + dw + nw, y, qw, hh));
+      const row = (hh, a, b, r, c, cls, fs, cap, bold) => {
+        o.push(cell(xa, y, dw, hh), cell(xa + dw, y, nw, hh), cell(xa + dw + nw, y, rw, hh), cell(xa + dw + nw + rw, y, qw, hh));
         const yb = mid(y, hh, cap);
-        o.push(text(xa + cp, yb, a, bold ? cls + ' sd-b' : cls, 'start', 0, fs));
-        o.push(text(xa + dw + cp, yb, b, cls, 'start', 0, fs));
+        o.push(text(xa + cp, yb, clipW(a, dw - 2 * cp, fs, bold), bold ? cls + ' sd-b' : cls, 'start', 0, fs));
+        o.push(text(xa + dw + cp, yb, clipW(b, nw - 2 * cp, fs), cls, 'start', 0, fs));
+        o.push(text(xa + dw + nw + cp, yb, clipW(r, rw - 2 * cp, fs), cls, 'start', 0, fs));
         o.push(text(xa + cw - cp, yb, c, cls, 'end', 0, fs));
         y += hh;
       };
-      row(rH, 'Item', 'Description', 'Qty', 'sd-tbl', T.lab, h.lab);
-      legRows.slice(0, shown).forEach(r => row(rV, r[0], clip(r[1], per), r[2], 'sd-note', T.note, h.note, true));
+      row(rH, 'Item', 'Description', 'Rating', 'Qty', 'sd-tbl', T.lab, h.lab);
+      legRows.slice(0, shown).forEach(r => row(rV, r[0], r[1], r[3], r[2], 'sd-note', T.note, h.note, true));
       o.push(frameOf(xa, y0, cw, y - y0));
       if (shown < legRows.length) o.push(text(xa, y + 1.2 + h.note, '+ ' + (legRows.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
     }
@@ -1157,7 +1470,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     const nw = Math.max(10, ...nums.map(q => tw(q.no, T.note, true) + 3));
     for (const q of nums) {
       o.push(text(x0 + pad, y, q.no, 'sd-note sd-b', 'start', 0, T.note));
-      o.push(text(x0 + pad + nw, y, clip(q.name, Math.floor((cw - nw) / (T.note * 0.5))), 'sd-note', 'start', 0, T.note));
+      o.push(text(x0 + pad + nw, y, clip(q.name, Math.floor((cw - nw) / (T.note * 0.62))), 'sd-note', 'start', 0, T.note));
       y += T.pitch;
     }
     if (shown < others.length) o.push(text(x0 + pad, y, '+ ' + (others.length - shown) + ' more', 'sd-note', 'start', 0, T.note));
@@ -1223,20 +1536,35 @@ function keyPlan(S, d, V, kb, box, T) {
   return '<g class="sd-kplan">' + o.join('') + '</g>';
 }
 
-function legendRows(S, V) {
+/* The equipment list: rows of [tags, description, qty, rating]. Identical items with the same rating
+   share a row and list their tags (K1 to K11 as a range). A section's list gives each piece its full
+   tag (=A01-Q0). */
+function legendRows(S, V, d) {
+  const rate = e => { try { return ratingTextOf(S, e).filter(Boolean).join(', '); } catch (err) { return ''; } };
   if (V.kind === 'sec') {
-    return V.bay.placed.map(R => [R.el.desig || R.defn.desig, R.defn.name + paramNote(R), '×3']);
+    const nm = designations(d);
+    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.defn.name + paramNote(R), '×3', rate(R.el)]);
   }
-  const counts = new Map();
-  for (const R of Object.values(S.els)) {
-    const key = (R.el.desig || R.defn.desig) + '|' + R.defn.name + ' ' + R.c.kv + ' kV';
-    counts.set(key, (counts.get(key) || 0) + 1);
-  }
-  for (const R of Object.values(S.items)) {
-    const key = (R.item.desig || R.defn.desig) + '|' + R.defn.name;
-    counts.set(key, (counts.get(key) || 0) + 1);
-  }
-  return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([k, n]) => { const [a, b] = k.split('|'); return [a, b, String(n)]; });
+  const groups = new Map();
+  const add = (tag, name, rating) => {
+    const key = name + '|' + rating;
+    if (!groups.has(key)) groups.set(key, { name, rating, tags: new Set(), n: 0 });
+    const g = groups.get(key); g.tags.add(tag); g.n++;
+  };
+  for (const R of Object.values(S.els)) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
+  for (const R of Object.values(S.items)) add(R.item.desig || R.defn.desig, R.defn.name, '');
+  const range = set => {
+    const t = [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];
+    for (let i = 0; i < t.length;) {
+      const m = /^([A-Za-z]+)(\d+)$/.exec(t[i]);
+      let j = i;
+      while (m && j + 1 < t.length) { const n = /^([A-Za-z]+)(\d+)$/.exec(t[j + 1]); if (n && n[1] === m[1] && +n[2] === +/^[A-Za-z]+(\d+)$/.exec(t[j])[1] + 1) j++; else break; }
+      out.push(j - i >= 2 ? t[i] + '–' + t[j] : t.slice(i, j + 1).join(', '));
+      i = j + 1;
+    }
+    return out.join(', ');
+  };
+  return [...groups.values()].sort((a, b) => [...a.tags][0].localeCompare([...b.tags][0], 'en', { numeric: true })).map(g => [range(g.tags), g.name, String(g.n), g.rating]);
 }
 function paramNote(R) {
   const P = R.P;
@@ -1252,6 +1580,13 @@ function fmtDate(iso) {
   return +m[3] + ' ' + mon + ' ' + m[1];
 }
 function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s; }
+// Cut a string to a width on the sheet (mm at font size fs), measured the way the sheet measures
+function clipW(s, w, fs, bold) {
+  s = String(s);
+  if (tw(s, fs, bold) <= w) return s;
+  while (s.length > 1 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
+  return s.replace(/[\s,;:]+$/, '') + '…';
+}
 function wrap(s, n) {
   const words = String(s).split(/\s+/), out = [];
   let line = '';
@@ -1284,7 +1619,7 @@ const PRINT_CSS = [
   '.sd-pick{fill:none;stroke:none}', '.sd-halo{fill:#fff;stroke:#fff;stroke-linejoin:round}',
   '.sd-sb{font-weight:700}', '.sd-sbus{font-weight:700;fill:#173f8a}', '.sd-soft{fill:#444}',
   // Hidden outlines, what lies beyond a section's cut, cut busbars, civil linework
-  '.sd-hid{fill:none;stroke-dasharray:2.4 0.8}', '.sd-bey,.sd-bey.sd-cond,.sd-bey.sd-bus,.sd-bey.sd-sub{stroke:#9a9a9a}', '.sd-bey.sd-dot{fill:#9a9a9a}',
+  '.sd-hid{fill:none;stroke-dasharray:2.4 0.8}', '.sd-match{stroke:#111;stroke-dasharray:8 1.5 1.5 1.5;fill:none}', '.sd-rock{stroke:#666;stroke-width:0.13;stroke-dasharray:0.4 0.8;fill:none}', '.sd-egrid{stroke:#1a7a3a;stroke-width:0.25;stroke-dasharray:6 1 1 1;fill:none}', '.sd-bey,.sd-bey.sd-cond,.sd-bey.sd-bus,.sd-bey.sd-sub{stroke:#9a9a9a}', '.sd-bey.sd-dot{fill:#9a9a9a}',
   '.sd-buscut{fill:#fff;stroke:#173f8a}', '.sd-t-ph{font-weight:700;fill:#173f8a}', '.sd-ldot{fill:#111;stroke:none}', '.sd-lvll{stroke:#111;stroke-width:0.18}',
   '.sd-t-lvn{fill:#444}', '.sd-uline{stroke:#111;stroke-width:0.35}', '.sd-sbar{fill:#fff;stroke:#111;stroke-width:0.18}', '.sd-sbar-on{fill:#111}',
   '.sd-kerb{fill:none;stroke:#111}', '.sd-cover{fill:#f4f4f4;stroke:#444}', '.sd-drain{fill:none;stroke:#444;stroke-dasharray:3 1}', '.sd-grid{fill:none;stroke:#666;stroke-dasharray:4 1}',
