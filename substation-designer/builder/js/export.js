@@ -20,6 +20,7 @@ export function download(blob, name) {
 
 function viewName(S, view) {
   if (!view || view === 'plan') return 'plan';
+  if (view === 'sld') return 'single-line-diagram';
   const b = view.startsWith('sec:') && S.bays.find(x => x.id === view.slice(4));
   if (b) return 'section-' + slug(b.bay.name);
   const y = view.startsWith('side:') && S.yards.find(x => x.id === view.slice(5));

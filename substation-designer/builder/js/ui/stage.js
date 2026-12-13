@@ -70,7 +70,7 @@ export function createStage(app, host) {
   function toModel(sx, sy) { const p = toPaper(sx, sy); return map.toModel(p[0], p[1]); }
 
   /* ---- Drawing ---- */
-  function viewId() { return app.view === 'sec' ? app.sec : 'plan'; }
+  function viewId() { return app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan'; }
   function render(opts = {}) {
     const v = viewId();
     const out = draw(app.S, app.d, v, { secBay: app.sec });
@@ -116,8 +116,8 @@ export function createStage(app, host) {
   function status() {
     const el = document.getElementById('sdbStatus');
     if (!el || !map) return;
-    let s = '1:' + map.scale + ' on ' + app.d.draw.sheet;
-    if (lastPt) {
+    let s = map.kind === 'sld' ? 'Not to scale, on ' + app.d.draw.sheet : '1:' + map.scale + ' on ' + app.d.draw.sheet;
+    if (lastPt && map.kind !== 'sld') {
       const m = map.toModel(lastPt[0], lastPt[1]);
       s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
     }
@@ -308,12 +308,14 @@ export function createStage(app, host) {
     else { cam.cx += e.deltaX / cam.z; cam.cy += e.deltaY / cam.z; applyCam(); }
   }, { passive: false });
   host.addEventListener('dblclick', e => {
-    const t = e.target.closest && e.target.closest('[data-o]');
+    // The pointer is captured by the stage, so the event's target is the stage: look under it
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
     if (!t) { fit(); return; }
-    // Double-click a bay's equipment in the plan: its section
+    // Double-click a bay's equipment in the plan or the single line diagram: its section
     const f = findAny(app.d, t.getAttribute('data-o'));
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
-    if (bay && map.kind === 'plan') app.showSection('sec:' + bay.id);
+    if (bay && (map.kind === 'plan' || map.kind === 'sld')) app.showSection('sec:' + bay.id);
   });
   host.addEventListener('keydown', e => {
     if (!cam) return;
@@ -360,6 +362,7 @@ export function createStage(app, host) {
       const b = app.S.bays.find(v => v.id === bayId);
       if (!b) return null;
       if (map.kind === 'sec') return m[0];
+      if (map.kind === 'sld') return null;
       return (m[0] - b.F.origin[0]) * Math.cos(b.F.yaw) + (m[1] - b.F.origin[1]) * Math.sin(b.F.yaw);
     },
     svgString: () => svg ? svg.outerHTML : '',

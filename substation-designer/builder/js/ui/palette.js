@@ -1,43 +1,44 @@
 /* The Components panel: whole bays first (one click adds a bay with all its equipment), then
-   the equipment and plant by group. Click adds to what is selected; drag drops it where it
+   the equipment and plant by group, one name per row. What a bay holds, and anything the name
+   alone does not say, is its tooltip. Click adds to what is selected; drag drops it where it
    falls on the drawing. Search narrows the list by name and by what a part is also called. */
 
 import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME } from './stage.js';
 
-// One line under each name, and the other words a search should find it by.
+// The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
-  'bay:line': ['Disconnectors, breaker, CTs, line disconnector with earth switch, CVT, arrester and gantry', 'feeder overhead incomer'],
-  'bay:cable': ['Breaker, CTs, line disconnector, arrester and cable sealing end', 'feeder underground'],
-  'bay:tx': ['Breaker, CTs and arrester, with its power transformer', 'transformer feeder'],
-  'bay:coupler': ['Ties two busbars through a breaker', 'bus tie section'],
-  'bay:spare': ['A column kept empty for a later bay', 'spare future'],
-  bus: ['Another busbar in the selected switchyard', 'busbar main reserve transfer'],
-  yard: ['Another voltage level on the site', 'switchyard voltage level'],
-  cb: ['SF6 live tank, one or two breaks', 'breaker CB circuit'],
-  cbdt: ['Earthed tank with bushings and CTs', 'breaker dead tank'],
-  ds: ['Centre break, double break, vertical break or pantograph', 'isolator disconnector'],
-  es: ['Earthing switch on its own support', 'earth ground'],
-  ct: ['Current transformer, oil or SF6', 'CT current'],
-  vt: ['Inductive voltage transformer', 'VT PT potential'],
-  cvt: ['Capacitor voltage transformer, also for PLC', 'CVT CCVT'],
-  sa: ['Metal oxide surge arrester with counter', 'arrester lightning surge'],
-  lt: ['Line trap (wave trap) for power line carrier', 'wave trap PLC'],
-  pi: ['Station post insulator on a pedestal', 'post insulator support'],
-  cse: ['Cable sealing end (termination) on a structure', 'cable termination pothead'],
-  gantry: ['Line entry gantry, lattice', 'portal tower'],
-  tx: ['Power transformer with bund, conservator and radiators', 'transformer power'],
-  reactor: ['Shunt reactor, oil filled', 'reactor shunt'],
-  capbank: ['Capacitor bank on a frame, fenced', 'capacitor shunt'],
-  ner: ['Neutral earthing resistor', 'NER resistor earthing'],
-  aux: ['Auxiliary (station service) transformer', 'auxiliary station service'],
-  bld: ['Control and relay building', 'control building relay'],
-  kiosk: ['Marshalling kiosk', 'kiosk cabinet'],
-  fw: ['Fire wall between oil-filled plant', 'fire wall barrier'],
-  mast: ['Lightning mast for shielding', 'lightning mast shield'],
-  trench: ['Cable trench with covers', 'cable trench duct'],
-  road: ['Access road', 'road access'],
+  'bay:line': ['Busbar disconnectors, breaker, CTs, line disconnector with earth switch, CVT, arrester and the line gantry.', 'feeder overhead incomer'],
+  'bay:cable': ['Busbar disconnector, breaker, CTs, line disconnector, arrester and cable sealing end.', 'feeder underground'],
+  'bay:tx': ['Busbar disconnector, breaker, CTs and arrester, and the power transformer it feeds.', 'transformer feeder'],
+  'bay:coupler': ['A breaker between two busbars, with a disconnector to each.', 'bus tie section'],
+  'bay:spare': ['A column kept free for a bay to come.', 'spare future'],
+  bus: ['Goes into the selected switchyard, beside the busbars it has.', 'busbar main reserve transfer'],
+  yard: ['A new voltage level, placed beside what is already on the site.', 'switchyard voltage level'],
+  cb: ['SF6 live tank breaker, one or two breaks a pole.', 'breaker CB circuit'],
+  cbdt: ['Earthed tank with bushings and its own CTs.', 'breaker dead tank'],
+  ds: ['Centre break, double break, vertical break or pantograph: the type is set in its properties.', 'isolator disconnector'],
+  es: ['On its own support, for a point no disconnector earths.', 'earth ground'],
+  ct: ['', 'CT current'],
+  vt: ['', 'VT PT potential inductive'],
+  cvt: ['Also couples power line carrier to the line.', 'CVT CCVT'],
+  sa: ['Metal oxide, with a surge counter.', 'arrester lightning surge'],
+  lt: ['Wave trap in series with the line, for power line carrier.', 'wave trap PLC'],
+  pi: ['Holds a conductor or tube between pieces of equipment.', 'post insulator support'],
+  cse: ['Where a cable meets the overhead connection, on its own structure.', 'cable termination pothead'],
+  gantry: ['Lattice portal where the line enters the bay.', 'portal tower'],
+  tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
+  reactor: ['', 'reactor shunt'],
+  capbank: ['On a frame inside its own fence.', 'capacitor shunt'],
+  ner: ['', 'NER resistor earthing'],
+  aux: ['Station service supply.', 'auxiliary station service'],
+  bld: ['', 'control building relay'],
+  kiosk: ['', 'kiosk cabinet marshalling'],
+  fw: ['Between oil-filled plant closer than the fire separation allows.', 'fire wall barrier'],
+  mast: ['', 'lightning mast shield'],
+  trench: ['', 'cable trench duct'],
+  road: ['', 'road access'],
 };
 
 export function entries() {
@@ -87,10 +88,10 @@ export function createPalette(app, list, search) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sdb-pal-item'; b.draggable = true;
     b.dataset.part = e.key;
-    b.title = 'Click to add, or drag onto the drawing';
-    b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-text"><span class="sdb-pal-title"></span><span class="sdb-pal-desc"></span></span>';
+    b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-title"></span>';
     b.querySelector('.sdb-pal-title').textContent = e.name;
-    b.querySelector('.sdb-pal-desc').textContent = (DESC[e.key] || [''])[0];
+    const tip = (DESC[e.key] || [''])[0];
+    if (tip) { b.dataset.tip = tip; b.setAttribute('aria-label', e.name + '. ' + tip); }
     b.addEventListener('click', () => app.addPart(e.part));
     b.addEventListener('dragstart', ev => {
       ev.dataTransfer.setData(PART_MIME, JSON.stringify(e.part));

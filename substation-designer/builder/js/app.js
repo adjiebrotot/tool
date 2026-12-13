@@ -151,7 +151,7 @@ app.nameOf = function (o) {
 // Bring what a check points at into view: its section if it is in another bay, else the plan
 function reveal(id) {
   const f = findAny(app.d, id);
-  if (app.view === '3d') return;
+  if (app.view === '3d' || app.view === 'sld') return;
   if (app.view === 'sec') {
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (bay && app.sec === 'sec:' + bay.id) return;
@@ -433,7 +433,7 @@ for (const [dock, btn] of [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), 
   const head = dock.querySelector('.sdb-dock-head');
   let drag = null;
   head.addEventListener('pointerdown', e => {
-    if (window.innerWidth <= 767 || e.button !== 0 || e.target.closest('button, input, select, [role=tab]')) return;
+    if (window.innerWidth <= 767 || e.button !== 0 || e.target.closest('button, input, select, [role=tab], .tip-icon')) return;
     const r = dock.getBoundingClientRect(), pr = $('sdbApp').getBoundingClientRect();
     drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pr };
     head.setPointerCapture(e.pointerId);
@@ -505,7 +505,7 @@ menu.addEventListener('keydown', e => {
 });
 for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => {
   menuOpen(false);
-  const k = b.dataset.export, v = app.view === 'sec' ? app.sec : 'plan';
+  const k = b.dataset.export, v = app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan';
   try {
     if (k === 'svg') X.exportSVG(app.S, app.d, v);
     else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v); }
@@ -542,7 +542,7 @@ document.addEventListener('keydown', e => {
     if (nudge(dx, dy, e.shiftKey)) e.preventDefault();
     return;
   }
-  if (e.key === '1') setView('plan'); else if (e.key === '2') setView('sec'); else if (e.key === '3') setView('3d');
+  if (e.key === '1') setView('sld'); else if (e.key === '2') setView('plan'); else if (e.key === '3') setView('sec'); else if (e.key === '4') setView('3d');
   else if (e.key === 'f' || e.key === 'F') $('sdbFit').click();
 });
 
@@ -564,7 +564,7 @@ if (restored && restored.d && typeof restored.d === 'object') {
   first = !app.d.yards.length && !app.d.items.length;
 }
 app.S = layout(app.d);
-const v0 = restored && ['plan', 'sec', '3d'].includes(restored.view) ? restored.view : 'plan';
+const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true });
 setView(v0 === '3d' ? 'plan' : v0, true);
 if (first) start.open();

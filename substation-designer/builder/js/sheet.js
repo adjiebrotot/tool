@@ -5,12 +5,14 @@
 
    draw(S, design, view, opts) gives { svg, map } where map turns model to paper and back, for
    the pointer. opts.print draws for a file: black on white, line weights in millimetres, no
-   pick targets. */
+   pick targets. The view 'sld' is the single line diagram (sld.js), on the same sheet, not to
+   scale. */
 
 import { project, bboxOf } from './project.js';
 import { SCHEMES } from './model.js';
 import { DEFS, BAY_KINDS } from './library.js';
 import { footprint } from './checks.js';
+import { sldScene, sldSvg, sldKey } from './sld.js';
 
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
 export const SCALES = [50, 100, 200, 250, 500, 1000, 1250, 2000, 2500, 5000];
@@ -56,14 +58,50 @@ export function viewShapes(S, view) {
   return { kind: 'plan', shapes: project(S.prims, { mode: 'plan' }) };
 }
 
-export function draw(S, d, view, opts = {}) {
-  const V = viewShapes(S, view || 'plan');
-  const print = !!opts.print;
+// The sheet: its frame, the title block column and the drawing area left of it, in paper mm
+function sheetGeom(d) {
   const [SW, SH] = SHEETS[d.draw.sheet] || SHEETS.A1;
   const small = SW < 500;
   const fr = { x0: 20, y0: 10, x1: SW - 10, y1: SH - 10 };
   const colW = small ? 128 : 180;
   const area = { x0: fr.x0 + 6, y0: fr.y0 + 6, x1: fr.x1 - colW - 6, y1: fr.y1 - 6 };
+  return { SW, SH, small, fr, colW, area };
+}
+
+/* The single line diagram fitted in the drawing area: diagram units to paper mm by k. */
+export function sldLaid(S, d) {
+  const G = sheetGeom(d), scn = sldScene(S, d), pad = 14;
+  const aw = G.area.x1 - G.area.x0 - 2 * pad, ah = G.area.y1 - G.area.y0 - 2 * pad;
+  const k = Math.max(0.25, Math.min(aw / scn.W, ah / scn.H, G.small ? 1.25 : 1.7));
+  const ox = (G.area.x0 + G.area.x1) / 2 - (scn.x0 + scn.W / 2) * k, oy = (G.area.y0 + G.area.y1) / 2 - (scn.y0 + scn.H / 2) * k;
+  return Object.assign(G, { scn, k, ox, oy });
+}
+
+function drawSLD(S, d, opts) {
+  const print = !!opts.print, L = sldLaid(S, d), { SW, SH, fr, colW, area } = L;
+  const V = { kind: 'sld', legend: L.scn.legend };
+  const sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
+  const out = [];
+  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg sd-sld' + (print ? ' sd-print' : '') + '" font-family="DM Sans, Arial, Helvetica, sans-serif">');
+  if (print) out.push('<style>' + PRINT_CSS + '</style>');
+  out.push('<defs><clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath></defs>');
+  out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
+  if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw));
+  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print) + '</g>');
+  if (!print) out.push('<g class="sd-overlay"></g>');
+  if (d.draw.sheetOn !== false || print) out.push(titleBlock(S, d, V, fr, colW, 0, SW, SH, sw, 'sld', print));
+  out.push('</svg>');
+  let svg = out.join('');
+  if (opts.idp) svg = svg.replace(/\bsdClip\b/g, opts.idp + 'Clip');
+  const map = { k: L.k, ox: L.ox, oy: L.oy, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], kind: 'sld', V };
+  return { svg, map };
+}
+
+export function draw(S, d, view, opts = {}) {
+  if (view === 'sld') return drawSLD(S, d, opts);
+  const V = viewShapes(S, view || 'plan');
+  const print = !!opts.print;
+  const { SW, SH, fr, colW, area } = sheetGeom(d);
   // Model extents: the site for a plan, the shapes for a section
   let bb = bboxOf(V.shapes);
   if (V.kind === 'plan') bb = { x0: Math.min(bb.x0, 0), y0: Math.min(bb.y0, 0), x1: Math.max(bb.x1, d.site.W), y1: Math.max(bb.y1, d.site.D) };
@@ -410,13 +448,13 @@ function sideAnnot(S, d, V, X, Y, P, k, sw, bb) {
 }
 
 /* ---- Title block, legend, notes ----------------------------------------------------------- */
-function titleBlock(S, d, V, fr, colW, scale, SW, SH, sw, view) {
+function titleBlock(S, d, V, fr, colW, scale, SW, SH, sw, view, print) {
   const o = [], m = d.meta, x0 = fr.x1 - colW, x1 = fr.x1, small = colW < 150;
   o.push('<line class="sd-frame" x1="' + x0 + '" y1="' + fr.y0 + '" x2="' + x0 + '" y2="' + fr.y1 + '"/>');
   // Title block rows from the bottom up
   const rowH = small ? 6.5 : 8, fs = small ? 2.2 : 2.6;
-  const title = V.kind === 'plan' ? 'General arrangement, plan' : V.kind === 'sec' ? 'Section A–A, ' + V.bay.bay.name : 'Side elevation, ' + V.yard.yard.name;
-  const dwgNo = (m.dwg || 'SD-001') + (V.kind === 'plan' ? '-01' : V.kind === 'sec' ? '-1' + String(S.bays.indexOf(V.bay) + 1).padStart(2, '0') : '-2' + String(S.yards.indexOf(V.yard) + 1).padStart(2, '0'));
+  const title = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement, plan' : V.kind === 'sec' ? 'Section A–A, ' + V.bay.bay.name : 'Side elevation, ' + V.yard.yard.name;
+  const dwgNo = (m.dwg || 'SD-001') + (V.kind === 'sld' ? '-00' : V.kind === 'plan' ? '-01' : V.kind === 'sec' ? '-1' + String(S.bays.indexOf(V.bay) + 1).padStart(2, '0') : '-2' + String(S.yards.indexOf(V.yard) + 1).padStart(2, '0'));
   const rows = [
     [['Owner', m.client || '–', 1]],
     [['Project', m.project || '–', 1]],
@@ -424,7 +462,7 @@ function titleBlock(S, d, V, fr, colW, scale, SW, SH, sw, view) {
     [['Drawing', title, 1]],
     [['Drawn', m.drawn || '–', 0.5], ['Checked', m.checked || '–', 0.5]],
     [['Approved', m.approved || '–', 0.5], ['Date', fmtDate(m.date), 0.5]],
-    [['Scale', '1:' + scale, 0.34], ['Sheet', d.draw.sheet, 0.33], ['Rev', m.rev || 'A', 0.33]],
+    [['Scale', V.kind === 'sld' ? 'NTS' : '1:' + scale, 0.34], ['Sheet', d.draw.sheet, 0.33], ['Rev', m.rev || 'A', 0.33]],
     [['Drawing no.', dwgNo, 0.66], ['Status', m.status || 'Concept', 0.34]],
   ];
   let y = fr.y1 - rows.length * rowH;
@@ -447,16 +485,28 @@ function titleBlock(S, d, V, fr, colW, scale, SW, SH, sw, view) {
   const lh = small ? 3.2 : 4, nfs = small ? 2 : 2.4;
   const put = (s, cls = 'sd-note', indent = 0, size = nfs) => { for (const line of wrap(s, Math.floor((colW - 6 - indent) / (size * 0.5)))) { o.push(text(x0 + 3 + indent, yy, line, cls, 'start', 0, size)); yy += lh * size / nfs; } };
   put('NOTES', 'sd-head', 0, nfs + 0.4); yy += 1;
-  const notes = [
+  const notes = V.kind === 'sld' ? [
+    'Not to scale. One line stands for the three phases.',
+    'Symbols to IEC 60617. Designations as on the plan (IEC 81346).',
+    'Each bay shows its equipment in the order it stands in the bay. Protection, control and metering circuits are not shown.',
+  ] : [
     'All dimensions in metres and levels in metres above finished ground level (FGL), unless noted.',
     'Concept layout for planning. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
   for (const yi of S.yards) {
     const sf = yi.sf, y = yi.yard;
+    if (V.kind === 'sld') { notes.push(y.name + ': ' + (SCHEMES[y.scheme] || '').toLowerCase() + ', Um ' + y.Um + ' kV, LIWV ' + y.LI + ' kV' + (y.SI ? ', SIWV ' + y.SI + ' kV' : '') + '.'); continue; }
     notes.push(y.name + ' (' + SCHEMES[y.scheme] + '): Um ' + y.Um + ' kV, LIWV ' + y.LI + ' kV' + (y.SI ? ', SIWV ' + y.SI + ' kV' : '') + '. Minimum clearance N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase (' + sf.ref + '). Live parts at least H = ' + sf.H + ' mm above access ways; boundary clearance to the fence E = ' + sf.E + ' mm.');
   }
   notes.forEach((n, i) => { const ls = wrap(n, Math.floor((colW - 10) / (nfs * 0.5))); ls.forEach((l, j) => { o.push(text(x0 + 3, yy, j ? '' : (i + 1) + '.', 'sd-note', 'start', 0, nfs)); o.push(text(x0 + 7, yy, l, 'sd-note', 'start', 0, nfs)); yy += lh; }); yy += 0.8; });
   yy += 2;
+  // The key to the symbols on a single line diagram
+  if (V.kind === 'sld') {
+    put('SYMBOLS', 'sd-head', 0, nfs + 0.4); yy += 0.5;
+    const K = sldKey(V.legend, x0 + 3, yy - 2, colW - 6, yTB - 8 - yy, print, small ? 4.4 : 5.4, nfs);
+    o.push(K.svg);
+    return o.join('');
+  }
   // Legend: what the drawing shows, by designation
   const rowsL = legendRows(S, V);
   if (rowsL.length) {
@@ -531,4 +581,5 @@ const PRINT_CSS = [
   '.sd-t-el{font-size:2px}', '.sd-t-item{font-size:2.8px;font-weight:700}', '.sd-t-sub{font-size:2.2px}', '.sd-dt{font-size:2.2px}', '.sd-t-lvl{font-size:2.2px}',
   '.sd-sec{font-size:5px;font-weight:700}', '.sd-note{font-size:2.4px}', '.sd-head{font-weight:700}', '.sd-b{font-weight:700}', '.sd-dot{fill:#173f8a;stroke:#173f8a}',
   '.sd-pick{fill:none;stroke:none}',
+  '.sd-sb{font-weight:700}', '.sd-sbus{font-weight:700;fill:#173f8a}', '.sd-soft{fill:#444}',
 ].join('');

@@ -20,19 +20,19 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Substation Designer: Drag and Drop Substation Layout, Sections and 3D</title>
-<meta name="description" content="Lay out an AIS substation by dragging in whole bays and parametric equipment, and get the plan, sections and a 3D model checked against IEC 61936-1 clearances. Free.">
+<meta name="description" content="Lay out an AIS substation by dragging in whole bays and parametric equipment, and get the single line diagram, plan, sections and a 3D model checked against IEC 61936-1 clearances. Free.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Substation Designer">
-<meta property="og:description" content="Drag in whole bays and parametric equipment, size every piece, and get the plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
+<meta property="og:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:locale" content="en_AU">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Substation Designer">
-<meta name="twitter:description" content="Drag in whole bays and parametric equipment, size every piece, and get the plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
+<meta name="twitter:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,7 +44,7 @@
   "applicationSubCategory": "Electrical substation layout",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-12",
+  "dateModified": "2026-12-13",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
   "alternateName": [
@@ -114,7 +114,7 @@
     <section class="sdl-hero" aria-labelledby="sdlTitle">
       <div class="sdl-copy">
         <h1 id="sdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>Substation Designer</h1>
-        <p class="sdl-lead">Drag a substation together from whole bays and parametric equipment, and get its plan, sections and 3D model.</p>
+        <p class="sdl-lead">Drag a substation together from whole bays and parametric equipment, and get its single line diagram, plan, sections and 3D model.</p>
         <a class="btn-primary sdl-cta" href="builder/">Open Designer</a>
         <p class="sdl-alt">or read <a href="#sdlBasis">what it checks</a></p>
       </div>
@@ -144,8 +144,8 @@
         </li>
         <li>
           <h3>Drawings and a model to take away</h3>
-          <p>A plan, a section through every bay and a side elevation of each switchyard, on an A0 to A3 sheet with a title block, and the 3D model. The equipment schedule counts every piece, bay by bay.</p>
-          <ul class="sdl-tags" data-no-abbr><li>SVG</li><li>PNG</li><li>PDF</li><li>DXF in metres</li><li>GLB 3D model</li><li>CSV schedule</li></ul>
+          <p>A single line diagram, a plan, a section through every bay and a side elevation of each switchyard, on an A0 to A3 sheet with a title block, and the 3D model. The equipment schedule counts every piece, bay by bay.</p>
+          <ul class="sdl-tags" data-no-abbr><li>SVG</li><li>PNG</li><li>PDF</li><li>DXF</li><li>GLB 3D model</li><li>CSV schedule</li></ul>
         </li>
       </ul>
     </section>
@@ -173,7 +173,7 @@
         </li>
         <li>
           <h3>Designations and drawing sheets</h3>
-          <p>Equipment is labelled the IEC 81346 way (Q0 a breaker, Q1 a disconnector, Q8 an earthing switch, T1 a current transformer, T5 a voltage transformer, F1 an arrester) and drawn on ISO 5457 sheets with an ISO 7200 title block, at a scale from 1:50 to 1:5000.</p>
+          <p>Equipment is labelled the IEC 81346 way (Q0 a breaker, Q1 a disconnector, Q8 an earthing switch, T1 a current transformer, T5 a voltage transformer, F1 an arrester) and drawn on ISO 5457 sheets with an ISO 7200 title block, at a scale from 1:50 to 1:5000. The single line diagram uses the IEC 60617 symbols.</p>
         </li>
       </ul>
     </section>
@@ -181,13 +181,13 @@
     <section class="card sdl-sec" aria-labelledby="sdlShapes">
       <h2 id="sdlShapes">Where the shapes come from</h2>
       <p class="sdl-p">The equipment is drawn as generic outlines sized from typical catalogue figures at each voltage: close enough for a concept layout, a land take and a first look at the sections. For detailed design, replace them with the maker's dimension drawings. Breaker, disconnector and transformer makers publish these in their catalogues, and CAD libraries such as <a href="https://www.traceparts.com/" target="_blank" rel="noopener">TraceParts</a>, <a href="https://www.partcommunity.com/" target="_blank" rel="noopener">CADENAS PARTcommunity</a> and <a href="https://www.bimobject.com/" target="_blank" rel="noopener">BIMobject</a> carry models from many of them.</p>
-      <p class="sdl-p">The DXF export is in metres with one layer for each kind of line, so a maker's drawing inserted at 1:1 lands at true size, and the GLB model opens in Blender and most 3D viewers.</p>
+      <p class="sdl-p">The DXF of a plan or section is in metres with one layer for each kind of line, so a maker's drawing inserted at 1:1 lands at true size, and the GLB model opens in Blender and most 3D viewers.</p>
     </section>
   </main>
 
   <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-12">12 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-13">13 December 2026</time></span></p>
     <div class="sdl-made">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="sdl-flag">
       <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
