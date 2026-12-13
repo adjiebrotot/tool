@@ -103,6 +103,30 @@ export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1.5, m
 export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
+/* A switch's normal state, the one every drawing shows: the single line diagram's symbol, the
+   blade drawn solid in the plan and the sections (the other position dashed), the 3D model, and
+   N.O. or N.C. by its tag where it stands other than its kind usually does. Breakers and
+   disconnectors are closed in service unless set open (a normally open bus section, bypass or
+   standby feeder); earthing switches are open. Saved designs carry no state and keep these. */
+export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open' };
+export const STATE = type => ({
+  k: 'state', label: 'Normally', opts: [['closed', 'Closed'], ['open', 'Open']], def: () => SWITCH_STATE[type],
+  tip: type === 'es' ? 'How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C.'
+    : 'How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O.',
+});
+// The normal state of an element, from what the reader set or its kind's default; null for a non-switch
+export function stateOf(el) {
+  const d = el && SWITCH_STATE[el.type];
+  if (!d) return null;
+  const v = el.P && el.P.state;
+  return v === 'open' || v === 'closed' ? v : d;
+}
+// N.O. or N.C. where the state is not the kind's usual one, else ''
+export function stateTag(el) {
+  const s = stateOf(el);
+  return !s || s === SWITCH_STATE[el.type] ? '' : s === 'open' ? 'N.O.' : 'N.C.';
+}
+
 /* ---- Bay equipment ------------------------------------------------------------------------ */
 
 export const DEFS = {};

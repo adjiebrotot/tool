@@ -5,7 +5,7 @@
    them (door on the access side, its swing marked in the plan), the SF6 density monitor on the
    housing, flat terminal palms, and corona shields where the field asks for them. */
 
-import { Geo, insR, def, r2, legR, legW, pad, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT } from './common.js';
+import { Geo, insR, def, r2, legR, legW, pad, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
 // A gas density monitor: a dial on a short stem, on the face pointing along dir (+1 or -1 in x).
@@ -29,8 +29,11 @@ const colR = (h, c) => Math.max(legR(h), 0.1 + 0.00028 * c.Um);
 const palmW = Ir => Ir <= 1250 ? 0.1 : Ir <= 2500 ? 0.12 : 0.15;
 /* A mechanism cabinet (w along x, d along y, from z up) with its door on the face looking along
    face = [fx, fy], a nameplate and a handle on the door, and the operator's door swing marked
-   in the plan: a dashed square the open leaf sweeps, in front of the door. */
-function mechCab(g, x, y, z, w, d, h, face) {
+   in the plan: a dashed square the open leaf sweeps, in front of the door. On the door, the
+   position indicator (IEC 62271-1): red I when the breaker is closed, green O when open. A
+   breaker looks the same either way, so this is how the 3D model shows its normal state (st);
+   the plan and the sections mark an open one N.O. by its tag. */
+function mechCab(g, x, y, z, w, d, h, face, st) {
   const [fx, fy] = face, dw = (fx ? d : w) * 0.88, t = 0.024;
   cabinet(g, x, y, z, w, d, h);
   const cx = x + fx * (w / 2 + t / 2), cy = y + fy * (d / 2 + t / 2);
@@ -38,6 +41,7 @@ function mechCab(g, x, y, z, w, d, h, face) {
   const hx = x + fx * (w / 2 + t + 0.008), hy = y + fy * (d / 2 + t + 0.008);
   g.box(hx, hy, z + h * 0.45, fx ? 0.016 : 0.05, fx ? 0.05 : 0.016, 0.14, 'steel');
   g.box(hx, hy + (fx ? dw * 0.3 : 0), z + h * 0.8, fx ? 0.006 : 0.12, fx ? 0.12 : 0.006, 0.07, 'sign');
+  if (st) g.box(hx + (fx ? 0 : dw * 0.25), hy - (fx ? dw * 0.25 : 0), z + h * 0.62, fx ? 0.008 : 0.11, fx ? 0.11 : 0.008, 0.11, st === 'open' ? 'indO' : 'indC').only3d = 1;
   // The door swing, from the cabinet face outwards by one door width
   const xa = fx ? x + fx * w / 2 : x - dw / 2, xb = fx ? x + fx * (w / 2 + dw) : x + dw / 2;
   const ya = fx ? y - dw / 2 : y + fy * d / 2, yb = fx ? y + dw / 2 : y + fy * (d / 2 + dw);
@@ -83,6 +87,7 @@ def({
   type: 'cb', name: 'Circuit breaker (live tank)', short: 'Circuit breaker', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay',
   params: [
     { k: 'variant', label: 'Pole', opts: [['single', 'I-type, one break'], ['double', 'T-type, two breaks'], ['quad', 'T-type, four breaks']], def: c => c.Um <= 245 ? 'single' : 'double', tip: 'Live tank SF6 poles: one interrupter on a column up to about 245 kV, two in a T above it from 300 kV, four (two units each side) for 550 kV and above.' },
+    STATE('cb'),
     SUPH,
     { k: 'colH', label: 'Column insulator', unit: 'm', min: 0.3, max: 8, step: 0.05, def: (c, P) => r2(P.variant === 'quad' ? c.ins * 1.1 : P.variant === 'double' ? c.ins * 1.05 : c.ins) },
     { k: 'intH', label: 'Interrupter length', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(P.variant === 'quad' ? c.ins * 0.36 : P.variant === 'double' ? c.ins * 0.62 : c.ins * 0.92) },
@@ -170,14 +175,14 @@ def({
         if (indiv) cabs.push(y);
         else {
           const top = zf - sup.bd, h = Math.max(0.6, Math.min(1.2, top - 0.55)), zc = top - h;
-          mechCab(g, 0, y, zc, 0.6, 0.55, h, [1, 0]);
+          mechCab(g, 0, y, zc, 0.6, 0.55, h, [1, 0], P.state);
         }
       }
     });
     // Mechanism cabinets on individual columns: on the line side, middle at 1.3 m, with brackets
     const cabOn = (y) => {
       const w = 0.5, d = 0.6, h = 0.9, z = 1.3 - h / 2, x = sw + 0.04 + w / 2;
-      mechCab(g, x, y, z, w, d, h, [1, 0]);
+      mechCab(g, x, y, z, w, d, h, [1, 0], P.state);
       for (const zz of [z + 0.1, z + h - 0.18]) g.box(sw + 0.02, y, zz, 0.06, 0.4, 0.08, 'steel');
       earthPad(g, -sw - 0.02, y + sw * 0.5, 0.35);
       return x;
@@ -191,7 +196,7 @@ def({
       if (sup) {
         // Under the frame at the middle pole, linked through the pole beam
         const top = zf - sup.bd, h = Math.max(0.7, Math.min(1.3, top - 0.5)), zc = top - h;
-        mechCab(g, 0, mid, zc, 0.7, 0.9, h, [1, 0]);
+        mechCab(g, 0, mid, zc, 0.7, 0.9, h, [1, 0], P.state);
         earthPad(g, sup.w / 2 + 0.02, sup.y0, 0.4);
       } else {
         // On the middle pole's column, with a coupling rod to the other poles' base housings
@@ -222,6 +227,7 @@ const dt = {
 def({
   type: 'cbdt', name: 'Circuit breaker (dead tank)', short: 'Dead tank breaker', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay',
   params: [
+    STATE('cbdt'),
     { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1, max: 6, step: 0.05, def: c => r2(1.75 + 0.0018 * c.Um) },
     { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(c.ins * 1.25) },
     { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 0, max: 40, step: 1, def: () => 22 },
@@ -287,7 +293,7 @@ def({
     // The mechanism cabinet at the end of the frame on its own base, its middle about 1.2 to 1.5 m up
     const top = Math.max(1.7, zb + 0.15), zc = 0.3, hc = top - zc, yc = y1 + 0.55;
     cabBase(g, 0, yc, 1.0, 0.7, zc);
-    mechCab(g, 0, yc, zc, 1.0, 0.7, hc, [0, 1]);
+    mechCab(g, 0, yc, zc, 1.0, 0.7, hc, [0, 1], P.state);
     return { prims: g.p, term };
   },
 });

@@ -47,6 +47,8 @@ const MAT = {
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
+  // A breaker's position indicator: red closed, green open (IEC 62271-1)
+  indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
 };
 let SUN_DIR = null;   // set once three is loaded
 // A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
