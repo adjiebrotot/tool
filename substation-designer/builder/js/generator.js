@@ -54,6 +54,7 @@ export function generate(input) {
   if (o.scheme === 'bh') buildBH(ctx); else buildBays(ctx);
   placeTransformers(ctx);
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
+  placeSecondary(ctx);
   fitSite(ctx);
   return d;
 }
@@ -383,6 +384,105 @@ function buildLV(ctx) {
   });
   d.yards.push(lv);
   ctx.lv = { yard: lv, sLV, inLen, side };
+}
+
+/* ---- Secondary: a marshalling kiosk for every bay with a breaker -------------------------
+   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.2 m plinth) marshals the bay's CT, VT,
+   breaker and disconnector wiring to the multicore cables back to the relay room. It stands
+   beside the breaker and its CTs, its back against the bay cable trench (the line fitSite runs
+   along the yard, 1.6 m past the nearest breaker) so the cables come straight up into it, and
+   its doors facing the access way. It keeps out of every phase's plan footprint, and out of the
+   reach of live parts and open disconnector blades, with 0.5 m to walk round it. Designations
+   run K1, K2... across the site (IEC 81346: K, a location for secondary equipment). */
+function placeSecondary(ctx) {
+  const { d } = ctx;
+  if (ctx.o.kiosks === false) return;
+  const S = layout(d);
+  const KL = 1.2, KW = 0.6, hx = KL / 2 + 0.2, hy = KW / 2 + 0.2, gap = 0.5;
+  // Ground already taken, as world polygons: low plant (bottom under 3.2 m) and live envelopes
+  const lowZ = q => q.k === 'box' ? q.c[2] - q.s[2] / 2 : q.k === 'cyl' || q.k === 'ins' ? Math.min(q.p[2], q.p[2] + q.a[2] * q.len) - q.r : q.k === 'lat' ? Math.min(q.p[2], q.q[2]) : q.k === 'sph' || q.k === 'ring' ? q.c[2] - (q.r || 0) : 0;
+  const low = S.prims.filter(q => ['eq', 'bus', 'item', 'bld'].includes(q.L) && q.k !== 'tube' && lowZ(q) < 3.2);
+  const polys = project(low, { mode: 'plan' }).map(s => s.t === 'circle' || s.t === 'ring' ? [[s.c[0] - s.r, s.c[1] - s.r], [s.c[0] + s.r, s.c[1] + s.r]] : s.pts);
+  for (const R of Object.values(S.els)) {
+    const F = R.F, x0 = R.el.x - R.len / 2, x1 = R.el.x + R.len / 2;
+    for (const l of R.live || []) {
+      const y = F.ph[l.k] != null ? F.ph[l.k] : 0, r = Math.max(l.halfW || 0, l.reach || 0) + 0.3;
+      polys.push([[x0, y - r], [x1, y - r], [x1, y + r], [x0, y + r]].map(v => F.toWorld([v[0], v[1], 0])));
+    }
+  }
+  // Every bay's phases, from the outer phase to the outer phase and the length of the bay: no
+  // kiosk stands under or between them, only beside the bay
+  for (const B of S.bays) {
+    if (!B.placed.length) continue;
+    const hw = Math.max(0.5, ...B.placed.flatMap(R => (R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0)))) + 0.3;
+    const y0 = Math.min(...B.F.ph) - hw, y1 = Math.max(...B.F.ph) + hw;
+    polys.push([[B.x0, y0], [B.x1, y0], [B.x1, y1], [B.x0, y1]].map(v => B.F.toWorld([v[0], v[1], 0])));
+  }
+  // The trench line of each yard side, in bay x, as fitSite lays it
+  const trenchX = {};
+  for (const yd of d.yards) for (const side of [1, -1]) {
+    const cbs = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
+    if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
+  }
+  // The trench strips themselves (0.9 m wide): a kiosk stands against one, never on one
+  const trenches = [];
+  for (const yd of d.yards) {
+    const cY = figs(yd), yaw = yd.rot * Math.PI / 180, c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const side of [1, -1]) {
+      const tx = trenchX[yd.id + ':' + side];
+      if (tx == null) continue;
+      const cols = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.col);
+      const ua = Math.min(...cols) * cY.W - 6, ub = (Math.max(...cols) + 1) * cY.W, s0 = side * tx - 0.45, s1 = side * tx + 0.45;
+      trenches.push([[ua, s0], [ub, s0], [ub, s1], [ua, s1]].map(v => [yd.x + v[0] * c - v[1] * s, yd.y + v[0] * s + v[1] * c]));
+    }
+  }
+  let n = 0;
+  const unplaced = [];
+  for (const B of S.bays) {
+    const bay = B.bay, F = B.F;
+    if (bay.kind === 'spare') continue;
+    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
+    const inv = v => { const dx = v[0] - F.origin[0], dy = v[1] - F.origin[1], c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [dx * c + dy * s, -dx * s + dy * c]; };
+    // Everything taken, as boxes in this bay's frame
+    const boxes = [];
+    for (const P of polys) {
+      let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
+      for (const p of P) { const q = inv(p); a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); e = Math.max(e, q[1]); }
+      boxes.push([a, b, c, e]);
+    }
+    const tbox = trenches.map(P => { const q = P.map(inv); return [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]; });
+    const free = (x, y) => !boxes.some(q => x - hy - gap < q[2] && x + hy + gap > q[0] && y - hx - gap < q[3] && y + hx + gap > q[1])
+      && !tbox.some(q => x - hy < q[2] - 0.01 && x + hy > q[0] + 0.01 && y - hx < q[3] - 0.01 && y + hx > q[1] + 0.01);
+    const tx = trenchX[B.yardId + ':' + bay.side];
+    // Against the trench where it runs past this breaker (a breaker and a half diameter has three)
+    const xt = tx != null && Math.abs(cb.el.x + 1.6 - tx) < 0.6 ? tx : cb.el.x + 1.6;
+    // Past the trench (doors to the line side) first, then on the breaker's side of it (doors to
+    // the busbar), then a little further along the bay where a crowded yard leaves no gap
+    const xs = F.inline ? [0, 1, -1, 2, -2, 3, -3, 4, -4].map(k => [cb.el.x + k, 1]) : [[xt + 0.5 + hy, 1], [xt - 0.5 - hy, -1]];
+    for (const dx of [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]) if (!F.inline) xs.push([xt + 0.5 + hy + dx, 1]);
+    // Inside the bay's own column first, then into the space towards the next one
+    const ys = [];
+    for (let y = 0; y <= (F.inline ? Math.max(10, F.W) : F.W * 0.8); y += 0.05) ys.push(+y.toFixed(2));
+    const inside = y => Math.abs(y) + hx <= F.W / 2;
+    const order = [...ys.filter(inside), ...ys.filter(inside).map(y => -y), ...ys.filter(y => !inside(y)), ...ys.filter(y => !inside(y)).map(y => -y)];
+    let at = null;
+    for (const [x, f] of xs) { for (const y of order) if (free(x, y)) { at = [x, y, f]; break; } if (at) break; }
+    if (!at) { unplaced.push(B); continue; }
+    const w = F.toWorld([at[0], at[1], 0]);
+    const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
+    n++;
+    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.9 } });
+    polys.push([[-hy, -hx], [hy, -hx], [hy, hx], [-hy, hx]].map(v => F.toWorld([at[0] + v[0], at[1] + v[1], 0])));
+    }
+  }
+  // A bay with no room beside it (outdoor MV bays at 5.5 to 6 m pitch) shares the nearest kiosk
+  // of its switchyard, as such bays usually do
+  for (const B of unplaced) {
+    const o = B.F.toWorld([0, 0, 0]);
+    let best = null, bd = Infinity;
+    for (const it of d.items) if (it.type === 'kiosk' && it.yard === B.yardId) { const dd = Math.hypot(it.x - o[0], it.y - o[1]); if (dd < bd) { bd = dd; best = it; } }
+    if (best && !best.bays.includes(B.bay.id)) best.bays.push(B.bay.id);
+  }
 }
 
 /* ---- Site: building, roads, trenches, masts, then the land around it all ----------------- */

@@ -55,6 +55,7 @@ function buildItem(S, d, it) {
   S.items[it.id] = { item: it, defn, P, c, term, out, toWorld: W, yaw };
   const top = Math.max(...out.prims.map(topZ));
   S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
+  for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
 }
 function itemSub(it, defn, P) {
   if (it.type === 'tx') return P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV';
@@ -62,6 +63,7 @@ function itemSub(it, defn, P) {
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'bld') return P.label;
   if (it.type === 'mast') return P.h + ' m';
+  if (it.type === 'kiosk') return '';   // its designation says enough on a crowded yard
   return defn.short;
 }
 export function topZ(p) {

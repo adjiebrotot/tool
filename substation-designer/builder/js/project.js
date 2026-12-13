@@ -10,7 +10,7 @@ const MATCLS = {
   steel: 'st', conc: 'conc', gate: 'st', porc: 'ins', poly: 'ins', glass: 'ins',
   alu: 'eq', cab: 'eq', tank: 'eq', coil: 'eq', rad: 'eq',
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
-  fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone',
+  fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
 };
 
 /* view: { mode: 'plan' } or { mode: 'elev', o: [x, y], h: [hx, hy] (unit, to the right),
@@ -30,7 +30,7 @@ export function project(prims, view) {
     keep = (lo, hi) => !(hi < view.dmin || lo > view.dmax);
   }
   for (const q of prims) {
-    if (q.only3d) continue;
+    if (q.only3d || (plan ? q.noPlan : q.planOnly)) continue;   // noPlan: above the plan's cut; planOnly: a plan symbol
     const cls = MATCLS[q.m] || 'eq';
     const base = { o: q.o, cls, L: q.L };
     if (plan) projPlan(q, base, out);
