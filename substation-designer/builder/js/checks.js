@@ -12,9 +12,11 @@
      transformers         oil fire separation G between transformers and to buildings (IEC
                           61936-1, by liquid volume), bund volume against the oil, bushing heights
      the layout           bays tied to a busbar, equipment overlaps, bays sharing a column,
-                          lightning shielding present (IEEE 998)                               */
+                          lightning shielding present (IEEE 998)
+     the rules            what may connect to what and what may stand where (rules.js)                               */
 
 import { safety, oilClearance, classOf } from './classes.js';
+import { ruleIssues } from './rules.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -32,7 +34,7 @@ export function runChecks(S, d) {
     // Bus portal legs
     for (const bus of yi.buses) {
       if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
-      const sag = bus.type === 'strung' ? 0.018 * 2 * c.W : 0;
+      const sag = bus.type === 'strung' ? 0.03 * 2 * c.W : 0;
       if (bus.z - sag < H) add('error', bus.id, bus.bus.name + ': too low', 'The busbar sags to ' + m2(bus.z - sag) + ' m, under H = ' + m2(H) + ' m.', 'IEC 61936-1 minimum height H');
     }
     // Bays in the same column and side
@@ -90,7 +92,8 @@ export function runChecks(S, d) {
       const hvY = classOf(P.hv), sfH = safety({ Um: hvY.Um, LI: hvY.LI, SI: hvY.SI, clr: {} });
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
       if (hvTop < sfH.H / 1000) add('error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
-      if (R.term.lv) {
+      // An LV cable box is enclosed and earthed: no live part stands open, so H does not apply
+      if (R.term.lv && !(R.out && R.out.cable && R.out.cable.lv)) {
         const lvY = classOf(P.lv), sfL = safety({ Um: lvY.Um, LI: lvY.LI, SI: lvY.SI, clr: {} });
         const lvTop = Math.min(...R.term.lv.map(t => t[2]));
         if (lvTop < sfL.H / 1000) add('warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier.', 'IEC 61936-1 minimum height H');
@@ -121,20 +124,8 @@ export function runChecks(S, d) {
       else if (dd < G.combustible) add('info', Bd.item.id, (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
     }
   }
-  // Overlaps: items with each other and with bays
-  const solid = items.filter(R => !['road', 'trench'].includes(R.item.type));
-  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
-    const a = solid[i], b = solid[j];
-    if (a.item.type === 'fw' || b.item.type === 'fw') continue;
-    if (polyDist(foot(a), foot(b)) <= 0) add('warn', a.item.id, a.item.desig + ' overlaps ' + b.item.desig, 'Move one of them.');
-  }
-  for (const R of solid) {
-    if (R.item.type === 'mast') continue;
-    for (const b of S.bays) {
-      if (!b.placed.length) continue;
-      if (polyDist(foot(R), b.strip) <= -0.5) add('warn', R.item.id, R.item.desig + ' stands in ' + b.bay.name, 'It overlaps the bay\'s equipment area.');
-    }
-  }
+  // ---- What may connect to what, and what may stand where (rules.js)
+  for (const f of ruleIssues(d, S)) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
 
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
@@ -169,7 +160,7 @@ export function runChecks(S, d) {
 
   // ---- Shielding
   const masts = items.some(R => R.item.type === 'mast');
-  const peaks = Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
+  const peaks = S.shieldWires || Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
   if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
   else if (S.bays.length) add('info', null, 'Lightning shielding is drawn, not verified', 'The masts and earthwire peaks are placed, but the zone they protect is not computed here. Check it by the rolling sphere method.', 'IEEE 998');
 

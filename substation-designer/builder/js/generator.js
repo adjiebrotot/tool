@@ -15,9 +15,10 @@
 
 import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
-import { classOf, safety, oilClearance } from './classes.js';
+import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout } from './layout.js';
 import { project, bboxOf } from './project.js';
+import { oilGeom, lvCable } from './parts/power.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
@@ -54,24 +55,50 @@ export function generate(input) {
   if (o.scheme === 'bh') buildBH(ctx); else buildBays(ctx);
   placeTransformers(ctx);
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
+  placeSecondary(ctx);
   fitSite(ctx);
   return d;
 }
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
 export function lenOf(c, type, P) { const defn = DEFS[type], R = resolveParams(defn, P || {}, c); return defn.len ? defn.len(R, c) : 1; }
+const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
+/* Centre to centre of two neighbours along a bay: the yard's equipment pitch, and never less than
+   a working clearance between them (N plus room to stand) so one can be made dead and worked on
+   with the other live. Line side shunt equipment closes up a little. */
 export function gap(c, a, b) {
   const shunt = t => ['cvt', 'vt', 'sa', 'es'].includes(t.type) || t.type === 'gantry' || t.type === 'cse';
   const base = shunt(a) && shunt(b) ? 0.8 * c.pitch : shunt(a) || shunt(b) ? 0.85 * c.pitch : c.pitch;
-  return Math.max(base, (lenOf(c, a.type, a.P) + lenOf(c, b.type, b.P)) / 2 + 1.5);
+  return Math.max(base, (lenOf(c, a.type, a.P) + lenOf(c, b.type, b.P)) / 2 + Math.max(1.5, Nof(c).N + 0.75));
 }
-/* Lay a run of equipment out from x0: each entry { type, P, ...extra }, spaced by gap(). */
+/* A bus disconnector stands on the diagonal under its busbar, each pole's busbar side terminal
+   right under its own phase (layout.js sets the poles out). Its centre (the middle pole) sits
+   half a pole from the busbar's centre line, a pantograph right under it. */
+export function dsHalf(c, P) { return P && P.variant === 'pg' ? 0 : (lenOf(c, 'ds', P) - 0.9) / 2 + 0.34; }
+// The busbar's own steel across the bay: portal legs (wire busbars) or support columns (tubular)
+function busSteel(c) {
+  const { N } = Nof(c), cw = Math.min(1.2, 0.55 + 0.0014 * c.Um);
+  return { x: c.bp + (c.busType === 'tubular' ? 0.7 : Math.max(1.8, N + cw / 2 + 0.5)), cw, N };
+}
+/* From a busbar's centre line to the centre of the first equipment (length len) past it: clear
+   of the diagonal disconnector's poles by the working clearance, and of the busbar's legs or
+   columns in plan by N to their steel. */
+export function busClear(c, len, P) {
+  const s = busSteel(c), reach = P && P.variant === 'pg' ? 1.2 : lenOf(c, 'ds', P);
+  return Math.max(c.bp + reach + Math.max(1.5, s.N + 0.75), s.x + s.cw / 2 + s.N + 0.3) + len / 2;
+}
+/* Lay a run of equipment out from x0: each entry { type, P, ...extra }, spaced by gap(). A run
+   that starts with a disconnector tied to a busbar (it has a bus key) starts at that busbar's
+   centre line x0: the disconnector on the diagonal under it, the next item clear of its poles
+   and of the busbar's steel. */
 export function run(d, c, x0, list) {
   const out = [];
-  let x = x0, prev = null;
+  let x = x0, prev = null, busAt = null;
   for (const e of list) {
-    if (prev) x += gap(c, prev, e);
     const { type, P, ...extra } = e;
+    if (!prev) { if (type === 'ds' && 'bus' in e) { busAt = x0; x = x0 + dsHalf(c, P); } }
+    else if (busAt != null && out.length === 1) x = Math.max(x + gap(c, prev, e), busAt + busClear(c, lenOf(c, type, P), prev.P));
+    else x += gap(c, prev, e);
     out.push(newEl(d, type, x, Object.assign({ P: P || {} }, extra)));
     prev = e;
   }
@@ -88,14 +115,17 @@ function buildBays(ctx) {
   const pg = o.dsType === 'pg';
   let S2 = 0;
   // Busbars
+  const dsP = pg ? { variant: 'pg' } : {}, half = dsHalf(c, dsP);
+  // The coupler's breaker and CT between the busbars, clear of both busbars' disconnectors
+  const cplCB = R2(busClear(c, lenOf(c, cbT), dsP)), cplCT = R2(cplCB + gap(c, { type: cbT }, { type: 'ct' }));
   if (S === 'dbb') {
-    // The coupler sits between the busbars: their spacing fits it
-    const q = { type: 'ds' }, list = [q, { type: cbT }].concat(withCT ? [{ type: 'ct' }] : []).concat([q]);
-    let x = 0; for (let i = 1; i < list.length; i++) x += gap(c, list[i - 1], list[i]);
-    S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, x + 1));
+    // The coupler sits between the busbars, and a feeder's disconnector under the far busbar
+    // stays clear of the near one's steel: their spacing fits both
+    const end = withCT ? cplCT + lenOf(c, 'ct') / 2 : cplCB + lenOf(c, cbT) / 2;
+    S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, end + busClear(c, 0, dsP), 2 * busClear(c, 0, dsP)));
   }
-  if (S === 'mtb') S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, 2 * (c.bp + Np + dsLen(c, 'cb') / 2 + 0.6)));
-  if (S === 'mtb') raiseSpan(y, c, sf, 3 * c.pitch + S2);
+  // The transfer busbar behind the main one, its bypass pantographs right under it
+  if (S === 'mtb') S2 = R2(Math.max(2 * c.bp + 2 * lo + 1, 2 * (c.bp + Np + dsLen(c, 'cb') / 2 + 0.6), busClear(c, 0, dsP) + c.bp + lo + 1.5));
 
   // Bays: lines and cables on +1, transformers on -1 (all on +1 with a transfer busbar)
   const north = [], south = [];
@@ -166,29 +196,30 @@ function buildBays(ctx) {
     let front = 0;   // where the feeder's own equipment starts
     const eq = bay.eq;
     if (b.kind === 'coupler') {
-      // Q1 under bus 1, breaker and CT between the busbars, Q2 just short of bus 2
-      const list = run(d, c, 0, [{ type: 'ds', bus: 'u1', desig: 'Q1', P: pg ? { variant: 'pg' } : {} }, { type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []));
-      eq.push(...list);
-      eq.push(busDs('u2', pg ? S2 : S2 - 1, 'Q2', pg ? { rot: 180 } : {}));
+      // Q1 on the diagonal under bus 1, breaker and CT between the busbars, Q2 under bus 2
+      eq.push(busDs('u1', half, 'Q1'), newEl(d, cbT, cplCB, { desig: 'Q0' }));
+      if (withCT) eq.push(newEl(d, 'ct', cplCT, { desig: 'T1' }));
+      eq.push(busDs('u2', S2 - half, 'Q2', pg ? { rot: 180 } : {}));
       y.bays.push(bay); return;
     }
+    // Bus disconnectors on the diagonal under their busbars, the circuit running out past them
     if (S === 'dbb') {
-      if (side > 0) { eq.push(busDs('u1', 0, 'Q1')); eq.push(busDs('u2', S2, 'Q2')); front = S2; }
-      else { eq.push(busDs('u2', -S2, 'Q2')); eq.push(busDs('u1', 0, 'Q1')); front = 0; }
-    } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', 0, 'Q1'));
+      if (side > 0) { eq.push(busDs('u1', half, 'Q1')); eq.push(busDs('u2', S2 + half, 'Q2')); front = S2; }
+      else { eq.push(busDs('u2', -S2 + half, 'Q2')); eq.push(busDs('u1', half, 'Q1')); front = 0; }
+    } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', half, 'Q1'));
     // The feeder's run outward
-    const head = eq[eq.length - 1];
     const list = [{ type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []);
     if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
     else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
-    const x0 = front + gap(c, { type: 'ds', P: head.P }, list[0]);
+    const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
     const out = run(d, c, x0, list);
     eq.push(...out);
     if (S === 'mtb' && b.kind !== 'coupler') {
-      // Bypass from the transfer busbar to the line side, by a span over the main busbar
+      // Bypass from the transfer busbar to the line side, by a span over the main busbar: a
+      // pantograph under the transfer busbar, the span's downleads on its side terminals
       const src = out.find(e => e.desig === 'Q9') || out.find(e => e.type === 'ct') || out.find(e => e.type === cbT);
-      eq.push(newEl(d, 'ds', R2(-S2 / 2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: pg ? 'cb' : o.dsType } }));
+      eq.push(newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: 'pg' } }));
     }
     if (b.kind === 'tx') { bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; }
     y.bays.push(bay);
@@ -196,7 +227,13 @@ function buildBays(ctx) {
   // Transfer coupler: Q1 on the main bus, breaker out front, Q2 to the transfer bus by a span
   for (const bay of y.bays) if (bay.name === 'Transfer coupler') {
     const list = run(d, c, 0, [{ type: 'ds', bus: 'u1', desig: 'Q1', P: pg ? { variant: 'pg' } : {} }, { type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []));
-    bay.eq = list.concat([newEl(d, 'ds', R2(-S2 / 2), { bus: 'u2', desig: 'Q2', link: { from: list[list.length - 1].id }, P: { variant: pg ? 'cb' : o.dsType } })]);
+    bay.eq = list.concat([newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q2', link: { from: list[list.length - 1].id }, P: { variant: 'pg' } })]);
+  }
+  // The bypass spans run from the line side over the main busbar to beyond the transfer
+  // busbar's steel: high enough to clear both
+  if (S === 'mtb') {
+    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
+    raiseSpan(y, c, sf, far + S2 + c.bp + lo + 4);
   }
 }
 
@@ -212,22 +249,25 @@ export function raiseSpan(y, c, sf, L) {
 // The run of a diameter from bus 1 (x = 0) to bus 2 (x = Ld), and where its circuits leave.
 function diameterGeom(c, sf, o) {
   const lo = legOff(c, sf), pg = o.dsType === 'pg', cbT = o.cbType === 'cbdt' ? 'cbdt' : 'cb', withCT = cbT === 'cb';
-  const dsP = pg ? { variant: 'cb' } : {};
+  const dsP = pg ? { variant: 'cb' } : {}, busP = pg ? { variant: 'pg' } : {};
   const seq = [['ds', 'Q11'], [cbT, 'Q01'], withCT && ['ct', 'T11'], ['ds', 'Q12'], ['ds', 'Q21'], [cbT, 'Q02'], withCT && ['ct', 'T12'], ['ds', 'Q22'], ['ds', 'Q31'], [cbT, 'Q03'], withCT && ['ct', 'T13']].filter(Boolean);
-  let x = 0;
-  const xs = [];
-  seq.forEach((s, i) => {
-    if (i) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: s[0], P: dsP }) + ((seq[i - 1][1] === 'Q12' || seq[i - 1][1] === 'Q22') ? 1.5 : 0);
+  // Q11 on the diagonal under bus 1; the first breaker clear of its poles and bus 1's steel
+  const xs = [R2(dsHalf(c, busP))];
+  let x = busClear(c, lenOf(c, cbT), busP);
+  for (let i = 1; i < seq.length; i++) {
+    if (i > 1) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: seq[i][0], P: dsP }) + ((seq[i - 1][1] === 'Q12' || seq[i - 1][1] === 'Q22') ? 1.5 : 0);
     xs.push(R2(x));
-  });
-  const lastDs = x + gap(c, { type: seq[seq.length - 1][0] }, { type: 'ds', P: dsP });
-  const Ld = R2(pg ? lastDs : lastDs + 1);
-  return { seq, xs, Ld, lo, pg, dsP, out1: c.bp + lo + 2.0, sh: 0.85 * c.pitch };
+  }
+  // Bus 2 as far past the last CT as bus 1 is short of the first breaker; Q32 under it
+  const Ld = R2(x + lenOf(c, seq[seq.length - 1][0]) / 2 + busClear(c, 0, busP));
+  // The circuits leave past the busbars' steel, N clear of it
+  const cw = Math.min(1.2, 0.55 + 0.0014 * c.Um), out1 = Math.max(c.bp + lo + 2.0, c.bp + 0.7 + cw / 2 + sf.N / 1000 + 0.8);
+  return { seq, xs, Ld, lo, pg, dsP, out1, sh: 0.85 * c.pitch, q32: R2(Ld - dsHalf(c, busP)) };
 }
 /* One diameter: circuit A (a line or cable) past bus 1, circuit B (a transformer, line or cable)
    past bus 2. Ld is where bus 2 is. Gives { eq, feeds?, names }. */
 export function diameterEq(d, c, G, A, B, Ld) {
-  const { seq, xs, pg, dsP, out1, sh } = G;
+  const { seq, xs, pg, dsP, out1, sh, q32: x32 } = G;
   const eq = [], byDesig = {}, names = [];
   seq.forEach((s, i) => {
     const extra = { desig: s[1], P: s[0] === 'ds' ? Object.assign({}, dsP) : {} };
@@ -235,7 +275,7 @@ export function diameterEq(d, c, G, A, B, Ld) {
     const el = newEl(d, s[0], xs[i], extra);
     byDesig[s[1]] = el; eq.push(el);
   });
-  const q32 = newEl(d, 'ds', pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q32', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
+  const q32 = newEl(d, 'ds', x32 != null ? x32 : pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q32', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
   if (pg) q32.rot = 180;
   eq.push(q32);
   let feeds = null;
@@ -284,27 +324,33 @@ function buildBH(ctx) {
 function txParams(o, c) {
   return { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33 };
 }
+// The outline of the generator's transformer, from the same figures its drawing uses.
+function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
+/* How many yard columns one transformer takes: its bund, the bund walls and a fire wall at each
+   end (should one be needed), and a 1.3 m walkway between neighbouring bunds. */
 function txStep(ctx) {
   const { o, c } = ctx;
   if (!o.txs) return 1;
-  const P = resolveParams(DEFS.tx, txParams(o, c), c);
-  const radD = P.radN > 0 ? 1.15 : 0, by = P.L / 2 + radD + 0.5 + P.bundM;
-  return Math.max(1, Math.ceil((2 * (by + 0.2) + 1.3) / c.W));
+  const P = resolveParams(DEFS.tx, txParams(o, c), c), G = txOutline(P);
+  return Math.max(1, Math.ceil((2 * (G.by + 0.25) + 1.3) / c.W));
 }
+/* Each transformer stands at the end of its bay, its HV bushings to the bay and its LV side (and
+   the rails it is rolled out on) to the road, so it can be taken out without moving other plant.
+   Fire walls stand at the ends that face a neighbour closer than the separation G the oil asks
+   for (IEC 61936-1 Table 3, measured between the units, radiators included). */
 function placeTransformers(ctx) {
   const { d, o, y, c } = ctx;
   const bays = y.bays.filter(b => b.feeds);
   if (!bays.length) return;
   const yaw0 = y.rot * Math.PI / 180;
-  const P0 = resolveParams(DEFS.tx, txParams(o, c), c);
-  const radD = P0.radN > 0 ? 1.15 : 0;
-  const bx = P0.W / 2 + 0.6 + P0.bundM, by = P0.L / 2 + radD + 0.5 + P0.bundM;
+  const P0 = resolveParams(DEFS.tx, txParams(o, c), c), G0 = txOutline(P0);
+  const bx = G0.bx, by = G0.by;
   const G = oilClearance(P0.oil).other;
-  const foot = P0.L + 2 * radD + 1.0;
+  const foot = P0.L + 2 * G0.radD + 1.0;               // along the row: tank, radiators, 0.5 m each end
   const list = [];
   for (const bay of bays) {
     const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-    const sx = last + 2.5 + bx;                        // bay x of the transformer centre
+    const sx = last + 2.5 + bx + 0.25;                  // bay x of the transformer centre, past the bund wall
     const u = (bay.col + 0.5) * c.W, s = bay.side * sx;
     const wx = y.x + u * Math.cos(yaw0) - s * Math.sin(yaw0), wy = y.y + u * Math.sin(yaw0) + s * Math.cos(yaw0);
     const bayYaw = y.rot + (bay.side > 0 ? 90 : -90);
@@ -314,7 +360,6 @@ function placeTransformers(ctx) {
     delete bay._tx;
     list.push({ it, u, bay, sx });
   }
-  // Fire walls where neighbours are closer than the separation the oil asks for
   list.sort((a, b) => a.u - b.u);
   for (let i = 0; i < list.length; i++) {
     const L = list[i];
@@ -329,7 +374,7 @@ function placeTransformers(ctx) {
     }
     if (sides.length) L.it.P.fw = sides.length === 2 ? 'both' : sides[0];
   }
-  ctx.tx = { list, bx, by, P0 };
+  ctx.tx = { list, bx: bx + 0.25, by, P0, G: G0, cable: lvCable(P0) };
 }
 
 /* ---- LV yard, beyond the transformers ----------------------------------------------------- */
@@ -345,13 +390,17 @@ function buildLV(ctx) {
   const cL = figs(lv), sfL = safety(lv);
   // Incomers point back at the transformers; feeders the other way
   const inSide = -side;
-  const incomer = n => run(d, cL, 0, [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'sa', desig: 'F1' }]);
+  // An incomer starts, at the transformer end, at the sealing ends of the cables from the
+  // transformer's LV cable box (whose arresters stand on the tank, by the box), or takes a strung
+  // connection to open LV bushings past its own arresters
+  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }]);
+  const incomer = () => run(d, cL, 0, inList);
   const proto = incomer();
   const inLen = proto[proto.length - 1].x;
   // Bay x of the LV busbar, measured along the HV transformer bays
   const tMax = Math.max(...tx.list.map(t => t.sx));
   const road = o.roads ? 6.5 : 0;
-  const sLV = tMax + tx.bx + 1.5 + road + inLen + 3.5;
+  const sLV = tMax + tx.bx + 1.5 + road + inLen + (tx.cable ? 2.5 : 3.5);   // a sealing end may stand nearer the road than open plant
   // Columns: incomers under their transformers, feeders filling around them
   const yaw0 = y.rot * Math.PI / 180;
   lv.rot = y.rot;
@@ -378,84 +427,428 @@ function buildLV(ctx) {
   if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'u1', span: 1, eq: [
     newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.4), { bus: 'u1', desig: 'Q1' }), newEl(d, 'cb', R2(Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(Wl - dsLen(cL) / 2 - 0.4), { bus: 'u2', desig: 'Q2' })] });
   feedCols.forEach((col, i) => {
-    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' }]);
+    // Line disconnector with its earthing switch, so the breaker can be isolated from the cable
+    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' }]);
     lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: 'cable', col, side: -inSide, eq });
   });
   d.yards.push(lv);
   ctx.lv = { yard: lv, sLV, inLen, side };
 }
 
-/* ---- Site: building, roads, trenches, masts, then the land around it all ----------------- */
+/* ---- Secondary: a marshalling kiosk for every bay with a breaker -------------------------
+   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.2 m plinth) marshals the bay's CT, VT,
+   breaker and disconnector wiring to the multicore cables back to the relay room. It stands
+   beside the breaker and its CTs, its back against the bay cable trench (the line fitSite runs
+   along the yard, 1.6 m past the nearest breaker) so the cables come straight up into it, and
+   its doors facing the access way. It keeps out of every phase's plan footprint, and out of the
+   reach of live parts and open disconnector blades, with 0.5 m to walk round it. Designations
+   run K1, K2... across the site (IEC 81346: K, a location for secondary equipment). */
+function placeSecondary(ctx) {
+  const { d } = ctx;
+  if (ctx.o.kiosks === false) return;
+  const S = layout(d);
+  const KL = 1.2, KW = 0.6, hx = KL / 2 + 0.2, hy = KW / 2 + 0.2, gap = 0.5;
+  // Ground already taken, as world polygons: low plant (bottom under 3.2 m) and live envelopes
+  const lowZ = q => q.k === 'box' ? q.c[2] - q.s[2] / 2 : q.k === 'cyl' || q.k === 'ins' ? Math.min(q.p[2], q.p[2] + q.a[2] * q.len) - q.r : q.k === 'lat' ? Math.min(q.p[2], q.q[2]) : q.k === 'sph' || q.k === 'ring' ? q.c[2] - (q.r || 0) : 0;
+  const low = S.prims.filter(q => ['eq', 'bus', 'item', 'bld'].includes(q.L) && q.k !== 'tube' && lowZ(q) < 3.2);
+  const polys = project(low, { mode: 'plan' }).map(s => s.t === 'circle' || s.t === 'ring' ? [[s.c[0] - s.r, s.c[1] - s.r], [s.c[0] + s.r, s.c[1] + s.r]] : s.pts);
+  for (const R of Object.values(S.els)) {
+    const F = R.F, x0 = R.el.x - R.len / 2, x1 = R.el.x + R.len / 2;
+    for (const l of R.live || []) {
+      const y = F.ph[l.k] != null ? F.ph[l.k] : 0, r = Math.max(l.halfW || 0, l.reach || 0) + 0.3;
+      polys.push([[x0, y - r], [x1, y - r], [x1, y + r], [x0, y + r]].map(v => F.toWorld([v[0], v[1], 0])));
+    }
+  }
+  // Every bay's phases, from the outer phase to the outer phase and the length of the bay: no
+  // kiosk stands under or between them, only beside the bay
+  for (const B of S.bays) {
+    if (!B.placed.length) continue;
+    const hw = Math.max(0.5, ...B.placed.flatMap(R => (R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0)))) + 0.3;
+    const y0 = Math.min(...B.F.ph) - hw, y1 = Math.max(...B.F.ph) + hw;
+    polys.push([[B.x0, y0], [B.x1, y0], [B.x1, y1], [B.x0, y1]].map(v => B.F.toWorld([v[0], v[1], 0])));
+  }
+  // The trench line of each yard side, in bay x, as fitSite lays it
+  const trenchX = {};
+  for (const yd of d.yards) for (const side of [1, -1]) {
+    const cbs = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
+    if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
+  }
+  // The trench strips themselves (0.9 m wide): a kiosk stands against one, never on one
+  const trenches = [];
+  for (const yd of d.yards) {
+    const cY = figs(yd), yaw = yd.rot * Math.PI / 180, c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const side of [1, -1]) {
+      const tx = trenchX[yd.id + ':' + side];
+      if (tx == null) continue;
+      const cols = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.col);
+      const ua = Math.min(...cols) * cY.W - 6, ub = (Math.max(...cols) + 1) * cY.W, s0 = side * tx - 0.45, s1 = side * tx + 0.45;
+      trenches.push([[ua, s0], [ub, s0], [ub, s1], [ua, s1]].map(v => [yd.x + v[0] * c - v[1] * s, yd.y + v[0] * s + v[1] * c]));
+    }
+  }
+  let n = 0;
+  const unplaced = [];
+  for (const B of S.bays) {
+    const bay = B.bay, F = B.F;
+    if (bay.kind === 'spare') continue;
+    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
+    const inv = v => { const dx = v[0] - F.origin[0], dy = v[1] - F.origin[1], c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [dx * c + dy * s, -dx * s + dy * c]; };
+    // Everything taken, as boxes in this bay's frame
+    const boxes = [];
+    for (const P of polys) {
+      let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity;
+      for (const p of P) { const q = inv(p); a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); e = Math.max(e, q[1]); }
+      boxes.push([a, b, c, e]);
+    }
+    const tbox = trenches.map(P => { const q = P.map(inv); return [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]; });
+    const free = (x, y) => !boxes.some(q => x - hy - gap < q[2] && x + hy + gap > q[0] && y - hx - gap < q[3] && y + hx + gap > q[1])
+      && !tbox.some(q => x - hy < q[2] - 0.01 && x + hy > q[0] + 0.01 && y - hx < q[3] - 0.01 && y + hx > q[1] + 0.01);
+    const tx = trenchX[B.yardId + ':' + bay.side];
+    // Against the trench where it runs past this breaker (a breaker and a half diameter has three)
+    const xt = tx != null && Math.abs(cb.el.x + 1.6 - tx) < 0.6 ? tx : cb.el.x + 1.6;
+    // Past the trench (doors to the line side) first, then on the breaker's side of it (doors to
+    // the busbar), then a little further along the bay where a crowded yard leaves no gap
+    const xs = F.inline ? [0, 1, -1, 2, -2, 3, -3, 4, -4].map(k => [cb.el.x + k, 1]) : [[xt + 0.5 + hy, 1], [xt - 0.5 - hy, -1]];
+    for (const dx of [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]) if (!F.inline) xs.push([xt + 0.5 + hy + dx, 1]);
+    // Inside the bay's own column first, then into the space towards the next one
+    const ys = [];
+    for (let y = 0; y <= (F.inline ? Math.max(10, F.W) : F.W * 0.8); y += 0.05) ys.push(+y.toFixed(2));
+    const inside = y => Math.abs(y) + hx <= F.W / 2;
+    const order = [...ys.filter(inside), ...ys.filter(inside).map(y => -y), ...ys.filter(y => !inside(y)), ...ys.filter(y => !inside(y)).map(y => -y)];
+    let at = null;
+    for (const [x, f] of xs) { for (const y of order) if (free(x, y)) { at = [x, y, f]; break; } if (at) break; }
+    if (!at) { unplaced.push(B); continue; }
+    const w = F.toWorld([at[0], at[1], 0]);
+    const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
+    n++;
+    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.9 } });
+    polys.push([[-hy, -hx], [hy, -hx], [hy, hx], [-hy, hx]].map(v => F.toWorld([at[0] + v[0], at[1] + v[1], 0])));
+    }
+  }
+  // A bay with no room beside it (outdoor MV bays at 5.5 to 6 m pitch) shares the nearest kiosk
+  // of its switchyard, as such bays usually do
+  for (const B of unplaced) {
+    const o = B.F.toWorld([0, 0, 0]);
+    let best = null, bd = Infinity;
+    for (const it of d.items) if (it.type === 'kiosk' && it.yard === B.yardId) { const dd = Math.hypot(it.x - o[0], it.y - o[1]); if (dd < bd) { bd = dd; best = it; } }
+    if (best && !best.bays.includes(B.bay.id)) best.bays.push(B.bay.id);
+  }
+}
+
+/* ---- Site: roads, buildings, trenches, masts, then the land around it all ----------------- */
+/* The civil works are laid out the way a principal engineer arranges them on an AIS site plan:
+
+     transformer road   one road from the gate along the outer side of the transformers, close
+                        enough that a low loader stands beside each plinth (a short hardstanding
+                        runs in where bays keep the road further off), 5 m between kerbs; at the
+                        far end it bends (12 m inside radius) into an inspection road along the
+                        end of the yard, which finishes in a turning head past the last bay; or,
+                        where plant is in the way, the road ends in a turning head past the last
+                        transformer. No road runs through a bay or under its equipment.
+     buildings          the control building beside the road just inside the gate, on the yard
+                        side, the fire separation from the transformers kept; an indoor
+                        switchgear building across the road from the transformers, clear of
+                        the bays and of the lines leaving them
+     cable trenches     a main trench along each row of bays, between the breakers and their
+                        current transformers where the plinths leave a clear lane, branches to
+                        the marshalling kiosks and the transformers, a collector trench along
+                        the building into which every main trench runs; power cable trenches
+                        from the transformers to an indoor switchgear building; ducts wherever
+                        a trench crosses a road
+     the land           E from live parts to the fence and room round the civil works
+
+   The yard's frame is taken as the site's (rot 0), as the Quick Builder lays it out.           */
+const ROAD = { W: 5, R: 12, K: 0.15, arm: 7, setback: 3 };
+const TR = { main: 0.9, branch: 0.6, power: 1.2 };
+
+const rc = (x0, y0, x1, y1) => ({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+const hits = (a, b, m = 0) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
+const ofPts = pts => rc(Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1])));
+
+// A primitive's plan rectangle and the height of its underside
+function primRect(p) {
+  if (p.k === 'box') {
+    const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), hx = p.s[0] / 2, hy = p.s[1] / 2;
+    const ex = Math.abs(hx * c) + Math.abs(hy * s), ey = Math.abs(hx * s) + Math.abs(hy * c);
+    return { r: rc(p.c[0] - ex, p.c[1] - ey, p.c[0] + ex, p.c[1] + ey), z: p.c[2] - p.s[2] / 2 };
+  }
+  if (p.k === 'cyl' || p.k === 'ins') {
+    const e = [p.p[0] + p.a[0] * p.len, p.p[1] + p.a[1] * p.len, p.p[2] + p.a[2] * p.len], r = Math.max(p.r, p.r2 || 0);
+    return { r: rc(Math.min(p.p[0], e[0]) - r, Math.min(p.p[1], e[1]) - r, Math.max(p.p[0], e[0]) + r, Math.max(p.p[1], e[1]) + r), z: Math.min(p.p[2], e[2]) };
+  }
+  if (p.k === 'lat') {
+    const h = p.w / 2;
+    return { r: rc(Math.min(p.p[0], p.q[0]) - h, Math.min(p.p[1], p.q[1]) - h, Math.max(p.p[0], p.q[0]) + h, Math.max(p.p[1], p.q[1]) + h), z: Math.min(p.p[2], p.q[2]) };
+  }
+  return null;
+}
+
+/* What the civil works keep clear of, from the design as it stands: the bays' strips, the
+   lines leaving line bays, the plant and buildings, and every foundation on the ground. */
+function siteScene(d) {
+  const S = layout(d);
+  const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
+  const exits = [];
+  for (const b of S.bays) {
+    if (b.bay.kind !== 'line') continue;
+    const r = ofPts(b.strip), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, ax = Math.cos(b.F.yaw), ay = Math.sin(b.F.yaw);
+    for (const R of b.placed) {
+      if (R.el.type !== 'gantry') continue;
+      const p = b.F.toWorld([R.el.x, 0, 0]), sg = (p[0] - cx) * ax + (p[1] - cy) * ay >= 0 ? 1 : -1;
+      if (Math.abs(ay) > Math.abs(ax)) exits.push(rc(r.x0, p[1], r.x1, p[1] + sg * Math.sign(ay) * 1e4));
+      else exits.push(rc(p[0], r.y0, p[0] + sg * Math.sign(ax) * 1e4, r.y1));
+    }
+  }
+  const items = {};
+  for (const R of Object.values(S.items)) {
+    if (['road', 'trench', 'duct'].includes(R.item.type)) continue;
+    const sh = project(S.prims.filter(p => p.o === R.item.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
+    const b = bboxOf(sh);
+    if (!isFinite(b.x0)) continue;
+    const f = R.out.foot ? ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => R.toWorld([a * R.out.foot.x, e * R.out.foot.y, 0]))) : b;
+    items[R.item.id] = { box: b, foot: f, type: R.item.type, P: R.P };
+  }
+  const plinths = [], feet = {};
+  for (const p of S.prims) {
+    if (p.L !== 'eq' && p.L !== 'bus') continue;
+    if (p.m === 'cond' || p.m === 'cable' || p.m === 'cu' || p.m === 'steelw') continue;
+    const q = primRect(p);
+    if (q && q.z < 0.4) {
+      plinths.push(q.r);
+      // Whole footprint of each piece of bay equipment, legs and the ground between them
+      if (p.L === 'eq' && p.o) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
+    }
+  }
+  return { S, strips, exits, items, plinths, feet: Object.values(feet) };
+}
+
 function fitSite(ctx) {
   const { d, o, y, c } = ctx;
-  // The yards and transformers as laid out so far
-  let bb = extent(d);
-  const tx = ctx.tx;
-  const yaw0 = y.rot * Math.PI / 180;
-  // Road along the transformers, between them and the LV yard, and in from the gate
-  let roadY = null;
-  if (o.roads && tx) {
-    const side = tx.list[0].bay.side;
-    const sR = Math.max(...tx.list.map(t => t.sx)) + tx.bx + 1.5 + 3.25;
-    roadY = y.y + side * sR;
-  }
-  // Indoor LV switchgear building beyond the transformers
-  if (o.txs > 0 && o.lvMode === 'indoor' && tx) {
-    const side = tx.list[0].bay.side;
-    const sB = Math.max(...tx.list.map(t => t.sx)) + tx.bx + (o.roads ? 6.5 : 0) + 1.5 + 6;
-    const u0 = Math.min(...tx.list.map(t => t.u)), u1 = Math.max(...tx.list.map(t => t.u));
-    const L = Math.max(15, u1 - u0 + 10);
-    d.items.push({ id: 'lvb', type: 'bld', x: R2(y.x + (u0 + u1) / 2), y: R2(y.y + side * (sB + 5)), rot: 0, desig: 'B2', P: { L: R2(L), W: 10, H: 5, label: (+o.lv || 33) + ' kV switchgear building' } });
-    if (o.trenches) for (const t of tx.list) {
-      const len = sB - t.sx - tx.bx + 0.5;
-      d.items.push({ id: 'wlv' + t.it.id, type: 'trench', x: t.it.x, y: R2(y.y + side * (t.sx + tx.bx + len / 2)), rot: 90, desig: 'W' + (d.items.length + 1), P: { L: R2(len), W: 1.0 } });
+  const tx = ctx.tx, K = ROAD.K, Wr = ROAD.W, R = ROAD.R;
+  let sc = siteScene(d);
+  const allStrips = sc.strips.map(s => s.r);
+  const hvStrips = sc.strips.filter(s => s.b.yardId === y.id);
+  const itemBoxesNow = () => Object.values(sc.items).map(v => v.box);
+  const txs = tx ? tx.list.filter(t => sc.items[t.it.id]).map(t => ({ t, id: t.it.id, x: t.it.x, bund: sc.items[t.it.id].box, tank: sc.items[t.it.id].foot, oil: +sc.items[t.it.id].P.oil || 0 })) : [];
+  // The side of the yard the road runs along: the transformers' side, else the side with no lines
+  const sd = txs.length ? Math.sign(txs[0].t.bay.side * Math.cos(y.rot * Math.PI / 180)) || -1 : (hvStrips.some(s => s.b.bay.side < 0 && s.b.bay.kind === 'line') ? 1 : -1);
+  const out = v => sd * v;                                   // measured outward, toward the road
+  const edgeOut = r => sd > 0 ? r.y1 : r.y0, edgeIn = r => sd > 0 ? r.y0 : r.y1;
+  const xT1 = txs.length ? Math.max(...txs.map(T => T.bund.x1)) : Infinity;
+  // The road's inner kerb clears the transformer bunds and the bays on its side
+  let inner = -Infinity;
+  for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + 1.0);
+  for (const s of hvStrips) if (s.b.bay.side * (y.rot === 0 ? 1 : 1) === sd) inner = Math.max(inner, out(edgeOut(s.r)) + 1.5);
+  if (!isFinite(inner)) inner = out(y.y) + 6;
+  const roadY = sd * (inner + K + Wr / 2);
+  const roadOut = out(roadY) + Wr / 2 + K;                    // outer edge of the road, outward measure
+  const civil = [];                                           // rects of the civil works, with their run direction
+  const items = [];
+
+  // Indoor switchgear building across the road from the transformers, clear of bays and lines
+  let lvb = null;
+  if (o.txs > 0 && o.lvMode === 'indoor' && txs.length) {
+    const lvkv = +o.lv || 33, pw = lvkv >= 45 ? 1.6 : lvkv >= 25 ? 1.2 : 0.9;
+    const n = txs.length + (+o.lvFeeders || 6) + (txs.length > 1 ? 1 : 0) + 1;
+    const Lb = R2(Math.max(15, n * pw + 8)), Wb = lvkv >= 45 ? 12 : 10;
+    let face = (o.roads ? roadOut : inner) + ROAD.setback;
+    for (const T of txs) face = Math.max(face, out(edgeOut(T.tank)) + oilClearance(T.oil).other + 0.6);
+    const yc = sd * (face + Wb / 2), x0 = txs.reduce((a, T) => a + T.x, 0) / txs.length;
+    const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]));
+    let at = null;
+    for (let k = 0; k <= 400 && at == null; k++) {
+      const x = x0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, r = rc(x - Lb / 2, yc - Wb / 2, x + Lb / 2, yc + Wb / 2);
+      if (!busy.some(([b, m]) => hits(r, b, m))) at = x;
     }
+    if (at == null) at = x0;
+    lvb = { id: 'lvb', type: 'bld', x: R2(at), y: R2(yc), rot: 0, desig: 'B2', P: { L: Lb, W: Wb, H: 5, label: lvkv + ' kV switchgear building' } };
+    d.items.push(lvb);
+    lvb.r = rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2);
   }
-  bb = extent(d);
-  const margin = 4;
-  // Control building at the west end of the yards, by the gate road
+
+  // Control building: beside the road inside the gate, on the yard side, west of the yards
   let bld = null;
+  const bb0 = extent(d);
   if (o.building) {
-    const L = c.kv >= 220 ? 30 : 22, W = c.kv >= 220 ? 12 : 10;
-    // Far enough west of the transformers for their fire separation (a non-combustible wall)
-    let east = bb.x0 - margin - 4;
-    if (tx) for (const t of tx.list) {
-      const G = oilClearance(tx.P0.oil).other, hx = tx.P0.L / 2 + (tx.P0.radN > 0 ? 1.15 : 0) + 0.5;
-      east = Math.min(east, t.it.x - hx - G - 0.5);
-    }
-    bld = { id: 'cb1', type: 'bld', x: R2(east - W / 2 - 0.3), y: R2((bb.y0 + bb.y1) / 2), rot: 90, desig: 'B1', P: { L, W, H: 4.5, label: 'Control and relay building' } };
+    const L = c.kv >= 220 ? 30 : 22, Wb = c.kv >= 220 ? 12 : 10;
+    let east = Math.min(bb0.x0 - 4, ...allStrips.map(r => r.x0 - 3));
+    for (const T of txs) east = Math.min(east, T.tank.x0 - oilClearance(T.oil).other - 0.6);
+    let ym;
+    if (o.roads) ym = sd < 0 ? roadY + Wr / 2 + K + ROAD.setback + L / 2 : roadY - Wr / 2 - K - ROAD.setback - L / 2;
+    else ym = (bb0.y0 + bb0.y1) / 2;
+    bld = { id: 'cb1', type: 'bld', x: R2(east - Wb / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L, W: Wb, H: 4.5, label: 'Control and relay building' } };
+    bld.r = rc(east - Wb, ym - L / 2, east, ym + L / 2);
     d.items.push(bld);
   }
-  bb = extent(d);
+
+  // Roads
+  let main = null;
+  const aprons = [];
   if (o.roads) {
-    const yMid = roadY != null ? roadY : (bb.y0 - 4);
-    // Along the transformers, the whole length of the site works
-    const xL = bb.x0 - 1, xR = bb.x1 + 1;
-    d.items.push({ id: 'rd1', type: 'road', x: R2((xL + xR) / 2), y: R2(yMid), rot: 0, desig: 'RD1', P: { L: R2(xR - xL), W: 4.5 } });
-    ctx.road = { y: yMid, x0: xL, x1: xR };
+    const xw = Math.min(bb0.x0, bld ? bld.r.x0 : Infinity, lvb ? lvb.r.x0 : Infinity) - 4;
+    const band = (x0, x1) => rc(x0, roadY - Wr / 2 - K, x1, roadY + Wr / 2 + K);
+    const busy = allStrips.concat(itemBoxesNow(), lvb ? [lvb.r] : [], bld ? [bld.r] : []);
+    const free = r => !busy.some(b => hits(r, b, 0.5));
+    // Far end of the yard from the road, and the east edge of everything
+    const farIn = Math.max(...hvStrips.map(s => -sd * edgeIn(s.r)).concat([-sd * y.y]));
+    const xAll = Math.max(...allStrips.map(r => r.x1), ...txs.map(T => T.bund.x1), lvb ? lvb.r.x1 : -Infinity);
+    const yHead = -sd * (farIn + 1.5 + K + Wr / 2), Lh = Wr + 2 * ROAD.arm;
+    // The quarter bend, as points over its ring, clear of everything
+    const bendFree = (xb, cy) => {
+      for (let a = 0; a <= 90; a += 3) for (let rr = R - K; rr <= R + Wr + K + 0.01; rr += 0.5) {
+        const t = a * Math.PI / 180, px = xb + rr * Math.sin(t), py = cy + sd * rr * Math.cos(t);
+        if (busy.some(b => px > b.x0 - 0.5 && px < b.x1 + 0.5 && py > b.y0 - 0.5 && py < b.y1 + 0.5)) return false;
+      }
+      return true;
+    };
+    let xr = xAll + 2 + K + Wr / 2;
+    // The turning head: centred on the inspection road, or all to the east of it
+    // where the west arm would run under an incoming line
+    const headAt = (xr, xc) => rc(xc - Lh / 2, yHead - Wr / 2 - K, xc + Lh / 2, yHead + Wr / 2 + K);
+    const headX = xr => sc.exits.some(e => hits(headAt(xr, xr), e, 0.5)) ? xr - Wr / 2 + Lh / 2 : xr;
+    const loopAt = xr => {
+      const xb = xr - R - Wr / 2, yBend = roadY - sd * (R + Wr / 2), xh = headX(xr);
+      return { xb, yBend, xh, ok: free(band(xw, xb)) && bendFree(xb, yBend) && free(rc(xr - Wr / 2 - K, yBend, xr + Wr / 2 + K, yHead)) && free(headAt(xr, xh)) };
+    };
+    let lp = loopAt(xr);
+    for (let k = 0; k < 30 && !lp.ok; k++) { xr += 0.5; lp = loopAt(xr); }
+    const { xb, yBend, xh } = lp;
+    const loop = [band(xw, xb), rc(xb, roadY + sd * (Wr / 2 + K), xr + Wr / 2 + K, yBend),
+      rc(xr - Wr / 2 - K, yBend, xr + Wr / 2 + K, yHead), headAt(xr, xh)];
+    const turnL = sd < 0;                                      // the road runs east; the yard is to its left when it is south
+    if (lp.ok) {
+      main = { id: 'rd1', type: 'road', x: R2((xw + xb) / 2), y: R2(roadY), rot: 0, desig: 'RD1', P: { L: R2(xb - xw), W: Wr, e1: turnL ? 'bendL' : 'bendR', R } };
+      const yNear = yHead + sd * Wr / 2;
+      items.push(main,
+        { id: 'rd2', type: 'road', x: R2(xr), y: R2((yBend + yNear) / 2), rot: turnL ? 90 : 270, desig: 'RD2', P: { L: R2(Math.abs(yNear - yBend)), W: Wr } },
+        { id: 'rd3', type: 'road', x: R2(xh), y: R2(yHead), rot: 0, desig: 'RD2', P: { L: R2(Lh), W: Wr, e0: 'kerb', e1: 'kerb', [sd > 0 ? 'jl' : 'jr']: R2(xr - xh + Lh / 2) + ' ' + Wr + ' 6', tag: 'off' } });
+      civil.push(...loop.map((r, i) => ({ r, dir: i === 0 || i === 3 ? 'x' : i === 2 ? 'y' : 'b' })));
+    } else {
+      // A turning head just past the last transformer (or the yard's end)
+      const xe = Math.min(isFinite(xT1) ? xT1 + 2 : xAll + 2, xAll + 2);
+      const xh = xe + Wr / 2;
+      let yc = roadY;
+      const head = yy => rc(xh - Wr / 2 - K, yy - Lh / 2, xh + Wr / 2 + K, yy + Lh / 2);
+      if (!free(head(yc))) yc = roadY + sd * ROAD.arm;
+      main = { id: 'rd1', type: 'road', x: R2((xw + xe) / 2), y: R2(roadY), rot: 0, desig: 'RD1', P: { L: R2(xe - xw), W: Wr } };
+      items.push(main, { id: 'rd3', type: 'road', x: R2(xh), y: R2(yc), rot: 90, desig: 'RD1', P: { L: R2(Lh), W: Wr, e0: 'kerb', e1: 'kerb', jl: R2(roadY - (yc - Lh / 2)) + ' ' + Wr + ' 6', tag: 'off' } });
+      civil.push({ r: band(xw, xe), dir: 'x' }, { r: head(yc), dir: 'y' });
+    }
+    // Hardstanding from the road to a transformer the bays keep the road away from
+    for (const T of txs) {
+      const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
+      if (face - K - bundOut <= 2) continue;
+      const len = face - (bundOut + 0.3), ym = sd * (face - len / 2), Wa = ROAD.W;
+      const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wa, e1: 'kerb', cl: 'off', tag: 'off' } };
+      items.push(a); aprons.push({ x: T.x, w: Wa, T });
+      civil.push({ r: rc(T.x - Wa / 2 - K, sd * face, T.x + Wa / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
+    }
+    if (aprons.length) main.P[sd > 0 ? 'jr' : 'jl'] = aprons.map(A => R2(A.x - (main.x - main.P.L / 2)) + ' ' + A.w + ' 3').join('; ');
+    d.items.push(...items);
+    ctx.road = { y: roadY, x0: main.x - main.P.L / 2, x1: main.x + main.P.L / 2, W: Wr };
   }
+
+  // Cable trenches
   if (o.trenches) {
-    // Along each yard, between the breakers and their CTs; then over to the control building
-    for (const yd of d.yards) {
-      const cY = figs(yd);
-      for (const side of [1, -1]) {
-        const bays = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length);
-        if (!bays.length) continue;
-        const cbs = bays.map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
-        if (!cbs.length) continue;
-        const xs = cbs.map(e => e.x), sx = side * (Math.min(...xs) + 1.2 + 0.4);
-        const c0 = Math.min(...bays.map(b => b.col)), c1 = Math.max(...bays.map(b => b.col));
-        const ua = c0 * cY.W - (bld && yd === y ? 6 : 0), ub = (c1 + 1) * cY.W;
-        d.items.push({ id: 'wt' + yd.id + side, type: 'trench', x: R2(yd.x + (ua + ub) / 2), y: R2(yd.y + sx), rot: 0, desig: 'W' + (d.items.length + 1), P: { L: R2(ub - ua), W: 0.9 } });
+    sc = siteScene(d);
+    const busyItems = Object.entries(sc.items).map(([id, v]) => ({ id, r: v.box }));
+    const roadsX = civil.filter(q => q.dir !== 'y').map(q => q.r), roadsY = civil.filter(q => q.dir !== 'x').map(q => q.r);
+    const clear = (r, along, skip = []) => !sc.plinths.some(b => hits(r, b, 0.2)) && !busyItems.some(q => !skip.includes(q.id) && hits(r, q.r, 0.3)) && !(along === 'x' ? roadsX : roadsY).some(b => hits(r, b, 0.2));
+    const xcol = bld ? bld.r.x1 + 1.5 + TR.power / 2 : null;
+    const mains = [];
+    let nW = 0;
+    const add = (id, x0, y0, x1, y1, W, desig, tag) => {
+      const alongX = Math.abs(x1 - x0) >= Math.abs(y1 - y0), L = alongX ? Math.abs(x1 - x0) : Math.abs(y1 - y0);
+      if (L < 0.5) return null;
+      const it = { id, type: 'trench', x: R2((x0 + x1) / 2), y: R2((y0 + y1) / 2), rot: alongX ? 0 : 90, desig, P: { L: R2(L), W } };
+      if (tag) it.P.tag = tag;
+      d.items.push(it); nW++;
+      return it;
+    };
+    // Main trench along each row of bays, in a clear lane just outboard of the breakers
+    for (const yd of d.yards) for (const side of [1, -1]) {
+      const bays = sc.S.bays.filter(b => b.yardId === yd.id && !b.bay.inline && b.bay.side === side && b.placed.length);
+      const cbs = [];
+      for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[1]);
+      if (!cbs.length) continue;
+      cbs.sort((a, b) => a - b);
+      const tgt = cbs[Math.floor(cbs.length / 2)];
+      const xa = Math.min(...bays.map(b => ofPts(b.strip).x0)), xe = Math.max(...bays.map(b => ofPts(b.strip).x1)) - 1;
+      const x0 = xcol != null ? xcol - TR.power / 2 : xa + 0.5, hw = TR.main / 2;
+      let ys = null;
+      for (let k = 0; k <= 200 && ys == null; k++) {
+        const v = tgt + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1;
+        const r = rc(x0, v - hw, xe, v + hw);
+        if (clear(r, 'x') && !sc.feet.some(f => hits(r, f, 0.3))) ys = v;
+      }
+      if (ys == null) continue;
+      const it = add('wt' + yd.id + side, x0, ys, xe, ys, TR.main, 'W1');
+      if (it) mains.push({ it, yd, side, y: ys, x0, x1: xe });
+    }
+    // Branches to the marshalling kiosks
+    for (const [id, v] of Object.entries(sc.items)) {
+      if (v.type !== 'kiosk') continue;
+      const kx = (v.box.x0 + v.box.x1) / 2, ky = (v.box.y0 + v.box.y1) / 2;
+      const m = mains.filter(q => kx > q.x0 && kx < q.x1).sort((a, b) => Math.abs(a.y - ky) - Math.abs(b.y - ky))[0];
+      if (!m) continue;
+      const up = ky > m.y, e0 = m.y + (up ? 1 : -1) * TR.main / 2, e1 = up ? v.box.y0 + 0.15 : v.box.y1 - 0.15;
+      if ((e1 - e0) * (up ? 1 : -1) < 0.3) continue;
+      for (const dx of [0, 0.7, -0.7, 1.4, -1.4]) {
+        const r = rc(kx + dx - TR.branch / 2, e0, kx + dx + TR.branch / 2, e1);
+        if (clear(r, 'y', [id])) { add('wk' + id, kx + dx, e0, kx + dx, e1, TR.branch, 'W2', 'off'); break; }
       }
     }
+    // Branches to the transformers' marshalling boxes, along the side of their bays
+    for (const T of txs) {
+      const m = mains.find(q => q.yd === y && q.side === T.t.bay.side);
+      if (!m) continue;
+      const up = (T.bund.y0 + T.bund.y1) / 2 > m.y, e0 = m.y + (up ? 1 : -1) * TR.main / 2, e1 = up ? T.bund.y0 : T.bund.y1;
+      const cx = y.x + T.t.u, hw = c.W / 2;
+      for (const dx of [hw - 1.0, -(hw - 1.0), hw - 1.8, -(hw - 1.8), hw - 2.6, -(hw - 2.6)]) {
+        const x = cx + dx;
+        if (x < T.bund.x0 + 0.5 || x > T.bund.x1 - 0.5) continue;
+        if (clear(rc(x - TR.branch / 2, e0, x + TR.branch / 2, e1), 'y', [T.id])) { add('wx' + T.id, x, e0, x, e1, TR.branch, 'W2', 'off'); break; }
+      }
+    }
+    // Power cables from the transformers to an indoor switchgear building
+    let lvLine = null;
+    if (lvb) {
+      const near = sd > 0 ? lvb.r.y0 : lvb.r.y1, into = near + sd * 0.5;
+      const yL = sd * (roadOut + 1.2);
+      const long = [];
+      for (const T of txs) {
+        const ap = aprons.find(A => A.T === T);
+        const dirX = lvb.x >= T.x ? 1 : -1;
+        const x = ap ? T.x + dirX * (ap.w / 2 + 3 + 1.2) : T.x;
+        const s0 = edgeOut(T.bund);
+        if (x > lvb.r.x0 + 0.8 && x < lvb.r.x1 - 0.8) add('wlv' + T.id, x, s0, x, into, TR.power, 'W3');
+        else { add('wlv' + T.id, x, s0, x, yL - sd * TR.power / 2, TR.power, 'W3'); long.push(x); }
+      }
+      if (long.length) {
+        const xs = long.concat([lvb.x < Math.min(...long) ? lvb.r.x1 - 0.5 : lvb.r.x0 + 0.5]);
+        add('wlvr', Math.min(...xs) - TR.power / 2, yL, Math.max(...xs) + TR.power / 2, yL, TR.power, 'W3');
+        lvLine = yL;
+      }
+    }
+    // The collector along the control building, into which every main trench runs, and in
+    if (bld && xcol != null) {
+      const ys = mains.map(q => q.y).concat([bld.y]);
+      if (lvb) {
+        const yc = lvLine != null ? lvLine : lvb.y;
+        if (lvLine == null) add('wlvc', xcol + TR.power / 2, lvb.y, lvb.r.x0 + 0.5, lvb.y, TR.main, 'W1');
+        else if (lvb.r.x0 > xcol) add('wlvc', xcol + TR.power / 2, yc, Math.min(lvb.r.x0 + 0.5, Math.min(...txs.map(T => T.x)) - TR.power / 2), yc, TR.power, 'W3');
+        ys.push(yc);
+      }
+      const y0 = Math.min(...ys) - TR.main / 2, y1 = Math.max(...ys) + TR.main / 2;
+      add('wcol', xcol, y0, xcol, y1, TR.power, 'W3');
+      add('wbe', bld.r.x1 - 0.6, bld.y, xcol - TR.power / 2, bld.y, TR.power, 'W3', 'off');
+    }
   }
-  bb = extent(d);
+
+  // Masts at the corners of the HV equipment area, and every few bays along its sides
   if (o.masts) {
-    // Masts at the corners of the HV equipment area, and every few bays along its sides
     const S = layout(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
-    const e = bboxOf(shapes.filter(s => s.cls !== 'cond' || true));
+    const e = bboxOf(shapes);
     const h = Math.round(c.spanZ + 10);
     const xsN = Math.max(1, Math.round((e.x1 - e.x0) / 45));
     let n = 1;
@@ -464,42 +857,74 @@ function fitSite(ctx) {
     for (let i = 0; i <= xsN; i++) for (const yy of [e.y0 - 2, e.y1 + 2]) {
       const x0 = e.x0 + (e.x1 - e.x0) * i / xsN;
       let at = null;
-      for (let t = 0; t <= 30 && !at; t++) for (const sg of [1, -1]) { const xx = x0 + sg * t; if (!at && clear(xx, yy)) at = xx; }
+      for (let t = 0; t <= 30 && at == null; t++) for (const sg of [1, -1]) { const xx = x0 + sg * t; if (at == null && clear(xx, yy)) at = xx; }
       if (at == null) continue;
       d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at), y: R2(yy), rot: 0, desig: 'LM' + n, P: { h } });
       boxes.push([at - 1.1, yy - 1.1, at + 1.1, yy + 1.1]); n++;
     }
   }
-  // The land: everything in, with E to the fence and room to walk round
-  bb = extent(d);
-  const sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;
-  const pad = f + E + 3;
-  let W = Math.ceil((bb.x1 - bb.x0 + 2 * pad) / 5) * 5, D = Math.ceil((bb.y1 - bb.y0 + 2 * pad) / 5) * 5;
+
+  // The land: E from live parts to the fence and room to walk round; room round the civil works
+  const bbL = extent(d), sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;
+  const padL = f + E + 3, padS = f + 2.5;
+  let X0 = bbL.x0 - padL, Y0 = bbL.y0 - padL, X1 = bbL.x1 + padL, Y1 = bbL.y1 + padL;
+  for (const b of itemBoxes(d)) { X0 = Math.min(X0, b[0] - padS); Y0 = Math.min(Y0, b[1] - padS); X1 = Math.max(X1, b[2] + padS); Y1 = Math.max(Y1, b[3] + padS); }
+  let W = Math.ceil((X1 - X0) / 5) * 5, D = Math.ceil((Y1 - Y0) / 5) * 5;
   if (o.siteMode === 'fixed') { W = Math.max(20, +o.W || W); D = Math.max(20, +o.D || D); }
-  const dx = (W - (bb.x1 - bb.x0)) / 2 - bb.x0, dy = (D - (bb.y1 - bb.y0)) / 2 - bb.y0;
+  const dx = (W - (X1 - X0)) / 2 - X0, dy = (D - (Y1 - Y0)) / 2 - Y0;
   for (const yd of d.yards) { yd.x = R2(yd.x + dx); yd.y = R2(yd.y + dy); }
   for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); }
   d.site.W = W; d.site.D = D;
-  // Gate on the side nearest the road, opposite the lines
-  const road = d.items.find(i => i.id === 'rd1');
-  if (road) {
-    // Stretch the road to the fence at both ends, and run a spur to the gate
-    road.P.L = R2(W - 2 * f - 1); road.x = R2(W / 2);
-    const gateSide = road.y < D / 2 ? 's' : 'n';
-    d.site.gateSide = gateSide;
-    const gx = bld ? bld.x + bld.P.W / 2 + 4 : W / 2;
-    d.site.gatePos = Math.min(0.9, Math.max(0.1, (gx - f) / (W - 2 * f)));
-    const yEdge = gateSide === 's' ? f : D - f, len = Math.abs(road.y - yEdge);
-    if (len > 3) d.items.push({ id: 'rd2', type: 'road', x: R2(gx), y: R2((road.y + yEdge) / 2), rot: 90, desig: 'RD2', P: { L: R2(len), W: 4.5 } });
+  if (main) {
+    // The road runs out through the gate in the west fence to the boundary
+    const x1 = main.x + main.P.L / 2, x0 = main.x - main.P.L / 2;
+    main.P.L = R2(x1); main.x = R2(x1 / 2);
+    const shift = x0;
+    for (const k of ['jl', 'jr']) if (main.P[k]) main.P[k] = main.P[k].split(';').map(s => { const n = s.trim().split(/\s+/).map(Number); n[0] = R2(n[0] + shift); return n.join(' '); }).join('; ');
+    d.site.gateSide = 'w';
+    d.site.gateW = Math.max(+d.site.gateW || 0, Wr + 1);
+    d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - main.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;
+    ctx.road = { y: main.y, x0: 0, x1: main.P.L, W: Wr };
   } else if (bld) { d.site.gateSide = 'w'; d.site.gatePos = 0.5; }
+  if (o.roads && o.trenches) ductCrossings(d);
   d.draw.sheet = Math.max(W, D) > 260 ? 'A0' : 'A1';
+}
+
+/* Where a trench crosses a road, the trench stops a little short of each kerb and its cables
+   go under in a duct bank. Roads and trenches here run along x or y. */
+function ductCrossings(d) {
+  const K = ROAD.K;
+  const runs = it => { const a = ((it.rot || 0) % 180 + 180) % 180; return a < 45 || a > 135 ? 'x' : 'y'; };
+  const rectOf = (it, W) => runs(it) === 'x' ? rc(it.x - it.P.L / 2, it.y - W / 2, it.x + it.P.L / 2, it.y + W / 2) : rc(it.x - W / 2, it.y - it.P.L / 2, it.x + W / 2, it.y + it.P.L / 2);
+  const roads = d.items.filter(i => i.type === 'road');
+  let n = 0;
+  for (let guard = 0; guard < 200; guard++) {
+    let done = true;
+    for (const t of d.items.filter(i => i.type === 'trench')) {
+      const tr = rectOf(t, t.P.W), dir = runs(t);
+      const rd = roads.find(r => runs(r) !== dir && hits(tr, rectOf(r, (r.P.W || 4.5) + 2 * K)));
+      if (!rd) continue;
+      const rr = rectOf(rd, (rd.P.W || 4.5) + 2 * K);
+      const [a, b] = dir === 'x' ? [rr.x0 - 0.3, rr.x1 + 0.3] : [rr.y0 - 0.3, rr.y1 + 0.3];
+      const [t0, t1] = dir === 'x' ? [tr.x0, tr.x1] : [tr.y0, tr.y1];
+      const parts = [[t0, Math.min(a, t1)], [Math.max(b, t0), t1]].filter(([p, q]) => q - p >= 0.5);
+      const mk = (p, q) => dir === 'x' ? { x: R2((p + q) / 2), y: t.y } : { x: t.x, y: R2((p + q) / 2) };
+      d.items.splice(d.items.indexOf(t), 1);
+      parts.forEach(([p, q], i) => d.items.push(Object.assign({}, t, mk(p, q), { id: t.id + (i ? 'b' : ''), P: Object.assign({}, t.P, { L: R2(q - p) }) })));
+      const ca = Math.max(a, t0), cb = Math.min(b, t1);
+      d.items.push(Object.assign({ id: 'dc' + (++n), type: 'duct', rot: dir === 'x' ? 0 : 90, desig: 'DC1', P: { L: R2(cb - ca), n: t.P.W >= 1.1 ? 6 : 4 } }, mk(ca, cb)));
+      done = false;
+      break;
+    }
+    if (done) break;
+  }
 }
 
 // Plan boxes of the items placed so far (axis-aligned, for keeping masts clear of them).
 function itemBoxes(d) {
   const S = layout(d), out = [];
   for (const it of d.items) {
-    const sh = project(S.prims.filter(p => p.o === it.id && p.m !== 'stone'), { mode: 'plan' });
+    const sh = project(S.prims.filter(p => p.o === it.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
     const b = bboxOf(sh);
     if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1]);
   }
@@ -509,7 +934,7 @@ function itemBoxes(d) {
 // Plan extent of the design (equipment, busbars, items), without the line stubs past the gantries.
 export function extent(d) {
   const S = layout(d);
-  const shapes = project(S.prims.filter(p => p.L !== 'site' && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
+  const shapes = project(S.prims.filter(p => p.L !== 'site' && !p.only2d && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
   const b = bboxOf(shapes);
   if (!isFinite(b.x0)) return { x0: 0, y0: 0, x1: 10, y1: 10 };
   return b;

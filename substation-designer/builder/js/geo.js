@@ -7,7 +7,7 @@
    ins   { p, a, len, r (shed radius), rc (core radius), n (sheds) }    an insulator
    ring  { c, R, r }                                                    a horizontal torus
    sph   { c, r }
-   lat   { p, q, w }                                                    a lattice member, square section w
+   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
    tube  { pts, r }                                                     a conductor or a pipe
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
@@ -29,7 +29,14 @@ export class Geo {
   }
   ring(x, y, z, R, r, m = 'alu') { return this.add({ k: 'ring', c: [x, y, z], R, r, m }); }
   sph(x, y, z, r, m) { return this.add({ k: 'sph', c: [x, y, z], r, m }); }
-  lat(p, q, w, m = 'steel') { return this.add({ k: 'lat', p: p.slice(), q: q.slice(), w, m }); }
+  /* A lattice member from p to q: four angle chords with bracing between them. w is the width
+     across one pair of faces at p, h across the other (default w); w2 and h2 the same at q, for
+     a member that tapers (default: no taper). br is the bracing pattern on every face: 'z' a
+     single warren of alternate diagonals (the default), 'n' single diagonals with horizontals,
+     'x' cross bracing, 'k' K bracing (diagonals meeting at the middle of each horizontal). pan
+     is the panel length (default: about the local width, so diagonals run near 45 degrees); hz
+     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member. */
+  lat(p, q, w, m = 'steel', o) { return this.add(Object.assign({ k: 'lat', p: p.slice(), q: q.slice(), w, m }, o || {})); }
   tube(pts, r, m = 'cond') { return this.add({ k: 'tube', pts: pts.map(v => v.slice()), r, m }); }
 }
 
@@ -56,34 +63,54 @@ export function span(p, q, ratio = 0.03, n = 10) {
   return out;
 }
 
-/* A slack conductor under its own weight, leg by leg along a route of points. Each leg with a
-   horizontal reach h hangs in a parabola (a short catenary) whose sag at mid span is
-   h² / 8c, c being the conductor's tension over its weight per metre, capped at rmax x h and
-   at dmax. A near vertical leg barely sags and stays straight, as a dropper does; an inclined
-   one may dip below its lower end, as a real jumper does. No point comes below zMin (the
-   least height of live parts), unless an end already sits there. */
+/* A slack conductor under its own weight, leg by leg along a route of points. A flexible
+   connection is cut a little longer than the straight line between its clamps (slack, as a
+   fraction of that length) and hangs in a true catenary of that length, so an inclined or
+   steep jumper or downlead bows under its chord as it does in the yard, not only a level one.
+   The deepest it may hang off its chord is dmax. No point comes below zMin (the least height of
+   live parts) unless an end already sits there: the slack is then let out less. A leg that is
+   all but vertical (a dropper) stays straight. */
+export function catenary(p, q, s, n = 12) {
+  const h = Math.hypot(q[0] - p[0], q[1] - p[1]), v = q[2] - p[2], L = Math.hypot(h, v);
+  if (h < 0.3 || L < 1 || s <= 0) return null;
+  const S = L * (1 + s), T = Math.sqrt(S * S - v * v), r = T / h;
+  // sinh(u)/u = r, for u = h / 2a
+  let lo = 1e-6, hi = 1;
+  while (Math.sinh(hi) / hi < r && hi < 60) hi *= 2;
+  for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (Math.sinh(m) / m < r) lo = m; else hi = m; }
+  const u = (lo + hi) / 2, a = h / (2 * u), x1 = h / 2 - a * Math.atanh(v / S);
+  const z0 = a * Math.cosh(x1 / a), out = [];
+  for (let j = 0; j <= n; j++) {
+    const t = j / n, x = h * t, pt = lerp(p, q, t);
+    pt[2] = p[2] + a * Math.cosh((x - x1) / a) - z0;
+    out.push(pt);
+  }
+  return out;
+}
 export function hang(pts, o = {}) {
-  const c = o.c || 8, rmax = o.rmax == null ? 0.08 : o.rmax, dmax = o.dmax == null ? 0.9 : o.dmax;
-  const zMin = o.zMin == null ? -Infinity : o.zMin, n = o.n || 8;
+  const s0 = o.slack == null ? 0.015 : o.slack, dmax = o.dmax == null ? 0.9 : o.dmax;
+  const zMin = o.zMin == null ? -Infinity : o.zMin, n0 = o.n || 8;
   const out = [pts[0]];
   for (let i = 0; i < pts.length - 1; i++) {
-    const p = pts[i], q = pts[i + 1], h = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    let d = Math.min(h * h / (8 * c), h * rmax, dmax);
-    if (h < 1 || d < 0.02) { out.push(q); continue; }
-    // The low point of z(t) = p + (q - p) t - 4 d t (1 - t), kept at or over zMin
+    const p = pts[i], q = pts[i + 1], h = Math.hypot(q[0] - p[0], q[1] - p[1]), L = Math.hypot(h, q[2] - p[2]);
+    const n = Math.max(n0, Math.min(24, Math.round(L / 0.4)));
     const floor = Math.min(zMin, p[2], q[2]);
-    const low = dd => {
-      const t = Math.min(1, Math.max(0, 0.5 - (q[2] - p[2]) / (8 * dd)));
-      return p[2] + (q[2] - p[2]) * t - 4 * dd * t * (1 - t);
+    // How deep a shape hangs off its chord (square to it), and its lowest point
+    const fit = s => {
+      const c = catenary(p, q, s, n);
+      if (!c) return null;
+      let dev = 0, low = Infinity;
+      for (let j = 0; j <= n; j++) { const t = j / n; dev = Math.max(dev, (p[2] + (q[2] - p[2]) * t - c[j][2]) * h / L); low = Math.min(low, c[j][2]); }
+      return { c, ok: dev <= dmax + 1e-9 && low >= floor - 1e-9 };
     };
-    if (low(d) < floor) { let a = 0, b = d; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (low(m) < floor) b = m; else a = m; } d = a; }
-    if (d < 0.02) { out.push(q); continue; }
-    const m = Math.max(n, Math.min(16, Math.round(h / 0.6)));
-    for (let j = 1; j <= m; j++) {
-      const t = j / m, pt = lerp(p, q, t);
-      pt[2] -= 4 * d * t * (1 - t);
-      out.push(pt);
+    let f = fit(s0);
+    if (f && !f.ok) {
+      let a = 0, b = s0, best = null;
+      for (let k = 0; k < 30; k++) { const m = (a + b) / 2, g = fit(m); if (g && g.ok) { a = m; best = g; } else b = m; }
+      f = best;
     }
+    if (!f) { out.push(q); continue; }
+    out.push(...f.c.slice(1));
   }
   return out;
 }
@@ -114,3 +141,8 @@ export function xf(o, yaw) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   return v => [o[0] + v[0] * c - v[1] * s, o[1] + v[0] * s + v[1] * c, o[2] + (v[2] || 0)];
 }
+
+/* The members of a lattice primitive (chords, bracing, end frames) are worked out in view3d.js,
+   beside the 3D lattice that meshes them, so that file stays whole on its own; the drawings take
+   them from here. */
+export { latMembers } from './view3d.js';

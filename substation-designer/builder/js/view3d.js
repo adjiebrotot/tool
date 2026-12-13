@@ -32,7 +32,8 @@ const MAT = {
   cu: { c: 0xb87333, r: 0.4, m: 0.7 }, steelw: { c: 0x5c6167, r: 0.6, m: 0.4 }, fence: { c: 0x7d8590, r: 0.6, o: 0.35 },
   gate: { c: 0x6d757d, r: 0.5, m: 0.4 }, road: { c: 0x4c4f54, r: 0.95 }, trench: { c: 0xa3a19a, r: 0.95 },
   bld: { c: 0xd8d1c2, r: 0.9 }, roof: { c: 0x67707b, r: 0.7 }, door: { c: 0x56606b, r: 0.6 }, wall: { c: 0xb0aca2, r: 0.95 },
-  stone: { c: 0x9a958a, r: 1 },
+  stone: { c: 0x9a958a, r: 1 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
+  asph: { c: 0x505357, r: 0.95 }, base: { c: 0x8f8a80, r: 1 }, kerb: { c: 0xc8c4ba, r: 0.9 }, tcov: { c: 0xbdb9af, r: 0.9 }, duct: { c: 0xd0782a, r: 0.6 },
 };
 
 /* ---- Primitives to geometry ---- */
@@ -60,29 +61,76 @@ function insulator(q) {
   const g = new T.LatheGeometry(pts, 12);
   return orient(g, q.p, q.a, 0);   // the lathe runs 0..len along +y, so its base lands on p
 }
-// A lattice member: four chords and zigzag bracing on each face.
-function lattice(q, out) {
-  const p = q.p, r = q.q, d = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]);
-  if (L < 0.05) return;
-  const u = d.map(v => v / L);
+/* The members of a lattice primitive in 3D, for the drawings and the 3D view alike:
+   { chords: [[a, b] x4], faces: [{ n (outward normal), br: [[a, b]...] bracing and horizontals }],
+     ends: [corners at p, corners at q], taper: bool, u (unit axis), L }.
+   The faces are numbered so that opposite faces carry the same pattern, so a face seen square
+   on hides the one behind it in a drawing, as a draughtsman draws a tower face. */
+export function latMembers(q) {
+  const p = q.p, d = [q.q[0] - p[0], q.q[1] - p[1], q.q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]);
+  if (L < 0.05) return null;
+  const u = d.map(x => x / L);
   let v;
   if (Math.abs(u[2]) > 0.95) v = [Math.cos(q.yaw || 0), Math.sin(q.yaw || 0), 0];
   else { v = [-u[1], u[0], 0]; const n = Math.hypot(v[0], v[1]); v = v.map(x => x / n); }
   const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const hw = q.w / 2, cr = Math.max(0.025, q.w * 0.045), br = Math.max(0.012, q.w * 0.022);
-  const C = (s, t, k) => [p[0] + u[0] * k + (v[0] * s + w[0] * t) * hw, p[1] + u[1] * k + (v[1] * s + w[1] * t) * hw, p[2] + u[2] * k + (v[2] * s + w[2] * t) * hw];
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (const [s, t] of corners) out.push(beam(C(s, t, 0), C(s, t, L), cr));
-  const panels = Math.max(1, Math.round(L / Math.max(0.5, q.w * 1.1)));
-  for (let f = 0; f < 4; f++) {
-    const [s0, t0] = corners[f], [s1, t1] = corners[(f + 1) % 4];
-    for (let i = 0; i < panels; i++) {
-      const k0 = i * L / panels, k1 = (i + 1) * L / panels;
-      out.push(i % 2 ? beam(C(s0, t0, k0), C(s1, t1, k1), br) : beam(C(s1, t1, k0), C(s0, t0, k1), br));
+  const w0 = q.w, w1 = q.w2 == null ? q.w : q.w2, h0 = q.h == null ? q.w : q.h;
+  const h1 = q.h2 == null ? h0 * (w0 > 0 ? w1 / w0 : 1) : q.h2;
+  const A = k => (w0 + (w1 - w0) * k / L) / 2, B = k => (h0 + (h1 - h0) * k / L) / 2;
+  const C = (s, t, k) => { const a = A(k) * s, b = B(k) * t; return [p[0] + u[0] * k + v[0] * a + w[0] * b, p[1] + u[1] * k + v[1] * a + w[1] * b, p[2] + u[2] * k + v[2] * a + w[2] * b]; };
+  const br = q.br || 'z';
+  // Panel points: about one local width apart (cross bracing a little longer), so a tapered
+  // member's panels shorten towards its narrow end
+  const f = br === 'x' ? 1.25 : 1;
+  const c0 = Math.max(0.3, Math.max(w0, h0) * f), c1 = Math.max(0.3, Math.max(w1, h1) * f);
+  const ks = [0];
+  if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
+    const n = Math.max(1, Math.round(L / (q.pan > 0 ? q.pan : c0)));
+    for (let i = 1; i <= n; i++) ks.push(L * i / n);
+  } else {
+    const n = Math.max(1, Math.round(L * Math.log(c1 / c0) / (c1 - c0)));
+    for (let i = 1; i <= n; i++) ks.push(L * (c0 * Math.pow(c1 / c0, i / n) - c0) / (c1 - c0));
+  }
+  const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const chords = cs.map(([s, t]) => [C(s, t, 0), C(s, t, L)]);
+  // Faces: t fixed (normal -w, +w) and s fixed (normal -v, +v), each running from -1 to +1
+  const faces = [[0, -1, w, -1], [1, 1, v, 1], [0, 1, w, 1], [1, -1, v, -1]].map(([sFixed, val, nv, sg]) => {
+    const P = (x, k) => sFixed ? C(val, x, k) : C(x, val, k);
+    const segs = [], hzAll = q.hz || br === 'k' || br === 'n';
+    for (let i = 0; i < ks.length - 1; i++) {
+      const k0 = ks[i], k1 = ks[i + 1];
+      if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
+      else if (br === 'k') { const a = P(-1, k1), b = P(1, k1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; segs.push([P(-1, k0), m], [P(1, k0), m]); }
+      else if (br === 'n') segs.push([P(-1, k0), P(1, k1)]);
+      else segs.push(i % 2 ? [P(1, k0), P(-1, k1)] : [P(-1, k0), P(1, k1)]);
+      if (hzAll && i > 0) segs.push([P(-1, k0), P(1, k0)]);
     }
+    segs.push([P(-1, 0), P(1, 0)], [P(-1, L), P(1, L)]);
+    return { n: nv.map(x => x * sg), br: segs };
+  });
+  const ends = [0, L].map(k => cs.map(([s, t]) => C(s, t, k)));
+  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks };
+}
+
+// A lattice member: four angle chords and the bracing of every face (geo.js latMembers), as thin
+// square bars. Each bar is a few triangles; the yard merges them by material.
+function lattice(q, out) {
+  const M = latMembers(q);
+  if (!M) return;
+  const big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
+  const cr = Math.min(0.07, Math.max(0.022, 0.012 + 0.03 * big)), br = Math.max(0.011, cr * 0.5);
+  for (const [a, b] of M.chords) out.push(beam(a, b, cr));
+  const seen = new Set();
+  for (const F of M.faces) for (const [a, b] of F.br) {
+    // A horizontal at a corner is shared by two faces: one bar
+    const key = [a, b].map(v => v.map(x => Math.round(x * 200)).join(',')).sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(beam(a, b, br));
   }
 }
 function primGeoms(q, out) {
+  if (q.planOnly || q.only2d) return;   // a plan symbol only (a door swing, a road centre line)
   if (q.k === 'box') {
     const g = new T.BoxGeometry(Math.max(q.s[0], 0.005), Math.max(q.s[1], 0.005), Math.max(q.s[2], 0.005));
     if (q.yaw) g.rotateZ(q.yaw);

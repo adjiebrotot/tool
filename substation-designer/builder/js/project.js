@@ -4,13 +4,21 @@
    leaves hidden lines out.
 
    A shape: { t: 'poly' | 'circle' | 'line' | 'ring', pts | c+r, d (depth: drawn from the
-   largest), o (owner), cls (drawing class), w (line width in metres, for conductors) }.        */
+   largest), o (owner), cls (drawing class), w (line width in metres, for conductors) }. An
+   elevation's shapes also carry dl and dh, the depth range the primitive spans, so a section
+   can tell what its cutting plane passes through from what lies beyond it.
+
+   A primitive may name its own drawing class in dc (a kerb, a cover slab, a hidden edge),
+   which wins over its material's; hid: 1 draws it as a hidden outline (ISO 128-20 dashed). */
+
+import { latMembers } from './geo.js';
 
 const MATCLS = {
   steel: 'st', conc: 'conc', gate: 'st', porc: 'ins', poly: 'ins', glass: 'ins',
   alu: 'eq', cab: 'eq', tank: 'eq', coil: 'eq', rad: 'eq',
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
-  fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone',
+  fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
+  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin',
 };
 
 /* view: { mode: 'plan' } or { mode: 'elev', o: [x, y], h: [hx, hy] (unit, to the right),
@@ -30,13 +38,15 @@ export function project(prims, view) {
     keep = (lo, hi) => !(hi < view.dmin || lo > view.dmax);
   }
   for (const q of prims) {
-    if (q.only3d) continue;
-    const cls = MATCLS[q.m] || 'eq';
+    if (q.only3d || (plan ? q.noPlan : q.planOnly)) continue;   // noPlan: above the plan's cut; planOnly: a plan symbol
+    const cls = q.dc || MATCLS[q.m] || 'eq';
     const base = { o: q.o, cls, L: q.L };
+    if (q.hid) base.hid = 1;
     if (plan) projPlan(q, base, out);
     else {
       const [lo, hi] = depthRange(q, Dp);
       if (!keep(lo, hi)) continue;
+      base.dl = lo; base.dh = hi;
       projElev(q, base, out, H, Dp, (lo + hi) / 2, view);
     }
   }
@@ -47,7 +57,7 @@ function depthRange(q, D) {
   const pts = corners(q);
   let lo = Infinity, hi = -Infinity;
   for (const p of pts) { const d = D(p); if (d < lo) lo = d; if (d > hi) hi = d; }
-  const r = q.k === 'cyl' || q.k === 'ins' ? Math.max(q.r, q.r2 || 0) : q.k === 'ring' ? q.R + q.r : q.k === 'sph' ? q.r : q.k === 'lat' ? q.w / 2 : q.k === 'tube' ? q.r : 0;
+  const r = q.k === 'cyl' || q.k === 'ins' ? Math.max(q.r, q.r2 || 0) : q.k === 'ring' ? q.R + q.r : q.k === 'sph' ? q.r : q.k === 'lat' ? latR(q) : q.k === 'tube' ? q.r : 0;
   return [lo - r, hi + r];
 }
 function corners(q) {
@@ -67,10 +77,12 @@ function topOf(q) {
   if (q.k === 'box') return q.c[2] + q.s[2] / 2;
   if (q.k === 'cyl' || q.k === 'ins') return Math.max(q.p[2], q.p[2] + q.a[2] * q.len) + (Math.abs(q.a[2]) < 0.9 ? q.r : 0);
   if (q.k === 'ring' || q.k === 'sph') return q.c[2] + q.r;
-  if (q.k === 'lat') return Math.max(q.p[2], q.q[2]) + (Math.abs(q.p[2] - q.q[2]) < 0.1 ? q.w / 2 : 0);
+  if (q.k === 'lat') return Math.max(q.p[2], q.q[2]) + (Math.abs(q.p[2] - q.q[2]) < 0.1 ? (q.h == null ? q.w : q.h) / 2 : 0);
   if (q.k === 'tube') return Math.max(...q.pts.map(v => v[2]));
   return 0;
 }
+// Half the largest section of a lattice member, corner to corner
+function latR(q) { return Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0) * 0.71; }
 
 /* ---- Plan --------------------------------------------------------------------------------- */
 function projPlan(q, b, out) {
@@ -92,17 +104,7 @@ function projPlan(q, b, out) {
   }
   if (q.k === 'ring') { out.push(Object.assign({ t: 'ring', c: [q.c[0], q.c[1]], r: q.R + q.r, r0: Math.max(0.01, q.R - q.r), d }, b)); return; }
   if (q.k === 'sph') { out.push(Object.assign({ t: 'circle', c: [q.c[0], q.c[1]], r: q.r, d }, b)); return; }
-  if (q.k === 'lat') {
-    const p = [q.p[0], q.p[1]], e = [q.q[0], q.q[1]];
-    if (Math.hypot(e[0] - p[0], e[1] - p[1]) < 0.05) {
-      const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), h = q.w / 2;
-      const pts = [[-h, -h], [h, -h], [h, h], [-h, h]].map(v => [p[0] + v[0] * c - v[1] * s, p[1] + v[0] * s + v[1] * c]);
-      out.push(Object.assign({ t: 'poly', pts, d }, b));
-      out.push(Object.assign({ t: 'line', pts: [pts[0], pts[2]], d, sub: 1 }, b));
-      out.push(Object.assign({ t: 'line', pts: [pts[1], pts[3]], d, sub: 1 }, b));
-    } else latBeam(p, e, q.w, d, b, out);
-    return;
-  }
+  if (q.k === 'lat') { latBeam(q, v => [v[0], v[1]], [0, 0, 1], d, b, out); return; }
   if (q.k === 'tube') {
     const pts = dedupe(q.pts.map(v => [v[0], v[1]]), 0.01);
     if (pts.length < 2) out.push(Object.assign({ t: 'circle', c: pts[0], r: Math.max(q.r, 0.02), d, dot: 1 }, b));
@@ -136,19 +138,9 @@ function projElev(q, b, out, H, D, dmid, view) {
   }
   if (q.k === 'sph') { out.push(Object.assign({ t: 'circle', c: H(q.c), r: q.r, d }, b)); return; }
   if (q.k === 'lat') {
-    const P = H(q.p), E = H(q.q), L = Math.hypot(E[0] - P[0], E[1] - P[1]);
-    // How wide the square section looks from this side
-    const hv = view.h, yaw = q.yaw || 0, a = Math.atan2(hv[1], hv[0]) - yaw;
-    const wv = q.w * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
-    if (L < 0.05) {
-      const h = q.w / 2, pts = [[P[0] - h, P[1] - h], [P[0] + h, P[1] - h], [P[0] + h, P[1] + h], [P[0] - h, P[1] + h]];
-      out.push(Object.assign({ t: 'poly', pts, d }, b));
-      out.push(Object.assign({ t: 'line', pts: [pts[0], pts[2]], d, sub: 1 }, b));
-      out.push(Object.assign({ t: 'line', pts: [pts[1], pts[3]], d, sub: 1 }, b));
-      return;
-    }
-    const vertical = Math.abs(E[1] - P[1]) > Math.abs(E[0] - P[0]);
-    latBeam(P, E, vertical ? Math.min(wv, q.w * 1.42) : q.w, d, b, out);
+    // Towards the viewer: against the depth direction
+    const [hx, hy] = view.h;
+    latBeam(q, H, [hy, -hx, 0], d, b, out);
     return;
   }
   if (q.k === 'tube') {
@@ -188,16 +180,33 @@ export function insOutline(P, E, R, rc, n) {
   const side = s => prof.map(([u, v]) => [P[0] + ux * u + nx * v * s, P[1] + uy * u + ny * v * s]);
   return side(1).concat(side(-1).reverse());
 }
-function latBeam(P, E, w, d, b, out) {
-  const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy * w / 2, ny = ux * w / 2;
-  const pts = [[P[0] + nx, P[1] + ny], [E[0] + nx, E[1] + ny], [E[0] - nx, E[1] - ny], [P[0] - nx, P[1] - ny]];
-  out.push(Object.assign({ t: 'poly', pts, d }, b));
-  const n = Math.max(1, Math.round(L / Math.max(0.4, w * 1.1))), zig = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, s = i % 2 ? 1 : -1;
-    zig.push([P[0] + dx * t + nx * s, P[1] + dy * t + ny * s]);
+/* A lattice member as a draughtsman draws steelwork: the chords (the corner angles) as lines,
+   and the bracing of the face turned to the viewer as thin lines, with no fill, so what stands
+   behind shows through the panels as it does on site. A member seen end on (a column in plan)
+   is its base and top frames, with the hip lines between them, or crossed if it does not taper. */
+function latBeam(q, H, toward, d, b, out) {
+  const M = latMembers(q);
+  if (!M) return;
+  const line = (a, e, sub) => out.push(Object.assign({ t: 'line', pts: [H(a), H(e)], d, sub }, b));
+  const ln2 = (a, e) => { const A = H(a), E = H(e); return Math.hypot(E[0] - A[0], E[1] - A[1]); };
+  const P = H(q.p), E = H(q.q);
+  if (Math.hypot(E[0] - P[0], E[1] - P[1]) < 0.05) {
+    // End on: both end frames, the hips between them, and a cross where they coincide
+    const big = M.ends.map(f => f.reduce((s, v, i) => s + ln2(v, f[(i + 1) % 4]), 0));
+    const near = big[0] >= big[1] ? 0 : 1;
+    M.ends.forEach((f, i) => {
+      if (i !== near && Math.abs(big[0] - big[1]) < 0.04) return;
+      out.push(Object.assign({ t: 'line', pts: f.concat([f[0]]).map(H), d, sub: i === near ? 0 : 1 }, b));
+    });
+    let hips = 0;
+    for (const [a, e] of M.chords) if (ln2(a, e) > 0.02) { line(a, e, 1); hips++; }
+    if (!hips) { const f = M.ends[near]; line(f[0], f[2], 1); line(f[1], f[3], 1); }
+    return;
   }
-  out.push(Object.assign({ t: 'line', pts: zig, d, sub: 1 }, b));
+  for (const [a, e] of M.chords) if (ln2(a, e) > 0.01) line(a, e, 0);
+  let best = M.faces[0], bd = -Infinity;
+  for (const F of M.faces) { const v = F.n[0] * toward[0] + F.n[1] * toward[1] + F.n[2] * toward[2]; if (v > bd + 1e-6) { bd = v; best = F; } }
+  for (const [a, e] of best.br) if (ln2(a, e) > 0.01) line(a, e, 1);
 }
 function hull(pts) {
   const p = pts.map(v => [Math.round(v[0] * 1e4) / 1e4, Math.round(v[1] * 1e4) / 1e4]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);

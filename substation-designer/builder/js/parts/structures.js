@@ -1,0 +1,194 @@
+/* Steel structures: line entry gantries and lightning masts, and the pieces every steel structure
+   in the yard is built from (layout.js builds its busbar portals and span portals from them).
+
+   Practice followed (typical AIS steelwork, as utilities draw it):
+   - Lattice columns are four angle chords with panel bracing, wider at the base along the line
+     pull (the conductor tension), constant across it, so the face towards the phases is plumb
+     and the phase to earth clearance N holds at every height. On a concrete pier about 0.3 m
+     above finished ground level, with a base plate.
+   - Girders are rectangular lattice girders, warren braced, spanning column face to column face.
+   - Earthwire peaks: a tapered lattice extension of each column above the girder, carrying the
+     overhead shield wire (IEEE 998).
+   - Strain (tension) insulator strings: shackle and link at the steel, a string of cap and pin
+     discs whose length follows Um, the line end fitting and a dead-end tension clamp; doubled
+     with yoke plates from Um 300 kV. Strings hang off the girder's bottom chord.          */
+
+import { Geo, clearanceN, def, r2 } from './common.js';
+
+/* ---- Sizes ----------------------------------------------------------------------------------- */
+// Line gantry column width across the bay (checks.js measures the phase to earth gap with it)
+export function gantryCw(Um) { return Math.min(1.4, Math.max(0.6, 0.5 + 0.0016 * Um)); }
+// Busbar and span portal column width (generator.js legOff spaces the busbars with it)
+export function portalCw(Um) { return Math.min(1.2, 0.55 + 0.0014 * Um); }
+// Lattice girder depth, about 1/12 to 1/16 of a bay width span
+export function girderD(Um) { return r2(Math.min(1.8, Math.max(0.6, 0.4 + 0.0025 * Um))); }
+// Column base width along the line pull: about one eighth of its height, never under 1.4 x the top
+export function baseW(cw, h) { return r2(Math.max(cw * 1.4, h / 8.5)); }
+// Overall length of a strain string with its fittings (m), by Um (kV)
+export function strainLen(Um) { return r2(1.2 + 0.0065 * Um); }
+
+/* ---- Pieces ---------------------------------------------------------------------------------- */
+// A concrete pier (chimney) standing h above FGL, ax by ay, with the steel base plate on it.
+export function pier(g, x, y, ax, ay, h = 0.3) {
+  g.box(x, y, 0, ax, ay, h, 'conc');
+  g.box(x, y, h, Math.max(0.2, ax - 0.25), Math.max(0.2, ay - 0.25), 0.03, 'steel');
+  return h + 0.03;
+}
+/* A lattice column at (x, y) from z0 to z1: wx0 wide along x at the base tapering to wx1, wy wide
+   along y all the way up. */
+export function latColumn(g, x, y, z0, z1, wx0, wx1, wy, br = 'z') {
+  return g.lat([x, y, z0], [x, y, z1], wx0, 'steel', { w2: wx1, h: wy, h2: wy, br });
+}
+// A rectangular lattice girder from p to q, width w (horizontal) and depth d (vertical).
+export function latGirder(g, p, q, w, d, br = 'z') { return g.lat(p, q, w, 'steel', { h: d, br }); }
+/* An earthwire peak on top of a column: a lattice taper from the column head (wx by wy) to a
+   0.3 m head h higher, a cap plate and the earthwire clamp. Returns the clamp point. */
+export function earthPeak(g, x, y, z0, h, wx, wy) {
+  if (h <= 0.05) return [x, y, z0];
+  const top = z0 + h;
+  g.lat([x, y, z0], [x, y, top], wx, 'steel', { w2: 0.3, h: wy, h2: 0.3, br: 'z' });
+  g.box(x, y, top, 0.4, 0.4, 0.04, 'steel');
+  g.cyl(x, y, top + 0.04, 0.03, 0.14, 'steel');
+  return [x, y, top + 0.18];
+}
+/* A strain insulator string from a (on the steel) to b (the conductor end), for Um. Double
+   strings, side by side with yoke plates, from Um 300 kV. */
+export function strainString(g, a, b, Um, mat = 'glass') {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
+  if (L < 0.3) return;
+  const e = d.map(v => v / L), at = (p, k) => [p[0] + e[0] * k, p[1] + e[1] * k, p[2] + e[2] * k];
+  const fs = Math.min(0.2, L * 0.1), fl = Math.min(0.32, L * 0.15);   // fittings at the steel and line ends
+  if (Um >= 300) {
+    const hl = Math.hypot(e[0], e[1]) || 1, n = [-e[1] / hl * 0.225, e[0] / hl * 0.225], yaw = Math.atan2(e[1], e[0]);
+    const ya = at(a, fs * 0.6), yb = at(b, -fl * 0.6);
+    g.cylAx(a, ya, 0.022, 'steel');
+    for (const s of [1, -1]) {
+      const o = [n[0] * s, n[1] * s, 0];
+      g.insAx([ya[0] + o[0] + e[0] * 0.05, ya[1] + o[1] + e[1] * 0.05, ya[2] + e[2] * 0.05], [yb[0] + o[0] - e[0] * 0.05, yb[1] + o[1] - e[1] * 0.05, yb[2] - e[2] * 0.05], 0.128, 0.03, mat);
+    }
+    for (const p of [ya, yb]) g.box(p[0], p[1], p[2] - 0.09, 0.06, 0.62, 0.18, 'steel', yaw);
+    g.cylAx(yb, at(b, -0.15), 0.025, 'steel');
+  } else {
+    g.cylAx(a, at(a, fs), 0.02, 'steel');
+    g.insAx(at(a, fs), at(b, -fl), 0.128, 0.03, mat);
+    g.cylAx(at(b, -fl), at(b, -0.15), 0.022, 'steel');
+  }
+  // Dead-end tension clamp, in line with the conductor
+  g.cylAx(at(b, -0.15), at(b, 0.15), 0.035, 'alu');
+}
+/* A portal: two lattice columns at (x, ya) and (x, yb) on piers, a lattice girder across them
+   whose bottom chord is at zBot, and earthwire peaks when peak > 0. The columns taper along x
+   (the line pull) from wb to cw, and are cw wide along y. Returns { zTop, tips }. */
+export function portalFrame(g, x, ya, yb, o) {
+  const { zBot, gd, cw, wb } = o, zTop = zBot + gd, tips = [];
+  for (const y of [ya, yb]) {
+    const z0 = pier(g, x, y, wb + 0.45, cw + 0.45);
+    latColumn(g, x, y, z0, zTop, wb, cw, cw, o.colBr || 'z');
+    if (o.peak > 0) tips.push(earthPeak(g, x, y, zTop, o.peak, cw, cw));
+  }
+  const s = Math.sign(yb - ya) || 1;
+  latGirder(g, [x, ya + s * cw / 2, zBot + gd / 2], [x, yb - s * cw / 2, zBot + gd / 2], cw, gd, 'z');
+  return { zTop, tips };
+}
+/* A tubular steel portal: tapered poles on piers, a box girder (rectangular hollow section) with
+   its underside at zBot, and tapered pole peaks. Returns { zTop, tips }. */
+export function tubeFrame(g, x, ya, yb, o) {
+  const bd = r2(Math.max(0.45, o.gd * 0.7)), zTop = o.zBot + bd, tips = [];
+  const rb = r2(0.17 + 0.006 * zTop), rt = r2(Math.max(0.12, rb * 0.65));
+  for (const y of [ya, yb]) {
+    const z0 = pier(g, x, y, 2 * rb + 0.6, 2 * rb + 0.6);
+    g.box(x, y, z0, 2 * rb + 0.25, 2 * rb + 0.25, 0.04, 'steel');
+    g.cyl(x, y, z0 + 0.04, rb, zTop - z0 - 0.04, 'steel', rt);
+    if (o.peak > 0) {
+      g.cyl(x, y, zTop, Math.min(rt, 0.11), o.peak, 'steel', 0.05);
+      g.cyl(x, y, zTop + o.peak, 0.03, 0.14, 'steel');
+      tips.push([x, y, zTop + o.peak + 0.14]);
+    }
+  }
+  g.box(x, (ya + yb) / 2, o.zBot, 0.4, Math.abs(yb - ya) - 2 * rt + 0.1, bd, 'steel');
+  return { zTop, tips };
+}
+
+/* ---- Line entry gantry --------------------------------------------------------------------- */
+def({
+  type: 'gantry', name: 'Line entry gantry', short: 'Line gantry', group: 'line', desig: 'G1', role: 'end', kind: 'bay',
+  params: [
+    { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Height of the girder centre line, where the line is strained off.' },
+    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.' },
+    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: () => 'lattice' },
+    { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'Overall length of each tension insulator string with its fittings. Double strings from 300 kV.' },
+    { k: 'stub', label: 'Line shown beyond', unit: 'm', min: 0, max: 60, step: 1, def: () => 12, tip: 'Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.' },
+  ],
+  len: (P, c) => baseW(gantryCw(c.Um), P.beamZ),
+  build(P, ctx) {
+    const g = new Geo(), c = ctx.c, W = ctx.W, Z = P.beamZ, term = [];
+    const cw = gantryCw(c.Um), gd = girderD(c.Um), wb = baseW(cw, Z);
+    const tube = P.style === 'tubular';
+    // The girder's centre line at beamZ; the strings hang from its bottom chord
+    const zBot = tube ? Z - Math.max(0.45, gd * 0.7) / 2 : Z - gd / 2;
+    const fr = tube ? tubeFrame(g, 0, -W / 2, W / 2, { zBot, gd, peak: P.peak })
+      : portalFrame(g, 0, -W / 2, W / 2, { zBot, gd, cw, wb, peak: P.peak, colBr: c.Um >= 245 ? 'x' : 'z' });
+    const face = tube ? 0.2 : cw / 2, e = Math.max(0.5, P.strL);
+    const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000;
+    const h = 2 * (face + e), tf = e / h, D = r2((0.15 + N + 0.1) / (4 * tf * (1 - tf)));
+    ctx.ph.forEach((y, k) => {
+      // Tension strings off the bottom chord: towards the line, and towards the station, where the
+      // bay's connection (a dropper or a high-level span) takes off from the dead-end clamp
+      const zc = zBot - 0.1, b = [face + e, y, zc], t = [-(face + e), y, zc];
+      strainString(g, [face, y, zBot + 0.05], b, c.Um);
+      strainString(g, [-face, y, zBot + 0.05], t, c.Um);
+      if (P.stub > 0) g.tube(lineStub(b, P.stub, 1, 0), c.cond / 2);
+      // Jumper under the girder, line side to station side, passing its faces N + 0.1 m below
+      // the bottom chord
+      const jp = [];
+      for (let j = 0; j <= 12; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
+      g.tube(jp, c.cond / 2);
+      term.push({ t });
+      ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
+    });
+    // Shield wires from the peaks out to the first tower
+    if (P.peak > 0 && P.stub > 0) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw');
+    return { prims: g.p, term };
+  },
+});
+
+/* The first metres of the overhead line off a gantry, out towards the first tower: the slack
+   span into a substation is a catenary about 120 m long that sags 4 % (less for the earthwire,
+   k of that), so near the gantry it falls away on a curve. dy draws it in towards the tower's
+   narrower crossarm. */
+function lineStub(p, len, k, dy) {
+  const Ls = 120, d = 0.04 * Ls * k, n = Math.max(6, Math.round(len / 1.5)), out = [];
+  for (let i = 0; i <= n; i++) {
+    const x = len * i / n, u = x / Ls;
+    out.push([p[0] + x, p[1] + dy * i / n, p[2] - 4 * d * u * (1 - u)]);
+  }
+  return out;
+}
+
+/* ---- Lightning mast ------------------------------------------------------------------------ */
+def({
+  type: 'mast', name: 'Lightning mast', short: 'Lightning mast', group: 'site', desig: 'LM1', kind: 'item',
+  params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
+    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: () => 'lattice' }],
+  build(P) {
+    const g = new Geo(), h = P.h;
+    // Finial (air terminal) on top: a tapered rod about a tenth of the height
+    const fin = r2(Math.min(3, Math.max(1.5, 0.09 * h)));
+    // Foundation: a 2.2 m square pad cast 0.3 m proud of FGL
+    g.box(0, 0, 0, 2.2, 2.2, 0.3, 'conc');
+    const zb = 0.3, zt = Math.max(zb + 1, h - fin);
+    if (P.style === 'tubular') {
+      const rb = r2(Math.min(0.45, 0.15 + 0.009 * h));
+      g.box(0, 0, zb, 2 * rb + 0.4, 2 * rb + 0.4, 0.05, 'steel');
+      g.cyl(0, 0, zb + 0.05, rb, zt - zb - 0.05, 'steel', Math.max(0.08, rb * 0.35));
+    } else {
+      // Tapered square lattice tower, K braced, base about 1/12 of the height
+      const wb = r2(Math.min(2.0, Math.max(1.0, h / 12))), wt = 0.4;
+      g.box(0, 0, zb, wb + 0.1, wb + 0.1, 0.03, 'steel');
+      g.lat([0, 0, zb + 0.03], [0, 0, zt], wb, 'steel', { w2: wt, br: 'k' });
+      g.box(0, 0, zt, wt + 0.1, wt + 0.1, 0.04, 'steel');
+    }
+    g.cyl(0, 0, zt, 0.05, h - zt, 'steel', 0.012);
+    return { prims: g.p, term: {}, mast: h };
+  },
+});

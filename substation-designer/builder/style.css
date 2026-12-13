@@ -86,6 +86,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-cable { stroke: var(--sd-cable); fill: none; stroke-width: 1; stroke-dasharray: 5 3; }
 .sd-svg .sd-thin { stroke: var(--sd-soft); fill: none; stroke-width: .5; }
 .sd-svg .sd-road { fill: var(--sd-road); stroke: var(--sd-soft); stroke-width: .7; }
+.sd-svg .sd-rsf { fill: var(--sd-road); stroke: none; }
 .sd-svg .sd-trench { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 4 2; }
 .sd-svg .sd-stone { fill: var(--sd-stone); stroke: var(--sd-faint); stroke-width: .45; }
 .sd-svg .sd-bld { stroke-width: 1.3; }
@@ -102,7 +103,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-t-safe { fill: var(--sd-safe); }
 .sd-svg .sd-earth { fill: url(#sdEarth); stroke: none; }
 .sd-svg .sd-hatch { stroke: var(--sd-faint); stroke-width: .5; }
-.sd-svg .sd-ground { stroke: var(--sd-ink); stroke-width: 1.4; fill: none; }
+.sd-svg .sd-ground { stroke: var(--sd-ink); stroke-width: 2; fill: none; }
 .sd-svg .sd-frame { fill: none; stroke: var(--sd-ink); stroke-width: 1.4; }
 .sd-svg .sd-zone { stroke: var(--sd-soft); stroke-width: .6; fill: none; }
 .sd-svg .sd-zt { fill: var(--sd-soft); }
@@ -133,6 +134,30 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-sbus { font-weight: 700; fill: var(--sd-cond); }
 .sd-svg .sd-soft { fill: var(--sd-soft); }
 /* What a click picks: a bay's whole strip under its equipment, the site's edge */
+/* Line types (ISO 128-20): hidden outlines dashed, what lies beyond a section's cut thin and
+   faint, cut busbars as circles with their phase, civil linework, the furniture of the sheet */
+.sd-svg .sd-hid { fill: none; stroke-dasharray: 6 2; }
+.sd-svg .sd-bey.sd-bey { stroke: var(--sd-faint); stroke-width: .5; }
+.sd-svg .sd-bey.sd-dot { fill: var(--sd-faint); }
+.sd-svg .sd-buscut { fill: var(--sd-paper); stroke: var(--sd-cond); stroke-width: 1.2; }
+.sd-svg .sd-t-ph { font-weight: 700; fill: var(--sd-cond); }
+.sd-svg .sd-ldot { fill: var(--sd-soft); stroke: none; }
+.sd-svg .sd-lvll { stroke: var(--sd-ink); stroke-width: .5; }
+.sd-svg .sd-t-lvn { fill: var(--sd-soft); }
+.sd-svg .sd-uline { stroke: var(--sd-ink); stroke-width: 1; }
+.sd-svg .sd-sbar { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .5; }
+.sd-svg .sd-sbar-on { fill: var(--sd-ink); }
+.sd-svg .sd-kerb { fill: none; stroke: var(--sd-ink); stroke-width: .9; }
+.sd-svg .sd-cover { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: .5; }
+.sd-svg .sd-drain { fill: none; stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 6 2; }
+.sd-svg .sd-grid { fill: none; stroke: var(--sd-soft); stroke-width: .5; stroke-dasharray: 8 2; }
+.sd-svg .sd-secm { fill: none; stroke: var(--sd-ink); stroke-width: 2; }
+.sd-svg .sd-secm.sd-secon { stroke: var(--sd-sel); }
+.sd-svg .sd-gbub { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .7; }
+.sd-svg .sd-gl { fill: none; stroke: var(--sd-faint); stroke-width: .5; stroke-dasharray: 12 3 2 3; }
+.sd-svg .sd-na { fill: var(--sd-ink); stroke: var(--sd-ink); stroke-width: .6; }
+.sd-svg .sd-na-o { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .6; }
+.sd-svg .sd-lgb { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: 1; }
 .sd-svg .sd-pick { fill: transparent; stroke: none; cursor: pointer; }
 .sd-svg .sd-pick:hover { fill: color-mix(in srgb, var(--accent) 5%, transparent); }
 .sd-svg [data-o] { cursor: pointer; }

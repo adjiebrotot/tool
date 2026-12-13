@@ -4,6 +4,7 @@
    value overrides it for that one component, and ↺ puts the default back. */
 
 import { DEFS, BAY_KINDS, resolveParams } from '../library.js';
+import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, levelsFor, safety, classOf } from '../classes.js';
 import { SCHEMES, figs, findAny } from '../model.js';
 import { SHEETS, SCALES } from '../sheet.js';
@@ -293,8 +294,10 @@ export function createInspector(app, host) {
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name], [bay.id, bay.name]]));
     wrap.appendChild(head(e.type, defn.group, (e.desig || defn.desig) + ', ' + (defn.short || defn.name), defn.name + ' in ' + bay.name, 'Drag it along the bay on the plan or in the section. Its sizes follow ' + y.kv + ' kV until you type your own.'));
-    const busOpts = [['', 'None']].concat(y.buses.map(b => [b.id, b.name]));
-    const others = bay.eq.filter(x => x.id !== e.id).sort((a, b) => a.x - b.x);
+    // Only what may connect straight to a busbar, or take a span, is offered it (rules.js)
+    const busOpts = busTieOk(e.type) || e.bus ? [['', 'None']].concat(y.buses.map(b => [b.id, b.name])) : [['', 'None (it ties through a disconnector)']];
+    const spanOk = !EQ_RULES[e.type] || EQ_RULES[e.type].link || e.link;
+    const others = spanOk ? bay.eq.filter(x => x.id !== e.id).sort((a, b) => a.x - b.x) : [];
     wrap.appendChild(group('Placement',
       two(text({ label: 'Designation', value: e.desig, tip: 'IEC 81346 letter code: Q0 breaker, Q1/Q2 bus disconnectors, Q9 line disconnector, Q8 earthing, T1 CT, T5 VT, F1 arrester.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
         num({ label: 'Along the bay', unit: 'm', value: e.x, min: -200, max: 400, step: 0.05, tip: 'From the bay origin on the busbar axis, outwards.', onChange: v => set('Move ' + (e.desig || 'it'), el => { el.x = v || 0; }) })),
