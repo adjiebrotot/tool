@@ -24,7 +24,7 @@
 import { DEFS, resolveParams } from './library.js';
 import { figs } from './model.js';
 import { safety } from './classes.js';
-import { Geo, place, xf, span } from './geo.js';
+import { Geo, place, xf, span, hang } from './geo.js';
 
 const D2R = Math.PI / 180;
 
@@ -240,8 +240,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   for (let k = 0; k < F.ph.length; k++) {
     const runs = [], tees = [], spans = [];
     let node = null, pendingEnd = null;
-    const push = (pts, kind) => runs.push({ pts, kind });
-    const join = (a, b) => push(sagged(a, b), 'run');
+    // Every connection hangs under its own weight and stays over H. A dropper from the busbar
+    // is cut with more slack than a jumper; a route raised over equipment keeps most of its height.
+    const zMin = sf.H / 1000 + 0.1;
+    const hung = { zMin }, slack = { zMin, c: 4, rmax: 0.12 }, raised = { zMin, dmax: 0.3 };
+    const push = (pts, kind, how = hung) => runs.push({ pts: how ? hang(pts, how) : pts, kind });
+    const join = (a, b) => push([a, b], 'run');
     for (const R of placed) {
       const T = R.term[k];
       if (!T) continue;
@@ -275,12 +279,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
           const lj = inv(nearestOnBus(bus, j, W(pt)));
           return distXZ(lj, pt, lq) < clr;
         });
-        if (!near) { push(sagged(pt, lq, 0.015), 'riser'); return; }
+        if (!near) { push([pt, lq], 'riser', slack); return; }
         const away = Math.sign(lq[0] - pt[0]) === Math.sign(pt[0] - R.el.x) || Math.abs(pt[0] - R.el.x) < 1e-6;
         if (away) { push([pt, [lq[0], pt[1], pt[2]], lq], 'riser'); return; }
         const zm = lq[2] - sf.Npp / 1000 - 0.3;
-        if (zm > pt[2] + 0.6) push([pt, [pt[0], pt[1], zm], [lq[0], lq[1], zm], lq], 'riser');
-        else push(sagged(pt, lq, 0.015), 'riser');
+        if (zm > pt[2] + 0.6) push([pt, [pt[0], pt[1], zm], [lq[0], lq[1], zm], lq], 'riser', raised);
+        else push([pt, lq], 'riser', slack);
       };
       if (R.el.link) {
         const src = byId[R.el.link.from];
@@ -299,7 +303,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         if (node && !node.bus) { join(node.pt, side); node = null; }
         else if (node && node.bus) {
           const zj = joinZ(node.pt[2], side[2]);
-          push([node.pt, [node.pt[0], node.pt[1], zj], [side[0], side[1], zj], side], 'run');
+          push([node.pt, [node.pt[0], node.pt[1], zj], [side[0], side[1], zj], side], 'run', raised);
           node = { pt: side, bus: true };
         } else node = { pt: side, bus: true };
         continue;
@@ -312,7 +316,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
           riser(entry);
           if (node && node.bus) {
             const zj = joinZ(node.pt[2], exit[2]);
-            push([node.pt, [node.pt[0], node.pt[1], zj], [exit[0], exit[1], zj], exit], 'run');
+            push([node.pt, [node.pt[0], node.pt[1], zj], [exit[0], exit[1], zj], exit], 'run', raised);
           }
           node = { pt: exit, bus: true };
         }
@@ -342,8 +346,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       const strL = Math.min(1.2 + 0.0065 * c.Um, Math.abs(to[0] - from[0]) / 4);
       const p1 = [from[0] + dir * strL, F.ph[k], zs], p2 = [to[0] - dir * strL, F.ph[k], zs];
       push([from, [from[0], F.ph[k], zs - 0.3], p1], 'span');
-      if (sp.end) { push(span(p1, to, 0.02, 10), 'span'); if (k === 0) portalsAt.push({ x: from[0], dir }); continue; }
-      push(span(p1, p2, 0.02, 10), 'span');
+      if (sp.end) { push(span(p1, to, 0.03, 12), 'span', null); if (k === 0) portalsAt.push({ x: from[0], dir }); continue; }
+      push(span(p1, p2, 0.03, 12), 'span', null);
       push([p2, [to[0], F.ph[k], zs - 0.3], to], 'span');
       if (k === 0) { portalsAt.push({ x: from[0], dir }); portalsAt.push({ x: to[0], dir: -dir }); }
     }
@@ -366,7 +370,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
           const dd = Math.hypot(v[0] - t[0], v[2] - t[2]);
           if (dd > 0.2 && dd < nd && R.defn.role !== 'shunt') { nd = dd; nb = v; }
         }
-        if (nb && nd < 20) push([t, [t[0], t[1], Math.max(t[2], nb[2]) + 0.4], [nb[0], nb[1], Math.max(t[2], nb[2]) + 0.4], nb], 'tee');
+        if (nb && nd < 20) push([t, [t[0], t[1], Math.max(t[2], nb[2]) + 0.4], [nb[0], nb[1], Math.max(t[2], nb[2]) + 0.4], nb], 'tee', raised);
       }
     }
     for (const r of runs) {
@@ -406,7 +410,6 @@ function nearestOnBusLocal(bus, k, W, inv, exit, entry) {
   return q[0] > (entry[0] + exit[0]) / 2;
 }
 
-function sagged(a, b, ratio = 0.012) { return span(a, b, ratio, 8); }
 
 // Distance in the x-z plane from point p to segment a-b.
 function distXZ(p, a, b) {

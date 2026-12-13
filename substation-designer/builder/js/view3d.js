@@ -103,10 +103,51 @@ function primGeoms(q, out) {
     out.push(g);
   } else if (q.k === 'lat') lattice(q, out);
   else if (q.k === 'tube') {
-    const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r;
-    for (let i = 1; i < q.pts.length; i++) out.push(beam(q.pts[i - 1], q.pts[i], r, q.r > 0.04 ? 10 : 6));
-    if (q.pts.length > 2) for (let i = 1; i < q.pts.length - 1; i++) { const s = new T.SphereGeometry(r, 6, 4); s.translate(...q.pts[i]); out.push(s); }
+    const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6;
+    if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
+    else out.push(beam(q.pts[0], q.pts[1], r, sides));
   }
+}
+/* One tube swept along a route, so a sagging conductor bends smoothly: a ring of vertices at
+   each point, turned with the route (parallel transport) and widened at a bend so the tube
+   keeps its bore through it. */
+function sweep(pts, r, sides) {
+  const P = [pts[0]];
+  for (const p of pts) { const l = P[P.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]) > 1e-4) P.push(p); }
+  if (P.length < 2) return null;
+  const V = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const unit = v => { const L = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const n = P.length, dir = [];
+  for (let i = 0; i < n - 1; i++) dir.push(unit(V(P[i], P[i + 1])));
+  let u = unit(cross(dir[0], Math.abs(dir[0][2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  const pos = new Float32Array(n * sides * 3), nor = new Float32Array(n * sides * 3), idx = [];
+  for (let i = 0; i < n; i++) {
+    const a = dir[Math.max(0, i - 1)], b = dir[Math.min(n - 2, i)];
+    let t = unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+    if (Math.hypot(a[0] + b[0], a[1] + b[1], a[2] + b[2]) < 1e-6) t = b;
+    const pu = dot(u, t);
+    u = unit([u[0] - t[0] * pu, u[1] - t[1] * pu, u[2] - t[2] * pu]);
+    const v = cross(t, u), cosH = Math.max(0.4, dot(t, b));
+    // At a bend, stretch the ring along the bend so it meets both legs
+    const bend = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), sharp = 1 / cosH - 1;
+    for (let j = 0; j < sides; j++) {
+      const ang = 2 * Math.PI * j / sides, c = Math.cos(ang), s = Math.sin(ang);
+      const e = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
+      const k = 1 + sharp * dot(e, bend) * dot(e, bend), o = (i * sides + j) * 3;
+      for (let m = 0; m < 3; m++) { pos[o + m] = P[i][m] + e[m] * r * k; nor[o + m] = e[m]; }
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) {
+    const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
 }
 // Merge, dropping uv (not every geometry has the same attributes once transformed) and keeping indexes
 function mergeAll(list) {

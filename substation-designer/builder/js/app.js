@@ -281,29 +281,86 @@ app.addPart = function (part) {
   else if (part.kind === 'eq') app.addEquipment(part.type);
   else if (part.kind === 'item') app.addItem(part.type);
 };
-// A drop on the drawing: m is the model point (plan: east, north; section: along, up)
-app.dropPart = function (part, at) {
+/* A drop on the drawing: m is the model point (plan: east, north; section: along, up). Where it
+   would go: a bay and a place along it for equipment, a point for plant or a switchyard, a yard
+   (and a column of it) for a busbar or a bay, or a warning when it cannot go there. */
+function dropTarget(part, at) {
   const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
-    if (!bay) { toast('Drop it on a bay: on its equipment or the strip it takes.', 'warn'); return; }
+    if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
     const x = stage.bayX(bay.id, at.m);
-    app.addEquipment(part.type, bay.id, { x: x == null ? undefined : Math.round(x * 20) / 20 });
-    return;
+    return { bay, x: x == null ? undefined : Math.round(x * 20) / 20 };
   }
-  if (at.kind !== 'plan') { toast('Switch to the plan to place it.', 'warn'); return; }
-  if (part.kind === 'item') { app.addItem(part.type, at.m); return; }
-  if (part.kind === 'yard') { app.addYard(null, at.m); return; }
+  if (at.kind !== 'plan') return { warn: 'Switch to the plan to place it.' };
+  if (part.kind === 'item' || part.kind === 'yard') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
   // A bay or a busbar: the yard under the pointer, else the nearest
   let y = f && f.yard ? f.yard : null;
   if (!y && app.d.yards.length) {
     let best = Infinity;
     for (const yy of app.d.yards) { const s = E.yardSpot(yy, at.m[0], at.m[1]); const L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = yy; } }
   }
-  if (part.kind === 'bus') { app.addBus(y ? y.id : null); return; }
+  if (part.kind === 'bus') return { yard: y };
   const spot = y ? E.yardSpot(y, at.m[0], at.m[1]) : null;
-  app.addBay(part.type, y ? y.id : null, spot ? { col: spot.col, side: spot.side } : {});
+  return { yard: y, spot: spot ? { col: spot.col, side: spot.side } : {} };
+}
+app.dropPart = function (part, at) {
+  const t = dropTarget(part, at);
+  if (t.warn) { toast(t.warn, 'warn'); return; }
+  if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x });
+  else if (part.kind === 'item') app.addItem(part.type, t.at);
+  else if (part.kind === 'yard') app.addYard(null, t.at);
+  else if (part.kind === 'bus') app.addBus(t.yard ? t.yard.id : null);
+  else if (part.kind === 'bay') app.addBay(part.type, t.yard ? t.yard.id : null, t.spot);
+};
+/* What a drop there would make, for the preview while a part is dragged over the drawing: the
+   same edit on a copy of the design, laid out. ids are the owners it adds, moved the equipment
+   it pushes along its bay, target what it goes into. Nothing in the design changes. */
+function ownerIds(d) {
+  const s = new Set();
+  for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of y.bays) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
+  for (const it of d.items) s.add(it.id);
+  return s;
+}
+app.previewDrop = function (part, at) {
+  const t = dropTarget(part, at);
+  if (t.warn) return { warn: t.warn };
+  const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
+  let id = null, target = null, text = '';
+  try {
+    if (part.kind === 'eq') {
+      id = E.addEquipment(d, t.bay.id, part.type, { x: t.x });
+      target = t.bay.id;
+      text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : '');
+    } else if (part.kind === 'item') {
+      id = E.addItem(d, part.type, t.at[0], t.at[1]);
+      text = nm + ' at E ' + t.at[0].toFixed(1) + ', N ' + t.at[1].toFixed(1);
+    } else if (part.kind === 'yard') {
+      const kv = nextKv();
+      id = E.addYard(d, kv, t.at);
+      text = 'A ' + kv + ' kV switchyard here';
+    } else if (part.kind === 'bus') {
+      const yy = t.yard ? d.yards.find(v => v.id === t.yard.id) : ensureYard(d);
+      id = E.addBus(d, yy.id); target = t.yard ? yy.id : null;
+      text = 'A busbar for ' + yy.name;
+    } else if (part.kind === 'bay') {
+      let yy = t.yard ? d.yards.find(v => v.id === t.yard.id) : null;
+      if (!yy) yy = ensureYard(d);
+      if (!yy.buses.length) E.addBus(d, yy.id);
+      id = E.addBay(d, yy.id, part.type, t.spot || {});
+      target = t.yard ? yy.id : null;
+      const b = findAny(d, id);
+      if (b) text = b.bay.name + ' in ' + yy.name + ', column ' + (b.bay.col + 1) + (b.bay.side > 0 ? ', front' : ', back');
+    }
+  } catch (e) { return { warn: 'That cannot go there.' }; }
+  if (!id) return { warn: 'That cannot go there.' };
+  let S;
+  try { S = layout(d); } catch (e) { return { warn: 'That cannot go there.' }; }
+  const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
+  const moved = [];
+  if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
+  return { S, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
 };
 
 app.remove = function (id) {

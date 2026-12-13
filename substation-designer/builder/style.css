@@ -105,23 +105,29 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-ground { stroke: var(--sd-ink); stroke-width: 1.4; fill: none; }
 .sd-svg .sd-frame { fill: none; stroke: var(--sd-ink); stroke-width: 1.4; }
 .sd-svg .sd-zone { stroke: var(--sd-soft); stroke-width: .6; fill: none; }
-.sd-svg .sd-zt { font-size: 3px; fill: var(--sd-soft); }
-.sd-svg .sd-tb, .sd-svg .sd-tbc { fill: none; stroke: var(--sd-ink); stroke-width: .7; }
+.sd-svg .sd-zt { fill: var(--sd-soft); }
+.sd-svg .sd-tb { fill: none; stroke: var(--sd-ink); stroke-width: 1; }
+.sd-svg .sd-tbc { fill: none; stroke: var(--sd-ink); stroke-width: .5; }
 .sd-svg .sd-tbl { fill: var(--sd-soft); }
 .sd-svg .sd-tbv { fill: var(--sd-ink); font-weight: 600; }
 .sd-svg .sd-future { fill: none; stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 6 3; }
 .sd-svg .sd-lvl { fill: var(--sd-ink); stroke: none; }
-.sd-svg .sd-t { font-size: 2.5px; }
-.sd-svg .sd-t-yard { font-size: 4px; font-weight: 700; }
-.sd-svg .sd-t-bay { font-size: 2.8px; font-weight: 700; }
-.sd-svg .sd-t-bus { font-size: 2.5px; font-weight: 700; fill: var(--sd-cond); }
-.sd-svg .sd-t-el { font-size: 2px; }
-.sd-svg .sd-t-item { font-size: 2.8px; font-weight: 700; }
-.sd-svg .sd-t-sub, .sd-svg .sd-dt, .sd-svg .sd-t-lvl { font-size: 2.2px; }
+/* Text sizes come with each text (js/sheet.js), at the heights ISO 3098 asks for the sheet */
+.sd-svg .sd-t-yard, .sd-svg .sd-t-bay, .sd-svg .sd-t-item, .sd-svg .sd-sec { font-weight: 700; }
+.sd-svg .sd-t-bus { font-weight: 700; fill: var(--sd-cond); }
 .sd-svg .sd-dt { fill: var(--sd-soft); }
-.sd-svg .sd-sec { font-size: 5px; font-weight: 700; }
-.sd-svg .sd-note { font-size: 2.4px; }
+.sd-svg .sd-halo { fill: var(--sd-paper); stroke: var(--sd-paper); stroke-linejoin: round; }
 .sd-svg .sd-head, .sd-svg .sd-b { font-weight: 700; }
+/* The key plan in the side column */
+.sd-svg .sd-kp { fill: none; stroke: var(--sd-soft); stroke-width: .6; }
+.sd-svg .sd-kp-site { stroke: var(--sd-ink); stroke-dasharray: 6 1.5 1.5 1.5; }
+.sd-svg .sd-kp-fence { stroke-dasharray: 2 1; }
+.sd-svg .sd-kp-road { fill: var(--sd-road); }
+.sd-svg .sd-kp-on { fill: color-mix(in srgb, var(--sd-cond) 28%, var(--sd-paper)); stroke: var(--sd-ink); stroke-width: 1; }
+.sd-svg .sd-kp-bus { fill: none; stroke: var(--sd-cond); stroke-width: 1; }
+.sd-svg .sd-kp-cut { fill: none; stroke: var(--sd-ink); stroke-width: 1.4; }
+.sd-svg .sd-kp-chain { stroke-width: .9; stroke-dasharray: 10 3 2 3; }
+.sd-svg .sd-kp-arrow { fill: var(--sd-ink); }
 /* The single line diagram's text (js/sld.js): sizes come with each label */
 .sd-svg .sd-sb { font-weight: 700; }
 .sd-svg .sd-sbus { font-weight: 700; fill: var(--sd-cond); }
@@ -140,7 +146,25 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .is-drag { opacity: .85; }
 .sd-overlay .sd-ghost { fill: color-mix(in srgb, var(--sd-sel) 14%, transparent); stroke: var(--sd-sel); stroke-dasharray: 4 3; stroke-width: 1.2; }
 .sd-overlay .sd-ghost-bad { fill: color-mix(in srgb, var(--sdb-err) 12%, transparent); stroke: var(--sdb-err); }
-.sd-overlay .sd-ghost-t { font-size: 3px; font-weight: 700; fill: var(--sd-sel); stroke: none; }
+.sd-overlay .sd-ghost-t { font-size: 3px; font-weight: 700; fill: var(--sd-sel); stroke: var(--sd-paper); stroke-width: .28em; paint-order: stroke; stroke-linejoin: round; }
+.sd-overlay .sd-ghost-tbad { fill: var(--sdb-err); }
+.sd-overlay { pointer-events: none; }
+/* A part dragged in from Components: what it would make, drawn where it would land, and the bay
+   or switchyard it would go into */
+.sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
+.sd-svg .sd-overlay .sd-gh.sd-l, .sd-svg .sd-overlay .sd-gh.sd-sub { fill: none; }
+.sd-svg .sd-overlay .sd-gh-soft { opacity: .5; stroke-dasharray: 3 2; }
+.sd-svg .sd-pick.is-target { fill: color-mix(in srgb, var(--sd-sel) 10%, transparent); stroke: var(--sd-sel); stroke-dasharray: 5 3; }
+.sd-svg .is-target:not(.sd-pick):not(text) { stroke: var(--sd-sel); }
+.sd-svg text.is-target { fill: var(--sd-sel); }
+/* The card that follows the pointer while a part is dragged (js/ui/palette.js): kept off screen,
+   the browser takes its picture when the drag starts */
+.sdb-drag-img { position: fixed; left: -1000px; top: -1000px; padding: 16px 0 0 18px; pointer-events: none; }
+.sdb-drag-card { display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border: 1px solid color-mix(in srgb, var(--cat) 55%, var(--border)); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 18%, transparent); font-family: 'DM Sans', Arial, sans-serif; white-space: nowrap; }
+.sdb-drag-txt { display: flex; flex-direction: column; line-height: 1.25; }
+.sdb-drag-txt b { font-size: 13px; font-weight: 700; }
+.sdb-drag-txt small { font-size: 11.5px; color: var(--muted); }
+.sdb-pal-item.is-dragged { opacity: .5; }
 
 /* ---- Top bar ------------------------------------------------------------------------------- */
 .sdb-top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 30; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
@@ -262,6 +286,10 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .group-title { display: flex; align-items: center; gap: 8px; }
 .sdb-insp .group-title .sdb-link { margin-left: auto; }
 .sdb-insp .field-row { padding: 8px 0 10px; gap: 6px; }
+/* On and off switches: the label, its help, the switch at the right */
+.sdb-insp .toggle-row, .sdb-qb .toggle-row { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; }
+.sdb-insp .toggle-label, .sdb-qb .toggle-label { flex: 1 1 auto; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
+.sdb-insp .toggle-row .toggle-switch, .sdb-qb .toggle-row .toggle-switch { margin-left: auto; }
 .sdb-lab { display: flex; align-items: center; gap: 6px; min-height: 22px; }
 .sdb-lab .field-label { font-size: .86rem; }
 .sdb-lab-fill { flex: 1 1 auto; }
