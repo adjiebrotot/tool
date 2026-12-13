@@ -795,7 +795,7 @@ function bboxOf(prims) {
 }
 
 // Line weights for a file, in millimetres
-const PW = cls => /sd-bus/.test(cls) ? 0.6 : /sd-cond|sd-cable/.test(cls) ? 0.3 : /sd-future/.test(cls) ? 0.25 : 0.25;
+const PW = cls => /sd-bus/.test(cls) ? 0.7 : /sd-cond|sd-cable/.test(cls) ? 0.35 : /sd-future/.test(cls) ? 0.25 : 0.25;
 export function sldSvg(prims, k, ox, oy, print, ts = 1) {
   const X = x => f2(ox + x * k), Y = y => f2(oy + y * k);
   const P = pts => pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ');

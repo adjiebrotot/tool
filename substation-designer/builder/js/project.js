@@ -4,7 +4,12 @@
    leaves hidden lines out.
 
    A shape: { t: 'poly' | 'circle' | 'line' | 'ring', pts | c+r, d (depth: drawn from the
-   largest), o (owner), cls (drawing class), w (line width in metres, for conductors) }.        */
+   largest), o (owner), cls (drawing class), w (line width in metres, for conductors) }. An
+   elevation's shapes also carry dl and dh, the depth range the primitive spans, so a section
+   can tell what its cutting plane passes through from what lies beyond it.
+
+   A primitive may name its own drawing class in dc (a kerb, a cover slab, a hidden edge),
+   which wins over its material's; hid: 1 draws it as a hidden outline (ISO 128-20 dashed). */
 
 import { latMembers } from './geo.js';
 
@@ -34,12 +39,14 @@ export function project(prims, view) {
   }
   for (const q of prims) {
     if (q.only3d || (plan ? q.noPlan : q.planOnly)) continue;   // noPlan: above the plan's cut; planOnly: a plan symbol
-    const cls = MATCLS[q.m] || 'eq';
+    const cls = q.dc || MATCLS[q.m] || 'eq';
     const base = { o: q.o, cls, L: q.L };
+    if (q.hid) base.hid = 1;
     if (plan) projPlan(q, base, out);
     else {
       const [lo, hi] = depthRange(q, Dp);
       if (!keep(lo, hi)) continue;
+      base.dl = lo; base.dh = hi;
       projElev(q, base, out, H, Dp, (lo + hi) / 2, view);
     }
   }

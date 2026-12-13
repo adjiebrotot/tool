@@ -21,11 +21,16 @@ const f2 = v => (Math.round(v * 100) / 100).toString();
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fm = v => (Math.round(v * 100) / 100).toFixed(2);
 
-// Line weight of each class: [paper mm when printed, screen px]
+/* Line weight of each class: [paper mm when printed, screen px]. ISO 128-20's series (0.13,
+   0.18, 0.25, 0.35, 0.5, 0.7 mm), thick to thin 2:1: the outlines of equipment and plant the
+   view cuts or stands nearest 0.35, buildings and walls 0.5, structures and foundations a step
+   lighter, every conductor one weight whatever its size (a busbar heavier), and what lies beyond
+   a section's cutting plane thin and grey (bey). */
 const WT = {
-  eq: [0.35, 1.0], ins: [0.25, 0.75], st: [0.25, 0.75], conc: [0.18, 0.55], cond: [0.35, 1.2], cable: [0.35, 1.0],
-  thin: [0.13, 0.5], fence: [0.35, 1.0], road: [0.25, 0.7], trench: [0.25, 0.7], bld: [0.5, 1.3], wall: [0.5, 1.3],
-  stone: [0.13, 0.45], bus: [0.5, 1.6], sub: [0.13, 0.4],
+  eq: [0.35, 1.0], ins: [0.25, 0.75], st: [0.25, 0.75], conc: [0.25, 0.6], cond: [0.35, 1.2], cable: [0.35, 1.0],
+  thin: [0.18, 0.5], fence: [0.35, 1.0], road: [0.25, 0.7], trench: [0.25, 0.7], bld: [0.5, 1.3], wall: [0.5, 1.3],
+  stone: [0.13, 0.45], bus: [0.5, 1.7], sub: [0.13, 0.4], kerb: [0.35, 0.9], cover: [0.18, 0.5], drain: [0.25, 0.7],
+  grid: [0.18, 0.5], hid: [0.25, 0.6], bey: [0.18, 0.5],
 };
 
 /* Character heights on the printed sheet, in mm. Each is ISO 3098-0's nominal height h, the
@@ -71,7 +76,8 @@ export function viewShapes(S, view) {
       const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: -hw, dmax: hw });
       const lo = b.x0 - 8, hi = b.x1 + 8;
       const shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
-      return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi] };
+      layerSection(b, shapes);
+      return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id) };
     }
   }
   if (view.startsWith('side:')) {
@@ -79,10 +85,45 @@ export function viewShapes(S, view) {
     if (y) {
       const r = y.yard.rot * Math.PI / 180, h = [Math.cos(r), Math.sin(r)];
       const shapes = project(S.prims.filter(p => p.L !== 'site' || p.m !== 'fence'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
+      // The switchyard looked at is drawn full; another switchyard, plant and buildings seen past
+      // it thin and grey, so its rows of equipment stay legible
+      const own = new Set(y.buses.map(v => v.id).concat(S.bays.filter(b => b.yardId === y.id).map(b => b.id), Object.values(S.els).filter(R => R.yard && R.yard.id === y.id).map(R => R.el.id)));
+      for (const s of shapes) { s.ly = own.has(s.o) ? 'cut' : 'bey'; if (below(s)) s.hid = 1; }
       return { kind: 'side', yard: y, shapes, h };
     }
   }
   return { kind: 'plan', shapes: project(S.prims, { mode: 'plan' }) };
+}
+
+/* A section is cut on the bay's centre line, looking across the bay (project.js: depth grows
+   away from the viewer). Each shape gets its layer, ly: 'cut' for what the cutting plane passes
+   through or what belongs to the bay (its own equipment and conductors, the busbars it cuts, the
+   plant it feeds), 'bey' for the rest (bus portals and masts at the bay's edges, a neighbour's
+   plant), drawn thin and grey under the cut so a portal leg behind a breaker never reads as a
+   clash (ISO 128-50: visible outlines beyond the plane may be drawn, lighter). Bus structures are
+   judged shape by shape: the plane cuts the busbar, not the portal beside it. Anything wholly
+   under finished ground level is a hidden outline. */
+function layerSection(b, shapes) {
+  const tol = 0.05, own = new Set(b.placed.map(R => R.el.id).concat([b.id]));
+  const cuts = s => s.dl != null && s.dl <= tol && s.dh >= -tol;
+  const byO = new Map();
+  for (const s of shapes) if (s.L !== 'bus' && s.o && cuts(s)) byO.set(s.o, 1);
+  for (const s of shapes) {
+    s.ly = s.L === 'bus' ? (cuts(s) ? 'cut' : 'bey') : own.has(s.o) || byO.has(s.o) ? 'cut' : 'bey';
+    if (below(s)) s.hid = 1;
+  }
+}
+function below(s) {
+  if (s.t === 'circle' || s.t === 'ring') return s.c[1] + s.r < -0.02;
+  return s.pts.every(p => p[1] < -0.02);
+}
+/* Each bay's section has its own letter, in the order of the set: A, B, ... (I, O and Q left
+   out, as they read as figures), then AA, AB and on. */
+const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+export function secLetter(S, bayId) {
+  const i = S.bays.findIndex(b => b.id === bayId);
+  if (i < 0) return 'A';
+  return i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length];
 }
 
 // The sheet: its frame, the title block column and the drawing area left of it, in paper mm
@@ -168,7 +209,9 @@ export function draw(S, d, view, opts = {}) {
   if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw));
   if (V.kind === 'plan') out.push(sitePlan(S, d, X, Y, P, sw, print));
   // The drawing itself, far to near
-  const shapes = V.shapes.slice().sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0));
+  // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
+  const rank = s => s.ly === 'bey' ? 0 : 1;
+  const shapes = V.shapes.slice().sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
   for (const s of shapes) out.push(shapeSvg(s, P, X, Y, k, sw, print));
   out.push('</g>');
 
@@ -177,6 +220,7 @@ export function draw(S, d, view, opts = {}) {
   else if (V.kind === 'sec') out.push(secAnnot(S, d, V, X, Y, P, k, sw, bb, T));
   else out.push(sideAnnot(S, d, V, X, Y, P, k, sw, bb, T));
   out.push(viewTitle(d, V, X, Y, bb, area, scale, T));
+  out.push(furniture(S, d, V, X, Y, bb, area, T));
   out.push('</g>');
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, scale, sw, view, print, T));
@@ -207,11 +251,13 @@ function shapeSvg(s, P, X, Y, k, sw, print) {
   const o = s.o ? ' data-o="' + esc(s.o) + '"' : '';
   let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
   if (s.sub) cls = 'sd-sub sd-' + s.cls;
-  const wcls = s.sub ? 'sub' : s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls;
+  let wcls = s.sub ? 'sub' : s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls;
+  // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
+  if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
+  if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
   if (s.t === 'line') {
-    const wmm = s.w ? s.w * k : 0;
-    const style = wmm > 0.6 ? ' style="stroke-width:' + f2(wmm) + (print ? '' : 'px') + '"' : '';
-    return '<polyline class="' + cls + ' sd-l"' + o + ' points="' + s.pts.map(P).join(' ') + '" ' + sw(wcls) + style + '/>';
+    // Every conductor one weight, whatever its diameter: a single line, as drawing practice has it
+    return '<polyline class="' + cls + ' sd-l"' + o + ' points="' + s.pts.map(P).join(' ') + '" ' + sw(wcls) + '/>';
   }
   if (s.t === 'circle') {
     const r = Math.max(s.r * k, s.dot ? 0.35 : 0.05);
@@ -339,22 +385,68 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
       o.push('<polygon class="sd-future" points="' + b.strip.map(P).join(' ') + '"/>');
     }
   }
-  // Section mark on the plan for the bay the elevation shows
-  if (opts.secBay) {
-    const b = S.bays.find(v => v.id === opts.secBay);
-    if (b) {
-      const W = b.F.toWorld, hw = b.F.W / 2, a = xy(W([b.x0 - 4, -hw - 1.5, 0])), e = xy(W([b.x1 + 4, -hw - 1.5, 0]));
-      const dx = e[0] - a[0], dy = e[1] - a[1], L = Math.hypot(dx, dy), nx = dy / L * 4, ny = -dx / L * 4;
-      o.push('<line class="sd-secl" x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(e[0]) + '" y2="' + f2(e[1]) + '"/>');
-      for (const p of [a, e]) {
-        o.push('<path class="sd-arrow" d="M' + f2(p[0]) + ' ' + f2(p[1]) + 'l' + f2(-nx) + ' ' + f2(-ny) + '" stroke-width="0.5"/>');
-        o.push(text(p[0] - nx * 1.6, p[1] - ny * 1.6 + T.h.sec / 2, 'A', 'sd-sec', 'middle', 0, T.sec));
+  // What a mark or a bubble keeps off: plant that stands on its own, and other bays
+  const pbox = pg => [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))];
+  const hitAny = (b, list) => list.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  const plant = [];
+  for (const R of Object.values(S.items)) {
+    if (R.item.type === 'road' || R.item.type === 'trench') continue;
+    try { plant.push(pbox(footprint(R).map(xy))); } catch (e) { /* an item with no outline */ }
+  }
+  const stripB = S.bays.map(b => pbox(b.strip.map(xy)));
+  // ...and the bands the bay dimensions take, past each switchyard's bays
+  if (d.draw.dims !== false) for (const yi of S.yards) {
+    const G = yardGeom(S, yi, d, k, T, xy);
+    if (!G) continue;
+    const a = G.U(G.c0 * G.c.W, G.sMax), e = G.U((G.c1 + 1) * G.c.W, G.sMax), q = G.U(G.c0 * G.c.W, G.sMax - 1);
+    const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, w = G.c1 > G.c0 ? 18 : 10;
+    plant.push(pbox([a, e, [a[0] + nx * w, a[1] + ny * w], [e[0] + nx * w, e[1] + ny * w]]));
+  }
+  // Section marks (ISO 128-44): every bay has its section, cut on its centre line. A short thick
+  // stroke on the centre line past the bay's end, an arrow the way the section looks and the
+  // section's letter: past the far end where that is clear, else further out, else past the
+  // busbar end. The bay the stage shows has its mark in colour.
+  const reserved = [];
+  if (d.draw.cl !== false) S.bays.forEach((b, bi) => {
+    const others = stripB.filter((q, j) => j !== bi), tries = [];
+    for (const a of [1, 3, 5, 8, 12]) tries.push([b.x1 + a, 1]);
+    for (const a of [1, 3, 5]) tries.push([b.x0 - a, -1]);
+    let m = null;
+    for (const [a, dir] of tries) {
+      const q = secMark(S, b, xy, T, a, dir, b.F.W * k < 16);
+      if (!hitAny(q.box, plant) && !hitAny(q.box, others) && !hitAny(q.box, reserved)) { m = q; break; }
+    }
+    if (!m) m = secMark(S, b, xy, T, b.x1 + 1, 1, b.F.W * k < 16);
+    o.push(m.svg.replace('class="sd-secm"', 'class="sd-secm' + (opts.secBay === b.id ? ' sd-secon' : '') + '"'));
+    reserved.push(m.box);
+  });
+  // The structure grid: a bubble on each line between bays, numbered along the busbars, out past
+  // the bay dimensions (moved further out where plant stands there)
+  if (d.draw.cl !== false) for (const yi of S.yards) {
+    const G = yardGeom(S, yi, d, k, T, xy);
+    if (!G) continue;
+    const { U, sMax, c0, c1, c } = G, rb = 0.62 * T.h.head + 1.4;
+    if (c.W * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
+    let out = (d.draw.dims !== false ? (c1 > c0 ? 14 : 6) : 0) + 3, put = null;
+    for (let step = 0; step < 8 && !put; step++, out += 4) {
+      const list = [];
+      for (let i = c0; i <= c1 + 1; i++) {
+        const a = U(i * c.W, sMax), q = U(i * c.W, sMax - 1), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
+        const nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, cc = [a[0] + nx * (out + rb + 3), a[1] + ny * (out + rb + 3)];
+        list.push({ a, nx, ny, cc, box: [cc[0] - rb - 0.5, cc[1] - rb - 0.5, cc[0] + rb + 0.5, cc[1] + rb + 0.5], n: i - c0 + 1 });
       }
+      if (!list.some(g => hitAny(g.box, plant) || hitAny(g.box, reserved)) || step === 7) put = list;
+    }
+    for (const g of put) {
+      o.push('<line class="sd-gl" x1="' + f2(g.a[0] + g.nx) + '" y1="' + f2(g.a[1] + g.ny) + '" x2="' + f2(g.cc[0] - g.nx * rb) + '" y2="' + f2(g.cc[1] - g.ny * rb) + '"/>');
+      o.push('<circle class="sd-gbub" cx="' + f2(g.cc[0]) + '" cy="' + f2(g.cc[1]) + '" r="' + f2(rb) + '"/>');
+      o.push(text(g.cc[0], g.cc[1] + T.h.note / 2, String(g.n), 'sd-t sd-b', 'middle', 0, T.note));
+      reserved.push(g.box);
     }
   }
   // Labels: equipment designations, bays, buses, yards, items, kept clear of each other
   if (d.draw.labels !== false) {
-    const boxes = [], solid = [];
+    const boxes = reserved.slice(), solid = [];
     const hit = (b, list) => list.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
     // A label's box on paper, from its anchor: a label drawn from its start runs right of x
     const take = (b, avoidSolid) => { if (hit(b, boxes) || (avoidSolid && hit(b, solid))) return false; boxes.push(b); return true; };
@@ -376,6 +468,7 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
       const p = xy(L.at);
       // On screen a label picks what it names
       const text = (...a) => { const t = textAt(...a); return opts.print || !L.o ? t : t.replace('<text ', '<text data-o="' + esc(L.o) + '" '); };
+      const hal = (...a) => { const t = haloed(...a); return opts.print || !L.o ? t : t.replace(/<text class="sd-t /, '<text data-o="' + esc(L.o) + '" class="sd-t '); };
       const fn = T.note, hn = T.h.note;
       if (L.kind === 'yard') {
         const fy = T.title, w = tw(L.text, fy, true);
@@ -387,10 +480,22 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
         continue;
       }
       if (L.kind === 'item') {
-        const w = Math.max(tw(L.text, fn, true), tw(L.sub || '', fn)), y1 = p[1] - 0.2 * T.pitch, y2 = y1 + T.pitch;
-        if (free(p[0], (L.sub ? y2 : y1) + 0.2, w, (L.sub ? T.pitch : 0) + hn + 0.8)) {
-          o.push(text(p[0], y1, L.text, 'sd-t sd-t-item', 'middle', 0, fn));
-          if (L.sub) o.push(text(p[0], y2, L.sub, 'sd-t sd-t-sub', 'middle', 0, fn));
+        const w = Math.max(tw(L.text, fn, true), tw(L.sub || '', fn)), hh = (L.sub ? T.pitch : 0) + hn + 0.8;
+        // Inside the item's outline where it fits; beside a small one (a mast, a kiosk), on the
+        // first side that is free, so the name never sits over the symbol
+        let fb = null;
+        try { const pg = footprint(S.items[L.o]).map(xy); fb = [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]; } catch (e) { fb = null; }
+        const inside = !fb || (w + 4 < fb[2] - fb[0] && hh + 4 < fb[3] - fb[1]);
+        const cands = inside ? [[p[0], p[1] - 0.2 * T.pitch, 'middle']] : [
+          [fb[2] + 1.2, (fb[1] + fb[3]) / 2 - hh / 2 + hn, 'start'], [fb[0] - 1.2, (fb[1] + fb[3]) / 2 - hh / 2 + hn, 'end'],
+          [(fb[0] + fb[2]) / 2, fb[3] + 1 + hn, 'middle'], [(fb[0] + fb[2]) / 2, fb[1] - 1 - hh + hn, 'middle'], [p[0], p[1] - 0.2 * T.pitch, 'middle', 1]];
+        for (const [x, y1, an, last] of cands) {
+          const y2 = y1 + T.pitch;
+          if (free(x, (L.sub ? y2 : y1) + 0.2, w, hh, an, !inside && !last)) {
+            o.push(inside ? text(x, y1, L.text, 'sd-t sd-t-item', an, 0, fn) : hal(x, y1, L.text, 'sd-t sd-t-item', an, 0, fn));
+            if (L.sub) o.push(inside ? text(x, y2, L.sub, 'sd-t sd-t-sub', an, 0, fn) : hal(x, y2, L.sub, 'sd-t sd-t-sub', an, 0, fn));
+            break;
+          }
         }
         continue;
       }
@@ -411,7 +516,18 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
         if (!hit(bb, strips) && take(bb)) o.push(text(p[0], yb, L.text, 'sd-t sd-t-bus', 'end', 0, fn));
         continue;
       }
-      if (free(p[0], p[1], tw(L.text, fn) + 1, hn + 0.6)) o.push(haloed(p[0], p[1] - 0.6, L.text, 'sd-t sd-t-el', 'middle', 0, fn));
+      // A designation stands clear of its symbol: between the equipment rows where the bay runs up
+      // the sheet (it then crosses only the middle conductor), between the phases where it runs
+      // across, else where the layout put it
+      const R = S.els[L.o], wl = tw(L.text, fn) + 1, cands = [];
+      if (R && R.F) {
+        const W = R.F.toWorld, ph = R.F.ph, x = R.el.x, a0 = xy(W([x, 0, 0])), a1 = xy(W([x + 1, 0, 0]));
+        const ux = a1[0] - a0[0], uy = a1[1] - a0[1], up = Math.abs(uy) > Math.abs(ux), step = (hn / 2 + 2.2) / k;
+        if (up) for (const sx of [1, -1]) { const q = xy(W([x + sx * step, 0, 0])); cands.push([q[0], q[1] + hn / 2]); }
+        else if (ph.length > 1) for (const j of [0, ph.length - 2]) { const q = xy(W([x, (ph[j] + ph[j + 1]) / 2, 0])); cands.push([q[0], q[1] + hn / 2]); }
+      }
+      cands.push([p[0], p[1] - 0.6]);
+      for (const [x, y] of cands) if (free(x, y + 0.6, wl, hn + 0.6)) { o.push(haloed(x, y, L.text, 'sd-t sd-t-el', 'middle', 0, fn)); break; }
     }
   }
   if (d.draw.dims !== false) {
@@ -422,14 +538,9 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
     if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T));
     // Each yard: the bay chain along its busbars, the bay length
     for (const yi of S.yards) {
-      const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline);
-      if (!bays.length) continue;
-      const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
-      const sMax = Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + 3;
-      const sMin = Math.min(...bays.map(b => b.bay.side > 0 ? -b.x0 : -b.x1).concat([-(yi.buses.length ? Math.max(...yi.buses.map(v => v.s)) : 0)])) ;
-      const colsUsed = [...new Set(bays.map(b => b.bay.col))].sort((a, b) => a - b);
-      const c0 = colsUsed[0], c1 = colsUsed[colsUsed.length - 1];
+      const G = yardGeom(S, yi, d, k, T, xy);
+      if (!G) continue;
+      const { U, sMax, c0, c1, c, bays } = G;
       for (let i = c0; i <= c1; i++) o.push(dim(U(i * c.W, sMax), U((i + 1) * c.W, sMax), 6, c.W, sw, null, T));
       if (c1 > c0) o.push(dim(U(c0 * c.W, sMax), U((c1 + 1) * c.W, sMax), 14, (c1 - c0 + 1) * c.W, sw, null, T));
       // Bay length, bus centre line to the end of the longest bay on the + side
@@ -441,18 +552,78 @@ function planAnnot(S, d, X, Y, P, k, sw, opts, T) {
       }
     }
   }
-  // North arrow, top right of the drawing area
-  o.push(north(opts.area || null, d.site.north));
   return o.join('');
 }
 
-function north(area, deg) {
-  return '';
+/* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
+   the line past the bays' far ends the bay dimensions hang from */
+function yardGeom(S, yi, d, k, T, xy) {
+  const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline);
+  if (!bays.length) return null;
+  const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
+  const sMax = Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + (d.draw.cl !== false ? Math.max(3, 1 + (10 + T.h.sec) / k) : 3);
+  const colsUsed = [...new Set(bays.map(b => b.bay.col))].sort((a, b) => a - b);
+  return { U, sMax, c0: colsUsed[0], c1: colsUsed[colsUsed.length - 1], c, bays };
+}
+/* A section mark for bay b on the plan: { svg, box } in paper mm */
+function secMark(S, b, xy, T, at, dir, small) {
+  const W = b.F.toWorld, L = secLetter(S, b.id);
+  if (small) T = Object.assign({}, T, { sec: T.head, h: Object.assign({}, T.h, { sec: T.h.head }) });
+  const e0 = xy(W([at, 0, 0])), e1 = xy(W([at + dir, 0, 0]));
+  let ux = e1[0] - e0[0], uy = e1[1] - e0[1];
+  const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+  const st = small ? 4 : 6, p1 = [e0[0] + ux * st, e0[1] + uy * st];
+  // The way the section looks: along +depth, to the left of the bay's x (project.js), on paper
+  const vx = -Math.sin(b.F.yaw), vy = -Math.cos(b.F.yaw), al = 4.5, aw = 1.1;
+  const t = [p1[0] + vx * al, p1[1] + vy * al];
+  const lc = [t[0] + vx * (0.9 * T.h.sec), t[1] + vy * (0.9 * T.h.sec)];
+  const svg = '<line class="sd-secm" x1="' + f2(e0[0]) + '" y1="' + f2(e0[1]) + '" x2="' + f2(p1[0]) + '" y2="' + f2(p1[1]) + '"/>' +
+    '<line class="sd-dim" x1="' + f2(p1[0]) + '" y1="' + f2(p1[1]) + '" x2="' + f2(t[0] - vx * 1.6) + '" y2="' + f2(t[1] - vy * 1.6) + '" style="stroke-width:0.35"/>' +
+    '<path class="sd-arrow" d="M' + f2(t[0]) + ' ' + f2(t[1]) + 'L' + f2(t[0] - vx * 2.2 - vy * aw) + ' ' + f2(t[1] - vy * 2.2 + vx * aw) + 'L' + f2(t[0] - vx * 2.2 + vy * aw) + ' ' + f2(t[1] - vy * 2.2 - vx * aw) + 'Z"/>' +
+    text(lc[0], lc[1] + T.h.sec / 2, L, 'sd-sec', 'middle', 0, T.sec);
+  const xs = [e0[0], p1[0], t[0], lc[0] - T.h.sec, lc[0] + T.h.sec], ys = [e0[1], p1[1], t[1], lc[1] - T.h.sec * 0.7, lc[1] + T.h.sec * 0.7];
+  return { svg, box: [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5, Math.max(...xs) + 0.5, Math.max(...ys) + 0.5] };
+}
+
+/* North arrow: a circle, a half-filled arrow and N, turned by the site's north (degrees,
+   clockwise from up the sheet) */
+function north(x, y, deg, T) {
+  const r = 7, a = 'rotate(' + f2(deg || 0) + ' ' + f2(x) + ' ' + f2(y) + ')';
+  return '<g transform="' + a + '"><circle class="sd-na-o" cx="' + f2(x) + '" cy="' + f2(y) + '" r="' + r + '"/>' +
+    '<path class="sd-na" d="M' + f2(x) + ' ' + f2(y - r - 2) + 'L' + f2(x + 2.6) + ' ' + f2(y + r - 2) + 'L' + f2(x) + ' ' + f2(y + r - 4.2) + 'Z"/>' +
+    '<path class="sd-na-o" d="M' + f2(x) + ' ' + f2(y - r - 2) + 'L' + f2(x - 2.6) + ' ' + f2(y + r - 2) + 'L' + f2(x) + ' ' + f2(y + r - 4.2) + 'Z"/>' +
+    text(x, y - r - 3.2, 'N', 'sd-t sd-head', 'middle', 0, T.head) + '</g>';
 }
 
 /* ---- Section annotation -------------------------------------------------------------------- */
+/* Where the section's cutting plane (the bay's centre line) crosses each busbar phase: along the
+   view and up, with the phase's index. A busbar that stops short of the plane is shown where it
+   comes nearest, as it is then seen end on. */
+function busCuts(S, b) {
+  const yard = S.yards.find(y => y.id === b.yardId), O = b.F.origin, h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)];
+  const along = q => (q[0] - O[0]) * h[0] + (q[1] - O[1]) * h[1], depth = q => -(q[0] - O[0]) * h[1] + (q[1] - O[1]) * h[0];
+  const out = [];
+  for (const bus of yard ? yard.buses : []) {
+    const ph = [];
+    bus.phases.forEach((pl, i) => {
+      let best = null;
+      for (let j = 0; j < pl.length - 1; j++) {
+        const a = pl[j], e = pl[j + 1], da = depth(a), de = depth(e);
+        const t = Math.abs(de - da) < 1e-9 ? 0 : Math.max(0, Math.min(1, da / (da - de)));
+        const p = [a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, a[2] + (e[2] - a[2]) * t], m = Math.abs(depth(p));
+        if (!best || m < best.m) best = { m, x: along(p), z: p[2], i };
+      }
+      if (best) ph.push(best);
+    });
+    if (ph.length) out.push({ bus, ph, yard });
+  }
+  return out;
+}
+
 function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const o = [], b = V.bay, sf = b.sf, c = b.c, fn = T.note, hn = T.h.note;
+  const yard = S.yards.find(y => y.id === b.yardId);
   // Level line at the minimum height of live parts
   // 2 m out from the drawing, but never more than 8 mm on paper: a large scale keeps it on the sheet
   const out = Math.min(2 * k, 8), xH0 = X(bb.x0) - out, xH1 = X(bb.x1) + out, yH = Y(sf.H / 1000);
@@ -460,78 +631,189 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
     o.push('<line class="sd-safe" x1="' + f2(xH0) + '" y1="' + f2(yH) + '" x2="' + f2(xH1) + '" y2="' + f2(yH) + '"/>');
     o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (IEC 61936-1)', 'sd-t sd-t-safe', 'start', 0, fn));
   }
-  o.push(text(xH0 + 1, Y(0) + 4.2 + hn, 'FGL ±0.000', 'sd-t sd-t-sub', 'start', 0, fn));
+  // Finished ground level: its level mark at the left end of the ground line
+  o.push(level(xH0 + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  // The busbars the plane cuts: each phase a small circle on its centre, marked L1 L2 L3, the
+  // phase spacing dimensioned over them and the busbar named above (IEC 61936-1 phase to phase)
+  const cuts = busCuts(S, b).filter(q => q.ph.some(p => p.x > bb.x0 - 1 && p.x < bb.x1 + 1));
+  const seen = [];   // labels so far, [x centre, baseline, width], for the designations to keep off
+  for (const q of cuts) {
+    const tube = q.bus.type === 'tubular', rm = (tube ? q.yard.c.tube : q.yard.c.cond) / 2, r = Math.max(rm * k, 0.9);
+    const ph = q.ph.slice().sort((a, e) => a.x - e.x);
+    for (const p of ph) {
+      o.push('<circle class="sd-buscut" cx="' + f2(X(p.x)) + '" cy="' + f2(Y(p.z)) + '" r="' + f2(r) + '" ' + sw('cond') + '/>');
+      if (d.draw.labels !== false) {
+        const lx = X(p.x) + r + 0.6, ly = Y(p.z) + r + hn + 0.4, lw = tw('L' + (p.i + 1), fn, true);
+        o.push(haloed(lx, ly, 'L' + (p.i + 1), 'sd-t sd-t-ph', 'start', 0, fn));
+        seen.push([lx + lw / 2, ly, lw + 1]);
+      }
+    }
+    const zt = Math.max(...ph.map(p => p.z)), yd = Y(zt) - r - 5;
+    if (d.draw.dims !== false) for (let i = 0; i < ph.length - 1; i++) {
+      const a = ph[i], e = ph[i + 1];
+      if ((e.x - a.x) * k < 3) continue;
+      o.push(dim([X(a.x), Y(a.z) - r], [X(e.x), Y(e.z) - r], Y(a.z) - r - yd, Math.hypot(e.x - a.x, e.z - a.z), sw, null, T));
+    }
+    if (d.draw.labels !== false) {
+      const xm = X((ph[0].x + ph[ph.length - 1].x) / 2);
+      const yb = yd - (d.draw.dims !== false ? hn + 2.6 : 1);
+      o.push(haloed(xm, yb, q.bus.bus.name, 'sd-t sd-t-bus', 'middle', 0, fn));
+      seen.push([xm, yb, tw(q.bus.bus.name, fn, true) + 1]);
+    }
+  }
   if (d.draw.dims !== false) {
     // Equipment positions along the bay, chained under the ground line
     const xs = b.placed.map(R => R.el.x).sort((a, b) => a - b);
-    const busXs = S.yards.find(y => y.id === b.yardId).buses.map(bus => {
-      const p = b.F.toWorld([0, 0, 0]);
-      const q = bus.yx([(bus.u0 + bus.u1) / 2, bus.s, 0]);
-      const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)];
-      return (q[0] - p[0]) * h[0] + (q[1] - p[1]) * h[1];
-    }).filter(x => x > bb.x0 - 1 && x < bb.x1 + 1);
+    const busXs = cuts.map(q => q.ph.reduce((t, p) => t + p.x, 0) / q.ph.length).filter(x => x > bb.x0 - 1 && x < bb.x1 + 1);
     const pts = [...new Set(xs.concat(busXs).map(v => Math.round(v * 100) / 100))].sort((a, b) => a - b);
-    const yd = Y(0) + 10;
     for (let i = 0; i < pts.length - 1; i++) o.push(dim([X(pts[i]), Y(0)], [X(pts[i + 1]), Y(0)], -10, pts[i + 1] - pts[i], sw, null, T));
     if (pts.length > 2) o.push(dim([X(pts[0]), Y(0)], [X(pts[pts.length - 1]), Y(0)], -18, pts[pts.length - 1] - pts[0], sw, null, T));
-    // Heights: a chain up the right side
   }
   if (d.draw.dims !== false && d.draw.levels !== false) {
-    const lv = [0];
+    // Levels up the right side, each named: ground, top of supports, the lowest live part, the
+    // busbars, the gantry beam and its earthwire peak
+    const lv = [[0, 'FGL']];
     const sup = b.placed.find(R => R.P.supH)?.P.supH;
-    if (sup) lv.push(sup);
+    if (sup) lv.push([sup, 'Top of supports']);
     const lows = b.placed.flatMap(R => R.live.map(l => l.lowZ)).filter(v => v > 0);
-    if (lows.length) lv.push(Math.min(...lows));
-    for (const bus of S.yards.find(y => y.id === b.yardId).buses) lv.push(bus.z);
+    if (lows.length) lv.push([Math.min(...lows), 'Lowest live part']);
+    for (const bus of yard.buses) lv.push([bus.z, bus.bus.name]);
     const g = b.placed.find(R => R.el.type === 'gantry');
-    if (g) { lv.push(g.P.beamZ); if (g.P.peak > 0) lv.push(g.P.beamZ + g.P.peak); }
-    else if (b.bay.eq.some(e => e.link)) lv.push(c.spanZ);
+    if (g) { lv.push([g.P.beamZ, 'Gantry beam']); if (g.P.peak > 0) lv.push([g.P.beamZ + g.P.peak, 'Earthwire peak']); }
+    else if (b.bay.eq.some(e => e.link)) lv.push([c.spanZ, 'Span']);
     // Levels too close to letter apart on the sheet keep the lower one
     const L = [];
-    for (const v of [...new Set(lv.map(v => Math.round(v * 100) / 100))].sort((a, b) => a - b)) if (!L.length || (v - L[L.length - 1]) * k >= T.pitch + 0.5) L.push(v);
+    for (const [v, n] of lv.map(([v, n]) => [Math.round(v * 100) / 100, n]).sort((a, e) => a[0] - e[0])) {
+      if (L.length && Math.abs(v - L[L.length - 1][0]) < 1e-6) { if (!L[L.length - 1][1].split(', ').includes(n)) L[L.length - 1][1] += ', ' + n; continue; }
+      if (!L.length || (v - L[L.length - 1][0]) * k >= T.pitch + 0.5) L.push([v, n]);
+    }
     // A step too short for its figure has it level beside the chain: room for it off the view
-    const turned = L.slice(1).map((v, i) => tw(fm(v - L[i]), T.note)).filter((w, i) => w + 2 > (L[i + 1] - L[i]) * k);
+    const turned = L.slice(1).map((v, i) => tw(fm(v[0] - L[i][0]), T.note)).filter((w, i) => w + 2 > (L[i + 1][0] - L[i][0]) * k);
     const xr = X(bb.x1) + 8 + (turned.length ? Math.max(...turned) + 1 : 0);
-    for (let i = 0; i < L.length - 1; i++) o.push(dim([xr, Y(L[i])], [xr, Y(L[i + 1])], 0, L[i + 1] - L[i], sw, null, T));
-    for (const v of L) o.push(level(xr + 9, Y(v), v, T));
+    for (let i = 0; i < L.length - 1; i++) o.push(dim([xr, Y(L[i][0])], [xr, Y(L[i + 1][0])], 0, L[i + 1][0] - L[i][0], sw, null, T));
+    for (const [v, n] of L) o.push(level(xr + 9, Y(v), v, T, '', false, v ? n : ''));
   }
   if (d.draw.labels !== false) {
-    const seen = [];
+    // Designations (IEC 81346) over the equipment, each on a leader ending in a dot on it
     for (const R of b.placed) {
       const top = Math.max(...R.term.flatMap(t => Object.values(t).map(v => v[2])), 1);
       const x = X(R.el.x);
-      const s = R.el.desig || R.defn.desig, w = tw(s, fn) + 2;
+      const s = R.el.desig || R.defn.desig, w = tw(s, fn, true) + 2;
       let y = Y(top) - 6 - hn;
       while (seen.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < T.pitch)) y -= T.pitch + 0.5;
       seen.push([x, y, w]);
-      o.push('<line class="sd-lead" x1="' + f2(x) + '" y1="' + f2(y + 1) + '" x2="' + f2(x) + '" y2="' + f2(Y(top) - 1.5) + '"/>');
+      o.push('<line class="sd-lead" x1="' + f2(x) + '" y1="' + f2(y + 1) + '" x2="' + f2(x) + '" y2="' + f2(Y(top)) + '"/>');
+      o.push('<circle class="sd-ldot" cx="' + f2(x) + '" cy="' + f2(Y(top)) + '" r="0.45"/>');
       o.push(haloed(x, y, s, 'sd-t sd-t-el', 'middle', 0, fn));
-    }
-    for (const bus of S.yards.find(y => y.id === b.yardId).buses) {
-      const p = b.F.toWorld([0, 0, 0]), q = bus.yx([(bus.u0 + bus.u1) / 2, bus.s, 0]), h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)];
-      const x = (q[0] - p[0]) * h[0] + (q[1] - p[1]) * h[1];
-      if (x < bb.x0 - 1 || x > bb.x1 + 1) continue;
-      o.push(text(X(x), Y(bus.z) - 4 - hn, bus.bus.name, 'sd-t sd-t-bus', 'middle', 0, fn));
     }
   }
   return o.join('');
 }
-function level(x, y, v, T) {
+/* A level mark (ISO 129-1, ISO 7519): a filled triangle standing on the level, the figure in
+   metres beside it, then what the level is, if named. pre goes before the figure (FGL). */
+function level(x, y, v, T, pre = '', zero = false, name = '') {
   const h = T.h.note, w = 0.65 * h;
-  return '<path class="sd-lvl" d="M' + f2(x - w) + ' ' + f2(y - h) + 'h' + f2(2 * w) + 'l' + f2(-w) + ' ' + f2(h) + 'z"/>' + text(x + w + 0.8, y - 0.4, (v >= 0 ? '+' : '') + v.toFixed(3), 'sd-t sd-t-lvl', 'start', 0, T.note);
+  const fig = pre + (zero && !v ? '±' : v >= 0 ? '+' : '') + Math.abs(v).toFixed(3).replace(/^/, v < 0 ? '-' : '');
+  return '<path class="sd-lvl" d="M' + f2(x - w) + ' ' + f2(y - h) + 'h' + f2(2 * w) + 'l' + f2(-w) + ' ' + f2(h) + 'z"/>' +
+    '<line class="sd-lvll" x1="' + f2(x - w - 1) + '" y1="' + f2(y) + '" x2="' + f2(x + w + 1 + (name ? 0 : 0)) + '" y2="' + f2(y) + '"/>' +
+    text(x + w + 0.8, y - 0.9, fig, 'sd-t sd-t-lvl', 'start', 0, T.note) +
+    (name ? text(x + w + 1.6 + tw(fig, T.note), y - 0.9, name, 'sd-t sd-t-lvn', 'start', 0, T.note) : '');
 }
 
 function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const o = [];
-  o.push(text(X(bb.x0) - Math.min(2 * k, 8) + 1, Y(0) + 4.2 + T.h.note, 'FGL ±0.000', 'sd-t sd-t-sub', 'start', 0, T.note));
+  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
     const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline).map(b => b.bay.col);
     if (cols.length) {
       const c0 = Math.min(...cols), c1 = Math.max(...cols);
       for (let i = c0; i <= c1; i++) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
+      // Each column's bays named under its width, when the name fits it
+      if (d.draw.labels !== false) for (let i = c0; i <= c1; i++) {
+        const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && b.bay.col === i).map(b => b.bay.name).join(' / ');
+        if (names && tw(names, T.note) < c.W * k - 1) o.push(text(X((i + 0.5) * c.W), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
+      }
     }
   }
+  if (d.draw.dims !== false && d.draw.levels !== false) {
+    // Levels up the right side: ground, the busbars, the highest gantry beam
+    const yi = V.yard, lv = [[0, 'FGL']];
+    for (const bus of yi.buses) lv.push([bus.z, bus.bus.name]);
+    const gs = Object.values(S.els).filter(R => R.yard && R.yard.id === yi.id && R.el.type === 'gantry');
+    if (gs.length) lv.push([Math.max(...gs.map(R => R.P.beamZ)), 'Gantry beam']);
+    const L = [];
+    for (const [v, n] of lv.map(([v, n]) => [Math.round(v * 100) / 100, n]).sort((a, e) => a[0] - e[0])) {
+      if (L.length && Math.abs(v - L[L.length - 1][0]) < 1e-6) { if (!L[L.length - 1][1].split(', ').includes(n)) L[L.length - 1][1] += ', ' + n; continue; }
+      if (!L.length || (v - L[L.length - 1][0]) * k >= T.pitch + 0.5) L.push([v, n]);
+    }
+    const xr = X(bb.x1) + 8 + T.note * 2;
+    for (let i = 0; i < L.length - 1; i++) o.push(dim([xr, Y(L[i][0])], [xr, Y(L[i + 1][0])], 0, L[i + 1][0] - L[i][0], sw, null, T));
+    for (const [v, n] of L) o.push(level(xr + 9, Y(v), v, T, '', false, v ? n : ''));
+  }
   return o.join('');
+}
+
+/* ---- North arrow and legend, in a free corner of the drawing area ----------------------------- */
+function furniture(S, d, V, X, Y, bb, area, T) {
+  const o = [], m = V.kind === 'plan' ? [26, 30, 26, 30] : [30, 22, 78, 52];   // left, top, right, bottom
+  const busy = [X(bb.x0) - m[0], Y(bb.y1) - m[1], X(bb.x1) + m[2], Y(bb.y0) + m[3]];
+  const hit = (b, q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
+  const taken = [busy];
+  const corner = (w, h, order) => {
+    for (const c of order) {
+      const x0 = c[0] ? area.x1 - 4 - w : area.x0 + 4, y0 = c[1] ? area.y1 - 4 - h : area.y0 + 4, b = [x0, y0, x0 + w, y0 + h];
+      if (!taken.some(q => hit(b, q))) { taken.push(b); return b; }
+    }
+    return null;
+  };
+  if (V.kind === 'plan') {
+    const b = corner(22, 26, [[1, 0], [0, 0], [1, 1], [0, 1]]);
+    if (b) o.push(north((b[0] + b[2]) / 2, b[1] + 15, d.site.north, T));
+  }
+  const rows = legendItems(S, V);
+  if (!rows.length) return o.join('');
+  const rh = Math.max(T.pitch * 1.25, 5), sx = 14, pad = 2.5;
+  const w = pad * 2 + sx + 3 + Math.max(tw('LEGEND', T.head, true) - sx - 3, ...rows.map(r => tw(r[1], T.note))), h = pad * 2 + T.h.head + 2 + rows.length * rh;
+  const b = corner(w, h, [[0, 1], [0, 0], [1, 1], [1, 0]]);
+  if (!b) return o.join('');
+  o.push('<rect class="sd-lgb" x="' + f2(b[0]) + '" y="' + f2(b[1]) + '" width="' + f2(w) + '" height="' + f2(h) + '"/>');
+  o.push(text(b[0] + pad, b[1] + pad + T.h.head, 'LEGEND', 'sd-t sd-head', 'start', 0, T.head));
+  rows.forEach(([k, label], i) => {
+    const yc = b[1] + pad + T.h.head + 2 + rh * (i + 0.5), x0 = b[0] + pad, x1 = x0 + sx, xm = (x0 + x1) / 2;
+    const ln = cls => '<line class="' + cls + '" x1="' + f2(x0) + '" y1="' + f2(yc) + '" x2="' + f2(x1) + '" y2="' + f2(yc) + '"/>';
+    let g = '';
+    if (k === 'boundary') g = ln('sd-boundary');
+    else if (k === 'fence') g = ln('sd-fence') + '<path class="sd-fencex" d="M' + f2(xm - 0.9) + ' ' + f2(yc - 0.9) + 'l1.8 1.8M' + f2(xm - 0.9) + ' ' + f2(yc + 0.9) + 'l1.8 -1.8"/>';
+    else if (k === 'cl') g = ln('sd-cl');
+    else if (k === 'secm') g = '<line class="sd-secm" x1="' + f2(x0) + '" y1="' + f2(yc) + '" x2="' + f2(x0 + 5) + '" y2="' + f2(yc) + '"/><path class="sd-arrow" d="M' + f2(x0 + 5) + ' ' + f2(yc + 3) + 'l-1 -2.2h2z"/>' + text(x0 + 9, yc + T.h.note / 2, 'A', 'sd-sec', 'middle', 0, T.note);
+    else if (k === 'grid') g = '<circle class="sd-gbub" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="' + f2(rh * 0.38) + '"/>' + text(xm, yc + T.h.lab / 2, '1', 'sd-t sd-b', 'middle', 0, T.lab);
+    else if (k === 'bus') g = ln('sd-bus sd-l');
+    else if (k === 'cond') g = ln('sd-cond sd-l');
+    else if (k === 'road') g = '<rect class="sd-road" x="' + f2(x0) + '" y="' + f2(yc - 1.5) + '" width="' + sx + '" height="3"/>';
+    else if (k === 'trench') g = '<rect class="sd-trench" x="' + f2(x0) + '" y="' + f2(yc - 1.2) + '" width="' + sx + '" height="2.4"/>';
+    else if (k === 'cut') g = '<rect class="sd-eq" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
+    else if (k === 'bey') g = '<rect class="sd-eq sd-bey" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
+    else if (k === 'hid') g = ln('sd-eq sd-hid');
+    else if (k === 'buscut') g = ln('sd-dimx') .replace('sd-dimx', 'sd-dimx" style="stroke:none') + '<circle class="sd-buscut" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="1"/>' + text(xm + 1.8, yc + T.h.lab / 2 + 0.3, 'L1', 'sd-t sd-t-ph', 'start', 0, T.lab);
+    else if (k === 'safe') g = ln('sd-safe');
+    else if (k === 'lvl') g = '<path class="sd-lvl" d="M' + f2(xm - 1.2) + ' ' + f2(yc - 1.8) + 'h2.4l-1.2 1.8z"/><line class="sd-lvll" x1="' + f2(x0 + 2) + '" y1="' + f2(yc) + '" x2="' + f2(x1 - 2) + '" y2="' + f2(yc) + '"/>';
+    else if (k === 'ground') g = '<rect class="sd-earth" x="' + f2(x0) + '" y="' + f2(yc) + '" width="' + sx + '" height="2"/>' + ln('sd-ground');
+    o.push(g + text(x1 + 3, yc + T.h.note / 2, label, 'sd-t', 'start', 0, T.note));
+  });
+  return o.join('');
+}
+function legendItems(S, V) {
+  const has = t => Object.values(S.items).some(R => R.item.type === t);
+  if (V.kind === 'plan') {
+    return [['boundary', 'Site boundary'], ['fence', 'Perimeter fence'], ['cl', 'Bay centre line'], ['secm', 'Section mark'],
+      ['grid', 'Structure grid'], ['bus', 'Busbar'], ['cond', 'Conductor'], has('road') ? ['road', 'Road'] : null, has('trench') ? ['trench', 'Cable trench, covered'] : null].filter(Boolean);
+  }
+  const rows = [['cut', 'Cut or near the plane'], ['bey', 'Beyond the plane']];
+  if (V.shapes.some(s => s.hid)) rows.push(['hid', 'Hidden outline']);
+  if (V.kind === 'sec') rows.push(['buscut', 'Busbar cut, its phase']);
+  rows.push(['safe', 'H, least height of live parts'], ['lvl', 'Level above FGL, m'], ['ground', 'Finished ground level']);
+  if (V.kind === 'side') { rows[0][1] = 'This switchyard'; rows[1][1] = 'Seen beyond it'; return rows.filter(r => r[0] !== 'safe'); }
+  return rows;
 }
 
 /* ---- The drawing set: each sheet's number and name ----------------------------------------- */
@@ -540,7 +822,7 @@ function sheetOf(S, d, v) {
   if (v === 'sld') return { no: base + '-00', name: 'Single line diagram' };
   if (v.startsWith('sec:')) {
     const i = S.bays.findIndex(b => b.id === v.slice(4));
-    if (i >= 0) return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section, ' + S.bays[i].bay.name };
+    if (i >= 0) return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, S.bays[i].id) + '–' + secLetter(S, S.bays[i].id) + ', ' + S.bays[i].bay.name };
   }
   if (v.startsWith('side:')) {
     const i = S.yards.findIndex(y => y.id === v.slice(5));
@@ -548,16 +830,39 @@ function sheetOf(S, d, v) {
   }
   return { no: base + '-01', name: 'General arrangement, plan' };
 }
+// The drawing set in order: the single line diagram, the plan, the sections, the elevations
+const setOf = S => ['sld', 'plan'].concat(S.bays.map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
 const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id : V.kind;
 
-/* The view's own title under it, with its scale: PLAN, SECTION A–A, SIDE ELEVATION. */
+/* The view's own title under it, underlined, with its scale and a scale bar: PLAN, SECTION B–B,
+   SIDE ELEVATION. A section's title names its bay and gives the bay width and phase spacing,
+   the two figures the section cannot show. */
 function viewTitle(d, V, X, Y, bb, area, scale, T) {
-  const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION A–A' : 'SIDE ELEVATION';
-  const under = V.kind === 'plan' ? Y(bb.y0) + 8 : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4;
-  const y1 = under + T.h.head + 2, y2 = y1 + T.h.note + 2.4;
+  const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
+  const sub = V.kind === 'sec' ? V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
+    : V.kind === 'side' ? V.yard.yard.name : '';
+  const under = V.kind === 'plan' ? Y(bb.y0) + 8 : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
+  const y1 = under + T.h.head + 2, y2 = y1 + T.h.note + 2.4, y3 = y2 + (sub ? T.pitch : 0), ybar = y3 + 2.5;
   if (y2 > area.y1 - 2) return '';
-  const x = Math.max(area.x0 + 40, Math.min(area.x1 - 40, X((bb.x0 + bb.x1) / 2)));
-  return text(x, y1, name, 'sd-t sd-head', 'middle', 0, T.head) + text(x, y2, 'Scale 1:' + scale, 'sd-t', 'middle', 0, T.note);
+  const x = Math.max(area.x0 + 60, Math.min(area.x1 - 60, X((bb.x0 + bb.x1) / 2)));
+  const w = tw(name, T.head, true);
+  let o = text(x, y1, name, 'sd-t sd-head', 'middle', 0, T.head) +
+    '<line class="sd-uline" x1="' + f2(x - w / 2) + '" y1="' + f2(y1 + 1) + '" x2="' + f2(x + w / 2) + '" y2="' + f2(y1 + 1) + '"/>';
+  if (sub) o += text(x, y2, sub, 'sd-t', 'middle', 0, T.note);
+  o += text(x, y3, 'Scale 1:' + scale, 'sd-t', 'middle', 0, T.note);
+  if (ybar + 3 + T.h.note < area.y1 - 2) o += scaleBar(x, ybar, scale, T);
+  return o;
+}
+/* A scale bar of five parts, about 60 to 120 mm long, its ends figured in metres */
+function scaleBar(xc, y, scale, T) {
+  const k = 1000 / scale, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  const L = steps.find(m => m * k >= 60) || steps[steps.length - 1], n = 5, seg = L * k / n, x0 = xc - L * k / 2, hb = 1.2;
+  let o = '';
+  for (let i = 0; i < n; i++) o += '<rect class="sd-sbar' + (i % 2 ? '' : ' sd-sbar-on') + '" x="' + f2(x0 + i * seg) + '" y="' + f2(y) + '" width="' + f2(seg) + '" height="' + hb + '"/>';
+  const yn = y + hb + 1 + T.h.note;
+  o += text(x0, yn, '0', 'sd-t sd-dt', 'middle', 0, T.note) + text(x0 + 2 * seg, yn, String(Math.round(2 * L / n * 100) / 100), 'sd-t sd-dt', 'middle', 0, T.note) +
+    text(x0 + L * k, yn, L + ' m', 'sd-t sd-dt', 'middle', 0, T.note);
+  return o;
 }
 
 /* ---- The side column: notes, legend, key plan, reference drawings, revisions, title block --- */
@@ -580,16 +885,20 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   o.push('<line class="sd-frame" x1="' + x0 + '" y1="' + fr.y0 + '" x2="' + x0 + '" y2="' + fr.y1 + '"/>');
 
   /* Title block, from the bottom up: the fields of ISO 7200 */
-  const title = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement, plan' : V.kind === 'sec' ? 'Section A–A, ' + V.bay.bay.name : 'Side elevation, ' + V.yard.yard.name;
+  const title = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement, plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + V.bay.bay.name : 'Side elevation, ' + V.yard.yard.name;
+  // ISO 7200: the legal owner, the title, the document type, who made, checked and approved it,
+  // the date of issue, the identification number with its revision, and the sheet in the set
+  const type = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' ? 'Section' : 'Elevation';
+  const set = setOf(S), nth = set.indexOf(viewIdOf(V)) + 1;
   const rows = [
     [['Owner', m.client || '–', 1]],
     [['Project', m.project || '–', 1]],
     [['Title', m.title || 'Substation', 1, 'title']],
     [['Drawing', title, 1, 'title']],
-    [['Drawn', m.drawn || '–', 0.5], ['Checked', m.checked || '–', 0.5]],
-    [['Approved', m.approved || '–', 0.5], ['Date', fmtDate(m.date), 0.5]],
-    [['Scale', V.kind === 'sld' ? 'NTS' : '1:' + scale, 0.34], ['Sheet', d.draw.sheet, 0.33], ['Rev', m.rev || 'A', 0.33]],
-    [['Drawing no.', me.no, 0.66, 'num'], ['Status', m.status || 'Concept', 0.34]],
+    [['Document type', type, 0.5], ['Status', m.status || 'Concept', 0.5]],
+    [['Drawn', m.drawn || '–', 0.34], ['Checked', m.checked || '–', 0.33], ['Approved', m.approved || '–', 0.33]],
+    [['Date of issue', fmtDate(m.date), 0.34], ['Scale', V.kind === 'sld' ? 'NTS' : '1:' + scale, 0.22], ['Size', d.draw.sheet, 0.22], ['Sheet', nth + ' of ' + set.length, 0.22]],
+    [['Drawing no.', me.no, 0.78, 'num'], ['Rev', m.rev || 'A', 0.22, 'num']],
   ];
   const rowH = row => Math.max(...row.map(c => h.lab + h[c[3] || 'note'] + 4.4));
   const tbH = rows.reduce((t, r) => t + rowH(r), 0);
@@ -642,14 +951,18 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'Each bay shows its equipment in the order it stands in the bay. Protection, control and metering circuits are not shown.',
   ] : [
     'All dimensions in metres and levels in metres above finished ground level (FGL), unless noted.',
-    'Concept layout for planning. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
+    'Concept layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
+  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases L1, L2, L3.');
+  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. Grid bubbles number the lines between bays.');
   if (V.kind === 'sld') {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
   } else if (S.yards.length) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
     const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
+    notes.push('Designations to IEC 81346-2: Q switching devices, T instrument and power transformers, F arresters, G structures, W trenches, X cable ends.');
+    notes.push('Earthing grid (IEEE 80) and lightning shielding (IEEE 998) are not shown; design and verify them before detailed design.');
   }
   {
     let y = heading('NOTES');
@@ -701,7 +1014,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const legRows = V.kind === 'sld' ? null : legendRows(S, V);
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
   const legNeed = V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
-  const others = ['sld', 'plan'].concat(S.bays.map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id)).filter(v => v !== viewIdOf(V));
+  const others = setOf(S).filter(v => v !== viewIdOf(V));
   const refNeed = others.length ? headH + others.length * T.pitch + gapB : 0;
   const kb = keyBounds(S, d), kpNeed = kp ? headH + 2 * h.head + Math.min(cw * kb.h / kb.w, 200) + gapB : 0;
   const want = [legNeed, kpNeed, refNeed];
@@ -825,7 +1138,7 @@ function keyPlan(S, d, V, kb, box, T) {
     o.push('<line class="sd-kp-cut sd-kp-chain" x1="' + f2(pa[0]) + '" y1="' + f2(pa[1]) + '" x2="' + f2(pe[0]) + '" y2="' + f2(pe[1]) + '"/>');
     // Seen from the right of the bay's axis, looking left (project.js)
     const dx = -Math.sin(b.F.yaw), dy = -Math.cos(b.F.yaw);
-    o.push(arrow(pa, dx, dy, 'A') + arrow(pe, dx, dy, 'A'));
+    o.push(arrow(pa, dx, dy, V.letter) + arrow(pe, dx, dy, V.letter));
   } else if (V.kind === 'side') {
     const yd = V.yard.yard, r = yd.rot * Math.PI / 180, strips = S.bays.filter(b => b.yardId === V.yard.id).flatMap(b => b.strip);
     if (strips.length) {
@@ -889,7 +1202,7 @@ const PRINT_CSS = [
   '.sd-cl{stroke:#444;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}', '.sd-secl{stroke:#111;stroke-width:0.35;stroke-dasharray:8 1.5 1.5 1.5}',
   '.sd-dim,.sd-dimx{stroke:#111;stroke-width:0.13;fill:none}', '.sd-arrow{fill:#111;stroke:none}', '.sd-lead{stroke:#111;stroke-width:0.13}',
   '.sd-safe{stroke:#b45309;stroke-width:0.25;stroke-dasharray:4 1 1 1;fill:none}', '.sd-t-safe{fill:#b45309}',
-  '.sd-earth{fill:url(#sdEarth);stroke:none}', '.sd-hatch{stroke:#666;stroke-width:0.13}', '.sd-ground{stroke:#111;stroke-width:0.5}',
+  '.sd-earth{fill:url(#sdEarth);stroke:none}', '.sd-hatch{stroke:#666;stroke-width:0.13}', '.sd-ground{stroke:#111;stroke-width:0.7}',
   '.sd-frame{fill:none;stroke:#111;stroke-width:0.7}', '.sd-zone{stroke:#111;stroke-width:0.35}', '.sd-zt{fill:#111}',
   '.sd-tb{fill:none;stroke:#111;stroke-width:0.5}', '.sd-tbc{fill:none;stroke:#111;stroke-width:0.18}', '.sd-tbl{fill:#444}', '.sd-tbv{fill:#111;font-weight:600}',
   '.sd-future{fill:none;stroke:#666;stroke-width:0.25;stroke-dasharray:3 1.5}', '.sd-lvl{fill:#111;stroke:none}',
@@ -900,4 +1213,11 @@ const PRINT_CSS = [
   '.sd-kp-cut{stroke:#111;stroke-width:0.5;fill:none}', '.sd-kp-chain{stroke-width:0.25;stroke-dasharray:6 1 1 1}', '.sd-kp-arrow{fill:#111}',
   '.sd-pick{fill:none;stroke:none}', '.sd-halo{fill:#fff;stroke:#fff;stroke-linejoin:round}',
   '.sd-sb{font-weight:700}', '.sd-sbus{font-weight:700;fill:#173f8a}', '.sd-soft{fill:#444}',
+  // Hidden outlines, what lies beyond a section's cut, cut busbars, civil linework
+  '.sd-hid{fill:none;stroke-dasharray:2.4 0.8}', '.sd-bey,.sd-bey.sd-cond,.sd-bey.sd-bus,.sd-bey.sd-sub{stroke:#9a9a9a}', '.sd-bey.sd-dot{fill:#9a9a9a}',
+  '.sd-buscut{fill:#fff;stroke:#173f8a}', '.sd-t-ph{font-weight:700;fill:#173f8a}', '.sd-ldot{fill:#111;stroke:none}', '.sd-lvll{stroke:#111;stroke-width:0.18}',
+  '.sd-t-lvn{fill:#444}', '.sd-uline{stroke:#111;stroke-width:0.35}', '.sd-sbar{fill:#fff;stroke:#111;stroke-width:0.18}', '.sd-sbar-on{fill:#111}',
+  '.sd-kerb{fill:none;stroke:#111}', '.sd-cover{fill:#f4f4f4;stroke:#444}', '.sd-drain{fill:none;stroke:#444;stroke-dasharray:3 1}', '.sd-grid{fill:none;stroke:#666;stroke-dasharray:4 1}',
+  '.sd-secm{stroke:#111;stroke-width:0.7;fill:none}', '.sd-secon{stroke:#173f8a}', '.sd-gbub{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-gl{stroke:#777;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}',
+  '.sd-na{fill:#111;stroke:#111;stroke-width:0.25}', '.sd-na-o{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-lgb{fill:#fff;stroke:#111;stroke-width:0.35}',
 ].join('');
