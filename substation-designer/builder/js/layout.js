@@ -830,6 +830,131 @@ function buildSite(S, d) {
     for (const [cx, cy, dx, dy] of [[W / 2, f - 0.5, W - 2 * f + 2, 1], [W / 2, D - f + 0.5, W - 2 * f + 2, 1], [f - 0.5, D / 2, 1, D - 2 * f], [W - f + 0.5, D / 2, 1, D - 2 * f]])
       only3d(g.box(cx, cy, -0.04, dx, dy, 0.026, 'gravel'));
   }
+  const works = siteWorks(S, d, g, { f, W, D, gate: gw > 0 ? [g0, g1] : null, ped, ux, uy });
   for (const p of g.p) { p.o = 'site'; p.L = 'site'; S.prims.push(p); }
-  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f };
+  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits };
+}
+
+/* The works inside the fence that the items do not draw: lighting, drainage, cable pits.
+
+   Lighting. Floodlight masts of 10 m stand 1 m behind the kerb of each long road, about 40 m apart and
+   on alternate sides, each with two floodlights aimed across the yard (the lux on the roads and
+   the transformer plinths is what operators need at night; the live parts are lit from the
+   perimeter and the lightning masts are kept separate). A mast is left out where plant, a
+   building, a trench or the fence is in the way.
+   Drainage. The yard falls gently to a perimeter drain just inside the fence (a pipe or open
+   channel, 1:200 or so), with a catch pit every 40 m and a soakaway or outfall at the far corner
+   from the gate; it crosses the road in a culvert, so the line breaks there on the plan.
+   Cable pits. A trench that ends or meets another gets a pit, a precast chamber a little wider
+   than the trench with a heavy cover, where cables are pulled in; a duct crossing under a road
+   has a draw pit at each end.                                                                      */
+function siteWorks(S, d, g, o) {
+  const { f, W, D } = o, R = { lights: [], drain: null, pits: [] };
+  const only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => { if (p) p.noPlan = true; return p; }, plan = p => { if (p) p.planOnly = true; return p; };
+  // Rough ground footprints (circles) of everything the items drew, to keep new things clear
+  const busy = [];
+  for (const q of S.prims) {
+    if (q.L === 'site' || q.m === 'cond' || q.m === 'steelw' || q.m === 'cable') continue;
+    if (q.k === 'box' && q.c[2] - q.s[2] / 2 < 3) busy.push([q.c[0], q.c[1], Math.hypot(q.s[0], q.s[1]) / 2]);
+    else if ((q.k === 'cyl' || q.k === 'ins') && q.p[2] < 3) busy.push([q.p[0], q.p[1], Math.max(q.r, q.r2 || 0)]);
+  }
+  const clear = (x, y, m) => !busy.some(b => Math.hypot(b[0] - x, b[1] - y) < b[2] + m);
+  const rects = [];                                       // roads, trenches, ducts as oriented rectangles
+  for (const it of d.items) {
+    if (!['road', 'trench', 'duct'].includes(it.type) || !S.items[it.id]) continue;
+    const P = S.items[it.id].P, yaw = (it.rot || 0) * D2R, L = P.L, Wd = it.type === 'duct' ? (S.items[it.id].out.foot ? S.items[it.id].out.foot.y * 2 : 1) : P.W;
+    rects.push({ it, x: it.x, y: it.y, c: Math.cos(yaw), s: Math.sin(yaw), hl: L / 2, hw: Wd / 2 + (it.type === 'road' ? 0.15 : 0), yaw });
+  }
+  const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
+  const inside = (x, y, m) => x > f + m && x < W - f - m && y > f + m && y < D - f - m;
+  // Floodlight masts
+  for (const r of rects) {
+    if (r.it.type !== 'road' || r.it.P.cl === 'off' || r.hl < 6) continue;
+    const L = r.hl * 2, n = Math.max(1, Math.round((L - 10) / 40));
+    for (let k = 0; k < n; k++) {
+      const lx = n === 1 ? 0 : -r.hl + 6 + (L - 12) * k / (n - 1);
+      for (const sd of k % 2 ? [-1, 1] : [1, -1]) {
+        const ly = sd * (r.hw + 1.1), x = r.x + lx * r.c - ly * r.s, y = r.y + lx * r.s + ly * r.c;
+        if (!inside(x, y, 1.5) || !clear(x, y, 1.2) || R.lights.some(l => Math.hypot(l[0] - x, l[1] - y) < 15)) continue;
+        if (rects.some(q => q !== r && inRect(q, x, y, 0.8))) continue;
+        R.lights.push([x, y]);
+        mast(g, x, y, Math.atan2(-sd * r.c, sd * r.s) + 0, only3d, plan, noPlan);
+        break;
+      }
+    }
+  }
+  // Perimeter drain: dashes 1.2 m inside the fence, broken at the gate, the roads and the plant
+  const di = f + 1.2, ring = [[di, di], [W - di, di], [W - di, D - di], [di, D - di], [di, di]];
+  const gt = o.gate ? [(o.gate[0][0] + o.gate[1][0]) / 2, (o.gate[0][1] + o.gate[1][1]) / 2] : null, gwid = o.gate ? Math.hypot(o.gate[1][0] - o.gate[0][0], o.gate[1][1] - o.gate[0][1]) : 0;
+  const open = (x, y) => (gt && Math.hypot(gt[0] - x, gt[1] - y) < gwid / 2 + 3.5) || rects.some(r => r.it.type === 'road' && inRect(r, x, y, 0.3)) || !clear(x, y, 0.6);
+  if (W - 2 * di > 12 && D - 2 * di > 12) {
+    // The soakaway, in the corner farthest from the gate
+    const corners = [[di, di], [W - di, di], [W - di, D - di], [di, D - di]];
+    const far = gt ? corners.reduce((a, c) => Math.hypot(c[0] - gt[0], c[1] - gt[1]) > Math.hypot(a[0] - gt[0], a[1] - gt[1]) ? c : a) : corners[2];
+    const sx = far[0] + (far[0] < W / 2 ? 3.4 : -3.4), sy = far[1] + (far[1] < D / 2 ? 3 : -3);
+    const dash = [];
+    let pitAt = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = ring[i], b = ring[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
+      for (let t = 0; t < L; t += 6.5) {
+        const t1 = Math.min(L, t + 5), mx = a[0] + tx * (t + t1) / 2, my = a[1] + ty * (t + t1) / 2;
+        if (open(mx, my) || Math.hypot(mx - far[0], my - far[1]) < 1.5) continue;
+        plan(g.tube([[a[0] + tx * t, a[1] + ty * t, 0.006], [a[0] + tx * t1, a[1] + ty * t1, 0.006]], 0.012, 'sym'));
+      }
+      for (let t = 20; t < L - 10; t += 40) {            // a catch pit
+        const x = a[0] + tx * t, y = a[1] + ty * t;
+        if (open(x, y)) continue;
+        pit(g, x, y, 0.7, 0, 'round', only3d, plan, noPlan); R.pits.push([x, y, 'catch']);
+      }
+    }
+    // Soakaway: a crate or gravel-filled pit, hatched, with its inspection cover and the drain arrowed in
+    const sw = 4, sh = 2.4;
+    plan(g.tube([[sx - sw / 2, sy - sh / 2, 0.006], [sx + sw / 2, sy - sh / 2, 0.006], [sx + sw / 2, sy + sh / 2, 0.006], [sx - sw / 2, sy + sh / 2, 0.006], [sx - sw / 2, sy - sh / 2, 0.006]], 0.014, 'sym'));
+    for (let k = -3; k <= 3; k++) plan(g.tube([[sx + k * 0.55, sy - sh / 2, 0.006], [sx + k * 0.55, sy + sh / 2, 0.006]], 0.008, 'sym'));
+    only3d(g.box(sx, sy, -0.04, sw, sh, 0.045, 'stone'));
+    pit(g, sx, sy, 0.7, 0, 'round', only3d, plan, noPlan);
+    R.drain = { ring, soakaway: [sx, sy, sw, sh] };
+    S.labels.push({ o: 'site', text: 'SA1', sub: 'Soakaway', at: [sx, sy, 0], kind: 'item' });
+  }
+  // Pits at the ends and joints of trenches and ducts
+  const ends = [];
+  for (const r of rects) {
+    if (r.it.type === 'road') continue;
+    for (const sg of [-1, 1]) ends.push({ r, x: r.x + sg * r.hl * r.c, y: r.y + sg * r.hl * r.s, w: r.hw * 2 });
+  }
+  const done = [];
+  for (const e of ends) {
+    if (done.some(q => Math.hypot(q[0] - e.x, q[1] - e.y) < 1.4)) continue;
+    const duct = ends.some(q => q !== e && q.r.it.type === 'duct' && Math.hypot(q.x - e.x, q.y - e.y) < 1.4) || e.r.it.type === 'duct';
+    const joint = rects.some(q => q.it.type === 'trench' && q !== e.r && inRect(q, e.x, e.y, -0.05));
+    const nb = ends.filter(q => q !== e && Math.hypot(q.x - e.x, q.y - e.y) < 1.4).length;
+    if (!duct && !joint && !nb && e.r.it.type !== 'trench') continue;
+    const sz = Math.max(1.2, e.w + 0.3);
+    pit(g, e.x, e.y, sz, e.r.yaw, 'sq', only3d, plan, noPlan);
+    done.push([e.x, e.y]); R.pits.push([e.x, e.y, duct ? 'draw' : joint ? 'joint' : 'end']);
+  }
+  return R;
+}
+// A pit cover flush with the ground: a precast frame and a heavy lid (square, or round for a catch pit)
+function pit(g, x, y, sz, yaw, shape, only3d, plan, noPlan) {
+  if (shape === 'round') { g.cyl(x, y, 0, sz / 2, 0.04, 'conc'); g.cyl(x, y, 0.04, sz * 0.32, 0.01, 'galv'); return; }
+  g.box(x, y, 0, sz, sz, 0.06, 'conc', yaw); g.box(x, y, 0.06, sz * 0.78, sz * 0.78, 0.012, 'galv', yaw);
+}
+// A 10 m floodlight mast: tapered galvanised pole on a concrete pad, a head frame with two floodlights
+function mast(g, x, y, yaw, only3d, plan, noPlan) {
+  const H = 10;
+  g.box(x, y, 0, 0.7, 0.7, 0.2, 'conc');
+  g.cyl(x, y, 0.2, 0.11, H, 'galv', 0.055);
+  g.cyl(x, y, 0.2, 0.15, 0.5, 'galv', 0.11);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  for (const sd of [-1, 1]) {
+    const px = x - s * sd * 0.45, py = y + c * sd * 0.45;
+    only3d(g.cylAx([x, y, H + 0.05], [px, py, H + 0.05], 0.025, 'galv'));
+    g.box(px + c * 0.1, py + s * 0.1, H - 0.05, 0.5, 0.6, 0.22, 'paintd', yaw);
+    only3d(g.box(px + c * 0.37, py + s * 0.37, H - 0.04, 0.02, 0.52, 0.18, 'glass', yaw));
+  }
+  // The plan symbol: a circle with a cross
+  const pts = []; for (let i = 0; i <= 16; i++) pts.push([x + 0.9 * Math.cos(i / 16 * 2 * Math.PI), y + 0.9 * Math.sin(i / 16 * 2 * Math.PI), 0.01]);
+  plan(g.tube(pts, 0.012, 'sym'));
+  plan(g.tube([[x - 0.9, y, 0.01], [x + 0.9, y, 0.01]], 0.012, 'sym')); plan(g.tube([[x, y - 0.9, 0.01], [x, y + 0.9, 0.01]], 0.012, 'sym'));
 }

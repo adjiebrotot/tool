@@ -46,14 +46,15 @@ function kerbArc(g, cx, cy, rk, a0, a1) {
   }
 }
 // Surface over the ring r0 to r1 about (cx, cy), angles a0 to a1: blocks radial to the arc
-function ringSurface(g, cx, cy, r0, r1, a0, a1, m = 'asph', z0 = -SURF, dz = SURF) {
+function ringSurface(g, cx, cy, r0, r1, a0, a1, m = 'asph', z0 = -SURF, dz = SURF, np = false) {
   const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * r1 / 0.8));
   const dl = Math.abs(a1 - a0) / n;
   for (let i = 0; i < n; i++) {
     const tm = a0 + (a1 - a0) * (i + 0.5) / n;
     const ri = r0 * Math.cos(dl / 2), ro = r1 / Math.cos(dl / 2);
     const rc = (ri + ro) / 2, ch = 2 * ro * Math.tan(dl / 2) + 0.02;
-    g.box(cx + rc * Math.cos(tm), cy + rc * Math.sin(tm), z0, ro - ri, ch, dz, m, tm);
+    const b = g.box(cx + rc * Math.cos(tm), cy + rc * Math.sin(tm), z0, ro - ri, ch, dz, m, tm);
+    if (np) b.noPlan = true;
   }
 }
 // The surface between a fillet arc (centre c, radius r, a0 to a1) and the corner it rounds:
@@ -83,8 +84,24 @@ def({
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, x0 = -L / 2, x1 = L / 2;
     // Surface and sub-base
-    g.box(0, 0, -SURF, L, W, SURF, 'asph');
-    g.box(0, 0, -SURF - SUBB, L, W + 2 * KERB, SUBB, 'base');
+    // A kerbed (dead) end has radiused corners, as a hammerhead or turning head is built: rk is the
+    // corner radius, the surface there a strip across and a quarter fan at each corner
+    const rk = Math.min(2, W * 0.3), kd = P.kerb !== 'none' && rk >= 0.5;
+    const r0 = kd && P.e0 === 'kerb' ? rk : 0, r1 = kd && P.e1 === 'kerb' ? rk : 0;
+    g.box((r0 - r1) / 2, 0, -SURF, L - r0 - r1, W, SURF, 'asph');
+    for (const [r, xe, se] of [[r0, x0, 1], [r1, x1, -1]]) {
+      if (!r) continue;
+      g.box(xe + se * r / 2, 0, -SURF, r, W - 2 * r, SURF, 'asph');
+      for (const sd of [1, -1]) {
+        const cx = xe + se * r, cy = sd * (W / 2 - r);
+        const a0 = se > 0 ? (sd > 0 ? Math.PI / 2 : Math.PI) : (sd > 0 ? 0 : -Math.PI / 2);
+        const a1 = a0 + Math.PI / 2;
+        ringSurface(g, cx, cy, 0, r, a0 + (se > 0 ? 0 : 0), a1);
+        kerbArc(g, cx, cy, r + KERB / 2, a0, a1);
+      }
+      g.box(xe - se * KERB / 2, 0, -KERB_D, KERB, W - 2 * r, KERB_D + KERB_UP, 'kerb');
+    }
+    noPlan(g.box(0, 0, -SURF - SUBB, L, W + 2 * KERB, SUBB, 'base'));   // under the surface: not on the plan
     // Kerbs, opened at the junctions, which turn into their branches on fillets
     for (const sd of [1, -1]) {
       const kerbed = !(P.kerb === 'none' || (P.kerb === 'l' && sd < 0) || (P.kerb === 'r' && sd > 0));
@@ -104,7 +121,7 @@ def({
       const runs = [];
       for (const [a, b] of gaps) { if (a > x) runs.push([x, Math.min(a, x1)]); x = Math.max(x, b); }
       if (x < x1) runs.push([x, x1]);
-      const ext0 = P.e0 === 'kerb' ? KERB : 0, ext1 = P.e1 === 'kerb' ? KERB : 0;
+      const ext0 = r0 ? -r0 : P.e0 === 'kerb' ? KERB : 0, ext1 = r1 ? -r1 : P.e1 === 'kerb' ? KERB : 0;
       for (let [a, b] of runs) {
         if (Math.abs(a - x0) < 1e-6) a -= ext0;
         if (Math.abs(b - x1) < 1e-6) b += ext1;
@@ -112,8 +129,8 @@ def({
         g.box((a + b) / 2, sd * (W / 2 + KERB / 2), -KERB_D, b - a, KERB, KERB_D + KERB_UP, 'kerb');
       }
     }
-    if (P.e0 === 'kerb' && P.kerb !== 'none') g.box(x0 - KERB / 2, 0, -KERB_D, KERB, W, KERB_D + KERB_UP, 'kerb');
-    if (P.e1 === 'kerb' && P.kerb !== 'none') g.box(x1 + KERB / 2, 0, -KERB_D, KERB, W, KERB_D + KERB_UP, 'kerb');
+    if (!r0 && P.e0 === 'kerb' && P.kerb !== 'none') g.box(x0 - KERB / 2, 0, -KERB_D, KERB, W, KERB_D + KERB_UP, 'kerb');
+    if (!r1 && P.e1 === 'kerb' && P.kerb !== 'none') g.box(x1 + KERB / 2, 0, -KERB_D, KERB, W, KERB_D + KERB_UP, 'kerb');
     // A quarter bend at the end, about a centre beside the end on the inside of the turn
     const cl = [[x0, 0], [x1, 0]];
     let bend = null;
@@ -121,7 +138,7 @@ def({
       const sd = P.e1 === 'bendL' ? 1 : -1, R = P.R, cx = x1, cy = sd * (W / 2 + R);
       const a0 = -sd * Math.PI / 2, a1 = 0;
       ringSurface(g, cx, cy, R, R + W, a0, a1);
-      ringSurface(g, cx, cy, R - KERB, R + W + KERB, a0, a1, 'base', -SURF - SUBB, SUBB);
+      ringSurface(g, cx, cy, R - KERB, R + W + KERB, a0, a1, 'base', -SURF - SUBB, SUBB, true);
       if (P.kerb !== 'none') { kerbArc(g, cx, cy, R - KERB / 2, a0, a1); kerbArc(g, cx, cy, R + W + KERB / 2, a0, a1); }
       for (let i = 1; i <= 16; i++) { const t = a0 + (a1 - a0) * i / 16; cl.push([cx + (R + W / 2) * Math.cos(t), cy + (R + W / 2) * Math.sin(t)]); }
       bend = { end: [cx + R + W / 2, cy], dir: sd * 90 };
