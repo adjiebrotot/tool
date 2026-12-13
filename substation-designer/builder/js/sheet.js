@@ -1211,7 +1211,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const notes = V.kind === 'sld' ? [
     'Not to scale. One line stands for the three phases.',
     'Symbols to IEC 60617. Designations as on the plan (IEC 81346).',
-    'Each bay shows its equipment in the order it stands in the bay. Protection, control and metering circuits are not shown.',
+    'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'),
   ] : [
     'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
