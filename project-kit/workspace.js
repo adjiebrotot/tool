@@ -1860,6 +1860,7 @@
     o.crit = gOn('gCrit'); o.status = gOn('gStatus'); o.deadline = gOn('gDeadline'); o.daysOff = gOn('gDaysOff'); o.codes = gOn('gCodes');
     o.levels = gLevels();
     o.dates = gDates();
+    o.duration = gDur();
     return o;
   }
   function arrowView(o) { o.actual = $('aActual').checked; o.crit = gOn('aCrit'); o.status = gOn('aStatus'); return o; }
@@ -1869,9 +1870,11 @@
     function on(id) { return has(id) && $(id).checked; }
     return { start: on('gStartDate'), finish: on('gFinishDate'), deadline: on('gDeadlineDate'), fmt: has('gDateFmt') ? $('gDateFmt').value : 'dmmm' };
   }
+  // Each task's duration in its bar: off until its box is ticked (state saved before it draws none), in days unless a unit is picked.
+  function gDur() { return { on: has('gDur') && $('gDur').checked, fmt: has('gDurFmt') ? $('gDurFmt').value : 'days' }; }
   function gDispSig() {
-    var dt = gDates();
-    return ':' + (dt.start ? 1 : 0) + (dt.finish ? 1 : 0) + (dt.deadline ? 1 : 0) + dt.fmt + ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes', 'aCrit', 'aStatus', 'nCrit', 'nStatus', 'nFlags', 'nLags'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
+    var dt = gDates(), du = gDur(), cp = compactOf();
+    return ':' + (dt.start ? 1 : 0) + (dt.finish ? 1 : 0) + (dt.deadline ? 1 : 0) + dt.fmt + (du.on ? ':d' + du.fmt : '') + (cp ? ':c' + cp.v : '') + ':' + ['gCrit', 'gStatus', 'gDeadline', 'gDaysOff', 'gCodes', 'aCrit', 'aStatus', 'nCrit', 'nStatus', 'nFlags', 'nLags'].map(function (id) { return gOn(id) ? 1 : 0; }).join('') + gLevels();
   }
   function hiddenCount(v) {
     var d = DISP[v];
@@ -1931,7 +1934,7 @@
     Object.keys(DISP).forEach(function (v) {
       DISP[v].ids.forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged(v); }); });
     });
-    ['gStartDate', 'gFinishDate', 'gDeadlineDate', 'gDateFmt'].forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged('gantt'); }); });
+    ['gStartDate', 'gFinishDate', 'gDeadlineDate', 'gDateFmt', 'gDur', 'gDurFmt', 'gCompact'].forEach(function (id) { if (has(id)) $(id).addEventListener('change', function () { displayChanged('gantt'); }); });
     // WBS levels redraws as it is typed, and is tidied when it is left.
     if (has('gLevels')) {
       var lv = $('gLevels');
@@ -1948,20 +1951,100 @@
   function drawGantt() {
     var host = $('ganttStage'), scroll = $('ganttScroll');
     if (!S.acts.length) { host.innerHTML = '<div class="stage-empty">Add tasks in the Table view to draw the Gantt chart.</div>'; host.setAttribute('data-share-sig', ''); lastG = null; syncOv('gantt'); renderPin(); return; }
-    var C = D.palette(), g = gran();
-    var gz = ganttZoom(), labelW = gz.labelW;
-    if (gZoom[g] < gz.min) gZoom[g] = gz.min;
-    var ppd = gz.base * gZoom[g];
-    var rgDays = Math.max(1, (S.finish - S.start) + 60);
-    if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
-    lastG = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, page: true }), C);
-    host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: 'Gantt chart of ' + (P.name || 'the project') });
+    var C = D.palette(), g = gran(), cp = compactOf(), role = 'Gantt chart of ' + (P.name || 'the project');
+    scroll.classList.toggle('is-compact', !!cp);
+    if (cp) {
+      // Compact: the whole chart in the stage's width, and with a shape no taller than the stage shows.
+      var full = $('workspace').classList.contains('is-full');
+      var aw = Math.max(300, (scroll.clientWidth || 900) - 2), ah = Math.max(240, (full ? scroll.clientHeight : Math.min(window.innerHeight * 0.74, 820)) - 2);
+      var w = cp.r ? Math.min(aw, Math.round(ah * cp.r)) : aw;
+      lastG = ganttFit(C, Math.min(aw < 640 ? 170 : 290, Math.round(w * 0.42)), true, w, cp.r ? w / cp.r : 0, function (hh) { return hh * cp.r; });
+      // Rows at their tightest and still too many for the shape: the chart is shown smaller, to the stage's width.
+      var k = Math.min(1, aw / lastG.scene.w);
+      host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: role, width: lastG.scene.w * k, height: lastG.scene.h * k });
+    } else {
+      var gz = ganttZoom(), labelW = gz.labelW;
+      if (gZoom[g] < gz.min) gZoom[g] = gz.min;
+      var ppd = gz.base * gZoom[g];
+      var rgDays = Math.max(1, (S.finish - S.start) + 60);
+      if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
+      lastG = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, page: true }), C);
+      host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: role });
+    }
+    syncGCompact();
     host.setAttribute('data-share-sig', sig('g'));
     stick();
     legend('ganttLegend', ganttKey(C, false));
     syncOv('gantt');
     renderPin();
     syncZoomBtns('gantt');
+  }
+  /* ══ Compact: the whole Gantt chart at once, in one shape ══
+     As the network diagrams' Compact: the split button fits the chart to the
+     shape it shows (16:9 until another is picked), its menu picks another
+     shape or goes back to the full-size chart. Here it is a way of drawing,
+     not a layout: every shown row and the whole span in the stage's width,
+     the rows sized (20 to 30 px) so the chart keeps the shape, on the page and
+     in its SVG and PNG. #gCompact, a hidden select, is the field kept and sent
+     in a link: off (the default, and state saved before it) or a FITS shape.
+     An unknown value reads as off. */
+  var gFitLast = '16:9';
+  function compactOf() {
+    var v = has('gCompact') ? $('gCompact').value : 'off';
+    return FITS[v] ? { v: v, r: FITS[v] } : null;
+  }
+  function setCompact(v) {
+    var sel = $('gCompact');
+    if (!has('gCompact') || sel.value === v) return;
+    if (FITS[v]) gFitLast = v;
+    sel.value = v;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    var sc = $('ganttScroll');
+    sc.scrollLeft = 0; sc.scrollTop = 0; stick();
+    if (persist) persist.schedule();
+  }
+  /* The Gantt chart fitted w px across: the names' column as wide as the names
+     need (up to labelMax), the day width that brings the whole span in, and
+     with a height h the rows that fill it (20 to 30 px; any room left under
+     them is the plot's grid running on). Rows that can go no tighter make the
+     chart taller than h, and then wFor(height) is the width that keeps the shape. */
+  function ganttFit(C, labelMax, page, w, h, wFor) {
+    var g = gran(), v = ganttView({ gran: g, page: page });
+    v.labelW = D.ganttLabelW(S, P, v, labelMax);
+    v.holdTags = true;
+    var n = Math.max(1, D.visibleRows(S, P, v.levels).length), rg = D.chartRange(S, P, g, v.actual);
+    v.ppd = (w - v.labelW - 1) / Math.max(1, rg.t1 - rg.t0); v.rowH = 20;
+    var G = D.gantt(S, P, v, C), headH = G.headH;
+    if (h) {
+      v.rowH = Math.max(20, Math.min(30, Math.floor((h - headH - 8) / n * 2) / 2));
+      var hn = headH + n * v.rowH + 8;
+      if (hn > h) { w = Math.max(w, Math.round(wFor(hn))); h = hn; }
+      v.minH = Math.round(h);
+    }
+    var plot = w - v.labelW - 1, ppd = plot / Math.max(1, rg.t1 - rg.t0);
+    // What is written beside the bars can widen the span, which narrows the days: a few rounds settle it.
+    for (var i = 0; i < 6; i++) {
+      v.ppd = ppd; v.fillW = 0;
+      G = D.gantt(S, P, v, C);
+      var d = Math.max(1, G.t1 - G.t0);
+      if (d * ppd <= plot + 0.01) break;
+      ppd = plot / d;
+    }
+    // A whole number of days across the plot, so the chart is exactly w wide.
+    v.ppd = plot / Math.max(1, G.t1 - G.t0); v.fillW = plot - 0.01;
+    return D.gantt(S, P, v, C);
+  }
+  // The Compact button: pressed while the chart is compact, showing the shape it fits to.
+  function syncGCompact() {
+    if (!has('ganttCompactBtn')) return;
+    var b = $('ganttCompactBtn'), cp = compactOf();
+    if (cp) gFitLast = cp.v;
+    b.setAttribute('aria-pressed', cp ? 'true' : 'false');
+    b.querySelector('[data-o="ratio"]').textContent = gFitLast;
+    b.title = cp ? 'Back to the full-size chart, at its zoom' : 'Fit the whole chart to a ' + gFitLast + ' shape, every row and the whole span in view';
+    var z = $('gZoomIn') && $('gZoomIn').closest('.stage-zoom');
+    if (z) z.hidden = !!cp;
   }
   /* How far the Gantt chart may zoom: its day width at zoom 1 (the plot fitted
      to the stage) and the least zoom, where the whole span of the project
@@ -1985,15 +2068,25 @@
     var out = $({ gantt: 'gZoomOut', arrow: 'aZoomOut', node: 'nZoomOut' }[v]);
     if (!out) return;
     var at = true;
-    if (v === 'gantt') { if (lastG) at = gZoom[gran()] <= ganttZoom().min + 1e-6; }
+    if (v === 'gantt') { if (lastG && !compactOf()) at = gZoom[gran()] <= ganttZoom().min + 1e-6; }
     else { var svg = chartSvg(v), net = netOf(v); if (svg && net) at = +svg.getAttribute('width') / net.R.scene.w <= netZoomMin(v) + 1e-6; }
     out.disabled = at;
   }
   // The timescale and the names stay in view as the chart scrolls.
+  // Screen pixels to a unit of the Gantt chart (1, unless Compact shows it smaller).
+  function gZ() { var svg = $('ganttSvg'); return svg && svg.viewBox && svg.viewBox.baseVal.width ? (+svg.getAttribute('width') / svg.viewBox.baseVal.width || 1) : 1; }
+  // Where the Gantt chart starts in its stage's view, when it does not fill it (Compact centres it).
+  function gOff() {
+    var svg = $('ganttSvg'), sc = $('ganttScroll');
+    if (!svg) return { x: 0, y: 0 };
+    var r = svg.getBoundingClientRect(), s = sc.getBoundingClientRect();
+    return { x: Math.max(0, r.left - s.left - sc.clientLeft), y: Math.max(0, r.top - s.top - sc.clientTop) };
+  }
   function stick() {
     var sc = $('ganttScroll'), svg = $('ganttSvg');
     if (!svg) return;
-    var x = sc.scrollLeft, y = sc.scrollTop;
+    // In the chart's own units: a compact chart can be drawn smaller than them.
+    var z = gZ(), x = sc.scrollLeft / z, y = sc.scrollTop / z;
     var lab = svg.querySelector('.ly-labels'), top = svg.querySelector('.ly-scale'), cor = svg.querySelector('.ly-corner');
     if (lab) lab.setAttribute('transform', x ? 'translate(' + x + ' 0)' : '');
     if (top) top.setAttribute('transform', y ? 'translate(0 ' + y + ')' : '');
@@ -2432,12 +2525,15 @@
     el.setAttribute('role', 'menu');
     el.setAttribute('aria-label', 'Compact to a shape');
     el.setAttribute('data-no-abbr', '');
-    var f = fitOf(), WORD = { '1:1': 'Square', '4:3': 'A screen or a slide', '16:9': 'Widescreen', '21:9': 'Ultrawide' };
+    // The Gantt chart's shape is a way of drawing it; a network diagram's is a layout it keeps.
+    var g = v === 'gantt', cp = g ? compactOf() : null, f = g ? (cp ? cp.v : '') : fitOf(), WORD = { '1:1': 'Square', '4:3': 'A screen or a slide', '16:9': 'Widescreen', '21:9': 'Ultrawide' };
     var h = '<div class="combo-group">Compact to</div>';
     Object.keys(FITS).forEach(function (k) {
       h += '<button type="button" class="combo-opt' + (k === f ? ' selected' : '') + '" role="menuitemradio" aria-checked="' + (k === f) + '" data-fit="' + k + '"><span class="combo-text"><span class="combo-main">' + k + '</span><span class="combo-sub">' + WORD[k] + '</span></span></button>';
     });
-    h += '<button type="button" class="combo-opt ps-cauto" role="menuitem" data-fit="auto"' + (layOf(v) ? '' : ' disabled') + '><span class="combo-text"><span class="combo-main">Automatic layout</span><span class="combo-sub">' +
+    if (g) h += '<button type="button" class="combo-opt ps-cauto" role="menuitem" data-fit="auto"' + (cp ? '' : ' disabled') + '><span class="combo-text"><span class="combo-main">Full size</span><span class="combo-sub">' +
+      (cp ? 'the chart at its zoom again, scrolled' : 'already drawn at its zoom') + '</span></span></button>';
+    else h += '<button type="button" class="combo-opt ps-cauto" role="menuitem" data-fit="auto"' + (layOf(v) ? '' : ' disabled') + '><span class="combo-text"><span class="combo-main">Automatic layout</span><span class="combo-sub">' +
       (layOf(v) ? 'every node back in the columns the diagram draws itself' : 'already drawn by itself') + '</span></span></button>';
     el.innerHTML = h;
     document.body.appendChild(el);
@@ -2450,7 +2546,8 @@
       if (!b || b.disabled) return;
       var fit = b.getAttribute('data-fit');
       closeCompactMenu(true);
-      if (fit === 'auto') autoNet(v); else compactNet(v, fit);
+      if (g) setCompact(fit === 'auto' ? 'off' : fit);
+      else if (fit === 'auto') autoNet(v); else compactNet(v, fit);
     });
     el.addEventListener('keydown', function (e) {
       var items = Array.prototype.filter.call(el.querySelectorAll('[data-fit]'), function (b) { return !b.disabled; }), i = items.indexOf(document.activeElement);
@@ -2554,8 +2651,8 @@
     var G = lastG, sc = $('ganttScroll'), p = toChart('gantt', cx, cy);
     if (!G || !p) return null;
     var s = sc.getBoundingClientRect();
-    var vx = cx - s.left - sc.clientLeft, vy = cy - s.top - sc.clientTop;
-    if (vx < G.labelW || vy < G.headH || vx > sc.clientWidth || vy > sc.clientHeight) return { p: p, frame: true };
+    var vx = cx - s.left - sc.clientLeft, vy = cy - s.top - sc.clientTop, o = gOff();
+    if (vx - o.x < G.labelW * p.z || vy - o.y < G.headH * p.z || vx > sc.clientWidth || vy > sc.clientHeight) return { p: p, frame: true };
     var k = G.vis[Math.floor((p.y - G.headH) / G.rowH)];
     var b = k == null ? null : gBar(k);
     if (!b) return { p: p };
@@ -2998,7 +3095,7 @@
   // Zoom about a point on the screen (the middle of the stage when none).
   function zoomGanttAt(f, cx) {
     var sc = $('ganttScroll'), G = lastG, g = gran();
-    if (!G) return;
+    if (!G || compactOf()) return;
     var s = sc.getBoundingClientRect(), off = cx == null ? sc.clientWidth / 2 : cx - s.left - sc.clientLeft;
     off = Math.max(G.labelW, Math.min(sc.clientWidth, off));
     var day = G.t0 + (sc.scrollLeft + off - G.labelW) / G.ppd;
@@ -3299,7 +3396,7 @@
   function stageView(v) {
     var sc = $(v + 'Scroll'), s = sc.getBoundingClientRect();
     var a = { left: s.left + sc.clientLeft, top: s.top + sc.clientTop, right: s.left + sc.clientLeft + sc.clientWidth, bottom: s.top + sc.clientTop + sc.clientHeight };
-    if (v === 'gantt' && lastG) { a.left += lastG.labelW; a.top += lastG.headH; }
+    if (v === 'gantt' && lastG) { var go = gOff(); a.left += go.x + lastG.labelW * gZ(); a.top += go.y + lastG.headH * gZ(); }
     a.left = Math.max(a.left, 0); a.top = Math.max(a.top, 0);
     a.right = Math.min(a.right, window.innerWidth); a.bottom = Math.min(a.bottom, window.innerHeight);
     return a;
@@ -3362,10 +3459,20 @@
     var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : '';
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
-      var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
-      body = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: 290, page: false }), C).scene;
+      var cp = compactOf();
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
+      if (cp) {
+        /* Compact: the image itself takes the shape. The frame's title, key and margins are
+           measured once around a first drawing; the chart then fills what is left of the shape. */
+        var f0 = ganttFit(C, 290, false, 1400 - 44, 0), first = f0.scene, dh = D.framed(first, title, sub, key, C).h - first.h;
+        // An image can be any size: the one that holds the rows at their usual height in the shape, at least 940 across.
+        var Wi = Math.max(940, Math.round(cp.r * (f0.headH + Math.max(1, f0.vis.length) * 26 + 8 + dh)));
+        body = ganttFit(C, 290, false, Wi - 44, Wi / cp.r - dh, function (hh) { return (hh + dh) * cp.r - 44; }).scene;
+        return D.framed(body, title, sub, key, C);
+      }
+      var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);
+      body = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: 290, page: false }), C).scene;
     } else if (kind === 'node') {
       if (!AON) AON = PS.aon(S);
       body = D.node(AON, S, P, nodeView({ gran: g, page: false, layout: layoutFor('node', AON) }), C).scene;
@@ -3925,6 +4032,11 @@
     wireDisplay();
     $('gZoomIn').addEventListener('click', function () { zoomGanttAt(1.4, null); });
     $('gZoomOut').addEventListener('click', function () { zoomGanttAt(1 / 1.4, null); });
+    if (has('ganttCompactBtn')) {
+      $('ganttCompactBtn').addEventListener('click', function () { closeCompactMenu(); setCompact(compactOf() ? 'off' : gFitLast); });
+      $('ganttCompactChev').addEventListener('click', function (e) { e.stopPropagation(); compactMenu('gantt'); });
+      $('ganttCompactChev').addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); if (!cmenu) compactMenu('gantt'); } });
+    }
     $('ganttResetBtn').addEventListener('click', function () { gZoom[gran()] = 1; drawGantt(); $('ganttScroll').scrollLeft = 0; $('ganttScroll').scrollTop = 0; stick(); });
     stageEvents('gantt');
     $('ganttSvgBtn').addEventListener('click', function () { exportSvg('gantt'); });
