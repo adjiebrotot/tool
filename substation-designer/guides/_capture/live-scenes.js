@@ -1,9 +1,10 @@
-// The Substation Designer guide's live demos: guide-live.js opens the Designer (builder/) in a
-// frame of this page and plays each scene in it. Before S.begin() a scene sets itself up, unseen;
-// S.mark('...') names the moments the guide's steps refer to, in order (the guide's list under
-// the demo has one item per mark); S.focus(part) zooms in on what a step is about, S.focus()
-// shows the whole tool. Check them all with
-//   node _ref/guide-check.mjs substation-designer
+// The Substation Designer guide's demos, as scripts against the real tool: guide-live.js plays
+// them in a frame of the guide, and _ref/guide-capture/live.mjs records each as the clip the
+// guide shows (media/<scene>-<theme>.mp4, media/manifest.json). Before S.begin() a scene sets
+// itself up, unseen; S.mark('...') names the moments the guide's steps refer to, in order (the
+// guide's list under the demo has one item per mark); S.focus(part) zooms in on what a step is
+// about, S.focus() shows the whole tool. Record them again after a change the demos show:
+//   node _ref/guide-capture/live.mjs substation-designer
 export const TOOL = {
   path: '../builder/',
   seen: [],

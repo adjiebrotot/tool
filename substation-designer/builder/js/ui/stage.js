@@ -540,7 +540,7 @@ export function createStage(app, host) {
     if (r.warn) light([]);
     else {
       light(r.target ? owners(r.target) : []);
-      g += ghostSvg(r.S, map, r.ids, r.moved);
+      g += ghostSvg(r.S, map, r.ids, r.moved, r.d);
     }
     const msg = r.warn || r.text;
     if (msg) {
@@ -583,11 +583,12 @@ export function createStage(app, host) {
     zoom: f => zoomAt(f),
     get map() { return map; },
     // A bay's local x at a model point on the plan (for a drop into a bay)
-    bayX(bayId, m) {
+    bayX(bayId, m, kind) {
       const b = app.S.bays.find(v => v.id === bayId);
       if (!b) return null;
-      if (map.kind === 'sec') return m[0];
-      if (map.kind === 'sld') return null;
+      kind = kind || map.kind;
+      if (kind === 'sec') return m[0];
+      if (kind === 'sld') return null;
       return (m[0] - b.F.origin[0]) * Math.cos(b.F.yaw) + (m[1] - b.F.origin[1]) * Math.sin(b.F.yaw);
     },
     svgString: () => svg ? svg.outerHTML : '',

@@ -48,7 +48,12 @@
   "url": "https://tool.adjiebrotots.com/substation-designer/components/line-trap/",
   "inLanguage": "en",
   "isAccessibleForFree": true,
-  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "acquireLicensePage": "https://tool.adjiebrotots.com/substation-designer/components/#licence",
+  "creditText": "Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com",
+  "copyrightHolder": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  },
   "datePublished": "2026-12-14",
   "dateModified": "2026-12-14",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/line-trap/img/line-trap-132kv.webp",
@@ -124,7 +129,15 @@
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. They are free to download and use in your own layouts, models and drawings, commercial work included. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design."
+        "text": "Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use them in commercial work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email."
       }
     }
   ]
@@ -164,37 +177,48 @@
       <p class="gd-lead">A line trap coil on a post insulator, at the line end of a bay. Free as DXF and 3D GLB.</p>
     </header>
 
-    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
-      <figure class="cmp-view" id="cmpView">
-        <img id="cmpImg" src="img/line-trap-132kv.webp" alt="3D model of a line trap at 132 kV" width="900" height="760" fetchpriority="high">
-        <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
-      </figure>
-      <div class="cmp-panel">
-        <h2 id="dl-h">Download</h2>
-        <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
-        <p class="cmp-dims" id="cmpDims" aria-live="polite">1.4 × 7.02 × 5.26 m (L × W × H)</p>
-        <div class="cmp-btns">
-          <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
-          <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
-          <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
-        </div>
-        <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
-      </div>
-    </section>
-
     <section class="card gd-sec" id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it is</h2>
-      <div class="cmp-prose">
-        <p>A line trap (a wave trap) is an air-core coil in series with the line that blocks the carrier frequency of power line carrier communication from going into the substation, while passing the power frequency. It is designated L1 and only goes in a line bay.</p>
-        <p>Here it stands on its own post insulator. It can also hang from the gantry or sit on top of the CVT.</p>
+      <div class="cmp-what">
+        <div class="cmp-prose">
+          <p>A line trap (a wave trap) is an air-core coil in series with the line that blocks the carrier frequency of power line carrier communication from going into the substation, while passing the power frequency. It is designated L1 and only goes in a line bay.</p>
+          <p>Here it stands on its own post insulator. It can also hang from the gantry or sit on top of the CVT.</p>
+        </div>
+        <aside class="cmp-sld" aria-label="Single line diagram symbol">
+          <span class="cmp-l">On the single line diagram</span>
+          <svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false"><polyline class="sd-eq sd-l" points="4,4.92 4,4.44"/><polyline class="sd-eq sd-l" points="4,4.44 4.18,4.4 4.34,4.3 4.44,4.14 4.48,3.96 4.44,3.78 4.34,3.62 4.18,3.52 4,3.48 4.18,3.44 4.34,3.34 4.44,3.18 4.48,3 4.44,2.82 4.34,2.66 4.18,2.56 4,2.52 4.18,2.48 4.34,2.38 4.44,2.22 4.48,2.04 4.44,1.86 4.34,1.7 4.18,1.6 4,1.56"/><polyline class="sd-eq sd-l" points="4,1.56 4,1.08"/><polyline class="sd-eq sd-l" points="4,4.44 5.25,4.44 5.25,3.48 4.72,3.48 4.72,2.52 5.25,2.52 5.25,1.56 4,1.56"/></svg>
+          <p>The line trap in series with the line, tagged L1.</p>
+        </aside>
       </div>
+      <figure class="cmp-place">
+        <div class="cmp-scroll"><img src="img/line-trap-in-place.svg" alt="Elevation of a line trap in Line 1 of the 220 kV main and transfer template, the line trap in green, with the cVT, disconnector and surge arrester named round it" loading="lazy"></div>
+        <figcaption>Where it usually stands, in green: Line 1 of the 220 kV main and transfer template, as the Designer draws it.</figcaption>
+      </figure>
     </section>
 
-    <section class="card gd-sec" id="drawing" aria-labelledby="drawing-h">
-      <h2 id="drawing-h">Outline drawing</h2>
-      <figure class="cmp-sheet">
-        <div class="cmp-scroll"><img src="img/line-trap-132kv.svg" alt="Plan, front elevation and side elevation of the line trap at 132 kV" loading="lazy"></div>
-        <figcaption>132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
+      <div class="cmp-get-top">
+        <figure class="cmp-view" id="cmpView">
+          <img id="cmpImg" src="img/line-trap-132kv.webp" alt="3D model of a line trap at 132 kV" width="900" height="760">
+          <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
+        </figure>
+        <div class="cmp-panel">
+          <h2 id="dl-h">Download</h2>
+          <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.4 × 7.02 × 5.26 m (L × W × H)</p>
+          <div class="cmp-btns">
+            <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
+            <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
+            <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
+          </div>
+          <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
+          <p class="cmp-note cmp-lic">Free under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>: use them in non-commercial work with credit to adjiebrotot. For commercial work, ask for a commercial licence at <a href="mailto:hi@adjiebrotots.com?subject=Commercial%20licence%20for%20substation%20CAD%20models">hi@adjiebrotots.com</a>; it is free.</p>
+        </div>
+      </div>
+      <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
+        <h3 id="drawing-h">Outline drawing</h3>
+        <div class="cmp-scroll" id="cmpSheet"><img src="img/line-trap-132kv.svg" alt="Plan, front elevation and side elevation of the line trap at 132 kV" loading="lazy"></div>
+        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
       </figure>
     </section>
 
@@ -232,19 +256,21 @@
 <tr><th scope="row">3D DXF</th><td data-l="What is in it">The 3D model as 3DFACE meshes, z up, in metres, a layer per material</td><td data-l="Opens in">AutoCAD, BricsCAD, SketchUp Pro, Revit (Import CAD), Rhino</td></tr>
 <tr><th scope="row">GLB</th><td data-l="What is in it">The 3D model as glTF binary, y up, in metres, coloured by material</td><td data-l="Opens in">Blender, Windows 3D Viewer, three.js, Unity, Unreal, most BIM viewers</td></tr>
 </tbody></table></div>
+      <p class="gd-sub cmp-lic-sec" id="licence">Free under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>: use them in non-commercial work with credit to adjiebrotot. For commercial work, ask for a commercial licence at <a href="mailto:hi@adjiebrotots.com?subject=Commercial%20licence%20for%20substation%20CAD%20models">hi@adjiebrotots.com</a>; it is free. Each file names its licence inside: the GLB in its copyright field, a DXF in a comment at its head.</p>
     </section>
 
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
         <details><summary>Do new substations still use line traps?</summary><p>Less often: fibre in the earth wire (OPGW) carries most teleprotection now. Line traps remain on older lines and where carrier is kept as a second channel.</p></details>
-        <details><summary>Can I use these files in my own drawings?</summary><p>Yes. They are free to download and use in your own layouts, models and drawings, commercial work included. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
+        <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
+        <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>
     </section>
 
     <section class="card gd-sec" id="more" aria-labelledby="more-h">
       <h2 id="more-h">More substation CAD models</h2>
-      <ul class="cmp-grid cmp-grid-sm">
+      <ul class="cmp-grid cmp-grid-sm cmp-more" id="cmpMore">
 <li><a href="../surge-arrester/"><img src="../surge-arrester/img/surge-arrester-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Surge arrester</span></a></li>
 <li><a href="../cable-sealing-end/"><img src="../cable-sealing-end/img/cable-sealing-end-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Cable sealing end</span></a></li>
 <li><a href="../live-tank-circuit-breaker/"><img src="../live-tank-circuit-breaker/img/live-tank-circuit-breaker-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Live tank circuit breaker</span></a></li>
@@ -253,6 +279,19 @@
 <li><a href="../earthing-switch/"><img src="../earthing-switch/img/earthing-switch-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Earthing switch</span></a></li>
 <li><a href="../current-transformer/"><img src="../current-transformer/img/current-transformer-head-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Current transformer</span></a></li>
 <li><a href="../voltage-transformer/"><img src="../voltage-transformer/img/voltage-transformer-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Inductive voltage transformer</span></a></li>
+<li><a href="../capacitor-voltage-transformer/"><img src="../capacitor-voltage-transformer/img/capacitor-voltage-transformer-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Capacitor voltage transformer</span></a></li>
+<li><a href="../post-insulator/"><img src="../post-insulator/img/post-insulator-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Station post insulator</span></a></li>
+<li><a href="../line-entry-gantry/"><img src="../line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line entry gantry</span></a></li>
+<li><a href="../power-transformer/"><img src="../power-transformer/img/power-transformer-60mva-132-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Power transformer</span></a></li>
+<li><a href="../shunt-reactor/"><img src="../shunt-reactor/img/shunt-reactor-50mvar-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Shunt reactor</span></a></li>
+<li><a href="../capacitor-bank/"><img src="../capacitor-bank/img/capacitor-bank-20mvar-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Capacitor bank</span></a></li>
+<li><a href="../neutral-earthing-resistor/"><img src="../neutral-earthing-resistor/img/neutral-earthing-resistor-20ohm-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Neutral earthing resistor</span></a></li>
+<li><a href="../auxiliary-transformer/"><img src="../auxiliary-transformer/img/auxiliary-transformer-pad-500kva-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Auxiliary transformer</span></a></li>
+<li><a href="../control-building/"><img src="../control-building/img/control-building-24x10m.webp" alt="" loading="lazy" width="240" height="200"><span>Control building</span></a></li>
+<li><a href="../marshalling-kiosk/"><img src="../marshalling-kiosk/img/marshalling-kiosk-standard.webp" alt="" loading="lazy" width="240" height="200"><span>Marshalling kiosk</span></a></li>
+<li><a href="../fire-wall/"><img src="../fire-wall/img/fire-wall-10x7m.webp" alt="" loading="lazy" width="240" height="200"><span>Transformer fire wall</span></a></li>
+<li><a href="../lightning-mast/"><img src="../lightning-mast/img/lightning-mast-lattice-22m.webp" alt="" loading="lazy" width="240" height="200"><span>Lightning mast</span></a></li>
+<li><a href="../diesel-generator/"><img src="../diesel-generator/img/diesel-generator-200kva.webp" alt="" loading="lazy" width="240" height="200"><span>Standby diesel generator</span></a></li>
       </ul>
       <p class="cmp-all"><a href="../">All 22 components</a></p>
     </section>
@@ -263,7 +302,7 @@
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-14">14 December 2026</time></span></p>
     <div class="gd-made">
       <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
-      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>The tool's code is licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>; the CAD models and drawings under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="license noopener">CC BY-NC 4.0</a>.</span></div>
       <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
   </footer>

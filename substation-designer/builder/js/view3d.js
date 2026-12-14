@@ -49,11 +49,14 @@ const MAT = {
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
+  // The maker's plate on a downloaded component (components/cad.js): its own picture, not a tiled grain
+  brand: { c: 0xffffff, r: 0.42, m: 0.3, t: 'brand' },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
 };
 let SUN_DIR = null;   // set once three is loaded
 // A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
+const THIN = '~thin';
 const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence']);
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
 const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
@@ -112,6 +115,31 @@ function texture(kind) {
       for (let i = 0; i < 9000; i++) { const k = rnd(); c.fillStyle = k < 0.5 ? 'rgba(40,70,25,0.35)' : k < 0.85 ? 'rgba(140,165,80,0.35)' : 'rgba(150,130,70,0.3)'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 2 + rnd() * 5); }
       for (let i = 0; i < 20; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(20,40,10,0.07)' : 'rgba(180,190,100,0.07)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 30 + rnd() * 80, 0, 6.3); c.fill(); }
     });
+  } else if (kind === 'brand') {  // a brushed nameplate: the circled A and the name, engraved
+    t = canvasTex(512, (c, n) => {
+      const h = n / 2, y0 = (n - h) / 2;
+      c.clearRect(0, 0, n, n);
+      const gr = c.createLinearGradient(0, y0, 0, y0 + h);
+      gr.addColorStop(0, '#d6d9dc'); gr.addColorStop(0.5, '#c3c7cb'); gr.addColorStop(1, '#cfd2d5');
+      c.fillStyle = gr; c.fillRect(0, y0, n, h);
+      for (let i = 0; i < 900; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(60,64,70,0.05)'; c.fillRect(0, y0 + rnd() * h, n, 1); }
+      c.strokeStyle = '#7d838a'; c.lineWidth = 6; c.strokeRect(5, y0 + 5, n - 10, h - 10);
+      for (const [x, y] of [[22, y0 + 22], [n - 22, y0 + 22], [22, y0 + h - 22], [n - 22, y0 + h - 22]]) { c.fillStyle = '#8e949a'; c.beginPath(); c.arc(x, y, 7, 0, 6.3); c.fill(); }
+      // The circled A (logos/logo.svg), at 0.24 of its 680 unit box
+      c.save(); c.translate(40, y0 + h / 2 - 82); c.scale(0.24, 0.24);
+      c.fillStyle = '#0052cc'; c.beginPath(); c.arc(340, 340, 300, 0, 6.2832); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 46;
+      c.stroke(new Path2D('M 242,570 A 250,250 0 0 1 234,113 A 250,250 0 0 1 446,113 A 250,250 0 0 1 438,570'));
+      c.lineWidth = 42; c.lineCap = 'round'; c.beginPath(); c.moveTo(113, 354); c.lineTo(567, 354); c.stroke();
+      c.restore();
+      c.fillStyle = '#2a2f36'; c.textBaseline = 'middle';
+      c.font = 'bold 50px Arial, Helvetica, sans-serif'; c.fillText('adjiebrotot', 222, y0 + h / 2 - 22);
+      c.fillStyle = '#4a5058'; c.font = '21px Arial, Helvetica, sans-serif';
+      c.fillText('tool.adjiebrotots.com', 224, y0 + h / 2 + 26);
+      c.fillText('CC BY-NC 4.0', 224, y0 + h / 2 + 54);
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+    t.userData = { mean: 1 };
   } else if (kind === 'mesh') {   // chain-link: diamond wires on a clear ground
     t = canvasTex(128, (c, n) => {
       const s = n / 3;
@@ -238,11 +266,20 @@ function projUV(g, tile, q) {
 function primGeoms(q, out) {
   const n0 = out.length, m = MAT[matOf(q)];
   primGeoms0(q, out);
-  if (m && m.t) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
+  if (m && m.t && !q.plate) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
 }
 function primGeoms0(q, out) {
   if (q.planOnly || q.only2d) return;   // a plan symbol only (a door swing, a road centre line)
-  if (q.k === 'box') {
+  if (q.plate) {
+    // A nameplate: one face, its picture the middle band of the square texture, facing the way
+    // yaw turns -y (geo-less: only components/cad.js adds one)
+    const g = new T.PlaneGeometry(q.s[0], q.s[2]), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 0.25 + 0.5 * uv.getY(i));
+    g.rotateX(Math.PI / 2);
+    if (q.yaw) g.rotateZ(q.yaw);
+    g.translate(q.c[0], q.c[1], q.c[2]);
+    out.push(g);
+  } else if (q.k === 'box') {
     const g = new T.BoxGeometry(Math.max(q.s[0], 0.005), Math.max(q.s[1], 0.005), Math.max(q.s[2], 0.005));
     if (q.yaw) g.rotateZ(q.yaw);
     g.translate(q.c[0], q.c[1], q.c[2]);
@@ -469,7 +506,13 @@ export function createView3d(app, host, msg) {
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
   }
-  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) renderer.render(scene, camera); }); }
+  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); renderer.render(scene, camera); } }); }
+  // The near plane moves out as the eye moves away: depth precision falls with the square of the
+  // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
+  function nearPlane() {
+    const n = Math.min(3, Math.max(0.1, camera.position.distanceTo(controls.target) / 400));
+    if (Math.abs(n - camera.near) > 0.01) { camera.near = n; camera.updateProjectionMatrix(); }
+  }
 
   /* Build the model from the scene the drawings use */
   function rebuild(force) {
@@ -485,10 +528,14 @@ export function createView3d(app, host, msg) {
     model = new T.Group();
     picks = [];
     const byMat = {};
-    for (const q of app.S.prims) if (!swinging(q)) (byMat[matOf(q)] = byMat[matOf(q)] || []).push(q);
-    for (const m of Object.keys(byMat)) {
+    // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
+    // so thin tubes go in a mesh of their own that casts none
+    const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
+    for (const q of app.S.prims) if (!swinging(q)) (byMat[keyOf(q)] = byMat[keyOf(q)] || []).push(q);
+    for (const key of Object.keys(byMat)) {
+      const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
       const geoms = [], owners = [];
-      for (const q of byMat[m]) {
+      for (const q of byMat[key]) {
         const list = [];
         primGeoms(q, list);
         for (const g of list) if (g) { geoms.push(g); owners.push([q.o, g.index ? g.index.count / 3 : g.attributes.position.count / 3]); }
@@ -496,7 +543,7 @@ export function createView3d(app, host, msg) {
       const g = mergeAll(geoms);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = !NO_SHADOW.has(m);
+      mesh.castShadow = !NO_SHADOW.has(m) && m === key;
       mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
       model.add(mesh);
@@ -524,11 +571,14 @@ export function createView3d(app, host, msg) {
     // Ground: grass to the horizon, crushed rock inside the fence
     const st = app.S.site, rr = Math.hypot(st.W, st.D) / 2, far = Math.max(600, rr * 16);
     const gg = new T.Group();
-    const gmat = (kind, tile, w, d) => { const t = texture(kind).clone(); t.needsUpdate = true; t.repeat.set(w / tile, d / tile); return new T.MeshStandardMaterial({ map: t, roughness: 1 }); };
-    const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far));
-    grass.position.set(st.W / 2, st.D / 2, -0.04); grass.receiveShadow = true;
+    // The two ground planes and everything laid flat on them (roads, trenches, slabs) sit
+    // centimetres apart, too close for the depth buffer from a few hundred metres away: the
+    // planes are pushed back in depth, the grass furthest, so what lies on them always wins
+    const gmat = (kind, tile, w, d, push) => { const t = texture(kind).clone(); t.needsUpdate = true; t.repeat.set(w / tile, d / tile); return new T.MeshStandardMaterial({ map: t, roughness: 1, polygonOffset: true, polygonOffsetFactor: push, polygonOffsetUnits: push * 2 }); };
+    const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far, 6));
+    grass.position.set(st.W / 2, st.D / 2, -0.06); grass.receiveShadow = true;
     const fw = st.W - 2 * st.f, fd = st.D - 2 * st.f;
-    const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd)));
+    const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd), 3));
     yard.position.set(st.W / 2, st.D / 2, -0.01); yard.receiveShadow = true;
     scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
     gg.add(grass); gg.add(yard);
@@ -619,6 +669,90 @@ export function createView3d(app, host, msg) {
     }
     return null;
   }
+  /* ---- Drop from the Components panel, on the model ----
+     As on the plan: while a part is dragged over the 3D view, what it would make is drawn where
+     it would land (see-through, in the selection colour; what it pushes along its bay fainter),
+     with a line by the pointer saying where it goes or why it cannot. The point under the
+     pointer is where its ray meets the ground; the piece under it, the bay it goes into. */
+  let ghost = null, dropTip = null, dropKey = '', dropRes = null, dropRaf = 0, dropEv = null;
+  function groundAt(x, y) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new T.Raycaster();
+    rc.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+    const p = rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3());
+    return p ? [p.x, p.y] : [controls.target.x, controls.target.y];
+  }
+  const dropSpot = (x, y) => ({ m: groundAt(x, y), o: pick(x, y), kind: 'plan', secBay: null, in3d: true });
+  function clearGhost() {
+    if (!ghost) return;
+    scene.remove(ghost);
+    ghost.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    ghost = null;
+  }
+  function ghostOf(r) {
+    const g = new T.Group(), col = cssColor('--accent2', '#1F7F63');
+    for (const [ids, op] of [[r.ids, 0.6], [r.moved || [], 0.28]]) {
+      const set = new Set(ids), list = [];
+      for (const q of r.S.prims) if (set.has(q.o) && !q.planOnly && !q.only2d) primGeoms(q, list);
+      const geo = mergeAll(list);
+      if (!geo) continue;
+      const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.renderOrder = 3; m.raycast = () => {};
+      g.add(m);
+    }
+    return g;
+  }
+  function showDrop() {
+    dropRaf = 0;
+    const PD = app.partDrag, e = dropEv, part = PD && PD.dragging.part;
+    if (!e || !part || !renderer) return;
+    const at = dropSpot(e.x, e.y);
+    const key = JSON.stringify([part, at.o, Math.round(at.m[0] * 4), Math.round(at.m[1] * 4)]);
+    if (key !== dropKey) {
+      dropKey = key;
+      dropRes = app.previewDrop(part, at);
+      clearGhost();
+      if (!dropRes.warn && dropRes.S) { ghost = ghostOf(dropRes); scene.add(ghost); }
+      requestRender();
+    }
+    if (!dropTip) { dropTip = document.createElement('div'); dropTip.className = 'sdb-drop-tip'; host.appendChild(dropTip); }
+    const msg = dropRes.warn || dropRes.text || '';
+    const hr = host.getBoundingClientRect();
+    dropTip.hidden = !msg;
+    dropTip.textContent = msg;
+    dropTip.classList.toggle('is-bad', !!dropRes.warn);
+    // Right of the pointer, or left of it where the panel on the right would cover it
+    const ins = app.insets ? app.insets(host) : { r: 0 }, left = e.x + 16 + dropTip.offsetWidth > hr.right - ins.r;
+    dropTip.style.left = (left ? e.x - hr.left - 16 - dropTip.offsetWidth : e.x - hr.left + 16) + 'px';
+    dropTip.style.top = (e.y - hr.top - 30) + 'px';
+  }
+  function endDrop() {
+    if (dropRaf) cancelAnimationFrame(dropRaf);
+    dropRaf = 0; dropEv = null; dropKey = ''; dropRes = null;
+    if (dropTip) dropTip.hidden = true;
+    if (scene) { clearGhost(); requestRender(); }
+  }
+  if (host) {
+    const ours = e => { const PD = app.partDrag; return PD && renderer && shown && [...e.dataTransfer.types].includes(PD.mime); };
+    host.addEventListener('dragover', e => {
+      if (!ours(e)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+      dropEv = { x: e.clientX, y: e.clientY };
+      if (!dropRaf) dropRaf = requestAnimationFrame(showDrop);
+    });
+    host.addEventListener('dragleave', e => { if (!e.relatedTarget || !host.contains(e.relatedTarget)) endDrop(); });
+    window.addEventListener('dragend', endDrop);
+    host.addEventListener('drop', e => {
+      if (!ours(e)) return;
+      endDrop();
+      let part;
+      try { part = JSON.parse(e.dataTransfer.getData(app.partDrag.mime)); } catch (_) { return; }
+      if (!part) return;
+      e.preventDefault();
+      app.dropPart(part, dropSpot(e.clientX, e.clientY));
+    });
+  }
+
   // The selection, drawn over the model in the selection colour
   function highlight() {
     if (!scene) return;
@@ -718,7 +852,7 @@ export function createView3d(app, host, msg) {
     // The same materials as the view (their canvas textures go into the file too); the fence
     // panel is cut out with a mask, which every glTF viewer draws
     // plain leaves the textures out: each material its average colour, and no uv (a small file)
-    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: m === 'brand' ? texture('brand') : null }); M.name = m; return M; };
     const matFor = m => mats[m] || (mats[m] = opts.plain ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
@@ -729,7 +863,7 @@ export function createView3d(app, host, msg) {
         let g = mergeAll(list);
         if (!g) continue;
         if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);   // that point of the plan at 0, 0
-        if (opts.plain) { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
+        if (opts.plain && m !== 'brand') { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
         const mesh = new T.Mesh(g, matFor(m));
         mesh.name = node.name + ' ' + m;
         node.add(mesh);

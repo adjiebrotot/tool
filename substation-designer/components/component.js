@@ -1,11 +1,13 @@
 /* A component page: the reader picks a type and a size, and the three files are made here from
-   the Substation Designer's own code (cad.js); "Turn in 3D" swaps the picture for the model,
-   lit as the page's picture is, to orbit with the pointer, and goes (the view is 3D from then
-   on). A switch in it (a disconnector, an earthing switch) opens and shuts over and over, at a
+   the Substation Designer's own code (cad.js); the outline drawing under them is redrawn for the
+   pick. "Turn in 3D" swaps the picture for the model, lit as the page's picture is, to orbit
+   with the pointer, and goes (the view is 3D from then on); a size with no picture of its own
+   turns it to 3D too, so the model shown is always the one picked. More models shows one row
+   of the others, picked at random. A switch in it (a disconnector, an earthing switch) opens and shuts over and over, at a
    motor drive's pace, unless the reader's system asks for less motion. three.js comes from its
    CDN (the page's importmap) only when the 3D view or a GLB is asked for. */
 
-import { outline, model, rig, dxf2d, dxf3d } from './cad.js';
+import { outline, model, rig, dxf2d, dxf3d, sheetSvg } from './cad.js';
 
 const cfg = JSON.parse(document.getElementById('cmpData').textContent);
 const $ = id => document.getElementById(id);
@@ -140,15 +142,41 @@ function swing(now) {
   three.scene.add(three.posed);
 }
 
+/* ---- The outline drawing, for the type and size picked ------------------------------------ */
+let drawn = 0;
+async function showSheet() {
+  const box = $('cmpSheet'), fig = box && box.closest('.cmp-sheet'), my = ++drawn;
+  if (!box) return;
+  fig.classList.add('is-busy');
+  try {
+    const { views } = await outline(cfg.type, kv(), P());
+    if (my !== drawn) return;
+    box.innerHTML = sheetSvg(views).replace('<svg ', `<svg role="img" aria-label="Plan, front elevation and side elevation of the ${title().replace(/[<&"]/g, '')}" `);
+    $('cmpSheetCap').textContent = `${[variant.label, sizeOf().label].filter(Boolean).join(', ')}, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.`;
+  } catch (_) { /* the drawing as the page came, for the main size */ }
+  finally { if (my === drawn) fig.classList.remove('is-busy'); }
+}
+
 /* ---- Wiring ------------------------------------------------------------------------------- */
 function changed() {
   showDims();
-  // The picture shows the main size of each type; a 3D view follows any change
+  showSheet();
+  // The picture shows the main size of each type; another size, or a 3D view already up,
+  // shows the model itself
   if (three && view.classList.contains('is-3d')) load3d().catch(() => {});
+  else if (sizeSel.value !== cfg.main) show3d();
   else {
     const img = $('cmpImg'), main = cfg.sizes.find(z => z.id === cfg.main) || cfg.sizes[0];
     img.src = `img/${[cfg.slug, variant.id, main.id].filter(Boolean).join('-')}.webp`;
   }
+}
+
+// More models: the cards in a random order, so the row on show differs each visit
+const more = $('cmpMore');
+if (more) {
+  const cards = [...more.children];
+  for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+  for (const c of cards) more.appendChild(c);
 }
 for (const b of document.querySelectorAll('[data-variant]')) {
   b.addEventListener('click', () => {

@@ -23,7 +23,40 @@ async function piece(type, kv, P) {
   else c = Object.assign({ kv: 132, Um: 145, spanZ: 11.5 }, classOf(132));
   const R = resolveParams(defn, P, c);
   const o = defn.build(R, defn.kind === 'bay' ? { c, ph: [-c.p, 0, c.p], W: c.W, live: [], link: null } : { c });
-  return { defn, P: R, prims: o.prims };
+  const plate = nameplate(o.prims);
+  return { defn, P: R, prims: plate ? o.prims.concat(plate) : o.prims };
+}
+
+/* The maker's plate every downloaded model carries, as a maker's own nameplate sits on its
+   plant: a small brushed plate with the circled A, adjiebrotot and the licence, on the side
+   of the mechanism cabinet, or on a footing where the piece has no cabinet (a building's
+   cabinets are indoors, so it goes on its plinth). 3D only: the drawings never show it. */
+function nameplate(prims) {
+  const indoor = prims.some(q => q.m === 'bld');
+  const order = indoor ? ['conc', 'wall'] : ['cab', 'tank', 'conc', 'wall', 'steel'];
+  // The faces of a box, each with its outward normal, width, and the height of it above ground
+  const faces = q => {
+    const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), z0 = Math.max(0, q.c[2] - q.s[2] / 2), z1 = q.c[2] + q.s[2] / 2;
+    return [[1, 0, q.s[0] / 2, q.s[1]], [-1, 0, q.s[0] / 2, q.s[1]], [0, 1, q.s[1] / 2, q.s[0]], [0, -1, q.s[1] / 2, q.s[0]]]
+      .map(([lx, ly, off, w]) => ({ n: [lx * c - ly * s, lx * s + ly * c], off, w, z0, z1, q }));
+  };
+  for (const m of order) {
+    const boxes = prims.filter(q => q.k === 'box' && q.m === m && !q.mv && q.c[2] + q.s[2] / 2 > 0.1).sort((a, b) => b.s[0] * b.s[1] * b.s[2] - a.s[0] * a.s[1] * a.s[2]);
+    for (const q of boxes) {
+      // The side the page's picture looks from (west, then south), then the others
+      const F = faces(q).sort((a, b) => (a.n[0] + a.n[1] * 0.9) - (b.n[0] + b.n[1] * 0.9));
+      for (const f of F) {
+        const H = f.z1 - f.z0, w = Math.min(0.28, f.w * 0.62, H * 0.62 * 2);
+        if (w < 0.12) continue;
+        const h = w / 2, low = m !== 'cab' && m !== 'tank';
+        const z = low ? f.z0 + H / 2 : Math.min(f.z1 - h, f.z0 + H * 0.62);
+        const d = f.off + 0.003;
+        return { k: 'box', plate: true, only3d: true, m: 'brand', s: [w, 0.002, h], yaw: Math.atan2(f.n[0], -f.n[1]),
+          c: [q.c[0] + f.n[0] * d, q.c[1] + f.n[1] * d, z], L: 'eq' };
+      }
+    }
+  }
+  return null;
 }
 
 export async function outline(type, kv, P) {
@@ -36,6 +69,23 @@ export async function outline(type, kv, P) {
   return { views, P: R, name: defn.name };
 }
 
+// What every file says of itself: whose it is and the licence it comes under
+export const LICENCE = 'Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com. CC BY-NC 4.0: free for non-commercial use with credit; for a free commercial licence, write to hi@adjiebrotots.com';
+
+// A GLB with asset.copyright set: the JSON chunk rewritten, padded to four bytes with spaces
+function stamp(glb) {
+  const dv = new DataView(glb), len = dv.getUint32(12, true);
+  const J = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, len)));
+  J.asset = Object.assign({}, J.asset, { copyright: LICENCE });
+  let js = new TextEncoder().encode(JSON.stringify(J));
+  const pad = (4 - js.length % 4) % 4, n = js.length + pad, rest = new Uint8Array(glb, 20 + len);
+  const out = new Uint8Array(12 + 8 + n + rest.length), o = new DataView(out.buffer);
+  o.setUint32(0, 0x46546C67, true); o.setUint32(4, 2, true); o.setUint32(8, out.length, true);
+  o.setUint32(12, n, true); o.setUint32(16, 0x4E4F534A, true);
+  out.set(js, 20); out.fill(0x20, 20 + js.length, 20 + n); out.set(rest, 20 + n);
+  return out.buffer;
+}
+
 export async function model(type, kv, P, name) {
   const [{ defn, prims }, { project, bboxOf }, { createView3d }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
   const bb = bboxOf(project(prims, { mode: 'plan' }));
@@ -44,7 +94,7 @@ export async function model(type, kv, P, name) {
   const title = name || defn.name;
   const app = { S: { prims }, d: { meta: { title } }, nameOf: () => title };
   const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin: [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2], name: title });
-  return blob.arrayBuffer();
+  return stamp(await blob.arrayBuffer());
 }
 
 /* The piece for the page's 3D view, which swings a switch open and shut: still, the GLB of the
@@ -62,6 +112,39 @@ export async function rig(type, kv, P, name) {
   return { still: await blob.arrayBuffer(), moving, at: moving.length ? moving[0].mv.at : 0, pose: f => posedGroup(moving, f, { origin }) };
 }
 
+/* ---- The outline drawing as the page shows it ------------------------------------------------ */
+// The three views of outline() side by side at 1:50, on white, as SVG markup: the page's
+// picture of the drawing, redrawn here for whatever type and size the reader picks
+export function sheetSvg(views) {
+  const k = 20, pad = 8, gap = 14;   // paper mm per metre at 1:50, margins
+  let x = pad, H = 0;
+  const parts = [];
+  const f = v => v.toFixed(1);
+  for (const v of views) {
+    const { bb } = v, w = (bb.x1 - bb.x0) * k, h = (bb.y1 - bb.y0) * k;
+    H = Math.max(H, h);
+    parts.push({ v, x, w, h });
+    x += w + gap;
+  }
+  const SW = x - gap + pad, SH = H + pad * 2 + 12;
+  let g = '';
+  for (const { v, x, w, h } of parts) {
+    const { bb } = v, top = pad + (H - h);
+    const X = u => x + (u - bb.x0) * k, Y = u => top + (bb.y1 - u) * k, P2 = p => f(X(p[0])) + ',' + f(Y(p[1]));
+    for (const s of v.sh.slice().sort((a, b) => b.d - a.d)) {
+      const cls = s.cls === 'cond' ? 'c' : s.cls === 'conc' ? 'f' : s.cls === 'ins' ? 'i' : s.sub || s.cls === 'thin' || s.cls === 'sym' ? 't' : 'e';
+      const dash = s.hid ? ' stroke-dasharray="3 1.6"' : '';
+      if (s.t === 'circle') g += `<circle class="${cls}" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(Math.max(0.1, s.r * k))}"${dash}/>`;
+      else if (s.t === 'ring') g += `<circle class="${cls} o" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(s.r * k)}"/><circle class="${cls} o" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(s.r0 * k)}"/>`;
+      else if (s.pts && s.pts.length > 1) g += `<${s.t === 'line' || s.open ? 'polyline' : 'polygon'} class="${cls}${s.t === 'line' || s.open ? ' o' : ''}" points="${s.pts.map(P2).join(' ')}"${dash}/>`;
+    }
+    if (v.name !== 'PLAN') g += `<line class="gl" x1="${f(x - 4)}" y1="${f(Y(0))}" x2="${f(x + w + 4)}" y2="${f(Y(0))}"/>`;
+    g += `<text x="${f(x + w / 2)}" y="${f(pad + H + 9)}">${v.name}</text>`;
+  }
+  const css = 'polygon,circle{fill:#fff;stroke:#1d2430;stroke-width:.45;stroke-linejoin:round}polyline,.o{fill:none;stroke:#1d2430;stroke-width:.45}.c{stroke:#1f4fa3}.f{stroke:#7a7f87}.i{stroke:#8a3b20}.t{stroke-width:.2}.gl{stroke:#1d2430;stroke-width:.7}text{font:600 5px Arial,sans-serif;fill:#1d2430;text-anchor:middle;letter-spacing:.04em}';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(SW)} ${f(SH)}" width="${Math.round(SW * 3)}" height="${Math.round(SH * 3)}"><style>${css}</style><rect width="100%" height="100%" fill="#fff"/>${g}</svg>`;
+}
+
 /* ---- DXF ---------------------------------------------------------------------------------- */
 // Layers named as the builder's DXF names them (discipline-type: E electrical, S structural ...)
 const LAYER = { eq: ['E-EQPT', 7], ins: ['E-EQPT-INSL', 30], st: ['S-STRC', 8], conc: ['S-FDN', 9], cond: ['E-COND', 5],
@@ -69,6 +152,7 @@ const LAYER = { eq: ['E-EQPT', 7], ins: ['E-EQPT-INSL', 30], st: ['S-STRC', 8], 
 const num = v => (Math.round(v * 10000) / 10000).toString();
 
 function head(g, layers) {
+  g(999, LICENCE);
   g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$INSUNITS'); g(70, 6); g(9, '$MEASUREMENT'); g(70, 1); g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'TABLES');
   g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, 0); g(0, 'ENDTAB');

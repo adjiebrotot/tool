@@ -48,7 +48,12 @@
   "url": "https://tool.adjiebrotots.com/substation-designer/components/power-transformer/",
   "inLanguage": "en",
   "isAccessibleForFree": true,
-  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "acquireLicensePage": "https://tool.adjiebrotots.com/substation-designer/components/#licence",
+  "creditText": "Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com",
+  "copyrightHolder": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  },
   "datePublished": "2026-12-14",
   "dateModified": "2026-12-14",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/power-transformer/img/power-transformer-60mva-132-33kv.webp",
@@ -132,7 +137,15 @@
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. They are free to download and use in your own layouts, models and drawings, commercial work included. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design."
+        "text": "Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use them in commercial work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email."
       }
     }
   ]
@@ -172,37 +185,48 @@
       <p class="gd-lead">An oil-immersed power transformer on its bund, with tank, radiators, conservator, bushings, tap changer and cable box, sized by rating and voltage. Free as DXF and 3D GLB.</p>
     </header>
 
-    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
-      <figure class="cmp-view" id="cmpView">
-        <img id="cmpImg" src="img/power-transformer-60mva-132-33kv.webp" alt="3D model of a power transformer" width="900" height="760" fetchpriority="high">
-        <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
-      </figure>
-      <div class="cmp-panel">
-        <h2 id="dl-h">Download</h2>
-        <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="20mva-66-11kv">20 MVA 66/11 kV</option><option value="60mva-132-33kv" selected>60 MVA 132/33 kV</option><option value="160mva-220-66kv">160 MVA 220/66 kV</option><option value="500mva-400-220kv">500 MVA 400/220 kV</option></select></label>
-        <p class="cmp-dims" id="cmpDims" aria-live="polite">8.82 × 13.2 × 7.22 m (L × W × H)</p>
-        <div class="cmp-btns">
-          <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
-          <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
-          <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
-        </div>
-        <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
-      </div>
-    </section>
-
     <section class="card gd-sec" id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it is</h2>
-      <div class="cmp-prose">
-        <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it is sized to hold 110% of the oil, a common utility rule, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
-        <p>The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
+      <div class="cmp-what">
+        <div class="cmp-prose">
+          <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it is sized to hold 110% of the oil, a common utility rule, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
+          <p>The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
+        </div>
+        <aside class="cmp-sld" aria-label="Single line diagram symbol">
+          <span class="cmp-l">On the single line diagram</span>
+          <svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false"><circle class="sd-eq sd-l" cx="4" cy="2.02" r="1.62"/><circle class="sd-eq sd-l" cx="4" cy="4.36" r="1.62"/></svg>
+          <p>Two windings, with the vector group beside them, tagged TR1.</p>
+        </aside>
       </div>
+      <figure class="cmp-place">
+        <div class="cmp-scroll"><img src="img/power-transformer-in-place.svg" alt="Elevation of a power transformer in the 132/33 kV zone substation template, the power transformer in green, with the surge arrester and neutral earthing resistor named round it" loading="lazy"></div>
+        <figcaption>Where it usually stands, in green: the 132/33 kV zone substation template, as the Designer draws it.</figcaption>
+      </figure>
     </section>
 
-    <section class="card gd-sec" id="drawing" aria-labelledby="drawing-h">
-      <h2 id="drawing-h">Outline drawing</h2>
-      <figure class="cmp-sheet">
-        <div class="cmp-scroll"><img src="img/power-transformer-60mva-132-33kv.svg" alt="Plan, front elevation and side elevation of the power transformer" loading="lazy"></div>
-        <figcaption>60 MVA 132/33 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
+      <div class="cmp-get-top">
+        <figure class="cmp-view" id="cmpView">
+          <img id="cmpImg" src="img/power-transformer-60mva-132-33kv.webp" alt="3D model of a power transformer" width="900" height="760">
+          <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
+        </figure>
+        <div class="cmp-panel">
+          <h2 id="dl-h">Download</h2>
+          <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="20mva-66-11kv">20 MVA 66/11 kV</option><option value="60mva-132-33kv" selected>60 MVA 132/33 kV</option><option value="160mva-220-66kv">160 MVA 220/66 kV</option><option value="500mva-400-220kv">500 MVA 400/220 kV</option></select></label>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">8.82 × 13.2 × 7.22 m (L × W × H)</p>
+          <div class="cmp-btns">
+            <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
+            <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
+            <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
+          </div>
+          <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
+          <p class="cmp-note cmp-lic">Free under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>: use them in non-commercial work with credit to adjiebrotot. For commercial work, ask for a commercial licence at <a href="mailto:hi@adjiebrotots.com?subject=Commercial%20licence%20for%20substation%20CAD%20models">hi@adjiebrotots.com</a>; it is free.</p>
+        </div>
+      </div>
+      <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
+        <h3 id="drawing-h">Outline drawing</h3>
+        <div class="cmp-scroll" id="cmpSheet"><img src="img/power-transformer-60mva-132-33kv.svg" alt="Plan, front elevation and side elevation of the power transformer" loading="lazy"></div>
+        <figcaption id="cmpSheetCap">60 MVA 132/33 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
       </figure>
     </section>
 
@@ -252,6 +276,7 @@
 <tr><th scope="row">3D DXF</th><td data-l="What is in it">The 3D model as 3DFACE meshes, z up, in metres, a layer per material</td><td data-l="Opens in">AutoCAD, BricsCAD, SketchUp Pro, Revit (Import CAD), Rhino</td></tr>
 <tr><th scope="row">GLB</th><td data-l="What is in it">The 3D model as glTF binary, y up, in metres, coloured by material</td><td data-l="Opens in">Blender, Windows 3D Viewer, three.js, Unity, Unreal, most BIM viewers</td></tr>
 </tbody></table></div>
+      <p class="gd-sub cmp-lic-sec" id="licence">Free under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license noopener" target="_blank">CC BY-NC 4.0</a>: use them in non-commercial work with credit to adjiebrotot. For commercial work, ask for a commercial licence at <a href="mailto:hi@adjiebrotots.com?subject=Commercial%20licence%20for%20substation%20CAD%20models">hi@adjiebrotots.com</a>; it is free. Each file names its licence inside: the GLB in its copyright field, a DXF in a comment at its head.</p>
     </section>
 
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
@@ -259,13 +284,14 @@
       <div class="cmp-faq">
         <details><summary>How much space does a 60 MVA 132/33 kV transformer need?</summary><p>The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 24600 L) or put a fire wall between them.</p></details>
         <details><summary>What fire separation does IEC 61936-1 ask between transformers?</summary><p>It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.</p></details>
-        <details><summary>Can I use these files in my own drawings?</summary><p>Yes. They are free to download and use in your own layouts, models and drawings, commercial work included. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
+        <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
+        <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>
     </section>
 
     <section class="card gd-sec" id="more" aria-labelledby="more-h">
       <h2 id="more-h">More substation CAD models</h2>
-      <ul class="cmp-grid cmp-grid-sm">
+      <ul class="cmp-grid cmp-grid-sm cmp-more" id="cmpMore">
 <li><a href="../shunt-reactor/"><img src="../shunt-reactor/img/shunt-reactor-50mvar-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Shunt reactor</span></a></li>
 <li><a href="../capacitor-bank/"><img src="../capacitor-bank/img/capacitor-bank-20mvar-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Capacitor bank</span></a></li>
 <li><a href="../neutral-earthing-resistor/"><img src="../neutral-earthing-resistor/img/neutral-earthing-resistor-20ohm-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Neutral earthing resistor</span></a></li>
@@ -274,6 +300,19 @@
 <li><a href="../dead-tank-circuit-breaker/"><img src="../dead-tank-circuit-breaker/img/dead-tank-circuit-breaker-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Dead tank circuit breaker</span></a></li>
 <li><a href="../disconnector/"><img src="../disconnector/img/disconnector-centre-break-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Disconnector</span></a></li>
 <li><a href="../earthing-switch/"><img src="../earthing-switch/img/earthing-switch-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Earthing switch</span></a></li>
+<li><a href="../current-transformer/"><img src="../current-transformer/img/current-transformer-head-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Current transformer</span></a></li>
+<li><a href="../voltage-transformer/"><img src="../voltage-transformer/img/voltage-transformer-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Inductive voltage transformer</span></a></li>
+<li><a href="../capacitor-voltage-transformer/"><img src="../capacitor-voltage-transformer/img/capacitor-voltage-transformer-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Capacitor voltage transformer</span></a></li>
+<li><a href="../surge-arrester/"><img src="../surge-arrester/img/surge-arrester-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Surge arrester</span></a></li>
+<li><a href="../line-trap/"><img src="../line-trap/img/line-trap-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line trap</span></a></li>
+<li><a href="../post-insulator/"><img src="../post-insulator/img/post-insulator-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Station post insulator</span></a></li>
+<li><a href="../cable-sealing-end/"><img src="../cable-sealing-end/img/cable-sealing-end-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Cable sealing end</span></a></li>
+<li><a href="../line-entry-gantry/"><img src="../line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line entry gantry</span></a></li>
+<li><a href="../control-building/"><img src="../control-building/img/control-building-24x10m.webp" alt="" loading="lazy" width="240" height="200"><span>Control building</span></a></li>
+<li><a href="../marshalling-kiosk/"><img src="../marshalling-kiosk/img/marshalling-kiosk-standard.webp" alt="" loading="lazy" width="240" height="200"><span>Marshalling kiosk</span></a></li>
+<li><a href="../fire-wall/"><img src="../fire-wall/img/fire-wall-10x7m.webp" alt="" loading="lazy" width="240" height="200"><span>Transformer fire wall</span></a></li>
+<li><a href="../lightning-mast/"><img src="../lightning-mast/img/lightning-mast-lattice-22m.webp" alt="" loading="lazy" width="240" height="200"><span>Lightning mast</span></a></li>
+<li><a href="../diesel-generator/"><img src="../diesel-generator/img/diesel-generator-200kva.webp" alt="" loading="lazy" width="240" height="200"><span>Standby diesel generator</span></a></li>
       </ul>
       <p class="cmp-all"><a href="../">All 22 components</a></p>
     </section>
@@ -284,7 +323,7 @@
     <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-14">14 December 2026</time></span></p>
     <div class="gd-made">
       <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
-      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>The tool's code is licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>; the CAD models and drawings under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="license noopener">CC BY-NC 4.0</a>.</span></div>
       <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
   </footer>

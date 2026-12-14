@@ -23,12 +23,33 @@ const BASE = `${SITE}/substation-designer/`;
 const DATE = '2026-12-14';
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
+const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));
+// The models' licence (the tool's code stays GNU GPL): free with credit for non-commercial
+// work, and a commercial licence for the asking, at no cost
+const CCBYNC = 'https://creativecommons.org/licenses/by-nc/4.0/';
+const LICENCE_HTML = `Free under <a href="${CCBYNC}" rel="license noopener" target="_blank">CC BY-NC 4.0</a>: use them in non-commercial work with credit to adjiebrotot. For commercial work, ask for a commercial licence at <a href="mailto:hi@adjiebrotots.com?subject=Commercial%20licence%20for%20substation%20CAD%20models">hi@adjiebrotots.com</a>; it is free.`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AUTHOR = { '@type': 'Person', '@id': 'https://www.adjiebrotots.com/#person', name: 'Adjie Brotosukmono', url: 'https://www.adjiebrotots.com/' };
 const GLYPH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>';
 const GROUPS = ['Switchgear', 'Instrument transformers', 'Protection and line', 'Busbar', 'Structures', 'Transformers and reactive plant', 'Site and buildings'];
 const num = v => (Math.round(v * 100) / 100).toLocaleString('en-AU', { maximumFractionDigits: 2 });
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out
+const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+// A line under the single line diagram symbol, per type
+const SLD_WORDS = {
+  cb: 'The IEC 60617 circuit breaker, tagged Q0 in its bay.', cbdt: 'The same IEC 60617 circuit breaker as a live tank one, tagged Q0.',
+  ds: 'The IEC 60617 disconnector, tagged Q1, Q2 or Q9 by where it stands.', es: 'The IEC 60617 earthing switch to earth, tagged Q8.',
+  ct: 'The IEC 60617 current transformer on the line, tagged T1.', vt: 'The IEC 60617 voltage transformer to earth, tagged T5.',
+  cvt: 'The capacitor voltage transformer to earth, tagged T5.', sa: 'The IEC 60617 surge arrester to earth, tagged F1.',
+  lt: 'The line trap in series with the line, tagged L1.', cse: 'The cable sealing end where the cable starts, tagged X1.',
+  gantry: 'No symbol of its own: the line it holds leaves the bay as an arrow.',
+  tx: 'Two windings, with the vector group beside them, tagged TR1.', reactor: 'The shunt reactor to earth, tagged R1.',
+  capbank: 'The capacitor bank to earth, tagged C1.', ner: 'The resistor from the neutral to earth, tagged NER1.',
+  aux: 'The auxiliary transformer off the lower voltage busbar, tagged AT1.',
+};
 
 /* ---- Shared page parts --------------------------------------------------------------------- */
 function head({ title, desc, url, up, ogTitle, image, imageAlt, ld, extra = '' }) {
@@ -86,13 +107,13 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)
 ${extra}</head>`;
 }
 
-function foot(up, scripts = '') {
+function foot(up, scripts = '', models = false) {
   return `  <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="${up}disclaimer/">Disclaimer</a> · <a href="${up}privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="${DATE}">14 December 2026</time></span></p>
     <div class="gd-made">
       <img loading="lazy" src="${up}logos/australian.png" alt="Australian flag" class="gd-flag">
-      <div><img loading="lazy" src="${up}logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="${up}logos/gpl.png" alt="GNU GPL"><span>${models ? `The tool's code is licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>; the CAD models and drawings under <a href="${CCBYNC}" target="_blank" rel="license noopener">CC BY-NC 4.0</a>.` : `Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.`}</span></div>
       <div><img loading="lazy" src="${up}logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
   </footer>
@@ -153,7 +174,8 @@ function page(C) {
     {
       '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': url + '#model',
       name: `${name} CAD model`, headline: T.kw, description: desc, url, inLanguage: 'en',
-      isAccessibleForFree: true, license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+      isAccessibleForFree: true, license: CCBYNC, acquireLicensePage: `${BASE}components/#licence`,
+      creditText: 'Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com', copyrightHolder: { '@id': AUTHOR['@id'] },
       datePublished: DATE, dateModified: DATE, image: img,
       encodingFormat: ['image/vnd.dxf', 'model/gltf-binary'],
       keywords: [`${lname} CAD model`, `${lname} DXF`, `${lname} 3D model`, `free ${lname} CAD`, `${lname} GLB`, `substation ${lname}`, ...Object.values(C.variants).filter(v => v.label).map(v => `${v.label.toLowerCase()} ${lname}`)].join(', '),
@@ -167,7 +189,9 @@ function page(C) {
       { '@type': 'ListItem', position: 4, name: `${name} CAD model`, item: url },
     ] },
   ];
-  const faq = [...(T.faq || []), ['Can I use these files in my own drawings?', `Yes. They are free to download and use in your own layouts, models and drawings, commercial work included. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.`]];
+  const faq = [...(T.faq || []),
+    ['Can I use these files in my own drawings?', `Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.`],
+    ['Can I use them in commercial work?', `Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.`]];
   ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'en', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 
   // Size table: overall size and the key parameters, per size of the first variant (every variant when they differ in size)
@@ -197,7 +221,28 @@ ${rows}
 ${C.variants.map(V => `        <li><img src="img/${fileBase(C, V, mainZ)}.webp" alt="${esc(V.label + ' ' + lname + ', 3D model')}" loading="lazy" width="300" height="250"><h3>${esc(V.label)}</h3><p>${esc(T.variants[V.id] || '')}</p></li>`).join('\n')}
       </ul>` : '';
 
-  const others = COMPONENTS.filter(o => o.slug !== C.slug && o.group === C.group).concat(COMPONENTS.filter(o => o.slug !== C.slug && o.group !== C.group)).slice(0, 8);
+  // Where it stands: an elevation of it in a template, with what is round it named, and the
+  // symbol the single line diagram draws it with (components-place.mjs)
+  const PL = PLACE[C.slug] || {};
+  const near = (PL.named || []).filter(n => n !== name && n !== NAME_OF[C.type]);
+  const placeFig = PL.where ? `
+      <figure class="cmp-place">
+        <div class="cmp-scroll"><img src="img/${C.slug}-in-place.svg" alt="${esc(`Elevation of ${art(lname)} in ${PL.where}, the ${lname} in green${near.length ? ', with the ' + list(near.map(lower)) + ' named round it' : ''}`)}" loading="lazy"></div>
+        <figcaption>Where it usually stands, in green: ${esc(PL.where.replace(/^the /, 'the '))}, as the Designer draws it.</figcaption>
+      </figure>` : '';
+  const sld = PL.sym ? `<svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false">${PL.sym}</svg>` : '';
+  const sldBox = `
+        <aside class="cmp-sld" aria-label="Single line diagram symbol">
+          <span class="cmp-l">On the single line diagram</span>
+          ${sld || '<span class="cmp-sld-none">Not drawn</span>'}
+          <p>${esc(SLD_WORDS[C.type] || 'The single line diagram leaves it out: it carries no circuit.')}</p>
+        </aside>`;
+
+  // More models: every other one in the page, the same group first; the page shows one row of
+  // them, picked at random each visit (component.js), so the first row is what a page without
+  // scripts shows
+  const others = COMPONENTS.filter(o => o.slug !== C.slug && o.group === C.group).concat(COMPONENTS.filter(o => o.slug !== C.slug && o.group !== C.group));
+  const dims0 = (() => { const f = D.files[fileBase(C, C.variants[0], mainZ)]; return `${num(f.dims.L)} × ${num(f.dims.W)} × ${num(f.dims.H)} m (L × W × H)`; })();
 
   return `${head({ title, desc, url, up, ogTitle: `${T.kw} (free DXF, GLB)`, image: img, imageAlt: `3D model of a ${lname}, drawn by the Substation Designer`, ld, extra: IMPORTMAP })}
 ${top(up, '../', 'All components')}
@@ -207,36 +252,38 @@ ${top(up, '../', 'All components')}
       <p class="gd-lead">${esc(T.lead)} Free as DXF and 3D GLB.</p>
     </header>
 
-    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
-      <figure class="cmp-view" id="cmpView">
-        <img id="cmpImg" src="img/${mainImg(C)}.webp" alt="${esc(`3D model of a ${C.variants[0].label ? lower(C.variants[0].label) + ' ' : ''}${lname}${bay ? ' at 132 kV' : ''}`)}" width="900" height="760" fetchpriority="high">
-        <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
-      </figure>
-      <div class="cmp-panel">
-        <h2 id="dl-h">Download</h2>
-${many ? `        <div class="cmp-field"><span class="cmp-l" id="cmpVarL">Type</span><div class="seg-group seg-fill cmp-seg" role="group" aria-labelledby="cmpVarL">${C.variants.map((V, i) => `<button type="button" class="seg-btn${i ? '' : ' active'}" data-variant="${V.id}" aria-pressed="${i ? 'false' : 'true'}">${esc(V.label)}</button>`).join('')}</div></div>\n` : ''}        <label class="cmp-field"><span class="cmp-l">${bay ? 'Voltage' : 'Size'}</span><select id="cmpSize">${sizes.map(z => `<option value="${z.id}"${z.id === cfg.main ? ' selected' : ''}>${esc(z.label)}</option>`).join('')}</select></label>
-        <p class="cmp-dims" id="cmpDims" aria-live="polite">${(() => { const f = D.files[fileBase(C, C.variants[0], mainZ)]; return `${num(f.dims.L)} × ${num(f.dims.W)} × ${num(f.dims.H)} m (L × W × H)`; })()}</p>
-        <div class="cmp-btns">
-          <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
-          <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
-          <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
-        </div>
-        <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
-      </div>
-    </section>
-
     <section class="card gd-sec" id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it is</h2>
-      <div class="cmp-prose">
-${T.about.map(p => `        <p>${p}</p>`).join('\n')}
-      </div>${variantCards}
+      <div class="cmp-what">
+        <div class="cmp-prose">
+${T.about.map(p => `          <p>${p}</p>`).join('\n')}
+        </div>${sldBox}
+      </div>${placeFig}${variantCards}
     </section>
 
-    <section class="card gd-sec" id="drawing" aria-labelledby="drawing-h">
-      <h2 id="drawing-h">Outline drawing</h2>
-      <figure class="cmp-sheet">
-        <div class="cmp-scroll"><img src="img/${mainImg(C)}.svg" alt="${esc(`Plan, front elevation and side elevation of the ${lname}${bay ? ' at 132 kV' : ''}`)}" loading="lazy"></div>
-        <figcaption>${bay ? '132 kV, ' : esc(mainZ.label) + ', '}as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+    <section class="card cmp-get" id="download" aria-labelledby="dl-h">
+      <div class="cmp-get-top">
+        <figure class="cmp-view" id="cmpView">
+          <img id="cmpImg" src="img/${mainImg(C)}.webp" alt="${esc(`3D model of a ${C.variants[0].label ? lower(C.variants[0].label) + ' ' : ''}${lname}${bay ? ' at 132 kV' : ''}`)}" width="900" height="760">
+          <button class="btn-theme cmp-turn" id="cmpTurn" type="button" aria-label="Turn the model in 3D">⟲ Turn in 3D</button>
+        </figure>
+        <div class="cmp-panel">
+          <h2 id="dl-h">Download</h2>
+${many ? `          <div class="cmp-field"><span class="cmp-l" id="cmpVarL">Type</span><div class="seg-group seg-fill cmp-seg" role="group" aria-labelledby="cmpVarL">${C.variants.map((V, i) => `<button type="button" class="seg-btn${i ? '' : ' active'}" data-variant="${V.id}" aria-pressed="${i ? 'false' : 'true'}">${esc(V.label)}</button>`).join('')}</div></div>\n` : ''}          <label class="cmp-field"><span class="cmp-l">${bay ? 'Voltage' : 'Size'}</span><select id="cmpSize">${sizes.map(z => `<option value="${z.id}"${z.id === cfg.main ? ' selected' : ''}>${esc(z.label)}</option>`).join('')}</select></label>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">${dims0}</p>
+          <div class="cmp-btns">
+            <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
+            <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
+            <button class="btn-theme" type="button" data-get="glb">⬇ GLB</button>
+          </div>
+          <p class="cmp-note" id="cmpMsg" role="status">Plan and elevations in metres, ready to insert at 1:1, drawn from the Designer's own model.</p>
+          <p class="cmp-note cmp-lic">${LICENCE_HTML}</p>
+        </div>
+      </div>
+      <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
+        <h3 id="drawing-h">Outline drawing</h3>
+        <div class="cmp-scroll" id="cmpSheet"><img src="img/${mainImg(C)}.svg" alt="${esc(`Plan, front elevation and side elevation of the ${lname}${bay ? ' at 132 kV' : ''}`)}" loading="lazy"></div>
+        <figcaption id="cmpSheetCap">${bay ? '132 kV, ' : esc(mainZ.label) + ', '}as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
       </figure>
     </section>
 
@@ -261,6 +308,7 @@ ${params}
 <tr><th scope="row">3D DXF</th><td data-l="What is in it">The 3D model as 3DFACE meshes, z up, in metres, a layer per material</td><td data-l="Opens in">AutoCAD, BricsCAD, SketchUp Pro, Revit (Import CAD), Rhino</td></tr>
 <tr><th scope="row">GLB</th><td data-l="What is in it">The 3D model as glTF binary, y up, in metres, coloured by material</td><td data-l="Opens in">Blender, Windows 3D Viewer, three.js, Unity, Unreal, most BIM viewers</td></tr>
 </tbody></table></div>
+      <p class="gd-sub cmp-lic-sec" id="licence">${LICENCE_HTML} Each file names its licence inside: the GLB in its copyright field, a DXF in a comment at its head.</p>
     </section>
 
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
@@ -272,7 +320,7 @@ ${faq.map(([q, a]) => `        <details><summary>${esc(q)}</summary><p>${esc(a)}
 
     <section class="card gd-sec" id="more" aria-labelledby="more-h">
       <h2 id="more-h">More substation CAD models</h2>
-      <ul class="cmp-grid cmp-grid-sm">
+      <ul class="cmp-grid cmp-grid-sm cmp-more" id="cmpMore">
 ${cardsOf(others, '../')}
       </ul>
       <p class="cmp-all"><a href="../">All ${COMPONENTS.length} components</a></p>
@@ -281,7 +329,7 @@ ${cardsOf(others, '../')}
 
 ${foot(up, `<script type="application/json" id="cmpData">${JSON.stringify(Object.assign(cfg, { dims: Object.fromEntries(Object.entries(D.files).map(([k, f]) => [k, f.dims])) }))}</script>
 <script type="module" src="../component.js"></script>
-`)}`;
+`, true)}`;
 }
 
 /* ---- The library ---------------------------------------------------------------------------- */
@@ -319,9 +367,15 @@ ${cardsOf(list, '')}
       <h2 id="files-h">The files</h2>
       <p class="gd-sub">Each page makes three files when you ask for them: a DXF drawing (plan, front and side elevation, in metres), a 3D DXF of the model for AutoCAD, Revit or SketchUp, and a GLB for Blender and 3D viewers. They are generic outlines sized from typical catalogue figures, close enough for a concept layout; for detailed design, use the maker's drawing.</p>
     </section>
+
+    <section class="card gd-sec" id="licence" aria-labelledby="licence-h">
+      <h2 id="licence-h">Licence</h2>
+      <p class="gd-sub">${LICENCE_HTML}</p>
+      <p class="gd-sub">Credit reads "CAD model by adjiebrotot, tool.adjiebrotots.com". The models carry a small maker's plate with the same words; keep it on. The Substation Designer itself, its code, stays under GNU GPL.</p>
+    </section>
   </main>
 
-${foot(up)}`;
+${foot(up, '', true)}`;
 }
 
 /* ---- Write ---------------------------------------------------------------------------------- */

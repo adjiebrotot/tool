@@ -23,6 +23,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS, fileBase } from './components-list.mjs';
+import { sheetSvg as svgSheet } from '../components/cad.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, '..');
@@ -60,37 +61,6 @@ async function paramsOf(type) {
     const d = DEFS[type];
     return { name: d.name, desig: d.desig, kind: d.kind, params: d.params.map(p => ({ k: p.k, label: p.label, unit: p.unit || '', tip: p.tip || '', opts: p.opts || null, text: !!p.text })) };
   }, type);
-}
-
-/* ---- SVG for the page: the three views at 1:50 on white ----------------------------------- */
-function svgSheet(views) {
-  const k = 20, pad = 8, gap = 14;   // paper mm per metre at 1:50, margins
-  let x = pad, H = 0;
-  const parts = [];
-  const f = v => v.toFixed(1);
-  for (const v of views) {
-    const { bb } = v, w = (bb.x1 - bb.x0) * k, h = (bb.y1 - bb.y0) * k;
-    H = Math.max(H, h);
-    parts.push({ v, x, w, h });
-    x += w + gap;
-  }
-  const SW = x - gap + pad, SH = H + pad * 2 + 12;
-  let g = '';
-  for (const { v, x, w, h } of parts) {
-    const { bb } = v, top = pad + (H - h);
-    const X = u => x + (u - bb.x0) * k, Y = u => top + (bb.y1 - u) * k, P2 = p => f(X(p[0])) + ',' + f(Y(p[1]));
-    for (const s of v.sh.slice().sort((a, b) => b.d - a.d)) {
-      const cls = s.cls === 'cond' ? 'c' : s.cls === 'conc' ? 'f' : s.cls === 'ins' ? 'i' : s.sub || s.cls === 'thin' || s.cls === 'sym' ? 't' : 'e';
-      const dash = s.hid ? ' stroke-dasharray="3 1.6"' : '';
-      if (s.t === 'circle') g += `<circle class="${cls}" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(Math.max(0.1, s.r * k))}"${dash}/>`;
-      else if (s.t === 'ring') g += `<circle class="${cls} o" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(s.r * k)}"/><circle class="${cls} o" cx="${f(X(s.c[0]))}" cy="${f(Y(s.c[1]))}" r="${f(s.r0 * k)}"/>`;
-      else if (s.pts && s.pts.length > 1) g += `<${s.t === 'line' || s.open ? 'polyline' : 'polygon'} class="${cls}${s.t === 'line' || s.open ? ' o' : ''}" points="${s.pts.map(P2).join(' ')}"${dash}/>`;
-    }
-    if (v.name !== 'PLAN') g += `<line class="gl" x1="${f(x - 4)}" y1="${f(Y(0))}" x2="${f(x + w + 4)}" y2="${f(Y(0))}"/>`;
-    g += `<text x="${f(x + w / 2)}" y="${f(pad + H + 9)}">${v.name}</text>`;
-  }
-  const css = 'polygon,circle{fill:#fff;stroke:#1d2430;stroke-width:.45;stroke-linejoin:round}polyline,.o{fill:none;stroke:#1d2430;stroke-width:.45}.c{stroke:#1f4fa3}.f{stroke:#7a7f87}.i{stroke:#8a3b20}.t{stroke-width:.2}.gl{stroke:#1d2430;stroke-width:.7}text{font:600 5px Arial,sans-serif;fill:#1d2430;text-anchor:middle;letter-spacing:.04em}';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(SW)} ${f(SH)}" width="${Math.round(SW * 3)}" height="${Math.round(SH * 3)}"><style>${css}</style><rect width="100%" height="100%" fill="#fff"/>${g}</svg>`;
 }
 
 /* ---- A 3D render of the GLB on a transparent background ----------------------------------- */
