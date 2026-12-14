@@ -673,16 +673,21 @@ export function createView3d(app, host, msg) {
     highlight();
   }
 
-  /* A GLB of the model: one node per piece of equipment or plant, named, in glTF's y up */
-  async function exportGLB() {
+  /* A GLB of the model: one node per piece of equipment or plant, named, in glTF's y up.
+     only (a list of owner ids) keeps just those pieces: the component pages' files are made
+     this way, one piece on its own (substation-designer/_build/components-assets.mjs), with
+     origin, the point of the plan that becomes the file's 0, 0, and plain. */
+  async function exportGLB(opts = {}) {
+    const only = opts.only ? new Set(opts.only) : null;
     await loadThree();
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
     const root = new T.Group();
-    root.name = app.d.meta.title || 'Substation';
+    root.name = opts.name || app.d.meta.title || 'Substation';
     root.rotation.x = -Math.PI / 2;
     const byOwner = new Map();
     for (const q of app.S.prims) {
       const o = q.o || 'site';
+      if (only && !only.has(o)) continue;
       if (!byOwner.has(o)) byOwner.set(o, {});
       const g = byOwner.get(o);
       (g[matOf(q)] = g[matOf(q)] || []).push(q);
@@ -690,15 +695,19 @@ export function createView3d(app, host, msg) {
     const mats = {};
     // The same materials as the view (their canvas textures go into the file too); the fence
     // panel is cut out with a mask, which every glTF viewer draws
-    const matFor = m => mats[m] || (mats[m] = (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
+    // plain leaves the textures out: each material its average colour, and no uv (a small file)
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
+    const matFor = m => mats[m] || (mats[m] = opts.plain ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);
       for (const m of Object.keys(ms)) {
         const list = [];
         for (const q of ms[m]) primGeoms(q, list);
-        const g = mergeAll(list);
+        let g = mergeAll(list);
         if (!g) continue;
+        if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);   // that point of the plan at 0, 0
+        if (opts.plain) { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
         const mesh = new T.Mesh(g, matFor(m));
         mesh.name = node.name + ' ' + m;
         node.add(mesh);

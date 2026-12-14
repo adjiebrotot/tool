@@ -1,0 +1,181 @@
+// The Substation Designer guide's live demos: guide-live.js opens the Designer (builder/) in a
+// frame of this page and plays each scene in it. Before S.begin() a scene sets itself up, unseen;
+// S.mark('...') names the moments the guide's steps refer to, in order (the guide's list under
+// the demo has one item per mark); S.focus(part) zooms in on what a step is about, S.focus()
+// shows the whole tool. Check them all with
+//   node _ref/guide-check.mjs substation-designer
+export const TOOL = {
+  path: '../builder/',
+  seen: [],
+  storage: {},
+  ready: (win) => win.SDB && win.SDB.S && win.document.querySelector('.sdb-tpl'),
+};
+
+// A first visit opens the start dialog; a scene that is not about it opens the 132/33 kV zone
+// substation template, the first one, and starts on its plan.
+const zone = async (S) => {
+  S.doc.querySelector('.sdb-tpl').click();
+  await S.until((w) => w.document.getElementById('sdbStart').hidden && w.SDB.S.bays.length, 8000, 'the template');
+  await S.wait(300);
+};
+const view = (S, v, after = 900) => S.click(`#sdbViews [data-view="${v}"]`, { after });
+// A field in the Properties panel, by its label
+const field = (S, label) => {
+  const l = [...S.doc.querySelectorAll('#sdbInspector label.field-label')].find((x) => x.textContent.trim() === label);
+  return l ? '#' + l.htmlFor : '#none';
+};
+// The first piece of a kind in a bay, by the bay's name
+const piece = (S, bay, type) => {
+  const R = Object.entries(S.win.SDB.S.els).find(([, r]) => r.el.type === type && r.bay && r.bay.name === bay);
+  return R ? R[0] : null;
+};
+const park = (S, x = 640, y = 760) => S.glide(x, y, 500);
+
+export const SCENES = [
+  {
+    // The screen: the template on its plan, the four parts outlined.
+    name: 'layout', still: true,
+    async run(S) {
+      await zone(S);
+      return { boxes: {
+        components: '#sdbPalette',
+        toolbar: '#sdbToolbar',
+        drawing: '#sdbStage',
+        side: '#sdbSide',
+      } };
+    },
+  },
+  {
+    // A first visit: the start dialog, the Quick Builder and the templates.
+    name: 'start',
+    async run(S) {
+      S.begin();
+      S.mark('The Quick Builder');
+      await S.focus('.sdb-qb', { pad: 30 });
+      await S.moveTo({ text: 'Busbar scheme', in: '.sdb-qb' }, { ms: 700 });
+      await S.wait(1400);
+      await S.moveTo('.sdb-qb-sum', { ms: 600 });
+      await S.wait(1400);
+      S.mark('Or a template');
+      await S.focus('.sdb-start-right', { pad: 30 });
+      await S.moveTo('.sdb-tpl:nth-child(7)', { ms: 700 });
+      await S.wait(1200);
+      await S.click('.sdb-tpl:nth-child(1)', { after: 1200 });
+      await S.focus();
+      await park(S);
+      await S.wait(1800);
+    },
+  },
+  {
+    // A piece added to a bay from the Components panel.
+    name: 'add',
+    async run(S) {
+      await zone(S);
+      S.win.SDB.select('b1');   // Line 1
+      await S.wait(300);
+      S.begin();
+      S.mark('Pick a bay');
+      await S.focus('#sdbSide', { pad: 20 });
+      await S.moveTo('#sdbInspector .sdb-insp-title', { ms: 700 });
+      await S.wait(1400);
+      S.mark('Add a piece');
+      await S.focus('#sdbPalette', { pad: 20 });
+      await S.reveal('[data-part="lt"]', 0.5, 600);
+      await S.click('[data-part="lt"]', { after: 1200 });
+      await S.focus('#sdbSide', { pad: 20 });
+      await S.wait(1600);
+      S.mark('Where it may go');
+      await S.focus('#sdbPalette', { pad: 20 });
+      await S.moveTo('[data-part="lt"]', { ms: 600 });
+      await S.wait(2200);
+      await S.focus();
+      await park(S);
+      await S.wait(1200);
+    },
+  },
+  {
+    // A section through a line bay, a breaker selected and one figure changed.
+    name: 'edit',
+    async run(S) {
+      await zone(S);
+      S.begin();
+      S.mark('Open a section');
+      await S.focus('#sdbToolbar', { pad: 40 });
+      await view(S, 'sec', 900);
+      await S.choose('#sdbSection', 'Line 1', { after: 900 });
+      await S.focus();
+      S.mark('Select a piece');
+      const cb = piece(S, 'Line 1', 'cb');
+      await S.click(`#sdbStage [data-o="${cb}"]`, { after: 1000 });
+      await S.focus('#sdbSide', { pad: 20 });
+      await S.wait(1200);
+      S.mark('Change a figure');
+      const f = field(S, 'Support height');
+      await S.reveal(f, 0.4, 600);
+      await S.fill(f, '3.2', { delay: 160 });
+      await S.key('Enter', { after: 900 });
+      await S.focus();
+      await park(S);
+      await S.wait(2200);
+    },
+  },
+  {
+    // The four views of the same design.
+    name: 'views',
+    async run(S) {
+      await zone(S);
+      S.begin();
+      S.mark('Single line diagram');
+      await S.focus('#sdbViews', { pad: 60 });
+      await view(S, 'sld', 600);
+      await S.focus();
+      await S.wait(1800);
+      S.mark('Plan');
+      await view(S, 'plan', 600);
+      await S.wait(1600);
+      S.mark('Section');
+      await view(S, 'sec', 600);
+      await S.wait(1800);
+      S.mark('3D model');
+      await view(S, '3d', 600);
+      // The model needs three.js from jsDelivr; without it the view says so and the scene goes on.
+      await S.until((w) => w.document.querySelector('#sdbThree canvas') || /did not load/.test(w.document.getElementById('sdbCanvasMsg').textContent), 30000, 'the 3D model');
+      await S.wait(2600);
+      await park(S);
+      await S.wait(800);
+    },
+  },
+  {
+    // Checks and the schedule.
+    name: 'checks',
+    async run(S) {
+      await zone(S);
+      S.begin();
+      S.mark('Checks');
+      await S.focus('#sdbSide', { pad: 20 });
+      await S.click('#sdbSide [data-tab="checks"]', { after: 1800 });
+      S.mark('Schedule');
+      await S.click('#sdbSide [data-tab="sched"]', { after: 2000 });
+      await S.focus();
+      await park(S);
+      await S.wait(1000);
+    },
+  },
+  {
+    // The export menu.
+    name: 'export',
+    async run(S) {
+      await zone(S);
+      S.begin();
+      S.mark('Export');
+      await S.focus('#sdbToolbar', { pad: 40 });
+      await S.click('#sdbExport', { after: 700 });
+      await S.focus('#sdbExportMenu', { pad: 60 });
+      for (const k of ['svg', 'pdf', 'dxf', 'glb', 'csv']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(700); }
+      await S.key('Escape', { after: 600 });
+      await S.focus();
+      await park(S);
+      await S.wait(1000);
+    },
+  },
+];

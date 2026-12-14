@@ -1,0 +1,115 @@
+/* The component pages (substation-designer/components/<slug>/): which pieces of the library get
+   a page, the variants and sizes each offers as files, and the file names. Read by
+   components-assets.mjs (which makes the files by driving the builder) and components-pages.mjs
+   (which writes the pages). A slug and a file name are an address people link to and download
+   from: once published, keep them; add a size or a variant beside the others. */
+
+export const KV = [33, 66, 132, 220, 400];
+const byKv = (list = KV) => list.map(kv => ({ id: kv + 'kv', label: kv + ' kV', kv }));
+
+/* Each entry: slug (the folder), type (library.js DEFS key), name (as the page calls it),
+   variants (each a set of parameters, P, laid over the defaults; one with id '' when there are
+   none) and sizes (a voltage class for bay equipment, else parameters of its own). main is the
+   size the page shows in its pictures. */
+export const COMPONENTS = [
+  { slug: 'live-tank-circuit-breaker', type: 'cb', name: 'Live tank circuit breaker', group: 'Switchgear',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'dead-tank-circuit-breaker', type: 'cbdt', name: 'Dead tank circuit breaker', group: 'Switchgear',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'disconnector', type: 'ds', name: 'Disconnector', group: 'Switchgear',
+    variants: [
+      { id: 'centre-break', label: 'Centre break', P: { variant: 'cb' } },
+      { id: 'double-break', label: 'Double break', P: { variant: 'db' } },
+      { id: 'vertical-break', label: 'Vertical break', P: { variant: 'vb' } },
+      { id: 'pantograph', label: 'Pantograph', P: { variant: 'pg' } },
+    ], sizes: byKv(), main: '132kv' },
+  { slug: 'earthing-switch', type: 'es', name: 'Earthing switch', group: 'Switchgear',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'current-transformer', type: 'ct', name: 'Current transformer', group: 'Instrument transformers',
+    variants: [
+      { id: 'head', label: 'Top core (head type)', P: { variant: 'head' } },
+      { id: 'tank', label: 'Bottom core (tank type)', P: { variant: 'tank' } },
+    ], sizes: byKv(), main: '132kv' },
+  { slug: 'voltage-transformer', type: 'vt', name: 'Inductive voltage transformer', group: 'Instrument transformers',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'capacitor-voltage-transformer', type: 'cvt', name: 'Capacitor voltage transformer', group: 'Instrument transformers',
+    variants: [{ id: '', P: {} }], sizes: byKv([66, 132, 220, 400]), main: '132kv' },
+  { slug: 'surge-arrester', type: 'sa', name: 'Surge arrester', group: 'Protection and line',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'line-trap', type: 'lt', name: 'Line trap', group: 'Protection and line',
+    variants: [{ id: '', P: {} }], sizes: byKv([66, 132, 220, 400]), main: '132kv' },
+  { slug: 'post-insulator', type: 'pi', name: 'Station post insulator', group: 'Busbar',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'cable-sealing-end', type: 'cse', name: 'Cable sealing end', group: 'Protection and line',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'line-entry-gantry', type: 'gantry', name: 'Line entry gantry', group: 'Structures',
+    variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'power-transformer', type: 'tx', name: 'Power transformer', group: 'Transformers and reactive plant',
+    variants: [{ id: '', P: {} }], main: '60mva-132-33kv',
+    sizes: [
+      { id: '20mva-66-11kv', label: '20 MVA 66/11 kV', P: { mva: 20, hv: 66, lv: 11 } },
+      { id: '60mva-132-33kv', label: '60 MVA 132/33 kV', P: { mva: 60, hv: 132, lv: 33 } },
+      { id: '160mva-220-66kv', label: '160 MVA 220/66 kV', P: { mva: 160, hv: 220, lv: 66 } },
+      { id: '500mva-400-220kv', label: '500 MVA 400/220 kV', P: { mva: 500, hv: 400, lv: 220 } },
+    ] },
+  { slug: 'shunt-reactor', type: 'reactor', name: 'Shunt reactor', group: 'Transformers and reactive plant',
+    variants: [{ id: '', P: {} }], main: '50mvar-132kv',
+    sizes: [
+      { id: '50mvar-132kv', label: '50 Mvar 132 kV', P: { mvar: 50, hv: 132 } },
+      { id: '100mvar-220kv', label: '100 Mvar 220 kV', P: { mvar: 100, hv: 220 } },
+      { id: '150mvar-400kv', label: '150 Mvar 400 kV', P: { mvar: 150, hv: 400 } },
+    ] },
+  { slug: 'capacitor-bank', type: 'capbank', name: 'Capacitor bank', group: 'Transformers and reactive plant',
+    variants: [{ id: '', P: {} }], main: '20mvar-132kv',
+    sizes: [
+      { id: '10mvar-66kv', label: '10 Mvar 66 kV', P: { mvar: 10, kv: 66 } },
+      { id: '20mvar-132kv', label: '20 Mvar 132 kV', P: { mvar: 20, kv: 132 } },
+      { id: '50mvar-220kv', label: '50 Mvar 220 kV', P: { mvar: 50, kv: 220 } },
+    ] },
+  { slug: 'neutral-earthing-resistor', type: 'ner', name: 'Neutral earthing resistor', group: 'Transformers and reactive plant',
+    variants: [{ id: '', P: {} }], main: '20ohm-33kv',
+    sizes: [
+      { id: '6ohm-11kv', label: '6 Ω, 11 kV system', P: { ohm: 6, un: 11 } },
+      { id: '20ohm-33kv', label: '20 Ω, 33 kV system', P: { ohm: 20, un: 33 } },
+    ] },
+  { slug: 'auxiliary-transformer', type: 'aux', name: 'Auxiliary transformer', group: 'Transformers and reactive plant',
+    variants: [
+      { id: 'pad', label: 'Pad mounted', P: { mount: 'pad' } },
+      { id: 'pole', label: 'Pole mounted', P: { mount: 'pole' } },
+    ], main: '500kva-33kv',
+    sizes: [
+      { id: '200kva-11kv', label: '200 kVA 11 kV', P: { kva: 200, hv: 11 } },
+      { id: '500kva-33kv', label: '500 kVA 33 kV', P: { kva: 500, hv: 33 } },
+    ] },
+  { slug: 'control-building', type: 'bld', name: 'Control building', group: 'Site and buildings',
+    variants: [{ id: '', P: {} }], main: '24x10m',
+    sizes: [{ id: '24x10m', label: '24 × 10 m', P: { L: 24, W: 10 } }] },
+  { slug: 'marshalling-kiosk', type: 'kiosk', name: 'Marshalling kiosk', group: 'Site and buildings',
+    variants: [{ id: '', P: {} }], main: 'standard',
+    sizes: [{ id: 'standard', label: '1.2 × 0.6 × 1.9 m', P: {} }] },
+  { slug: 'fire-wall', type: 'fw', name: 'Transformer fire wall', group: 'Site and buildings',
+    variants: [{ id: '', P: {} }], main: '10x7m',
+    sizes: [
+      { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
+      { id: '14x9m', label: '14 m long, 9 m high', P: { L: 14, H: 9 } },
+    ] },
+  { slug: 'lightning-mast', type: 'mast', name: 'Lightning mast', group: 'Structures',
+    variants: [
+      { id: 'lattice', label: 'Lattice', P: { style: 'lattice' } },
+      { id: 'tubular', label: 'Tubular', P: { style: 'tubular' } },
+    ], main: '22m',
+    sizes: [
+      { id: '15m', label: '15 m', P: { h: 15 } },
+      { id: '22m', label: '22 m', P: { h: 22 } },
+      { id: '30m', label: '30 m', P: { h: 30 } },
+    ] },
+  { slug: 'diesel-generator', type: 'dg', name: 'Standby diesel generator', group: 'Site and buildings',
+    variants: [{ id: '', P: {} }], main: '200kva',
+    sizes: [
+      { id: '200kva', label: '200 kVA', P: { kva: 200 } },
+      { id: '500kva', label: '500 kVA', P: { kva: 500 } },
+    ] },
+];
+
+// The file name (no extension) of one variant at one size: <slug>[-<variant>]-<size>
+export const fileBase = (c, v, s) => [c.slug, v.id, s.id].filter(Boolean).join('-');
