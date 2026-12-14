@@ -4,6 +4,8 @@
      outline(type, kv, P)      the plan, front and side elevation of one piece, as projected outlines
      model(type, kv, P, name)  the piece as a GLB (an ArrayBuffer): the builder's 3D model of it,
                                one colour per material, centred on its plan, in metres, y up
+     rig(type, kv, P, name)    the same, split into its still parts and the parts a switch moves,
+                               for the page's 3D view to swing open and shut
      dxf2d(views, title)       the three views side by side in one DXF, in metres (R12, layered)
      dxf3d(glb, title)         a GLB's triangles as 3DFACE meshes, z up, in metres, a layer per material
 
@@ -43,6 +45,21 @@ export async function model(type, kv, P, name) {
   const app = { S: { prims }, d: { meta: { title } }, nameOf: () => title };
   const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin: [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2], name: title });
   return blob.arrayBuffer();
+}
+
+/* The piece for the page's 3D view, which swings a switch open and shut: still, the GLB of the
+   parts that do not move (the same file as model() less its blades), and moving, the prims that
+   do; pose(f) gives them in pose f (0 closed, 1 open) as a three.js group in the file's frame,
+   and at is the pose they stand in (the switch's normal state). moving is empty for a piece
+   with nothing that operates, and still is then the whole model. */
+export async function rig(type, kv, P, name) {
+  const [{ defn, prims }, { project, bboxOf }, { createView3d, posedGroup }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
+  const bb = bboxOf(project(prims, { mode: 'plan' })), origin = [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2];
+  for (const q of prims) q.o = 'piece';
+  const title = name || defn.name, moving = prims.filter(q => q.mv);
+  const app = { S: { prims: prims.filter(q => !q.mv) }, d: { meta: { title } }, nameOf: () => title };
+  const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin, name: title });
+  return { still: await blob.arrayBuffer(), moving, at: moving.length ? moving[0].mv.at : 0, pose: f => posedGroup(moving, f, { origin }) };
 }
 
 /* ---- DXF ---------------------------------------------------------------------------------- */

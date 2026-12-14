@@ -1,9 +1,11 @@
 /* A component page: the reader picks a type and a size, and the three files are made here from
    the Substation Designer's own code (cad.js); "Turn in 3D" swaps the picture for the model,
-   lit as the page's picture is, to orbit with the pointer. three.js comes from its CDN (the
-   page's importmap) only when the 3D view or a GLB is asked for. */
+   lit as the page's picture is, to orbit with the pointer, and goes (the view is 3D from then
+   on). A switch in it (a disconnector, an earthing switch) opens and shuts over and over, at a
+   motor drive's pace, unless the reader's system asks for less motion. three.js comes from its
+   CDN (the page's importmap) only when the 3D view or a GLB is asked for. */
 
-import { outline, model, dxf2d, dxf3d } from './cad.js';
+import { outline, model, rig, dxf2d, dxf3d } from './cad.js';
 
 const cfg = JSON.parse(document.getElementById('cmpData').textContent);
 const $ = id => document.getElementById(id);
@@ -82,8 +84,8 @@ async function show3d() {
       const size = () => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
       new ResizeObserver(size).observe(view);
       size();
-      (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
-      three = { T, GLTFLoader, scene, camera, controls, sun, obj: null };
+      (function loop(now) { controls.update(); swing(now || 0); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+      three = { T, GLTFLoader, scene, camera, controls, sun, obj: null, rig: null, posed: null, f: -1 };
     }
     await load3d();
     view.classList.add('is-3d');
@@ -94,17 +96,48 @@ async function show3d() {
 }
 async function load3d() {
   const { T, GLTFLoader, scene, camera, controls, sun } = three;
-  const glb = await model(cfg.type, kv(), P(), title());
-  const g = await new GLTFLoader().parseAsync(glb, '');
+  const r = await rig(cfg.type, kv(), P(), title());
+  const g = await new GLTFLoader().parseAsync(r.still, '');
   if (three.obj) { scene.remove(three.obj); three.obj.traverse(o => o.geometry && o.geometry.dispose()); }
+  dropPose();
   three.obj = g.scene;
   scene.add(g.scene);
-  const box = new T.Box3().setFromObject(g.scene), c = box.getCenter(new T.Vector3()), R = box.getSize(new T.Vector3()).length() / 2;
+  three.rig = r.moving.length ? r : null;
+  three.t0 = performance.now();
+  // Framed to hold the moving parts in both poses (a vertical break's blade stands up to open)
+  const box = new T.Box3().setFromObject(g.scene);
+  if (three.rig) for (const f of [0, 1]) { const q = r.pose(f); box.expandByObject(q); q.traverse(o => o.geometry && o.geometry.dispose()); }
+  if (three.rig) swing(three.t0);
+  const c = box.getCenter(new T.Vector3()), R = box.getSize(new T.Vector3()).length() / 2;
   const dist = R / Math.sin(T.MathUtils.degToRad(camera.fov / 2)) * 0.95;
   camera.position.copy(c).addScaledVector(new T.Vector3(-0.95, 0.5, 1.15).normalize(), dist);
   camera.near = dist / 50; camera.far = dist * 10; camera.updateProjectionMatrix();
   controls.target.copy(c); controls.update();
   sun.position.copy(c).add(new T.Vector3(-R * 1.5, R * 3, R * 2));
+}
+
+/* The moving parts, swung between closed (0) and open (1): they stand a while in the switch's
+   normal state, swing to the other in SWING ms, eased as the builder's 3D view swings them,
+   stand, and swing back. A new pose is built only while they move. */
+const SWING = 2800, HOLD = 1400, CYCLE = 2 * (SWING + HOLD);
+const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+const ease = u => 0.5 - 0.5 * Math.cos(Math.PI * u);
+function dropPose() {
+  if (!three.posed) return;
+  three.scene.remove(three.posed);
+  three.posed.traverse(o => o.geometry && o.geometry.dispose());
+  three.posed = null; three.f = -1;
+}
+function swing(now) {
+  const r = three && three.rig;
+  if (!r) return;
+  const t = still && still.matches ? 0 : (now - three.t0) % CYCLE, a = r.at, b = 1 - a;
+  const f = t < HOLD ? a : t < HOLD + SWING ? a + (b - a) * ease((t - HOLD) / SWING)
+    : t < 2 * HOLD + SWING ? b : b + (a - b) * ease((t - 2 * HOLD - SWING) / SWING);
+  if (f === three.f) return;
+  dropPose();
+  three.posed = r.pose(f); three.f = f;
+  three.scene.add(three.posed);
 }
 
 /* ---- Wiring ------------------------------------------------------------------------------- */
