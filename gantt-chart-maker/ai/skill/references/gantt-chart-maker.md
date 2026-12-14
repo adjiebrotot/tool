@@ -133,6 +133,11 @@ scaleSel: Time scale
   How time is drawn on screen: day, week or month. It changes the Gantt chart's grid and the units
   the summary shows, never a date or a duration. Leave it out unless the project runs for many
   months (month) or the user asks.
+gCompact: Compact
+  One of: off (Full size), 1:1, 4:3, 16:9, 21:9. Default off.
+  Fits the whole Gantt chart, every row and the whole span, into one shape on screen and in its SVG
+  and PNG: 1:1, 4:3, 16:9 or 21:9. off (the default) draws it full size at its zoom. Send it when
+  the user wants the chart for a slide, a report page or a post, or the whole plan in view at once.
 gActual: Actuals
   Checkbox: true or false. Default false.
   true draws the Gantt chart as it stands on the status date: each bar where the work really ran or
@@ -144,6 +149,20 @@ gCrit: Critical path
   false draws the critical tasks and links in the ordinary colour instead of red. Leave it out
   (true) unless the user asks for a chart without the critical path picked out.
   Tip on the page: Critical tasks and links in red. Off, they are drawn like the rest.
+gDur: Duration
+  Checkbox: true or false. Default false.
+  true writes each task's duration in its bar on the Gantt chart (a bar too short to hold it, and a
+  phase, has it just after the bar). Leave it out (false) unless the user asks to see the durations
+  on the chart.
+  Tip on the page: Written in each bar. A bar too short to hold it, and a phase, has it just after
+  its end.
+gDurFmt: Unit
+  One of: days (Days), weeks (Weeks), months (Months), auto (Weeks if whole), short (Short: 5d, 2w).
+  Default days.
+  The unit of those durations: days (5 working days, or 7 calendar days in Calendar days, the
+  default), weeks (1 week, 1.4 weeks), months (0.3 months), auto (whole weeks as weeks, any other
+  length in days) or short (5d, 2w). Send it only with gDur, and only when the user names a unit or
+  the chart is crowded (short).
 gStatus: Status date
   Checkbox: true or false. Default true.
   false leaves the status date's line and tag off the Gantt chart. Leave it out unless the user asks
@@ -167,7 +186,7 @@ gDeadlineDate: Deadline date
   finishes after it. Leave it out (false) unless the user asks.
   Tip on the page: Written after the finish with a small flag, orange when the task finishes after
   it.
-gDateFmt: Date format
+gDateFmt: Format
   One of: dm (25/05), dmmm (25 May), dmy2 (25/05/27), dmmmy2 (25 May 27), dmy (25/05/2027), dmmmy
   (25 May 2027), iso (2027-05-25). Default dmmm.
   How those dates are written: dm (25/05), dmmm (25 May, the default), dmy2 (25/05/27), dmmmy2 (25

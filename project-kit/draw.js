@@ -259,6 +259,42 @@
   };
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dateText(day, f) { return day == null || !isFinite(day) ? '' : (DATE_FMT[f] || DATE_FMT.dmmm)(ymd(day)); }
+  /* A task's duration in its bar, in the unit the reader chose in Display (a
+     saved key, so a key never changes; an unknown one reads as 'days'). D is
+     the project's own days: working days in Business days, else calendar
+     days. cal: { biz, nW } (nW, the working days in a week: a week of Business
+     days is nW working days, a month 52 weeks over 12).
+       days    5 working days, 7 calendar days
+       weeks   1 week, 1.4 weeks
+       months  1 month, 0.3 months
+       auto    whole weeks as weeks (2 weeks), any other length in days
+       short   5d, 1.4w: the tightest, for a crowded chart */
+  function num1(v) { return (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1)).replace(/\.0$/, ''); }
+  function durText(D, f, cal) {
+    if (D == null || !isFinite(D) || D <= 0) return '';
+    var biz = !!(cal && cal.biz), nW = cal && cal.nW || 7, wk = D / nW, mo = biz ? D / (nW * 52 / 12) : D / 30.4375;
+    function days() { return D + (biz ? ' working day' : ' calendar day') + (D === 1 ? '' : 's'); }
+    function weeks() { var v = num1(wk); return v + ' week' + (v === '1' ? '' : 's'); }
+    if (f === 'weeks') return weeks();
+    if (f === 'months') { var m = num1(mo); return m + ' month' + (m === '1' ? '' : 's'); }
+    if (f === 'auto') return D % nW === 0 ? weeks() : days();
+    if (f === 'short') return D % nW === 0 || D > 3 * nW ? num1(wk) + 'w' : D + 'd';
+    return days();
+  }
+  // Ink that reads on a fill: white on a dark or saturated bar, near-black on a pale one.
+  function inkOn(c) {
+    var s = String(c || '').trim(), m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s), r, g, b;
+    if (m) {
+      var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+      r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+    } else {
+      var q = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(s);
+      if (!q) return '#ffffff';
+      r = +q[1]; g = +q[2]; b = +q[3];
+    }
+    function L(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b) > 0.36 ? '#111827' : '#ffffff';
+  }
   function monthStart(d) { var p = ymd(d); return PS.dayOf(p.y, p.m, 1); }
   function nextMonth(d) { var p = ymd(d); return p.m === 12 ? PS.dayOf(p.y + 1, 1, 1) : PS.dayOf(p.y, p.m + 1, 1); }
   function yearStart(d) { return PS.dayOf(ymd(d).y, 1, 1); }
@@ -420,6 +456,15 @@
      dates: { start, finish, deadline, fmt } writes those dates beside each
      bar (start on its left, finish and deadline after it, before the
      resources), in fmt (a DATE_FMT key); none, or each false, writes none.
+     duration: { on, fmt } writes each task's duration (durText) in its bar,
+     centred on the part of the bar drawn in one colour; a bar too short for
+     it, and a phase, has it just after its end, before the dates. A
+     milestone has none.
+     rowH: the height of a row (26; Compact draws them from 20 to 30). Below
+     24 a long name is cut to one line instead of taking two.
+     holdTags: the span takes on the days the resources' names need too.
+     minH: the least height of the drawing; the plot's grid runs on under the
+     last row to fill it (Compact, to keep a page's shape).
      res: false leaves out what the resources add (their names beside the
      bars come in tags; a conflict's dashed ring is drawn unless res is false).
      actual: the chart as it stands on the status date. Each bar is drawn
@@ -435,26 +480,60 @@
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
     var vis = visibleRows(S, project, view.levels);
     var showCrit = view.crit !== false, showSD = view.status !== false, showDL = view.deadline !== false, showOff = view.daysOff !== false, showCode = view.codes !== false;
-    var R = S.rows, rowH = 26, labelW = view.labelW || 290;
+    var R = S.rows, rowH = view.rowH || 26, labelW = view.labelW || 290, ty = rowH / 2 + 4;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
     var DT = view.dates || {}, dtS = !!DT.start, dtF = !!DT.finish, dtD = !!DT.deadline, DTF = 9.5;
-    var dates = {};
-    // The dates each row writes, and the days the chart takes on to hold them.
-    if (dtS || dtF || dtD) {
+    var DU = view.duration || {}, duOn = !!DU.on, DUF = 9.5, duCal = { biz: !!(S.cal && S.cal.biz), nW: S.cal && S.cal.nW || 7 };
+    var dates = {}, durs = {};
+    if (dtS || dtF || dtD) vis.forEach(function (k) {
+      var x = R[k];
+      if (x.es == null) return;
+      var o = act && x.u ? x.u : x, q = o === x || x.isParent ? o : Object.assign({}, o, { D: x.D });
+      var sd = PS.startShown(q), fd = PS.finishShown(q), ms = x.D === 0 && !x.isParent;
+      var e = { s: dtS && !(ms && dtF) ? dateText(sd, DT.fmt) : '', f: dtF ? dateText(fd, DT.fmt) : '',
+                d: dtD && !x.isParent && x.deadline != null ? dateText(x.deadline, DT.fmt) : '' };
+      if (e.s || e.f || e.d) dates[k] = e;
+    });
+    /* Each row's duration and where it goes: in the bar, centred on the widest
+       part drawn in one colour (the bar before a deadline's orange; with
+       Actuals the solid % complete or the hollow rest), when it fits there
+       with room either side; else just after the bar. */
+    if (duOn) vis.forEach(function (k) {
+      var x = R[k];
+      if (x.es == null) return;
+      var o = act && x.u ? x.u : x;
+      var D = x.isParent ? o.D : act && o.dW != null ? o.dW : x.D;
+      var s = durText(D, DU.fmt, duCal);
+      if (!s) return;
+      var e = { s: s, w: measure(s, DUF, 600), out: true };
+      if (!x.isParent) {
+        var segs = [], done = Math.max(0, Math.min(1, (x.pct || 0) / 100));
+        if (act) {
+          var de = o.es + (o.ef - o.es) * done;
+          // The striped late part, past the planned finish, is neither.
+          var lt = o.ef > x.ef ? x.ef : o.ef;
+          segs.push({ a: o.es, b: Math.min(de, lt), solid: true }, { a: de, b: Math.max(lt, de), solid: false });
+        } else segs.push({ a: o.es, b: x.late > 0 && x.deadline != null ? Math.max(o.es, Math.min(o.ef, x.deadline + 1)) : o.ef, solid: true });
+        var best = null;
+        segs.forEach(function (g) { var px = (g.b - g.a) * ppd; if (px >= e.w + 10 && (!best || px > best.px)) best = { a: g.a, b: g.b, solid: g.solid, px: px }; });
+        if (best) { e.out = false; e.a = best.a; e.b = best.b; e.solid = best.solid; }
+      }
+      durs[k] = e;
+    });
+    // The days the chart takes on to hold what is written beside the bars.
+    // holdTags (Compact): the resources' names beside the bars are held in the chart too.
+    var tags = view.holdTags && view.tags || null;
+    if (dtS || dtF || dtD || duOn || tags) {
       var needL = t0, needR = t1;
       vis.forEach(function (k) {
-        var x = R[k];
-        if (x.es == null) return;
-        var o = act && x.u ? x.u : x, q = o === x || x.isParent ? o : Object.assign({}, o, { D: x.D });
-        var sd = PS.startShown(q), fd = PS.finishShown(q), ms = x.D === 0 && !x.isParent;
-        var e = { s: dtS && !(ms && dtF) ? dateText(sd, DT.fmt) : '', f: dtF ? dateText(fd, DT.fmt) : '',
-                  d: dtD && !x.isParent && x.deadline != null ? dateText(x.deadline, DT.fmt) : '' };
-        if (!e.s && !e.f && !e.d) return;
-        dates[k] = e;
-        var gap = ms ? 12 : 10;
-        if (e.s) needL = Math.min(needL, o.es - (measure(e.s, DTF, 500, true) + gap + 4) / ppd);
-        var w = (e.f ? measure(e.f, DTF, 500, true) + 8 : 0) + (e.d ? measure(e.d, DTF, 600, true) + 19 : 0);
+        var x = R[k], e = dates[k], u = durs[k], tg = tags && tags[k];
+        if (x.es == null || (!e && !u && !tg)) return;
+        var o = act && x.u ? x.u : x, ms = x.D === 0 && !x.isParent;
+        if (e && e.s) needL = Math.min(needL, o.es - (measure(e.s, DTF, 500, true) + (ms ? 12 : 10) + 4) / ppd);
+        var w = (u && u.out ? u.w + 8 : 0) + (e && e.f ? measure(e.f, DTF, 500, true) + 8 : 0) + (e && e.d ? measure(e.d, DTF, 600, true) + 19 : 0) +
+                (tg ? measure(fit(tg, 180, 10.5, 400), 10.5, 400) + 2 : 0);
+        if (!w) return;
         var end = act ? Math.max(o.ef, x.ef) : o.ef;
         if (view.float && o.tf > 0 && o.lf != null) end = Math.max(end, o.lf);
         needR = Math.max(needR, end + (w + (ms ? 12 : 6) + 4) / ppd);
@@ -467,19 +546,19 @@
     // The status date, when it falls on the chart, has a band of its own above the scale, so its tag never covers a day.
     var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = showSD && dd >= t0 && dd <= t1, SB = sdOn ? 19 : 0, headH = 46 + SB;
     var plotW = (t1 - t0) * ppd;
-    var W = labelW + plotW + 1, H = headH + Math.max(vis.length, 1) * rowH + 8;
+    var W = labelW + plotW + 1, H = Math.max(headH + Math.max(vis.length, 1) * rowH + 8, view.minH || 0);
     var sc = new Scene(W, H);
     function X(d) { return labelW + (d - t0) * ppd; }
     // A date beside a bar, on a faint ground of its own: a link under it still shows, but never cuts the digits.
-    function dateLabel(x, cy, s, anchor, fill, weight) {
-      var w = measure(s, DTF, weight, true), x0 = anchor === 'end' ? x - w : x;
+    function dateLabel(x, cy, s, anchor, fill, weight, sans) {
+      var w = measure(s, DTF, weight, !sans), x0 = anchor === 'end' ? x - w : x;
       sc.add({ t: 'rect', x: x0 - 2, y: cy - 5.5, w: w + 4, h: 11, rx: 2, fill: C.panel, op: 0.6, layer: 'body' });
-      sc.add({ t: 'text', x: x, y: cy + 3.5, s: s, size: DTF, weight: weight, anchor: anchor, fill: fill, mono: true, layer: 'body' });
+      sc.add({ t: 'text', x: x, y: cy + 3.5, s: s, size: DTF, weight: weight, anchor: anchor, fill: fill, mono: !sans, layer: 'body' });
       return w;
     }
     var yOf = {};
     vis.forEach(function (k, i) { yOf[k] = headH + i * rowH; });
-    var bodyBottom = headH + vis.length * rowH;
+    var bodyBottom = Math.max(headH + vis.length * rowH, H - 8);
     var Cal = S.cal || { biz: false, isWork: function () { return true; } };
     // What a bar shows: the plan, or with Actual on the schedule as it stands.
     function shown(x) { return act && x.u ? x.u : x; }
@@ -602,9 +681,10 @@
         sc.add({ t: 'rect', x: x0, y: cy - 4, w: Math.max(x1 - x0, 2), h: 6, fill: col, op: 0.85, layer: 'body', k: k });
         sc.add({ t: 'poly', pts: [[x0, cy + 2], [x0 + 6, cy + 2], [x0, cy + 8]], fill: col, op: 0.85, layer: 'body' });
         sc.add({ t: 'poly', pts: [[x1, cy + 2], [x1 - 6, cy + 2], [x1, cy + 8]], fill: col, op: 0.85, layer: 'body' });
-        var pe = dates[k];
+        var pe = dates[k], pu = durs[k], ptx = Math.max(x1, view.float && o.tf > 0 && o.lf != null ? X(o.lf) : 0) + 6;
         if (pe && pe.s) dateLabel(x0 - 10, cy, pe.s, 'end', C['chart-text'], 500);
-        if (pe && pe.f) dateLabel(Math.max(x1, view.float && o.tf > 0 && o.lf != null ? X(o.lf) : 0) + 6, cy, pe.f, 'start', C['chart-text'], 500);
+        if (pu) ptx += dateLabel(ptx, cy, pu.s, 'start', C.text, 600, true) + 8;
+        if (pe && pe.f) dateLabel(ptx, cy, pe.f, 'start', C['chart-text'], 500);
         return;
       }
       var fill = cr ? C.negative : C['line-a'];
@@ -638,7 +718,7 @@
             var lx1 = Math.max(X(x.deadline + 1), bx0);
             sc.add({ t: 'rect', x: lx1, y: cy - 6.25, w: Math.max(bx1 - lx1 - 0.75, 0.5), h: 12.5, rx: 2, stroke: C.caution, sw: 1.5, layer: 'body' });
           }
-          baseline(x, cy, 8.5);
+          baseline(x, cy, Math.min(8.5, rowH / 2 - 2.5));
         } else {
           sc.add({ t: 'rect', x: bx0, y: cy - 7, w: bw, h: 14, rx: 3, fill: fill, layer: 'body', k: k });
           if (x.late > 0 && x.deadline != null) {
@@ -647,6 +727,9 @@
           }
         }
         if (x.over.length && view.res !== false) sc.add({ t: 'rect', x: bx0 - 2, y: cy - 9, w: Math.max(bx1 - bx0, 2) + 4, h: 18, rx: 4, stroke: C.caution, sw: 1.4, dash: '3 2', layer: 'body' });
+        // Its duration, in the bar: on the solid colour in ink that reads on it, on the hollow part in the bar's colour.
+        var du = durs[k];
+        if (du && !du.out) sc.add({ t: 'text', x: (X(du.a) + X(du.b)) / 2, y: cy + 3.4, s: du.s, size: DUF, weight: 600, anchor: 'middle', fill: du.solid ? inkOn(fill) : fill, layer: 'body' });
       }
       // Total float: how far it can slip (with Actual on, the float left).
       var tf = o.tf;
@@ -663,9 +746,11 @@
         sc.add({ t: 'poly', pts: [[dx - 4.5, y + 1], [dx + 4.5, y + 1], [dx, y + 7]], fill: dc, layer: 'body' });
       }
       // Its dates, when Display asks for them: the start before the bar, the finish and the deadline after it.
-      var de = dates[k];
+      var de = dates[k], dout = durs[k];
       var end = act ? Math.max(o.ef, x.ef) : o.ef;
       var tx = Math.max(X(end), view.float && tf > 0 && o.lf != null ? X(o.lf) : 0) + (x.D === 0 ? 12 : 6);
+      // A duration too long for its bar, first after it.
+      if (dout && dout.out) tx += dateLabel(tx, cy, dout.s, 'start', C['chart-text'], 600, true) + 8;
       if (de) {
         if (de.s) dateLabel(X(o.es) - (x.D === 0 ? 12 : 10), cy, de.s, 'end', C['chart-text'], 500);
         if (de.f) tx += dateLabel(tx, cy, de.f, 'start', C['chart-text'], 500) + 8;
@@ -701,11 +786,14 @@
       if (d0 > t0) sc.add({ t: 'line', x1: X(d0), y1: SB, x2: X(d0), y2: headH, stroke: C.border, sw: 1, layer: 'scale' });
       if (room > 14) sc.add({ t: 'text', x: X(a0) + 6, y: SB + 16, s: fit(lab, room, 11, 600), size: 11, weight: 600, fill: C.text, layer: 'scale' });
     });
+    // Days drawn thinner than the zoom goes (Compact): a Monday's date every second or fourth week, so the dates never touch.
+    var mondayEvery = gran === 'day' && lowerStep > 1 ? (7 * ppd >= 20 ? 1 : 7 * ppd >= 10 ? 2 : 4) : 1, m0 = monday(t0);
     lower.forEach(function (d0, i) {
       if (d0 < t0) return;
       var p = ymd(d0), lab, span;
       if (gran === 'day') {
         if (lowerStep > 1 && p.w !== 1) return;
+        if (mondayEvery > 1 && Math.round((d0 - m0) / 7) % mondayEvery) return;
         lab = String(p.d); span = lowerStep * ppd;
       } else if (gran === 'week') { lab = String(p.d); span = 7 * ppd; }
       else { span = (nextMonth(d0) - d0) * ppd; lab = span >= 26 ? PS.MONTHS[p.m - 1] : PS.MONTHS[p.m - 1].charAt(0); }
@@ -730,14 +818,16 @@
       var codeW = showCode ? 46 : 0, ind = Math.min(x.level, 6) * 12;
       // With Actual on, a task that needs a look has a mark at the end of its name's room.
       var flag = act && !x.isParent && x.problem, flagW = flag ? 18 : 0;
-      if (showCode) sc.add({ t: 'text', x: 10, y: y + 17, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
+      if (showCode) sc.add({ t: 'text', x: 10, y: y + ty, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
       var nm = x.name || '(no name)';
       var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
       // A name too long for the row's one line takes two, a size smaller, before anything is cut.
       var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
-      if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + 17, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
+      if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + ty, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
+      // A compact row has room for one line: the name a size smaller, cut where it must be.
+      else if (rowH < 24) sc.add({ t: 'text', x: nx, y: y + ty - 0.5, s: fit(mark + nm, room, 10.5, nw), size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
       else wrapLines(mark + nm, room, 10.5, nw, 2).forEach(function (ln, j, all) {
-        sc.add({ t: 'text', x: nx, y: y + (all.length > 1 ? 11.5 + j * 11 : 16.5), s: ln, size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
+        sc.add({ t: 'text', x: nx, y: y + (all.length > 1 ? ty - 5.5 + j * 11 : ty - 0.5), s: ln, size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
       });
       if (flag) {
         var fx = labelW - 14, fy = y + rowH / 2;
@@ -795,6 +885,18 @@
     var p = w / Math.max(1, rg.t1 - rg.t0);
     var G = GRAN[gran];
     return Math.max(G.min, Math.min(G.ppd * 2.2, p));
+  }
+  /* The names' column as wide as the longest name shown needs, on one line
+     (Compact), from 150 up to max (290 when none). */
+  function ganttLabelW(S, project, view, max) {
+    var vis = visibleRows(S, project, view.levels), codeW = view.codes !== false ? 46 : 0, need = 0;
+    vis.forEach(function (k) {
+      var x = S.rows[k], nm = x.name || '(no name)';
+      var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
+      var flagW = view.actual && !x.isParent && x.problem ? 18 : 0;
+      need = Math.max(need, 10 + codeW + Math.min(x.level, 6) * 12 + measure(mark + nm, 12, x.isParent ? 700 : 400) + 18 + flagW);
+    });
+    return Math.round(Math.max(150, Math.min(max || 290, need)));
   }
 
   /* ══ The arrow diagram (activity on arrow) ══════════════════════════════
@@ -1638,7 +1740,7 @@
 
   global.PSDraw = {
     palette: palette, styleVar: styleVar, sans: sans, style: readStyle, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
-    gantt: gantt, dateText: dateText, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
+    gantt: gantt, dateText: dateText, durText: durText, ganttLabelW: ganttLabelW, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
     snap: snap, gridAfter: gridAfter, stripePath: stripePath
   };

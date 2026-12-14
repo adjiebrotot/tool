@@ -315,6 +315,7 @@
     <div class="chart-head">
       <h2>Gantt chart</h2>
       <div class="btn-cluster">
+        <span class="ps-split" data-no-abbr><button class="btn-secondary btn-sm ps-split-main" type="button" id="ganttCompactBtn" aria-pressed="false" title="Fit the whole chart to a 16:9 shape, every row and the whole span in view">Compact <span class="ps-ratio" data-o="ratio">16:9</span></button><button class="btn-secondary btn-sm btn-icon ps-split-chev" type="button" id="ganttCompactChev" title="Choose the shape Compact fits the chart to, or go back to the full-size chart" aria-label="Compact: choose a shape" aria-haspopup="menu" aria-expanded="false"><svg class="ps-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></span>
         <span data-see-as></span>
         <button class="btn-secondary btn-sm" id="ganttSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
         <button class="btn-secondary btn-sm" id="ganttPngBtn" title="Download this chart as PNG">⬇ PNG</button>
@@ -324,6 +325,13 @@
     </div>
     <div class="chart-opts">
       <button type="button" class="btn-secondary btn-sm disp-btn" data-display title="Choose what the Gantt chart shows: actuals, links, float, markers and how many WBS levels" aria-haspopup="dialog"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Display<span class="disp-n" data-o="hidden"></span></button>
+      <select id="gCompact" hidden aria-hidden="true" aria-label="Compact" tabindex="-1">
+        <option value="off" selected>Full size</option>
+        <option value="1:1">1:1</option>
+        <option value="4:3">4:3</option>
+        <option value="16:9">16:9</option>
+        <option value="21:9">21:9</option>
+      </select>
       <div class="legend" id="ganttLegend" aria-hidden="true"></div>
     </div>
     <div class="sheet-note" id="ganttNote" role="status" hidden></div>
@@ -354,6 +362,14 @@
           <label class="chk-opt"><input type="checkbox" id="gLinks" checked data-embed-mode><span>Links</span></label>
           <label class="chk-opt"><input type="checkbox" id="gFloat" checked data-embed-mode><span>Float</span></label>
           <label class="chk-opt"><input type="checkbox" id="gRes" checked data-embed-mode><span>Resources</span></label>
+          <label class="chk-opt"><input type="checkbox" id="gDur"><span><span class="tip-wrap">Duration <span class="tip-icon" data-tip="Written in each bar. A bar too short to hold it, and a phase, has it just after its end.">?</span></span></span></label>
+          <label class="disp-lvl disp-fmt disp-under"><span>Unit</span><select id="gDurFmt">
+            <option value="days" selected>Days</option>
+            <option value="weeks">Weeks</option>
+            <option value="months">Months</option>
+            <option value="auto">Weeks if whole</option>
+            <option value="short">Short: 5d, 2w</option>
+          </select></label>
         </div>
       </fieldset>
       <fieldset class="disp-set">
