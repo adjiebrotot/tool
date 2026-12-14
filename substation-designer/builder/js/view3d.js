@@ -322,6 +322,28 @@ function mergeAll(list) {
 }
 
 /* ---- The view ---- */
+/* The moving parts of one piece (its prims with mv) in pose f, 0 closed and 1 open, as
+   exportGLB({ plain, origin }) puts the piece in its file: y up, that point of the plan at 0, 0,
+   each material its average colour. The component pages draw the rest from the GLB and swing
+   these over it, a group a frame, so this is synchronous: three.js must be loaded (loadThree). */
+const plainMats = {};
+export function posedGroup(prims, f, opts = {}) {
+  const by = {};
+  for (const q of prims) if (q.mv) { const n = movePrim(q, q.mv, q.mv.at, f); (by[matOf(n)] = by[matOf(n)] || []).push(n); }
+  const grp = new T.Group();
+  grp.rotation.x = -Math.PI / 2;
+  for (const m of Object.keys(by)) {
+    const list = [];
+    for (const q of by[m]) primGeoms(q, list);
+    const g = mergeAll(list);
+    if (!g) continue;
+    if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);
+    if (!plainMats[m]) { const s = MAT[m] || MAT.alu; plainMats[m] = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); }
+    grp.add(new T.Mesh(g, plainMats[m]));
+  }
+  return grp;
+}
+
 export function createView3d(app, host, msg) {
   let renderer = null, scene = null, camera = null, controls = null, model = null, hi = null, ground = null;
   let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {}, lineMats = [], env = null, hemi = null;
