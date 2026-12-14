@@ -226,11 +226,16 @@ td.is-err .pk:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:v
 /* Adding from the chart: faint + buttons on the edges of the card hovered or picked (script.js places them). */
 .oc-ghost{position:absolute;inset:0;pointer-events:none;z-index:4;}
 .oc-ghost[hidden],.ghost-add[hidden]{display:none;}
-.ghost-add{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px dashed var(--accent-strong);border-radius:50%;background:var(--panel);color:var(--accent-strong);font:700 16px/1 inherit;font-family:inherit;cursor:pointer;opacity:.8;box-shadow:0 2px 6px rgba(0,0,0,.14);transition:opacity var(--motion-fast),background var(--motion-fast),color var(--motion-fast);}
-.ghost-add:hover,.ghost-add:focus-visible{opacity:1;border-style:solid;background:var(--accent-strong);color:var(--panel);}
-.ghost-end{transform:translate(-100%,-50%);}
-.ghost-wide{width:auto;height:auto;padding:4px 11px;border-radius:var(--radius-sm);font-size:.76rem;font-weight:600;white-space:nowrap;}
-@media (hover:none){.ghost-add{width:32px;height:32px;opacity:1;}.ghost-wide{width:auto;height:auto;padding:7px 12px;}}
+.ghost-add{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:22px;height:22px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--panel);color:var(--accent-strong);font-family:inherit;font-size:.72rem;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.08),0 2px 8px rgba(15,23,42,.10);animation:ghostIn var(--motion-fast,.15s) ease-out;transition:background var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast);}
+.ghost-add svg{display:block;flex:none;}
+.ghost-add:hover,.ghost-add:focus-visible{background:var(--accent-strong);border-color:var(--accent-strong);color:var(--panel);box-shadow:0 2px 10px rgba(15,23,42,.18);}
+.ghost-add:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px;}
+.ghost-end{transform:translate(-100%,0);}
+.ghost-wide{width:auto;height:22px;padding:0 9px 0 7px;}
+.ghost-wide svg{width:10px;height:10px;}
+@keyframes ghostIn{from{opacity:0;}to{opacity:1;}}
+@media (hover:none){.ghost-add{width:30px;height:30px;}.ghost-add svg{width:14px;height:14px;}.ghost-wide{width:auto;height:30px;padding:0 12px 0 10px;}.ghost-wide svg{width:12px;height:12px;}}
+@media (prefers-reduced-motion:reduce){.ghost-add{animation:none;}}
 .oc-stage.is-focus [data-k^="p:"]:not(.is-near){opacity:.32;}
 .oc-stage.is-focus path:not(.is-near){opacity:.25;}
 .stage-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;z-index:5;}

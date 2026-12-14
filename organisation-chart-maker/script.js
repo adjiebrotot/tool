@@ -1144,6 +1144,7 @@
      rows that name it as line manager or coordinates with them. */
   var ghost = { hover: '', t: 0 };
   var fresh = {};   // a row added from the chart (id) → the name the other rows know it by
+  var PLUS_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg>';
   var GHOST_TREE = [['up', 'Add their line manager'], ['down', 'Add someone who reports to them'], ['right', 'Add someone they coordinate with']];
   function ghostEl(which) {
     var wrap = CH[which].scroll.parentNode, el = wrap.querySelector('.oc-ghost');
@@ -1152,8 +1153,8 @@
     el.className = 'oc-ghost oc-ghost-' + which;
     el.setAttribute('data-no-abbr', '');
     el.innerHTML = which === 'tree'
-      ? GHOST_TREE.map(function (b) { return '<button type="button" class="ghost-add" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">+</button>'; }).join('')
-      : '<button type="button" class="ghost-add ghost-wide" data-add="cell" title="Add a person to this team and role">+ Add person</button>';
+      ? GHOST_TREE.map(function (b) { return '<button type="button" class="ghost-add" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">' + PLUS_SVG + '</button>'; }).join('')
+      : '<button type="button" class="ghost-add ghost-wide" data-add="cell" title="Add a person to this team and role">' + PLUS_SVG + '<span>Add person</span></button>';
     el.hidden = true;
     wrap.appendChild(el);
     el.addEventListener('pointerenter', function () { clearTimeout(ghost.t); });
@@ -1180,8 +1181,8 @@
       var cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2, at = {};
       if (w === 'tree') {
         var fb = g.querySelector('[data-k^="fold:"]'), below = fb ? Math.max(box.bottom, fb.getBoundingClientRect().bottom) : box.bottom;
-        at.up = [cx, box.top - 15]; at.down = [cx, below + 15]; at.right = [box.right + 15, cy];
-      } else at.cell = [box.right - 6, box.bottom, 1];
+        at.up = [cx, box.top - 14]; at.down = [cx, below + 14]; at.right = [box.right + 14, cy];
+      } else at.cell = [box.right, box.bottom + 4, 1];   // hung under the chip's right end, clear of its words
       var any = false;
       Array.prototype.forEach.call(el.children, function (b) {
         var p = at[b.getAttribute('data-add')], on = p && p[0] >= vis.l && p[0] <= vis.r && p[1] >= vis.t && p[1] <= vis.b;
