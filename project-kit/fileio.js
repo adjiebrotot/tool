@@ -998,6 +998,38 @@
     all.forEach(function (p) { out.set(p, at); at += p.length; });
     return out;
   }
+  /* A PDF of JPEG pictures, one a page, each fitted inside an A4 landscape page
+     (842 by 595 points) with a 20 pt margin and centred. pages: [{ data, w, h }],
+     data the JPEG's bytes and w, h its size in pixels. */
+  function pdf(pages) {
+    var enc = new TextEncoder(), parts = [], off = [], at = 0, n = pages.length, PW = 842, PH = 595, M = 20;
+    function put(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); at += b.length; }
+    function obj(i, body, stream) {
+      off[i] = at;
+      put(i + ' 0 obj\n' + body);
+      if (stream) { put('\nstream\n'); put(stream); put('\nendstream'); }
+      put('\nendobj\n');
+    }
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    var kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>');
+    pages.forEach(function (p, i) {
+      var po = 3 + i * 3, s = Math.min((PW - 2 * M) / p.w, (PH - 2 * M) / p.h), w = p.w * s, h = p.h * s;
+      var cs = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + ((PW - w) / 2).toFixed(2) + ' ' + ((PH - h) / 2).toFixed(2) + ' cm /Im0 Do Q';
+      obj(po, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + (po + 2) + ' 0 R >> >> /Contents ' + (po + 1) + ' 0 R >>');
+      obj(po + 1, '<< /Length ' + enc.encode(cs).length + ' >>', enc.encode(cs));
+      obj(po + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.data.length + ' >>', p.data);
+    });
+    var total = 3 + n * 3, xref = at;
+    put('xref\n0 ' + total + '\n0000000000 65535 f \n');
+    for (var j = 1; j < total; j++) put(String(off[j]).padStart(10, '0') + ' 00000 n \n');
+    put('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    var out = new Uint8Array(at), k = 0;
+    parts.forEach(function (b) { out.set(b, k); k += b.length; });
+    return out;
+  }
   function xlsxBytes(project, S) { return zip(xlsxFiles(project, S)); }
   var XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   function writeXlsx(project, S) {
@@ -1385,7 +1417,7 @@
     return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project-schedule';
   }
 
-  var api = { writeXlsx: writeXlsx, xlsxBytes: xlsxBytes, xlsxFiles: xlsxFiles, zip: zip, PC: PC, AC: AC, NAMES: NAMES, CREDIT: CREDIT,
+  var api = { writeXlsx: writeXlsx, xlsxBytes: xlsxBytes, xlsxFiles: xlsxFiles, zip: zip, pdf: pdf, PC: PC, AC: AC, NAMES: NAMES, CREDIT: CREDIT,
     readXlsx: readXlsx, fromWorkbook: fromWorkbook, read: read, T: T, fromTables: fromTables, template: template, slug: slug, sheetLib: sheetLib };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PSFile = api;
 })(typeof window !== 'undefined' ? window : globalThis);
