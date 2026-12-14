@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Use the Substation Designer: Layout, Sections, 3D and Checks | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the Substation Designer: start from the Quick Builder or a template, add bays and equipment, size each piece, read the single line diagram, plan, sections and 3D model, and what it checks against IEC 61936-1.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Substation Designer">
+<meta property="og:description" content="The real tool, running live: lay out an AIS substation from bays and parametric equipment, size it, and get the single line diagram, plan, sections and 3D model checked against IEC 61936-1.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp">
+<meta property="og:image:alt" content="The 3D model of a 132/33 kV zone substation drawn by the Substation Designer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Substation Designer">
+<meta name="twitter:description" content="The real tool, running live: lay out an AIS substation from bays and parametric equipment, size it, and get the single line diagram, plan, sections and 3D model checked against IEC 61936-1.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to lay out a substation with the Substation Designer",
+  "description": "Start from the Quick Builder or a template, add bays and equipment, size each piece, read the drawings and the checks, and export the drawings and the 3D model.",
+  "url": "https://tool.adjiebrotots.com/substation-designer/guides/",
+  "inLanguage": "en",
+  "image": "https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp",
+  "tool": { "@type": "HowToTool", "name": "Substation Designer" },
+  "step": [
+    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the voltage, the busbar scheme, the number of lines, cables and transformers and the land, or open one of nine templates." },
+    { "@type": "HowToStep", "name": "Add bays and equipment", "text": "Select a bay and click a piece in the Components panel, or drag it onto the drawing. A whole bay comes with all its equipment." },
+    { "@type": "HowToStep", "name": "Size a piece", "text": "Click a piece on any view and change its figures in Properties: the plan, the sections and the 3D model redraw." },
+    { "@type": "HowToStep", "name": "Check and export", "text": "Read the Checks tab for clearance, fire separation, rating and placement findings, then export the sheets as SVG, PNG, PDF or DXF and the model as GLB." }
+  ],
+  "isPartOf": { "@type": "WebApplication", "name": "Substation Designer", "url": "https://tool.adjiebrotots.com/substation-designer/" },
+  "author": { "@type": "Person", "@id": "https://www.adjiebrotots.com/#person", "name": "Adjie Brotosukmono", "url": "https://www.adjiebrotots.com/" },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Substation Designer", "item": "https://tool.adjiebrotots.com/substation-designer/" },
+    { "@type": "ListItem", "position": 3, "name": "Guide", "item": "https://tool.adjiebrotots.com/substation-designer/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261204">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="../components/components.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Substation Designer</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../builder/">Open Designer</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>How to use the Substation Designer</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../builder/">Open Designer</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#checks-basis">What it checks</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Start a substation</h3>
+          <p>The Quick Builder lays one out from its voltage, busbar scheme, bays and land. Or open one of nine templates, 66 kV to 400 kV.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Add and size</h3>
+          <p>Add a bay or a piece from the Components panel, click any piece and change its figures. Every view redraws.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Check and export</h3>
+          <p>The Checks tab lists every clearance, fire and rating finding. Export the sheets, the 3D model and the schedule.</p>
+        </li>
+      </ol>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#start">Start</a>
+        <a href="#add">Add equipment</a>
+        <a href="#edit">Size a piece</a>
+        <a href="#views">Four views</a>
+        <a href="#checks">Checks and schedule</a>
+        <a href="#export">Export</a>
+        <a href="#checks-basis">What it checks</a>
+        <a href="#names">Names and sheets</a>
+        <a href="#library">Component CAD models</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Part 1</span>
+      <h2>Using the tool</h2>
+      <p>Each part of the screen in the order a first visit meets it, from a blank site to the files.</p>
+    </div>
+
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The drawing fills the screen and the panels float over it. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="800" role="img" aria-label="The Substation Designer with the 132/33 kV zone substation template on its plan: the Components panel on the left, the toolbar on top, the drawing sheet in the middle and the Properties panel on the right.">
+            <span class="gd-box" data-b="1" style="--x:1%;--y:9.5%;--w:18.6%;--h:85%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:23.8%;--y:1.6%;--w:55.6%;--h:6%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:21.6%;--y:25.5%;--w:46.6%;--h:53%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:70.2%;--y:9.5%;--w:28.8%;--h:85%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1"><h3>Components</h3><p>Whole bays, switchgear, instrument transformers, plant and site works, in groups, with a search box.</p></li>
+          <li data-b="2"><h3>Toolbar</h3><p>Undo and redo, the four views, zoom, Quick start, save, open, clear and Export.</p></li>
+          <li data-b="3"><h3>Drawing</h3><p>The sheet with its title block. Drag to pan, scroll to zoom, click a piece to select it, double-click a switch to open or close it.</p></li>
+          <li data-b="4"><h3>Properties, Checks, Schedule</h3><p>What is selected and its figures, the findings, and the equipment count.</p></li>
+        </ol>
+      </div>
+      <p class="gd-sub">Both panels move by their title bar and fold by their chevron, to give the drawing more room.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="start" aria-labelledby="start-h">
+      <h2 id="start-h">Start a substation</h2>
+      <p class="gd-sub">A first visit opens the start dialog; Quick start in the toolbar brings it back.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The Quick Builder and the templates</span></figure>
+        <ol class="gd-steps">
+          <li><h3>The Quick Builder</h3><p>Voltage, busbar scheme, the kind of busbars, disconnectors and breakers, the number of lines, cables, transformers and future bays, and the land. The line under the form says what it will build.</p></li>
+          <li><h3>Or a template</h3><p>Nine worked layouts from a 66/11 kV distribution substation to a 400 kV breaker and a half, each with no findings. Click one to open it.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Five busbar schemes: single busbar, sectionalised busbar, double busbar, main and transfer, and breaker and a half.</li>
+        <li>The land is sized to fit the design, or set to the plot you have; the layout then has to fit inside it.</li>
+        <li>Blank site starts with nothing, for a switchyard built bay by bay.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="add" aria-labelledby="add-h">
+      <h2 id="add-h">Add bays and equipment</h2>
+      <p class="gd-sub">A whole bay arrives with its equipment: an overhead line bay brings its disconnectors, breaker, current transformers, line disconnector and earth switch, voltage transformer, arrester and gantry.</p>
+      <div class="gd-demo" data-demo="add" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A line trap added to Line 1</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick a bay</h3><p>Click it on the drawing, or in the list under its switchyard in Properties.</p></li>
+          <li><h3>Add a piece</h3><p>Click it in Components and it joins the selected bay, after the piece selected in it or at the outer end. Drag it onto the drawing instead to drop it where you let go; the equipment beyond it moves along.</p></li>
+          <li><h3>Where it may go</h3><p>Hover a piece to read which bays take it. A line trap goes only in a line bay, a cable sealing end in a cable or transformer bay.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>An edit that breaks a connection rule is refused: a breaker, a current transformer or a line trap never ties straight to a busbar, and an earthing switch needs a disconnector between it and the busbar.</li>
+        <li>Roads and cable trenches are drawn: click one in Components, then click from point to point on the plan. A corner bends, a road ending on another opens a junction, and a trench crossing a road goes under it in ducts.</li>
+        <li>Transformers, buildings, kiosks, masts and fire walls are items on the site, placed anywhere on the plan.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="edit" aria-labelledby="edit-h">
+      <h2 id="edit-h">Size a piece</h2>
+      <p class="gd-sub">Each piece is drawn from its own figures, with defaults from the voltage of its switchyard. A breaker has its pole spacing, insulator length and support height; a transformer its tank, radiators, bushings and bund.</p>
+      <div class="gd-demo" data-demo="edit" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A breaker's support raised in the section</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open a section</h3><p>Section in the toolbar, then the bay in the list beside it. A section shows the heights a plan cannot.</p></li>
+          <li><h3>Select a piece</h3><p>Click it on any view. Properties shows its figures, its ratings and its designation.</p></li>
+          <li><h3>Change a figure</h3><p>Type the value. The plan, every section and the 3D model redraw, and the checks run again. A changed figure shows its default beside it, and ↺ puts it back.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>A switchyard's own figures (phase spacing, bay width, busbar height, the impulse level) are in its Properties, and change every piece that follows them.</li>
+        <li>Double-click a disconnector, earthing switch or breaker to set it normally open or closed. The 3D model swings it, and the single line diagram follows.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="views" aria-labelledby="views-h">
+      <h2 id="views-h">Four views of one design</h2>
+      <p class="gd-sub">Keys 1 to 4 switch between them. Each is a sheet from A0 to A3 with an ISO 7200 title block, at a scale from 1:50 to 1:5000.</p>
+      <div class="gd-demo" data-demo="views" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">SLD, plan, section and 3D</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Single line diagram</h3><p>IEC 60617 symbols, each piece with its rating. It can show protection and metering by device number.</p></li>
+          <li><h3>Plan</h3><p>The general arrangement: yards, bays, plant, roads, trenches and the fence, with the key plan and the equipment list.</p></li>
+          <li><h3>Section</h3><p>A cut along any bay, or a side elevation of a switchyard, with the levels and the minimum height of live parts.</p></li>
+          <li><h3>3D model</h3><p>Orbit with the pointer; the Look buttons give an iso view, the top, the four sides and a walk at eye height.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="checks" aria-labelledby="checks-h">
+      <h2 id="checks-h">Checks and schedule</h2>
+      <div class="gd-demo" data-demo="checks" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The Checks and Schedule tabs</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Checks</h3><p>Every finding, errors first, each naming the rule and the figure. Click one to select the piece; a part that fails turns red on the drawing. The template here has none.</p></li>
+          <li><h3>Schedule</h3><p>Every piece counted by type and rating, with its tags, as the CSV export has it.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="export" aria-labelledby="export-h">
+      <h2 id="export-h">Export</h2>
+      <div class="gd-demo" data-demo="export" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The Export menu</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Export</h3><p>The view on screen as SVG, PNG, PDF or DXF; the whole design as a GLB 3D model, a CSV schedule or a JSON design file that opens here again.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The DXF is in metres, one layer for each kind of line (E-EQPT, S-FDN, E-COND, C-ROAD and so on), so a maker's drawing inserted at 1:1 lands at true size.</li>
+        <li>The GLB keeps one node per piece of equipment, named by its designation, and opens in Blender and most 3D viewers.</li>
+        <li>The design is kept in this browser between visits. Save it to a file to move it to another computer.</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="basis">
+      <span class="gd-part-k">Part 2</span>
+      <h2>What it checks</h2>
+      <p>The rules every edit is checked against, and where each figure comes from.</p>
+    </div>
+
+    <section class="gd-sec card" id="checks-basis" aria-labelledby="clr-h">
+      <h2 id="clr-h">Clearances from IEC 61936-1</h2>
+      <p class="gd-sub">The rated lightning impulse withstand voltage of each switchyard (the switching impulse above 245 kV) sets <var>N</var>, the minimum clearance from a live part to earth. The other distances are built on it.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Distance</th><th scope="col">Rule</th><th scope="col">At 132 kV (N = 1300 mm)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Phase to earth</th><td>N, from a live part to any earthed steel</td><td>1300 mm</td></tr>
+          <tr><th scope="row">Height of live parts</th><td>N + 2250 mm above where people walk, at least 2500 mm</td><td>3550 mm</td></tr>
+          <tr><th scope="row">Base of insulation</th><td>At least 2250 mm up</td><td>2250 mm</td></tr>
+          <tr><th scope="row">Boundary clearance</th><td>N + 1500 mm from live parts to a mesh fence</td><td>2800 mm</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Neighbouring bays, open disconnector blades and the conductors between pieces are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts.</li>
+        <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) goes in as the switchyard's custom basis.</li>
+        <li>Lightning masts are placed, but the zone they protect is not computed: check it by the rolling sphere method of IEEE 998.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="fire" aria-labelledby="fire-h">
+      <h2 id="fire-h">Transformer oil and fire</h2>
+      <p class="gd-sub">Two transformers closer than the separation IEC 61936-1 sets for their oil need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil, a common utility rule.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Oil in the unit</th><th scope="col">Separation between transformers</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1000 to 2000 L</th><td>3 m</td></tr>
+          <tr><th scope="row">2000 to 20000 L</th><td>5 m</td></tr>
+          <tr><th scope="row">20000 to 45000 L</th><td>10 m</td></tr>
+          <tr><th scope="row">45000 L and up</th><td>15 m</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="rules" aria-labelledby="rules-h">
+      <h2 id="rules-h">Placement and ratings</h2>
+      <ul class="gd-facts">
+        <li>Each piece goes only in the bays that use it, and the connection rules in Add bays and equipment are enforced. Softer rules are reported instead: an arrester too far from the transformer it guards, a line bay with no line disconnector, a kiosk no cable trench reaches.</li>
+        <li>Each switchyard takes the ratings typical for its voltage, such as 3150 A on the busbar and 40 kA for 1 s at 145 kV, and you can change them. A breaker that breaks less than the switchyard's fault current is an error, and so is a disconnector or earthing switch that carries less.</li>
+        <li>A breaker that feeds a transformer is checked against the transformer's full-load current.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="names" aria-labelledby="names-h">
+      <h2 id="names-h">Names and sheets</h2>
+      <p class="gd-sub">Equipment is labelled the IEC 81346 way: =A01 is a bay and =A01-Q0 its breaker.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Code</th><th scope="col">Piece</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Q0</th><td>Circuit breaker</td></tr>
+          <tr><th scope="row">Q1, Q2, Q9</th><td>Disconnector: busbar side (Q2 for the second busbar), line side</td></tr>
+          <tr><th scope="row">Q8</th><td>Earthing switch</td></tr>
+          <tr><th scope="row">T1</th><td>Current transformer</td></tr>
+          <tr><th scope="row">T5</th><td>Voltage transformer</td></tr>
+          <tr><th scope="row">F1</th><td>Surge arrester</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">Sheets follow ISO 5457 with an ISO 7200 title block; text is ISO 3098 lettering.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="parts">
+      <span class="gd-part-k">Part 3</span>
+      <h2>The components</h2>
+      <p>Every piece the Designer draws, with what it is, its sizes by voltage and its figures.</p>
+    </div>
+
+    <section class="gd-sec card" id="library" aria-labelledby="library-h">
+      <h2 id="library-h">Component CAD models</h2>
+      <p class="gd-sub">Each piece has its own page with a DXF drawing, a 3D DXF and a GLB to download, at any voltage class. They are generic outlines sized from typical catalogue figures: close enough for a concept layout and a land take. For detailed design, use the maker's dimension drawings.</p>
+      <ul class="cmp-grid cmp-grid-sm">
+        <li><a href="../components/live-tank-circuit-breaker/"><img src="../components/live-tank-circuit-breaker/img/live-tank-circuit-breaker-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Live tank circuit breaker</span></a></li>
+        <li><a href="../components/disconnector/"><img src="../components/disconnector/img/disconnector-centre-break-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Disconnector</span></a></li>
+        <li><a href="../components/current-transformer/"><img src="../components/current-transformer/img/current-transformer-head-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Current transformer</span></a></li>
+        <li><a href="../components/surge-arrester/"><img src="../components/surge-arrester/img/surge-arrester-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Surge arrester</span></a></li>
+        <li><a href="../components/power-transformer/"><img src="../components/power-transformer/img/power-transformer-60mva-132-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Power transformer</span></a></li>
+        <li><a href="../components/line-entry-gantry/"><img src="../components/line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line entry gantry</span></a></li>
+      </ul>
+      <p class="cmp-all"><a href="../components/">All 22 components</a></p>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to lay one out?</p>
+      <a class="btn-primary gd-open" href="../builder/">Open Designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../../shared.js?v=20261204" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

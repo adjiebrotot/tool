@@ -44,7 +44,8 @@
   "applicationSubCategory": "Electrical substation layout",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-13",
+  "dateModified": "2026-12-14",
+  "screenshot": "https://tool.adjiebrotots.com/og/home.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
   "alternateName": [
@@ -68,6 +69,16 @@
       "@type": "WebApplication",
       "name": "Substation Designer canvas",
       "url": "https://tool.adjiebrotots.com/substation-designer/builder/"
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to use the Substation Designer",
+      "url": "https://tool.adjiebrotots.com/substation-designer/guides/"
+    },
+    {
+      "@type": "CollectionPage",
+      "name": "Substation equipment CAD models",
+      "url": "https://tool.adjiebrotots.com/substation-designer/components/"
     }
   ],
   "author": {
@@ -116,7 +127,7 @@
         <h1 id="sdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>Substation Designer</h1>
         <p class="sdl-lead">Drag a substation together from whole bays and parametric equipment, and get its single line diagram, plan, sections and 3D model.</p>
         <a class="btn-primary sdl-cta" href="builder/">Open Designer</a>
-        <p class="sdl-alt">or read <a href="#sdlBasis">what it checks</a></p>
+        <p class="sdl-alt">or read <a href="guides/">the guide</a></p>
       </div>
       <figure class="sdl-stage">
         <div class="sdl-shot sdl-3d"><img src="img/hero-3d.webp" width="1400" height="857" alt="The 3D model of a 132/33 kV zone substation: two overhead line bays and two 60 MVA transformers on the 132 kV side, an outdoor 33 kV switchyard, the control building, roads, lightning masts and the fence" fetchpriority="high"><span class="sdl-chip">3D model</span></div>
@@ -125,28 +136,26 @@
       </figure>
     </section>
 
-    <section class="card sdl-sec" aria-labelledby="sdlWhat">
-      <h2 id="sdlWhat">What it does</h2>
-      <ul class="sdl-grid">
-        <li>
-          <h3>Start from the Quick Builder or a template</h3>
-          <p>Give the Quick Builder the voltage, the busbar scheme, the number of lines, cables and transformers and the land, and it lays out a concept substation you then edit. Nine templates go from a 66/11 kV distribution substation to a 400 kV breaker and a half.</p>
-          <ul class="sdl-tags" data-no-abbr><li>Single busbar</li><li>Sectionalised busbar</li><li>Double busbar</li><li>Main and transfer</li><li>Breaker and a half</li></ul>
-        </li>
-        <li>
-          <h3>Drag in whole bays or single pieces</h3>
-          <p>An overhead line bay arrives with its disconnectors, breaker, current transformers, line disconnector and earth switch, voltage transformer, arrester and gantry. A single piece drops into a bay where you let go, and the equipment beyond it moves along. Roads and cable trenches are drawn on the plan from point to point, and they join up where they meet: a corner bends, a road ending on another opens a junction, and a trench crossing a road goes under it in ducts. Some of the 23 kinds:</p>
-          <ul class="sdl-tags" data-no-abbr><li>Circuit breaker</li><li>Disconnector</li><li>Earthing switch</li><li>Current transformer</li><li>Surge arrester</li><li>Power transformer</li><li>Gantry</li><li>Lightning mast</li></ul>
-        </li>
-        <li>
-          <h3>Every dimension is a parameter</h3>
-          <p>Each piece is drawn from its own dimensions: a breaker's pole spacing, insulator length and support height, a transformer's tank, radiators, bushings and bund. The defaults follow the voltage of its switchyard. Change one and the plan, the sections and the 3D model redraw.</p>
-        </li>
-        <li>
-          <h3>Drawings and a model to take away</h3>
-          <p>A single line diagram, a plan, a section through every bay and a side elevation of each switchyard, on an A0 to A3 sheet with a title block, and the 3D model. The single line diagram gives each piece its rating, and can show the protection and metering by device number. The equipment schedule counts every piece by type and rating, with its tags.</p>
-          <ul class="sdl-tags" data-no-abbr><li>SVG</li><li>PNG</li><li>PDF</li><li>DXF</li><li>GLB 3D model</li><li>CSV schedule</li></ul>
-        </li>
+    <ol class="sdl-steps" aria-label="How it works">
+      <li><span class="sdl-n" aria-hidden="true">1</span><div><h2>Start</h2><p>From the Quick Builder or one of nine templates, 66 to 400 kV.</p></div></li>
+      <li><span class="sdl-n" aria-hidden="true">2</span><div><h2>Drag and size</h2><p>Whole bays or single pieces, every dimension a parameter.</p></div></li>
+      <li><span class="sdl-n" aria-hidden="true">3</span><div><h2>Take the drawings</h2><p>SLD, plan, sections and 3D as SVG, PDF, DXF and GLB.</p></div></li>
+    </ol>
+
+    <section class="card sdl-sec" aria-labelledby="sdlParts">
+      <div class="sdl-head">
+        <h2 id="sdlParts">Equipment you can drop in</h2>
+        <a href="components/">Free CAD models of all 22 →</a>
+      </div>
+      <ul class="sdl-parts">
+        <li><a href="components/live-tank-circuit-breaker/"><img src="components/live-tank-circuit-breaker/img/live-tank-circuit-breaker-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Circuit breaker</span></a></li>
+        <li><a href="components/disconnector/"><img src="components/disconnector/img/disconnector-centre-break-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Disconnector</span></a></li>
+        <li><a href="components/current-transformer/"><img src="components/current-transformer/img/current-transformer-head-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Current transformer</span></a></li>
+        <li><a href="components/capacitor-voltage-transformer/"><img src="components/capacitor-voltage-transformer/img/capacitor-voltage-transformer-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>CVT</span></a></li>
+        <li><a href="components/surge-arrester/"><img src="components/surge-arrester/img/surge-arrester-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Surge arrester</span></a></li>
+        <li><a href="components/power-transformer/"><img src="components/power-transformer/img/power-transformer-60mva-132-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Power transformer</span></a></li>
+        <li><a href="components/line-entry-gantry/"><img src="components/line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Gantry</span></a></li>
+        <li><a href="components/lightning-mast/"><img src="components/lightning-mast/img/lightning-mast-lattice-22m.webp" alt="" loading="lazy" width="240" height="200"><span>Lightning mast</span></a></li>
       </ul>
     </section>
 
@@ -157,45 +166,24 @@
     </div>
 
     <section class="card sdl-sec" aria-labelledby="sdlBasis">
-      <h2 id="sdlBasis">What it checks</h2>
-      <ul class="sdl-grid">
-        <li>
-          <h3>Clearances from IEC 61936-1</h3>
-          <p>The rated lightning impulse withstand voltage of each switchyard sets N, the minimum clearance from a live part to earth, and the distances built on it: live parts at least N + 2250 mm above where people walk, insulators starting 2250 mm up, and N + 1500 mm from live parts to the fence. A national annex that asks for more goes in as a custom basis.</p>
-        </li>
-        <li>
-          <h3>Phases, gantries and busbars</h3>
-          <p>Neighbouring bays, open disconnector blades and the conductors between equipment are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts. A part that fails turns red on the drawing. Lightning masts are placed, but the zone they protect is not computed: check it by the rolling sphere method of IEEE 998.</p>
-        </li>
-        <li>
-          <h3>Transformer oil and fire</h3>
-          <p>Two transformers closer than the separation IEC 61936-1 sets for their oil volume need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil, a common utility rule.</p>
-        </li>
-        <li>
-          <h3>What goes where</h3>
-          <p>Each piece goes only in the bays that use it: a line trap in a line bay, a cable sealing end in a cable or transformer bay. A breaker, a current transformer or a line trap never ties straight to a busbar, and an earthing switch needs a disconnector between it and the busbar. An edit that breaks one of these is refused. Softer rules are reported instead: an arrester too far from the transformer it guards, a line bay with no line disconnector, a kiosk no cable trench reaches.</p>
-        </li>
-        <li>
-          <h3>Ratings against the fault level</h3>
-          <p>Each switchyard takes the ratings typical for its voltage, such as 3150 A on the busbar and 40 kA for 1 s at 145 kV, and you can change them. A breaker that breaks less than the switchyard's fault current is an error, and so is a disconnector or earthing switch that carries less. A breaker that feeds a transformer is checked against its full-load current.</p>
-        </li>
-        <li>
-          <h3>Designations and drawing sheets</h3>
-          <p>Equipment is labelled the IEC 81346 way: =A01 is a bay, =A01-Q0 its breaker, then Q1 a disconnector, Q8 an earthing switch, T1 a current transformer, T5 a voltage transformer and F1 an arrester. It is drawn on ISO 5457 sheets with an ISO 7200 title block, at a scale from 1:50 to 1:5000. The single line diagram uses the IEC 60617 symbols.</p>
-        </li>
+      <div class="sdl-head">
+        <h2 id="sdlBasis">Checked as you draw</h2>
+        <a href="guides/#checks-basis">How each check works →</a>
+      </div>
+      <ul class="sdl-checks">
+        <li><h3>Clearances</h3><p>Phase to earth, phase to phase and live part heights, IEC 61936-1</p></li>
+        <li><h3>Fence</h3><p>Boundary clearance from live parts</p></li>
+        <li><h3>Oil and fire</h3><p>Transformer separation, fire walls and bunds</p></li>
+        <li><h3>Ratings</h3><p>Breaking and short-time current against the fault level</p></li>
+        <li><h3>Placement</h3><p>Each piece only in the bays that use it</p></li>
+        <li><h3>Designations</h3><p>IEC 81346 tags on every view and the schedule</p></li>
       </ul>
-    </section>
-
-    <section class="card sdl-sec" aria-labelledby="sdlShapes">
-      <h2 id="sdlShapes">Where the shapes come from</h2>
-      <p class="sdl-p">The equipment is drawn as generic outlines sized from typical catalogue figures at each voltage: close enough for a concept layout, a land take and a first look at the sections. For detailed design, replace them with the maker's dimension drawings. Breaker, disconnector and transformer makers publish these in their catalogues, and CAD libraries such as <a href="https://www.traceparts.com/" target="_blank" rel="noopener">TraceParts</a>, <a href="https://www.partcommunity.com/" target="_blank" rel="noopener">CADENAS PARTcommunity</a> and <a href="https://www.bimobject.com/" target="_blank" rel="noopener">BIMobject</a> carry models from many of them.</p>
-      <p class="sdl-p">The DXF of a plan or section is in metres with one layer for each kind of line, so a maker's drawing inserted at 1:1 lands at true size, and the GLB model opens in Blender and most 3D viewers.</p>
     </section>
   </main>
 
   <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-13">13 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-14">14 December 2026</time></span></p>
     <div class="sdl-made">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="sdl-flag">
       <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>

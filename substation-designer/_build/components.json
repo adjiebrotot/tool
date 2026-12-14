@@ -1,0 +1,4098 @@
+{
+ "disconnector": {
+  "name": "Disconnector",
+  "desig": "Q1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "variant",
+    "label": "Type",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "cb",
+      "Centre break"
+     ],
+     [
+      "db",
+      "Double break"
+     ],
+     [
+      "vb",
+      "Vertical break"
+     ],
+     [
+      "pg",
+      "Pantograph"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "state",
+    "label": "Normally",
+    "unit": "",
+    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Insulator height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "A",
+    "label": "Column spacing",
+    "unit": "m",
+    "tip": "Centre to centre of the outer insulator columns of one pole.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "es",
+    "label": "Earthing switch",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "a",
+      "On the busbar side"
+     ],
+     [
+      "b",
+      "On the line side"
+     ],
+     [
+      "both",
+      "Both sides"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Sizes the blade tube.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Ik",
+    "label": "Short-time current",
+    "unit": "kA",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supStyle",
+    "label": "Support steel",
+    "unit": "",
+    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.",
+    "opts": [
+     [
+      "lattice",
+      "Lattice"
+     ],
+     [
+      "tube",
+      "Tubular"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "disconnector-centre-break-33kv": {
+    "variant": "centre-break",
+    "size": "33kv",
+    "title": "Disconnector, Centre break, 33 kV",
+    "P": {
+     "variant": "cb",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.45,
+     "A": 0.7,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.52,
+     "W": 5.01,
+     "H": 3.23
+    },
+    "glb": 208304
+   },
+   "disconnector-centre-break-66kv": {
+    "variant": "centre-break",
+    "size": "66kv",
+    "title": "Disconnector, Centre break, 66 kV",
+    "P": {
+     "variant": "cb",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.75,
+     "A": 1,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.82,
+     "W": 6.21,
+     "H": 3.54
+    },
+    "glb": 252024
+   },
+   "disconnector-centre-break-132kv": {
+    "variant": "centre-break",
+    "size": "132kv",
+    "title": "Disconnector, Centre break, 132 kV",
+    "P": {
+     "variant": "cb",
+     "state": "closed",
+     "supH": 2.7,
+     "insH": 1.45,
+     "A": 1.7,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.53,
+     "W": 8.23,
+     "H": 4.45
+    },
+    "glb": 326384
+   },
+   "disconnector-centre-break-220kv": {
+    "variant": "centre-break",
+    "size": "220kv",
+    "title": "Disconnector, Centre break, 220 kV",
+    "P": {
+     "variant": "cb",
+     "state": "closed",
+     "supH": 3,
+     "insH": 2.3,
+     "A": 2.6,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 3.44,
+     "W": 11.42,
+     "H": 5.62
+    },
+    "glb": 469136
+   },
+   "disconnector-centre-break-400kv": {
+    "variant": "centre-break",
+    "size": "400kv",
+    "title": "Disconnector, Centre break, 400 kV",
+    "P": {
+     "variant": "cb",
+     "state": "closed",
+     "supH": 3.5,
+     "insH": 3.22,
+     "A": 4.1,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 4.99,
+     "W": 18.92,
+     "H": 7.08
+    },
+    "glb": 492460
+   },
+   "disconnector-double-break-33kv": {
+    "variant": "double-break",
+    "size": "33kv",
+    "title": "Disconnector, Double break, 33 kV",
+    "P": {
+     "variant": "db",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.45,
+     "A": 0.95,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.77,
+     "W": 5.01,
+     "H": 3.27
+    },
+    "glb": 246684
+   },
+   "disconnector-double-break-66kv": {
+    "variant": "double-break",
+    "size": "66kv",
+    "title": "Disconnector, Double break, 66 kV",
+    "P": {
+     "variant": "db",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.75,
+     "A": 1.5,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.32,
+     "W": 6.21,
+     "H": 3.57
+    },
+    "glb": 311416
+   },
+   "disconnector-double-break-132kv": {
+    "variant": "double-break",
+    "size": "132kv",
+    "title": "Disconnector, Double break, 132 kV",
+    "P": {
+     "variant": "db",
+     "state": "closed",
+     "supH": 2.7,
+     "insH": 1.45,
+     "A": 2.13,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.96,
+     "W": 8.23,
+     "H": 4.48
+    },
+    "glb": 412852
+   },
+   "disconnector-double-break-220kv": {
+    "variant": "double-break",
+    "size": "220kv",
+    "title": "Disconnector, Double break, 220 kV",
+    "P": {
+     "variant": "db",
+     "state": "closed",
+     "supH": 3,
+     "insH": 2.3,
+     "A": 3.2,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 4.04,
+     "W": 12,
+     "H": 5.65
+    },
+    "glb": 607692
+   },
+   "disconnector-double-break-400kv": {
+    "variant": "double-break",
+    "size": "400kv",
+    "title": "Disconnector, Double break, 400 kV",
+    "P": {
+     "variant": "db",
+     "state": "closed",
+     "supH": 3.5,
+     "insH": 3.22,
+     "A": 5.28,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 6.17,
+     "W": 20.08,
+     "H": 7.1
+    },
+    "glb": 691540
+   },
+   "disconnector-vertical-break-33kv": {
+    "variant": "vertical-break",
+    "size": "33kv",
+    "title": "Disconnector, Vertical break, 33 kV",
+    "P": {
+     "variant": "vb",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.45,
+     "A": 0.7,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.52,
+     "W": 5.01,
+     "H": 3.75
+    },
+    "glb": 236372
+   },
+   "disconnector-vertical-break-66kv": {
+    "variant": "vertical-break",
+    "size": "66kv",
+    "title": "Disconnector, Vertical break, 66 kV",
+    "P": {
+     "variant": "vb",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.75,
+     "A": 1,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.82,
+     "W": 6.21,
+     "H": 4.35
+    },
+    "glb": 294256
+   },
+   "disconnector-vertical-break-132kv": {
+    "variant": "vertical-break",
+    "size": "132kv",
+    "title": "Disconnector, Vertical break, 132 kV",
+    "P": {
+     "variant": "vb",
+     "state": "closed",
+     "supH": 2.7,
+     "insH": 1.45,
+     "A": 1.7,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.53,
+     "W": 8.23,
+     "H": 5.96
+    },
+    "glb": 402568
+   },
+   "disconnector-vertical-break-220kv": {
+    "variant": "vertical-break",
+    "size": "220kv",
+    "title": "Disconnector, Vertical break, 220 kV",
+    "P": {
+     "variant": "vb",
+     "state": "closed",
+     "supH": 3,
+     "insH": 2.3,
+     "A": 2.6,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 3.44,
+     "W": 11.25,
+     "H": 8.01
+    },
+    "glb": 559584
+   },
+   "disconnector-vertical-break-400kv": {
+    "variant": "vertical-break",
+    "size": "400kv",
+    "title": "Disconnector, Vertical break, 400 kV",
+    "P": {
+     "variant": "vb",
+     "state": "closed",
+     "supH": 3.5,
+     "insH": 3.22,
+     "A": 4.1,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 4.99,
+     "W": 16.08,
+     "H": 10.95
+    },
+    "glb": 626544
+   },
+   "disconnector-pantograph-33kv": {
+    "variant": "pantograph",
+    "size": "33kv",
+    "title": "Disconnector, Pantograph, 33 kV",
+    "P": {
+     "variant": "pg",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.45,
+     "A": 0,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.33,
+     "W": 3.69,
+     "H": 5.91
+    },
+    "glb": 118900
+   },
+   "disconnector-pantograph-66kv": {
+    "variant": "pantograph",
+    "size": "66kv",
+    "title": "Disconnector, Pantograph, 66 kV",
+    "P": {
+     "variant": "pg",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.75,
+     "A": 0,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.33,
+     "W": 4.89,
+     "H": 6.21
+    },
+    "glb": 152864
+   },
+   "disconnector-pantograph-132kv": {
+    "variant": "pantograph",
+    "size": "132kv",
+    "title": "Disconnector, Pantograph, 132 kV",
+    "P": {
+     "variant": "pg",
+     "state": "closed",
+     "supH": 2.7,
+     "insH": 1.45,
+     "A": 0,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.33,
+     "W": 6.93,
+     "H": 7.11
+    },
+    "glb": 215096
+   },
+   "disconnector-pantograph-220kv": {
+    "variant": "pantograph",
+    "size": "220kv",
+    "title": "Disconnector, Pantograph, 220 kV",
+    "P": {
+     "variant": "pg",
+     "state": "closed",
+     "supH": 3,
+     "insH": 2.3,
+     "A": 0,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.33,
+     "W": 9.98,
+     "H": 8.26
+    },
+    "glb": 315612
+   },
+   "disconnector-pantograph-400kv": {
+    "variant": "pantograph",
+    "size": "400kv",
+    "title": "Disconnector, Pantograph, 400 kV",
+    "P": {
+     "variant": "pg",
+     "state": "closed",
+     "supH": 3.5,
+     "insH": 3.22,
+     "A": 0,
+     "es": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.33,
+     "W": 16.08,
+     "H": 9.68
+    },
+    "glb": 422748
+   }
+  }
+ },
+ "live-tank-circuit-breaker": {
+  "name": "Circuit breaker (live tank)",
+  "desig": "Q0",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "variant",
+    "label": "Pole",
+    "unit": "",
+    "tip": "Live tank SF6 poles: one interrupter on a column up to about 245 kV, two in a T above it from 300 kV, four (two units each side) for 550 kV and above.",
+    "opts": [
+     [
+      "single",
+      "I-type, one break"
+     ],
+     [
+      "double",
+      "T-type, two breaks"
+     ],
+     [
+      "quad",
+      "T-type, four breaks"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "state",
+    "label": "Normally",
+    "unit": "",
+    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "colH",
+    "label": "Column insulator",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "intH",
+    "label": "Interrupter length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supStyle",
+    "label": "Support steel",
+    "unit": "",
+    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.",
+    "opts": [
+     [
+      "lattice",
+      "Lattice"
+     ],
+     [
+      "tube",
+      "Tubular"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mech",
+    "label": "Operating mechanism",
+    "unit": "",
+    "tip": "One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing.",
+    "opts": [
+     [
+      "common",
+      "One for three poles"
+     ],
+     [
+      "pole",
+      "One per pole"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Isc",
+    "label": "Short-circuit breaking current",
+    "unit": "kA",
+    "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "live-tank-circuit-breaker-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Live tank circuit breaker, 33 kV",
+    "P": {
+     "variant": "single",
+     "state": "closed",
+     "supH": 2.5,
+     "colH": 0.45,
+     "intH": 0.41,
+     "support": "common",
+     "supStyle": "lattice",
+     "mech": "common",
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 1.61,
+     "W": 4.84,
+     "H": 3.92
+    },
+    "glb": 146776
+   },
+   "live-tank-circuit-breaker-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Live tank circuit breaker, 66 kV",
+    "P": {
+     "variant": "single",
+     "state": "closed",
+     "supH": 2.5,
+     "colH": 0.77,
+     "intH": 0.71,
+     "support": "common",
+     "supStyle": "lattice",
+     "mech": "common",
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 1.61,
+     "W": 6.03,
+     "H": 4.54
+    },
+    "glb": 175580
+   },
+   "live-tank-circuit-breaker-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Live tank circuit breaker, 132 kV",
+    "P": {
+     "variant": "single",
+     "state": "closed",
+     "supH": 2.7,
+     "colH": 1.5,
+     "intH": 1.38,
+     "support": "common",
+     "supStyle": "lattice",
+     "mech": "common",
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 1.61,
+     "W": 8.05,
+     "H": 6.14
+    },
+    "glb": 252220
+   },
+   "live-tank-circuit-breaker-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Live tank circuit breaker, 220 kV",
+    "P": {
+     "variant": "single",
+     "state": "closed",
+     "supH": 3,
+     "colH": 2.3,
+     "intH": 2.12,
+     "support": "individual",
+     "supStyle": "tube",
+     "mech": "pole",
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 1.71,
+     "W": 9.79,
+     "H": 7.98
+    },
+    "glb": 334568
+   },
+   "live-tank-circuit-breaker-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Live tank circuit breaker, 400 kV",
+    "P": {
+     "variant": "double",
+     "state": "closed",
+     "supH": 3.5,
+     "colH": 3.83,
+     "intH": 2.26,
+     "support": "individual",
+     "supStyle": "tube",
+     "mech": "pole",
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 6.34,
+     "W": 15.89,
+     "H": 8.01
+    },
+    "glb": 776640
+   }
+  }
+ },
+ "dead-tank-circuit-breaker": {
+  "name": "Circuit breaker (dead tank)",
+  "desig": "Q0",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "state",
+    "label": "Normally",
+    "unit": "",
+    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tankZ",
+    "label": "Tank axis height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bushL",
+    "label": "Bushing length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tilt",
+    "label": "Bushing tilt",
+    "unit": "°",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Isc",
+    "label": "Short-circuit breaking current",
+    "unit": "kA",
+    "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "dead-tank-circuit-breaker-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Dead tank circuit breaker, 33 kV",
+    "P": {
+     "state": "closed",
+     "tankZ": 1.81,
+     "bushL": 0.56,
+     "tilt": 22,
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 2.8,
+     "W": 6.08,
+     "H": 3.43
+    },
+    "glb": 174084
+   },
+   "dead-tank-circuit-breaker-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Dead tank circuit breaker, 66 kV",
+    "P": {
+     "state": "closed",
+     "tankZ": 1.88,
+     "bushL": 0.96,
+     "tilt": 22,
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 3.3,
+     "W": 7.28,
+     "H": 3.93
+    },
+    "glb": 219864
+   },
+   "dead-tank-circuit-breaker-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Dead tank circuit breaker, 132 kV",
+    "P": {
+     "state": "closed",
+     "tankZ": 2.01,
+     "bushL": 1.88,
+     "tilt": 22,
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 4.38,
+     "W": 9.28,
+     "H": 5.04
+    },
+    "glb": 309276
+   },
+   "dead-tank-circuit-breaker-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Dead tank circuit breaker, 220 kV",
+    "P": {
+     "state": "closed",
+     "tankZ": 2.19,
+     "bushL": 2.88,
+     "tilt": 22,
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 5.72,
+     "W": 12.28,
+     "H": 6.33
+    },
+    "glb": 450988
+   },
+   "dead-tank-circuit-breaker-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Dead tank circuit breaker, 400 kV",
+    "P": {
+     "state": "closed",
+     "tankZ": 2.51,
+     "bushL": 4.56,
+     "tilt": 22,
+     "mat": "porc",
+     "Ir": 2000,
+     "Isc": 40
+    },
+    "dims": {
+     "L": 8.06,
+     "W": 18.28,
+     "H": 8.51
+    },
+    "glb": 610828
+   }
+  }
+ },
+ "earthing-switch": {
+  "name": "Earthing switch",
+  "desig": "Q8",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "state",
+    "label": "Normally",
+    "unit": "",
+    "tip": "How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C. Double-click it in any view to open or close it.",
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Insulator height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Ik",
+    "label": "Short-time current",
+    "unit": "kA",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supStyle",
+    "label": "Support steel",
+    "unit": "",
+    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.",
+    "opts": [
+     [
+      "lattice",
+      "Lattice"
+     ],
+     [
+      "tube",
+      "Tubular"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "earthing-switch-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Earthing switch, 33 kV",
+    "P": {
+     "state": "open",
+     "supH": 2.5,
+     "insH": 0.45,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.91,
+     "W": 4.96,
+     "H": 3.07
+    },
+    "glb": 110076
+   },
+   "earthing-switch-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Earthing switch, 66 kV",
+    "P": {
+     "state": "open",
+     "supH": 2.5,
+     "insH": 0.77,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.91,
+     "W": 6.16,
+     "H": 3.39
+    },
+    "glb": 128524
+   },
+   "earthing-switch-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Earthing switch, 132 kV",
+    "P": {
+     "state": "open",
+     "supH": 2.7,
+     "insH": 1.5,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.61,
+     "W": 8.18,
+     "H": 4.32
+    },
+    "glb": 164816
+   },
+   "earthing-switch-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Earthing switch, 220 kV",
+    "P": {
+     "state": "open",
+     "supH": 3,
+     "insH": 2.3,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.43,
+     "W": 11.2,
+     "H": 5.46
+    },
+    "glb": 236656
+   },
+   "earthing-switch-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Earthing switch, 400 kV",
+    "P": {
+     "state": "open",
+     "supH": 3.5,
+     "insH": 3.65,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 3.81,
+     "W": 17.24,
+     "H": 7.31
+    },
+    "glb": 299232
+   }
+  }
+ },
+ "current-transformer": {
+  "name": "Current transformer",
+  "desig": "T1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "variant",
+    "label": "Design",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "head",
+      "Top core (head)"
+     ],
+     [
+      "tank",
+      "Hairpin (tank)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Insulator height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "headD",
+    "label": "Head diameter",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ratio",
+    "label": "Ratio",
+    "unit": "",
+    "tip": "Primary current (A) and the tapping, over the 1 A secondary.",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "cores",
+    "label": "Cores",
+    "unit": "",
+    "tip": "Class of each core: protection, then metering.",
+    "opts": null,
+    "text": true
+   }
+  ],
+  "files": {
+   "current-transformer-head-33kv": {
+    "variant": "head",
+    "size": "33kv",
+    "title": "Current transformer, Top core (head type), 33 kV",
+    "P": {
+     "variant": "head",
+     "supH": 2.5,
+     "insH": 0.5,
+     "headD": 0.49,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.79,
+     "W": 4.87,
+     "H": 4.5
+    },
+    "glb": 258592
+   },
+   "current-transformer-head-66kv": {
+    "variant": "head",
+    "size": "66kv",
+    "title": "Current transformer, Top core (head type), 66 kV",
+    "P": {
+     "variant": "head",
+     "supH": 2.5,
+     "insH": 0.85,
+     "headD": 0.52,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.82,
+     "W": 6.06,
+     "H": 4.91
+    },
+    "glb": 274144
+   },
+   "current-transformer-head-132kv": {
+    "variant": "head",
+    "size": "132kv",
+    "title": "Current transformer, Top core (head type), 132 kV",
+    "P": {
+     "variant": "head",
+     "supH": 2.7,
+     "insH": 1.65,
+     "headD": 0.6,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.89,
+     "W": 8.08,
+     "H": 6.06
+    },
+    "glb": 314476
+   },
+   "current-transformer-head-220kv": {
+    "variant": "head",
+    "size": "220kv",
+    "title": "Current transformer, Top core (head type), 220 kV",
+    "P": {
+     "variant": "head",
+     "supH": 3,
+     "insH": 2.53,
+     "headD": 0.7,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.98,
+     "W": 9.82,
+     "H": 7.43
+    },
+    "glb": 325116
+   },
+   "current-transformer-head-400kv": {
+    "variant": "head",
+    "size": "400kv",
+    "title": "Current transformer, Top core (head type), 400 kV",
+    "P": {
+     "variant": "head",
+     "supH": 3.5,
+     "insH": 4.02,
+     "headD": 0.87,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 2.13,
+     "W": 15.99,
+     "H": 9.75
+    },
+    "glb": 428364
+   },
+   "current-transformer-tank-33kv": {
+    "variant": "tank",
+    "size": "33kv",
+    "title": "Current transformer, Bottom core (tank type), 33 kV",
+    "P": {
+     "variant": "tank",
+     "supH": 2.5,
+     "insH": 0.5,
+     "headD": 0.43,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.84,
+     "W": 4.87,
+     "H": 4.31
+    },
+    "glb": 227288
+   },
+   "current-transformer-tank-66kv": {
+    "variant": "tank",
+    "size": "66kv",
+    "title": "Current transformer, Bottom core (tank type), 66 kV",
+    "P": {
+     "variant": "tank",
+     "supH": 2.5,
+     "insH": 0.85,
+     "headD": 0.46,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.88,
+     "W": 6.06,
+     "H": 4.73
+    },
+    "glb": 242836
+   },
+   "current-transformer-tank-132kv": {
+    "variant": "tank",
+    "size": "132kv",
+    "title": "Current transformer, Bottom core (tank type), 132 kV",
+    "P": {
+     "variant": "tank",
+     "supH": 2.7,
+     "insH": 1.65,
+     "headD": 0.52,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 1.94,
+     "W": 8.08,
+     "H": 5.88
+    },
+    "glb": 283172
+   },
+   "current-transformer-tank-220kv": {
+    "variant": "tank",
+    "size": "220kv",
+    "title": "Current transformer, Bottom core (tank type), 220 kV",
+    "P": {
+     "variant": "tank",
+     "supH": 3,
+     "insH": 2.53,
+     "headD": 0.6,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 2.03,
+     "W": 9.95,
+     "H": 7.26
+    },
+    "glb": 322316
+   },
+   "current-transformer-tank-400kv": {
+    "variant": "tank",
+    "size": "400kv",
+    "title": "Current transformer, Bottom core (tank type), 400 kV",
+    "P": {
+     "variant": "tank",
+     "supH": 3.5,
+     "insH": 4.02,
+     "headD": 0.74,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S"
+    },
+    "dims": {
+     "L": 2.19,
+     "W": 16.12,
+     "H": 9.6
+    },
+    "glb": 394900
+   }
+  }
+ },
+ "voltage-transformer": {
+  "name": "Voltage transformer (inductive)",
+  "desig": "T5",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Insulator height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ratio",
+    "label": "Ratio",
+    "unit": "",
+    "tip": "Primary over the secondary windings, in kV.",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "cls",
+    "label": "Class",
+    "unit": "",
+    "tip": "Metering class, then protection class.",
+    "opts": null,
+    "text": true
+   }
+  ],
+  "files": {
+   "voltage-transformer-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Inductive voltage transformer, 33 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.46,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "33/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P"
+    },
+    "dims": {
+     "L": 1.74,
+     "W": 4.87,
+     "H": 4.12
+    },
+    "glb": 169244
+   },
+   "voltage-transformer-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Inductive voltage transformer, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.79,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "66/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P"
+    },
+    "dims": {
+     "L": 1.75,
+     "W": 6.06,
+     "H": 4.51
+    },
+    "glb": 184808
+   },
+   "voltage-transformer-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Inductive voltage transformer, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "insH": 1.53,
+     "support": "common",
+     "mat": "porc",
+     "ratio": "132/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P"
+    },
+    "dims": {
+     "L": 1.78,
+     "W": 8.08,
+     "H": 5.58
+    },
+    "glb": 225144
+   },
+   "voltage-transformer-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Inductive voltage transformer, 220 kV",
+    "P": {
+     "supH": 3,
+     "insH": 2.35,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "220/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P"
+    },
+    "dims": {
+     "L": 1.84,
+     "W": 9.9,
+     "H": 6.87
+    },
+    "glb": 230600
+   },
+   "voltage-transformer-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Inductive voltage transformer, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "insH": 3.72,
+     "support": "individual",
+     "mat": "porc",
+     "ratio": "400/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P"
+    },
+    "dims": {
+     "L": 2,
+     "W": 16.07,
+     "H": 9.05
+    },
+    "glb": 322180
+   }
+  }
+ },
+ "capacitor-voltage-transformer": {
+  "name": "Capacitor voltage transformer",
+  "desig": "T5",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "stackH",
+    "label": "Capacitor stack height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "units",
+    "label": "Capacitor units",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "hf",
+    "label": "Carrier (HF) terminal",
+    "unit": "",
+    "tip": "Power line carrier is coupled through the CVT: its HF terminal and earthing switch sit on the terminal box. Fit it where the line has a line trap.",
+    "opts": [
+     [
+      "no",
+      "None"
+     ],
+     [
+      "yes",
+      "Fitted, for a line trap"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ratio",
+    "label": "Ratio",
+    "unit": "",
+    "tip": "Primary over the secondary windings, in kV.",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "cls",
+    "label": "Class",
+    "unit": "",
+    "tip": "Metering class, then protection class.",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "C",
+    "label": "Capacitance",
+    "unit": "pF",
+    "tip": "Of the whole divider. Sets the carrier coupling and the burden it can carry.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "capacitor-voltage-transformer-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Capacitor voltage transformer, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "stackH": 0.92,
+     "units": 1,
+     "support": "common",
+     "mat": "porc",
+     "hf": "no",
+     "ratio": "66/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P",
+     "C": 10000
+    },
+    "dims": {
+     "L": 1.8,
+     "W": 6.06,
+     "H": 4.47
+    },
+    "glb": 135552
+   },
+   "capacitor-voltage-transformer-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Capacitor voltage transformer, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "stackH": 1.8,
+     "units": 1,
+     "support": "common",
+     "mat": "porc",
+     "hf": "no",
+     "ratio": "132/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P",
+     "C": 8800
+    },
+    "dims": {
+     "L": 1.8,
+     "W": 8.08,
+     "H": 5.6
+    },
+    "glb": 182508
+   },
+   "capacitor-voltage-transformer-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Capacitor voltage transformer, 220 kV",
+    "P": {
+     "supH": 3,
+     "stackH": 2.76,
+     "units": 2,
+     "support": "individual",
+     "mat": "porc",
+     "hf": "no",
+     "ratio": "220/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P",
+     "C": 6600
+    },
+    "dims": {
+     "L": 1.77,
+     "W": 9.78,
+     "H": 6.92
+    },
+    "glb": 227268
+   },
+   "capacitor-voltage-transformer-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Capacitor voltage transformer, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "stackH": 4.38,
+     "units": 3,
+     "support": "individual",
+     "mat": "porc",
+     "hf": "no",
+     "ratio": "400/√3 : 0.11/√3 : 0.11/√3 kV",
+     "cls": "0.2/3P",
+     "C": 4400
+    },
+    "dims": {
+     "L": 1.84,
+     "W": 15.92,
+     "H": 9.14
+    },
+    "glb": 312392
+   }
+  }
+ },
+ "surge-arrester": {
+  "name": "Surge arrester",
+  "desig": "F1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Ur",
+    "label": "Rated voltage Ur",
+    "unit": "kV",
+    "tip": "Rated voltage of the arrester, about 0.8 Um on an earthed system. A higher Ur gives a taller arrester.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cls",
+    "label": "Class",
+    "unit": "",
+    "tip": "Line discharge class of IEC 60099-4:2014: the energy it takes in one discharge. SL light, SM medium, SH heavy (long lines, cable ends, high Um).",
+    "opts": [
+     [
+      "SL",
+      "Station, SL"
+     ],
+     [
+      "SM",
+      "Station, SM"
+     ],
+     [
+      "SH",
+      "Station, SH"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "h",
+    "label": "Arrester height",
+    "unit": "m",
+    "tip": "Housing height. Grows with the rated voltage Ur the arrester is chosen for.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "units",
+    "label": "Stacked units",
+    "unit": "",
+    "tip": "Metal-oxide units stack in series, each about 1.7 m at most, flanged end to end.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Housing",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "poly",
+      "Composite (silicone)"
+     ],
+     [
+      "porc",
+      "Porcelain"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "surge-arrester-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Surge arrester, 33 kV",
+    "P": {
+     "supH": 2.5,
+     "Ur": 30,
+     "cls": "SL",
+     "h": 0.55,
+     "units": 1,
+     "support": "common",
+     "mat": "poly"
+    },
+    "dims": {
+     "L": 0.85,
+     "W": 4.87,
+     "H": 3.43
+    },
+    "glb": 156224
+   },
+   "surge-arrester-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Surge arrester, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "Ur": 60,
+     "cls": "SL",
+     "h": 0.9,
+     "units": 1,
+     "support": "common",
+     "mat": "poly"
+    },
+    "dims": {
+     "L": 0.85,
+     "W": 6.06,
+     "H": 3.78
+    },
+    "glb": 176992
+   },
+   "surge-arrester-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Surge arrester, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "Ur": 120,
+     "cls": "SM",
+     "h": 1.5,
+     "units": 1,
+     "support": "common",
+     "mat": "poly"
+    },
+    "dims": {
+     "L": 0.85,
+     "W": 8.08,
+     "H": 4.58
+    },
+    "glb": 206944
+   },
+   "surge-arrester-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Surge arrester, 220 kV",
+    "P": {
+     "supH": 3,
+     "Ur": 198,
+     "cls": "SM",
+     "h": 2.35,
+     "units": 2,
+     "support": "individual",
+     "mat": "poly"
+    },
+    "dims": {
+     "L": 0.79,
+     "W": 9.78,
+     "H": 5.73
+    },
+    "glb": 242644
+   },
+   "surge-arrester-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Surge arrester, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "Ur": 336,
+     "cls": "SH",
+     "h": 3.85,
+     "units": 3,
+     "support": "individual",
+     "mat": "poly"
+    },
+    "dims": {
+     "L": 1.1,
+     "W": 16.1,
+     "H": 7.73
+    },
+    "glb": 341576
+   }
+  }
+ },
+ "line-trap": {
+  "name": "Line trap",
+  "desig": "L1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mount",
+    "label": "Mounting",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "post",
+      "On its own post insulators"
+     ],
+     [
+      "cvt",
+      "On top of the CVT"
+     ],
+     [
+      "hang",
+      "Hung from the gantry beam"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "baseZ",
+    "label": "Mounting height",
+    "unit": "m",
+    "tip": "On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Continuous current the winding carries. A higher current means a thicker, taller coil.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mH",
+    "label": "Inductance",
+    "unit": "mH",
+    "tip": "Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Pedestal insulators",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "coilD",
+    "label": "Coil diameter",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "coilH",
+    "label": "Coil height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "line-trap-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Line trap, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "mount": "post",
+     "baseZ": 4.34,
+     "Ir": 2000,
+     "mH": 0.5,
+     "insH": 0.77,
+     "coilD": 1,
+     "coilH": 0.78,
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.4,
+     "W": 5.02,
+     "H": 4.33
+    },
+    "glb": 222636
+   },
+   "line-trap-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Line trap, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "mount": "post",
+     "baseZ": 5.47,
+     "Ir": 2000,
+     "mH": 0.5,
+     "insH": 1.5,
+     "coilD": 1,
+     "coilH": 0.78,
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.4,
+     "W": 7.02,
+     "H": 5.26
+    },
+    "glb": 331504
+   },
+   "line-trap-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Line trap, 220 kV",
+    "P": {
+     "supH": 3,
+     "mount": "post",
+     "baseZ": 6.79,
+     "Ir": 2000,
+     "mH": 1,
+     "insH": 2.3,
+     "coilD": 1.05,
+     "coilH": 0.87,
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.45,
+     "W": 10.25,
+     "H": 6.45
+    },
+    "glb": 488788
+   },
+   "line-trap-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Line trap, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "mount": "post",
+     "baseZ": 9.01,
+     "Ir": 2000,
+     "mH": 1,
+     "insH": 3.65,
+     "coilD": 1.05,
+     "coilH": 0.87,
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 1.45,
+     "W": 16.25,
+     "H": 8.3
+    },
+    "glb": 675408
+   }
+  }
+ },
+ "post-insulator": {
+  "name": "Post insulator support",
+  "desig": "P1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Insulator height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "post-insulator-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Station post insulator, 33 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.45,
+     "support": "individual",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.7,
+     "W": 3.5,
+     "H": 3.34
+    },
+    "glb": 62028
+   },
+   "post-insulator-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Station post insulator, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.77,
+     "support": "individual",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.7,
+     "W": 4.7,
+     "H": 3.66
+    },
+    "glb": 77644
+   },
+   "post-insulator-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Station post insulator, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "insH": 1.5,
+     "support": "individual",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.71,
+     "W": 6.71,
+     "H": 4.59
+    },
+    "glb": 115340
+   },
+   "post-insulator-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Station post insulator, 220 kV",
+    "P": {
+     "supH": 3,
+     "insH": 2.3,
+     "support": "individual",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.8,
+     "W": 9.8,
+     "H": 5.69
+    },
+    "glb": 175860
+   },
+   "post-insulator-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Station post insulator, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "insH": 3.65,
+     "support": "individual",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 0.94,
+     "W": 15.94,
+     "H": 7.54
+    },
+    "glb": 239756
+   }
+  }
+ },
+ "cable-sealing-end": {
+  "name": "Cable sealing end",
+  "desig": "X1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "supH",
+    "label": "Support height",
+    "unit": "m",
+    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "insH",
+    "label": "Termination height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cable",
+    "label": "Cable",
+    "unit": "",
+    "tip": "Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "support",
+    "label": "Support structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "common",
+      "Common, one for three phases"
+     ],
+     [
+      "individual",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "guard",
+    "label": "Anti-climb guard",
+    "unit": "",
+    "tip": "A mesh screen round the foot of the support, so no one climbs to the live terminations.",
+    "opts": [
+     [
+      "no",
+      "None"
+     ],
+     [
+      "mesh",
+      "Mesh guard round the structure"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "cable-sealing-end-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Cable sealing end, 33 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.56,
+     "cable": "1 × 630 mm² Cu XLPE",
+     "support": "common",
+     "guard": "no",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.55,
+     "W": 4.8,
+     "H": 3.32
+    },
+    "glb": 239904
+   },
+   "cable-sealing-end-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Cable sealing end, 66 kV",
+    "P": {
+     "supH": 2.5,
+     "insH": 0.96,
+     "cable": "1 × 630 mm² Cu XLPE",
+     "support": "common",
+     "guard": "no",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.55,
+     "W": 6,
+     "H": 3.72
+    },
+    "glb": 262016
+   },
+   "cable-sealing-end-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Cable sealing end, 132 kV",
+    "P": {
+     "supH": 2.7,
+     "insH": 1.88,
+     "cable": "1 × 630 mm² Cu XLPE",
+     "support": "common",
+     "guard": "no",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.55,
+     "W": 8,
+     "H": 4.84
+    },
+    "glb": 312196
+   },
+   "cable-sealing-end-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Cable sealing end, 220 kV",
+    "P": {
+     "supH": 3,
+     "insH": 2.88,
+     "cable": "1 × 630 mm² Cu XLPE",
+     "support": "individual",
+     "guard": "no",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.5,
+     "W": 10.25,
+     "H": 6.14
+    },
+    "glb": 331040
+   },
+   "cable-sealing-end-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Cable sealing end, 400 kV",
+    "P": {
+     "supH": 3.5,
+     "insH": 4.56,
+     "cable": "1 × 630 mm² Cu XLPE",
+     "support": "individual",
+     "guard": "no",
+     "mat": "porc"
+    },
+    "dims": {
+     "L": 2.5,
+     "W": 16.25,
+     "H": 8.32
+    },
+    "glb": 411680
+   }
+  }
+ },
+ "line-entry-gantry": {
+  "name": "Line entry gantry",
+  "desig": "G1",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "beamZ",
+    "label": "Beam height",
+    "unit": "m",
+    "tip": "Height of the girder centre line, where the line is strained off.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "peak",
+    "label": "Earthwire peak",
+    "unit": "m",
+    "tip": "How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "style",
+    "label": "Structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "lattice",
+      "Lattice steel"
+     ],
+     [
+      "tubular",
+      "Tubular steel"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "strL",
+    "label": "Tension string length",
+    "unit": "m",
+    "tip": "Overall length of each tension insulator string with its fittings. Double strings from 300 kV.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "stub",
+    "label": "Line shown beyond",
+    "unit": "m",
+    "tip": "Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "line-entry-gantry-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Line entry gantry, 33 kV",
+    "P": {
+     "beamZ": 7.5,
+     "peak": 2.18,
+     "style": "tubular",
+     "strL": 1.43,
+     "stub": 12
+    },
+    "dims": {
+     "L": 15.4,
+     "W": 6.54,
+     "H": 10.05
+    },
+    "glb": 176896
+   },
+   "line-entry-gantry-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Line entry gantry, 66 kV",
+    "P": {
+     "beamZ": 9,
+     "peak": 2.36,
+     "style": "tubular",
+     "strL": 1.67,
+     "stub": 12
+    },
+    "dims": {
+     "L": 15.88,
+     "W": 9.06,
+     "H": 11.72
+    },
+    "glb": 187252
+   },
+   "line-entry-gantry-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Line entry gantry, 132 kV",
+    "P": {
+     "beamZ": 11.5,
+     "peak": 2.73,
+     "style": "lattice",
+     "strL": 2.14,
+     "stub": 12
+    },
+    "dims": {
+     "L": 17.15,
+     "W": 13.18,
+     "H": 14.79
+    },
+    "glb": 351848
+   },
+   "line-entry-gantry-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Line entry gantry, 220 kV",
+    "P": {
+     "beamZ": 15,
+     "peak": 3.23,
+     "style": "lattice",
+     "strL": 2.79,
+     "stub": 12
+    },
+    "dims": {
+     "L": 18.61,
+     "W": 18.34,
+     "H": 18.91
+    },
+    "glb": 473372
+   },
+   "line-entry-gantry-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Line entry gantry, 400 kV",
+    "P": {
+     "beamZ": 21.5,
+     "peak": 4.1,
+     "style": "lattice",
+     "strL": 3.93,
+     "stub": 12
+    },
+    "dims": {
+     "L": 21.17,
+     "W": 27.62,
+     "H": 26.5
+    },
+    "glb": 1020408
+   }
+  }
+ },
+ "power-transformer": {
+  "name": "Power transformer",
+  "desig": "TR1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mva",
+    "label": "Rating",
+    "unit": "MVA",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "HV winding",
+    "unit": "kV",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lv",
+    "label": "LV winding",
+    "unit": "kV",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "vector",
+    "label": "Vector group",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "cooling",
+    "label": "Cooling",
+    "unit": "",
+    "tip": "Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).",
+    "opts": [
+     [
+      "ONAN",
+      "ONAN"
+     ],
+     [
+      "ONAF",
+      "ONAN/ONAF"
+     ],
+     [
+      "OFAF",
+      "OFAF"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Tank length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Tank width",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Tank height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hvS",
+    "label": "HV bushing spacing",
+    "unit": "m",
+    "tip": "Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lvS",
+    "label": "LV bushing spacing",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lvTerm",
+    "label": "LV connection",
+    "unit": "",
+    "tip": "A cable box on the tank side takes the LV cables down into a duct, to the LV yard or the switchgear building. Open bushings take a strung or tubular connection.",
+    "opts": [
+     [
+      "auto",
+      "Cable box up to 36 kV, else bushings"
+     ],
+     [
+      "cable",
+      "Cable box"
+     ],
+     [
+      "bush",
+      "Open bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "oil",
+    "label": "Oil volume",
+    "unit": "L",
+    "tip": "Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and the oil containment the bund must hold.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "radN",
+    "label": "Radiator banks per end",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "z",
+    "label": "Impedance",
+    "unit": "%",
+    "tip": "Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "oltc",
+    "label": "Tap changer",
+    "unit": "",
+    "tip": "An on-load changer adds its own head, drive cabinet and oil compartment. An off-circuit changer is a hand wheel on the tank side.",
+    "opts": [
+     [
+      "oltc",
+      "On-load tap changer"
+     ],
+     [
+      "detc",
+      "Off-circuit tap changer"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "taps",
+    "label": "Tap range",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "bundM",
+    "label": "Bund margin",
+    "unit": "m",
+    "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundD",
+    "label": "Bund depth",
+    "unit": "m",
+    "tip": "Effective depth of the oil containment pit under the stone fill. The default holds 110% of the oil, and at least 0.9 m.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fw",
+    "label": "Fire walls",
+    "unit": "",
+    "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ],
+     [
+      "both",
+      "Both ends"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwTo",
+    "label": "Fire wall up to",
+    "unit": "",
+    "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "opts": [
+     [
+      "cons",
+      "Top of the conservator"
+     ],
+     [
+      "bush",
+      "Top of the bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwH",
+    "label": "Fire wall height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "power-transformer-20mva-66-11kv": {
+    "variant": "",
+    "size": "20mva-66-11kv",
+    "title": "Power transformer, 20 MVA 66/11 kV",
+    "P": {
+     "mva": 20,
+     "hv": 66,
+     "lv": 11,
+     "vector": "YNd1",
+     "cooling": "ONAF",
+     "L": 4.86,
+     "W": 2.46,
+     "H": 3.25,
+     "hvS": 0.93,
+     "lvS": 0.62,
+     "lvTerm": "auto",
+     "oil": 11400,
+     "radN": 2,
+     "z": 7,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 5.87
+    },
+    "dims": {
+     "L": 8.36,
+     "W": 11.66,
+     "H": 5.85
+    },
+    "glb": 294896
+   },
+   "power-transformer-60mva-132-33kv": {
+    "variant": "",
+    "size": "60mva-132-33kv",
+    "title": "Power transformer, 60 MVA 132/33 kV",
+    "P": {
+     "mva": 60,
+     "hv": 132,
+     "lv": 33,
+     "vector": "YNd1",
+     "cooling": "ONAF",
+     "L": 6.4,
+     "W": 2.92,
+     "H": 3.8,
+     "hvS": 1.6,
+     "lvS": 0.62,
+     "lvTerm": "auto",
+     "oil": 24600,
+     "radN": 2,
+     "z": 10,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 6.65
+    },
+    "dims": {
+     "L": 8.82,
+     "W": 13.2,
+     "H": 7.22
+    },
+    "glb": 397452
+   },
+   "power-transformer-160mva-220-66kv": {
+    "variant": "",
+    "size": "160mva-220-66kv",
+    "title": "Power transformer, 160 MVA 220/66 kV",
+    "P": {
+     "mva": 160,
+     "hv": 220,
+     "lv": 66,
+     "vector": "YNd1",
+     "cooling": "ONAF",
+     "L": 8.18,
+     "W": 3.45,
+     "H": 4.44,
+     "hvS": 2.4,
+     "lvS": 0.93,
+     "lvTerm": "auto",
+     "oil": 48900,
+     "radN": 3,
+     "z": 12.85,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 7.96
+    },
+    "dims": {
+     "L": 9.35,
+     "W": 14.98,
+     "H": 8.76
+    },
+    "glb": 485932
+   },
+   "power-transformer-500mva-400-220kv": {
+    "variant": "",
+    "size": "500mva-400-220kv",
+    "title": "Power transformer, 500 MVA 400/220 kV",
+    "P": {
+     "mva": 500,
+     "hv": 400,
+     "lv": 220,
+     "vector": "YNd1",
+     "cooling": "ONAF",
+     "L": 10.88,
+     "W": 4.2,
+     "H": 5.42,
+     "hvS": 4.5,
+     "lvS": 2.4,
+     "lvTerm": "auto",
+     "oil": 108500,
+     "radN": 3,
+     "z": 14.84,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "bundD": 1.65,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 9.12
+    },
+    "dims": {
+     "L": 10.1,
+     "W": 17.68,
+     "H": 11.25
+    },
+    "glb": 746188
+   }
+  }
+ },
+ "shunt-reactor": {
+  "name": "Shunt reactor",
+  "desig": "R1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mvar",
+    "label": "Rating",
+    "unit": "Mvar",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "Voltage",
+    "unit": "kV",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "oil",
+    "label": "Oil volume",
+    "unit": "L",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundM",
+    "label": "Bund margin",
+    "unit": "m",
+    "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundD",
+    "label": "Bund depth",
+    "unit": "m",
+    "tip": "Effective depth of the oil containment pit under the stone fill. The default holds 110% of the oil, and at least 0.9 m.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fw",
+    "label": "Fire walls",
+    "unit": "",
+    "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ],
+     [
+      "both",
+      "Both ends"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwTo",
+    "label": "Fire wall up to",
+    "unit": "",
+    "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "opts": [
+     [
+      "cons",
+      "Top of the conservator"
+     ],
+     [
+      "bush",
+      "Top of the bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwH",
+    "label": "Fire wall height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "shunt-reactor-50mvar-132kv": {
+    "variant": "",
+    "size": "50mvar-132kv",
+    "title": "Shunt reactor, 50 Mvar 132 kV",
+    "P": {
+     "mvar": 50,
+     "hv": 132,
+     "oil": 15500,
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 5.23
+    },
+    "dims": {
+     "L": 9.7,
+     "W": 11.59,
+     "H": 5.98
+    },
+    "glb": 258080
+   },
+   "shunt-reactor-100mvar-220kv": {
+    "variant": "",
+    "size": "100mvar-220kv",
+    "title": "Shunt reactor, 100 Mvar 220 kV",
+    "P": {
+     "mvar": 100,
+     "hv": 220,
+     "oil": 25100,
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 5.68
+    },
+    "dims": {
+     "L": 9.7,
+     "W": 12.27,
+     "H": 7
+    },
+    "glb": 384468
+   },
+   "shunt-reactor-150mvar-400kv": {
+    "variant": "",
+    "size": "150mvar-400kv",
+    "title": "Shunt reactor, 150 Mvar 400 kV",
+    "P": {
+     "mvar": 150,
+     "hv": 400,
+     "oil": 33400,
+     "bundM": 1.5,
+     "bundD": 0.9,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 6.05
+    },
+    "dims": {
+     "L": 9.7,
+     "W": 12.72,
+     "H": 8.59
+    },
+    "glb": 452876
+   }
+  }
+ },
+ "capacitor-bank": {
+  "name": "Capacitor bank",
+  "desig": "C1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mvar",
+    "label": "Rating",
+    "unit": "Mvar",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "kv",
+    "label": "Voltage",
+    "unit": "kV",
+    "tip": "Sets the insulators under the racks and the reactors at the entry.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Rack length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Rack width",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fuse",
+    "label": "Unit protection",
+    "unit": "",
+    "tip": "External fuses: one expulsion fuse on each can. Fuseless: cans in series strings, watched by the unbalance CT.",
+    "opts": [
+     [
+      "fuseless",
+      "Fuseless strings"
+     ],
+     [
+      "ext",
+      "External fuses"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tiers",
+    "label": "Tiers",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fenceM",
+    "label": "Fence clearance",
+    "unit": "m",
+    "tip": "From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "capacitor-bank-10mvar-66kv": {
+    "variant": "",
+    "size": "10mvar-66kv",
+    "title": "Capacitor bank, 10 Mvar 66 kV",
+    "P": {
+     "mvar": 10,
+     "kv": 66,
+     "L": 6,
+     "W": 2.5,
+     "fuse": "fuseless",
+     "tiers": 2,
+     "fenceM": 1.57
+    },
+    "dims": {
+     "L": 10.81,
+     "W": 5.72,
+     "H": 3.65
+    },
+    "glb": 637928
+   },
+   "capacitor-bank-20mvar-132kv": {
+    "variant": "",
+    "size": "20mvar-132kv",
+    "title": "Capacitor bank, 20 Mvar 132 kV",
+    "P": {
+     "mvar": 20,
+     "kv": 132,
+     "L": 6,
+     "W": 2.5,
+     "fuse": "fuseless",
+     "tiers": 2,
+     "fenceM": 2.3
+    },
+    "dims": {
+     "L": 12.13,
+     "W": 7.18,
+     "H": 4.38
+    },
+    "glb": 785380
+   },
+   "capacitor-bank-50mvar-220kv": {
+    "variant": "",
+    "size": "50mvar-220kv",
+    "title": "Capacitor bank, 50 Mvar 220 kV",
+    "P": {
+     "mvar": 50,
+     "kv": 220,
+     "L": 6,
+     "W": 2.5,
+     "fuse": "fuseless",
+     "tiers": 2,
+     "fenceM": 3.1
+    },
+    "dims": {
+     "L": 13.57,
+     "W": 8.78,
+     "H": 5.08
+    },
+    "glb": 914980
+   }
+  }
+ },
+ "neutral-earthing-resistor": {
+  "name": "Neutral earthing resistor",
+  "desig": "NER1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "ohm",
+    "label": "Resistance",
+    "unit": "Ω",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "un",
+    "label": "System voltage",
+    "unit": "kV",
+    "tip": "Of the winding whose neutral it earths. Sets the entry bushing and the insulators under the enclosure.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "neutral-earthing-resistor-6ohm-11kv": {
+    "variant": "",
+    "size": "6ohm-11kv",
+    "title": "Neutral earthing resistor, 6 Ω, 11 kV system",
+    "P": {
+     "ohm": 6,
+     "un": 11
+    },
+    "dims": {
+     "L": 2.4,
+     "W": 2,
+     "H": 3.89
+    },
+    "glb": 47284
+   },
+   "neutral-earthing-resistor-20ohm-33kv": {
+    "variant": "",
+    "size": "20ohm-33kv",
+    "title": "Neutral earthing resistor, 20 Ω, 33 kV system",
+    "P": {
+     "ohm": 20,
+     "un": 33
+    },
+    "dims": {
+     "L": 2.4,
+     "W": 2,
+     "H": 4.24
+    },
+    "glb": 70924
+   }
+  }
+ },
+ "auxiliary-transformer": {
+  "name": "Auxiliary transformer",
+  "desig": "AT1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "kva",
+    "label": "Rating",
+    "unit": "kVA",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "HV winding",
+    "unit": "kV",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mount",
+    "label": "Mounting",
+    "unit": "",
+    "tip": "A pole mount suits up to about 315 kVA, with drop-out fuses and arresters on the cross-arm.",
+    "opts": [
+     [
+      "pad",
+      "On a plinth"
+     ],
+     [
+      "pole",
+      "On a pole"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "auxiliary-transformer-pad-200kva-11kv": {
+    "variant": "pad",
+    "size": "200kva-11kv",
+    "title": "Auxiliary transformer, Pad mounted, 200 kVA 11 kV",
+    "P": {
+     "kva": 200,
+     "hv": 11,
+     "mount": "pad"
+    },
+    "dims": {
+     "L": 2.09,
+     "W": 1.67,
+     "H": 2.81
+    },
+    "glb": 81672
+   },
+   "auxiliary-transformer-pad-500kva-33kv": {
+    "variant": "pad",
+    "size": "500kva-33kv",
+    "title": "Auxiliary transformer, Pad mounted, 500 kVA 33 kV",
+    "P": {
+     "kva": 500,
+     "hv": 33,
+     "mount": "pad"
+    },
+    "dims": {
+     "L": 2.45,
+     "W": 2,
+     "H": 3.04
+    },
+    "glb": 86788
+   },
+   "auxiliary-transformer-pole-200kva-11kv": {
+    "variant": "pole",
+    "size": "200kva-11kv",
+    "title": "Auxiliary transformer, Pole mounted, 200 kVA 11 kV",
+    "P": {
+     "kva": 200,
+     "hv": 11,
+     "mount": "pole"
+    },
+    "dims": {
+     "L": 1.52,
+     "W": 2.4,
+     "H": 9
+    },
+    "glb": 64860
+   },
+   "auxiliary-transformer-pole-500kva-33kv": {
+    "variant": "pole",
+    "size": "500kva-33kv",
+    "title": "Auxiliary transformer, Pole mounted, 500 kVA 33 kV",
+    "P": {
+     "kva": 500,
+     "hv": 33,
+     "mount": "pole"
+    },
+    "dims": {
+     "L": 1.65,
+     "W": 2.4,
+     "H": 9
+    },
+    "glb": 64864
+   }
+  }
+ },
+ "control-building": {
+  "name": "Control building",
+  "desig": "B1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "L",
+    "label": "Length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Width",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "label",
+    "label": "Name on the drawing",
+    "unit": "",
+    "tip": "",
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "use",
+    "label": "Use",
+    "unit": "",
+    "tip": "Sets the rooms. Control and relay: battery, LVAC and DC, relay and control, telecom, entry and WC. Indoor switchgear adds a switchroom with a row of panels.",
+    "opts": [
+     [
+      "control",
+      "Control and relay"
+     ],
+     [
+      "swgr",
+      "Indoor switchgear with control"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "panels",
+    "label": "Protection panels",
+    "unit": "",
+    "tip": "0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "pw",
+    "label": "Switchgear panel width",
+    "unit": "m",
+    "tip": "Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "rooms",
+    "label": "Rooms",
+    "unit": "",
+    "tip": "Cables come in through the front wall, where the doors are (the back wall, behind the panels, in a switchgear building). Turn the building so that wall faces the yard.",
+    "opts": [
+     [
+      "on",
+      "Laid out"
+     ],
+     [
+      "off",
+      "Shell only"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "control-building-24x10m": {
+    "variant": "",
+    "size": "24x10m",
+    "title": "Control building, 24 × 10 m",
+    "P": {
+     "L": 24,
+     "W": 10,
+     "H": 4.5,
+     "label": "Control and relay building",
+     "use": "control",
+     "panels": 0,
+     "pw": 0.8,
+     "rooms": "on"
+    },
+    "dims": {
+     "L": 26,
+     "W": 12.8,
+     "H": 5.16
+    },
+    "glb": 123292
+   }
+  }
+ },
+ "marshalling-kiosk": {
+  "name": "Marshalling kiosk",
+  "desig": "K1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "L",
+    "label": "Width",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Depth",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "Height of the cabinet on its plinth. An outdoor IP55 kiosk is usually 1.8 to 2.2 m.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "marshalling-kiosk-standard": {
+    "variant": "",
+    "size": "standard",
+    "title": "Marshalling kiosk, 1.2 × 0.6 × 1.9 m",
+    "P": {
+     "L": 1.2,
+     "W": 0.6,
+     "H": 1.9
+    },
+    "dims": {
+     "L": 1.5,
+     "W": 1.35,
+     "H": 2.16
+    },
+    "glb": 13724
+   }
+  }
+ },
+ "fire-wall": {
+  "name": "Fire wall",
+  "desig": "FW1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "L",
+    "label": "Length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "T",
+    "label": "Thickness",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "IEC 61936-1 asks for the top of the conservator at least, and the length of the unit plus 1 m each end. A wall between transformers is usually rated EI 60.",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "fire-wall-10x7m": {
+    "variant": "",
+    "size": "10x7m",
+    "title": "Transformer fire wall, 10 m long, 7 m high",
+    "P": {
+     "L": 10,
+     "T": 0.3,
+     "H": 7
+    },
+    "dims": {
+     "L": 10.8,
+     "W": 1.1,
+     "H": 7.03
+    },
+    "glb": 8120
+   },
+   "fire-wall-14x9m": {
+    "variant": "",
+    "size": "14x9m",
+    "title": "Transformer fire wall, 14 m long, 9 m high",
+    "P": {
+     "L": 14,
+     "T": 0.3,
+     "H": 9
+    },
+    "dims": {
+     "L": 14.8,
+     "W": 1.1,
+     "H": 9.03
+    },
+    "glb": 9420
+   }
+  }
+ },
+ "lightning-mast": {
+  "name": "Lightning mast",
+  "desig": "LM1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "h",
+    "label": "Height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "style",
+    "label": "Structure",
+    "unit": "",
+    "tip": "",
+    "opts": [
+     [
+      "lattice",
+      "Lattice steel"
+     ],
+     [
+      "tubular",
+      "Tubular steel"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "lightning-mast-lattice-15m": {
+    "variant": "lattice",
+    "size": "15m",
+    "title": "Lightning mast, Lattice, 15 m",
+    "P": {
+     "h": 15,
+     "style": "lattice"
+    },
+    "dims": {
+     "L": 2.2,
+     "W": 2.2,
+     "H": 15.01
+    },
+    "glb": 125084
+   },
+   "lightning-mast-lattice-22m": {
+    "variant": "lattice",
+    "size": "22m",
+    "title": "Lightning mast, Lattice, 22 m",
+    "P": {
+     "h": 22,
+     "style": "lattice"
+    },
+    "dims": {
+     "L": 2.2,
+     "W": 2.2,
+     "H": 22
+    },
+    "glb": 143512
+   },
+   "lightning-mast-lattice-30m": {
+    "variant": "lattice",
+    "size": "30m",
+    "title": "Lightning mast, Lattice, 30 m",
+    "P": {
+     "h": 30,
+     "style": "lattice"
+    },
+    "dims": {
+     "L": 2.3,
+     "W": 2.3,
+     "H": 30
+    },
+    "glb": 180376
+   },
+   "lightning-mast-tubular-15m": {
+    "variant": "tubular",
+    "size": "15m",
+    "title": "Lightning mast, Tubular, 15 m",
+    "P": {
+     "h": 15,
+     "style": "tubular"
+    },
+    "dims": {
+     "L": 2.2,
+     "W": 2.2,
+     "H": 15.01
+    },
+    "glb": 16332
+   },
+   "lightning-mast-tubular-22m": {
+    "variant": "tubular",
+    "size": "22m",
+    "title": "Lightning mast, Tubular, 22 m",
+    "P": {
+     "h": 22,
+     "style": "tubular"
+    },
+    "dims": {
+     "L": 2.2,
+     "W": 2.2,
+     "H": 22
+    },
+    "glb": 16328
+   },
+   "lightning-mast-tubular-30m": {
+    "variant": "tubular",
+    "size": "30m",
+    "title": "Lightning mast, Tubular, 30 m",
+    "P": {
+     "h": 30,
+     "style": "tubular"
+    },
+    "dims": {
+     "L": 2.2,
+     "W": 2.2,
+     "H": 30
+    },
+    "glb": 17048
+   }
+  }
+ },
+ "diesel-generator": {
+  "name": "Standby diesel generator",
+  "desig": "DG1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "kva",
+    "label": "Rating",
+    "unit": "kVA",
+    "tip": "Backs up the LVAC supply when both station service transformers are out.",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Length",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Width",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "",
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "diesel-generator-200kva": {
+    "variant": "",
+    "size": "200kva",
+    "title": "Standby diesel generator, 200 kVA",
+    "P": {
+     "kva": 200,
+     "L": 4.27,
+     "W": 1.23,
+     "H": 1.9
+    },
+    "dims": {
+     "L": 5.47,
+     "W": 2.83,
+     "H": 3.23
+    },
+    "glb": 21748
+   },
+   "diesel-generator-500kva": {
+    "variant": "",
+    "size": "500kva",
+    "title": "Standby diesel generator, 500 kVA",
+    "P": {
+     "kva": 500,
+     "L": 6.77,
+     "W": 1.43,
+     "H": 1.97
+    },
+    "dims": {
+     "L": 7.97,
+     "W": 3.03,
+     "H": 3.3
+    },
+    "glb": 23060
+   }
+  }
+ }
+}

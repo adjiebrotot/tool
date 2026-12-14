@@ -1,0 +1,88 @@
+/* =============================================================================================
+   Substation Designer: the component CAD pages (components/ and components/<slug>/), on top of
+   guide-shared.css. A picture of the piece and its download panel first, then the words.
+   Colours come only from the site tokens. Class prefix: .cmp-
+   ============================================================================================= */
+
+.cmp { max-width: 1120px; }
+.cmp a:not(.btn-theme):not(.btn-primary) { color: var(--accent-strong); text-decoration: none; }
+.cmp-hero { padding-bottom: 18px; max-width: 52rem; }
+.cmp-hero .gd-lead { margin-bottom: 0; }
+
+/* ---- The picture and the download panel, side by side ------------------------------------ */
+.cmp-get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; padding: 0; margin-bottom: 18px; overflow: hidden; }
+.cmp-view { position: relative; margin: 0; min-height: 340px; display: grid; place-items: center; padding: 18px;
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent) 7%, var(--panel)) 0%, var(--panel) 70%); border-right: 1px solid var(--border); }
+.cmp-view img { display: block; max-width: 100%; max-height: 460px; width: auto; height: auto; }
+.cmp-view canvas { display: block; width: 100% !important; height: 100% !important; position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.cmp-view canvas:active { cursor: grabbing; }
+.cmp-view.is-3d img { visibility: hidden; }
+.cmp .cmp-turn { position: absolute; left: 12px; bottom: 12px; z-index: 2; }
+.cmp-panel { padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; }
+.cmp-panel h2 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.cmp-field { display: flex; flex-direction: column; gap: 6px; }
+.cmp-l { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.cmp-field select { width: 100%; }
+.cmp-seg { flex-wrap: wrap; }
+.cmp-dims { margin: 0; font-family: 'DM Mono', monospace; font-size: .88rem; color: var(--text); }
+.cmp-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.cmp-btns .btn-primary { flex: 1 1 100%; padding: 13px 22px; font-size: 1.02rem; }
+.cmp-btns .btn-theme { flex: 1 1 0; padding: 10px 12px; }
+.cmp-btns button[aria-busy="true"] { opacity: .6; cursor: progress; }
+.cmp-note { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.cmp-note.is-err { color: var(--negative); }
+
+/* ---- Words, tables, the drawing ------------------------------------------------------------ */
+.cmp-prose { max-width: 50rem; }
+.cmp-prose p { margin: 0 0 12px; font-size: .96rem; line-height: 1.65; color: var(--text); }
+.cmp-prose p:last-child { margin-bottom: 0; }
+.cmp-variants { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.cmp-variants li { padding: 12px 14px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.cmp-variants img { display: block; width: 100%; height: 150px; object-fit: contain; margin-bottom: 8px; }
+.cmp-variants h3 { margin: 0 0 4px; font-size: .98rem; font-weight: 700; }
+.cmp-variants p { margin: 0; font-size: .86rem; line-height: 1.5; color: var(--muted); }
+.cmp-sec h3, .gd-sec > h3 { margin: 18px 0 0; font-size: 1rem; font-weight: 700; }
+.cmp-scroll { overflow-x: auto; }
+.cmp-sizes td, .cmp-sizes th { white-space: nowrap; }
+.cmp-sizes td { font-family: 'DM Mono', monospace; font-size: .84rem; }
+.cmp-params tbody th { width: 22%; }
+.cmp-params td:nth-child(2) { white-space: nowrap; color: var(--text); }
+/* The drawing is a sheet of paper in either theme */
+.cmp-sheet { margin: 6px 0 0; }
+.cmp-sheet .cmp-scroll { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px; }
+.cmp-sheet img { display: block; max-width: 100%; max-height: 520px; height: auto; margin: 0 auto; }
+.cmp-sheet figcaption { margin-top: 8px; font-size: .84rem; color: var(--muted); }
+.cmp-faq details { border-top: 1px solid var(--border); padding: 12px 2px; }
+.cmp-faq details:last-child { border-bottom: 1px solid var(--border); }
+.cmp-faq summary { cursor: pointer; font-weight: 700; font-size: .96rem; }
+.cmp-faq p { margin: 8px 0 0; font-size: .92rem; line-height: 1.6; color: var(--muted); max-width: 52rem; }
+
+/* ---- A grid of components (the library and "More") ----------------------------------------- */
+.cmp-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.cmp-grid a { display: flex; flex-direction: column; height: 100%; padding: 10px 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; transition: border-color var(--motion-fast), transform var(--motion-fast); }
+.cmp-grid a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.cmp-grid img { display: block; width: 100%; height: 140px; object-fit: contain; }
+.cmp-grid span { margin-top: 8px; font-size: .9rem; font-weight: 700; line-height: 1.3; text-align: center; }
+.cmp-grid-sm { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.cmp-grid-sm img { height: 110px; }
+.cmp-grid-sm span { font-size: .84rem; }
+.cmp-all { margin: 14px 0 0; font-weight: 700; }
+
+@media (max-width: 860px) {
+  .cmp-get { grid-template-columns: minmax(0, 1fr); }
+  .cmp-view { border-right: 0; border-bottom: 1px solid var(--border); min-height: 280px; }
+}
+@media (max-width: 600px) {
+  .cmp.container { padding: 16px; }
+  .cmp-panel { padding: 18px; }
+  .cmp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp-grid img { height: 110px; }
+  .cmp-variants { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cmp-variants li { padding: 10px 10px 12px; }
+  .cmp-variants img { height: 110px; }
+}
+.cmp-fold { margin-top: 12px; }
+.cmp-fold summary { cursor: pointer; font-weight: 700; font-size: .98rem; padding: 4px 0; }
+.cmp-fold .gd-table-wrap { margin-top: 8px; }
+.cmp-lib > h2 { margin: 26px 0 0; font-size: 1.1rem; }
+.cmp-lib > h2:first-child { margin-top: 0; }
