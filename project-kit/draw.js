@@ -463,7 +463,10 @@
      rows: the rows drawn, when the chart is split over pages (a list of
      visible rows' keys); none draws every visible row.
      rowH: the height of a row (26; Compact draws them from 20 to 30). A long
-     name keeps its size and wraps to two lines; below 24 it is cut to one.
+     name keeps its size and wraps to two lines, and its row grows by a line
+     (WRAP_H) so the two keep the margin one line has; below 24 it is cut to
+     one. The result's hOf gives each drawn row's height, wraps how many names
+     take two lines (the rows that grow from 24 up).
      holdTags: the span takes on the days the resources' names need too.
      minH: the least height of the drawing; the plot's grid runs on under the
      last row to fill it (Compact, to keep a page's shape).
@@ -478,6 +481,8 @@
      right and after an early one left. A task that needs a look carries a
      mark beside its name. The status date is a line on every chart; with
      Business days, the days off are shaded.                               */
+  // The height a row grows by when its name wraps to a second line, and the step between the lines.
+  var WRAP_H = 12.5;
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
     // rows: one page of a chart split over several (Compact), the rows it draws; a link to a row on another page is left out.
@@ -485,7 +490,7 @@
     allVis.forEach(function (k) { onChart[k] = true; });
     var vis = view.rows ? view.rows.filter(function (k) { return onChart[k]; }) : allVis;
     var showCrit = view.crit !== false, showSD = view.status !== false, showDL = view.deadline !== false, showOff = view.daysOff !== false, showCode = view.codes !== false;
-    var R = S.rows, rowH = view.rowH || 26, labelW = view.labelW || 290, ty = rowH / 2 + 4;
+    var R = S.rows, rowH = view.rowH || 26, labelW = view.labelW || 290;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
     var ppd = view.ppd || G.ppd;
     var DT = view.dates || {}, dtS = !!DT.start, dtF = !!DT.finish, dtD = !!DT.deadline, DTF = 9.5;
@@ -551,7 +556,22 @@
     // The status date, when it falls on the chart, has a band of its own above the scale, so its tag never covers a day.
     var dd = S.dd != null ? S.dd : PS.today() + 1, sdOn = showSD && dd >= t0 && dd <= t1, SB = sdOn ? 19 : 0, headH = 46 + SB;
     var plotW = (t1 - t0) * ppd;
-    var W = labelW + plotW + 1, H = Math.max(headH + Math.max(vis.length, 1) * rowH + 8, view.minH || 0);
+    // Each row's name, in the lines it takes: a row whose name wraps is a line taller.
+    var showCodeW = showCode ? 46 : 0, names = {}, hOf = {}, yOf = {}, bodyH = 0, wraps = 0;
+    vis.forEach(function (k) {
+      var x = R[k], ind = Math.min(x.level, 6) * 12, flagW = act && !x.isParent && x.problem ? 18 : 0;
+      var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
+      var ls = wrapLines(mark + (x.name || '(no name)'), labelW - showCodeW - ind - 18 - flagW, 12, x.isParent ? 700 : 400, 2);
+      // wraps counts the names two lines long, whatever the row (Compact sizes its rows by it).
+      if (ls.length > 1) wraps++;
+      if (rowH < 24) ls = wrapLines(mark + (x.name || '(no name)'), labelW - showCodeW - ind - 18 - flagW, 12, x.isParent ? 700 : 400, 1);
+      names[k] = ls;
+      hOf[k] = ls.length > 1 ? rowH + WRAP_H : rowH;
+      yOf[k] = headH + bodyH;
+      bodyH += hOf[k];
+    });
+    if (!vis.length) bodyH = rowH;
+    var W = labelW + plotW + 1, H = Math.max(headH + bodyH + 8, view.minH || 0);
     var sc = new Scene(W, H);
     function X(d) { return labelW + (d - t0) * ppd; }
     // A date beside a bar, on a faint ground of its own: a link under it still shows, but never cuts the digits.
@@ -561,9 +581,7 @@
       sc.add({ t: 'text', x: x, y: cy + 3.5, s: s, size: DTF, weight: weight, anchor: anchor, fill: fill, mono: !sans, layer: 'body' });
       return w;
     }
-    var yOf = {};
-    vis.forEach(function (k, i) { yOf[k] = headH + i * rowH; });
-    var bodyBottom = Math.max(headH + vis.length * rowH, H - 8);
+    var bodyBottom = Math.max(headH + bodyH, H - 8);
     var Cal = S.cal || { biz: false, isWork: function () { return true; } };
     // What a bar shows: the plan, or with Actual on the schedule as it stands.
     function shown(x) { return act && x.u ? x.u : x; }
@@ -572,8 +590,8 @@
     // The plot's ground: stripes, days off, unit lines.
     sc.add({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: C.panel, layer: 'body' });
     vis.forEach(function (k, i) {
-      if (R[k].isParent) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: rowH, fill: C['input-bg'], layer: 'body' });
-      else if (i % 2) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: rowH, fill: C['bg-subtle'], op: 0.55, layer: 'body' });
+      if (R[k].isParent) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: hOf[k], fill: C['input-bg'], layer: 'body' });
+      else if (i % 2) sc.add({ t: 'rect', x: labelW, y: yOf[k], w: plotW, h: hOf[k], fill: C['bg-subtle'], op: 0.55, layer: 'body' });
     });
     var d;
     function dayOff(d0) { var w = ymd(d0).w; return Cal.biz ? !Cal.isWork(d0) : (w === 0 || w === 6); }
@@ -614,14 +632,14 @@
     if (view.links) {
       S.links.forEach(function (e) {
         var a = e.a, b = e.b;
-        var ya = yOf[topVisible(S, project, a, onChart)], yb = yOf[topVisible(S, project, b, onChart)];
+        var ka = topVisible(S, project, a, onChart), kb = topVisible(S, project, b, onChart), ya = yOf[ka], yb = yOf[kb];
         if (ya == null || yb == null) return;
         var P = shown(R[a]), Q = shown(R[b]);
         var fromEnd = e.type === 'FS' || e.type === 'FF', toEnd = e.type === 'FF' || e.type === 'SF';
         var xa = X(fromEnd ? P.ef : P.es), xb = X(toEnd ? Q.ef : Q.es);
         if (R[a].D === 0) xa = X(P.es) + (fromEnd ? 6 : -6);
         if (R[b].D === 0) xb = X(Q.es) + (toEnd ? 6 : -6);
-        var ca = ya + rowH / 2, cb = yb + rowH / 2;
+        var ca = ya + hOf[ka] / 2, cb = yb + hOf[kb] / 2;
         if (ya === yb) return;
         var ec = showCrit && (act ? e.criticalU : e.critical);
         var col = ec ? C.negative : C['chart-text'], op = ec ? 0.95 : 0.55;
@@ -632,12 +650,12 @@
             var vx = fromEnd ? out : Math.min(out, xb - 8);
             pts = [[xa, ca], [vx, ca], [vx, cb], [xb - 1, cb]];
           } else {
-            var mid = cb - dir * rowH / 2;
+            var mid = cb - dir * hOf[kb] / 2;
             pts = [[xa, ca], [out, ca], [out, mid], [xb - 9, mid], [xb - 9, cb], [xb - 1, cb]];
           }
         } else {
           var rx = Math.max(out, xb + 9);
-          if (!fromEnd) { var mid2 = cb - dir * rowH / 2; pts = [[xa, ca], [out, ca], [out, mid2], [rx, mid2], [rx, cb], [xb + 1, cb]]; }
+          if (!fromEnd) { var mid2 = cb - dir * hOf[kb] / 2; pts = [[xa, ca], [out, ca], [out, mid2], [rx, mid2], [rx, cb], [xb + 1, cb]]; }
           else pts = [[xa, ca], [rx, ca], [rx, cb], [xb + 1, cb]];
         }
         var dPath = 'M' + pts.map(function (p) { return r2(p[0]) + ' ' + r2(p[1]); }).join('L');
@@ -670,7 +688,7 @@
 
     // Bars.
     vis.forEach(function (k) {
-      var x = R[k], y = yOf[k], cy = y + rowH / 2;
+      var x = R[k], y = yOf[k], rh = hOf[k], cy = y + rh / 2;
       if (x.es == null) return;
       var o = shown(x), cr = crit(x);
       var done = Math.max(0, Math.min(1, (x.pct || 0) / 100));
@@ -747,7 +765,7 @@
       if (showDL && x.deadline != null) {
         var dx = x.D === 0 && !o.endSide ? X(x.deadline) + ppd / 2 : X(x.deadline + 1);
         var dc = lateD ? C.caution : C.text;
-        sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rowH - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
+        sc.add({ t: 'line', x1: dx, y1: y + 2, x2: dx, y2: y + rh - 2, stroke: dc, sw: 1.4, dash: '2 2', layer: 'body' });
         sc.add({ t: 'poly', pts: [[dx - 4.5, y + 1], [dx + 4.5, y + 1], [dx, y + 7]], fill: dc, layer: 'body' });
       }
       // Its dates, when Display asks for them: the start before the bar, the finish and the deadline after it.
@@ -773,7 +791,7 @@
     });
 
     // Hit areas for hovering a row.
-    if (view.page) vis.forEach(function (k) { sc.add({ t: 'rect', x: 0, y: yOf[k], w: W, h: rowH, fill: 'transparent', hit: true, cls: 'g-hit', k: k, layer: 'body' }); });
+    if (view.page) vis.forEach(function (k) { sc.add({ t: 'rect', x: 0, y: yOf[k], w: W, h: hOf[k], fill: 'transparent', hit: true, cls: 'g-hit', k: k, layer: 'body' }); });
     linkHits.forEach(function (o) { sc.add(o); });
 
     // The timescale (held at the top as the chart scrolls).
@@ -817,23 +835,21 @@
     // The names (held at the left as the chart scrolls).
     sc.add({ t: 'rect', x: 0, y: headH, w: labelW, h: H - headH, fill: C.panel, layer: 'labels' });
     vis.forEach(function (k, i) {
-      var x = R[k], y = yOf[k];
-      if (x.isParent) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['input-bg'], layer: 'labels' });
-      else if (i % 2) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rowH, fill: C['bg-subtle'], op: 0.55, layer: 'labels' });
+      var x = R[k], y = yOf[k], rh = hOf[k], tyk = rh / 2 + 4;
+      if (x.isParent) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rh, fill: C['input-bg'], layer: 'labels' });
+      else if (i % 2) sc.add({ t: 'rect', x: 0, y: y, w: labelW, h: rh, fill: C['bg-subtle'], op: 0.55, layer: 'labels' });
       var codeW = showCode ? 46 : 0, ind = Math.min(x.level, 6) * 12;
       // With Actual on, a task that needs a look has a mark at the end of its name's room.
       var flag = act && !x.isParent && x.problem, flagW = flag ? 18 : 0;
-      if (showCode) sc.add({ t: 'text', x: 10, y: y + ty, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
-      var nm = x.name || '(no name)';
-      var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
-      // Every name at one size: one too long for the row's line wraps to two, and only what
-      // the last line cannot hold is cut. A compact row (under 24) has room for one line.
-      var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
-      wrapLines(mark + nm, room, 12, nw, rowH < 24 ? 1 : 2).forEach(function (ln, j, all) {
-        sc.add({ t: 'text', x: nx, y: y + ty + (all.length > 1 ? (j - 0.5) * 12.5 : 0), s: ln, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
+      if (showCode) sc.add({ t: 'text', x: 10, y: y + tyk, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
+      // Every name at one size: one too long for the row's line wraps to two (its row a line
+      // taller), and only what the last line cannot hold is cut. A compact row (under 24) has room for one line.
+      var nw = x.isParent ? 700 : 400, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
+      names[k].forEach(function (ln, j, all) {
+        sc.add({ t: 'text', x: nx, y: y + tyk + (all.length > 1 ? (j - 0.5) * WRAP_H : 0), s: ln, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
       });
       if (flag) {
-        var fx = labelW - 14, fy = y + rowH / 2;
+        var fx = labelW - 14, fy = y + rh / 2;
         sc.add({ t: 'circle', cx: fx, cy: fy, r: 6.5, fill: C.caution, layer: 'labels', k: k });
         sc.add({ t: 'text', x: fx, y: fy + 3.6, s: '!', size: 10, weight: 700, anchor: 'middle', fill: C['caution-ink'], layer: 'labels', k: k });
       }
@@ -846,7 +862,7 @@
     sc.add({ t: 'line', x1: 0, y1: headH - 0.5, x2: labelW, y2: headH - 0.5, stroke: C.border, sw: 1, layer: 'corner' });
     sc.add({ t: 'line', x1: labelW - 0.5, y1: 0, x2: labelW - 0.5, y2: headH, stroke: C.border, sw: 1, layer: 'corner' });
 
-    return { scene: sc, vis: vis, yOf: yOf, rowH: rowH, headH: headH, labelW: labelW, t0: t0, t1: t1, ppd: ppd, X: X };
+    return { scene: sc, vis: vis, yOf: yOf, hOf: hOf, wraps: wraps, rowH: rowH, headH: headH, labelW: labelW, t0: t0, t1: t1, ppd: ppd, X: X };
   }
   /* The part of a bar from its left end to the share f of its width, as a
      path: rounded on the left, and on the right too once it is whole. */
@@ -1728,22 +1744,31 @@
       return document.fonts.load(f);
     })).catch(function () {});
   }
-  function toPngBlob(scene) {
+  function toPngBlob(scene) { return toImageBlob(scene, 'image/png').then(function (r) { return r.blob; }); }
+  /* The scene as an image of the type asked (image/png, or image/jpeg on a white
+     ground, which a PDF takes as it is), at twice its size unless that is too big. */
+  function toImageBlob(scene, type, quality) {
     return Promise.all([fontsReady(), loadImage(WM_LOGO_SRC).catch(function () { return null; })]).then(function (r) {
       var images = {};
       if (r[1]) images[WM_LOGO_SRC] = r[1];
       var k = 2, area = scene.w * scene.h * 4;
       if (area > 120e6) k = Math.max(0.5, Math.sqrt(120e6 / (scene.w * scene.h)));
       var c = toCanvas(scene, k, images);
+      if (type === 'image/jpeg') {
+        var w = document.createElement('canvas'), g = w.getContext('2d');
+        w.width = c.width; w.height = c.height;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); g.drawImage(c, 0, 0);
+        c = w;
+      }
       return new Promise(function (resolve, reject) {
-        c.toBlob(function (b) { if (b) resolve(b); else reject(new Error('the image could not be drawn')); }, 'image/png');
+        c.toBlob(function (b) { if (b) resolve({ blob: b, w: c.width, h: c.height }); else reject(new Error('the image could not be drawn')); }, type, quality);
       });
     });
   }
 
   global.PSDraw = {
-    palette: palette, styleVar: styleVar, sans: sans, style: readStyle, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob,
-    gantt: gantt, dateText: dateText, durText: durText, ganttLabelW: ganttLabelW, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows,
+    palette: palette, styleVar: styleVar, sans: sans, style: readStyle, measure: measure, fit: fit, wrapLines: wrapLines, Scene: Scene, toSvg: toSvg, toCanvas: toCanvas, toPngBlob: toPngBlob, toImageBlob: toImageBlob,
+    gantt: gantt, dateText: dateText, durText: durText, ganttLabelW: ganttLabelW, fitPpd: fitPpd, chartRange: chartRange, arrow: arrow, node: nodeDiagram, aoaLayout: aoaLayout, arrowGeom: arrowGeom, polyShare: polyShare, polyAt: polyAt, NB: NB, framed: framed, visibleRows: visibleRows, WRAP_H: WRAP_H,
     GRAN: GRAN, inUnit: inUnit, unitWord: unitWord, unitShort: unitShort, durTag: durTag, dayTag: dayTag, linkTag: linkTag,
     snap: snap, gridAfter: gridAfter, stripePath: stripePath
   };

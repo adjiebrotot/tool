@@ -2026,6 +2026,7 @@
   }
   // The pager under a chart split over pages: hidden while it is one page.
   function syncPager(n) {
+    syncGExports(n);
     var el = has('ganttPager') ? $('ganttPager') : null;
     if (!el) {
       if (n < 2) return;
@@ -2068,8 +2069,13 @@
     v.ppd = (w - v.labelW - 1) / Math.max(1, rg.t1 - rg.t0); v.rowH = 20;
     var G = D.gantt(S, P, v, C), headH = G.headH;
     if (h) {
-      v.rowH = Math.max(20, Math.min(30, Math.floor((h - headH - 8) / n * 2) / 2));
-      var hn = headH + n * v.rowH + 8;
+      /* A row from 24 px up wraps a long name to two lines and grows by a line (G.wraps of
+         them, counted at the full width); a tighter row cuts it to one and stays as it is. */
+      var wr = rows ? D.gantt(S, P, Object.assign({}, v, { rows: rows }), C).wraps : G.wraps, wh = D.WRAP_H;
+      var fitR = function (extra) { return Math.max(20, Math.min(30, Math.floor((h - headH - 8 - extra) / n * 2) / 2)); };
+      v.rowH = fitR(wr * wh);
+      if (v.rowH < 24) v.rowH = Math.min(23.5, fitR(0));
+      var hn = headH + n * v.rowH + (v.rowH >= 24 ? wr * wh : 0) + 8;
       if (hn > h) { w = Math.max(w, Math.round(wFor(hn))); h = hn; }
       v.minH = Math.round(h);
     }
@@ -2680,10 +2686,9 @@
   function gBar(k) {
     var G = lastG, x = S.rows[k];
     if (!G || !x || x.es == null) return null;
-    var i = G.vis.indexOf(k);
-    if (i < 0) return null;
+    if (G.yOf[k] == null) return null;
     var o = gActualOn() && x.u ? x.u : x;
-    var cy = G.headH + i * G.rowH + G.rowH / 2, ms = !x.isParent && x.D === 0;
+    var cy = G.yOf[k] + G.hOf[k] / 2, ms = !x.isParent && x.D === 0;
     if (ms) { var m = G.X(o.es); return { x0: m - 7, x1: m + 7, cy: cy, ms: true }; }
     var x0 = G.X(o.es);
     return { x0: x0, x1: Math.max(G.X(o.ef), x0 + 2), cy: cy, par: x.isParent };
@@ -2705,7 +2710,9 @@
     var s = sc.getBoundingClientRect();
     var vx = cx - s.left - sc.clientLeft, vy = cy - s.top - sc.clientTop, o = gOff();
     if (vx - o.x < G.labelW * p.z || vy - o.y < G.headH * p.z || vx > sc.clientWidth || vy > sc.clientHeight) return { p: p, frame: true };
-    var k = G.vis[Math.floor((p.y - G.headH) / G.rowH)];
+    // Rows differ in height (a wrapped name's is a line taller): the one whose band holds the pointer.
+    var k = null;
+    for (var ri = 0; ri < G.vis.length; ri++) { var rk = G.vis[ri]; if (p.y >= G.yOf[rk] && p.y < G.yOf[rk] + G.hOf[rk]) { k = rk; break; } }
     var b = k == null ? null : gBar(k);
     if (!b) return { p: p };
     var on = p.x >= b.x0 - DOT - 6 && p.x <= b.x1 + DOT + 6 && Math.abs(p.y - b.cy) <= 10;
@@ -3504,25 +3511,27 @@
   }
 
   /* ── Exports ── */
-  function exportScene(kind) {
+  /* pg: the page of a Compact chart split over pages to draw (none: the page shown);
+     shape: a Compact shape ({ r }) to draw it in instead of the one picked (the PDF's A4). */
+  function exportScene(kind, pg, shape) {
     var C = D.palette(), g = gran(), title, sub, body, key;
     var span = spanSay(g), act = { gantt: 'gActual', node: 'nActual', arrow: 'aActual' }[kind], withAct = $(act).checked && S.anyActual;
     // With Actuals on, the subtitle says where the project stands on the status date.
     var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : '';
     sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
     if (kind === 'gantt') {
-      var cp = compactOf();
+      var cp = shape || compactOf();
       title = (P.name || 'Project') + ': Gantt chart';
       key = ganttKey(C, true);
       if (cp) {
         /* Compact: the image itself takes the shape. The frame's title, key and margins are
            measured once around a first drawing; the chart then fills what is left of the shape. */
         // A chart split over pages exports the page shown, and says which it is.
-        var pages = gPages(cp), rows = pages.length > 1 ? pages[Math.min(gPage, pages.length - 1)] : null;
-        if (rows) sub += ' · page ' + (Math.min(gPage, pages.length - 1) + 1) + ' of ' + pages.length;
+        var pages = gPages(cp), at = Math.min(pg == null ? gPage : pg, pages.length - 1), rows = pages.length > 1 ? pages[at] : null;
+        if (rows) sub += ' · page ' + (at + 1) + ' of ' + pages.length;
         var f0 = ganttFit(C, 290, false, 1400 - 44, 0, null, rows), first = f0.scene, dh = D.framed(first, title, sub, key, C).h - first.h;
         // An image can be any size: the one that holds the rows at their usual height in the shape, at least 940 across.
-        var Wi = Math.max(940, Math.round(cp.r * (f0.headH + Math.max(1, f0.vis.length) * 26 + 8 + dh)));
+        var Wi = Math.max(940, Math.round(cp.r * (f0.headH + Math.max(1, f0.vis.length) * 26 + f0.wraps * D.WRAP_H + 8 + dh)));
         body = ganttFit(C, 290, false, Wi - 44, Wi / cp.r - dh, function (hh) { return (hh + dh) * cp.r - 44; }, rows).scene;
         return D.framed(body, title, sub, key, C);
       }
@@ -3560,6 +3569,51 @@
   function exportPng(kind) {
     if (!S.acts.length) return;
     D.toPngBlob(exportScene(kind)).then(function (b) { saveBlob(b, fileBase() + '-' + kind + '.png'); }, function (e) { alert('The image could not be made: ' + e.message); });
+  }
+
+  /* Every page of a Compact chart split over pages, one PNG each, in a ZIP. */
+  function exportZip() {
+    var cp = compactOf(), n = cp ? gPages(cp).length : 1;
+    if (!S.acts.length || n < 2) return;
+    var base = fileBase() + '-gantt', btn = $('ganttZipBtn'), out = [];
+    busy(btn, true);
+    (function next(i) {
+      if (i >= n) {
+        busy(btn, false);
+        saveBlob(new Blob([F.zip(out)], { type: 'application/zip' }), base + '.zip');
+        return;
+      }
+      D.toPngBlob(exportScene('gantt', i)).then(function (b) { return b.arrayBuffer(); }).then(function (buf) {
+        out.push({ name: base + '-page-' + String(i + 1).padStart(String(n).length, '0') + '.png', data: new Uint8Array(buf) });
+        next(i + 1);
+      }, function (e) { busy(btn, false); alert('The images could not be made: ' + e.message); });
+    })(0);
+  }
+  /* The chart as a PDF to print: compacted to A4 landscape whatever it shows now,
+     split over as many pages as its rows need, one page of the chart a sheet. */
+  var A4 = { v: 'a4', r: 297 / 210 };
+  function exportPdf() {
+    if (!S.acts.length) return;
+    var n = gPages(A4).length, btn = $('ganttPdfBtn'), out = [];
+    busy(btn, true);
+    (function next(i) {
+      if (i >= n) {
+        busy(btn, false);
+        saveBlob(new Blob([F.pdf(out)], { type: 'application/pdf' }), fileBase() + '-gantt.pdf');
+        return;
+      }
+      D.toImageBlob(exportScene('gantt', i, A4), 'image/jpeg', 0.92).then(function (r) {
+        return r.blob.arrayBuffer().then(function (buf) { out.push({ data: new Uint8Array(buf), w: r.w, h: r.h }); next(i + 1); });
+      }).catch(function (e) { busy(btn, false); alert('The PDF could not be made: ' + e.message); });
+    })(0);
+  }
+  /* The Share menu's rows follow the pages: a chart split over pages offers the PNG of
+     the page shown and a ZIP of them all; one page, the PNG alone. */
+  function syncGExports(n) {
+    if (!has('ganttZipBtn')) return;
+    $('ganttZipBtn').hidden = n < 2;
+    var png = $('ganttPngBtn');
+    if (n > 1) png.setAttribute('data-share-words', 'Download as PNG (this page)'); else png.removeAttribute('data-share-words');
   }
 
   /* ══ Files ══════════════════════════════════════════════════════════════ */
@@ -4096,6 +4150,8 @@
     stageEvents('gantt');
     $('ganttSvgBtn').addEventListener('click', function () { exportSvg('gantt'); });
     $('ganttPngBtn').addEventListener('click', function () { exportPng('gantt'); });
+    if (has('ganttZipBtn')) $('ganttZipBtn').addEventListener('click', exportZip);
+    if (has('ganttPdfBtn')) $('ganttPdfBtn').addEventListener('click', exportPdf);
     $('ganttCopyBtn').addEventListener('click', function () { var b = this; SharedShare.copyImage(function () { return D.toPngBlob(exportScene('gantt')); }, b); });
 
     // Arrow.

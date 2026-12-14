@@ -2115,7 +2115,10 @@
      A download the tool offers besides the picture (a route as GeoJSON or
      KML) is a button in the cluster marked data-share-row="<words>|<line
      under them>": it becomes a ⬇ row after PNG and GIF, clicked like they
-     are, and greyed while the button is disabled.
+     are, greyed while the button is disabled and left out while it is
+     hidden. A ⬇ SVG, PNG or GIF button whose row should say more for now
+     carries the words in data-share-words (the Gantt chart's PNG says
+     "(this page)" while the chart is split over pages).
 
      A tool that is not a chart (the Random Picker's wheel) can share itself
      with no picture to download: an empty <div class="btn-cluster"
@@ -2303,8 +2306,14 @@
       each(m.list.querySelectorAll('.share-opt'), function(b){
         var k = b.getAttribute('data-kind'), s = m.src[k];
         b.disabled = !!(s && s.disabled);
-        // An animation's GIF row shows only while the tool shows its button.
-        if(k === 'gif') b.parentNode.hidden = !shown(s);
+        // An animation's GIF row, and a row of the tool's own, shows only while the tool shows its button.
+        if(k === 'gif' || /^row\d/.test(k)) b.parentNode.hidden = !shown(s);
+        // A button may say, in data-share-words, what its row says for now ("Download as PNG (this page)").
+        var main = b.querySelector('.combo-main');
+        if(main && s && !/^row\d/.test(k)){
+          if(main.__words == null) main.__words = main.textContent;
+          main.textContent = s.getAttribute('data-share-words') || main.__words;
+        }
       });
       // In the body, so no card's overflow or a popup's transform can clip it.
       if(m.list.parentNode !== document.body) document.body.appendChild(m.list);
