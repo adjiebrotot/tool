@@ -460,8 +460,8 @@
      centred on the part of the bar drawn in one colour; a bar too short for
      it, and a phase, has it just after its end, before the dates. A
      milestone has none.
-     rowH: the height of a row (26; Compact draws them from 20 to 30). Below
-     24 a long name is cut to one line instead of taking two.
+     rowH: the height of a row (26; Compact draws them from 20 to 30). A long
+     name keeps its size and wraps to two lines; below 24 it is cut to one.
      holdTags: the span takes on the days the resources' names need too.
      minH: the least height of the drawing; the plot's grid runs on under the
      last row to fill it (Compact, to keep a page's shape).
@@ -821,13 +821,11 @@
       if (showCode) sc.add({ t: 'text', x: 10, y: y + ty, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
       var nm = x.name || '(no name)';
       var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
-      // A name too long for the row's one line takes two, a size smaller, before anything is cut.
+      // Every name at one size: one too long for the row's line wraps to two, and only what
+      // the last line cannot hold is cut. A compact row (under 24) has room for one line.
       var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
-      if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + ty, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
-      // A compact row has room for one line: the name a size smaller, cut where it must be.
-      else if (rowH < 24) sc.add({ t: 'text', x: nx, y: y + ty - 0.5, s: fit(mark + nm, room, 10.5, nw), size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
-      else wrapLines(mark + nm, room, 10.5, nw, 2).forEach(function (ln, j, all) {
-        sc.add({ t: 'text', x: nx, y: y + (all.length > 1 ? ty - 5.5 + j * 11 : ty - 0.5), s: ln, size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
+      wrapLines(mark + nm, room, 12, nw, rowH < 24 ? 1 : 2).forEach(function (ln, j, all) {
+        sc.add({ t: 'text', x: nx, y: y + ty + (all.length > 1 ? (j - 0.5) * 12.5 : 0), s: ln, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
       });
       if (flag) {
         var fx = labelW - 14, fy = y + rowH / 2;
