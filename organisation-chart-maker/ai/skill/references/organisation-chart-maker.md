@@ -199,7 +199,7 @@ tLevels: Levels
 
 COMPACT LISTS
 - `name=<organisation name>`
-- `people=<Name>:<Title>:<Role>:<Team>:<Lead>:<Line manager>:<Coordinates with>:<Location>;<Name>:...`
+- `people=<Name>:<Title>:<Role>:<Team>:<Lead>:<Line manager>:<Coordinates with>:<Location>:<Level>;<Name>:...`
 - `roles=<Role name>:<Role group>:<Role colour>;<Role name>:...`
 - `teams=<Team name>:<Team colour>;<Team name>:...`
 
@@ -215,7 +215,8 @@ people: the People sheet, one row per `;`, its fields separated by `:` in this o
   - Line manager: the Name of the person they report to, as written on that person's row. Empty for the top of the organisation; more than one top is allowed (a ward run by a nurse manager and a head of medicine). When the manager has rows in two roles, write their Name, a comma, a space and the Role of the row they report to (`Dinesh Boodhraj, Design Manager`): the card then sits under that row, whatever its team. This is also how one role of a person reports to their other role.
   - Coordinates with: the Names of people they work closely with outside their reporting line (a dotted line), separated by `,`. Each pair is drawn once.
   - Location: their office, site or city, or Remote.
-A person in two teams, or holding two roles, gets a row for each, with the same Name: `Ken Watanabe:Engineering Manager:Engineering manager:Platform:1:Daniel Okafor;Ken Watanabe:Engineering Manager:Engineering manager:Mobile:1:Daniel Okafor`. Their reports sit under the row in the report's own team. Leave the fields between empty to reach a later one: `Ana Costa:Owner:Owner:Management::::Fremantle`. At most 2,000 rows. A role or team the people name that roles or teams leave out is added to its list.
+  - Level: the row of the hierarchy their card is drawn at, a whole number from 1 (the top) to 50. Leave it empty, as nearly every row should, and the card sits one below its line manager. Send it only when the user asks for cards to line up: two people drawn side by side though one reports higher up (a design manager at the project manager's level), or a top with no line manager drawn lower down beside the people they coordinate with. A level at or above the line manager's is drawn one below them, and everyone under a card moves down with it.
+A person in two teams, or holding two roles, gets a row for each, with the same Name: `Ken Watanabe:Engineering Manager:Engineering manager:Platform:1:Daniel Okafor;Ken Watanabe:Engineering Manager:Engineering manager:Mobile:1:Daniel Okafor`. Their reports sit under the row in the report's own team. The order of the rows is the order the cards stand in under one line manager, the order of the tops of the chart, and the order of the people in a matrix cell. Leave the fields between empty to reach a later one: `Ana Costa:Owner:Owner:Management::::Fremantle`. At most 2,000 rows. A role or team the people name that roles or teams leave out is added to its list.
 `people=Ana Costa:Owner:Owner:Management;Ben Hall:Head Chef:Chef:Kitchen:1:Ana Costa`
 
 roles: the Roles sheet, one role per `;`: its name, then `:` and the role group it belongs to (a function such as Engineering, Finance, Clinical), then `:` and the role's colour as a six-digit hex code without its # (2563EB), used when a chart is coloured by role. The matrix lists roles in this order, grouped by role group, and the charts can colour by role or role group. Leave a colour out and the style's palette gives the role one; send colours only when the user names them (a brand's colours, red for nursing). Leave roles out to keep the roles the people name, each in no group.
@@ -227,7 +228,7 @@ teams: the Team sheet, one team per `;`, in the order the matrix shows them acro
 JSON
 json={"name":"...","people":[...],"roles":[...],"teams":[...]} is the whole organisation in the shape the tool saves it. Prefer the list keys above; use json only for what they cannot write, such as a photo. Write it compactly: no spaces or line breaks.
 
-people: a list of {"name","title","role","team","lead","mgr","coord","photo","loc"}, one per row: lead is true or false; mgr is the line manager's name; coord the names of the people they coordinate with, separated by "; "; photo a web address (https://...) of their picture, or left out.
+people: a list of {"name","title","role","team","lead","mgr","coord","photo","loc","level"}, one per row: lead is true or false; mgr is the line manager's name; coord the names of the people they coordinate with, separated by "; "; photo a web address (https://...) of their picture, or left out; level the hierarchy row its card is drawn at, as in the people list, or left out.
 roles: a list of {"name","group","colour"}, colour a hex code such as "#2563EB" or empty.
 teams: a list of {"name","colour"}, colour as in roles.
 

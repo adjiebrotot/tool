@@ -50,6 +50,7 @@
       { f: 'coord', h: 'Coordinates with', c: 'c-coord', kind: 'pick', w: 0 },
       { f: 'photo', h: 'Photo', c: 'c-photo', kind: 'photo', w: 64 },
       { f: 'loc', h: 'Location', c: 'c-loc', kind: 'pick', w: 120 },
+      { f: 'level', h: 'Level', c: 'c-level', kind: 'level', w: 66 },
       { f: 'group', h: 'Role group', c: 'c-out c-group', kind: 'out', w: 120 },
       { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks', w: 170 }
     ],
@@ -69,8 +70,9 @@
       { f: 'checks', h: 'Checks', c: 'c-check', kind: 'checks', w: 220 }
     ]
   };
-  var MIN_W = { people: 1360, roles: 900, teams: 1100 };
+  var MIN_W = { people: 1560, roles: 915, teams: 1115 };
   var NOUN = { people: 'person', roles: 'role', teams: 'team' };
+  var NUM_W = 54;   // the first column: the row's grip and its number
   var SHEET = { people: 'People', roles: 'Roles', teams: 'Team' };
 
   // The photo: a button to choose a picture, or the picture itself in a circle (a click changes it).
@@ -92,11 +94,13 @@
     if (col.kind === 'photo') return photoHtml(v);
     if (col.kind === 'colour') return '<div class="colour-cell"><button type="button" class="swatch-btn" data-act="colour" title="Pick a colour" aria-label="Pick the ' + esc(col.h.toLowerCase()) + '"><span class="sw"></span></button>' +
       '<input class="cell" data-f="colour" value="' + esc(v) + '" placeholder="Auto" maxlength="20" aria-label="' + esc(col.h) + ', a hex code" autocomplete="off" spellcheck="false"></div>';
+    if (col.kind === 'level') return '<input class="cell" type="number" data-f="level" value="' + esc(v) + '" min="1" max="' + OC.MAX_LEVEL + '" step="1" inputmode="numeric" placeholder="Auto" aria-label="Level in the hierarchy" title="The level the card is drawn at in the hierarchy, 1 at the top. Leave it empty to draw the card one below its line manager">';
     if (col.kind === 'checks') return '<div class="chips"></div>';
     return '';
   }
   function rowHtml(r, i) {
-    var h = '<tr data-i="' + i + '"><td class="c-num">' + (i + 1) + '</td>';
+    var label = tidy(r.name) || 'row ' + (i + 1);
+    var h = '<tr data-i="' + i + '"><td class="c-num"><span class="rn-in"><button type="button" class="drag-handle" title="Drag to reorder. The order is the order on the charts" aria-label="Reorder ' + esc(label) + ': drag, or press the up and down arrow keys">⠿</button><span class="rn">' + (i + 1) + '</span></span></td>';
     COLS[side].forEach(function (col) { h += '<td class="' + col.c + '" data-col="' + col.f + '">' + cellHtml(col, r) + '</td>'; });
     return h + '</tr>';
   }
@@ -104,7 +108,7 @@
     tableDirty = false;
     var cols = COLS[side];
     pkClose();
-    $('sheetCols').innerHTML = '<col style="width:38px">' + cols.map(function (c) { return '<col' + (c.w ? ' style="width:' + c.w + 'px"' : '') + '>'; }).join('');
+    $('sheetCols').innerHTML = '<col style="width:' + NUM_W + 'px">' + cols.map(function (c) { return '<col' + (c.w ? ' style="width:' + c.w + 'px"' : '') + '>'; }).join('');
     $('sheet').style.minWidth = MIN_W[side] + 'px';
     $('sheetHead').innerHTML = '<tr><th class="c-num" aria-label="Row">#</th>' + cols.map(function (c) { return '<th class="' + c.c + '">' + esc(c.h) + '</th>'; }).join('') + '</tr>';
     $('sheetBody').innerHTML = rows().map(rowHtml).join('');
@@ -127,7 +131,7 @@
     return f === 'leaders' ? t.leaders : f === 'members' ? t.members : String(t.count);
   }
   function updateCalc() {
-    var body = $('sheetBody'), checks = A.rowChecks[side];
+    var body = $('sheetBody'), checks = A.rowChecks[side], LV = side === 'people' ? OC.levelsOf(A) : null;
     var ck = side === 'people' ? null : OC.colourKeys(A, side === 'roles' ? 'role' : 'team'), th = ck ? theme() : null;
     Array.prototype.forEach.call(body.rows, function (tr) {
       var i = +tr.getAttribute('data-i'), list = checks[i] || [], bad = {};
@@ -138,6 +142,7 @@
         if (td.classList.contains('c-people')) { var hp = personChips(outVal(f, i)); if (td._h !== hp) { td._h = hp; td.innerHTML = hp; } }
         else if (td.classList.contains('c-out')) td.textContent = outVal(f, i);
         else if (f === 'colour') { paintSwatch(td, rows()[i], ck, th); td.classList.toggle('is-err', !!bad[f]); }
+        else if (f === 'level') { var li = td.firstChild, lw = LV && LV.lv[i]; li.placeholder = lw ? 'Auto · ' + lw : 'Auto'; td.classList.toggle('is-low', !!(lw && +M.people[i].level && +M.people[i].level < lw)); }
         else if (f === 'checks') td.firstChild.innerHTML = list.map(function (c) { return '<span class="chip err">' + esc(c.msg) + '</span>'; }).join('');
         else td.classList.toggle('is-err', !!bad[f]);
       });
@@ -459,7 +464,7 @@
   function setField(i, f, v) {
     var r = rows()[i];
     if (!r) return;
-    r[f] = f === 'lead' ? !!v : v;
+    r[f] = f === 'lead' ? !!v : f === 'level' ? OC.levelOf(v) : v;
   }
   function wireTable() {
     var body = $('sheetBody');
@@ -475,6 +480,7 @@
       if (!f || t.classList.contains('pk-in')) return;
       var i = +t.closest('tr').getAttribute('data-i');
       if (f === 'colour' && OC.hex(t.value)) t.value = OC.hex(t.value);
+      if (f === 'level') t.value = OC.levelOf(t.value);
       setField(i, f, t.type === 'checkbox' ? t.checked : t.value);
       commit();
       refresh(f === 'name' && side !== 'people');
@@ -508,6 +514,7 @@
       } else if (e.key === 'Escape') t.blur();
     });
     body.addEventListener('paste', onPaste);
+    wireGrip(body);
     window.addEventListener('scroll', function (e) { var el = pickEl(); if (!(el && e.target && el.contains(e.target))) pkPlace(); }, { passive: true, capture: true });   // the list's own scroll leaves it be
     window.addEventListener('resize', pkPlace, { passive: true });
     $('addRowBtn').addEventListener('click', function () { addRow(rows().length ? sel[side] + 1 : 0); });
@@ -520,8 +527,64 @@
     $('redoBtn').addEventListener('click', redo);
     $('sideSel').addEventListener('change', function () { setSide($('sideSel').value); });
   }
+  /* ⠿ on each row: drag it up or down (a mouse, a finger or a pen), or focus it and press the
+     arrow keys. The order of People is the order of the cards under one line manager and of the
+     people in a matrix cell; the order of Roles and Team is the matrix's and the team boxes'. */
+  function reorder(ids, keep) {
+    var list = rows(), by = {};
+    list.forEach(function (r) { by[r.id] = r; });
+    var next = ids.map(function (id) { return by[id]; }).filter(Boolean);
+    if (next.length !== list.length) return;
+    list.length = 0;
+    Array.prototype.push.apply(list, next);
+    sel[side] = Math.max(0, ids.indexOf(keep));
+    commit();
+    refresh(true);
+  }
+  function rowIds() { return Array.prototype.map.call($('sheetBody').rows, function (tr) { return rows()[+tr.getAttribute('data-i')].id; }); }
+  function wireGrip(body) {
+    body.addEventListener('pointerdown', function (e) {
+      var h = e.target.closest('.drag-handle');
+      if (!h || e.button !== 0) return;
+      e.preventDefault();
+      pkClose();
+      var row = h.closest('tr'), start = rowIds().join('|'), id = rows()[+row.getAttribute('data-i')].id;
+      row.classList.add('is-dragging');
+      body.classList.add('is-sorting');
+      var mv = function (ev) {
+        var over = document.elementFromPoint(ev.clientX, ev.clientY), r = over && over.closest && over.closest('tr');
+        if (!r || r === row || r.parentNode !== body) return;
+        var b = r.getBoundingClientRect();
+        body.insertBefore(row, ev.clientY < b.top + b.height / 2 ? r : r.nextSibling);
+      };
+      var up = function () {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        row.classList.remove('is-dragging');
+        body.classList.remove('is-sorting');
+        var ids = rowIds();
+        if (ids.join('|') !== start) reorder(ids, id);
+      };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    body.addEventListener('keydown', function (e) {
+      var h = e.target.closest('.drag-handle');
+      if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var ids = rows().map(function (r) { return r.id; }), i = +h.closest('tr').getAttribute('data-i'), j = i + (e.key === 'ArrowUp' ? -1 : 1), id = ids[i];
+      if (j < 0 || j >= ids.length) return;
+      ids.splice(i, 1); ids.splice(j, 0, id);
+      reorder(ids, id);
+      var nh = $('sheetBody').querySelector('tr[data-i="' + j + '"] .drag-handle');
+      if (nh) nh.focus();
+    });
+  }
   // Rows copied from a spreadsheet: pasted from the cell they land on, across and down.
-  var PASTE = { people: ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc'], roles: ['name', 'group', 'colour'], teams: ['name', 'colour'] };
+  var PASTE = { people: ['name', 'title', 'role', 'team', 'lead', 'mgr', 'coord', 'photo', 'loc', 'level'], roles: ['name', 'group', 'colour'], teams: ['name', 'colour'] };
   function onPaste(e) {
     var t = e.target, f = t.getAttribute && t.getAttribute('data-f'), text = e.clipboardData && e.clipboardData.getData('text/plain');
     if (!f || !text || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return;
@@ -1078,11 +1141,20 @@
     var c = CH[which], s = c.scroll, tip = $('ocTip'), drag = null;
     s.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      drag = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop, moved: false, id: e.pointerId };
+      // A hierarchy card can be moved: dragged with a mouse or a pen, or held still a moment with a finger.
+      var ci = which === 'tree' && !EMBED && !e.target.closest('[data-k^="ph:"], [data-k^="fold:"]') ? personAt(e.target) : -1;
+      drag = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop, moved: false, id: e.pointerId, card: ci >= 0 ? M.people[ci].id : '' };
+      if (drag.card && e.pointerType === 'touch') {
+        var d0 = drag;
+        d0.lp = setTimeout(function () { if (drag === d0 && !d0.moved) { startMove(which, d0, d0.x, d0.y); if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} } }, 420);
+      }
     });
     s.addEventListener('pointermove', function (e) {
+      if (cardMove && cardMove.which === which) { if (e.pointerId === cardMove.pid) moveCard(e); return; }
+      if (drag && drag.id === e.pointerId && e.pointerType !== 'mouse' && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 8) clearTimeout(drag.lp);
       if (drag && drag.id === e.pointerId && e.pointerType === 'mouse') {
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4 && drag.card) { startMove(which, drag, drag.x, drag.y); moveCard(e); return; }
         if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; s.classList.add('is-panning'); try { s.setPointerCapture(e.pointerId); } catch (x) {} }
         if (drag.moved) { s.scrollLeft = drag.l - dx; s.scrollTop = drag.t - dy; tip.classList.remove('is-on'); return; }
       }
@@ -1098,7 +1170,9 @@
       tip.style.top = Math.max(8, y) + 'px';
     });
     function end(e) {
+      if (cardMove && cardMove.which === which) { if (e.pointerId === cardMove.pid) { endMove(e.type !== 'pointercancel'); drag = null; } return; }
       if (!drag) return;
+      clearTimeout(drag.lp);
       var moved = drag.moved;
       drag = null;
       s.classList.remove('is-panning');
@@ -1117,6 +1191,9 @@
     s.addEventListener('pointerup', end);
     s.addEventListener('pointercancel', end);
     s.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); ghostSoon(); });
+    // A card held still is moved, not the page scrolled under it.
+    s.addEventListener('touchmove', function (e) { if (cardMove && cardMove.which === which && e.cancelable) e.preventDefault(); }, { passive: false });
+    s.addEventListener('contextmenu', function (e) { if ((cardMove && cardMove.which === which) || (drag && drag.card)) e.preventDefault(); });
     s.addEventListener('scroll', function () { if (view() === which) placeGhost(); }, { passive: true });
     s.addEventListener('wheel', function (e) {
       if (!e.ctrlKey && !e.metaKey) return;
@@ -1136,6 +1213,114 @@
     });
   }
 
+  /* ══ Moving a card in the hierarchy ════════════════════════════════════
+     A card dragged up or down takes the level it is let go at (its Level, kept in People), and
+     everyone under it goes with it. Dragged along the people who share its line manager (or,
+     for a top, along the other tops), it takes its place among them, by moving its row; let go
+     on one of them, it takes that one's place. It never changes who reports to whom. */
+  var cardMove = null;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, at) { var el = document.createElementNS(SVGNS, tag); Object.keys(at).forEach(function (k) { el.setAttribute(k, at[k]); }); return el; }
+  function startMove(which, d, x, y) {
+    var c = CH[which], i = -1;
+    M.people.forEach(function (p, j) { if (p.id === d.card) i = j; });
+    var g = i >= 0 && c.stage.querySelector('[data-k="p:' + d.card + '"]'), svg = c.stage.firstChild;
+    if (!g || !svg || !c.sc || !c.sc.pos[i]) return;
+    d.moved = true;
+    closePop();
+    $('ocTip').classList.remove('is-on');
+    cardMove = { which: which, i: i, id: d.card, g: g, t0: g.getAttribute('transform') || '', sx: x, sy: y, sl: c.scroll.scrollLeft, st: c.scroll.scrollTop, pid: d.id, plan: null };
+    try { c.scroll.setPointerCapture(d.id); } catch (e) {}
+    g.parentNode.appendChild(g);
+    g.classList.add('is-moving');
+    c.scroll.classList.add('is-moving');
+    // Its marks go over the background, under the cards.
+    var bg = svg.querySelector('[data-k="bg"]');
+    cardMove.ui = svg.insertBefore(svgEl('g', { 'class': 'oc-move-ui' }), bg ? bg.nextSibling : svg.firstChild);
+    placeGhost();
+  }
+  // Where the card would go, let go here: { level, before, after, onto } (rows by index).
+  function planMove(i, dx, dy) {
+    var sc = CH.tree.sc, P = sc.pos, cw = sc.cw, ch = sc.ch, now = sc.lv[i], min = sc.minLv[i], par = A.parent[i];
+    var cx = P[i].x + cw / 2 + dx, cy = P[i].y + ch / 2 + dy;
+    var sibs = Object.keys(P).map(Number).filter(function (j) { return j !== i && A.parent[j] === par; });
+    var onto = -1;
+    sibs.forEach(function (j) { if (cx >= P[j].x && cx <= P[j].x + cw && cy >= P[j].y && cy <= P[j].y + ch) onto = j; });
+    if (onto >= 0) return { i: i, now: now, min: min, level: now, onto: onto, before: -1, after: -1 };
+    var level = Math.max(min, Math.min(OC.MAX_LEVEL, now + Math.round(dy / sc.step))), before = -1, after = -1;
+    // Along the others, when they stand side by side (not stacked in a column).
+    var ord = sibs.slice().sort(function (a, b) { return P[a].x - P[b].x; });
+    var apart = ord.every(function (j, k) { return !k || P[j].x - P[ord[k - 1]].x >= cw / 2; }) && ord.every(function (j) { return Math.abs(P[j].x - P[i].x) >= cw / 2; });
+    if (ord.length && apart) {
+      var own = ord.filter(function (j) { return P[j].x < P[i].x; }).length, at = ord.filter(function (j) { return P[j].x + cw / 2 < cx; }).length;
+      if (at !== own) { if (at < ord.length) before = ord[at]; else after = ord[ord.length - 1]; }
+    }
+    return { i: i, now: now, min: min, level: level, onto: -1, before: before, after: after };
+  }
+  function moveCard(e) {
+    var m = cardMove, c = CH[m.which], sc = c.sc, z = c.zoom;
+    // Near an edge of the chart, it scrolls on.
+    var r = c.scroll.getBoundingClientRect(), edge = 36, sp = 14;
+    if (e.clientY < r.top + edge) c.scroll.scrollTop -= sp; else if (e.clientY > r.bottom - edge) c.scroll.scrollTop += sp;
+    if (e.clientX < r.left + edge) c.scroll.scrollLeft -= sp; else if (e.clientX > r.right - edge) c.scroll.scrollLeft += sp;
+    var dx = (e.clientX - m.sx + c.scroll.scrollLeft - m.sl) / z, dy = (e.clientY - m.sy + c.scroll.scrollTop - m.st) / z;
+    m.g.setAttribute('transform', m.t0 + ' translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ')');
+    var pl = m.plan = planMove(m.i, dx, dy), P = sc.pos, cw = sc.cw, ch = sc.ch, ui = m.ui;
+    while (ui.firstChild) ui.removeChild(ui.firstChild);
+    if (pl.onto >= 0) {
+      ui.appendChild(svgEl('rect', { x: P[pl.onto].x - 5, y: P[pl.onto].y - 5, width: cw + 10, height: ch + 10, rx: 12, 'class': 'mv-target' }));
+      moveTag(ui, P[pl.onto].x + cw / 2, P[pl.onto].y - 14, 'Swap places', true);
+      return;
+    }
+    // The row it would land on, with its level; and where it would stand among the others.
+    var y = P[m.i].y + (pl.level - pl.now) * sc.step, tx = P[m.i].x + cw / 2, ref = pl.before >= 0 ? pl.before : pl.after;
+    ui.appendChild(svgEl('line', { x1: 8, x2: sc.W - 8, y1: y + ch / 2, y2: y + ch / 2, 'class': 'mv-row' }));
+    if (ref >= 0) {
+      // Taking a new place among the others: a bar where it goes in.
+      tx = pl.before >= 0 ? P[ref].x - 11 : P[ref].x + cw + 11;
+      ui.appendChild(svgEl('line', { x1: tx, x2: tx, y1: Math.min(y, P[ref].y) - 6, y2: Math.max(y, P[ref].y) + ch + 6, 'class': 'mv-bar' }));
+    } else ui.appendChild(svgEl('rect', { x: P[m.i].x, y: y, width: cw, height: ch, rx: 10, 'class': 'mv-slot' }));
+    moveTag(ui, tx, y - 14, 'Level ' + pl.level + (pl.level === pl.min ? ' · automatic' : ''), pl.level !== pl.now || ref >= 0);
+  }
+  function moveTag(ui, cx, y, text, on) {
+    var w = Math.ceil(measure(text, 11, 700)) + 18;
+    ui.appendChild(svgEl('rect', { x: cx - w / 2, y: y - 10, width: w, height: 20, rx: 10, 'class': 'mv-tag' + (on ? ' is-on' : '') }));
+    var t = ui.appendChild(svgEl('text', { x: cx, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'class': 'mv-tag-t' + (on ? ' is-on' : '') }));
+    t.textContent = text;
+  }
+  // Let go: the move written into People (Level and the order of the rows), or put back.
+  function endMove(keep) {
+    var m = cardMove, c = CH[m.which], pl = m.plan;
+    cardMove = null;
+    c.scroll.classList.remove('is-moving');
+    var changed = false;
+    if (keep && pl) {
+      var P = M.people, row = P[pl.i], ref = -1, after = false;
+      if (pl.onto >= 0) { ref = pl.onto; after = pl.onto > pl.i; }
+      else if (pl.before >= 0) ref = pl.before;
+      else if (pl.after >= 0) { ref = pl.after; after = true; }
+      if (pl.onto < 0 && pl.level !== pl.now) {
+        // The card and everyone under it given a Level move by the same number of rows.
+        var dl = pl.level - pl.now, under = [];
+        (function walk(j) { A.kids[j].forEach(function (k) { under.push(k); walk(k); }); })(pl.i);
+        row.level = pl.level === pl.min ? '' : String(pl.level);
+        under.forEach(function (k) { if (+P[k].level) P[k].level = OC.levelOf(Math.max(1, +P[k].level + dl)); });
+        var L = OC.levelsOf(A);
+        under.forEach(function (k) { if (+P[k].level && +P[k].level <= L.min[k]) P[k].level = ''; });
+        changed = true;
+      }
+      if (ref >= 0) {
+        var refRow = P[ref];
+        P.splice(pl.i, 1);
+        P.splice(P.indexOf(refRow) + (after ? 1 : 0), 0, row);
+        changed = true;
+      }
+    }
+    if (changed) { markPreset(''); commit(); refresh(true); }
+    else { c.dirty = true; drawShown(); }
+    placeGhost();
+  }
+
   /* ══ Adding someone from the chart ═════════════════════════════════════
      A card hovered (or clicked, on a phone) shows faint + buttons on its edges: the one above adds
      their line manager, below someone who reports to them, on the right someone they coordinate
@@ -1144,6 +1329,7 @@
      rows that name it as line manager or coordinates with them. */
   var ghost = { hover: '', t: 0 };
   var fresh = {};   // a row added from the chart (id) → the name the other rows know it by
+  var PLUS_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10"/></svg>';
   var GHOST_TREE = [['up', 'Add their line manager'], ['down', 'Add someone who reports to them'], ['right', 'Add someone they coordinate with']];
   function ghostEl(which) {
     var wrap = CH[which].scroll.parentNode, el = wrap.querySelector('.oc-ghost');
@@ -1152,8 +1338,8 @@
     el.className = 'oc-ghost oc-ghost-' + which;
     el.setAttribute('data-no-abbr', '');
     el.innerHTML = which === 'tree'
-      ? GHOST_TREE.map(function (b) { return '<button type="button" class="ghost-add" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">+</button>'; }).join('')
-      : '<button type="button" class="ghost-add ghost-wide" data-add="cell" title="Add a person to this team and role">+ Add person</button>';
+      ? GHOST_TREE.map(function (b) { return '<button type="button" class="ghost-add" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">' + PLUS_SVG + '</button>'; }).join('')
+      : '<button type="button" class="ghost-add ghost-wide" data-add="cell" title="Add a person to this team and role">' + PLUS_SVG + '<span>Add person</span></button>';
     el.hidden = true;
     wrap.appendChild(el);
     el.addEventListener('pointerenter', function () { clearTimeout(ghost.t); });
@@ -1171,7 +1357,7 @@
     if (EMBED) return;
     ['tree', 'matrix'].forEach(function (w) {
       var c = CH[w], el = c.scroll.parentNode.querySelector('.oc-ghost');
-      var id = view() === w ? ghost.hover || pick : '', g = id && c.stage.querySelector('[data-k="p:' + id + '"]');
+      var id = view() === w && !cardMove ? ghost.hover || pick : '', g = id && c.stage.querySelector('[data-k="p:' + id + '"]');
       if (!g) { if (el) el.hidden = true; return; }
       el = el || ghostEl(w);
       var box = (g.firstElementChild || g).getBoundingClientRect(), wr = el.parentNode.getBoundingClientRect(), sr = c.scroll.getBoundingClientRect();
@@ -1180,8 +1366,8 @@
       var cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2, at = {};
       if (w === 'tree') {
         var fb = g.querySelector('[data-k^="fold:"]'), below = fb ? Math.max(box.bottom, fb.getBoundingClientRect().bottom) : box.bottom;
-        at.up = [cx, box.top - 15]; at.down = [cx, below + 15]; at.right = [box.right + 15, cy];
-      } else at.cell = [box.right - 6, box.bottom, 1];
+        at.up = [cx, box.top - 14]; at.down = [cx, below + 14]; at.right = [box.right + 14, cy];
+      } else at.cell = [box.right, box.bottom + 4, 1];   // hung under the chip's right end, clear of its words
       var any = false;
       Array.prototype.forEach.call(el.children, function (b) {
         var p = at[b.getAttribute('data-add')], on = p && p[0] >= vis.l && p[0] <= vis.r && p[1] >= vis.t && p[1] <= vis.b;
@@ -1262,6 +1448,11 @@
       SharedIcon.button('open', 'Choose a picture from this device', '', 'data-act="pick-photo"') +
       (tidy(v) ? SharedIcon.button('clear', 'Remove the photo', '', 'data-act="clear-photo"') : '') + '</div></div>';
   }
+  // Level: a number, or empty for one below the line manager (its hint says which level that is).
+  function popLevel(i) {
+    var lw = OC.levelsOf(A).lv[i];
+    return '<label class="pop-f"><span class="pop-l">Level</span><span class="pop-ctl"><input class="cell" type="number" data-f="level" value="' + esc(M.people[i].level) + '" min="1" max="' + OC.MAX_LEVEL + '" step="1" inputmode="numeric" placeholder="' + (lw ? 'Auto · ' + lw : 'Auto') + '" aria-label="Level in the hierarchy" autocomplete="off"></span></label>';
+  }
   function popIndex() { for (var i = 0; i < M.people.length; i++) if (M.people[i].id === pop.id) return i; return -1; }
   function openPop(i, anchor) {
     var el = $('personPop'), p = M.people[i];
@@ -1272,7 +1463,7 @@
       SharedIcon.button('close', 'Close', 'pop-x', 'data-act="close"') + '</div><div class="pop-grid">' +
       popField('name', 'Name', true) + popField('title', 'Title', true) + popField('role', 'Role') + popField('team', 'Team') +
       popField('mgr', 'Line manager') + '<label class="pop-f pop-ms"><input type="checkbox" data-f="lead"' + (p.lead ? ' checked' : '') + '> Team leader</label>' +
-      popField('coord', 'Coordinates with', true) + popField('loc', 'Location', true) + popPhoto() +
+      popField('coord', 'Coordinates with', true) + popField('loc', 'Location') + popLevel(i) + popPhoto() +
       '</div><ul class="pop-warn"></ul><div class="pop-foot">' +
       '<button type="button" class="btn-bare" data-act="table">Show in the table</button>' +
       '<button type="button" class="btn-bare" data-act="dup" data-icon="duplicate" title="A second row for this person, for another team or role">Add a team or role</button>' +
@@ -1324,7 +1515,7 @@
     el.addEventListener('input', function (e) {
       var f = e.target.getAttribute('data-f'), i = popIndex();
       if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
-      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : f === 'level' ? OC.levelOf(e.target.value) : e.target.value;
       if (f === 'name') renameFresh(i);
       clearTimeout(t);
       t = setTimeout(function () { refresh(true); }, 160);
@@ -1332,7 +1523,7 @@
     el.addEventListener('change', function (e) {
       var f = e.target.getAttribute('data-f'), i = popIndex();
       if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
-      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : f === 'level' ? OC.levelOf(e.target.value) : e.target.value;
       if (f === 'name') renameFresh(i);
       clearTimeout(t);
       commit();
@@ -1660,11 +1851,12 @@
       if (pl.length > AGENT_MAX) { api.error('people: only the first ' + AGENT_MAX + ' rows were used'); pl = pl.slice(0, AGENT_MAX); }
       m.people = [];
       pl.forEach(function (p, i) {
-        if (p.length > 8) { api.error('people row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 8 (Name, Title, Role, Team, Lead, Line manager, Coordinates with, Location), so it was skipped. A name may not hold : or ;'); return; }
-        var c = p.concat(['', '', '', '', '', '', '', '']), lead = c[4].trim();
+        if (p.length > 9) { api.error('people row ' + (i + 1) + ' has ' + p.length + ' fields and a row has at most 9 (Name, Title, Role, Team, Lead, Line manager, Coordinates with, Location, Level), so it was skipped. A name may not hold : or ;'); return; }
+        var c = p.concat(['', '', '', '', '', '', '', '', '']), lead = c[4].trim(), lvl = c[8].trim();
+        if (lvl && !OC.levelOf(lvl)) api.error('people row ' + (i + 1) + ': Level "' + agentLine(lvl, 20) + '" is not a whole number from 1 to ' + OC.MAX_LEVEL + ', so the card was drawn one below its line manager');
         if (lead && !OC.truthy(lead) && !/^(0|no|n|false|-)$/i.test(lead)) api.error('people row ' + (i + 1) + ': Lead "' + agentLine(lead, 20) + '" is not 1 or empty, so it was read as not a team leader');
         m.people.push(OC.person({ name: agentLine(c[0], 80), title: agentLine(c[1], 120), role: agentLine(c[2], 80), team: agentLine(c[3], 80), lead: OC.truthy(lead),
-          mgr: agentLine(c[5], 80), coord: c[6].split(/[,;]/).map(function (x) { return agentLine(x, 80); }).filter(Boolean).join('; '), loc: agentLine(c[7], 80) }));
+          mgr: agentLine(c[5], 80), coord: c[6].split(/[,;]/).map(function (x) { return agentLine(x, 80); }).filter(Boolean).join('; '), loc: agentLine(c[7], 80), level: OC.levelOf(lvl) }));
       });
       job.people.res.value = agentSum(m);
     }
@@ -1688,7 +1880,7 @@
     function cell(v) { return String(v == null ? '' : v); }
     return {
       name: m.name,
-      people: m.people.map(function (p) { return [p.name, p.title, p.role, p.team, p.lead ? '1' : '', p.mgr, OC.splitNames(p.coord).join(','), p.loc].map(cell).join(':').replace(/:+$/, ''); }).join(';'),
+      people: m.people.map(function (p) { return [p.name, p.title, p.role, p.team, p.lead ? '1' : '', p.mgr, OC.splitNames(p.coord).join(','), p.loc, p.level].map(cell).join(':').replace(/:+$/, ''); }).join(';'),
       roles: m.roles.map(function (r) { return (cell(r.name) + ':' + cell(r.group) + ':' + OC.hex(r.colour).slice(1)).replace(/:+$/, ''); }).join(';'),
       teams: m.teams.map(function (t) { return (cell(t.name) + ':' + OC.hex(t.colour).slice(1)).replace(/:+$/, ''); }).join(';')
     };
