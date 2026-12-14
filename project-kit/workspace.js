@@ -1958,7 +1958,11 @@
       var full = $('workspace').classList.contains('is-full');
       var aw = Math.max(300, (scroll.clientWidth || 900) - 2), ah = Math.max(240, (full ? scroll.clientHeight : Math.min(window.innerHeight * 0.74, 820)) - 2);
       var w = cp.r ? Math.min(aw, Math.round(ah * cp.r)) : aw;
-      lastG = ganttFit(C, Math.min(aw < 640 ? 170 : 290, Math.round(w * 0.42)), true, w, cp.r ? w / cp.r : 0, function (hh) { return hh * cp.r; });
+      // Too many rows for one shape: the chart is split over pages, and the stage shows one at a time.
+      var pages = gPages(cp);
+      gPage = Math.max(0, Math.min(gPage, pages.length - 1));
+      lastG = ganttFit(C, Math.min(aw < 640 ? 170 : 290, Math.round(w * 0.42)), true, w, cp.r ? w / cp.r : 0, function (hh) { return hh * cp.r; }, pages.length > 1 ? pages[gPage] : null);
+      syncPager(pages.length);
       // Rows at their tightest and still too many for the shape: the chart is shown smaller, to the stage's width.
       var k = Math.min(1, aw / lastG.scene.w);
       host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: role, width: lastG.scene.w * k, height: lastG.scene.h * k });
@@ -1969,6 +1973,7 @@
       var rgDays = Math.max(1, (S.finish - S.start) + 60);
       if (rgDays * ppd > 60000) ppd = 60000 / rgDays;
       lastG = D.gantt(S, P, ganttView({ gran: g, ppd: ppd, labelW: labelW, fillW: gz.avail, page: true }), C);
+      syncPager(1);
       host.innerHTML = D.toSvg(lastG.scene, { page: true, layers: true, id: 'ganttSvg', role: role });
     }
     syncGCompact();
@@ -2004,16 +2009,62 @@
     sc.scrollLeft = 0; sc.scrollTop = 0; stick();
     if (persist) persist.schedule();
   }
+  /* Compact pages. A page holds as many rows as a 1400 px wide image of the
+     shape holds at the usual row height (26 px, room for a name on two lines),
+     so the screen and the exports split the chart alike: 23 rows a page at
+     16:9, 33 at 4:3, 46 at 1:1, 15 at 21:9. A longer chart is cut into pages
+     of near equal rows; each page keeps the whole span and the names' width.
+     The page shown is where the reader is looking, like the scroll: it is not
+     saved or sent in a link. */
+  var gPage = 0;
+  function gPages(cp) {
+    var rows = D.visibleRows(S, P, gLevels()), per = Math.max(8, Math.floor((1400 / cp.r - 190) / 26));
+    if (rows.length <= per) return [rows];
+    var n = Math.ceil(rows.length / per), each = Math.ceil(rows.length / n), out = [];
+    for (var i = 0; i < rows.length; i += each) out.push(rows.slice(i, i + each));
+    return out;
+  }
+  // The pager under a chart split over pages: hidden while it is one page.
+  function syncPager(n) {
+    var el = has('ganttPager') ? $('ganttPager') : null;
+    if (!el) {
+      if (n < 2) return;
+      var wrap = $('ganttScroll').closest('.stage-wrap');
+      el = document.createElement('div');
+      el.className = 'ps-pager';
+      el.id = 'ganttPager';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', 'Pages of the chart');
+      el.innerHTML = '<button type="button" class="btn-secondary btn-sm" data-pg="-1" aria-label="Previous page">‹ Previous</button>' +
+        '<span class="ps-pager-at" aria-live="polite"></span>' +
+        '<button type="button" class="btn-secondary btn-sm" data-pg="1" aria-label="Next page">Next ›</button>';
+      wrap.parentNode.insertBefore(el, wrap.nextSibling);
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pg]');
+        if (!b || b.disabled) return;
+        gPage += +b.getAttribute('data-pg');
+        closePop();
+        drawGantt();
+      });
+    }
+    el.hidden = n < 2;
+    if (n < 2) return;
+    el.querySelector('.ps-pager-at').textContent = 'Page ' + (gPage + 1) + ' of ' + n;
+    el.querySelector('[data-pg="-1"]').disabled = gPage <= 0;
+    el.querySelector('[data-pg="1"]').disabled = gPage >= n - 1;
+  }
   /* The Gantt chart fitted w px across: the names' column as wide as the names
      need (up to labelMax), the day width that brings the whole span in, and
      with a height h the rows that fill it (20 to 30 px; any room left under
      them is the plot's grid running on). Rows that can go no tighter make the
-     chart taller than h, and then wFor(height) is the width that keeps the shape. */
-  function ganttFit(C, labelMax, page, w, h, wFor) {
+     chart taller than h, and then wFor(height) is the width that keeps the shape.
+     rows: one page's rows (gPages); the span and day width are the whole chart's,
+     so every page lines up with the others. */
+  function ganttFit(C, labelMax, page, w, h, wFor, rows) {
     var g = gran(), v = ganttView({ gran: g, page: page });
     v.labelW = D.ganttLabelW(S, P, v, labelMax);
     v.holdTags = true;
-    var n = Math.max(1, D.visibleRows(S, P, v.levels).length), rg = D.chartRange(S, P, g, v.actual);
+    var n = Math.max(1, rows ? rows.length : D.visibleRows(S, P, v.levels).length), rg = D.chartRange(S, P, g, v.actual);
     v.ppd = (w - v.labelW - 1) / Math.max(1, rg.t1 - rg.t0); v.rowH = 20;
     var G = D.gantt(S, P, v, C), headH = G.headH;
     if (h) {
@@ -2033,6 +2084,7 @@
     }
     // A whole number of days across the plot, so the chart is exactly w wide.
     v.ppd = plot / Math.max(1, G.t1 - G.t0); v.fillW = plot - 0.01;
+    if (rows) v.rows = rows;
     return D.gantt(S, P, v, C);
   }
   // The Compact button: pressed while the chart is compact, showing the shape it fits to.
@@ -2042,7 +2094,7 @@
     if (cp) gFitLast = cp.v;
     b.setAttribute('aria-pressed', cp ? 'true' : 'false');
     b.querySelector('[data-o="ratio"]').textContent = gFitLast;
-    b.title = cp ? 'Back to the full-size chart, at its zoom' : 'Fit the whole chart to a ' + gFitLast + ' shape, every row and the whole span in view';
+    b.title = cp ? 'Back to the full-size chart, at its zoom' : 'Fit the whole chart to a ' + gFitLast + ' shape, the whole span in view, split into pages when the rows are too many for one';
     var z = $('gZoomIn') && $('gZoomIn').closest('.stage-zoom');
     if (z) z.hidden = !!cp;
   }
@@ -3465,10 +3517,13 @@
       if (cp) {
         /* Compact: the image itself takes the shape. The frame's title, key and margins are
            measured once around a first drawing; the chart then fills what is left of the shape. */
-        var f0 = ganttFit(C, 290, false, 1400 - 44, 0), first = f0.scene, dh = D.framed(first, title, sub, key, C).h - first.h;
+        // A chart split over pages exports the page shown, and says which it is.
+        var pages = gPages(cp), rows = pages.length > 1 ? pages[Math.min(gPage, pages.length - 1)] : null;
+        if (rows) sub += ' · page ' + (Math.min(gPage, pages.length - 1) + 1) + ' of ' + pages.length;
+        var f0 = ganttFit(C, 290, false, 1400 - 44, 0, null, rows), first = f0.scene, dh = D.framed(first, title, sub, key, C).h - first.h;
         // An image can be any size: the one that holds the rows at their usual height in the shape, at least 940 across.
         var Wi = Math.max(940, Math.round(cp.r * (f0.headH + Math.max(1, f0.vis.length) * 26 + 8 + dh)));
-        body = ganttFit(C, 290, false, Wi - 44, Wi / cp.r - dh, function (hh) { return (hh + dh) * cp.r - 44; }).scene;
+        body = ganttFit(C, 290, false, Wi - 44, Wi / cp.r - dh, function (hh) { return (hh + dh) * cp.r - 44; }, rows).scene;
         return D.framed(body, title, sub, key, C);
       }
       var ppd = D.fitPpd(S, P, g, 940 - 290 - 44, $('gActual').checked);

@@ -460,8 +460,10 @@
      centred on the part of the bar drawn in one colour; a bar too short for
      it, and a phase, has it just after its end, before the dates. A
      milestone has none.
-     rowH: the height of a row (26; Compact draws them from 20 to 30). Below
-     24 a long name is cut to one line instead of taking two.
+     rows: the rows drawn, when the chart is split over pages (a list of
+     visible rows' keys); none draws every visible row.
+     rowH: the height of a row (26; Compact draws them from 20 to 30). A long
+     name keeps its size and wraps to two lines; below 24 it is cut to one.
      holdTags: the span takes on the days the resources' names need too.
      minH: the least height of the drawing; the plot's grid runs on under the
      last row to fill it (Compact, to keep a page's shape).
@@ -478,7 +480,10 @@
      Business days, the days off are shaded.                               */
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
-    var vis = visibleRows(S, project, view.levels);
+    // rows: one page of a chart split over several (Compact), the rows it draws; a link to a row on another page is left out.
+    var allVis = visibleRows(S, project, view.levels), onChart = {};
+    allVis.forEach(function (k) { onChart[k] = true; });
+    var vis = view.rows ? view.rows.filter(function (k) { return onChart[k]; }) : allVis;
     var showCrit = view.crit !== false, showSD = view.status !== false, showDL = view.deadline !== false, showOff = view.daysOff !== false, showCode = view.codes !== false;
     var R = S.rows, rowH = view.rowH || 26, labelW = view.labelW || 290, ty = rowH / 2 + 4;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
@@ -609,7 +614,7 @@
     if (view.links) {
       S.links.forEach(function (e) {
         var a = e.a, b = e.b;
-        var ya = yOf[topVisible(S, project, a, yOf)], yb = yOf[topVisible(S, project, b, yOf)];
+        var ya = yOf[topVisible(S, project, a, onChart)], yb = yOf[topVisible(S, project, b, onChart)];
         if (ya == null || yb == null) return;
         var P = shown(R[a]), Q = shown(R[b]);
         var fromEnd = e.type === 'FS' || e.type === 'FF', toEnd = e.type === 'FF' || e.type === 'SF';
@@ -821,13 +826,11 @@
       if (showCode) sc.add({ t: 'text', x: 10, y: y + ty, s: fit(x.code, codeW - 6, 10.5, 500, true), size: 10.5, weight: 500, fill: C.muted, mono: true, layer: 'labels' });
       var nm = x.name || '(no name)';
       var mark = x.isParent && (project.rows[k].col || (view.levels > 0 && x.level + 1 >= view.levels)) ? '▸ ' : '';
-      // A name too long for the row's one line takes two, a size smaller, before anything is cut.
+      // Every name at one size: one too long for the row's line wraps to two, and only what
+      // the last line cannot hold is cut. A compact row (under 24) has room for one line.
       var nw = x.isParent ? 700 : 400, room = labelW - codeW - ind - 18 - flagW, nx = 10 + codeW + ind, nfill = x.name ? C.text : C.muted;
-      if (measure(mark + nm, 12, nw) <= room) sc.add({ t: 'text', x: nx, y: y + ty, s: mark + nm, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
-      // A compact row has room for one line: the name a size smaller, cut where it must be.
-      else if (rowH < 24) sc.add({ t: 'text', x: nx, y: y + ty - 0.5, s: fit(mark + nm, room, 10.5, nw), size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
-      else wrapLines(mark + nm, room, 10.5, nw, 2).forEach(function (ln, j, all) {
-        sc.add({ t: 'text', x: nx, y: y + (all.length > 1 ? ty - 5.5 + j * 11 : ty - 0.5), s: ln, size: 10.5, weight: nw, fill: nfill, layer: 'labels', k: k });
+      wrapLines(mark + nm, room, 12, nw, rowH < 24 ? 1 : 2).forEach(function (ln, j, all) {
+        sc.add({ t: 'text', x: nx, y: y + ty + (all.length > 1 ? (j - 0.5) * 12.5 : 0), s: ln, size: 12, weight: nw, fill: nfill, layer: 'labels', k: k });
       });
       if (flag) {
         var fx = labelW - 14, fy = y + rowH / 2;
