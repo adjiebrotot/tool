@@ -31,9 +31,9 @@
       ]
     },
     {
-      "q": "Can I choose each team's or role's colour?",
+      "q": "Can I move a card to another level or another place in the hierarchy?",
       "a": [
-        "Yes. Type a hex code such as #3A71C8 in Team colour on the Team sheet or Role colour on the Roles sheet, or pick one from the swatch beside it; the workbook has the same two columns. The charts draw that team or role in it when Colour by is Team or Role, and a team's box takes its team's colour. A team or role left blank takes the next colour of the style's palette, so you only need to set the ones that matter, such as a brand colour."
+        "Yes. Drag the card up or down and it lands on that level, with everyone under it, so a design manager can sit on the project manager's row. Drag it sideways along the others who share its line manager to change its order, or drop it on one of them to swap places. The level is kept in the Level column of People and of the workbook. Left empty, the card sits one below its line manager, and a card never sits beside or above the person it reports to."
       ]
     }
   ]

@@ -2,8 +2,11 @@
 
    An organisation is three lists, the same three sheets as its workbook (oc-file.js):
 
-     people  a row per entry: { id, name, title, role, team, lead, mgr, coord, photo, loc }
+     people  a row per entry: { id, name, title, role, team, lead, mgr, coord, photo, loc, level }
              lead   true for a team leader of that entry's team
+             level  the hierarchy level its card is drawn at, 1 the top ('' draws it one
+                    below its line manager, as the chart always has); a level its line manager
+                    leaves no room for is drawn one below them
              mgr    the line manager's name, a name on another row
              coord  the names this entry coordinates with, separated by semicolons
              A person in two teams, or holding two roles, has a row for each.
@@ -43,7 +46,13 @@
   function person(o) {
     o = o || {};
     return { id: str(o.id) || uid('p'), name: str(o.name), title: str(o.title), role: str(o.role), team: str(o.team), lead: truthy(o.lead),
-      mgr: str(o.mgr), coord: str(o.coord), photo: str(o.photo).trim().slice(0, 200000), loc: str(o.loc) };
+      mgr: str(o.mgr), coord: str(o.coord), photo: str(o.photo).trim().slice(0, 200000), loc: str(o.loc), level: levelOf(o.level) };
+  }
+  // A level as kept: a whole number from 1 to 50 as text, or '' (automatic) for anything else.
+  var MAX_LEVEL = 50;
+  function levelOf(v) {
+    var n = typeof v === 'number' ? v : /^\s*\d+(\.0*)?\s*$/.test(str(v)) ? parseFloat(v) : NaN;
+    return n >= 1 && n <= MAX_LEVEL && Math.floor(n) === n ? String(n) : '';
   }
   // A colour as the charts take it: #RGB, #RRGGBB or either without the #, as #RRGGBB; anything else is ''.
   function hex(v) {
@@ -488,8 +497,21 @@
     }); })(A.roots);
     return { cards: n, closed: closed };
   }
+  /* Levels: each card's level (lv) and the highest it can take (min), one below its line
+     manager's; a Level set lower than that draws the card, and all under it, that many rows down. */
+  function levelsOf(A) {
+    var P = A.m.people, lv = {}, min = {};
+    (function walk(list, up) { list.forEach(function (i) {
+      min[i] = up + 1; lv[i] = Math.max(min[i], +P[i].level || 0);
+      walk(A.kids[i], lv[i]);
+    }); })(A.roots, 0);
+    return { lv: lv, min: min };
+  }
   function treeLayout(A, o, sh, measure) {
     var P = A.m.people, boxed = !!o.boxes, O = openOf(A, o), more = {}, kidsOf = {}, exitM = {}, big = !!o.big;
+    var LV = levelsOf(A), STEP = CH + VG;
+    function drop(i) { return (LV.lv[i] - LV.min[i]) * STEP; }
+    function dropped(i) { return LV.lv[i] > LV.min[i]; }
     function all(i) { var n = 0; A.kids[i].forEach(function (k) { n += 1 + all(k); }); return n; }
     (function walk(list) { list.forEach(function (i) {
       var on = O.open(i);
@@ -517,7 +539,7 @@
       var L = { i: i, mode: 'leaf', l: -CW / 2, r: CW / 2, h: CH, kx: [], ky: [], kids: kids, subs: [], chan: null, groups: F };
       if (kids.length) {
         var subs = L.subs = kids.map(node), top = CH + VG * 0.55;
-        if (sh.lv !== 'row' && kids.length >= 2 && leafAll(kids)) {
+        if (sh.lv !== 'row' && kids.length >= 2 && leafAll(kids) && !kids.some(dropped)) {
           if (sh.lv === 'two' || (sh.lv === 'auto' && kids.length > 4)) {
             L.mode = 'two';
             var half = TICK + CW / 2;
@@ -530,7 +552,7 @@
             L.spine = spine; L.r = cx + CW / 2;
           }
           L.h = L.ky[L.ky.length - 1] + CH;
-        } else if (kids.length >= sh.br && !kids.some(hasExit)) {
+        } else if (kids.length >= sh.br && !kids.some(hasExit) && !kids.some(dropped)) {
           L.mode = 'split';
           var cum = [top, top], l = -CW / 2, r = CW / 2;
           subs.forEach(function (s) {
@@ -544,7 +566,7 @@
           var x = 0, cxs = [];
           subs.forEach(function (s, j) { if (j) x += HG; cxs.push(x - s.l); x += s.r - s.l; });
           var mid = (cxs[0] + cxs[cxs.length - 1]) / 2, l2 = -CW / 2, r2 = CW / 2, h = 0;
-          cxs.forEach(function (c, j) { var kx = c - mid; L.kx.push(kx); L.ky.push(CH + VG); l2 = Math.min(l2, kx + subs[j].l); r2 = Math.max(r2, kx + subs[j].r); h = Math.max(h, subs[j].h); });
+          cxs.forEach(function (c, j) { var kx = c - mid, d = drop(kids[j]); L.kx.push(kx); L.ky.push(CH + VG + d); l2 = Math.min(l2, kx + subs[j].l); r2 = Math.max(r2, kx + subs[j].r); h = Math.max(h, d + subs[j].h); });
           L.l = l2; L.r = r2; L.h = CH + VG + h;
         }
       }
@@ -559,13 +581,13 @@
     function box(roots, t, entered) {
       var B = { t: t, cards: [], segs: [], exits: [], kids: [], label: null, entryY: 0, att: [], trunks: [] };
       var subs = roots.map(node), n = roots.length, xs = [], ys = [], mode = 'one';
-      if (n > 1 && entered && sh.lv !== 'row' && leafAll(roots)) {
+      if (n > 1 && entered && sh.lv !== 'row' && leafAll(roots) && !roots.some(dropped)) {
         mode = sh.lv === 'two' || (sh.lv === 'auto' && n > 4) ? 'two' : 'col';
         roots.forEach(function (r, j) {
           if (mode === 'two') { xs.push(j % 2 ? TICK + CW / 2 : -TICK - CW / 2); ys.push(Math.floor(j / 2) * (CH + ROWG)); }
           else { xs.push(TICK + CW / 2); ys.push(j * (CH + ROWG)); }
         });
-      } else if (n > 1 && entered && n >= sh.br && !roots.some(hasExit)) {
+      } else if (n > 1 && entered && n >= sh.br && !roots.some(hasExit) && !roots.some(dropped)) {
         mode = 'split';
         var cum = [0, 0];
         subs.forEach(function (s) { var side = cum[0] <= cum[1] ? 0 : 1; xs.push(side ? SG - s.l : -SG - s.r); ys.push(cum[side]); cum[side] += s.h + SROW; });
@@ -574,8 +596,8 @@
         var x = 0, cxs = [];
         subs.forEach(function (s, j) { if (j) x += entered ? HG : HG * 2; cxs.push(x - s.l); x += s.r - s.l; });
         var mid = (cxs[0] + cxs[n - 1]) / 2;
-        cxs.forEach(function (c) { xs.push(c - mid); ys.push(0); });
-      } else { xs.push(0); ys.push(0); }
+        cxs.forEach(function (c, j) { xs.push(c - mid); ys.push(drop(roots[j])); });
+      } else { xs.push(0); ys.push(drop(roots[0])); }
       function seg(x1, y1, x2, y2) { B.segs.push([x1, y1, x2, y2]); }
       function place(L, cx, top) {
         var i = L.i, bot = top + CH;
@@ -608,7 +630,7 @@
         B.entryY = BUSY;
         if (mode === 'row') {
           seg(xs[0], BUSY, xs[n - 1], BUSY);
-          roots.forEach(function (r, j) { seg(xs[j], BUSY, xs[j], 0); });
+          roots.forEach(function (r, j) { seg(xs[j], BUSY, xs[j], ys[j]); });
         } else {
           var last = 0;
           ys.forEach(function (y) { last = Math.max(last, y + CH / 2); });
@@ -618,7 +640,10 @@
       }
       var l = mode === 'col' ? 0 : Infinity, r = -Infinity, b = 0;
       roots.forEach(function (rt, j) { l = Math.min(l, xs[j] + subs[j].l); r = Math.max(r, xs[j] + subs[j].r); b = Math.max(b, ys[j] + subs[j].h); });
-      B.rect = boxed ? { l: l - BPX, r: r + BPX, t: -BPT, b: b + BPB } : { l: l, r: r, t: 0, b: b };
+      // A box whose cards are all drawn lower starts lower (a line coming into it, at its first card).
+      var t0 = entered && n > 1 ? 0 : Math.min.apply(null, ys);
+      if (entered && n === 1) B.entryY = ys[0];
+      B.rect = boxed ? { l: l - BPX, r: r + BPX, t: t0 - BPT, b: b + BPB } : { l: l, r: r, t: t0, b: b };
       // The team's name sits on the top edge, clear of the line coming in.
       if (boxed && t) {
         var name = teamName(t), fs = big ? 12.5 : 11, tw = Math.ceil((measure || estimate)(name, fs, 700)) + 22;
@@ -700,17 +725,19 @@
     var gap = boxed ? BGAP * 2 : HG * 2, rw = sh.rw >= 1 ? sh.rw : Infinity, rows = [];
     tops.forEach(function (B, j) { if (!rows.length || j % rw === 0) rows.push([]); rows[rows.length - 1].push(B); });
     var treeW = 0, y = 0, placed = [];
+    // The tops of a row share their level 1: a top drawn lower keeps its frame in line with the others.
     rows.forEach(function (row) {
-      row.w = 0; row.h = 0;
-      row.forEach(function (B, j) { row.w += (j ? gap : 0) + B.ext.r - B.ext.l; row.h = Math.max(row.h, B.ext.b - B.ext.t); });
+      row.w = 0; row.t = Infinity; row.b = -Infinity;
+      row.forEach(function (B, j) { row.w += (j ? gap : 0) + B.ext.r - B.ext.l; row.t = Math.min(row.t, B.ext.t); row.b = Math.max(row.b, B.ext.b); });
+      row.h = row.b - row.t;
       treeW = Math.max(treeW, row.w);
     });
     rows.forEach(function (row, ri) {
       var x = (treeW - row.w) / 2;
-      row.forEach(function (B) { placed.push({ B: B, dx: x - B.ext.l, dy: y - B.ext.t }); x += B.ext.r - B.ext.l + gap; });
+      row.forEach(function (B) { placed.push({ B: B, dx: x - B.ext.l, dy: y - row.t }); x += B.ext.r - B.ext.l + gap; });
       y += row.h + (ri < rows.length - 1 ? VG : 0);
     });
-    return { tops: placed, treeW: treeW, treeH: y, more: more, kidsOf: kidsOf, boxed: boxed };
+    return { tops: placed, treeW: treeW, treeH: y, more: more, kidsOf: kidsOf, boxed: boxed, lv: LV, step: STEP };
   }
   function geom(A, th, o, sh, keys) {
     var T = treeLayout(A, Object.assign({ big: th.big }, o), sh, o.measure), pad = 24, top0 = pad;
@@ -842,7 +869,7 @@
       out = [out[0], { t: 'g', x: shiftX, y: 0, items: out.slice(1) }];
       Object.keys(pos).forEach(function (i) { pos[i].x += shiftX; pos[i].cx += shiftX; });
     }
-    return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, font: th.font };
+    return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, font: th.font, lv: T.lv.lv, minLv: T.lv.min, step: T.step, cw: CW, ch: CH };
   }
   // A person's circle: their picture over their initials. On the page it is a button that chooses a picture.
   function avatar(p, cx, cy, r, fs, dy, col, inv, o) {
@@ -1298,7 +1325,7 @@
   }
 
   var OC = {
-    FIELDS: FIELDS, SHOW: SHOW, key: key, tidy: tidy, rowsFor: rowsFor, pickLabel: pickLabel, managerChoices: managerChoices, wrap: wrap, splitNames: splitNames, truthy: truthy, uid: uid, blank: blank, person: person, safePhoto: safePhoto,
+    FIELDS: FIELDS, SHOW: SHOW, key: key, tidy: tidy, levelOf: levelOf, levelsOf: levelsOf, MAX_LEVEL: MAX_LEVEL, rowsFor: rowsFor, pickLabel: pickLabel, managerChoices: managerChoices, wrap: wrap, splitNames: splitNames, truthy: truthy, uid: uid, blank: blank, person: person, safePhoto: safePhoto,
     hex: hex, clean: clean, filled: filled, addMissing: addMissing, analyse: analyse, colourKeys: colourKeys, initials: initials, fit: fit,
     tree: tree, matrix: matrix, hiddenBelow: hiddenBelow, framed: framed, toSvg: toSvg, toCanvas: toCanvas, images: images,
     look: look, STYLES: STYLES, FONTS: FONTS, BROTOOLS: BROTOOLS, FITS: FITS,

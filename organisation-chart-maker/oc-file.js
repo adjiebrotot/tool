@@ -5,8 +5,9 @@
    three lists as the tool's Table, and a fourth says how to use them:
 
      People      Name, Title, Role, Team, Team leader (a checkbox), Line manager,
-                 Coordinates with (names, separated by semicolons), Photo, Location; then
-                 Role group and Checks, worked out by formulas.
+                 Coordinates with (names, separated by semicolons), Photo, Location, Level (the
+                 hierarchy level the card is drawn at, empty for automatic); then Role group and
+                 Checks, worked out by formulas. A workbook without Level reads as automatic.
      Roles       Role name, Role group, Role colour; then People (how many hold it) and Checks.
      Team        Team name, Team colour; then Team leader(s), Team member(s), Headcount and Checks.
                  A colour is a hex code (#3A71C8), its cell shaded with it when written.
@@ -52,6 +53,7 @@
       { key: 'coord', heading: 'Coordinates with', width: 30, kind: 'in', match: /^(coordinates with|coordinate with|coordinates|works with|dotted line|dotted line to|dotted-line manager|dotted line manager|matrix manager)$/ },
       { key: 'photo', heading: 'Photo', width: 26, kind: 'in', match: /^(photo|picture|photo url|photo link|image|image url|avatar|headshot)$/ },
       { key: 'loc', heading: 'Location', width: 16, kind: 'in', match: /^(location|office|site|city|base|work location|country)$/ },
+      { key: 'level', heading: 'Level', width: 8, kind: 'in', match: /^(level|chart level|hierarchy level|org level|tier|layer)$/ },
       { key: 'group', heading: 'Role group (calculated)', width: 18, kind: 'calc' },
       { key: 'checks', heading: 'Checks (calculated)', width: 46, kind: 'calc' },
       { key: 'firstTeam', heading: 'First entry in the team (calculated)', width: 10, kind: 'help' },
@@ -295,13 +297,14 @@
   function peopleSheet(m, A, st) {
     var cols = SHEETS.people.columns, V = excelValues(m), n = m.people.length, last = formRows(n) + 1;
     var calc = st.get({ fill: CALC }), calcWrap = st.get({ fill: CALC, wrap: true, v: 'top' }), cb = st.get({ cb: true, h: 'center' });
-    var txt = st.get({ fmt: 'text' });
+    var txt = st.get({ fmt: 'text' }), lvl = st.get({ h: 'center' });
     var rows = [{ ht: 32, cells: heads(st, 'people') }];
     for (var r = 2; r <= last; r++) {
       var p = m.people[r - 2], v = V[r - 2] || {}, cells = [], F = peopleFormulas(r);
       cols.forEach(function (c) {
         if (c.kind === 'in') {
           if (c.key === 'lead') cells.push({ v: !!(p && p.lead), s: cb });
+          else if (c.key === 'level') cells.push(p && p.level ? { v: +p.level, s: lvl } : null);
           // A cell holds at most 32,767 characters: a picture longer than that stays in the tool only.
           else cells.push(p ? { v: c.key === 'photo' && String(p.photo || '').length > 32000 ? '' : String(p[c.key] || ''), s: 0 } : null);
           return;
@@ -314,7 +317,8 @@
     var dv = [
       listCheck(PC.role + '2:' + PC.role + LAST, 'RoleList', 'Role', 'Pick a role from the list. A new role goes on the Roles sheet first.'),
       listCheck(PC.team + '2:' + PC.team + LAST, 'TeamList', 'Team', 'Pick a team from the list. A new team goes on the Team sheet first.'),
-      listCheck(PC.mgr + '2:' + PC.mgr + LAST, 'NameList', 'Line manager', 'The line manager is someone on this sheet. Add them as a row too, or keep this and fix it later.', true)
+      listCheck(PC.mgr + '2:' + PC.mgr + LAST, 'NameList', 'Line manager', 'The line manager is someone on this sheet. Add them as a row too, or keep this and fix it later.', true),
+      '<dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" errorTitle="Level" error="A level is a whole number from 1 (the top of the chart) to ' + OC.MAX_LEVEL + '. Leave it empty to draw the card one below its line manager." sqref="' + PC.level + '2:' + PC.level + LAST + '"><formula1>1</formula1><formula2>' + OC.MAX_LEVEL + '</formula2></dataValidation>'
     ];
     var cf = [
       cfRule(PC.checks + '2:' + PC.checks + LAST, 0, 1, 'LEN($' + PC.checks + '2)>0'),
@@ -364,7 +368,7 @@
   var NOTES = [
     ['How to use this workbook', ''],
     ['Each sheet', ''],
-    ['People', 'A row per entry. Name, Role and Team are needed. Pick Role and Team from the dropdowns, tick Team leader for whoever leads that team, and pick their Line manager from the names on this sheet. Coordinates with takes names separated by semicolons (Ana Lee; Sam Ng). Photo takes a web address of a picture.'],
+    ['People', 'A row per entry. Name, Role and Team are needed. Pick Role and Team from the dropdowns, tick Team leader for whoever leads that team, and pick their Line manager from the names on this sheet. Coordinates with takes names separated by semicolons (Ana Lee; Sam Ng). Photo takes a web address of a picture. Level is the row of the hierarchy the card is drawn at, 1 at the top; leave it empty and the card sits one below its line manager.'],
     ['Two teams or two roles', 'A person in two teams, or holding two roles, has a row for each. Their reports are drawn under the row in the same team, otherwise under their first row.'],
     ['Line manager in two roles', 'Someone with rows in two roles is listed in the Line manager dropdown once for each, by name and role (Dinesh Boodhraj, Design Manager). Pick the one the person reports to, and their card is drawn under that row. A name alone still works.'],
     ['Roles', 'The roles people hold, each in a role group (Engineering, Leadership). Add a role here before picking it on People.'],
@@ -570,6 +574,10 @@
       });
       if (!any) continue;
       o.lead = S.map.lead == null ? false : readLead(r[S.map.lead], report, SHEETS.people.name + ' row ' + (i + 1));
+      if (S.map.level != null && !blankCell(r[S.map.level])) {
+        o.level = OC.levelOf(r[S.map.level]);
+        if (!o.level) report.warns.push(SHEETS.people.name + ' row ' + (i + 1) + ': Level "' + cellText(r[S.map.level]) + '" is not a whole number from 1 to ' + OC.MAX_LEVEL + ', so the card is drawn one below its line manager.');
+      }
       o.coord = OC.splitNames(o.coord).join('; ');
       m.people.push(OC.person(o));
     }

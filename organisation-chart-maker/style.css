@@ -89,9 +89,25 @@ body.light .sheet{--row-hover:rgba(90,145,232,0.05);}
 .dt tbody tr:last-child td{border-bottom:none;}
 .sheet thead th{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--text) 4.5%,var(--panel));}
 .sheet .c-num{position:sticky;left:0;z-index:2;text-align:center;color:var(--muted);font-family:'DM Mono',monospace;font-size:.74rem;}
-.sheet .c-name{position:sticky;left:38px;z-index:2;box-shadow:inset -1px 0 0 var(--border);}
+.sheet .c-name{position:sticky;left:54px;z-index:2;box-shadow:inset -1px 0 0 var(--border);}
 .sheet thead .c-num,.sheet thead .c-name{z-index:4;}
 .sheet .c-lead{text-align:center;}
+/* The first column: the row's ⠿ grip (drag it, or the arrow keys on it) and its number. */
+.rn-in{display:flex;align-items:center;justify-content:center;gap:1px;height:32px;padding:0 4px 0 2px;}
+.drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:26px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:1rem;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.45;transition:opacity var(--motion-fast),color var(--motion-fast),background var(--motion-fast);}
+.sheet tbody tr:hover .drag-handle,.sheet tr.is-sel .drag-handle,.drag-handle:focus-visible{opacity:1;}
+.drag-handle:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent);}
+.drag-handle:active{cursor:grabbing;}
+.sheet tr.is-sel .drag-handle{color:var(--text-inv);}
+.rn{min-width:18px;text-align:center;}
+.sheet tbody.is-sorting{cursor:grabbing;}
+.sheet tr.is-dragging td{--bg:color-mix(in srgb,var(--accent) 12%,var(--panel));}
+.sheet tr.is-dragging td.c-num{box-shadow:inset 3px 0 0 var(--accent-strong);}
+@media (hover:none){.drag-handle{opacity:.8;width:26px;}}
+/* Level: a number, or empty for automatic (its hint gives the level the chart draws). */
+.sheet .c-level .cell{text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield;}
+.sheet .c-level .cell::-webkit-outer-spin-button,.sheet .c-level .cell::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.sheet td.c-level.is-low .cell{color:var(--muted);text-decoration:line-through;}
 .sheet .c-photo{text-align:center;}
 .sheet .c-out{padding:0 9px;font-size:.82rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sheet td.c-out{--bg:var(--bg-subtle);text-align:left;}
@@ -223,6 +239,19 @@ td.is-err .pk:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:v
 .oc-stage .oc-ui{opacity:0;transition:opacity var(--motion-fast);}
 .oc-stage [data-k^="p:"]:hover .oc-ui,.oc-stage .oc-ui:hover{opacity:1;}
 @media (hover:none){.oc-stage .oc-ui{opacity:1;}}
+/* Moving a card: it follows the pointer, lifted; the row it lands on and its level are marked under it. */
+.stage.is-moving{cursor:grabbing;user-select:none;-webkit-user-select:none;}
+.oc-stage{-webkit-touch-callout:none;}
+.oc-stage [data-k^="p:"].is-moving{opacity:.92;filter:drop-shadow(0 8px 18px rgba(15,23,42,.28));pointer-events:none;}
+.oc-move-ui{pointer-events:none;}
+.oc-move-ui .mv-row{stroke:var(--accent-strong);stroke-width:1.2;stroke-dasharray:3 5;opacity:.55;}
+.oc-move-ui .mv-slot{fill:color-mix(in srgb,var(--accent-strong) 8%,transparent);stroke:var(--accent-strong);stroke-width:1.5;stroke-dasharray:6 4;}
+.oc-move-ui .mv-target{fill:color-mix(in srgb,var(--accent-strong) 10%,transparent);stroke:var(--accent-strong);stroke-width:2;stroke-dasharray:6 4;}
+.oc-move-ui .mv-bar{stroke:var(--accent-strong);stroke-width:4;stroke-linecap:round;}
+.oc-move-ui .mv-tag{fill:var(--panel);stroke:var(--border);stroke-width:1;}
+.oc-move-ui .mv-tag.is-on{fill:var(--accent-strong);stroke:var(--accent-strong);}
+.oc-move-ui .mv-tag-t{fill:var(--text);font-family:inherit;}
+.oc-move-ui .mv-tag-t.is-on{fill:var(--panel);}
 /* Adding from the chart: faint + buttons on the edges of the card hovered or picked (script.js places them). */
 .oc-ghost{position:absolute;inset:0;pointer-events:none;z-index:4;}
 .oc-ghost[hidden],.ghost-add[hidden]{display:none;}
