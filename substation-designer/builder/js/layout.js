@@ -37,6 +37,7 @@ const D2R = Math.PI / 180;
 export function layout(d) {
   const S = { prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
+  S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
   buildSite(S, d);
@@ -143,8 +144,9 @@ const OFF = c => [-c.bp, 0, c.bp];
    Strung: lattice portals (A-frame columns on piers, a lattice girder) at both ends and at bay
    boundaries no more than about two bays apart. Each span is strained between portals on strain
    strings off the girder's bottom chord; at an intermediate portal a jumper loops under the
-   girder, N clear of it. With no lightning masts on the site, the columns carry earthwire peaks
-   and shield wires run the length of the busbar (IEEE 998).
+   girder, N clear of it. With no lightning masts on the site, or where masts alone cannot cover
+   the busbars (site.peaks), the columns carry earthwire peaks and shield wires run the length
+   of the busbar (IEEE 998).
    Tubular: the tube on station post insulators with clamps, one support per phase on a steel
    pedestal (tubular, or lattice when tall), at the ends and at bay boundaries. */
 function buildBus(S, yard, c, sf, bus, u0, u1) {
@@ -155,6 +157,10 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
   const stations = gmax => {
     const cand = [];
     for (let j = Math.ceil((u0 + 0.6 * c.W) / c.W); j * c.W <= u1 - 0.6 * c.W + 1e-6; j++) cand.push(j * c.W);
+    // A span shorter than a bay takes supports at the quarter points too, clear of the bay's
+    // centre line where its equipment comes up to the busbar
+    if (gmax < c.W) for (let j = Math.floor(u0 / c.W); j * c.W < u1; j++) for (const f of [0.25, 0.75]) { const u = (j + f) * c.W; if (u > u0 + 1 && u < u1 - 1) cand.push(u); }
+    cand.sort((a, b) => a - b);
     // As few stations as keep every gap within gmax, each the boundary nearest an even split
     const n = Math.max(1, Math.ceil((u1 - u0) / gmax - 1e-6)), xs = [u0];
     for (let i = 1; i < n && cand.length; i++) {
@@ -168,8 +174,10 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
   if (type === 'tubular') {
     const r = c.tube / 2, hc = 0.15, zs = z - r - hc - c.ins;
     for (const o of off) { const s = bus.s + o; g.tube([[u0, s, z], [u1, s, z]], r, 'alu'); phases.push([[u0, s, z], [u1, s, z]]); }
-    // Spans: as long as the tube allows (about 85 tube diameters, up to 20 m), at least a bay
-    const lmax = Math.max(c.W, Math.min(20, 85 * c.tube));
+    // Spans: as long as the tube allows, about 85 tube diameters and at most 20 m, which keeps its
+    // deflection under 1/200 of the span (IEEE 605, TransGrid's limit) even as a single span;
+    // shorter than a bay, the tube takes supports inside the bay as well
+    const lmax = Math.min(20, 85 * c.tube);
     const us = stations(lmax).map((u, i, a) => i === 0 ? u + 0.3 : i === a.length - 1 ? u - 0.3 : u);
     const ir = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
     const fixedGap = us.length > 1 ? Math.min(...us.slice(1).map((v, i) => Math.abs(v - (u0 + u1) / 2)).concat(Math.abs(us[0] - (u0 + u1) / 2))) + 0.01 : 1e9;
@@ -222,7 +230,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
     legOff = Math.max(1.8, N + cw / 2 + 0.5); legGap = legOff - cw / 2;
     const sa = bus.s - c.bp - legOff, sb = bus.s + c.bp + legOff;
     const masts = Object.values(S.items).some(R => R.item.type === 'mast');
-    const peak = masts ? 0 : Math.round((2 + c.Um / 200) * 10) / 10;
+    const peak = masts && !S.keepPeaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10;
     const tips = [];
     for (const u of xs) {
       const fr = portalFrame(g, u, sa, sb, { zBot, gd, cw, wb, peak, colBr: c.Um >= 245 ? 'x' : 'z', tube: tubularAt(c.Um) });
@@ -245,8 +253,8 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
         u,
       }));
       for (const E of ends) {
-        if (E.L) strainString(g, [E.u - fa, s, zBot + 0.05], E.L, c.Um);
-        if (E.R) strainString(g, [E.u + fa, s, zBot + 0.05], E.R, c.Um);
+        if (E.L) strainString(g, [E.u - fa, s, zBot + 0.05], E.L, c.Um, 'glass', true);
+        if (E.R) strainString(g, [E.u + fa, s, zBot + 0.05], E.R, c.Um, 'glass', true);
       }
       for (let i = 0; i < xs.length - 1; i++) {
         if (i > 0) {
@@ -256,7 +264,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
           const D = (zBot - z + N + 0.1) / (4 * tf * (1 - tf));
           for (let j = 1; j < 12; j++) { const t = j / 12; pts.push([a[0] + h * t, s, z - 4 * D * t * (1 - t)]); }
         }
-        pts.push(...span(ends[i].R, ends[i + 1].L, 0.03, 12));
+        pts.push(...span(ends[i].R, ends[i + 1].L, 0.05, 12));
       }
       for (const q of bundleParts(pts, bundleN(c.Um), c.cond / 2)) g.add(q);
       phases.push(pts);
@@ -385,9 +393,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const joinZ = (a, b) => { const lo = Math.max(a, b); return Math.max(lo + 0.8, Math.min(lo + raise, busLow - Npp - 0.25, steelLow - N - 0.1)); };
   const zMin = H + 0.1;
   // A jumper is cut with a little slack, a dropper with more; a raised route keeps its height.
-  // Equipment-to-equipment jumpers are cut for a designed sag of about 2.5 to 3 % of the span (a
-  // catenary of slack s sags about sqrt(3s/8) of its span); a dropper or downlead a little more.
-  const hung = { zMin, slack: 0.0018, dmax: 0.5 }, slack = { zMin, slack: 0.006, dmax: 0.8 }, raised = { zMin, slack: 0.002, dmax: 0.25 }, down = { zMin, slack: 0.004, dmax: 1.0 };
+  // Equipment-to-equipment jumpers are cut for a designed sag of 5 % of the span, the least
+  // TransGrid allows on a horizontal conductor (a catenary of slack s sags about sqrt(3s/8) of
+  // its span); a dropper or downlead a little more.
+  const hung = { zMin, slack: 0.0067, dmax: 0.8 }, slack = { zMin, slack: 0.006, dmax: 0.8 }, raised = { zMin, slack: 0.002, dmax: 0.25 }, down = { zMin, slack: 0.004, dmax: 1.0 };
   const rigidR = Math.max(0.04, c.tube * 0.4);
   const sL = Math.min(1.2 + 0.0065 * c.Um, 3);       // tension string, as the portals draw it
   // The dead end of a line on its gantry: the live end of the tension string on the line side.
@@ -406,9 +415,17 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     let node = null, pendingEnd = null, lastEnd = null;
     const push = (pts, kind, how = hung, rigid, bund) => runs.push({ pts: how ? hang(pts, how) : pts, kind, rigid, bund });
     // Equipment to equipment: tube in a tubular yard, else flexible.
+    // A long run at equipment level is carried on support insulators about every pitch and a
+    // half, so no terminal takes the pull of a long free span (IEC 62271-102 terminal loads)
     const join = (a, b) => {
-      if ((tubularYard || c.Um >= 245) && Math.abs(a[2] - b[2]) < 0.6 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 * c.pitch) push([a, b], 'run', null, true);
-      else push([a, b], 'run');
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if ((tubularYard || c.Um >= 245) && Math.abs(a[2] - b[2]) < 0.6 && L < 2 * c.pitch) push([a, b], 'run', null, true);
+      else if (L > 2 * c.pitch && Math.abs(a[2] - b[2]) < 1.5) {
+        const n = Math.ceil(L / (1.5 * c.pitch)), pts = [a];
+        for (let i = 1; i < n; i++) { const p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, Math.max(a[2], b[2])]; supportIns(g, p, c); pts.push(p); }
+        pts.push(b);
+        for (let i = 0; i < pts.length - 1; i++) push([pts[i], pts[i + 1]], 'run');
+      } else push([a, b], 'run');
     };
     // From a line's dead end on its gantry, under the beam, down to the first equipment.
     // Where the span is bundled the downlead is too, narrowing to one conductor over its last metre
@@ -644,19 +661,28 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       conds.push({ pts, kind: r.kind, k, local: r.pts, rigid: !!r.rigid });
       const hlen = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
       if (r.bund && hlen > 4) { for (const q of bundleParts(pts, bundleN(c.Um), c.cond / 2, r.bund)) S.prims.push(Object.assign(q, { o: bay.id, L: 'cond', ck: r.kind })); continue; }
-      // High-level spans are bundles from 300 kV; everything else a single conductor
-      const bn = !r.rigid && r.kind === 'span' ? bundleN(c.Um) : 1, hl = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
-      if (bn > 1 && hl > 4) for (const q of bundleParts(pts, bn, c.cond / 2)) S.prims.push(Object.assign(q, { o: bay.id, L: 'cond', ck: r.kind }));
+      // From 300 kV every flexible conductor is a bundle (twin, quad from 500 kV), the spans and
+      // the droppers and jumpers to the equipment alike, for the bay's current and corona;
+      // a jumper narrows to one conductor over its last half metre at each terminal
+      const bn = !r.rigid && r.kind !== 'cable' ? bundleN(c.Um) : 1, hl = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
+      if (bn > 1 && (hl > 4 || r.kind !== 'span')) for (const q of bundleParts(pts, bn, c.cond / 2, r.kind === 'span' ? {} : { t0: 0.5, t1: 0.5 })) S.prims.push(Object.assign(q, { o: bay.id, L: 'cond', ck: r.kind }));
       else S.prims.push(r.rigid ? { k: 'tube', pts, r: rigidR, m: 'alu', o: bay.id, L: 'cond', ck: r.kind } : { k: 'tube', pts, r: c.cond / 2, m: 'cond', o: bay.id, L: 'cond', ck: r.kind });
     }
   }
   // Portals for the high-level spans, unless a gantry already stands there.
-  const seen = [];
+  const seen = [], ptips = [];
   for (const p of portalsAt) {
     if (seen.some(x => Math.abs(x - p.x) < 1.5)) continue;
     if (placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - p.x) < 1.5)) continue;
     seen.push(p.x);
-    portal(g, p.x, p.dir, F, c, S.items && Object.values(S.items).some(R => R.item.type === 'mast') ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
+    const tips = portal(g, p.x, p.dir, F, c, S.items && Object.values(S.items).some(R => R.item.type === 'mast') && !S.keepPeaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
+    if (tips && tips.length > 1) ptips.push({ x: p.x, tips });
+  }
+  // With peaks kept beside the masts, earthwires run along the bay from portal to portal over
+  // the high-level spans, as along a busbar
+  if (S.keepPeaks) {
+    ptips.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < ptips.length - 1; i++) if (ptips[i + 1].x - ptips[i].x > 3) for (const j of [0, 1]) g.tube(bundleSag(ptips[i].tips[j], ptips[i + 1].tips[j]), 0.006, 'steelw');
   }
   for (const p of place(g.p, F.origin, F.yaw, bay.id, 'eq')) S.prims.push(p);
 
@@ -709,6 +735,18 @@ function portal(g, x, dir, F, c, peak = 0) {
   // Shield wire across the bay from peak to peak
   if (peak > 0 && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
   for (const y of F.ph) strainString(g, [x + dir * (tb ? 0.2 : cw / 2), y, zBot + 0.05], [x + dir * Math.max(strL, cw / 2 + 0.6), y, zs], c.Um);
+  return fr.tips;
+}
+
+/* A support insulator under a long equipment-level run: a station post on a tubular pedestal,
+   a clamp on top at the conductor's height p (bay coordinates). */
+function supportIns(g, p, c) {
+  const ins = c.ins, zs = p[2] - 0.12 - ins, ir = { r: 0.095 + 0.028 * ins, rc: 0.045 + 0.013 * ins };
+  g.box(p[0], p[1], 0, 0.7, 0.7, 0.15, 'conc');
+  g.cyl(p[0], p[1], 0.15, 0.13, Math.max(0.3, zs - 0.15), 'steel', 0.09);
+  g.box(p[0], p[1], zs - 0.03, 0.35, 0.35, 0.03, 'steel');
+  g.ins(p[0], p[1], zs, ins, ir.r, ir.rc, 'porc');
+  g.box(p[0], p[1], zs + ins, 0.22, 0.12, 0.1, 'alu');
 }
 
 // Bay coordinates of a world point.

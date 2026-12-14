@@ -3,11 +3,15 @@
    in it, the current path on top, and the operating mechanisms in cabinets about 1.2 m up.
 
    Centre break: two columns turn, each carries an aluminium tube arm; the arms meet in the
-   middle (a male rod into a finger contact) and open by turning 90 degrees, one each way
-   across the bay, which is why this type wants the widest phase spacing. Double break: the
-   centre column turns one blade that opens at both ends. Vertical break: the blade is hinged
-   on one column, an operating insulator beside it lifts it to the vertical. Pantograph: a
-   scissor rises from its column to a fixed contact bar hung from the busbar.
+   middle (a male rod into a finger contact). A crossed coupling rod between the two rotary
+   pedestals makes the columns turn opposite ways, so the arms open together through 90 degrees
+   and end parallel, at right angles to the base frame on the same side of the pole (EGP SGF,
+   Hitachi Energy GW55). Double break: the centre column turns one blade that opens at both
+   ends. Vertical break: the blade is hinged on one column, an operating insulator as tall as
+   the supports lifts it to the vertical. Pantograph: four arms on rotary joints rise from a
+   spring housing on the support insulator to a horizontal counter contact bar hung from the
+   busbar, and fold down onto the bearing frame to open; its pedestal is set so the busbar
+   falls inside the arms' reach (made from 72.5 kV).
 
    An integral earthing switch lies folded along the base frame, beside the column line, and
    rises to a fixed contact under the terminal it earths.
@@ -26,11 +30,15 @@ function palm(g, x0, y, z, dx, w = 0.12) {
   g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
 }
 /* An operating mechanism on its support: a cabinet whose middle is about 1.2 m up (motor
-   operated; small for a manual earthing switch drive), and a vertical drive shaft from its top
-   to zTop. */
-function mechBox(g, x, y, zTop, small) {
+   operated; small for a manual earthing switch drive), bolted to the support leg whose face is
+   at yLeg by two channel brackets, and a vertical drive shaft from its top to zTop. */
+function mechBox(g, x, y, zTop, small, yLeg) {
   const w = small ? 0.38 : 0.5, d = small ? 0.28 : 0.34, h = small ? 0.5 : 0.72, z = 1.2 - h / 2;
   cabinet(g, x, y, z, w, d, h);
+  if (yLeg != null) {
+    const s = Math.sign(y - yLeg) || 1, yb = y - s * d / 2, L = Math.abs(yb - yLeg) + 0.08;
+    for (const zz of [z + 0.08, z + h - 0.14]) g.box(x, (yb + yLeg) / 2, zz, 0.06, L, 0.06, 'galv');
+  }
   if (zTop > z + h + 0.2) {
     g.cyl(x, y, z + h + 0.04, 0.035, 0.08, 'galv');
     g.cyl(x, y, z + h + 0.12, 0.022, zTop - (z + h + 0.12), 'galv');
@@ -73,6 +81,13 @@ function moving(g, open, mv, draw, tag = true) {
   }
 }
 const UP = [0, 0, 1], QUARTER = Math.PI / 2;
+/* A pantograph's arms have a fixed length: the closed scissor, gearbox to contact, by Um (m),
+   from the makers' overall heights less the insulator (Hitachi Energy GW54, Hapam GSSB, SERW
+   1SPJ, ZWAE TFP: about 2.3 m at 145 kV, 3.45 m at 245 kV, 4.5 m at 420 kV). */
+const PG_REACH = [[72.5, 1.8], [145, 2.3], [245, 3.45], [420, 4.5], [550, 5.2]];
+/* How far an integral earthing switch's hinge stands out past the outer column (m), by Um (EGP
+   SGF row G: 300 mm to 90 kV, 450 mm to 300 kV, 940 mm at 420 kV, 1100 mm at 550 kV). */
+const ES_G = Um => Um <= 90 ? 0.3 : Um <= 300 ? 0.45 : Um <= 420 ? 0.94 : 1.1;
 
 /* An earthing blade on the base frame: hinged on a bracket at x = xh, lying folded along the
    frame toward -s (inward) at height zr when open, and standing vertical at xh to its fixed
@@ -107,9 +122,9 @@ def({
   params: [
     { k: 'variant', label: 'Type', opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph']], def: c => c.dsType || 'cb', tip: '', tipOpts: {
       cb: 'Two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.',
-      db: 'Three columns: the centre one turns a blade that opens at both ends. Shorter blades swing across the bay than a centre break.',
+      db: 'Three columns: the centre one turns a blade that opens at both ends, two breaks in series. Open, the blade swings half its length to either side of the pole, more than a centre break\'s arms, so give it the phase spacing for that.',
       vb: 'The blade lifts upwards to open, so the phase spacing can be tight, but it needs height above it.',
-      pg: 'A scissor arm reaches up to the busbar right above it. Each phase sits under its own busbar phase, so the three poles stand on a diagonal.' } },
+      pg: 'A scissor arm reaches up to the busbar right above it. Each phase sits under its own busbar phase, so the three poles stand on a diagonal. Made from 72.5 kV; below it use a centre or vertical break.' } },
     STATE('ds'),
     SUPH,
     { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000) },
@@ -134,39 +149,49 @@ def({
 
     if (P.variant === 'pg') {
       const dx = ctx.link ? ctx.link.dx : ctx.ph.map(() => 0);
+      const reach = interp(PG_REACH, c.Um)[0];
+      // Under a busbar the pedestal rises (never the arms stretch) so the counter contact falls in reach
+      const zfc = ctx.link ? ctx.link.z - 0.35 : null;
+      const zi2 = zfc != null ? Math.max(zi, zfc - 0.08 - reach - 0.38 - C) : zi;
+      const zf1p = zi2 - bh, zf0p = zf1p - fh;
       ctx.ph.forEach((y, k) => {
         const x = dx[k];
-        const rc = pedestal(g, x, y, zf0, style, colR(zf0, c));
-        g.box(x - 0.15, y, zf0, 0.9, 0.3, fh, 'galv');
-        g.cyl(x, y, zf1, 0.15, bh, 'galv');
-        g.cyl(x - 0.45, y, zf1, 0.13, bh, 'galv');
-        column(g, x, y, zi, C, ri, P.mat);
-        column(g, x - 0.45, y, zi, C, { r: ri.r * 0.75, rc: ri.rc * 0.8 }, P.mat);   // operating insulator
-        const zh = zi + C;
-        g.box(x - 0.15, y, zh, 0.8, 0.4, 0.38, 'alu');                 // scissor gearbox
+        const rc = pedestal(g, x, y, zf0p, style, colR(zf0p, c));
+        g.box(x - 0.15, y, zf0p, 0.9, 0.3, fh, 'galv');                 // bearing frame
+        g.cyl(x, y, zf1p, 0.15, bh, 'galv');
+        g.cyl(x - 0.45, y, zf1p, 0.13, bh, 'galv');
+        column(g, x, y, zi2, C, ri, P.mat);
+        column(g, x - 0.45, y, zi2, C, { r: ri.r * 0.75, rc: ri.rc * 0.8 }, P.mat);   // rotating insulator
+        const zh = zi2 + C;
+        // The drive housing on the support insulator, the weight-compensating springs inside it
+        g.box(x - 0.15, y, zh, 0.8, 0.4, 0.38, 'alu');
+        g.cyl(x + 0.12, y, zh + 0.38, 0.09, 0.08, 'alu');
         palm(g, x + 0.25, y, zh + 0.19, 0.35);
         const zb = zh + 0.38;
-        const zfc = ctx.link ? ctx.link.z - 0.35 : zb + 2.6;            // fixed contact under the busbar
-        // The scissor: risen into the fixed contact when closed, folded down onto its gearbox when
-        // open (spread wider, its arms near flat); the other position dashed
-        const zc = zfc - 0.08, zm = (zb + zc) / 2, w = Math.min(0.6, Math.max(0.25, (zc - zb) / 6));
-        moving(g, open, { k: 'scale', p: [x, y, zb], s: [0.45 / w, 1, 0.55 / Math.max(0.6, zc - zb)] }, q => {
+        const zfx = zfc != null ? zfc : zb + 0.08 + reach;
+        // Four arms on current-carrying rotary joints: risen to grip the counter contact when
+        // closed, folded down onto the housing when open (their knees out along the bay)
+        const zc = zfx - 0.08, H = Math.max(0.6, zc - zb), zm = zb + H / 2, w = Math.min(0.6, Math.max(0.25, H / 6));
+        const La = Math.hypot(w, H / 2);
+        moving(g, open, { k: 'scale', p: [x, y, zb], s: [Math.min(La * 0.9, 1.6) / w, 1, 0.35 / H] }, q => {
           for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) q.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
-          for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) q.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // pivots
-          rod(q, [x - w, y, zm], [x + w, y, zm], 0.02);
-          q.box(x, y, zc - 0.05, 0.25, 0.25, 0.08, 'alu');
-          q.cylAx([x - 0.45, y, zc + 0.03], [x + 0.45, y, zc + 0.03], 0.03, 'alu');      // contact shoe
+          for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) q.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // rotary joints
+          q.box(x, y, zc - 0.05, 0.25, 0.25, 0.06, 'alu');
+          // The contact head: parallel contact bars across the counter contact bar
+          for (const s of [-1, 1]) q.cylAx([x + s * 0.06, y - 0.2, zc + 0.03], [x + s * 0.06, y + 0.2, zc + 0.03], 0.02, 'alu');
         });
         if (ctx.link) {
-          // The fixed contact: a bar along the bay hung from the busbar phase
-          g.cylAx([x - 0.6, y, zfc], [x + 0.6, y, zfc], 0.025, 'alu');
-          for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfc], [x + s * 0.15, y, ctx.link.z], 0.02, 'alu');
+          // The counter contact: a horizontal bar along the bay hung from the busbar phase
+          g.cylAx([x - 0.6, y, zfx], [x + 0.6, y, zfx], 0.025, 'alu');
+          for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfx], [x + s * 0.15, y, ctx.link.z], 0.02, 'alu');
         }
         if (big) g.ring(x, y, zh + 0.45, 0.3, 0.035);
-        mechBox(g, x - 0.45, y + rc + 0.22, zf0 - 0.05, false);
-        rod(g, [x - 0.45, y + rc + 0.22, zf0 - 0.05], [x - 0.45, y, zf0 - 0.05], 0.025);
-        term.push({ a: [x, y, zfc + 0.35], b: [x + 0.6, y, zh + 0.19] });
-        ctx.live.push({ k, lowZ: zh, insBase: zi, halfW: 0.35, reach: 0.5 });
+        // The motor mechanism on the pedestal, a drive rod across to the rotating insulator
+        mechBox(g, x, y + rc + 0.22, zf0p - 0.05, false, y + rc);
+        rod(g, [x, y + rc + 0.22, zf0p - 0.05], [x - 0.45, y + rc + 0.22, zf0p - 0.05], 0.025);
+        rod(g, [x - 0.45, y + rc + 0.22, zf0p - 0.05], [x - 0.45, y, zf0p - 0.05], 0.025);
+        term.push({ a: [x, y, zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
+        ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5 });
       });
       return { prims: g.p, term };
     }
@@ -174,8 +199,8 @@ def({
     const cols = P.variant === 'db' ? [-A / 2, 0, A / 2] : [-A / 2, A / 2];
     const rotating = P.variant === 'cb' ? cols : P.variant === 'db' ? [0] : [-A / 2 + 0.45];
     const esSides = P.es === 'both' ? [-1, 1] : P.es === 'a' ? [-1] : P.es === 'b' ? [1] : [];
-    const hinge = s => s * (A / 2 + 0.33);
-    const xL = -(A / 2 + (esSides.includes(-1) ? 0.43 : 0.25)), xR = A / 2 + (esSides.includes(1) ? 0.43 : 0.25);
+    const G = ES_G(c.Um), hinge = s => s * (A / 2 + G);
+    const xL = -(A / 2 + (esSides.includes(-1) ? G + 0.1 : 0.25)), xR = A / 2 + (esSides.includes(1) ? G + 0.1 : 0.25);
     const yo = ri.r + 0.14;                              // the earthing blade lies this far off the column line
     const xd = P.variant === 'db' ? 0 : rotating[0];     // the column the mechanism drives
     const sup = indiv ? null : support(g, ctx, P, [-A / 2, A / 2], zf0);
@@ -212,8 +237,9 @@ def({
         // Operating insulator beside the hinge column, its crank to the hinge gearbox
         const xo = rotating[0], Lv = A - 0.12;
         g.cyl(xo, y, zf1, 0.14, bh, 'galv');
-        column(g, xo, y, zi, C * 0.96, { r: ri.r * 0.8, rc: ri.rc * 0.85 }, P.mat);
-        rod(g, [xo, y, zi + C * 0.96], [-A / 2, y, zh + 0.1], 0.03);
+        // The rotating insulator is rated as the supports: the same post, full phase to earth at its top
+        column(g, xo, y, zi, C, ri, P.mat);
+        rod(g, [xo, y, zi + C], [-A / 2, y, zh + 0.1], 0.03);
         g.box(-A / 2 - 0.05, y, zh - 0.05, 0.42, 0.28, 0.3, 'alu');                 // hinge gearbox
         // The blade lifts on its hinge to stand upright when open
         moving(g, open, { k: 'rot', p: [-A / 2 + 0.1, y, zb], a: [0, -1, 0], ang: QUARTER }, q => q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu'));
@@ -225,14 +251,16 @@ def({
         sweep(g, pts);
         reach = 0.25;
       } else {
-        // Coupling between the two turning columns, under the frame
-        rod(g, [-A / 2 + 0.2, y - 0.16, zf0 + fh / 2], [A / 2 - 0.2, y - 0.16, zf0 + fh / 2], 0.02);
-        // Open: both arms turn 90 degrees, one each way, and sweep a quarter circle
-        // Each column turns its head and arm: the male rod on the left arm, the finger contact
-        // (and its corona ring) on the right one
+        // Crossed coupling rod between the two rotary pedestals' levers, under the frame: it turns
+        // the columns opposite ways
+        rod(g, [-A / 2 + 0.2, y - 0.16, zf0 + fh / 2], [A / 2 - 0.2, y + 0.16, zf0 + fh / 2], 0.02);
+        // Open: the arms turn 90 degrees opposite ways and end parallel, at right angles to the
+        // frame on the same side of the pole, each sweeping a quarter circle. Each column turns its
+        // head and arm: the male rod on the left arm, the finger contact (and its corona ring) on
+        // the right one
         const Lr = A / 2 - 0.09;
         for (const s of [-1, 1]) {
-          moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: QUARTER }, q => {
+          moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: -s * QUARTER }, q => {
             q.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
             q.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
             if (s < 0) q.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
@@ -243,7 +271,7 @@ def({
           });
         }
         sweep(g, arc(-A / 2, y, zb, Lr, 0, Math.PI / 2));
-        sweep(g, arc(A / 2, y, zb, Lr, Math.PI, 3 * Math.PI / 2));
+        sweep(g, arc(A / 2, y, zb, Lr, Math.PI, Math.PI / 2));
       }
       for (const s of [-1, 1]) {
         palm(g, s * (A / 2 + 0.08), y, zt + 0.04, s * 0.26);                                  // terminal pad
@@ -256,12 +284,12 @@ def({
       // On individual supports each pole has its own mechanisms
       if (indiv) {
         const xm = -A / 2;
-        mechBox(g, xm, y + rcol + 0.22, zf0 - 0.08, false);
+        mechBox(g, xm, y + rcol + 0.22, zf0 - 0.08, false, y + rcol);
         rod(g, [xm, y + rcol + 0.22, zf0 - 0.08], [xm, y + 0.16, zf0 - 0.08], 0.025);
         rod(g, [xm, y + 0.16, zf0 - 0.08], [xd, y + 0.16, zf0 - 0.08], 0.025);
         for (const s of esSides) {
           const ym = y - rcol - 0.2;
-          mechBox(g, s * A / 2, ym, zf0 - 0.08, true);
+          mechBox(g, s * A / 2, ym, zf0 - 0.08, true, y - rcol);
           rod(g, [s * A / 2, ym, zf0 - 0.08], [hinge(s), ym, zf0 - 0.08], 0.02);
           rod(g, [hinge(s), ym, zf0 - 0.08], [hinge(s), ym, zf1 + 0.06], 0.02);
           rod(g, [hinge(s), ym, zf1 + 0.06], [hinge(s), y + s * yo, zf1 + 0.06], 0.02);
@@ -272,14 +300,14 @@ def({
       // One motor mechanism on an end leg, its shaft up to an interpole rod under the frames
       const ym = sup.y1 + sup.w / 2 + 0.22, xm = -A / 2, xr = xd === 0 ? -0.3 : xd + 0.3;
       const zr = zf0 - sup.bd - 0.1;
-      mechBox(g, xm, ym, zr, false);
+      mechBox(g, xm, ym, zr, false, sup.y1 + sup.w / 2);
       rod(g, [xm, ym, zr], [xr, ym, zr], 0.025);
       rod(g, [xr, Math.min(...ctx.ph), zr], [xr, ym, zr], 0.03);
       for (const y of ctx.ph) rod(g, [xr, y, zr], [xr, y, zf0], 0.03);
       // The earthing switch drive on the other end leg, its shaft through the blade hinges
       for (const s of esSides) {
         const xe = s * A / 2, ye = sup.y0 - sup.w / 2 - 0.2;
-        mechBox(g, xe, ye, zf1 + 0.06, true);
+        mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2);
         rod(g, [xe, ye, zf1 + 0.06], [hinge(s), ye, zf1 + 0.06], 0.02);
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }
@@ -294,9 +322,9 @@ def({
    busbar earthing switch). */
 def({
   type: 'es', name: 'Earthing switch', short: 'Earthing switch', group: 'switch', desig: 'Q8', role: 'shunt', kind: 'bay',
-  params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
+  params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000), tip: 'The same station post as a disconnector at this insulation level (IEC 60273).' },
     { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 5, max: 100, step: 1, def: c => c.Ik || 40 },
-    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: () => 'common' }, SUPSTYLE, MAT],
+    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um >= 300 ? 'individual' : 'common', tip: 'From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.' }, SUPSTYLE, MAT],
   len: P => 0.9 + P.insH * 0.85,
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, zi = P.supH, ri = insR(P.insH), term = [];
@@ -318,7 +346,7 @@ def({
       term.push({ t: [xp, y, zt + 0.12] });
       ctx.live.push({ k, lowZ: zt - 0.1, insBase: zi, halfW: Math.max(0.15, yo + 0.05) });
       if (!sup) {
-        mechBox(g, xp, y - rcol - 0.2, zf0 - 0.05, true);
+        mechBox(g, xp, y - rcol - 0.2, zf0 - 0.05, true, y - rcol);
         rod(g, [xp, y - rcol - 0.2, zf0 - 0.05], [xh, y - rcol - 0.2, zf0 - 0.05], 0.02);
         rod(g, [xh, y - rcol - 0.2, zf0 - 0.05], [xh, y - rcol - 0.2, zf1 + 0.06], 0.02);
         rod(g, [xh, y - rcol - 0.2, zf1 + 0.06], [xh, y + yo, zf1 + 0.06], 0.02);
@@ -327,7 +355,7 @@ def({
     if (sup) {
       // One drive on the end leg and a shaft through the hinges of all three poles
       const ye = sup.y1 + sup.w / 2 + 0.2;
-      mechBox(g, xp, ye, zf1 + 0.06, true);
+      mechBox(g, xp, ye, zf1 + 0.06, true, sup.y1 + sup.w / 2);
       rod(g, [xp, ye, zf1 + 0.06], [xh, ye, zf1 + 0.06], 0.02);
       rod(g, [xh, Math.min(...ctx.ph) + yo, zf1 + 0.06], [xh, ye, zf1 + 0.06], 0.025);
     }

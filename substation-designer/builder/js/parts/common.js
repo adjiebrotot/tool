@@ -18,8 +18,12 @@ export function interp(rows, Um) {
   }
   return rows[rows.length - 1].slice(1);
 }
-// Disconnector column spacing A, overall height B and insulator height C (mm) by Um (kV).
-export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 750], [123, 1500, 1813, 1250], [145, 1700, 2093, 1450], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3281, 2300], [420, 4100, 4580, 3223], [550, 5200, 5800, 4200]];
+/* Disconnector column spacing A, overall height B and insulator height C (mm) by Um (kV). C is
+   the IEC 60273 / IEC 62231 station post the makers fit, the same for a disconnector and an
+   earthing switch at one insulation level: 770 mm at 72.5 kV, 1500 at 145, 2300 at 245, 2650 at
+   300 (its 850 kV switching impulse), 3150 at 362, 3650 at 420 (LIWL 1425 kV), 4400 at 550 (EGP
+   SGF, Hapam SSBIII and GSSB, Hitachi Energy SDF). */
+export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 770], [123, 1500, 1813, 1220], [145, 1700, 2093, 1500], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3481, 2650], [362, 3300, 4080, 3150], [420, 4100, 5007, 3650], [550, 5200, 6000, 4400]];
 export const DS_DB = [[36, 950, 795, 500], [72.5, 1500, 1326, 1000], [123, 1800, 1744, 1150], [145, 2130, 1917, 1430], [170, 2450, 2417, 1800], [245, 3200, 2980, 2500], [300, 3200, 2980, 2500], [420, 5280, 4595, 3500], [550, 6600, 5700, 4400]];
 
 /* ---- Structures ------------------------------------------------------------------------
@@ -100,7 +104,7 @@ export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) {
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
 export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1.5, max: 12, step: 0.05, def: c => c.sup, tip: 'Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.' };
-export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.' };
+export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
 /* A switch's normal state, the one every drawing shows: the single line diagram's symbol, the

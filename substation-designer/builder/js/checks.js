@@ -17,6 +17,7 @@
 
 import { safety, oilClearance, classOf } from './classes.js';
 import { ruleIssues } from './rules.js';
+import { rollingSphere } from './shield.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -34,7 +35,7 @@ export function runChecks(S, d) {
     // Bus portal legs
     for (const bus of yi.buses) {
       if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
-      const sag = bus.type === 'strung' ? 0.03 * 2 * c.W : 0;
+      const sag = bus.type === 'strung' ? 0.05 * 2 * c.W : 0;
       if (bus.z - sag < H) add('error', bus.id, bus.bus.name + ': too low', 'The busbar sags to ' + m2(bus.z - sag) + ' m, under H = ' + m2(H) + ' m.', 'IEC 61936-1 minimum height H');
     }
     // Bays in the same column and side
@@ -178,7 +179,13 @@ export function runChecks(S, d) {
   const masts = items.some(R => R.item.type === 'mast');
   const peaks = S.shieldWires || Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
   if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
-  else if (S.bays.length) add('info', null, 'Lightning shielding is drawn, not verified', 'The masts and earthwire peaks are placed, but the zone they protect is not computed here. Check it by the rolling sphere method.', 'IEEE 998');
+  else if (S.bays.length) {
+    const Rs = (d && d.site && d.site.Rs) || 24, rsp = rollingSphere(S, Rs);
+    if (rsp.exposed.length) {
+      const p = rsp.exposed.reduce((a, b) => b[2] > a[2] ? b : a);
+      add('warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. Add a mast near them or raise the masts.', 'IEEE 998 rolling sphere');
+    } else add('info', null, 'Lightning shielding checked', 'A ' + Rs + ' m rolling sphere reaches none of the ' + rsp.n + ' points tested on the busbars and overhead conductors. The test samples the sphere\'s positions; confirm it with a shielding study at detailed design.', 'IEEE 998 rolling sphere');
+  }
 
   const order = { error: 0, warn: 1, info: 2 };
   out.sort((a, b) => order[a.sev] - order[b.sev]);
@@ -209,8 +216,10 @@ function bayChecks(b, yi, S, add) {
     // Heights
     const lows = R.live.map(l => l.lowZ).filter(v => v != null);
     if (lows.length && Math.min(...lows) < H - 0.005) add('error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');
+    if (R.el.type === 'ds' && R.P.variant === 'pg' && c.Um < 72.5) add('warn', R.el.id, nm + ': no pantograph at this voltage', 'Pantograph disconnectors are made from 72.5 kV (Hitachi Energy, Hapam, SERW). At ' + c.kv + ' kV use a centre break or a vertical break.', 'Maker ranges');
     const bases = R.live.map(l => l.insBase).filter(v => v != null);
-    if (bases.length && Math.min(...bases) < 2.25 - 0.005) add('error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least 2.25 m where people walk.', 'IEC 61936-1 7.2');
+    const B0 = (sf.base || 2250) / 1000;
+    if (bases.length && Math.min(...bases) < B0 - 0.005) add('error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2');
     // Phase to phase across the bay
     const ph = R.term.map(t => (t.a || t.t || t.b)[1]);
     for (let k = 0; k < R.live.length - 1; k++) {

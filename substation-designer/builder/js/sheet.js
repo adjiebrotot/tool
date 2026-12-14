@@ -263,6 +263,10 @@ function drawSLD(S, d, opts) {
   return { svg, map };
 }
 
+// A phase's name on the drawings, as the yard's utility writes it: L1 L2 L3 (IEC), red white blue
+// (Australia), R S T (PLN)
+const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'] };
+export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[i] || 'L' + (i + 1);
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
   const V = viewShapes(S, view || 'plan');
@@ -999,8 +1003,8 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
     for (const p of ph) {
       o.push('<circle class="sd-buscut" cx="' + f2(X(p.x)) + '" cy="' + f2(Y(p.z)) + '" r="' + f2(r) + '" ' + sw('cond') + '/>');
       if (d.draw.labels !== false) {
-        const lx = X(p.x) + r + 0.6, ly = Y(p.z) + r + hn + 0.4, lw = tw('L' + (p.i + 1), fn, true);
-        o.push(haloed(lx, ly, 'L' + (p.i + 1), 'sd-t sd-t-ph', 'start', 0, fn));
+        const lx = X(p.x) + r + 0.6, ly = Y(p.z) + r + hn + 0.4, lw = tw(phaseName(d, p.i), fn, true);
+        o.push(haloed(lx, ly, phaseName(d, p.i), 'sd-t sd-t-ph', 'start', 0, fn));
         seen.push([lx + lw / 2, ly, lw + 1]);
       }
     }
@@ -1152,7 +1156,7 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
     else if (k === 'cut') g = '<rect class="sd-eq" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
     else if (k === 'bey') g = '<rect class="sd-eq sd-bey" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
     else if (k === 'hid') g = ln('sd-eq sd-hid');
-    else if (k === 'buscut') g = ln('sd-dimx') .replace('sd-dimx', 'sd-dimx" style="stroke:none') + '<circle class="sd-buscut" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="1"/>' + text(xm + 1.8, yc + T.h.lab / 2 + 0.3, 'L1', 'sd-t sd-t-ph', 'start', 0, T.lab);
+    else if (k === 'buscut') g = ln('sd-dimx') .replace('sd-dimx', 'sd-dimx" style="stroke:none') + '<circle class="sd-buscut" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="1"/>' + text(xm + 1.8, yc + T.h.lab / 2 + 0.3, phaseName(d, 0), 'sd-t sd-t-ph', 'start', 0, T.lab);
     else if (k === 'safe') g = ln('sd-safe');
     else if (k === 'lvl') g = '<path class="sd-lvl" d="M' + f2(xm - 1.2) + ' ' + f2(yc - 1.8) + 'h2.4l-1.2 1.8z"/><line class="sd-lvll" x1="' + f2(x0 + 2) + '" y1="' + f2(yc) + '" x2="' + f2(x1 - 2) + '" y2="' + f2(yc) + '"/>';
     else if (k === 'ground') g = '<rect class="sd-earth" x="' + f2(x0) + '" y="' + f2(yc) + '" width="' + sx + '" height="2"/>' + ln('sd-ground');
@@ -1342,7 +1346,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
-  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases L1, L2, L3.');
+  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, on a crushed rock layer.');
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {

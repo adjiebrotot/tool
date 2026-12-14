@@ -11,8 +11,8 @@
    across the bay from the phase centre line (halfW). These four types are also defined in
    instr.js; this file is loaded after it and takes their place. */
 
-import { Geo, insR, def, r2, interp, pad, pedestal, support, SUPPORT, SUPH, MAT } from './common.js';
-import { cvtDims } from './instr.js';
+import { Geo, insR, def, r2, interp, clearanceN, pad, pedestal, support, SUPPORT, SUPH, MAT } from './common.js';
+import { cvtDims, cvtStack } from './instr.js';
 
 // A metal flange, a thin disc, at height z.
 const flange = (g, y, z, r, m = 'alu', h = 0.05) => g.cyl(0, y, z, r, h, m);
@@ -20,21 +20,30 @@ const flange = (g, y, z, r, m = 'alu', h = 0.05) => g.cyl(0, y, z, r, h, m);
 const tpad = (g, x, y, z, m = 'alu') => g.box(x, y, z - 0.015, 0.16, 0.12, 0.03, m);
 // A steel base plate the equipment bolts to on its support, from z.
 const base = (g, y, z, s = 0.6) => g.box(0, y, z, s, s, 0.04, 'steel');
+// A flat terminal pad standing on edge (vertical), its face across x, centred at height z.
+const vpad = (g, x, y, z, m = 'alu') => g.box(x, y, z - 0.08, 0.03, 0.12, 0.16, m);
+// Which phases (k 0, 1, 2 as L1, L2, L3) a phase selection takes
+export const onPhase = (sel, k) => sel === 'all' || sel === 'yes' || String(sel || '').includes('L' + (k + 1));
 // Three points spaced evenly on a circle of radius R (a tripod), from angle a0.
 const tri = (R, a0 = Math.PI / 2) => [0, 1, 2].map(i => [Math.cos(a0 + i * 2 * Math.PI / 3) * R, Math.sin(a0 + i * 2 * Math.PI / 3) * R]);
 
 /* ---- Surge arrester ------------------------------------------------------------------------
-   Rated voltage Ur by Um (earthed neutral systems, about 0.8 Um) and the housing height of a
-   station arrester of that Ur (a higher Ur is taller in proportion). Class SL, SM or SH is the
-   line discharge class of IEC 60099-4:2014. */
-const SA_UR = [[36, 30], [72.5, 60], [123, 108], [145, 120], [170, 144], [245, 198], [300, 240], [362, 288], [420, 336], [550, 420]];
-const SA_H = [[36, 0.55], [72.5, 0.9], [123, 1.3], [145, 1.5], [170, 1.75], [245, 2.35], [300, 2.85], [362, 3.3], [420, 3.85], [550, 4.9]];
+   Rated voltage Ur by Um and the housing height of a station arrester of that Ur (a higher Ur is
+   taller in proportion), from the Hitachi Energy PEXLIM and Siemens 3EL2 tables: about 0.72 m at
+   72.5 kV, 1.1 m at 145 kV, 1.85 m at 245 kV, 3.0 m at 420 kV. From 72.5 kV the system is
+   solidly earthed and Ur is about 0.8 Um. A 33 kV system is usually earthed through a resistor
+   or reactor (the NER), so the healthy phases rise to the full line voltage during an earth
+   fault and Ur is taken at Um, 36 kV (0.97 Us for faults cleared within 10 s). SL, SM and SH are
+   the station classes of IEC 60099-4:2014 (AS 1307.2), rated by thermal energy Wth and
+   repetitive charge transfer Qrs. */
+const SA_UR = [[36, 36], [72.5, 60], [123, 108], [145, 120], [170, 144], [245, 198], [300, 240], [362, 288], [420, 336], [550, 420]];
+const SA_H = [[36, 0.5], [72.5, 0.74], [123, 0.96], [145, 1.1], [170, 1.3], [245, 1.85], [300, 2.2], [362, 2.6], [420, 3.0], [550, 3.9]];
 const saUr = c => Math.round(interp(SA_UR, c.Um)[0]);
 def({
   type: 'sa', name: 'Surge arrester', short: 'Surge arrester', group: 'protect', desig: 'F1', role: 'shunt', kind: 'bay',
   params: [SUPH,
-    { k: 'Ur', label: 'Rated voltage Ur', unit: 'kV', min: 10, max: 700, step: 1, def: c => saUr(c), tip: 'Rated voltage of the arrester, about 0.8 Um on an earthed system. A higher Ur gives a taller arrester.' },
-    { k: 'cls', label: 'Class', opts: [['SL', 'Station, SL'], ['SM', 'Station, SM'], ['SH', 'Station, SH']], def: c => c.Um <= 72.5 ? 'SL' : c.Um <= 245 ? 'SM' : 'SH', tip: 'Line discharge class of IEC 60099-4:2014: the energy it takes in one discharge. SL light, SM medium, SH heavy (long lines, cable ends, high Um).' },
+    { k: 'Ur', label: 'Rated voltage Ur', unit: 'kV', min: 10, max: 700, step: 1, def: c => saUr(c), tip: 'Rated voltage of the arrester: about 0.8 Um on a solidly earthed system, at least 0.97 Um where the neutral is earthed through a resistor or reactor and earth faults clear within 10 s (1.24 Um if they take longer). A higher Ur gives a taller arrester.' },
+    { k: 'cls', label: 'Class', opts: [['SL', 'Station, SL'], ['SM', 'Station, SM'], ['SH', 'Station, SH']], def: c => c.Um <= 72.5 ? 'SL' : c.Um <= 245 ? 'SM' : 'SH', tip: 'Station class of IEC 60099-4:2014, rated by its thermal energy Wth and repetitive charge transfer Qrs: SL low, SM medium (10 kA), SH high duty (20 kA; long lines, cable ends, high Um).' },
     { k: 'h', label: 'Arrester height', unit: 'm', min: 0.3, max: 9, step: 0.05, def: (c, P) => r2(interp(SA_H, c.Um)[0] * (P.Ur || saUr(c)) / saUr(c)), tip: 'Housing height. Grows with the rated voltage Ur the arrester is chosen for.' },
     { k: 'units', label: 'Stacked units', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.h / 1.7)), tip: 'Metal-oxide units stack in series, each about 1.7 m at most, flanged end to end.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
@@ -92,33 +101,42 @@ def({
 });
 
 /* ---- Line trap -----------------------------------------------------------------------------
-   An air-core coil (IEC 60353): an open aluminium winding between a top and a bottom spider, a
-   bird barrier over the top, the tuning device inside. The size follows the rated current Ir and
-   the inductance (0.5 mH, or 1 mH on the higher voltages). */
+   An air-core coil (IEC 60353): an open aluminium winding between a top and a bottom spider, the
+   tuning device inside, a flat glass-fibre bird barrier grid across the top where one is
+   ordered. The size follows the rated current Ir and the inductance, from the Tesmec BLT table:
+   1250 A at 0.2 mH is 0.77 m across and 0.86 m tall, 3150 A at 0.2 mH 1.37 by 1.16 m, and each
+   0.1 mH more adds about 0.07 m across and 0.09 m in height. Power line carrier couples one phase
+   to earth or two phases to each other, so the trap sits in series only in the coupled phases. */
 const LT_MOUNT = [['post', 'On its own post insulators'], ['cvt', 'On top of the CVT'], ['hang', 'Hung from the gantry beam']];
+const LT_D = [[400, 0.55, 0.7], [800, 0.65, 0.78], [1250, 0.766, 0.859], [2000, 1.172, 0.884], [3150, 1.372, 1.164], [4000, 1.55, 1.3]];
+export const PHASE_SEL = [['L1L2', 'L1 and L2 (phase to phase)'], ['L2L3', 'L2 and L3 (phase to phase)'], ['L1L3', 'L1 and L3 (phase to phase)'], ['L1', 'L1 (phase to earth)'], ['L2', 'L2 (phase to earth)'], ['L3', 'L3 (phase to earth)'], ['all', 'All three phases']];
 def({
   type: 'lt', name: 'Line trap', short: 'Line trap', group: 'protect', desig: 'L1', role: 'series', kind: 'bay',
   params: [SUPH,
     { k: 'mount', label: 'Mounting', opts: LT_MOUNT, def: () => 'post', tip: '', tipOpts: {
       post: 'The coil stands on three post insulators on its own pedestal.',
       cvt: 'The coil sits on the top cap of the CVT, saving a structure. Place it at the CVT.',
-      hang: 'The coil hangs on an insulator string from a bracket on the line entry gantry beam. Place it just on the bay side of the gantry.' } },
+      hang: 'The coil hangs on an insulator string under a beam: its own beam on two columns, or the line entry gantry\'s beam when it is placed at the gantry.' } },
+    { k: 'phases', label: 'Coupled phases', opts: PHASE_SEL, def: () => 'L1L2', tip: 'Carrier couples one phase to earth or two phases to each other, and only those phases have a trap. The other phases run straight through.' },
+    { k: 'beam', label: 'Hung from', opts: [['own', 'Its own beam on two columns'], ['gantry', 'The line entry gantry beam']], def: () => 'own', when: P => P.mount === 'hang', tip: 'The gantry beam only where the trap stands at the gantry; anywhere else it takes a beam of its own.' },
+    { k: 'bird', label: 'Bird barrier', opts: [['no', 'None'], ['yes', 'Grid over the top']], def: (c, P) => P.mount === 'hang' ? 'yes' : 'no', tip: 'A flat glass-fibre grid across the top spider that keeps birds from nesting in the coil, mostly ordered for hung traps.' },
     { k: 'baseZ', label: 'Mounting height', unit: 'm', min: 2.5, max: 40, step: 0.05,
-      def: (c, P) => r2(P.mount === 'hang' ? c.spanZ : cvtDims(c, { supH: c.sup, stackH: r2(c.ins * 1.2) }).top + 0.24),
+      def: (c, P) => r2(P.mount === 'hang' ? c.spanZ : cvtDims(c, { supH: c.sup, stackH: cvtStack(c) }).top + 0.24),
       tip: 'On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.' },
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 100, max: 6300, step: 50, def: c => c.Irf || 2000, tip: 'Continuous current the winding carries. A higher current means a thicker, taller coil.' },
     { k: 'mH', label: 'Inductance', unit: 'mH', min: 0.1, max: 2, step: 0.1, def: c => c.Um >= 245 ? 1.0 : 0.5, tip: 'Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.' },
     { k: 'insH', label: 'Pedestal insulators', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
-    { k: 'coilD', label: 'Coil diameter', unit: 'm', min: 0.4, max: 3, step: 0.05, def: (c, P) => r2(0.45 + 0.00025 * P.Ir + 0.1 * P.mH) },
-    { k: 'coilH', label: 'Coil height', unit: 'm', min: 0.3, max: 3, step: 0.05, def: (c, P) => r2(0.45 + 0.18 * P.mH + 0.00012 * P.Ir) },
+    { k: 'coilD', label: 'Coil diameter', unit: 'm', min: 0.4, max: 3, step: 0.05, def: (c, P) => r2(interp(LT_D, P.Ir)[0] + 0.73 * (P.mH - 0.2)) },
+    { k: 'coilH', label: 'Coil height', unit: 'm', min: 0.3, max: 3, step: 0.05, def: (c, P) => r2(interp(LT_D, P.Ir)[1] + 0.86 * (P.mH - 0.2)) },
     MAT],
   len: P => P.coilD + 0.7,
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, z0 = P.supH, term = [], R = P.coilD / 2, ri = insR(P.insH);
-    const big = c.Um >= 245;
-    // The coil from zc: a spider top and bottom, the winding with its spacer bands, a bird barrier
-    // cone over the top, corona rings at its ends, the terminal pads (busbar side at the bottom,
-    // line side at the top, where the CVT and the line come in)
+    // Corona rings are an option the makers say is seldom needed to 245 kV
+    const big = c.Um > 245;
+    // The coil from zc: a spider top and bottom, the winding with its spacer bands, the bird
+    // barrier grid where ordered, corona rings at its ends, the terminal pads standing on edge
+    // to keep eddy currents down (busbar side at the bottom, line side at the top)
     const coil = (y, zc) => {
       const zt = zc + 0.06 + P.coilH;
       for (const zz of [zc, zt]) {
@@ -127,23 +145,42 @@ def({
       }
       g.cyl(0, y, zc + 0.06, R, P.coilH, 'coil');
       for (const f of [1 / 3, 2 / 3]) g.ring(0, y, zc + 0.06 + P.coilH * f, R, 0.012);
-      g.cyl(0, y, zt + 0.06, R * 0.97, 0.12, 'alu', R * 0.25);
+      if (P.bird === 'yes') g.cyl(0, y, zt + 0.06, R * 0.97, 0.02, 'fence');
       if (big) { g.ring(0, y, zt + 0.03, R + 0.06, 0.04); g.ring(0, y, zc + 0.03, R + 0.06, 0.04); }
-      tpad(g, -(R + 0.12), y, zc + 0.03);
-      tpad(g, R + 0.12, y, zt + 0.03);
+      for (const [s, zz] of [[-1, zc + 0.03], [1, zt + 0.03]]) {
+        g.box(s * (R + 0.05), y, zz - 0.03, 0.12, 0.07, 0.06, 'alu');
+        vpad(g, s * (R + 0.12), y, zz);
+      }
       return [[-(R + 0.2), y, zc + 0.03], [R + 0.2, y, zt + 0.03]];
     };
+    // A beam of its own for a hung trap: two lattice columns clear of the outer coils by N
+    if (P.mount === 'hang' && P.beam !== 'gantry') {
+      const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000, ym = Math.max(...ctx.ph.map(Math.abs)) + R + N + 0.4;
+      for (const yy of [-ym, ym]) {
+        pad(g, 0, yy, 0.9);
+        g.lat([0, yy, 0.15], [0, yy, P.baseZ + 0.35], 0.5);
+      }
+      g.lat([0, -ym, P.baseZ + 0.12], [0, ym, P.baseZ + 0.12], 0.45);
+    }
     ctx.ph.forEach((y, k) => {
       let zc, insBase;
+      if (!onPhase(P.phases || 'all', k)) {
+        // An uncoupled phase runs straight through at the coil's terminal height
+        const zr = P.mount === 'hang' ? P.baseZ - 1.6 - 0.006 * c.Um - P.coilH / 2 : P.mount === 'cvt' ? P.baseZ + 0.3 : z0 + P.insH + 0.1;
+        const t = [0, y, r2(zr)];
+        term.push({ a: t, b: t });
+        return;
+      }
       if (P.mount === 'cvt') {
         // On the CVT cap: a short mounting base, at line potential with it
         g.cyl(0, y, P.baseZ, 0.16, 0.25, 'alu', 0.1);
         zc = P.baseZ + 0.25;
         insBase = Math.max(2.25, P.baseZ - r2(c.ins * 1.2) - 0.1);
       } else if (P.mount === 'hang') {
-        // A bracket off the beam (towards +x), a clevis, the suspension string, a three-leg yoke to the top spider
+        // A lifting lug under the beam, a clevis, the suspension string, a three-leg yoke to the
+        // top spider (on the gantry, a bracket off its beam towards +x)
         const strL = 0.9 + 0.006 * c.Um, zs = P.baseZ - 0.15 - strL;
-        g.box(0.3, y, P.baseZ - 0.12, 0.85, 0.12, 0.12, 'steel');
+        if (P.beam === 'gantry') g.box(0.3, y, P.baseZ - 0.12, 0.85, 0.12, 0.12, 'steel');
         g.box(0, y, P.baseZ - 0.15, 0.25, 0.25, 0.15, 'steel');
         g.insAx([0, y, P.baseZ - 0.15], [0, y, zs], 0.13, 0.03, 'glass');
         const zy = zs - 0.35;
@@ -176,14 +213,19 @@ def({
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, z0 = P.supH, term = [];
     const n = Math.max(1, Math.ceil(P.insH / 2.4 - 1e-6)), uh = (P.insH - (n - 1) * 0.05) / n, ri = insR(uh);
+    // The standard bottom fitting (IEC 60273): 4 × M16 on a 127 mm pitch circle to 650 kV BIL,
+    // 8 × Ø18 on 254 to 325 mm from 950 kV, so the base flange is 0.36 to 0.40 m across at 400 kV
+    const LI = c.LI || 650, nb = LI <= 650 ? 4 : 8, pcd = LI <= 650 ? 0.127 : LI <= 1050 ? 0.275 : 0.31;
+    const Rb = Math.max(ri.rc * 1.3, pcd / 2 + 0.04);
     support(g, ctx, P, [0], z0);
     ctx.ph.forEach((y, k) => {
       // Station post: cast base flange with its bolt heads, the post units, the cap, a clamp fitting
-      flange(g, y, z0, ri.rc * 2, 'steel');
-      for (const [dx, dy] of tri(ri.rc * 1.6)) g.cyl(dx, y + dy, z0 + 0.05, 0.015, 0.02, 'steel');
+      flange(g, y, z0, Rb, 'steel');
+      for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * pcd / 2, y + Math.sin(a) * pcd / 2, z0 + 0.05, 0.015, 0.02, 'steel'); }
       let z = z0 + 0.05;
       for (let i = 0; i < n; i++) {
-        g.ins(0, y, z, uh, ri.r, ri.rc, P.mat);
+        // Alternating large and small sheds about 60 mm apart, for the creepage the class asks
+        g.ins(0, y, z, uh, ri.r, ri.rc, P.mat).n = Math.max(6, Math.round(uh / 0.06));
         z += uh;
         if (i < n - 1) { flange(g, y, z, ri.rc * 1.7, 'galv'); z += 0.05; }
       }
@@ -219,14 +261,17 @@ def({
     { k: 'cable', label: 'Cable', text: true, def: c => cableText(c), tip: 'Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     { k: 'guard', label: 'Anti-climb guard', opts: [['no', 'None'], ['mesh', 'Mesh guard round the structure']], def: () => 'no', tip: 'A mesh screen round the foot of the support, so no one climbs to the live terminations.' },
+    { k: 'deck', label: 'Platform', opts: [['dead', 'Worked from with the circuit dead'], ['live', 'Reached while live']], def: () => 'dead', tip: 'Worked from dead, the platform sits 1.3 m under the terminations and its ladder has a locked gate, opened under a permit. Reached while live, it drops so the insulation base stays 2.25 m and the live parts H above it (IEC 61936-1 7.2.4).' },
     MAT],
   len: () => 1.8,
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, z0 = P.supH, ri = insR(P.insH), term = [], ph = ctx.ph;
     const yLo = Math.min(...ph), yHi = Math.max(...ph);
     // The structure: legs and beams carrying a working platform a jointer stands on, about
-    // 1.3 m under the base plates of the terminations
-    const zp = Math.max(0.6, z0 - 1.3), hx = 0.8;
+    // 1.3 m under the base plates of the terminations, used with the circuit dead. If it is to
+    // be reached live, it drops until the insulation base is 2.25 m and the live parts H over it.
+    const N = clearanceN(c.Um, c.LI, c.SI).pe, H = Math.max(N + 2250, 2500) / 1000;
+    const zp = P.deck === 'live' ? Math.max(0.6, Math.min(z0 - 2.25, z0 + P.insH - H)) : Math.max(0.6, z0 - 1.3), hx = 0.8;
     support(g, ctx, P, [-0.55, 0.55], zp);
     // A common platform over a wide phase spacing gets a leg pair under each phase too
     if (P.support !== 'individual' && yHi - yLo > 5) for (const y of ph.slice(1, -1)) for (const x of [-0.55, 0.55]) { pad(g, x, y); g.cyl(x, y, 0.15, 0.09, zp - 0.4, 'steel'); }
@@ -241,6 +286,11 @@ def({
         for (const xx of [-hx, hx]) g.box(xx, yy, zp, 0.05, 0.05, 1.0, 'steel');
       }
     }
+    // The ladder up to the platform at its end, a locked gate at its head when it is worked dead
+    const yl = (P.support === 'individual' ? ph[0] - 0.6 : yLo - 0.75) - 0.25;
+    for (const xx of [-0.22, 0.22]) g.box(xx, yl, 0, 0.05, 0.05, zp + 1.0, 'steel');
+    for (let z = 0.3; z < zp; z += 0.3) g.box(0, yl, z, 0.44, 0.03, 0.03, 'steel');
+    if (P.deck !== 'live') { g.box(0, yl + 0.05, zp + 0.05, 0.44, 0.03, 0.9, 'fence'); g.box(0.15, yl + 0.02, zp + 0.55, 0.12, 0.04, 0.1, 'warn'); }
     // Sheath link box at the foot of the structure, on a short stand
     const lb = [hx + 0.35, (yLo + yHi) / 2];
     pad(g, lb[0], lb[1], 0.5);
@@ -255,7 +305,8 @@ def({
       g.box(xb, (ya + yb) / 2, 0, 0.03, yb - ya, gh, 'fence');
     }
     const Rf = ri.rc * 1.9, m = /(\d+)\s*[×x]\s*(\d+)/.exec(P.cable || ''), area = m ? +m[2] : 1000;
-    const rCab = Math.max(0.025, 0.036 + 0.00009 * c.Um + 0.00002 * (area - 1000));
+    // XLPE copper cable outside diameter: about 120 mm for 1000 mm² at 400 kV, 138 mm for 2500 mm²
+    const rCab = Math.max(0.025, (70 + 0.12 * c.Um + 0.012 * (area - 1000)) / 2000);
     ph.forEach((y, k) => {
       // A stool from the platform to the mounting plate; the termination base stands off it on
       // small insulators, so the cable sheath is bonded only through the link box
@@ -264,9 +315,10 @@ def({
       g.box(0, y, z0 - 0.22, 0.5, 0.5, 0.04, 'steel');
       for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; g.ins(Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, z0 - 0.18, 0.13, 0.04, 0.022, 'poly'); }
       g.cyl(0, y, z0 - 0.05, Rf * 1.15, 0.05, 'alu');
-      // Gland and stress cone housing under the base plate, the cable sheath above its gland
-      g.cyl(0, y, z0 - 0.6, 0.08, 0.55, 'alu', 0.12);
-      g.cyl(0, y, z0 - 0.66, rCab * 1.3, 0.06, 'alu');
+      // The cable entry fitting under the base plate, with its gland and the sheath connection
+      // (the stress cone is inside the insulator, at its base, sealing it)
+      g.cyl(0, y, z0 - 0.33, Math.max(0.08, rCab * 1.2), 0.28, 'alu', Math.max(0.12, rCab * 1.5));
+      g.cyl(0, y, z0 - 0.39, rCab * 1.3, 0.06, 'alu');
       // Termination: the insulator, the top fitting, the conductor stem and its pad, turned to
       // the bay conductor (towards the busbar, -x)
       g.ins(0, y, z0, P.insH, ri.r * 1.15, ri.rc * 1.6, P.mat);
@@ -279,7 +331,7 @@ def({
       const t = [-0.25, y, zs];
       // The cable: down through the platform in cleats on its own channel, into the ground
       // below FGL and away under the yard
-      g.tube([[0, y, z0 - 0.66], [0, y, 0], [0, y, -0.9], [0.25, y, -1.15], [1.6, y, -1.2]], rCab, 'cable');
+      g.tube([[0, y, z0 - 0.39], [0, y, 0], [0, y, -0.9], [0.25, y, -1.15], [1.6, y, -1.2]], rCab, 'cable');
       g.box(0.16, y, 0, 0.08, 0.08, zp, 'steel');
       for (let z = 0.5; z < zp - 0.1; z += 0.8) g.box(0.06, y, z, 0.2, 0.16, 0.07, 'alu');
       g.box(0.06, y, Math.min(zp + 0.25, z0 - 0.75), 0.2, 0.16, 0.07, 'alu');

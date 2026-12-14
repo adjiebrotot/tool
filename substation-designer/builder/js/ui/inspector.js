@@ -115,7 +115,9 @@ export function createInspector(app, host) {
         num({ label: 'Fence height', unit: 'm', value: s.fenceH, min: 1, max: 6, step: 0.1, onChange: v => edit('Change the fence height', d => { d.site.fenceH = v == null ? 2.4 : v; }) })),
       two(select({ label: 'Gate on the', value: s.gateSide, opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) }),
         num({ label: 'Gate along it', unit: '%', value: Math.round(s.gatePos * 100), min: 0, max: 100, step: 1, onChange: v => edit('Move the gate', d => { d.site.gatePos = v == null ? 0.5 : v / 100; }) })),
-      num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) }),
+      two(num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) }),
+        num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls a sphere of this radius over the masts and earthwires. 24 m is the Western Power and TransGrid standard; IEEE 998 gives about 20 m at 132 kV and 13 m at 66 kV from the stroke current the insulation withstands.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) })),
+      toggle({ label: 'Earthwire peaks with the masts', value: s.peaks === true, tip: 'Keeps the earthwire peaks and shield wires on the busbar and span portals when the site has lightning masts, for busbars the masts cannot reach.', onChange: v => edit('Earthwire peaks ' + (v ? 'on' : 'off'), d => { if (v) d.site.peaks = true; else delete d.site.peaks; }) }),
       actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true))));
     wrap.appendChild(site);
     const scales = [['0', 'Auto, the largest that fits']].concat(SCALES.map(v => [String(v), '1:' + v]));
@@ -127,6 +129,7 @@ export function createInspector(app, host) {
       toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
       toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
       toggle({ label: 'Protection and metering on the single line diagram', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }),
+      select({ label: 'Phase names', value: w.phases || 'L', opts: [['L', 'L1, L2, L3 (IEC)'], ['RWB', 'R, W, B: red, white, blue (Australia)'], ['RST', 'R, S, T (PLN)']], onChange: v => edit('Change the phase names', d => { if (v === 'L') delete d.draw.phases; else d.draw.phases = v; }) }),
       toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
       toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })));
     const yl = h('div', { class: 'sdb-list' });
@@ -182,7 +185,7 @@ export function createInspector(app, host) {
     // Clearances
     const custom = y.clr && y.clr.basis === 'custom';
     const cg = group('Clearances',
-      select({ label: 'Basis', value: custom ? 'custom' : 'iec', opts: [['iec', 'IEC 61936-1, from the insulation level'], ['custom', 'My own figures (utility standard)']], onChange: v => set('Change the clearance basis', yy => { yy.clr = Object.assign({}, yy.clr, { basis: v }); }) }));
+      select({ label: 'Basis', value: custom ? 'custom' : y.clr && y.clr.basis === 'au' ? 'au' : 'iec', opts: [['iec', 'IEC 61936-1, from the insulation level'], ['au', 'AS 2067, Australian (2.44 m to insulation, section clearance)'], ['custom', 'My own figures (utility standard)']], onChange: v => set('Change the clearance basis', yy => { yy.clr = Object.assign({}, yy.clr, { basis: v }); }) }));
     if (custom) {
       const cf = (k, label, def, tip) => num({ label, unit: 'mm', value: y.clr[k] > 0 ? y.clr[k] : def, def, custom: y.clr[k] > 0, min: 50, max: 20000, step: 10, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.clr[k]; else yy.clr[k] = v; }) });
       cg.appendChild(two(cf('Npe', 'Phase to earth N', sf.N), cf('Npp', 'Phase to phase', sf.Npp)));
