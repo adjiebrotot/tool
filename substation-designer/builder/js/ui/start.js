@@ -4,8 +4,6 @@
 import { QB_DEFAULTS, TEMPLATES, generate } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { CLASSES } from '../classes.js';
-import { layout } from '../layout.js';
-import { draw } from '../sheet.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
@@ -13,8 +11,13 @@ const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 export function createStart(app, overlay, body) {
   const dlg = overlay.querySelector('.sdb-dlg');
   let qb = Object.assign({}, QB_DEFAULTS, app.qb || {});
-  let lastFocus = null, thumbsDone = false;
-  const thumbs = {};
+  let lastFocus = null;
+  // The templates' plans are pictures drawn beforehand (_build/template-thumbs.mjs), one for each
+  // theme: drawing nine whole substations here made the dialog slow to open
+  const IMG = new URL('../../img/tpl/', import.meta.url).href;
+  const thumbSrc = id => IMG + id + '-' + (document.body.classList.contains('light') ? 'light' : 'dark') + '.webp';
+  new MutationObserver(() => { for (const im of body.querySelectorAll('img[data-tpl]')) im.src = thumbSrc(im.dataset.tpl); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   function open() {
     lastFocus = document.activeElement;
@@ -22,7 +25,6 @@ export function createStart(app, overlay, body) {
     overlay.hidden = false;
     document.body.classList.add('sdb-modal-open');
     dlg.focus();
-    if (!thumbsDone) drawThumbs();
   }
   function close() {
     overlay.hidden = true;
@@ -91,8 +93,10 @@ export function createStart(app, overlay, body) {
     const grid = h('div', { class: 'sdb-tpls' });
     for (const t of TEMPLATES) {
       const th = h('span', { class: 'sdb-tpl-thumb', 'aria-hidden': 'true' });
-      if (thumbs[t.id]) th.innerHTML = thumbs[t.id];
-      th.dataset.tpl = t.id;
+      const im = document.createElement('img');
+      im.alt = ''; im.width = 400; im.height = 250; im.decoding = 'async'; im.dataset.tpl = t.id;
+      im.src = thumbSrc(t.id);
+      th.appendChild(im);
       grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { app.load(generate(t.o), 'Template: ' + t.name); close(); } },
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
@@ -112,37 +116,6 @@ export function createStart(app, overlay, body) {
     if (o.spares) parts.push(o.spares + ' future bay' + (o.spares > 1 ? 's' : ''));
     if (!n) return 'No bays: it will make one line bay so there is something to draw.';
     return SCHEMES[o.scheme] + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.';
-  }
-
-  // The templates' plans, drawn one at a time after the dialog shows
-  function drawThumbs() {
-    thumbsDone = true;
-    let i = 0;
-    const next = () => {
-      if (i >= TEMPLATES.length) return;
-      const t = TEMPLATES[i++];
-      try {
-        const d = generate(t.o);
-        d.draw.sheetOn = false; d.draw.labels = false; d.draw.dims = false;
-        const S = layout(d);
-        const out = draw(S, d, 'plan', { idp: 'sdT' + t.id });
-        const svg = cropToSite(out.svg, d, out.map);
-        thumbs[t.id] = svg;
-        const el = body.querySelector('[data-tpl="' + t.id + '"]');
-        if (el) el.innerHTML = svg;
-      } catch (e) { console.warn('[Substation Designer] thumbnail', t.id, e); }
-      setTimeout(next, 30);
-    };
-    setTimeout(next, 60);
-  }
-  // A thumbnail shows the site, not the empty sheet round it
-  function cropToSite(svg, d, r) {
-    const x0 = r.ox - 2, y0 = r.oy - d.site.D * r.k - 2, w = d.site.W * r.k + 4, hh = d.site.D * r.k + 4;
-    const ar = 16 / 10;
-    let W = w, H = hh;
-    if (W / H < ar) W = H * ar; else H = W / ar;
-    const vb = (x0 - (W - w) / 2).toFixed(1) + ' ' + (y0 - (H - hh) / 2).toFixed(1) + ' ' + W.toFixed(1) + ' ' + H.toFixed(1);
-    return svg.replace(/viewBox="[^"]*"/, 'viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet"').replace(/<g class="sd-overlay"><\/g>/, '').replace(/ data-o="[^"]*"/g, '');
   }
 
   return { open, close, get isOpen() { return !overlay.hidden; } };

@@ -433,9 +433,18 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
 /* The shapes a drop would add, for the preview while a part is dragged over the drawing: the
    owners in ids, from the scene S of the design as it would be, drawn over the sheet that map
    came from. Those in soft are drawn fainter (equipment the drop pushes along its bay). */
-export function ghostSvg(S, map, ids, soft = []) {
+export function ghostSvg(S, map, ids, soft = [], d = null) {
   const on = new Set(ids), light = new Set(soft), keep = q => on.has(q.o) || light.has(q.o);
   let shapes;
+  // The single line diagram: the symbols the drop adds, from the diagram of the design as it
+  // would be, placed by this sheet's own scale and origin so the rest of the diagram lines up
+  if (map.kind === 'sld') {
+    if (!d) return '';
+    const prims = sldScene(S, d).prims.filter(p => p.t !== 'pk' && keep(p));
+    return sldSvg(prims, map.k, map.ox, map.oy, false).replace(/ data-o="[^"]*"/g, '')
+      .replace(/<(polyline|polygon|circle) class="([^"]*)"/g, (m, t, c) => '<' + t + ' class="sd-gh sd-gh-sld ' + c + '"')
+      .replace(/<text class="([^"]*)"/g, (m, c) => '<text class="sd-gh-tx ' + c + '"');
+  }
   if (map.kind === 'plan') shapes = project(S.prims.filter(keep), { mode: 'plan' });
   else if (map.kind === 'sec' && map.V && map.V.bay) shapes = viewShapes(S, 'sec:' + map.V.bay.id).shapes.filter(keep);
   else return '';

@@ -201,6 +201,9 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
 .sd-svg .sd-overlay .sd-gh.sd-l, .sd-svg .sd-overlay .sd-gh.sd-sub { fill: none; }
 .sd-svg .sd-overlay .sd-gh-soft { opacity: .5; stroke-dasharray: 3 2; }
+.sd-svg .sd-overlay .sd-gh-sld { stroke-width: 1.1; }
+.sd-svg .sd-overlay .sd-gh-sld.sd-dot { fill: var(--sd-sel); }
+.sd-svg .sd-overlay .sd-gh-tx { fill: var(--sd-sel); stroke: none; }
 .sd-svg .sd-pick.is-target { fill: color-mix(in srgb, var(--sd-sel) 10%, transparent); stroke: var(--sd-sel); stroke-dasharray: 5 3; }
 .sd-svg .is-target:not(.sd-pick):not(text) { stroke: var(--sd-sel); }
 .sd-svg text.is-target { fill: var(--sd-sel); }
@@ -479,7 +482,8 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-tpl:hover { border-color: var(--accent); }
 .sdb-tpl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sdb-tpl-thumb { display: block; line-height: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--sd-paper); aspect-ratio: 16 / 10; }
-.sdb-tpl-thumb svg { width: 100%; height: 100%; }
+.sdb-tpl-thumb svg, .sdb-tpl-thumb img { width: 100%; height: 100%; }
+.sdb-tpl-thumb img { display: block; object-fit: cover; }
 .sdb-tpl-thumb .sd-paper { filter: none; stroke: none; }
 .sdb-tpl-name { padding: 0 3px; font-size: .8rem; font-weight: 700; line-height: 1.3; }
 .sdb-tpl-text { padding: 0 3px; font-size: .72rem; color: var(--muted); line-height: 1.35; }
@@ -557,3 +561,7 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-views .seg-btn { font-size: .68rem; }
   .sdb-tb { min-width: 24px; padding: 0 1px; }
 }
+/* The line by the pointer while a part is dragged over the 3D view (view3d.js) */
+.sdb-drop-tip { position: absolute; z-index: 3; pointer-events: none; max-width: 340px; padding: 4px 9px; border-radius: 7px; font-size: .8rem; font-weight: 700; line-height: 1.35; color: var(--sd-sel, var(--accent2)); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid color-mix(in srgb, currentColor 40%, transparent); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.sdb-drop-tip.is-bad { color: var(--sdb-err, var(--negative)); }
+.sdb-drop-tip[hidden] { display: none; }

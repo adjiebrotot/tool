@@ -1,0 +1,266 @@
+{
+ "layout": {
+  "light": {
+   "name": "layout",
+   "theme": "light",
+   "errors": []
+  },
+  "dark": {
+   "name": "layout",
+   "theme": "dark",
+   "errors": []
+  }
+ },
+ "start": {
+  "light": {
+   "name": "start",
+   "theme": "light",
+   "duration": 15.58,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 4.79,
+     "label": "step 2"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "start",
+   "theme": "dark",
+   "duration": 15.44,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 4.78,
+     "label": "step 2"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ },
+ "add": {
+  "light": {
+   "name": "add",
+   "theme": "light",
+   "duration": 16,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 2.86,
+     "label": "step 2"
+    },
+    {
+     "t": 8.86,
+     "label": "step 3"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "add",
+   "theme": "dark",
+   "duration": 16.01,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 2.88,
+     "label": "step 2"
+    },
+    {
+     "t": 8.86,
+     "label": "step 3"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ },
+ "edit": {
+  "light": {
+   "name": "edit",
+   "theme": "light",
+   "duration": 19.7,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 7.2,
+     "label": "step 2"
+    },
+    {
+     "t": 10.99,
+     "label": "step 3"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "edit",
+   "theme": "dark",
+   "duration": 19.86,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 7.35,
+     "label": "step 2"
+    },
+    {
+     "t": 11.15,
+     "label": "step 3"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ },
+ "views": {
+  "light": {
+   "name": "views",
+   "theme": "light",
+   "duration": 19.77,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 4.73,
+     "label": "step 2"
+    },
+    {
+     "t": 7.93,
+     "label": "step 3"
+    },
+    {
+     "t": 11.32,
+     "label": "step 4"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "views",
+   "theme": "dark",
+   "duration": 19.67,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 4.83,
+     "label": "step 2"
+    },
+    {
+     "t": 8.06,
+     "label": "step 3"
+    },
+    {
+     "t": 11.44,
+     "label": "step 4"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ },
+ "checks": {
+  "light": {
+   "name": "checks",
+   "theme": "light",
+   "duration": 9.69,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 3.42,
+     "label": "step 2"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "checks",
+   "theme": "dark",
+   "duration": 9.76,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    },
+    {
+     "t": 3.46,
+     "label": "step 2"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ },
+ "export": {
+  "light": {
+   "name": "export",
+   "theme": "light",
+   "duration": 12.93,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  },
+  "dark": {
+   "name": "export",
+   "theme": "dark",
+   "duration": 12.93,
+   "marks": [
+    {
+     "t": 0,
+     "label": "step 1"
+    }
+   ],
+   "width": 1280,
+   "height": 800,
+   "errors": []
+  }
+ }
+}

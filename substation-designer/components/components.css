@@ -9,8 +9,15 @@
 .cmp-hero { padding-bottom: 18px; max-width: 52rem; }
 .cmp-hero .gd-lead { margin-bottom: 0; }
 
-/* ---- The picture and the download panel, side by side ------------------------------------ */
-.cmp-get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; padding: 0; margin-bottom: 18px; overflow: hidden; }
+/* ---- The picture and the download panel, side by side, the outline drawing under them ----- */
+.cmp-get { padding: 0; margin-bottom: 18px; overflow: hidden; }
+.cmp-get-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; border-bottom: 1px solid var(--border); }
+.cmp-get .cmp-sheet { margin: 0; padding: 18px 22px 20px; }
+.cmp-get .cmp-sheet h3 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; }
+.cmp-sheet svg { display: block; max-width: 100%; max-height: 440px; height: auto; margin: 0 auto; }
+.cmp-sheet.is-busy .cmp-scroll { opacity: .55; transition: opacity var(--motion-fast); }
+.cmp-lic a { font-weight: 600; }
+.cmp-lic-sec { margin-top: 14px; }
 .cmp-view { position: relative; margin: 0; min-height: 340px; display: grid; place-items: center; padding: 18px;
   background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent) 7%, var(--panel)) 0%, var(--panel) 70%); border-right: 1px solid var(--border); }
 .cmp-view img { display: block; max-width: 100%; max-height: 460px; width: auto; height: auto; }
@@ -69,14 +76,41 @@
 .cmp-grid-sm span { font-size: .84rem; }
 .cmp-all { margin: 14px 0 0; font-weight: 700; }
 
+/* ---- What it is: the words and the SLD symbol, the elevation under them -------------------- */
+.cmp-what { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 22px; align-items: start; }
+.cmp-sld { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); text-align: center; }
+.cmp-sld-sym { width: 92px; height: 112px; color: var(--text); }
+.cmp-sld-sym polyline, .cmp-sld-sym polygon, .cmp-sld-sym circle, .cmp-sld-sym path, .cmp-sld-sym rect { fill: none; stroke: currentColor; stroke-width: .28; stroke-linejoin: round; stroke-linecap: round; }
+.cmp-sld-sym .sd-bus, .cmp-sld-sym .sd-cond { stroke: var(--accent); }
+.cmp-sld-sym .sd-cable { stroke: var(--muted); }
+.cmp-sld-sym .sd-future { stroke-dasharray: .9 .5; }
+.cmp-sld-sym .sd-dot, .cmp-sld-sym .sd-arrow { fill: currentColor; }
+.cmp-sld-none { font-size: .9rem; font-weight: 700; color: var(--muted); padding: 30px 0; }
+.cmp-sld p { margin: 0; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+.cmp-place { margin: 18px 0 0; }
+.cmp-place .cmp-scroll { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 8px; }
+.cmp-place img { display: block; max-width: 100%; max-height: 470px; height: auto; margin: 0 auto; }
+.cmp-place figcaption { margin-top: 8px; font-size: .84rem; color: var(--muted); }
+
+/* ---- More models: one row, picked at random by component.js -------------------------------- */
+.cmp-more { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cmp-more > li:nth-child(n+7) { display: none; }
+
 @media (max-width: 860px) {
-  .cmp-get { grid-template-columns: minmax(0, 1fr); }
+  .cmp-get-top { grid-template-columns: minmax(0, 1fr); }
+  .cmp-what { grid-template-columns: minmax(0, 1fr); }
+  .cmp-sld { flex-direction: row; text-align: left; }
+  .cmp-sld-sym { width: 64px; height: 78px; flex: none; }
+  .cmp-more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cmp-more > li:nth-child(n+5) { display: none; }
   .cmp-view { border-right: 0; border-bottom: 1px solid var(--border); min-height: 280px; }
 }
 @media (max-width: 600px) {
   .cmp.container { padding: 16px; }
   .cmp-panel { padding: 18px; }
   .cmp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp-more > li:nth-child(n+3) { display: none; }
+  .cmp-get .cmp-sheet { padding: 14px 16px 16px; }
   .cmp-grid img { height: 110px; }
   .cmp-variants { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cmp-variants li { padding: 10px 10px 12px; }

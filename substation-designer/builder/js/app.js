@@ -15,7 +15,7 @@ import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as NET from './net.js';
-import { createStage } from './ui/stage.js';
+import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
@@ -284,7 +284,7 @@ app.addBay = function (kind, yardId, spot) {
 app.addEquipment = function (type, bayId, opts = {}) {
   const bay = bayId ? (findAny(app.d, bayId) || {}).bay : selBay();
   if (!bay) { toast('Select a bay first, or drag it onto one on the drawing.', 'warn'); return; }
-  const after = !opts.x && app.sel && findAny(app.d, app.sel) && findAny(app.d, app.sel).kind === 'el' && findAny(app.d, app.sel).bay.id === bay.id ? app.sel : null;
+  const after = opts.after || !opts.x && app.sel && findAny(app.d, app.sel) && findAny(app.d, app.sel).kind === 'el' && findAny(app.d, app.sel).bay.id === bay.id ? app.sel : null;
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addEquipment(d, bay.id, type, { x: opts.x, after }));
   if (id) app.select(id);
 };
@@ -340,10 +340,13 @@ function dropTarget(part, at) {
     if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
     const fit = eqFits(findAny(app.d, bay.id).yard, bay, part.type);
     if (fit && fit.level === 'block') return { warn: fit.text };
-    const x = stage.bayX(bay.id, at.m);
-    return { bay, x: x == null ? undefined : Math.round(x * 20) / 20 };
+    const x = stage.bayX(bay.id, at.m, at.kind);
+    // The single line diagram is not to scale: a part dropped on a symbol goes in after it
+    const after = at.kind === 'sld' && f && f.kind === 'el' ? f.el.id : undefined;
+    return { bay, x: x == null ? undefined : Math.round(x * 20) / 20, after };
   }
   if (at.kind !== 'plan') return { warn: 'Switch to the plan to place it.' };
+  if (at.in3d && part.kind === 'item' && DEFS[part.type].route) return { warn: 'Switch to the plan to draw it.' };
   if (part.kind === 'item' || part.kind === 'yard') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
   // A bay or a busbar: the yard under the pointer, else the nearest
   let y = f && f.yard ? f.yard : null;
@@ -358,7 +361,7 @@ function dropTarget(part, at) {
 app.dropPart = function (part, at) {
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
-  if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x });
+  if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
   else if (part.kind === 'yard') app.addYard(null, t.at);
@@ -381,9 +384,10 @@ app.previewDrop = function (part, at) {
   let id = null, target = null, text = '';
   try {
     if (part.kind === 'eq') {
-      id = E.addEquipment(d, t.bay.id, part.type, { x: t.x });
+      id = E.addEquipment(d, t.bay.id, part.type, { x: t.x, after: t.after });
       target = t.bay.id;
-      text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : '');
+      const after = t.after && findAny(app.d, t.after);
+      text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : after ? ', after ' + (after.el.desig || DEFS[after.el.type].short || DEFS[after.el.type].name) : '');
     } else if (part.kind === 'item' && DEFS[part.type].route) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
@@ -414,7 +418,7 @@ app.previewDrop = function (part, at) {
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   const moved = [];
   if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
-  return { S, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
+  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
 };
 
 app.remove = function (id) {
@@ -520,6 +524,8 @@ stage.centre = function () {
 };
 const view3d = createView3d(app, $('sdbThree'), $('sdbCanvasMsg'));
 app.view3d = view3d;
+// What a drag from the Components panel carries, for a drop on the 3D view
+app.partDrag = { mime: PART_MIME, dragging };
 const inspector = createInspector(app, $('sdbInspector'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
 createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
