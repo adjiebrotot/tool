@@ -136,8 +136,10 @@ scaleSel: Time scale
 gCompact: Compact
   One of: off (Full size), 1:1, 4:3, 16:9, 21:9. Default off.
   Fits the whole Gantt chart, every row and the whole span, into one shape on screen and in its SVG
-  and PNG: 1:1, 4:3, 16:9 or 21:9. off (the default) draws it full size at its zoom. Send it when
-  the user wants the chart for a slide, a report page or a post, or the whole plan in view at once.
+  and PNG: 1:1, 4:3, 16:9 or 21:9. A chart with more rows than the shape holds (23 at 16:9, 33 at
+  4:3, 46 at 1:1, 15 at 21:9) is split into pages of that shape, and the reader moves between them;
+  an export is the page shown. off (the default) draws it full size at its zoom. Send it when the
+  user wants the chart for a slide, a report page or a post, or the whole plan in view at once.
 gActual: Actuals
   Checkbox: true or false. Default false.
   true draws the Gantt chart as it stands on the status date: each bar where the work really ran or

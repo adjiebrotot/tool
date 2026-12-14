@@ -460,6 +460,8 @@
      centred on the part of the bar drawn in one colour; a bar too short for
      it, and a phase, has it just after its end, before the dates. A
      milestone has none.
+     rows: the rows drawn, when the chart is split over pages (a list of
+     visible rows' keys); none draws every visible row.
      rowH: the height of a row (26; Compact draws them from 20 to 30). A long
      name keeps its size and wraps to two lines; below 24 it is cut to one.
      holdTags: the span takes on the days the resources' names need too.
@@ -478,7 +480,10 @@
      Business days, the days off are shaded.                               */
   function gantt(S, project, view, C) {
     var gran = view.gran || 'day', G = GRAN[gran], act = !!view.actual;
-    var vis = visibleRows(S, project, view.levels);
+    // rows: one page of a chart split over several (Compact), the rows it draws; a link to a row on another page is left out.
+    var allVis = visibleRows(S, project, view.levels), onChart = {};
+    allVis.forEach(function (k) { onChart[k] = true; });
+    var vis = view.rows ? view.rows.filter(function (k) { return onChart[k]; }) : allVis;
     var showCrit = view.crit !== false, showSD = view.status !== false, showDL = view.deadline !== false, showOff = view.daysOff !== false, showCode = view.codes !== false;
     var R = S.rows, rowH = view.rowH || 26, labelW = view.labelW || 290, ty = rowH / 2 + 4;
     var rg = chartRange(S, project, gran, act), t0 = rg.t0, t1 = rg.t1;
@@ -609,7 +614,7 @@
     if (view.links) {
       S.links.forEach(function (e) {
         var a = e.a, b = e.b;
-        var ya = yOf[topVisible(S, project, a, yOf)], yb = yOf[topVisible(S, project, b, yOf)];
+        var ya = yOf[topVisible(S, project, a, onChart)], yb = yOf[topVisible(S, project, b, onChart)];
         if (ya == null || yb == null) return;
         var P = shown(R[a]), Q = shown(R[b]);
         var fromEnd = e.type === 'FS' || e.type === 'FF', toEnd = e.type === 'FF' || e.type === 'SF';

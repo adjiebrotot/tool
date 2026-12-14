@@ -364,6 +364,10 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 .ps-split .ps-split-main[aria-pressed="true"]{border-color:var(--accent);}
 .ps-split .ps-split-main[aria-pressed="true"] .ps-ratio{color:var(--accent);}
 .stage.is-compact svg#ganttSvg{margin:0 auto;}
+/* A compact chart too long for its shape is split over pages, one shown at a time. */
+.ps-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;}
+.ps-pager[hidden]{display:none;}
+.ps-pager-at{font-size:.82rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
 .stage-zoom[hidden]{display:none;}
 .ps-modal{position:fixed;inset:0;z-index:1150;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,#0b1220 45%,transparent);}
 .ps-modal[hidden]{display:none;}
