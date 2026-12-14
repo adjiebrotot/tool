@@ -102,8 +102,10 @@ export function runChecks(S, d) {
       // Bund
       const bund = R.out.bund;
       if (bund && P.oil > 0) {
-        const vol = bund.area * (P.bundD || 0.9), need = 1.1 * P.oil / 1000;
-        if (vol < need) add('warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'The bund holds about ' + vol.toFixed(1) + ' m³ for ' + (P.oil / 1000).toFixed(1) + ' m³ of oil. A common rule is 110% of the oil (' + need.toFixed(1) + ' m³); widen the bund margin or deepen it.', 'Utility practice, IEC 61936-1 oil containment');
+        // Only the open space holds oil: under the grating, or the voids of a stone fill
+        const vol = bund.vol != null ? bund.vol : bund.area * (P.bundD || 0.9), need = bund.need != null ? bund.need : 1.1 * P.oil / 1000;
+        const water = Math.max(0, need - 1.1 * P.oil / 1000);
+        if (vol < need - 0.05) add('warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'The bund holds about ' + vol.toFixed(1) + ' m³ in its open space' + (bund.fill === 'stone' ? ' (the voids of the stone, about 40%)' : '') + ' for ' + (P.oil / 1000).toFixed(1) + ' m³ of oil. It needs 110% of the oil (' + (1.1 * P.oil / 1000).toFixed(1) + ' m³)' + (water > 0 ? ' and ' + water.toFixed(1) + ' m³ of fire water' : '') + ', ' + need.toFixed(1) + ' m³ in all; widen the bund margin or deepen it.', 'AS 2067, RUS 1724E-302, IEC 61936-1 oil containment');
       }
     }
   }

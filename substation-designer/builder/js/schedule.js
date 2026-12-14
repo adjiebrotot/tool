@@ -7,6 +7,8 @@ import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 
 const r1 = v => Math.round(v * 10) / 10;
+// Mass of an oil-filled unit, for its foundation and its delivery route
+const massTxt = R => R.out && R.out.mass && R.out.mass.total ? ', about ' + R.out.mass.total + ' t filled (' + R.out.mass.ship + ' t to transport)' : '';
 
 /* Each row: { group, desig, item, desc, rating, spec, unit, qty, bays }. desc says what kind it is
    (break type, earthing switch, units), rating what it is rated for (Um and the insulation levels
@@ -53,10 +55,13 @@ export function schedule(S, d) {
     let spec = '', desc = '';
     if (it.type === 'tx') {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
-      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
+      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
-    else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
-    else if (it.type === 'capbank') spec = P.mvar + ' Mvar, ' + P.kv + ' kV';
+    else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+    else if (it.type === 'capbank') {
+      const pl = R.out && R.out.plan;
+      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + (P.conn === 'hbridge' ? 'H-bridge' : 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + (P.fuse === 'ext' ? ', external fuses' : ', fuseless');
+    }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for 10 s';
@@ -97,7 +102,7 @@ export function schedule(S, d) {
   if (road) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery', unit: 'm²', qty: r1(road) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
-  if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bunds with stone fill', unit: 'm³', qty: r1(bund) });
+  if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; }
   return rows;
 }
