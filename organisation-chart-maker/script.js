@@ -771,8 +771,9 @@
       if (sh.lv === 'two') how.push('reports with no reports of their own stack two abreast');
       if (sh.lv === 'row') how.push('every report sits side by side');
       if (sh.br !== Infinity && sh.br != null) how.push('a manager with ' + sh.br + ' or more such reports has them either side of the line down');
-      if (sh.rw !== Infinity && sh.rw != null) how.push('the ' + A.roots.length + ' tops go in rows of ' + sh.rw);
+      if (sh.rw !== Infinity && sh.rw != null) how.push('the ' + (sc.tops || A.roots.length) + ' tops go in rows of ' + sh.rw);
       if (sh.bs !== Infinity && sh.bs != null && $('tBoxes').checked) how.push('a card with ' + sh.bs + ' or more team boxes under it stacks them down one line');
+      if (sh.bw !== Infinity && sh.bw != null && $('tBoxes').checked) how.push('the team boxes under one card go in ' + sh.bw + ' rows');
       L.push(['The hierarchy is compacted to ' + f, how.length ? ': ' + andList(how) + '.' : ', and its own layout is already the nearest to that shape.']);
     }
     var off = hiddenFields();

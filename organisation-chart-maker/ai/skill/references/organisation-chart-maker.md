@@ -129,8 +129,9 @@ tFit: Compact to
   One of: (blank) (Automatic layout), 1:1, 4:3, 16:9, 21:9. Default blank.
   Compact: lays the hierarchy out to fit a shape, 1:1, 4:3, 16:9 or 21:9, by stacking reports,
   putting a large team on both sides of its manager's line, wrapping the tops of the organisation
-  into rows and, with tBoxes, stacking the team boxes under a manager. Empty (the default) keeps the
-  chart's own layout. Send it when the user names the page, slide or screen the chart goes on.
+  into rows and, with tBoxes, stacking the team boxes under a manager or setting them out in rows.
+  Empty (the default) keeps the chart's own layout. Send it when the user names the page, slide or
+  screen the chart goes on.
 mAxis: Across
   One of: teams (Teams), roles (Roles). Default teams.
   What runs across the matrix: teams (which the tool opens with, roles down) or roles (teams down).

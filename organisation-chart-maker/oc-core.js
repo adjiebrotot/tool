@@ -446,7 +446,7 @@
   function legend(items, keys, th, x0, y0, maxW, label, measure) {
     legRight = 0;
     if (!keys.list.length) return 0;
-    var fs = th.big ? 13 : 11.5, x = x0, y = y0 + 12, mw = measure || estimate, lw = mw(label, fs, 700) + 12;
+    var fs = th.big ? 13.5 : 12, x = x0, y = y0 + 12, mw = measure || estimate, lw = mw(label, fs, 700) + 12;
     if (items) items.push({ t: 'text', x: x, y: y + 4, s: label, size: fs, weight: 700, fill: th.muted });
     x += lw;
     keys.list.forEach(function (k, j) {
@@ -479,9 +479,14 @@
        lv  reports with no reports of their own: 'auto' (a column of up to four, else two
            columns), 'one' (one column), 'two' (two columns) or 'row' (side by side)
        br  a manager with at least br reports hangs them either side of one line down
-       rw  how many tops of the tree sit side by side                                       */
-  var CW = 212, CH = 84, HG = 22, VG = 46, TICK = 14, ROWG = 12, SG = 15, SROW = 18, PILL = 8;
-  var BPX = 14, BPT = 30, BPB = 14, BGAP = 18, LG = 14, LANE = 8, BUSY = -14, RK = 16;
+       rw  how many tops of the tree sit side by side
+       bs  a card with at least bs team boxes under it stacks them down one line
+       bw  a card with more than bw team boxes under it sets them out in bw rows             */
+  /* VG is the gap from a card down to its reports, the same whether they sit side by side or
+     stack in a column, so the cards of one level line up across the whole chart. */
+  var CW = 212, CH = 84, HG = 22, VG = 36, TICK = 14, ROWG = 12, SG = 15, SROW = 18, PILL = 8;
+  var BPX = 12, BPT = 26, BPB = 12, BGAP = 18, LG = 14, LANE = 8, BUSY = -14, RK = 16;
+  var LABW = 300, CWMIN = 152, CWMAX = 224;
   function openOf(A, o) {
     var P = A.m.people, fold = o.fold || {}, levels = o.levels >= 1 ? Math.floor(o.levels) : Infinity, depth = {};
     (function walk(list, d) { list.forEach(function (i) { depth[i] = d; walk(A.kids[i], d + 1); }); })(A.roots, 1);
@@ -509,8 +514,9 @@
   }
   function treeLayout(A, o, sh, measure) {
     var P = A.m.people, boxed = !!o.boxes, O = openOf(A, o), more = {}, kidsOf = {}, exitM = {}, big = !!o.big;
-    var LV = levelsOf(A), STEP = CH + VG;
+    var LV = levelsOf(A), STEP = CH + VG, maxBoxes = 0;
     function drop(i) { return (LV.lv[i] - LV.min[i]) * STEP; }
+    function pack(row, gap) { return packRow(row, gap, boxed, low); }
     function dropped(i) { return LV.lv[i] > LV.min[i]; }
     function all(i) { var n = 0; A.kids[i].forEach(function (k) { n += 1 + all(k); }); return n; }
     (function walk(list) { list.forEach(function (i) {
@@ -533,12 +539,74 @@
     }
     function hasExit(i) { if (exitM[i] == null) exitM[i] = foreign(i).length > 0 || same(i).some(hasExit); return exitM[i]; }
     function leafAll(list) { return list.every(function (k) { return !kidsOf[k].length; }); }
+    function low(i) { return more[i] || kidsOf[i].length ? PILL : 0; }
+    /* A card and its reports as an outline: for each band BN high, from the card's top down,
+       the leftmost and rightmost of its cards and lines, from its centre. */
+    var BN = 4;
+    function prof(L) {
+      if (L.pf) return L.pf;
+      var n = Math.ceil((L.h + PILL) / BN) + 2, lf = new Float64Array(n).fill(Infinity), rt = new Float64Array(n).fill(-Infinity);
+      function add(l, t, r, b) {
+        for (var k = Math.max(0, Math.floor(t / BN)), k1 = Math.min(n - 1, Math.floor(b / BN)); k <= k1; k++) { if (l < lf[k]) lf[k] = l; if (r > rt[k]) rt[k] = r; }
+      }
+      add(-CW / 2, 0, CW / 2, CH + low(L.i));
+      L.kids.forEach(function (k, j) {
+        var p = prof(L.subs[j]), kx = L.kx[j], ky = L.ky[j];
+        for (var q = 0; q < p.n; q++) if (p.L[q] !== Infinity) add(p.L[q] + kx, ky + q * BN, p.R[q] + kx, ky + q * BN + BN - 0.01);
+      });
+      if (L.kids.length) {
+        if (L.mode === 'row') {
+          var bus = CH + VG / 2, a = L.kx[0], b = L.kx[L.kx.length - 1];
+          add(-1, CH, 1, bus);
+          add(Math.min(a, 0) - 1, bus - 1, Math.max(b, 0) + 1, bus + 1);
+          L.kx.forEach(function (x, j) { add(x - 1, bus, x + 1, L.ky[j]); });
+        } else {
+          var last = CH;
+          L.ky.forEach(function (y, j) {
+            var kx = L.kx[j], e = kx > L.spine ? kx - CW / 2 : kx + CW / 2;
+            last = Math.max(last, y + CH / 2);
+            add(Math.min(L.spine, e) - 1, y + CH / 2 - 1, Math.max(L.spine, e) + 1, y + CH / 2 + 1);
+          });
+          add(L.spine - 1, CH, L.spine + 1, last);
+        }
+      }
+      L.pf = { L: lf, R: rt, n: n };
+      return L.pf;
+    }
+    /* Where cards side by side go, as centres from the first: each as close to the one before as
+       their outlines allow, so a report with reports of its own can spread under a neighbour who
+       has none, its line coming in from above clear of that neighbour. A report whose reports
+       leave the box (Team boxes) keeps a column of its own, for the line going down. */
+    function rowXs(list, subs, gap) {
+      var xs = [], x = 0;
+      if (list.some(hasExit)) { subs.forEach(function (s, j) { if (j) x += gap; xs.push(x - s.l); x += s.r - s.l; }); return xs; }
+      // Each one's frame: its top at its drop, the line above it from VG / 2 higher, shifted off down so no band is below 0.
+      var off = VG / 2 + 2 * BN, P = subs.map(prof), m = Math.ceil(VM / BN), n = 0;
+      list.forEach(function (k, j) { n = Math.max(n, Math.ceil((drop(k) + off) / BN) + P[j].n + m + 2); });
+      var R = new Float64Array(n).fill(-Infinity);
+      list.forEach(function (k, j) {
+        var p = P[j], d = drop(k), k0 = Math.floor((d + off) / BN), two = (d + off) / BN > k0 ? 1 : 0, l0 = Math.floor((off - VG / 2) / BN), cx = 0;
+        if (j) {
+          var need = -Infinity, q, kk;
+          for (q = 0; q < p.n; q++) {
+            if (p.L[q] === Infinity) continue;
+            for (kk = Math.max(0, k0 + q - m); kk <= Math.min(n - 1, k0 + q + two + m); kk++) if (R[kk] + gap - p.L[q] > need) need = R[kk] + gap - p.L[q];
+          }
+          for (kk = l0; kk <= k0; kk++) if (R[kk] + gap + 1 > need) need = R[kk] + gap + 1;
+          cx = need === -Infinity ? xs[j - 1] + subs[j - 1].r - subs[j].l + gap : Math.max(need, xs[j - 1] + 1);
+        }
+        for (var q2 = 0; q2 < p.n; q2++) if (p.L[q2] !== Infinity) for (var k2 = k0 + q2; k2 <= k0 + q2 + two; k2++) R[k2] = Math.max(R[k2], p.R[q2] + cx);
+        for (var k3 = l0; k3 <= k0; k3++) R[k3] = Math.max(R[k3], cx + 1);
+        xs.push(cx);
+      });
+      return xs;
+    }
     // A card and its reports in its own box: their extent left and right of its centre, and height.
     function node(i) {
       var kids = same(i), F = foreign(i);
       var L = { i: i, mode: 'leaf', l: -CW / 2, r: CW / 2, h: CH, kx: [], ky: [], kids: kids, subs: [], chan: null, groups: F };
       if (kids.length) {
-        var subs = L.subs = kids.map(node), top = CH + VG * 0.55;
+        var subs = L.subs = kids.map(node), top = CH + VG;
         if (sh.lv !== 'row' && kids.length >= 2 && leafAll(kids) && !kids.some(dropped)) {
           if (sh.lv === 'two' || (sh.lv === 'auto' && kids.length > 4)) {
             L.mode = 'two';
@@ -563,8 +631,7 @@
           L.spine = 0; L.l = l; L.r = r; L.h = Math.max(cum[0], cum[1]) - SROW;
         } else {
           L.mode = 'row';
-          var x = 0, cxs = [];
-          subs.forEach(function (s, j) { if (j) x += HG; cxs.push(x - s.l); x += s.r - s.l; });
+          var cxs = rowXs(kids, subs, HG);
           var mid = (cxs[0] + cxs[cxs.length - 1]) / 2, l2 = -CW / 2, r2 = CW / 2, h = 0;
           cxs.forEach(function (c, j) { var kx = c - mid, d = drop(kids[j]); L.kx.push(kx); L.ky.push(CH + VG + d); l2 = Math.min(l2, kx + subs[j].l); r2 = Math.max(r2, kx + subs[j].r); h = Math.max(h, d + subs[j].h); });
           L.l = l2; L.r = r2; L.h = CH + VG + h;
@@ -593,8 +660,7 @@
         subs.forEach(function (s) { var side = cum[0] <= cum[1] ? 0 : 1; xs.push(side ? SG - s.l : -SG - s.r); ys.push(cum[side]); cum[side] += s.h + SROW; });
       } else if (n > 1) {
         mode = 'row';
-        var x = 0, cxs = [];
-        subs.forEach(function (s, j) { if (j) x += entered ? HG : HG * 2; cxs.push(x - s.l); x += s.r - s.l; });
+        var cxs = rowXs(roots, subs, entered ? HG : HG * 2);
         var mid = (cxs[0] + cxs[n - 1]) / 2;
         cxs.forEach(function (c, j) { xs.push(c - mid); ys.push(drop(roots[j])); });
       } else { xs.push(0); ys.push(drop(roots[0])); }
@@ -644,28 +710,37 @@
       var t0 = entered && n > 1 ? 0 : Math.min.apply(null, ys);
       if (entered && n === 1) B.entryY = ys[0];
       B.rect = boxed ? { l: l - BPX, r: r + BPX, t: t0 - BPT, b: b + BPB } : { l: l, r: r, t: t0, b: b };
-      // The team's name sits on the top edge, clear of the line coming in.
+      /* The team's name sits on the top edge, whole: left of the line coming in, else right of it,
+         else on the line itself (the line stops at its top and goes on under it), the box made as
+         wide as the name needs. */
       if (boxed && t) {
-        var name = teamName(t), fs = big ? 12.5 : 11, tw = Math.ceil((measure || estimate)(name, fs, 700)) + 22;
-        var roomL = entered ? -B.rect.l - 22 : B.rect.r - B.rect.l - 20, roomR = B.rect.r - 22;
-        var left = !entered || tw <= roomL || (tw > roomR && roomL >= roomR), w = Math.min(tw, Math.max(40, left ? roomL : roomR));
-        B.label = { x: left ? B.rect.l + 10 : B.rect.r - 10 - w, y: B.rect.t - 9, w: w, h: 18, s: fit(name, w - 20, fs, 700, measure), fs: fs };
+        var name = teamName(t), fs = big ? 13 : 11.5, tw = Math.min(LABW, Math.ceil((measure || estimate)(name, fs, 700)) + 22), lx;
+        if (!entered) { B.rect.r = Math.max(B.rect.r, B.rect.l + 20 + tw); lx = B.rect.l + 10; }
+        else if (tw <= -B.rect.l - 22) lx = B.rect.l + 10;
+        else if (tw <= B.rect.r - 22) lx = B.rect.r - 10 - tw;
+        else { B.rect.l = Math.min(B.rect.l, -tw / 2 - 12); B.rect.r = Math.max(B.rect.r, tw / 2 + 12); lx = -tw / 2; }
+        B.label = { x: lx, y: B.rect.t - 9, w: tw, h: 18, s: fit(name, tw - 20, fs, 700, measure), fs: fs };
       }
       /* The boxes hanging below: each report's box as near under its line as it can be. A card
          with sh.bs or more boxes under it (Compact) stacks them down a line on their left, each
-         box branching off it, instead of side by side. */
+         box branching off it, instead of side by side; a card with more than sh.bw puts them in
+         sh.bw rows, in order, the rows as even in width as they can be, each row branching off
+         that line. */
       B.exits.sort(function (a, c) { return a.x - c.x; });
       var groups = B.exits.map(function (e) {
-        var bs = e.groups.map(function (g) { return box(g.kids, g.k, true); }), w = 0, rake = bs.length >= 2 && bs.length >= sh.bs;
-        if (rake) { bs.forEach(function (c) { w = Math.max(w, c.ext.r - c.ext.l); }); w += RK; }
-        else bs.forEach(function (c, j) { w += (j ? BGAP : 0) + c.ext.r - c.ext.l; });
-        return { e: e, bs: bs, w: w, rake: rake };
+        var bs = e.groups.map(function (g) { return box(g.kids, g.k, true); }), n = bs.length, w = 0;
+        maxBoxes = Math.max(maxBoxes, n);
+        var rows = n >= 2 && n >= sh.bs ? bs.map(function (c) { return [c]; }) : sh.bw >= 2 && n > sh.bw ? evenRows(bs, sh.bw) : [bs];
+        rows.forEach(function (r) { var rw = 0; r.forEach(function (c, j) { rw += (j ? BGAP : 0) + c.ext.r - c.ext.l; }); w = Math.max(w, rw); });
+        var rake = rows.length > 1;
+        if (rake) w += RK;
+        return { e: e, bs: bs, rows: rows, w: w, rake: rake };
       });
       if (groups.length) {
         var at = -Infinity, lefts = [], shift = 0;
         // One box: its line in straight under the line out; several: centred under it.
         groups.forEach(function (g) {
-          var want = g.rake ? g.e.x : g.bs.length === 1 ? g.e.x + g.bs[0].ext.l : g.e.x - g.w / 2, x0 = Math.max(want, at);
+          var want = g.rake ? (g.rows[0].length > 1 ? g.e.x - g.w / 2 : g.e.x) : g.bs.length === 1 ? g.e.x + g.bs[0].ext.l : g.e.x - g.w / 2, x0 = Math.max(want, at);
           lefts.push(x0); shift += want - x0; at = x0 + g.w + BGAP * 1.5;
         });
         shift /= groups.length;
@@ -673,17 +748,20 @@
           var x0 = lefts[j] + shift, lo = g.e.x, hi = g.e.x;
           if (g.rake) {
             g.tx = x0;
-            g.bs.forEach(function (c) { c.dx = x0 + RK - c.ext.l; });
-            lo = Math.min(lo, x0); hi = Math.max(hi, x0, g.bs[0].dx);
+            lo = Math.min(lo, x0); hi = Math.max(hi, x0);
+            g.rows.forEach(function (r, k) {
+              var cx = x0 + RK;
+              r.forEach(function (c) { c.dx = cx - c.ext.l; cx += c.ext.r - c.ext.l + BGAP; if (!k) hi = Math.max(hi, c.dx); });
+            });
           } else g.bs.forEach(function (c) { c.dx = x0 - c.ext.l; lo = Math.min(lo, c.dx); hi = Math.max(hi, c.dx); x0 += c.ext.r - c.ext.l + BGAP; });
           return { g: g, lo: lo, hi: hi, lane: -1 };
         });
-        // Lines that would run along each other below the box take lanes of their own.
+        // Lines that would run along each other below the box, or end within a hand's width of each other, take lanes of their own.
         var lanes = [];
         spans.slice().sort(function (a, c) { return a.lo - c.lo; }).forEach(function (s) {
           if (s.hi - s.lo < 0.5) return;
           var k = 0;
-          while (k < lanes.length && lanes[k] >= s.lo - 8) k++;
+          while (k < lanes.length && lanes[k] >= s.lo - 24) k++;
           s.lane = k; lanes[k] = s.hi;
         });
         var K = Math.max(1, lanes.length), dy = B.rect.b + 2 * LG + (K - 1) * LANE + BPT;
@@ -692,17 +770,21 @@
           if (e.side) { seg(e.cardR, e.midY, e.x, e.midY); seg(e.x, e.midY, e.x, ly); } else seg(e.x, e.botY, e.x, ly);
           if (s.lane >= 0) seg(s.lo, ly, s.hi, ly);
           if (s.g.rake) {
-            // Down the line on the left; each box below the last, the branch to it in the gap between.
+            // Down the line on the left; each row below the last, the branch to it in the gap between.
             var y = dy, by = ly;
-            s.g.bs.forEach(function (c, k) {
+            s.g.rows.forEach(function (r, k) {
               if (k) {
-                var pb = y + s.g.bs[k - 1].ext.b;
+                var pb = y, top = 0;
+                s.g.rows[k - 1].forEach(function (c) { pb = Math.max(pb, y + c.ext.b); });
+                r.forEach(function (c) { top = Math.min(top, c.ext.t); });
                 by = pb + LG;
-                y = pb + 2 * LG + 9 - c.ext.t;
-                seg(s.g.tx, by, c.dx, by);
+                y = pb + 2 * LG + 9 - top;
+                seg(s.g.tx, by, r[r.length - 1].dx, by);
               }
-              seg(c.dx, by, c.dx, y + c.entryY);
-              B.kids.push({ B: c, dx: c.dx, dy: y });
+              r.forEach(function (c) {
+                seg(c.dx, by, c.dx, y + c.entryY);
+                B.kids.push({ B: c, dx: c.dx, dy: y });
+              });
             });
             seg(s.g.tx, ly, s.g.tx, by);
             B.trunks.push(s.g.tx);
@@ -720,24 +802,93 @@
     if (boxed) {
       var order = [], seen = {};
       A.roots.forEach(function (r) { var t = tk(r); if (seen[t] == null) { seen[t] = order.length; order.push({ t: t, list: [] }); } order[seen[t]].list.push(r); });
-      order.forEach(function (g) { tops.push(box(g.list, g.t, false)); });
-    } else A.roots.forEach(function (r) { tops.push(box([r], '', false)); });
-    var gap = boxed ? BGAP * 2 : HG * 2, rw = sh.rw >= 1 ? sh.rw : Infinity, rows = [];
-    tops.forEach(function (B, j) { if (!rows.length || j % rw === 0) rows.push([]); rows[rows.length - 1].push(B); });
+      order.forEach(function (g) { tops.push({ B: box(g.list, g.t, false), lv: Math.min.apply(null, g.list.map(function (r) { return LV.lv[r]; })) }); });
+    } else A.roots.forEach(function (r) { tops.push({ B: box([r], '', false), lv: LV.lv[r] }); });
+    /* Rows of sh.rw tops. Only the tops at the highest level start a row: a top drawn lower (a
+       Level set below 1) stays in the row of the top before it, so it is never drawn above a
+       level it is under. */
+    var gap = boxed ? BGAP * 2 : HG * 2, rw = sh.rw >= 1 ? sh.rw : Infinity, rows = [], first = Infinity, nTops = 0;
+    tops.forEach(function (x) { first = Math.min(first, x.lv); });
+    tops.forEach(function (x) {
+      var starts = x.lv === first;
+      if (starts) nTops++;
+      if (!rows.length || (starts && rows[rows.length - 1].n >= rw)) { rows.push([]); rows[rows.length - 1].n = 0; }
+      rows[rows.length - 1].push(x.B);
+      if (starts) rows[rows.length - 1].n++;
+    });
     var treeW = 0, y = 0, placed = [];
     // The tops of a row share their level 1: a top drawn lower keeps its frame in line with the others.
     rows.forEach(function (row) {
-      row.w = 0; row.t = Infinity; row.b = -Infinity;
-      row.forEach(function (B, j) { row.w += (j ? gap : 0) + B.ext.r - B.ext.l; row.t = Math.min(row.t, B.ext.t); row.b = Math.max(row.b, B.ext.b); });
+      row.t = Infinity; row.b = -Infinity;
+      row.forEach(function (B) { row.t = Math.min(row.t, B.ext.t); row.b = Math.max(row.b, B.ext.b); });
       row.h = row.b - row.t;
+      var P2 = pack(row, gap);
+      row.xs = P2.xs; row.w = P2.w;
       treeW = Math.max(treeW, row.w);
     });
     rows.forEach(function (row, ri) {
       var x = (treeW - row.w) / 2;
-      row.forEach(function (B) { placed.push({ B: B, dx: x - B.ext.l, dy: y - row.t }); x += B.ext.r - B.ext.l + gap; });
+      row.forEach(function (B, j) { placed.push({ B: B, dx: x + row.xs[j], dy: y - row.t }); });
       y += row.h + (ri < rows.length - 1 ? VG : 0);
     });
-    return { tops: placed, treeW: treeW, treeH: y, more: more, kidsOf: kidsOf, boxed: boxed, lv: LV, step: STEP };
+    return { tops: placed, treeW: treeW, treeH: y, more: more, kidsOf: kidsOf, boxed: boxed, lv: LV, step: STEP, nTops: nTops, maxBoxes: maxBoxes };
+  }
+  /* Boxes in k rows, in their order, the widest row as narrow as it can be. */
+  function evenRows(bs, k) {
+    var n = bs.length, wd = bs.map(function (c) { return c.ext.r - c.ext.l; }), best = [], cut = [];
+    function span(i, j) { var w = 0; for (var q = i; q < j; q++) w += wd[q] + (q > i ? BGAP : 0); return w; }
+    // best[m][j]: the widest row when the first j boxes go in m rows.
+    for (var m = 0; m <= k; m++) { best.push([]); cut.push([]); for (var j = 0; j <= n; j++) { best[m].push(Infinity); cut[m].push(0); } }
+    best[0][0] = 0;
+    for (m = 1; m <= k; m++) for (j = 1; j <= n; j++) for (var i = m - 1; i < j; i++) {
+      var v = Math.max(best[m - 1][i], span(i, j));
+      if (v < best[m][j]) { best[m][j] = v; cut[m][j] = i; }
+    }
+    var rows = [];
+    for (m = k, j = n; m > 0; m--) { var i0 = cut[m][j]; rows.unshift(bs.slice(i0, j)); j = i0; }
+    return rows.filter(function (r) { return r.length; });
+  }
+  /* Tops side by side, each as close to the last as their outlines allow rather than their
+     bounding boxes: a short top stands beside a tall one's upper cards, over the reports
+     spreading out below it, instead of taking a column of its own. The outline is every box,
+     card, team name and line, in bands BAND high; two tops keep gap apart across and VM down. */
+  var BAND = 2, VM = 8;
+  function outline(B, boxed, low) {
+    var rs = [];
+    (function walk(B, ox, oy) {
+      var R = boxed && B.t ? B.rect : null;
+      if (R) rs.push([R.l + ox, R.t + oy, R.r + ox, R.b + oy]);
+      else B.cards.forEach(function (c) { rs.push([c.x + ox, c.y + oy, c.x + CW + ox, c.y + CH + low(c.i) + oy]); });
+      if (B.label) rs.push([B.label.x + ox, B.label.y + oy, B.label.x + B.label.w + ox, B.label.y + B.label.h + oy]);
+      B.segs.forEach(function (s) {
+        var l = Math.min(s[0], s[2]), r = Math.max(s[0], s[2]), t = Math.min(s[1], s[3]), b = Math.max(s[1], s[3]);
+        if (R && l >= R.l && r <= R.r && t >= R.t && b <= R.b) return;
+        rs.push([l - 1 + ox, t - 1 + oy, r + 1 + ox, b + 1 + oy]);
+      });
+      B.kids.forEach(function (k) { walk(k.B, ox + k.dx, oy + k.dy); });
+    })(B, 0, 0);
+    return rs;
+  }
+  function packRow(row, gap, boxed, low) {
+    var lists = row.map(function (B) { return outline(B, boxed, low); }), t = Infinity, b = -Infinity;
+    lists.forEach(function (rs) { rs.forEach(function (r) { t = Math.min(t, r[1] - VM); b = Math.max(b, r[3] + VM); }); });
+    var R = new Float64Array(Math.max(1, Math.ceil((b - t) / BAND) + 2)).fill(-Infinity), xs = [], right = -Infinity;
+    function band(v) { return Math.floor((v - t) / BAND); }
+    row.forEach(function (B, j) {
+      var rs = lists[j], dx = -B.ext.l;
+      if (j) {
+        var need = -Infinity;
+        rs.forEach(function (r) { for (var k = band(r[1] - VM), k1 = band(r[3] + VM); k <= k1; k++) if (R[k] + gap - r[0] > need) need = R[k] + gap - r[0]; });
+        // Its top card stays right of the last one's; nothing beside it at any height, it goes after the others rather than under them.
+        dx = need === -Infinity ? right + gap - B.ext.l : Math.max(need, xs[j - 1]);
+      }
+      rs.forEach(function (r) { for (var k = band(r[1]), k1 = band(r[3]); k <= k1; k++) if (r[2] + dx > R[k]) R[k] = r[2] + dx; });
+      right = Math.max(right, B.ext.r + dx);
+      xs.push(dx);
+    });
+    var l = Infinity, r = -Infinity;
+    row.forEach(function (B, j) { l = Math.min(l, B.ext.l + xs[j]); r = Math.max(r, B.ext.r + xs[j]); });
+    return { xs: xs.map(function (x) { return x - l; }), w: r - l };
   }
   function geom(A, th, o, sh, keys) {
     var T = treeLayout(A, Object.assign({ big: th.big }, o), sh, o.measure), pad = 24, top0 = pad;
@@ -747,59 +898,99 @@
     var W = Math.max(pad * 2 + T.treeW, 320, lr + pad);
     return { T: T, W: W, H: A.roots.length ? top0 + T.treeH + pad : top0 + pad, top0: top0, x0: (W - T.treeW) / 2, legH: legH };
   }
-  /* Compact: every shape the layout can take, the one whose width over height is nearest the
-     ratio asked for, a smaller drawing winning a near tie and the plainest shape an exact one. */
-  var FITS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
-  function baseShape(o) { return { lv: o.stack === false ? 'row' : 'auto', br: Infinity, rw: Infinity, bs: Infinity }; }
+  /* Compact: every shape the layout can take, the one drawn largest when it is fitted into a
+     frame of the ratio asked for (so with the least empty frame around it, and its words the
+     biggest), a smaller drawing winning a near tie and the plainest shape an exact one. */
+  var FITS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 }, FRAME = 66;  // FRAME: an export's title and watermark
+  function baseShape(o) { return { lv: o.stack === false ? 'row' : 'auto', br: Infinity, rw: Infinity, bs: Infinity, bw: Infinity }; }
   function bestShape(A, th, o, keys) {
-    var want = FITS[o.fit], base = baseShape(o), n = A.roots.length, list = [], minA = Infinity;
-    var lvs = o.stack === false ? ['row'] : ['auto', 'one', 'two', 'row'], brs = [Infinity, 8, 5, 3, 2], rws = [Infinity], bss = o.boxes ? [Infinity, 3, 2] : [Infinity];
-    [6, 4, 3, 2, 1].forEach(function (k) { if (k < n) rws.push(k); });
-    lvs.forEach(function (lv) { brs.forEach(function (br) { rws.forEach(function (rw) { bss.forEach(function (bs) {
-      var sh = { lv: lv, br: br, rw: rw, bs: bs }, G = geom(A, th, o, sh, keys), area = G.W * G.H;
+    var want = FITS[o.fit], base = baseShape(o), list = [], minA = Infinity, T0 = geom(A, th, o, base, keys).T;
+    var lvs = o.stack === false ? ['row'] : ['auto', 'one', 'two', 'row'], brs = [Infinity, 8, 5, 3, 2], rws = [Infinity];
+    [6, 4, 3, 2, 1].forEach(function (k) { if (k < T0.nTops) rws.push(k); });
+    // The team boxes under one card: side by side, down one line, or in two, three or four rows.
+    var bxs = [{ bs: Infinity, bw: Infinity }];
+    if (o.boxes) {
+      bxs.push({ bs: 3, bw: Infinity }, { bs: 2, bw: Infinity });
+      [2, 3, 4].forEach(function (k) { if (k < T0.maxBoxes) bxs.push({ bs: Infinity, bw: k }); });
+    }
+    lvs.forEach(function (lv) { brs.forEach(function (br) { rws.forEach(function (rw) { bxs.forEach(function (bx) {
+      var sh = { lv: lv, br: br, rw: rw, bs: bx.bs, bw: bx.bw }, G = geom(A, th, o, sh, keys), area = G.W * G.H;
       minA = Math.min(minA, area);
-      list.push({ sh: sh, ratio: G.W / G.H, area: area, plain: (lv !== base.lv ? 1 : 0) + (br !== Infinity ? 1 : 0) + (rw !== Infinity ? 1 : 0) + (bs !== Infinity ? 1 : 0) });
+      list.push({ sh: sh, w: G.W, h: G.H, area: area, plain: (lv !== base.lv ? 1 : 0) + (br !== Infinity ? 1 : 0) + (rw !== Infinity ? 1 : 0) + (bx.bs !== Infinity ? 1 : 0) + (bx.bw !== Infinity ? 1 : 0) });
     }); }); }); });
     var best = null, bs = Infinity;
     list.forEach(function (c) {
-      var s = Math.abs(Math.log(c.ratio / want)) + 0.35 * Math.log(c.area / minA) + 0.004 * c.plain;
+      var s = Math.log(Math.max(c.w / want, c.h + FRAME)) + 0.05 * Math.log(c.area / minA) + 0.004 * c.plain;
       if (s < bs - 1e-9) { bs = s; best = c; }
     });
     return best ? best.sh : base;
+  }
+  /* A card's type: the size of its four kinds of words (the name; the title; the role and team;
+     the location, with fr the count of reports beside it) and where they sit. y1 is the name's
+     first baseline; g2, g3 and gf the step down to the title, the role and team, and the foot;
+     ln, l2, l3 and lf the step from one line to the next of each. */
+  function cardType(big) {
+    var fn = big ? 15.5 : 14, ft = big ? 13.5 : 12.5, f3 = big ? 13 : 12, ff = big ? 12.5 : 11.5;
+    return { fn: fn, ft: ft, f3: f3, ff: ff, fr: ff - 0.5, y1: Math.round(fn + 10), ln: fn + 3, g2: Math.round(ft + 5.5), l2: ft + 3.5,
+      g3: Math.round(f3 + 6), l3: f3 + 3, gf: Math.round(ff + 6.5), lf: ff + 2.5, pad: 10 };
+  }
+  function reportsOf(A, i, S) { var n = A.kids[i].length; return S.reports && n ? n + (n === 1 ? ' report' : ' reports') : ''; }
+  /* The width of every card of a chart: as wide as its longest name, title, role, team or
+     location needs to stay on one line, within CWMIN and CWMAX; past that, words take a second line. */
+  function cardWidth(A, th, o, S) {
+    var K = cardType(th.big), mw = o.measure || estimate, P = A.m.people, tx = S.photo ? 60 : 14, need = 0;
+    A.rows.forEach(function (r) {
+      if (!r.on || !r.k) return;
+      var p = P[r.i], rep = reportsOf(A, r.i, S), w = mw(tidy(p.name), K.fn, 700) + (p.lead && S.lead ? 40 : 0);
+      if (S.title) w = Math.max(w, mw(tidy(p.title), K.ft, 400));
+      if (S.role && !(S.title && key(p.role) === key(p.title))) w = Math.max(w, mw(tidy(p.role), K.f3, 600));
+      if (S.team && !o.boxes) w = Math.max(w, mw(tidy(p.team), K.f3, 600));
+      if (S.loc || rep) w = Math.max(w, (S.loc && tidy(p.loc) ? 12 + mw(tidy(p.loc), K.ff, 400) : 0) + (rep ? mw(rep, K.fr, 600) + 8 : 0));
+      need = Math.max(need, w);
+    });
+    return Math.round(Math.max(tx + CWMIN, Math.min(tx + CWMAX, tx + 14 + need)));
   }
   /* A card's words, each broken into lines (up to three) rather than cut short, and the height they need. The rows of a
      card: the name; the title; the role and team (or, with no title, the role, then the team);
      then, at the foot, the location and the count of reports. */
   function cardText(i, A, th, o, S) {
-    var p = A.m.people[i], measure = o.measure, big = th.big, mw = measure || estimate;
-    var tx = S.photo ? 60 : 14, tw = CW - tx - 10, fn = big ? 14 : 13, ft = big ? 12.5 : 11.5, f3 = big ? 12 : 11, ff = 10.5;
+    var p = A.m.people[i], measure = o.measure, mw = measure || estimate, K = cardType(th.big);
+    var tx = S.photo ? 60 : 14, tw = CW - tx - 10;
     var lead = !!p.lead && S.lead;
     var title = S.title ? tidy(p.title) : '', role = S.role ? tidy(p.role) : '', team = S.team && !o.boxes ? tidy(p.team) : '';
+    // A role in the same words as the title is said once.
+    if (title && key(role) === key(title)) role = '';
     var b2 = title || role, b3 = title ? [role, team].filter(Boolean).join(' · ') : team;
     if (!b2) { b2 = b3; b3 = ''; }
-    var n = A.kids[i].length, rep = S.reports && n ? n + (n === 1 ? ' report' : ' reports') : '';
-    var T = { tx: tx, tw: tw, fn: fn, ft: ft, f3: f3, ff: ff, lead: lead, rep: rep };
-    T.name = wrap(p.name, lead ? tw - 38 : tw, fn, 700, measure, 3);
-    T.b2 = wrap(b2, tw, ft, 400, measure, 3);
-    T.b3 = wrap(b3, tw, f3, 600, measure, 99);
+    var rep = reportsOf(A, i, S);
+    var T = { tx: tx, tw: tw, K: K, lead: lead, rep: rep };
+    T.name = wrap(p.name, lead ? tw - 40 : tw, K.fn, 700, measure, 3);
+    T.b2 = wrap(b2, tw, K.ft, 400, measure, 3);
+    T.b3 = wrap(b3, tw, K.f3, 600, measure, 99);
     // A role and team too long to share two lines each take lines of their own.
-    if (T.b3.length > 2 && title && role && team) T.b3 = wrap(role, tw, f3, 600, measure, 3).concat(wrap(team, tw, f3, 600, measure, 3));
-    else if (T.b3.length > 3) T.b3 = wrap(b3, tw, f3, 600, measure, 3);
-    T.loc = S.loc ? wrap(p.loc, tw - 11 - (rep ? mw(rep, 10, 600) + 8 : 0), ff, 400, measure, 2) : [];
-    var y = 23 + 16 * Math.max(0, T.name.length - 1);
-    T.y2 = y + 17; if (T.b2.length) y = T.y2 + 15 * (T.b2.length - 1); else if (cardSlots(o, S).text) y = T.y2;
-    T.y3 = y + 17; if (T.b3.length) y = T.y3 + 14 * (T.b3.length - 1); else if (cardSlots(o, S).text > 1) y = T.y3;
-    if (cardSlots(o, S).foot) y += 17 + 13 * Math.max(0, T.loc.length - 1);
-    T.h = y + 10;
+    if (T.b3.length > 2 && title && role && team) T.b3 = wrap(role, tw, K.f3, 600, measure, 3).concat(wrap(team, tw, K.f3, 600, measure, 3));
+    else if (T.b3.length > 3) T.b3 = wrap(b3, tw, K.f3, 600, measure, 3);
+    T.loc = S.loc ? wrap(p.loc, tw - 12 - (rep ? mw(rep, K.fr, 600) + 8 : 0), K.ff, 400, measure, 2) : [];
+    var sl = cardSlots(o, S), y = K.y1 + K.ln * Math.max(0, T.name.length - 1);
+    T.y2 = y + K.g2; if (T.b2.length) y = T.y2 + K.l2 * (T.b2.length - 1); else if (sl.text) y = T.y2;
+    T.y3 = y + K.g3; if (T.b3.length) y = T.y3 + K.l3 * (T.b3.length - 1); else if (sl.text > 1) y = T.y3;
+    if (sl.foot) y += K.gf + K.lf * Math.max(0, T.loc.length - 1);
+    T.h = y + K.pad;
     return T;
   }
-  // The rows every card keeps room for, filled or not, so cards of one chart line up as they always have.
+  /* The rows every card keeps room for, filled or not, so cards of one chart line up: those
+     shown that at least one card fills. */
   function cardSlots(o, S) {
     var text = (S.title ? 1 : 0) + (S.role ? 1 : 0) + (S.team && !o.boxes ? 1 : 0);
-    return { text: Math.min(2, text), foot: S.loc || S.reports };
+    return { text: Math.min(2, text, o.used ? o.used.text : 2), foot: (S.loc || S.reports) && (!o.used || o.used.foot) };
   }
-  function cardHeight(A, o, S, texts) {
-    var sl = cardSlots(o, S), h = 23 + 17 * (sl.text + (sl.foot ? 1 : 0)) + 10;
+  function slotsUsed(texts) {
+    var u = { text: 0, foot: false };
+    Object.keys(texts).forEach(function (i) { var T = texts[i]; u.text = Math.max(u.text, (T.b2.length ? 1 : 0) + (T.b3.length ? 1 : 0)); if (T.loc.length || T.rep) u.foot = true; });
+    return u;
+  }
+  function cardHeight(A, th, o, S, texts) {
+    var sl = cardSlots(o, S), K = cardType(th.big), h = K.y1 + (sl.text ? K.g2 : 0) + (sl.text > 1 ? K.g3 : 0) + (sl.foot ? K.gf : 0) + K.pad;
     if (S.photo) h = Math.max(h, 56);
     Object.keys(texts).forEach(function (i) { h = Math.max(h, texts[i].h); });
     return Math.ceil(h);
@@ -809,8 +1000,12 @@
     var P = A.m.people, keys = colourKeys(A, o.colour || 'team'), tkeys = colourKeys(A, 'team'), measure = o.measure;
     // Every card is as tall as the tallest one needs: a long title takes a second line rather than an ellipsis.
     var S = shows(o), texts = {};
+    CW = cardWidth(A, th, o, S);
     A.rows.forEach(function (r) { if (r.on && r.k) texts[r.i] = cardText(r.i, A, th, o, S); });
-    CH = cardHeight(A, o, S, texts);
+    // Then again with room kept only for the rows some card fills.
+    o = Object.assign({}, o, { used: slotsUsed(texts) });
+    A.rows.forEach(function (r) { if (r.on && r.k) texts[r.i] = cardText(r.i, A, th, o, S); });
+    CH = cardHeight(A, th, o, S, texts);
     o = Object.assign({}, o, { texts: texts, S: S });
     var sh = FITS[o.fit] && A.roots.length ? bestShape(A, th, o, keys) : baseShape(o);
     var G = geom(A, th, o, sh, keys), T = G.T, W = G.W, H = G.H, items = [];
@@ -829,8 +1024,9 @@
         flat(B.kids, fx, fy);
       });
     })(T.tops, G.x0, G.top0);
-    // Team boxes: a dashed outline in the team's colour, its name on the top edge.
-    var borders = [], labels = [];
+    // Team boxes: a dashed outline in the team's colour, its name on the top edge, over the lines
+    // (a name on the line coming in hides that bit of it).
+    var borders = [], labels = [], names = [];
     rects.forEach(function (b) {
       var c = tkeys.paint(tkeys.idx(b.t), th).c;
       out.push({ t: 'rect', x: b.l, y: b.y, w: b.r - b.l, h: b.b - b.y, rx: 14, fill: c, fo: 0.045, stroke: c, sw: 1.5, so: 0.75, dash: '9 6', k: 'box:' + b.t });
@@ -838,12 +1034,13 @@
       if (b.label) {
         var L = b.label;
         labels.push(L);
-        out.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: th.panel });
-        out.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: c, fo: 0.16, stroke: c, sw: 1, so: 0.55 });
-        out.push({ t: 'text', x: L.x + 10, y: L.y + L.h / 2 + L.fs * 0.36, s: L.s, size: L.fs, weight: 700, fill: th.ink });
+        names.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: th.panel });
+        names.push({ t: 'rect', x: L.x, y: L.y, w: L.w, h: L.h, rx: 9, fill: c, fo: 0.16, stroke: c, sw: 1, so: 0.55 });
+        names.push({ t: 'text', x: L.x + 10, y: L.y + L.h / 2 + L.fs * 0.36, s: L.s, size: L.fs, weight: 700, fill: th.ink });
       }
     });
     if (segs.length) out.push({ t: 'path', d: segs.map(function (s) { return 'M' + r1(s[0]) + ' ' + r1(s[1]) + (Math.abs(s[0] - s[2]) < 0.05 ? 'V' + r1(s[3]) : 'H' + r1(s[2])); }).join(''), stroke: th.line, sw: 1.5, fill: 'none' });
+    out = out.concat(names);
     Object.keys(pos).forEach(function (i) { out.push(card(+i, pos[i], A, keys, th, o, T.more[i], T.kidsOf[i].length > 0)); });
     // Coordination last, on top: elbow lines routed around every card and team name. A line that
     // goes round the outside of the tree widens the drawing, so it keeps a margin.
@@ -869,7 +1066,7 @@
       out = [out[0], { t: 'g', x: shiftX, y: 0, items: out.slice(1) }];
       Object.keys(pos).forEach(function (i) { pos[i].x += shiftX; pos[i].cx += shiftX; });
     }
-    return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, font: th.font, lv: T.lv.lv, minLv: T.lv.min, step: T.step, cw: CW, ch: CH };
+    return { W: W, H: H, items: out, pos: pos, keys: keys, hidden: hid, shape: sh, tops: T.nTops, font: th.font, lv: T.lv.lv, minLv: T.lv.min, step: T.step, cw: CW, ch: CH };
   }
   // A person's circle: their picture over their initials. On the page it is a button that chooses a picture.
   function avatar(p, cx, cy, r, fs, dy, col, inv, o) {
@@ -888,22 +1085,22 @@
     if (th.tint) it.push(cardShape(th, CW, CH, { fill: col, fo: th.tint }));
     // The picture, or the initials: on the page, a click on it chooses a picture.
     if (S.photo) it.push(avatar(p, 30, CH / 2, 20, 13, 4.5, col, pc.inv, o));
-    var tx = T.tx, tw = T.tw;
-    T.name.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: 23 + 16 * j, s: s, size: T.fn, weight: 700, fill: th.ink }); });
+    var tx = T.tx, K = T.K;
+    T.name.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: K.y1 + K.ln * j, s: s, size: K.fn, weight: 700, fill: th.ink }); });
     if (T.lead) {
-      it.push({ t: 'rect', x: CW - 44, y: 11, w: 36, h: 16, rx: 8, fill: col });
-      it.push({ t: 'text', x: CW - 26, y: 22.5, s: 'Lead', size: 9.5, weight: 700, fill: pc.inv, anchor: 'middle' });
+      it.push({ t: 'rect', x: CW - 46, y: K.y1 - 13, w: 36, h: 16, rx: 8, fill: col });
+      it.push({ t: 'text', x: CW - 28, y: K.y1 - 1.5, s: 'Lead', size: 10, weight: 700, fill: pc.inv, anchor: 'middle' });
     }
-    T.b2.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y2 + 15 * j, s: s, size: T.ft, weight: 400, fill: th.muted }); });
+    T.b2.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y2 + K.l2 * j, s: s, size: K.ft, weight: 400, fill: th.muted }); });
     // With Team boxes on, the box names the team, so the card does not.
-    T.b3.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y3 + 14 * j, s: s, size: T.f3, weight: 600, fill: th.ink, op: 0.82 }); });
+    T.b3.forEach(function (s, j) { it.push({ t: 'text', x: tx, y: T.y3 + K.l3 * j, s: s, size: K.f3, weight: 600, fill: th.ink, op: 0.82 }); });
     // The foot of the card: the location (its pin by its first line) and the count of reports.
-    var foot = CH - 10, ly = foot - 13 * Math.max(0, T.loc.length - 1);
+    var foot = CH - K.pad, ly = foot - K.lf * Math.max(0, T.loc.length - 1);
     if (T.loc.length) {
       it.push({ t: 'path', d: 'M' + tx + ' ' + r1(ly - 3.8) + 'c0-2.3 1.8-4 4-4s4 1.7 4 4c0 3-4 6.3-4 6.3s-4-3.3-4-6.3z', fill: 'none', stroke: th.muted, sw: 1.1 });
-      T.loc.forEach(function (s, j) { it.push({ t: 'text', x: tx + 11, y: ly + 13 * j, s: s, size: T.ff, weight: 400, fill: th.muted }); });
+      T.loc.forEach(function (s, j) { it.push({ t: 'text', x: tx + 12, y: ly + K.lf * j, s: s, size: K.ff, weight: 400, fill: th.muted }); });
     }
-    if (T.rep) it.push({ t: 'text', x: CW - 10, y: foot, s: T.rep, size: 10, weight: 600, fill: th.muted, anchor: 'end' });
+    if (T.rep) it.push({ t: 'text', x: CW - 10, y: foot, s: T.rep, size: K.fr, weight: 600, fill: th.muted, anchor: 'end' });
     // Hidden reports, as one count hanging under the card: a click on it shows them.
     if (more) {
       var mt = '+' + more + ' below', mw = Math.ceil((measure || estimate)(mt, 10, 700)) + 18;
