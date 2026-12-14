@@ -784,8 +784,11 @@
     closeSwatch();
     closeCompactMenu();
     closeDisplay();
+    ghost.hover = '';
+    if (!pop.id) pick = '';
     if (v === 'table') { if (tableDirty) renderTable(); else updateCalc(); }
     else drawShown();
+    placeGhost();
   }
   function turned() { return $('mAxis').value === 'roles'; }
 
@@ -1019,6 +1022,7 @@
     c.stage.setAttribute('data-share-sig', hash(JSON.stringify([M.name, M.people, M.roles, M.teams, opts(which), $('chartStyle').value])));
     if (pick) markPicked();
     if (which === 'tree' && fitOf()) updateAssumptions();
+    placeGhost();
   }
   var drawT = 0;
   function drawShown() {
@@ -1038,6 +1042,7 @@
     svg.setAttribute('height', Math.round(c.sc.H * z));
     s.scrollLeft = px * z + svg.offsetLeft - (cx - r.left);
     s.scrollTop = py * z + svg.offsetTop - (cy - r.top);
+    placeGhost();
   }
   function resetZoom(which) { var c = CH[which]; c.user = false; c.dirty = true; if (view() === which) draw(which); c.scroll.scrollLeft = c.scroll.scrollTop = 0; }
 
@@ -1082,6 +1087,7 @@
         if (drag.moved) { s.scrollLeft = drag.l - dx; s.scrollTop = drag.t - dy; tip.classList.remove('is-on'); return; }
       }
       var i = personAt(e.target);
+      if (e.pointerType === 'mouse' && !EMBED) { if (i >= 0) ghostOn(M.people[i].id); else ghostSoon(); }
       if (i < 0 || e.pointerType !== 'mouse') { tip.classList.remove('is-on'); return; }
       tip.innerHTML = tipHtml(i) + (!EMBED && e.target.closest('[data-k^="ph:"]') ? '<div class="t-mute">Click the circle to choose a picture.</div>' : '');
       tip.classList.add('is-on');
@@ -1102,11 +1108,16 @@
       var i = personAt(e.target);
       // The circle chooses a picture; anywhere else on the card opens the person to edit.
       if (i >= 0 && e.target.closest('[data-k^="ph:"]')) { tip.classList.remove('is-on'); closePop(); pickPhoto(i); return; }
+      // On a phone the edit sheet would cover the chart, so a first tap picks the card and shows
+      // its + buttons, and a second tap opens it to edit.
+      if (i >= 0 && e.pointerType !== 'mouse' && innerWidth < 600 && pick !== M.people[i].id && !pop.id) { tip.classList.remove('is-on'); pick = M.people[i].id; markPicked(); placeGhost(); return; }
       if (i >= 0) { tip.classList.remove('is-on'); openPop(i, e.target.closest('[data-k^="p:"]')); }
+      else if (pick && !pop.id) { pick = ''; markPicked(); placeGhost(); }
     }
     s.addEventListener('pointerup', end);
     s.addEventListener('pointercancel', end);
-    s.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); });
+    s.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); ghostSoon(); });
+    s.addEventListener('scroll', function () { if (view() === which) placeGhost(); }, { passive: true });
     s.addEventListener('wheel', function (e) {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
@@ -1123,6 +1134,116 @@
     $(which + 'CopyBtn').addEventListener('click', function () {
       if (window.SharedShare && SharedShare.copyImage) SharedShare.copyImage(function () { return pngCanvas(which); }, this);
     });
+  }
+
+  /* ══ Adding someone from the chart ═════════════════════════════════════
+     A card hovered (or clicked, on a phone) shows faint + buttons on its edges: the one above adds
+     their line manager, below someone who reports to them, on the right someone they coordinate
+     with. A matrix chip shows one button that adds a person to its team and role. The new row is
+     named "New person" and opens to edit; until its pop closes, the name typed over it reaches the
+     rows that name it as line manager or coordinates with them. */
+  var ghost = { hover: '', t: 0 };
+  var fresh = {};   // a row added from the chart (id) → the name the other rows know it by
+  var GHOST_TREE = [['up', 'Add their line manager'], ['down', 'Add someone who reports to them'], ['right', 'Add someone they coordinate with']];
+  function ghostEl(which) {
+    var wrap = CH[which].scroll.parentNode, el = wrap.querySelector('.oc-ghost');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'oc-ghost oc-ghost-' + which;
+    el.setAttribute('data-no-abbr', '');
+    el.innerHTML = which === 'tree'
+      ? GHOST_TREE.map(function (b) { return '<button type="button" class="ghost-add" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">+</button>'; }).join('')
+      : '<button type="button" class="ghost-add ghost-wide" data-add="cell" title="Add a person to this team and role">+ Add person</button>';
+    el.hidden = true;
+    wrap.appendChild(el);
+    el.addEventListener('pointerenter', function () { clearTimeout(ghost.t); });
+    el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') ghostSoon(); });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-add]');
+      if (b) addFromChart(which, el.getAttribute('data-id'), b.getAttribute('data-add'));
+    });
+    return el;
+  }
+  function ghostOn(id) { clearTimeout(ghost.t); if (ghost.hover !== id) { ghost.hover = id; placeGhost(); } }
+  function ghostSoon() { clearTimeout(ghost.t); ghost.t = setTimeout(function () { ghost.hover = ''; placeGhost(); }, 260); }
+  // The buttons on the card hovered, else on the card picked; none on a card scrolled out of sight.
+  function placeGhost() {
+    if (EMBED) return;
+    ['tree', 'matrix'].forEach(function (w) {
+      var c = CH[w], el = c.scroll.parentNode.querySelector('.oc-ghost');
+      var id = view() === w ? ghost.hover || pick : '', g = id && c.stage.querySelector('[data-k="p:' + id + '"]');
+      if (!g) { if (el) el.hidden = true; return; }
+      el = el || ghostEl(w);
+      var box = (g.firstElementChild || g).getBoundingClientRect(), wr = el.parentNode.getBoundingClientRect(), sr = c.scroll.getBoundingClientRect();
+      var vis = { l: sr.left + c.scroll.clientLeft, t: sr.top + c.scroll.clientTop };
+      vis.r = vis.l + c.scroll.clientWidth; vis.b = vis.t + c.scroll.clientHeight;
+      var cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2, at = {};
+      if (w === 'tree') {
+        var fb = g.querySelector('[data-k^="fold:"]'), below = fb ? Math.max(box.bottom, fb.getBoundingClientRect().bottom) : box.bottom;
+        at.up = [cx, box.top - 15]; at.down = [cx, below + 15]; at.right = [box.right + 15, cy];
+      } else at.cell = [box.right - 6, box.bottom, 1];
+      var any = false;
+      Array.prototype.forEach.call(el.children, function (b) {
+        var p = at[b.getAttribute('data-add')], on = p && p[0] >= vis.l && p[0] <= vis.r && p[1] >= vis.t && p[1] <= vis.b;
+        b.hidden = !on;
+        if (on) { any = true; b.style.left = (p[0] - wr.left) + 'px'; b.style.top = (p[1] - wr.top) + 'px'; b.classList.toggle('ghost-end', !!p[2]); }
+      });
+      el.setAttribute('data-id', id);
+      el.hidden = !any;
+    });
+  }
+  function newName() {
+    var n = 1, nm;
+    do { nm = 'New person' + (n > 1 ? ' ' + n : ''); n++; } while (M.people.some(function (p) { return key(p.name) === key(nm); }));
+    return nm;
+  }
+  // A card whose reports were closed (by hand or by Levels) opens, so the one just added shows.
+  function openUnder(j) {
+    var id = M.people[j].id, lv = levels() || Infinity;
+    if ((depthOf()[j] || 1) < lv) delete fold[id]; else fold[id] = 0;
+  }
+  function addFromChart(which, id, how) {
+    var i = -1;
+    M.people.forEach(function (p, j) { if (p.id === id) i = j; });
+    if (i < 0) return;
+    var p = M.people[i], nm = newName(), n = OC.person({ name: nm, team: p.team, loc: p.loc }), at = i + 1;
+    if (how === 'up') { n.mgr = p.mgr; p.mgr = nm; at = i; }
+    else if (how === 'down') n.mgr = OC.pickLabel(M.people, i);
+    else if (how === 'right') { n.mgr = p.mgr; n.coord = OC.pickLabel(M.people, i); }
+    else { n.mgr = p.mgr; n.role = p.role; }
+    closePop();
+    $('ocTip').classList.remove('is-on');
+    M.people.splice(at, 0, n);
+    A = OC.analyse(M);
+    if (which === 'tree') openUnder(how === 'up' ? at : how === 'down' ? i : at);
+    commit();
+    refresh(true);
+    // The new card brought into sight, then opened to edit with its name ready to type over.
+    var c = CH[which], g = c.stage.querySelector('[data-k="p:' + n.id + '"]');
+    if (g) {
+      var r = g.getBoundingClientRect(), sr = c.scroll.getBoundingClientRect(), pad = 40;
+      if (r.left < sr.left + pad) c.scroll.scrollLeft -= sr.left + pad - r.left;
+      else if (r.right > sr.right - pad) c.scroll.scrollLeft += r.right - sr.right + pad;
+      if (r.top < sr.top + pad) c.scroll.scrollTop -= sr.top + pad - r.top;
+      else if (r.bottom > sr.bottom - pad) c.scroll.scrollTop += r.bottom - sr.bottom + pad;
+    }
+    ghost.hover = '';
+    openPop(at, g || null);
+    fresh[n.id] = nm;
+    var f = $('personPop').querySelector('[data-f="name"]');
+    if (f && document.activeElement === f) try { f.select(); } catch (e) {}
+  }
+  // The name of a row added from the chart, typed over: the rows that name it follow.
+  function renameFresh(i) {
+    var id = M.people[i].id, old = fresh[id], nv = tidy(M.people[i].name);
+    if (old == null || !nv || key(nv) === key(old)) return;
+    M.people.forEach(function (q) {
+      if (q.id === id) return;
+      if (key(q.mgr) === key(old)) q.mgr = nv;
+      var co = OC.splitNames(q.coord);
+      if (co.some(function (x) { return key(x) === key(old); })) q.coord = co.map(function (x) { return key(x) === key(old) ? nv : x; }).join('; ');
+    });
+    fresh[id] = nv;
   }
 
   /* ══ A person, edited where they are drawn ═════════════════════════════ */
@@ -1172,6 +1293,7 @@
     } else { el.style.left = ''; el.style.top = ''; }
     var first = el.querySelector('[data-f="name"]');
     if (first && !small) first.focus({ preventScroll: true });
+    placeGhost();
   }
   // The pop drawn again (a picture changed), beside its card where the chart shows one.
   function reopenPop(i) {
@@ -1183,8 +1305,10 @@
     pkClose();
     pop.id = '';
     pick = '';
+    fresh = {};
     $('personPop').hidden = true;
     markPicked();
+    placeGhost();
   }
   function fillPopWarn() {
     var i = popIndex(), ul = $('personPop').querySelector('.pop-warn');
@@ -1201,6 +1325,7 @@
       var f = e.target.getAttribute('data-f'), i = popIndex();
       if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
       M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (f === 'name') renameFresh(i);
       clearTimeout(t);
       t = setTimeout(function () { refresh(true); }, 160);
     });
@@ -1208,6 +1333,7 @@
       var f = e.target.getAttribute('data-f'), i = popIndex();
       if (!f || i < 0 || e.target.classList.contains('pk-in')) return;
       M.people[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (f === 'name') renameFresh(i);
       clearTimeout(t);
       commit();
       refresh(true);
@@ -1236,7 +1362,7 @@
     el.addEventListener('keydown', function (e) { if (onPickKey(e)) return; if (e.key === 'Escape') { e.preventDefault(); closePop(); } });
     document.addEventListener('pointerdown', function (e) {
       if (!pop.id || el.contains(e.target) || (pickEl() && pickEl().contains(e.target))) return;
-      if (e.target.closest && e.target.closest('.oc-stage [data-k^="p:"]')) return;
+      if (e.target.closest && e.target.closest('.oc-stage [data-k^="p:"], .oc-ghost')) return;
       closePop();
     }, true);
   }

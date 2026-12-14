@@ -70,6 +70,7 @@ window.__TOUR = {
       title: '⑤ The hierarchy',
       body: '<ul><li>Each card sits under its line manager; dashed lines join people who coordinate</li>' +
             '<li>Click a card to edit that person there, or its circle to choose their picture</li>' +
+            '<li>The + on a card\'s edges adds their line manager (above), a report (below) or someone they coordinate with (right)</li>' +
             '<li>Display colours the cards by team, role, role group or location, chooses what they show, and turns on Team boxes</li>' +
             '<li>Collapse all and Compact fit a large organisation on one page</li></ul>'
     },
@@ -78,6 +79,7 @@ window.__TOUR = {
       onEnter: function () { ocTourAt('matrix'); },
       title: '⑥ The matrix',
       body: '<ul><li>Teams across, roles down, each person in their cell, the team leader first</li>' +
+            '<li>+ Add person on a chip adds someone to that cell</li>' +
             '<li>Roles turns it round</li></ul>'
     },
     {
