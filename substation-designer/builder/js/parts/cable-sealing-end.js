@@ -80,6 +80,7 @@ def({
       const zs = zt + 0.2;
       g.box(-0.13, y, zs - 0.015, 0.2, 0.12, 0.03, 'alu');
       const t = [-0.25, y, zs];
+      g.cylAx([-0.18, y, zs], t, 0.037, 'alu', 0.03);
       // The cable: down through the platform in cleats on its own channel, into the ground
       // below FGL and away under the yard
       g.tube([[0, y, z0 - 0.39], [0, y, 0], [0, y, -0.9], [0.25, y, -1.15], [1.6, y, -1.2]], rCab, 'cable');

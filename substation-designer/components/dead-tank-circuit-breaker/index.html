@@ -205,7 +205,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">3.78 × 6.79 × 4.32 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">3.78 × 6.83 × 4.33 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -218,7 +218,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/dead-tank-circuit-breaker-132kv.svg" alt="Plan, front elevation and side elevation of the dead tank circuit breaker at 132 kV" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">132 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -226,19 +226,20 @@
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Tank axis height <span class="th-unit">m</span></th><th scope="col">Bushing length <span class="th-unit">m</span></th><th scope="col">Bushing tilt <span class="th-unit">°</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">2.69 × 4.83 × 3.31</td><td data-l="Tank axis height, m">1.81</td><td data-l="Bushing length, m">0.55</td><td data-l="Bushing tilt, °">22</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.97 × 5.13 × 3.55</td><td data-l="Tank axis height, m">1.88</td><td data-l="Bushing length, m">0.75</td><td data-l="Bushing tilt, °">22</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">3.78 × 6.79 × 4.32</td><td data-l="Tank axis height, m">2.01</td><td data-l="Bushing length, m">1.4</td><td data-l="Bushing tilt, °">22</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">4.77 × 8.43 × 5.14</td><td data-l="Tank axis height, m">2.19</td><td data-l="Bushing length, m">2</td><td data-l="Bushing tilt, °">22</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">2.69 × 4.83 × 3.32</td><td data-l="Tank axis height, m">1.81</td><td data-l="Bushing length, m">0.55</td><td data-l="Bushing tilt, °">22</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.97 × 5.16 × 3.56</td><td data-l="Tank axis height, m">1.88</td><td data-l="Bushing length, m">0.75</td><td data-l="Bushing tilt, °">22</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">3.78 × 6.83 × 4.33</td><td data-l="Tank axis height, m">2.01</td><td data-l="Bushing length, m">1.4</td><td data-l="Bushing tilt, °">22</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">4.77 × 8.43 × 5.15</td><td data-l="Tank axis height, m">2.19</td><td data-l="Bushing length, m">2</td><td data-l="Bushing tilt, °">22</td></tr>
 <tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">7.04 × 18.23 × 7.25</td><td data-l="Tank axis height, m">2.51</td><td data-l="Bushing length, m">3.2</td><td data-l="Bushing tilt, °">22</td></tr>
 </tbody></table></div>
     </section>
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 62271-100</strong> Check bushing angles, tank supports and clearance around the bushing CTs. The contacts operate inside the tank. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this dead tank circuit breaker from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Poles</th><td data-l="Default">Common frame, one mechanism</td><td>Gang operated on one frame up to 245 kV; above it each pole stands on its own frame with its own mechanism (independent pole operation, GE DT, Siemens SPS2 362 kV).</td></tr>
+<tr><th scope="row">Poles</th><td data-l="Default">Common frame, one mechanism</td><td>Gang operated on one frame up to 245 kV. Above it each pole has its own frame and mechanism (GE DT, Siemens SPS2 362 kV).</td></tr>
 <tr><th scope="row">Pole spacing</th><td data-l="Default">1.6 m</td><td>Centre to centre of the tanks on the common frame: the breaker's own, closer than the yard's phase spacing.</td></tr>
 <tr><th scope="row">Tank axis height</th><td data-l="Default">2.01 m</td><td></td></tr>
 <tr><th scope="row">Bushing length</th><td data-l="Default">1.4 m</td><td>From the maker's outline: a little over the external strike distance to ground.</td></tr>
@@ -247,6 +248,7 @@
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 <tr><th scope="row">Rated current</th><td data-l="Default">2,000 A</td><td>Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.</td></tr>
 <tr><th scope="row">Short-circuit breaking current</th><td data-l="Default">40 kA</td><td>IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -314,7 +316,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"cbdt","slug":"dead-tank-circuit-breaker","name":"Dead tank circuit breaker","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"dead-tank-circuit-breaker-33kv":{"L":2.69,"W":4.83,"H":3.31},"dead-tank-circuit-breaker-66kv":{"L":2.97,"W":5.13,"H":3.55},"dead-tank-circuit-breaker-132kv":{"L":3.78,"W":6.79,"H":4.32},"dead-tank-circuit-breaker-220kv":{"L":4.77,"W":8.43,"H":5.14},"dead-tank-circuit-breaker-400kv":{"L":7.04,"W":18.23,"H":7.25}}}</script>
+<script type="application/json" id="cmpData">{"type":"cbdt","slug":"dead-tank-circuit-breaker","name":"Dead tank circuit breaker","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"dead-tank-circuit-breaker-33kv":{"L":2.69,"W":4.83,"H":3.32},"dead-tank-circuit-breaker-66kv":{"L":2.97,"W":5.16,"H":3.56},"dead-tank-circuit-breaker-132kv":{"L":3.78,"W":6.83,"H":4.33},"dead-tank-circuit-breaker-220kv":{"L":4.77,"W":8.43,"H":5.15},"dead-tank-circuit-breaker-400kv":{"L":7.04,"W":18.23,"H":7.25}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

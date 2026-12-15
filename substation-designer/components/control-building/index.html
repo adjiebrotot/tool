@@ -209,7 +209,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/control-building-24x10m.svg" alt="Plan, front elevation and side elevation of the control building" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">24 × 10 m, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">24 × 10 m. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -223,15 +223,16 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 61936-1 / IEC 62485-2</strong> Check exit routes, panel withdrawal space and battery ventilation against the room layout. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this control building from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 24 × 10 m.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Length</th><td data-l="Default">24 m</td><td></td></tr>
 <tr><th scope="row">Width</th><td data-l="Default">10 m</td><td></td></tr>
 <tr><th scope="row">Height</th><td data-l="Default">4.5 m</td><td>Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.</td></tr>
-<tr><th scope="row">Use</th><td data-l="Default">Control and relay</td><td>Sets the rooms. Control and relay: battery, LVAC and DC, relay and control, telecom, entry and WC. Indoor switchgear adds a switchroom with a row of panels.</td></tr>
+<tr><th scope="row">Use</th><td data-l="Default">Control and relay</td><td>Control and relay: rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC. Indoor switchgear with control: the control and relay rooms, plus a switchroom with a row of panels.</td></tr>
 <tr><th scope="row">Protection panels</th><td data-l="Default">0</td><td>0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).</td></tr>
 <tr><th scope="row">Switchgear panel width</th><td data-l="Default">0.8 m</td><td>Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.</td></tr>
-<tr><th scope="row">Rooms</th><td data-l="Default">Laid out</td><td>Cables come in through the front wall, where the doors are (the back wall, behind the panels, in a switchgear building). Turn the building so that wall faces the yard.</td></tr>
+<tr><th scope="row">Rooms</th><td data-l="Default">Laid out</td><td>Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.</td></tr>
 </tbody></table></div>
     </section>
 

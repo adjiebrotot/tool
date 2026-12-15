@@ -62,6 +62,8 @@ def({
       g.box(xb, 0, z0 + hb, 0.46, wy + 0.06, 0.04, 'cab');
       hv = [-1, 0, 1].map(i => [xb, i * wy * 0.3, r2(z0 + hb * 0.7)]);
       hvCable = [-1, 0, 1].map(i => [xb, i * wy * 0.3, z0]);
+      g.box(xb, 0, z0 - 0.015, 0.36, wy - 0.04, 0.015, 'steel');
+      for (const t of hvCable) g.cyl(t[0], t[1], z0 - 0.08, 0.035, 0.065, 'brass', 0.055);
       for (const t of hvCable) g.tube([[t[0], t[1], z0], [t[0], t[1], 0.3], [t[0] + 0.3, t[1], -0.6]], 0.025, 'cable');
     }
     for (const i of [-1, 0, 1, 2]) g.cyl(-0.5 * s, (i - 0.5) * 0.18, zc, 0.04, 0.22, 'porc');

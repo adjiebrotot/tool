@@ -18,9 +18,15 @@ def({
       pg: 'a scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV.' } },
     STATE('ds'),
     SUPH,
-    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000) },
-    { k: 'A', label: 'Column spacing', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => r2((P.variant === 'db' ? interp(DS_DB, c.Um)[0] : P.variant === 'pg' ? 0.6 : interp(DS_CB, c.Um)[0]) / 1000), when: P => P.variant !== 'pg', tip: 'Centre to centre of the outer insulator columns of one pole.' },
-    { k: 'es', label: 'Earthing switch', opts: [['none', 'None'], ['a', 'On the busbar side'], ['b', 'On the line side'], ['both', 'Both sides']], def: () => 'none' },
+    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(interp(P.variant === 'db' ? DS_DB : DS_CB, c.Um)[2] / 1000) },
+    { k: 'A', label: 'Column spacing', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => r2((P.variant === 'db' ? interp(DS_DB, c.Um)[0] : P.variant === 'pg' ? 600 : interp(DS_CB, c.Um)[0]) / 1000), when: P => P.variant !== 'pg', tip: 'Centre to centre of the outer insulator columns of one pole.' },
+    { k: 'es', label: 'Earthing switch', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['a', 'On the busbar side'], ['b', 'On the line side'], ['both', 'Both sides']], def: () => 'none' },
+    ...['a', 'b'].map(side => ({
+      k: 'earth' + side.toUpperCase(), label: side === 'a' ? 'Bus side earth' : 'Line side earth',
+      opts: [['open', 'Open'], ['closed', 'Closed']], def: () => 'open',
+      when: P => P.variant !== 'pg' && (P.es === side || P.es === 'both'),
+      tip: 'Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.'
+    })),
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 400, max: 8000, step: 50, def: c => c.Irf || 2000, tip: 'Sizes the blade tube.' },
     { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 5, max: 100, step: 1, def: c => c.Ik || 40 },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: (c, P) => P.variant === 'pg' || c.Um >= 300 ? 'individual' : 'common' },
@@ -42,11 +48,11 @@ def({
       const dx = ctx.link ? ctx.link.dx : ctx.ph.map(() => 0);
       const reach = interp(PG_REACH, c.Um)[0];
       // Under a busbar the pedestal rises (never the arms stretch) so the counter contact falls in reach
-      const zfc = ctx.link ? ctx.link.z - 0.35 : null;
-      const zi2 = zfc != null ? Math.max(zi, zfc - 0.08 - reach - 0.38 - C) : zi;
-      const zf1p = zi2 - bh, zf0p = zf1p - fh;
       ctx.ph.forEach((y, k) => {
-        const x = dx[k];
+        const x = dx[k], busZ = ctx.link ? (ctx.link.zs?.[k] ?? ctx.link.z) : null;
+        const zfc = busZ == null ? null : busZ - 0.35;
+        const zi2 = zfc != null ? Math.max(zi, zfc - 0.08 - reach - 0.38 - C) : zi;
+        const zf1p = zi2 - bh, zf0p = zf1p - fh;
         const rc = pedestal(g, x, y, zf0p, style, colR(zf0p, c));
         g.box(x - 0.15, y, zf0p, 0.9, 0.3, fh, 'galv');                 // bearing frame
         g.cyl(x, y, zf1p, 0.15, bh, 'galv');
@@ -62,34 +68,46 @@ def({
         const zfx = zfc != null ? zfc : zb + 0.08 + reach;
         // Four arms on current-carrying rotary joints: risen to grip the counter contact when
         // closed, folded down onto the housing when open (their knees out along the bay)
-        const zc = zfx - 0.08, H = Math.max(0.6, zc - zb), zm = zb + H / 2, w = Math.min(0.6, Math.max(0.25, H / 6));
-        const La = Math.hypot(w, H / 2);
-        moving(g, open, { k: 'scale', p: [x, y, zb], s: [Math.min(La * 0.9, 1.6) / w, 1, 0.35 / H] }, q => {
-          for (const sy of [-0.07, 0.07]) for (const s of [-1, 1]) q.tube([[x, y + sy, zb + 0.05], [x + s * w, y + sy, zm], [x, y + sy, zc - 0.05]], 0.035, 'alu');
-          for (const p of [[x, zb + 0.05], [x - w, zm], [x + w, zm], [x, zc - 0.05]]) q.cylAx([p[0], y - 0.12, p[1]], [p[0], y + 0.12, p[1]], 0.045, 'alu');   // rotary joints
-          q.box(x, y, zc - 0.05, 0.25, 0.25, 0.06, 'alu');
-          // The contact head: parallel contact bars across the counter contact bar
-          for (const s of [-1, 1]) q.cylAx([x + s * 0.06, y - 0.2, zc + 0.03], [x + s * 0.06, y + 0.2, zc + 0.03], 0.02, 'alu');
+        const z0 = zb + 0.05, height = Math.max(0.5, zfx - 0.10 - z0);
+        const z1 = z0 + height, zm = (z0 + z1) / 2;
+        const full = reach - 0.07, knee = Math.min(0.6, Math.max(0.25, full / 6));
+        const width = Math.sqrt(knee ** 2 + Math.max(0, full ** 2 - height ** 2) / 4);
+        const joint = (side, jointId, draw) => moving(g, open, {
+          k: 'scissor', ax: [[1, 0, 0]], height, width, folded: 0.25, side, joint: jointId
+        }, draw);
+        const pin = (q, X, Z) => q.cylAx([X, y - 0.12, Z], [X, y + 0.12, Z], 0.045, 'alu');
+        pin(g, x, z0);
+        for (const s of [-1, 1]) joint(s, 1, q => {
+          for (const sy of [-0.07, 0.07])
+            q.tube([[x, y + sy, z0], [x + s * width, y + sy, zm], [x, y + sy, z1]], 0.035, 'alu');
+          pin(q, x + s * width, zm);
         });
-        if (ctx.link) {
-          // The counter contact: a horizontal bar along the bay hung from the busbar phase
-          g.cylAx([x - 0.6, y, zfx], [x + 0.6, y, zfx], 0.025, 'alu');
-          for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfx], [x + s * 0.15, y, ctx.link.z], 0.02, 'alu');
-        }
+        joint(0, 2, q => {
+          pin(q, x, z1);
+          q.box(x, y, z1, 0.25, 0.25, 0.06, 'alu');
+          // The two contact strips bear against the underside of the suspended bar.
+          for (const s of [-1, 1]) q.cylAx([x + s * 0.06, y - 0.2, z1 + 0.055], [x + s * 0.06, y + 0.2, z1 + 0.055], 0.02, 'cu');
+        });
+        // The counter contact belongs to the assembly. Even in a standalone
+        // outline its suspension clamp must meet the declared upper terminal.
+        g.cylAx([x - 0.6, y, zfx], [x + 0.6, y, zfx], 0.025, 'alu');
+        for (const s of [-1, 1]) g.cylAx([x + s * 0.55, y, zfx], [x + s * 0.15, y, zfx + 0.35], 0.02, 'alu');
+        g.cylAx([x - 0.18, y, zfx + 0.35], [x + 0.18, y, zfx + 0.35], 0.05, 'alu');
         if (big) g.ring(x, y, zh + 0.45, 0.3, 0.035);
         // The motor mechanism on the pedestal, a drive rod across to the rotating insulator
         mechBox(g, x, y + rc + 0.22, zf0p - 0.05, false, y + rc);
         rod(g, [x, y + rc + 0.22, zf0p - 0.05], [x - 0.45, y + rc + 0.22, zf0p - 0.05], 0.025);
         rod(g, [x - 0.45, y + rc + 0.22, zf0p - 0.05], [x - 0.45, y, zf0p - 0.05], 0.025);
         term.push({ a: [x, y, zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
-        ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5 });
+        ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5, contactGap: Math.max(0, z1 + 0.10 - zfx) });
       });
       return { prims: g.p, term };
     }
 
     const cols = P.variant === 'db' ? [-A / 2, 0, A / 2] : [-A / 2, A / 2];
     const rotating = P.variant === 'cb' ? cols : P.variant === 'db' ? [0] : [-A / 2 + 0.45];
-    const esSides = P.es === 'both' ? [-1, 1] : P.es === 'a' ? [-1] : P.es === 'b' ? [1] : [];
+    const line = ctx.lineSide || 1;
+    const esSides = P.es === 'both' ? [-1, 1] : P.es === 'a' ? [-line] : P.es === 'b' ? [line] : [];
     const G = ES_G(c.Um), hinge = s => s * (A / 2 + G);
     const xL = -(A / 2 + (esSides.includes(-1) ? G + 0.1 : 0.25)), xR = A / 2 + (esSides.includes(1) ? G + 0.1 : 0.25);
     const yo = ri.r + 0.14;                              // the earthing blade lies this far off the column line
@@ -138,7 +156,7 @@ def({
         g.cylAx([-A / 2 + 0.1, y + 0.1, zh - 0.1], [-A / 2 + A * 0.3, y + 0.1, zb - 0.05], 0.035, 'galv');   // balance spring
         g.cylAx([-A / 2 - 0.3, y, zb], [-A / 2 - 0.3, y, zb - 0.35], 0.07, 'galv');  // counterweight
         const pts = [];
-        for (let i = 0; i <= 9; i++) { const a = Math.PI / 2 * i / 9; pts.push([-A / 2 + 0.1 + (Lv - 0.1) * Math.cos(a), y, zb + (Lv - 0.1) * Math.sin(a)]); }
+        for (let i = 0; i <= 9; i++) { const a = Math.PI / 2 * i / 9; pts.push([-A / 2 + 0.1 + Lv * Math.cos(a), y, zb + Lv * Math.sin(a)]); }
         sweep(g, pts);
         reach = 0.25;
       } else {
@@ -154,9 +172,13 @@ def({
           moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: -s * QUARTER }, q => {
             q.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
             q.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
-            if (s < 0) q.cylAx([-0.09, y, zb], [0.05, y, zb], rb * 0.55, 'alu');
+            if (s < 0) q.cylAx([-0.09, y, zb], [0.12, y, zb], rb * 0.55, 'cu');
             else {
-              q.cylAx([0.2, y, zb], [0.06, y, zb], rb * 1.6, 'alu');
+              q.cylAx([0.2, y, zb], [0.14, y, zb], rb * 1.6, 'alu');
+              for (const side of [-1, 1]) {
+                const yf = y + side * rb * 0.8;
+                q.box(0.095, yf, zb - rb * 0.6, 0.11, 0.5 * rb, 1.2 * rb, 'cu');
+              }
               if (hv) q.ring(0.04, y, zb, 0.28, 0.035);
             }
           });
@@ -169,7 +191,7 @@ def({
         g.tube([[s * (A / 2 + 0.1), y, zt + 0.04], [s * (A / 2 + 0.02), y, zh + 0.05]], 0.018, 'alu');   // flexible connector to the head
       }
       // Integral earthing switches: one per side, on opposite sides of the frame
-      for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + 0.1), Lb });
+      for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + 0.1), Lb, closed: P[s === line ? 'earthB' : 'earthA'] === 'closed' });
       term.push({ a: [-(A / 2 + 0.34), y, zt + 0.04], b: [A / 2 + 0.34, y, zt + 0.04] });
       ctx.live.push({ k, lowZ: zt, insBase: zi, halfW: big ? 0.34 : 0.15, reach, top: P.variant === 'vb' ? zb + A : zb + (big ? 0.04 : 0) });
       // On individual supports each pole has its own mechanisms

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS, fileBase } from './components-list.mjs';
 import { CONTENT } from './components-content.mjs';
+import { REVIEW } from '../builder/js/interfaces.js';
 import { CLASSES } from '../builder/js/classes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -285,7 +286,7 @@ ${many ? `          <div class="cmp-field"><span class="cmp-l" id="cmpVarL">Type
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/${mainImg(C)}.svg" alt="${esc(`Plan, front elevation and side elevation of the ${lname}${bay ? ' at 132 kV' : ''}`)}" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">${bay ? '132 kV, ' : esc(mainZ.label) + ', '}as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">${bay ? '132 kV' : esc(mainZ.label)}. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -297,6 +298,7 @@ ${tables}
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · ${esc(REVIEW[C.type][0])}</strong> ${esc(REVIEW[C.type][1])} Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this ${lname} from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown${bay ? ' at 132 kV' : ' for ' + esc(mainZ.label)}.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 ${params}

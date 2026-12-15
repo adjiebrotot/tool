@@ -11,6 +11,7 @@ import { SHEETS, SCALES } from '../sheet.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
 import { endsOf, paramsOf } from '../net.js';
+import { REVIEW, terminals } from '../interfaces.js';
 import { glyph, catOf } from './icons.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -46,6 +47,10 @@ export function createInspector(app, host) {
       else if (f.kind === 'bay') host.appendChild(bayPanel(f.yard, f.bay));
       else if (f.kind === 'el') host.appendChild(elPanel(f.yard, f.bay, f.el));
       else if (f.kind === 'item') host.appendChild(itemPanel(f.item));
+    }
+    if (f && (f.kind === 'el' || f.kind === 'item')) {
+      const R = f.kind === 'el' ? app.S.els[app.sel] : app.S.items[app.sel];
+      if (R) host.appendChild(reviewPanel(R));
     }
     host.dataset.key = key;
     const panels = host.closest('.sdb-panels');
@@ -290,12 +295,31 @@ export function createInspector(app, host) {
   }
   function busName(y, id) { const b = y.buses.find(u => u.id === id); return b ? b.name : 'a busbar'; }
 
+  function reviewPanel(R) {
+    const [reference, review] = REVIEW[R.defn.type];
+    const rows = terminals(R);
+    const panel = group('Drawing review',
+      h('p', { class: 'sdb-insp-desc', text: reference }),
+      h('p', { class: 'field-sub', text: review }),
+      h('p', { class: 'field-sub', text: 'Typical dimensions. Verify against the approved outline before construction.' }));
+    if (rows.length) {
+      const header = ['Point', 'East', 'North', 'Level'].map(text => h('th', { scope: 'col', text }));
+      const body = rows.map(([name, p]) => h('tr', null, h('th', { scope: 'row', text: name }),
+        p.map(v => h('td', { text: String(Math.round(v * 1000)) }))));
+      panel.appendChild(h('details', { class: 'sdb-terminals' },
+        h('summary', { text: 'Connection points (mm)' }),
+        h('p', { class: 'field-sub', text: 'Site coordinates, level above finished ground.' }),
+        h('div', null, h('table', null, h('thead', null, h('tr', null, ...header)), h('tbody', null, ...body)))));
+    }
+    return panel;
+  }
+
   /* ---- Parameters of a component ---- */
   function params(defn, P, c, apply) {
     const R = resolveParams(defn, P, c);
     const out = [];
     for (const p of defn.params) {
-      if (p.hide) continue;
+      if (p.hide || (p.when && !p.when(R))) continue;
       const has = P && P[p.k] !== undefined && P[p.k] !== null && P[p.k] !== '';
       const without = Object.assign({}, P); delete without[p.k];
       const def = resolveParams(defn, without, c)[p.k];

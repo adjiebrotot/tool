@@ -217,7 +217,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/neutral-earthing-resistor-20ohm-33kv.svg" alt="Plan, front elevation and side elevation of the neutral earthing resistor" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">20 Ω, 33 kV system, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">20 Ω, 33 kV system. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -232,11 +232,13 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 60076-25</strong> Check rated current, duration, entry clearances and ventilation. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this neutral earthing resistor from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 20 Ω, 33 kV system.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Resistance</th><td data-l="Default">20 Ω</td><td></td></tr>
 <tr><th scope="row">System voltage</th><td data-l="Default">33 kV</td><td>Of the winding whose neutral it earths. Sets the entry bushing or cable box.</td></tr>
-<tr><th scope="row">Neutral entry</th><td data-l="Default">Cable box up to 11 kV, else a bushing</td><td>Up to 11 kV the neutral usually comes by a single-core cable into a cable box, its CT slipped over the cable under the box. Above, a bushing on the roof with its earthed flange at least 2.9 m up (ENWL ES350).</td></tr>
+<tr><th scope="row">Neutral entry</th><td data-l="Default">Cable box up to 11 kV, else a bushing</td><td>Cable box up to 11 kV, else a bushing: up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof. Cable box: a single-core cable comes in from below, its CT slipped over the cable under the box. Bushing on the roof: its earthed flange at least 2.9 m up (ENWL ES350).</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 

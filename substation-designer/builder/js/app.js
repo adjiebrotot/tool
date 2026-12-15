@@ -169,7 +169,8 @@ app.toggleSwitch = function (id) {
   const from = stateOf(f.el);
   if (!from) return null;
   const to = from === 'open' ? 'closed' : 'open', nm = app.nameOf(id);
-  app.commit((to === 'open' ? 'Open ' : 'Close ') + nm, d => { const g = findAny(d, id); g.el.P = Object.assign({}, g.el.P, { state: to }); }, { force: true });
+  app.commit((to === 'open' ? 'Open ' : 'Close ') + nm, d => { const g = findAny(d, id); g.el.P = Object.assign({}, g.el.P, { state: to }); });
+  if (stateOf(findAny(app.d, id).el) !== to) return null;
   toast(nm + (to === 'open' ? ' opened' : ' closed') + '. Every drawing shows it ' + to + '.', 'ok', true);
   return { from, to };
 };

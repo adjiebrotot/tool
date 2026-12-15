@@ -1,7 +1,7 @@
 /* Neutral earthing resistor (ner): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
-import { def, Geo } from './common.js';
+import { def, Geo, anchors } from './common.js';
 import { nerCable, bushing } from './power.js';
 
 def({
@@ -25,6 +25,7 @@ def({
     g.box(0, 0, 0, 2.4, 2.0, 0.15, 'conc');
     for (const x of [-0.75, 0.75]) for (const y of [-0.55, 0.55]) {
       g.box(x, y, 0.15, 0.22, 0.22, 0.02, 'steel');                     // base plate, anchor bolts
+      anchors(g, x, y, 0.17, 0.22);
       g.box(x, y, 0.17, 0.1, 0.1, z0 - 0.47, 'galv');                  // stand leg
     }
     for (const x of [-0.75, 0.75]) g.box(x, 0, z0 - 0.3, 0.08, 1.2, 0.08, 'galv');
@@ -59,7 +60,7 @@ def({
     g.cyl(-0.95, 0.67, 0.85, 0.12, 0.3, 'tank');                      // window CT round the bar
     g.box(-0.97, 0.67, 0.3, 0.14, 0.04, 0.14, 'brass');               // earth terminal
     g.tube([[-0.95, 0.67, 0.45], [-0.95, 1.0, 0.2], [-0.95, 1.0, -0.4]], 0.012, 'cu');
-    g.box(0, -0.66, z0 + 1.0, 0.02, 0.3, 0.2, 'sign');
+    g.box(0, -0.69, z0 + 1.0, 0.3, 0.03, 0.2, 'sign');
     return { prims: g.p, term: { n: t }, foot: { x: cable ? 1.5 : 1.2, y: 1.1 } };
   },
 });

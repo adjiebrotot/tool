@@ -7,23 +7,23 @@ import { cvtDims, cvtStack } from './instr.js';
 
 def({
   type: 'lt', name: 'Line trap', short: 'Line trap', group: 'protect', desig: 'L1', role: 'series', kind: 'bay',
-  params: [SUPH,
+  params: [{ ...SUPH, when: P => P.mount === 'post' },
     { k: 'mount', label: 'Mounting', opts: LT_MOUNT, def: () => 'post', tip: '', tipOpts: {
       post: 'the coil stands on three post insulators on its own pedestal.',
-      cvt: 'the coil sits on the CVT\'s top cap, saving a structure. Place it at the CVT.',
+      cvt: 'set Along the bay to the same distance as the CVT. The mounting height then follows its top terminal.',
       hang: 'the coil hangs on an insulator string under its own beam, or under the line entry gantry\'s beam when placed there.' } },
     { k: 'phases', label: 'Coupled phases', opts: PHASE_SEL, def: () => 'L1L2', tip: 'Carrier couples one phase to earth or two phases to each other, and only those phases have a trap. The other phases run straight through.' },
     { k: 'beam', label: 'Hung from', opts: [['own', 'Its own beam on two columns'], ['gantry', 'The line entry gantry beam']], def: () => 'own', when: P => P.mount === 'hang', tip: 'The gantry beam only where the trap stands at the gantry; anywhere else it takes a beam of its own.' },
     { k: 'bird', label: 'Bird barrier', opts: [['no', 'None'], ['yes', 'Grid over the top']], def: (c, P) => P.mount === 'hang' ? 'yes' : 'no', tip: 'A flat glass-fibre grid across the top spider that keeps birds from nesting in the coil, mostly ordered for hung traps.' },
-    { k: 'baseZ', label: 'Mounting height', unit: 'm', min: 2.5, max: 40, step: 0.05,
-      def: (c, P) => r2(P.mount === 'hang' ? c.spanZ : cvtDims(c, { supH: c.sup, stackH: cvtStack(c) }).top + 0.24),
+    { k: 'baseZ', label: 'Mounting height', when: P => P.mount === 'hang', unit: 'm', min: 2.5, max: 40, step: 0.05,
+      def: (c, P) => r2(P.mount === 'hang' ? c.spanZ : cvtDims(c, { supH: c.sup, stackH: cvtStack(c) }).top + 0.31),
       tip: 'On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.' },
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 100, max: 6300, step: 50, def: c => c.Irf || 2000, tip: 'Continuous current the winding carries. A higher current means a thicker, taller coil.' },
     { k: 'mH', label: 'Inductance', unit: 'mH', min: 0.1, max: 2, step: 0.1, def: c => c.Um >= 245 ? 1.0 : 0.5, tip: 'Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.' },
-    { k: 'insH', label: 'Pedestal insulators', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
+    { k: 'insH', label: 'Pedestal insulators', when: P => P.mount === 'post', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
     { k: 'coilD', label: 'Coil diameter', unit: 'm', min: 0.4, max: 3, step: 0.05, def: (c, P) => r2(interp(LT_D, P.Ir)[0] + 0.73 * (P.mH - 0.2)) },
     { k: 'coilH', label: 'Coil height', unit: 'm', min: 0.3, max: 3, step: 0.05, def: (c, P) => r2(interp(LT_D, P.Ir)[1] + 0.86 * (P.mH - 0.2)) },
-    MAT],
+    { ...MAT, when: P => P.mount === 'post' }],
   len: P => P.coilD + 0.7,
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, z0 = P.supH, term = [], R = P.coilD / 2, ri = insR(P.insH);
@@ -31,7 +31,7 @@ def({
     const big = c.Um > 245;
     // The coil from zc: a spider top and bottom, the winding with its spacer bands, the bird
     // barrier grid where ordered, corona rings at its ends, the terminal pads standing on edge
-    // to keep eddy currents down (busbar side at the bottom, line side at the top)
+    // to keep eddy currents down. On a CVT the lower spider connects to the line.
     const coil = (y, zc) => {
       const zt = zc + 0.06 + P.coilH;
       for (const zz of [zc, zt]) {
@@ -42,11 +42,15 @@ def({
       for (const f of [1 / 3, 2 / 3]) g.ring(0, y, zc + 0.06 + P.coilH * f, R, 0.012);
       if (P.bird === 'yes') g.cyl(0, y, zt + 0.06, R * 0.97, 0.02, 'fence');
       if (big) { g.ring(0, y, zt + 0.03, R + 0.06, 0.04); g.ring(0, y, zc + 0.03, R + 0.06, 0.04); }
-      for (const [s, zz] of [[-1, zc + 0.03], [1, zt + 0.03]]) {
+      return [-1, 1].map(s => {
+        const lower = P.mount === 'cvt' ? (ctx.lineSide || 1) : -1;
+        const zz = (s === lower ? zc : zt) + 0.03;
         g.box(s * (R + 0.05), y, zz - 0.03, 0.12, 0.07, 0.06, 'alu');
         vpad(g, s * (R + 0.12), y, zz);
-      }
-      return [[-(R + 0.2), y, zc + 0.03], [R + 0.2, y, zt + 0.03]];
+        const t = [s * (R + 0.2), y, zz];
+        g.cylAx([s * (R + 0.12), y, zz], t, 0.04, 'alu', 0.03);
+        return t;
+      });
     };
     // A beam of its own for a hung trap: two lattice columns clear of the outer coils by N
     if (P.mount === 'hang' && P.beam !== 'gantry') {

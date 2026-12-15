@@ -13,7 +13,7 @@
    Each component is in a file of its own (breaker-live-tank.js, breaker-dead-tank.js); this file
    holds the pieces they share. */
 
-import { Geo, insR, def, r2, interp, clearanceN, legR, legW, pad, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
+import { Geo, insR, def, r2, interp, clearanceN, legR, legW, pad, palm, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
 // A gas density monitor: a dial on a short stem, on the face pointing along dir (+1 or -1 in x).
@@ -21,10 +21,7 @@ export function gdm(g, x, y, z, dir = -1) {
   g.cylAx([x, y, z], [x + dir * 0.08, y, z], 0.02, 'alu');
   g.cylAx([x + dir * 0.08, y, z], [x + dir * 0.13, y, z], 0.065, 'alu');
 }
-// A flat terminal pad (a four hole palm) at height z, from x0 outwards by dx, w wide.
-export function palm(g, x0, y, z, dx, w = 0.12) {
-  g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
-}
+export { palm };
 // A horizontal flange disc (a ring of cast metal) round a vertical column at z.
 export function fl(g, x, y, z, r, h = 0.035) { g.cyl(x, y, z, r, h, 'alu'); }
 // An earthing pad: a small bolted plate with a hole, on a frame or housing (drawn in 3D only).
@@ -49,7 +46,18 @@ export function mechCab(g, x, y, z, w, d, h, face, st) {
   const hx = x + fx * (w / 2 + t + 0.008), hy = y + fy * (d / 2 + t + 0.008);
   g.box(hx, hy, z + h * 0.45, fx ? 0.016 : 0.05, fx ? 0.05 : 0.016, 0.14, 'steel');
   g.box(hx, hy + (fx ? dw * 0.3 : 0), z + h * 0.8, fx ? 0.006 : 0.12, fx ? 0.12 : 0.006, 0.07, 'sign');
-  if (st) g.box(hx + (fx ? 0 : dw * 0.25), hy - (fx ? dw * 0.25 : 0), z + h * 0.62, fx ? 0.008 : 0.11, fx ? 0.11 : 0.008, 0.11, st === 'open' ? 'indO' : 'indC').only3d = 1;
+  // Recessed indicator bezel and a pair of door hinges on the latch's opposite edge.
+  for (const f of [0.2, 0.76]) g.cyl(cx + fy * dw * 0.49, cy - fx * dw * 0.49, z + f * h, 0.014, h * 0.09, 'galv').noPlan = 1;
+  if (st) g.box(hx - fx * 0.006 + (fx ? 0 : dw * 0.25), hy - fy * 0.006 - (fx ? dw * 0.25 : 0), z + h * 0.62 - 0.015,
+    fx ? 0.008 : 0.14, fx ? 0.14 : 0.008, 0.14, 'rubber').noPlan = 1;
+  if (st) {
+    const ix = hx + (fx ? 0 : dw * 0.25), iy = hy - (fx ? dw * 0.25 : 0), iz = z + h * 0.62;
+    g.box(ix, iy, iz, fx ? 0.008 : 0.11, fx ? 0.11 : 0.008, 0.11, st === 'open' ? 'indO' : 'indC').only3d = 1;
+    // O and I remain legible in monochrome and on the printed elevation.
+    const mark = (u, v) => [ix + fx * 0.007 - fy * u, iy + fy * 0.007 + fx * u, iz + 0.055 + v];
+    const loop = Array.from({ length: 17 }, (_, i) => mark(0.033 * Math.cos(i * Math.PI / 8), 0.033 * Math.sin(i * Math.PI / 8)));
+    g.tube(st === 'open' ? loop : [mark(0, -0.036), mark(0, 0.036)], 0.006, 'alu').noPlan = 1;
+  }
   // The door swing, from the cabinet face outwards by one door width
   const xa = fx ? x + fx * w / 2 : x - dw / 2, xb = fx ? x + fx * (w / 2 + dw) : x + dw / 2;
   const ya = fx ? y - dw / 2 : y + fy * d / 2, yb = fx ? y + dw / 2 : y + fy * (d / 2 + dw);

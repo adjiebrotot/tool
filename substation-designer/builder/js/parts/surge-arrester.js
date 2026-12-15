@@ -29,10 +29,11 @@ def({
       g.cyl(0, y, z0 + 0.14, Rf * 1.25, 0.05, 'alu');
       const zb = z0 + 0.19;
       let z = zb;
+      const joint = Math.min(0.06, uh * 0.25);
       for (let i = 0; i < n; i++) {
-        g.ins(0, y, z, uh - 0.06, r, rc, P.mat);
+        g.ins(0, y, z, uh - joint, r, rc, P.mat);
         // Each unit ends in a cast flange; the joint between units is bolted
-        flange(g, y, z + uh - 0.06, Rf, 'alu', 0.06);
+        flange(g, y, z + uh - joint, Rf, 'alu', joint);
         z += uh;
       }
       // Top cap, the terminal stem and its flat pad (towards the busbar)

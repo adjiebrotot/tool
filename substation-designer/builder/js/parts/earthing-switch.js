@@ -19,7 +19,7 @@ def({
     const fh = r2(0.14 + 0.0002 * c.Um), bh = r2(0.1 + 0.0002 * c.Um), zf1 = zi - bh, zf0 = zf1 - fh;
     const half = (0.9 + P.insH * 0.85) / 2, Lb = Math.min(P.insH + bh - 0.22, 2 * half - 0.3);
     const xh = half - 0.1, xp = xh - 0.4, yo = ri.r + 0.14, x0 = xh - Lb - 0.1;
-    const sup = support(g, ctx, P, [xp], zf0);
+    const sup = P.support === 'individual' ? null : support(g, ctx, P, [xp], zf0);
     const zt = zi + P.insH, hv = c.Um >= 245;
     ctx.ph.forEach((y, k) => {
       let rcol = 0;
@@ -31,7 +31,7 @@ def({
       palm(g, xp - 0.05, y, zt + 0.1, -0.3);                                           // line terminal pad
       if (hv) g.ring(xp, y, zt + 0.12, 0.28, 0.035);
       earthBlade(g, { xh, s: 1, y, yc: y + yo, zf1, zt: zt + 0.1, xs: xp, Lb, closed: P.state === 'closed', tag: true });
-      term.push({ t: [xp, y, zt + 0.12] });
+      term.push({ t: [xp - 0.35, y, zt + 0.1] });
       ctx.live.push({ k, lowZ: zt - 0.1, insBase: zi, halfW: Math.max(0.15, yo + 0.05) });
       if (!sup) {
         mechBox(g, xp, y - rcol - 0.2, zf0 - 0.05, true, y - rcol);

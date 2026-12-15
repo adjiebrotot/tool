@@ -210,7 +210,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/cable-sealing-end-132kv.svg" alt="Plan, front elevation and side elevation of the cable sealing end at 132 kV" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">132 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -228,6 +228,7 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 60502-4 / IEC 60840 / IEC 62067</strong> Use the standard for the cable voltage. Check the entry bend, sheath bond and termination height. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this cable sealing end from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
@@ -235,8 +236,9 @@
 <tr><th scope="row">Cable</th><td data-l="Default">1 × 630 mm² Cu XLPE</td><td>Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Anti-climb guard</th><td data-l="Default">None</td><td>A mesh screen round the foot of the support, so no one climbs to the live terminations.</td></tr>
-<tr><th scope="row">Platform</th><td data-l="Default">Worked from with the circuit dead</td><td>Worked from dead, the platform sits 1.3 m under the terminations and its ladder has a locked gate, opened under a permit. Reached while live, it drops so the insulation base stays 2.25 m and the live parts H above it (IEC 61936-1 7.2.4).</td></tr>
+<tr><th scope="row">Platform</th><td data-l="Default">Worked from with the circuit dead</td><td>Worked from with the circuit dead: it sits 1.3 m under the terminations, its ladder behind a locked gate opened under a permit. Reached while live: it drops so the insulation base stays 2.25 m up and the live parts H above it (IEC 61936-1 7.2.4).</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 

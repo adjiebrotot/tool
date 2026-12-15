@@ -226,12 +226,16 @@ function bayChecks(b, yi, S, add) {
   const P = b.placed.slice().sort((p, q) => p.el.x - q.el.x);
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i], e = P[i + 1];
-    if (a.el.link || e.el.link) continue;
+    if (a.el.link || e.el.link || a.mountId === e.el.id || e.mountId === a.el.id) continue;
     const gap = e.el.x - a.el.x - (a.len + e.len) / 2;
     if (gap < 0.2) add('warn', e.el.id, (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.');
   }
   for (const R of b.placed) {
     const nm = (R.el.desig || R.defn.desig) + ' (' + R.defn.short.toLowerCase() + ')';
+    if (R.el.type === 'lt' && R.P.mount === 'cvt' && !R.mountId)
+      add('warn', R.el.id, nm + ' has no support', 'Set Along the bay to the same distance as the CVT in this bay, or choose a separate pedestal.');
+    if (R.el.type === 'ds' && R.live.some(l => l.contactGap > 0.001))
+      add('error', R.el.id, nm + ' cannot reach its closed position', 'The busbar is too low for the folded linkage and its contact head. Check the busbar, post and support heights.');
     // Heights
     const lows = R.live.map(l => l.lowZ).filter(v => v != null);
     if (lows.length && Math.min(...lows) < H - 0.005) add('error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');

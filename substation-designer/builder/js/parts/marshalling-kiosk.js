@@ -2,7 +2,7 @@
    What it shares with the other buildings is in buildings.js. */
 
 import { def, Geo, riser } from './common.js';
-import { swing } from './buildings.js';
+import { swing, louvres } from './buildings.js';
 
 def({
   type: 'kiosk', name: 'Marshalling kiosk', short: 'Kiosk', group: 'site', desig: 'K1', kind: 'item',
@@ -30,7 +30,8 @@ def({
       g.box(u, -W / 2 - 0.01, pz + 0.05, w - 0.04, 0.02, H - 0.1, 'door').noPlan = 1;
       g.box(u + (i ? -1 : 1) * (w / 2 - 0.08), -W / 2 - 0.03, pz + H * 0.5, 0.02, 0.03, 0.14, 'steelw').noPlan = 1;   // door handle
     }
-    g.box(0, -W / 2 - 0.025, pz + H - 0.25, Math.min(0.4, L - 0.2), 0.01, 0.08, 'sign').noPlan = 1;   // nameplate
+    g.box((w - L) / 2, -W / 2 - 0.025, pz + H * 0.75, Math.min(0.4, w - 0.2), 0.01, 0.08, 'sign').noPlan = 1;
+    for (const s of [-1, 1]) louvres(g, 'y', 0, s * (L / 2 + 0.02), pz + H - 0.45, W * 0.6, 0.25);   // nameplate
     swing(g, 'x', -W / 2, 0, { a: -L / 2, b: L / 2, leaves: n, side: -1 }, pz);
     for (const s of [-1, 1]) g.box(s * (L / 2 + 0.005), 0, pz + H - 0.45, 0.01, W * 0.6, 0.25, 'door').noPlan = 1;   // vent louvres
     return { prims: g.p, term: {}, foot: { x: L / 2 + 0.15, y: W / 2 + 0.15 } };

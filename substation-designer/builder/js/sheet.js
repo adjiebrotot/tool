@@ -8,9 +8,9 @@
    pick targets. The view 'sld' is the single line diagram (sld.js), on the same sheet, not to
    scale. */
 
-import { project, bboxOf } from './project.js';
+import { project, bboxOf, below } from './project.js';
 import { SCHEMES } from './model.js';
-import { DEFS, BAY_KINDS, stateTag } from './library.js';
+import { DEFS, BAY_KINDS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
@@ -157,10 +157,6 @@ function clipX(pts, lo, hi) {
     for (const e of [lo, hi]) if ((p[0] - e) * (q[0] - e) < 0) { const t = (e - p[0]) / (q[0] - p[0]); out.push([e, p[1] + (q[1] - p[1]) * t]); }
   }
   return out.length > 1 ? out : pts;
-}
-function below(s) {
-  if (s.t === 'circle' || s.t === 'ring') return s.c[1] + s.r < -0.02;
-  return s.pts.every(p => p[1] < -0.02);
 }
 /* Each bay's section has its own letter, in the order of the set: A, B, ... (I, O and Q left
    out, as they read as figures), then AA, AB and on. */
@@ -1682,7 +1678,7 @@ function legendRows(S, V, d) {
   const rate = e => { try { return ratingTextOf(S, e).filter(Boolean).join(', '); } catch (err) { return ''; } };
   if (V.kind === 'sec') {
     const nm = designations(d);
-    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.defn.name + paramNote(R), '×3', rate(R.el)]);
+    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
   }
   const groups = new Map();
   const add = (tag, name, rating) => {
@@ -1716,8 +1712,13 @@ function legendRows(S, V, d) {
 }
 function paramNote(R) {
   const P = R.P, tg = stateTag(R.el), st = tg === 'N.O.' ? ', normally open' : tg === 'N.C.' ? ', normally closed' : '';
-  if (R.el.type === 'ds') return ', ' + ({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es !== 'none' ? ', earthing switch' : '') + st;
-  if (R.el.type === 'cb') return (P.variant === 'double' ? ', T-type' : ', I-type') + st;
+  if (R.el.type === 'ds') {
+    const kind = { cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant];
+    const closed = [P.earthA === 'closed' && 'bus', P.earthB === 'closed' && 'line'].filter(Boolean);
+    const earth = closed.length ? ', ' + closed.join(' and ') + ' earth closed' : P.es !== 'none' ? ', earthing switch' : '';
+    return ', ' + kind + st + earth;
+  }
+  if (R.el.type === 'cb') return ', ' + ({ single: 'I-type', double: 'T-type', quad: 'T-type, four breaks', vac: 'vacuum' }[P.variant]) + st;
   return st;
 }
 

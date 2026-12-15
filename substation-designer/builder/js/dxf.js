@@ -4,6 +4,7 @@
    drafter can freeze what is behind. The single line diagram is written as it stands on the
    sheet, in paper millimetres ($INSUNITS 4). */
 
+import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
 import { viewShapes, sldLaid } from './sheet.js';
 
 // Layers named the way utility CAD standards do: discipline-type (E electrical, S structural,
@@ -20,8 +21,11 @@ export function dxf(S, d, view) {
   const V = viewShapes(S, view, d);
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
-  const layers = new Set(['G-ANNO-TEXT', 'C-SITE', 'G-ANNO-CLRN']);
-  for (const s of V.shapes) layers.add(layerOf(s)[0]);
+  const layers = new Map([['G-ANNO-TEXT', 7], ['C-SITE', 6], ['G-ANNO-CLRN', 30]]);
+  for (const s of V.shapes) {
+    const [name, colour] = layerOf(s);
+    layers.set(name, colour);
+  }
   // Header
   g(0, 'SECTION'); g(2, 'HEADER');
   g(9, '$ACADVER'); g(1, 'AC1009');
@@ -30,15 +34,9 @@ export function dxf(S, d, view) {
   g(0, 'ENDSEC');
   // Layers
   g(0, 'SECTION'); g(2, 'TABLES');
-  g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1);
-  g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, 0);
-  g(0, 'ENDTAB');
+  lineTypes(g);
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, layers.size);
-  const col = { 'G-ANNO-TEXT': 7, 'C-SITE': 6, 'G-ANNO-CLRN': 30, 'S-FDN-HIDD': 9 };
-  for (const L of layers) {
-    const c = col[L] || (Object.values(LAYER).find(v => v[0] === L) || [L, 7])[1];
-    g(0, 'LAYER'); g(2, L); g(70, 0); g(62, c); g(6, 'CONTINUOUS');
-  }
+  for (const [name, colour] of layers) layerRecord(g, name, colour);
   g(0, 'ENDTAB');
   g(0, 'ENDSEC');
   // Entities
@@ -117,7 +115,8 @@ function sldDxf(S, d) {
 }
 
 function layerOf(s) {
-  if (s.fdn) return ['S-FDN-HIDD', 9];
+  const hidden = hiddenLayer(s);
+  if (hidden) return hidden;
   if (s.L === 'bus' && s.cls === 'cond') return LAYER.bus;
   return LAYER[s.cls] || LAYER.eq;
 }

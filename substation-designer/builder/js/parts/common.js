@@ -1,7 +1,7 @@
 /* Shared pieces of the component library: the registry every part file adds to, the
    interpolation tables, structures and parameter helpers more than one component uses. */
 
-import { Geo, insR, span } from '../geo.js';
+import { Geo, insR, span, sheds } from '../geo.js';
 import { classOf, clearanceN } from '../classes.js';
 export { Geo, insR, span, classOf, clearanceN };
 
@@ -44,6 +44,27 @@ export function riser(g, x, y, zTop, dx = 1, dy = 0) {
   const b = g.box(x - dx * 0.02, y - dy * 0.02, zTop - 0.06, 0.05, 0.05, 0.06, 'brass');
   for (const q of [a, b]) if (q) q.only3d = true;
 }
+// A flat bolted palm with a pair of fixings each side of the conductor.
+// The hardware is illustrative. Bolt centres are not a drilling template.
+export function palm(g, x0, y, z, dx, w = 0.12) {
+  g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
+  for (const f of [0.42, 0.82]) for (const side of [-1, 1]) {
+    const px = x0 + dx * f, py = y + side * w * 0.29;
+    g.cyl(px, py, z + 0.0125, 0.014, 0.014, 'steel').only3d = true;
+    g.cyl(px, py, z - 0.03, 0.013, 0.0175, 'galv').only3d = true;
+  }
+}
+
+// Four projecting studs with heavy washers and nuts. Keep the small
+// hardware off general arrangement sheets, where it would obscure the plate.
+export function anchors(g, x, y, z, w, d = w) {
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const X = x + sx * (w / 2 - 0.045), Y = y + sy * (d / 2 - 0.045);
+    g.cyl(X, Y, z, 0.028, 0.005, 'galv').only3d = true;
+    g.cyl(X, Y, z + 0.005, 0.021, 0.024, 'steel').only3d = true;
+    g.cyl(X, Y, z + 0.029, 0.012, 0.018, 'galv').only3d = true;
+  }
+}
 /* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
    on top (style 'tube'), or a square lattice tower (style 'lattice'). Gives back its half width. */
 export function pedestal(g, x, y, h, style = 'tube', r) {
@@ -51,6 +72,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
     const w = legW(h);
     pad(g, x, y, w + 0.5, PLINTH);
     g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
+    anchors(g, x, y, PLINTH + 0.03, w + 0.14);
     g.lat([x, y, PLINTH + 0.03], [x, y, h - 0.03], w);
     g.box(x, y, h - 0.03, w + 0.1, w + 0.1, 0.03, 'steel');
     riser(g, x + w / 2 + 0.01, y + w / 2 - 0.05, PLINTH + 0.35);
@@ -59,6 +81,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
   const rr = r || legR(h);
   pad(g, x, y, Math.max(0.7, rr * 2 + 0.45), PLINTH);
   g.box(x, y, PLINTH, rr * 2 + 0.22, rr * 2 + 0.22, 0.03, 'steel');
+  anchors(g, x, y, PLINTH + 0.03, rr * 2 + 0.22);
   g.cyl(x, y, PLINTH + 0.03, rr, h - PLINTH - 0.06, 'steel', rr * 0.82);
   g.box(x, y, h - 0.03, rr * 2 + 0.12, rr * 2 + 0.12, 0.03, 'steel');
   riser(g, x + rr + 0.01, y, PLINTH + 0.35);
@@ -85,10 +108,12 @@ export function support(g, ctx, P, xs, h, dx, r) {
       if (style === 'lattice') {
         pad(g, x, y, w + 0.5, PLINTH);
         g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
+        anchors(g, x, y, PLINTH + 0.03, w + 0.14);
         g.lat([x, y, PLINTH + 0.03], [x, y, zl], w);
       } else {
         pad(g, x, y, w + 0.45, PLINTH);
         g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
+        anchors(g, x, y, PLINTH + 0.03, w + 0.22);
         g.cyl(x, y, PLINTH + 0.03, w / 2, zl - PLINTH - 0.03, 'steel', w * 0.41);
       }
       riser(g, x + w / 2 + 0.01, y, PLINTH + 0.35);   // each leg bonded to the grid
@@ -144,4 +169,27 @@ export function stateTag(el) {
 /* ---- Bay equipment ------------------------------------------------------------------------ */
 
 export const DEFS = {};
-export function def(o) { DEFS[o.type] = o; return o; }
+export function def(o) {
+  const hasHousing = o.params.some(p => p.k === 'mat') || ['gantry', 'tx', 'reactor', 'aux', 'ner', 'capbank'].includes(o.type);
+  if (hasHousing) {
+    const string = o.type === 'gantry';
+    o.params.push({
+      k: 'shedPitch', label: string ? 'Disc spacing' : 'Shed pitch', unit: 'mm', min: 40, max: 200, step: 1,
+      def: (c, P) => string ? 146 : P.mat === 'poly' ? 50 : 65,
+      when: P => (o.type !== 'lt' || P.mount === 'post')
+        && (o.type !== 'aux' || P.mount === 'pole' || P.hvTerm === 'bush')
+        && (o.type !== 'ner' || P.entry === 'bush' || (P.entry === 'auto' && P.un > 11)),
+      tip: 'Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.'
+    });
+    const build = o.build;
+    o.build = function (P, ctx) {
+      const out = build.call(this, P, ctx);
+      if (P.shedPitch) for (const q of out.prims) {
+        if (q.k === 'ins' && q.len >= 0.2 && (string || q.m !== 'glass')) q.n = sheds(q.len, P.shedPitch);
+      }
+      return out;
+    };
+  }
+  DEFS[o.type] = o;
+  return o;
+}
