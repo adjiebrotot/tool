@@ -589,20 +589,14 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-drop-tip.is-bad { color: var(--sdb-err, var(--negative)); }
 .sdb-drop-tip[hidden] { display: none; }
 
-/* 3D handles on selected plant and the gate (view3d.js): dots kept on their points over the canvas */
+/* 3D handles on selected plant and the gate (view3d.js): the grips are drawn in the scene; these
+   buttons kept on their points only catch the pointer, and ring the grip under it */
 .sdb-g3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.sdb-g3-dot { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 2px; border: 1.5px solid var(--sd-sel, var(--accent2)); background: var(--panel, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: auto; cursor: move; touch-action: none; }
-/* A bigger target than the dot, for a finger and a slightly off mouse */
-.sdb-g3-dot::before { content: ''; position: absolute; inset: -6px; }
-.sdb-g3-dot:hover, .sdb-g3-dot:focus-visible { background: var(--sd-sel, var(--accent2)); }
-.sdb-g3-dot.is-rot { border-radius: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; cursor: var(--sdb-rot-cursor); background: color-mix(in srgb, var(--sd-sel, var(--accent2)) 30%, var(--panel, #fff)); }
-/* The height: an up-and-down arrow standing on the top, not a square like the ones that stretch */
-.sdb-g3-dot.is-z { width: 12px; height: 26px; margin: -24px 0 0 -6px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--sd-sel, var(--accent2)); cursor: ns-resize; }
-.sdb-g3-dot.is-z svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.sdb-g3-dot.is-z .h { stroke: var(--panel, #fff); stroke-width: 4.5; }
-.sdb-g3-dot.is-z .a { stroke: currentColor; stroke-width: 2; }
-.sdb-g3-dot.is-z:hover .a, .sdb-g3-dot.is-z:focus-visible .a { stroke-width: 2.8; }
-.sdb-g3-dot.is-z:hover, .sdb-g3-dot.is-z:focus-visible { background: transparent; }
-.sdb-g3-dot.is-gate { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+.sdb-g3-dot { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border: 0; border-radius: 3px; background: transparent; box-shadow: none; pointer-events: auto; cursor: move; touch-action: none; }
+.sdb-g3-dot:hover, .sdb-g3-dot:focus-visible { outline: 1.5px solid var(--sd-sel, var(--accent2)); outline-offset: -3px; }
+.sdb-g3-dot.is-rot, .sdb-g3-dot.is-gate { border-radius: 50%; }
+.sdb-g3-dot.is-rot { cursor: var(--sdb-rot-cursor); }
+/* The height arrow stands on its point: the target covers the arrow above it */
+.sdb-g3-dot.is-z { width: 16px; height: 30px; margin: -28px 0 0 -8px; cursor: ns-resize; }
 .sdb-g3-dot[hidden] { display: none; }
-@media (pointer: coarse) { .sdb-g3-dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; } .sdb-g3-dot::before { inset: -9px; } .sdb-g3-dot.is-rot { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; } .sdb-g3-dot.is-z { width: 14px; height: 30px; margin: -28px 0 0 -7px; } .sdb-g3-dot.is-gate { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; } }
+@media (pointer: coarse) { .sdb-g3-dot { width: 28px; height: 28px; margin: -14px 0 0 -14px; } .sdb-g3-dot.is-z { width: 28px; height: 40px; margin: -34px 0 0 -14px; } }
