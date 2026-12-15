@@ -124,19 +124,26 @@ export function createInspector(app, host) {
       actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true))));
     wrap.appendChild(site);
     const scales = [['0', 'Auto, the largest that fits']].concat(SCALES.map(v => [String(v), '1:' + v]));
+    // The drawing options, grouped by the sheets they change, so each says where to look.
+    const part = (title, ...rows) => h('div', { class: 'fg-sub sdb-part' }, h('div', { class: 'sdb-part-title', text: title }), ...rows);
     wrap.appendChild(group('Drawing',
-      two(select({ label: 'Sheet', value: w.sheet, opts: [['auto', 'Auto, A1 or A0']].concat(Object.keys(SHEETS).map(k => [k, k + ', ' + SHEETS[k][0] + ' × ' + SHEETS[k][1] + ' mm'])), tip: 'Auto takes A1, or A0 when A1 would draw the plan smaller than 1:500 or a section smaller than 1:250.', onChange: v => edit('Change the sheet', d => { d.draw.sheet = v; }) }),
-        select({ label: 'Scale', value: String(w.scale || 0), opts: scales, onChange: v => edit('Change the scale', d => { d.draw.scale = +v; }) })),
-      toggle({ label: 'Dimensions', value: w.dims !== false, onChange: v => edit('Dimensions ' + (v ? 'on' : 'off'), d => { d.draw.dims = v; }) }),
-      toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
-      toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
-      toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
-      toggle({ label: 'Background in sections', value: w.bey !== false, tip: 'The thin grey plant beyond the cutting plane: portals, masts and the next bays. Off, a section shows only what the plane cuts.', onChange: v => edit('Background in sections ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.bey; else d.draw.bey = false; }) }),
-      toggle({ label: 'Protection and metering on the single line diagram', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }),
-      select({ label: 'Phase names', value: w.phases || 'L', opts: [['L', 'L1, L2, L3 (IEC)'], ['RWB', 'R, W, B: red, white, blue (Australia)'], ['RST', 'R, S, T (PLN)']], onChange: v => edit('Change the phase names', d => { if (v === 'L') delete d.draw.phases; else d.draw.phases = v; }) }),
-      toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
-      toggle({ label: 'Earth grid', value: w.egrid !== false, tip: 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.', onChange: v => edit('Earth grid ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.egrid; else d.draw.egrid = false; }) }),
-      toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })));
+      part('Every sheet',
+        select({ label: 'Sheet', value: w.sheet, opts: [['auto', 'Auto, A1 or A0']].concat(Object.keys(SHEETS).map(k => [k, k + ', ' + SHEETS[k][0] + ' × ' + SHEETS[k][1] + ' mm'])), tip: 'Auto takes A1, or A0 when A1 would draw the plan smaller than 1:500 or a section smaller than 1:250.', onChange: v => edit('Change the sheet', d => { d.draw.sheet = v; }) }),
+        toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })),
+      part('Plan, sections and elevations',
+        select({ label: 'Scale', value: String(w.scale || 0), opts: scales, onChange: v => edit('Change the scale', d => { d.draw.scale = +v; }) }),
+        toggle({ label: 'Dimensions', value: w.dims !== false, onChange: v => edit('Dimensions ' + (v ? 'on' : 'off'), d => { d.draw.dims = v; }) }),
+        toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
+        toggle({ label: 'Earth grid', value: w.egrid !== false, tip: 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.', onChange: v => edit('Earth grid ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.egrid; else d.draw.egrid = false; }) })),
+      part('Plan',
+        toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) })),
+      part('Sections and elevations',
+        toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) })),
+      part('Sections',
+        toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
+        select({ label: 'Phase names', value: w.phases || 'L', tip: 'Written beside the busbars and conductors the section cuts.', opts: [['L', 'L1, L2, L3 (IEC)'], ['RWB', 'R, W, B: red, white, blue (Australia)'], ['RST', 'R, S, T (PLN)']], onChange: v => edit('Change the phase names', d => { if (v === 'L') delete d.draw.phases; else d.draw.phases = v; }) })),
+      part('Single line diagram',
+        toggle({ label: 'Protection and metering', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }))));
     const yl = h('div', { class: 'sdb-list' });
     for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
     if (!d.yards.length) yl.appendChild(h('div', { class: 'sdb-empty', text: 'No switchyard yet. One holds the busbars and the bays of one voltage.' }));

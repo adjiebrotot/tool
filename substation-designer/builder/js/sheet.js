@@ -83,8 +83,8 @@ export function viewsOf(S) {
   return v;
 }
 
-/* The shapes and frame of a view, in model metres. With d.draw.bey false a section leaves out
-   what lies beyond its cutting plane, as many section drawings do; on unless said. */
+/* The shapes and frame of a view, in model metres. A section draws what lies beyond its cutting
+   plane in thin grey. */
 export function viewShapes(S, view, d) {
   if (view.startsWith('sec:')) {
     const b = S.bays.find(x => x.id === view.slice(4));
@@ -103,7 +103,6 @@ export function viewShapes(S, view, d) {
       shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
       for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
-      if (d && d.draw && d.draw.bey === false) shapes = shapes.filter(s => s.ly !== 'bey');
       return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id) };
     }
   }
@@ -1457,7 +1456,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
-  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; ' + (d.draw.bey === false ? 'what lies beyond it is left out' : 'thin grey lines lie beyond it') + '. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
+  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
