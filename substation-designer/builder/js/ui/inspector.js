@@ -50,7 +50,7 @@ export function createInspector(app, host) {
     host.dataset.key = key;
     const panels = host.closest('.sdb-panels');
     if (panels) panels.scrollTop = key === prevKey ? scrollKeep[prevKey] || 0 : 0;
-    if (app.sel === 'site') { const s = host.querySelector('[data-sec="site"]'); if (s) s.scrollIntoView({ block: 'start' }); }
+    if (app.sel === 'site' || app.sel === 'gate') { const s = host.querySelector('[data-sec="site"]'); if (s) s.scrollIntoView({ block: 'start' }); }
   }
 
   /* ---- Pieces ---- */
@@ -113,7 +113,7 @@ export function createInspector(app, host) {
         num({ label: 'Land depth', unit: 'm', value: s.D, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land depth', d => { d.site.D = v == null ? 90 : v; }) })),
       two(num({ label: 'Fence inset', unit: 'm', value: s.fence, min: 0, max: 50, step: 0.5, tip: 'From the land boundary to the security fence.', onChange: v => edit('Move the fence', d => { d.site.fence = v == null ? 3 : v; }) }),
         num({ label: 'Fence height', unit: 'm', value: s.fenceH, min: 1, max: 6, step: 0.1, tip: 'Of the mesh, on its concrete plinth. IEC 61936-1 asks for at least 1.8 m; its Australian difference and AS 2067 for 2.5 m. Barbed wire on the outriggers adds about 0.4 m.', onChange: v => edit('Change the fence height', d => { d.site.fenceH = v == null ? 2.5 : v; }) })),
-      two(select({ label: 'Gate on the', value: s.gateSide, opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) }),
+      two(select({ label: 'Gate on the', value: s.gateSide, tip: 'Or drag the gate on the plan or in 3D: it slides along the fence and onto another side where you take it.', opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) }),
         num({ label: 'Gate along it', unit: '%', value: Math.round(s.gatePos * 100), min: 0, max: 100, step: 1, onChange: v => edit('Move the gate', d => { d.site.gatePos = v == null ? 0.5 : v / 100; }) })),
       two(num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) }),
         num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls a sphere of this radius over the masts and earthwires. 24 m is the Western Power and TransGrid standard; IEEE 998 gives about 20 m at 132 kV and 13 m at 66 kV from the stroke current the insulation withstands.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) })),
@@ -134,6 +134,7 @@ export function createInspector(app, host) {
       toggle({ label: 'Protection and metering on the single line diagram', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }),
       select({ label: 'Phase names', value: w.phases || 'L', opts: [['L', 'L1, L2, L3 (IEC)'], ['RWB', 'R, W, B: red, white, blue (Australia)'], ['RST', 'R, S, T (PLN)']], onChange: v => edit('Change the phase names', d => { if (v === 'L') delete d.draw.phases; else d.draw.phases = v; }) }),
       toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
+      toggle({ label: 'Earth grid', value: w.egrid !== false, tip: 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.', onChange: v => edit('Earth grid ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.egrid; else d.draw.egrid = false; }) }),
       toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) })));
     const yl = h('div', { class: 'sdb-list' });
     for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
@@ -340,7 +341,7 @@ export function createInspector(app, host) {
     const set = (label, fn) => edit(label, d => { const i = d.items.find(v => v.id === it.id); if (i) fn(i); });
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
-    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, 'Drag it on the plan to move it. Arrow keys nudge it by 0.5 m, R turns it.'));
+    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, 'Drag it on the plan to move it' + gripWords(defn.grips) + '. Arrow keys nudge it by 0.5 m, R turns it.'));
     wrap.appendChild(group('Placement',
       text({ label: 'Designation', value: it.desig, onChange: v => set('Rename ' + it.desig, i => { i.desig = v; }) }),
       two(num({ label: 'East', unit: 'm', value: it.x, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move ' + it.desig, i => { i.x = v || 0; }) }),
@@ -358,6 +359,15 @@ export function createInspector(app, host) {
     }
     wrap.appendChild(actions(btn('Duplicate', () => app.duplicate(it.id), 'duplicate'), delBtn('Delete', it.id)));
     return wrap;
+  }
+
+  // What its handles do, as the head says it
+  function gripWords(G) {
+    if (!G) return '';
+    const size = G.x || G.y, plan = [size ? 'size' : '', G.rot ? 'turn' : ''].filter(Boolean).join(' or ');
+    if (plan && G.z) return ', and its handles to ' + plan + ' it there or set its height in an elevation or 3D';
+    if (plan) return ', and its handles to ' + plan + ' it';
+    return G.z ? '. Its handle in an elevation or 3D sets its height' : '';
   }
 
   /* ---- A piece of road or cable trench: drawn, so its place is its ends ---- */

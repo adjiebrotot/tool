@@ -67,6 +67,13 @@ function buildItem(S, d, it) {
   if (!out.nolabel) S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
   for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
 }
+/* One item laid out on its own, as it would be: a drag's preview of a size or a turn draws it
+   without laying out the whole design again. */
+export function layoutItem(d, it) {
+  const S = { prims: [], labels: [], items: {}, net: null };
+  buildItem(S, d, it);
+  return S;
+}
 function itemSub(it, defn, P) {
   if (it.type === 'tx') return P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
@@ -854,6 +861,7 @@ function buildSite(S, d) {
     g.tube(pts, 0.01, 'sym').planOnly = true;
     g.tube([[P0[0], P0[1], 0.01], [P0[0] + ix * lw, P0[1] + iy * lw, 0.01]], 0.01, 'sym').planOnly = true;
   };
+  const gate0 = g.p.length;                          // the gate's own pieces, dragged along the fence as one
   if (gw > 0) {
     const ix = -uy, iy = ux;                         // inward, into the site, for the swing
     const gh = H, lw = gw / 2 - 0.1, yw = Math.atan2(uy, ux);
@@ -876,6 +884,7 @@ function buildSite(S, d) {
       leaf([ped.p[0] + dx * 0.1, ped.p[1] + dy * 0.1], dx, dy, PW - 0.2, gh, ix, iy);
     }
   }
+  for (let i = gate0; i < g.p.length; i++) if (g.p[i]) g.p[i].gate = true;
   // The edge of the crushed rock, 1.5 m outside the fence, a thin line on the plan
   const rw = Math.min(1.5, f - 0.1);
   if (rw >= 1.0) {
@@ -887,8 +896,8 @@ function buildSite(S, d) {
   }
   const grid = earthGrid(g, d, S, f, W, D);
   const works = siteWorks(S, d, g, { f, W, D, gate: gw > 0 ? [g0, g1] : null, ped, ux, uy });
-  for (const p of g.p) { p.o = 'site'; p.L = 'site'; S.prims.push(p); }
-  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits, grid, rockW: rw >= 1.0 ? rw : 0, cctv: works.cctv };
+  for (const p of g.p) { p.o = p.gate ? 'gate' : 'site'; delete p.gate; p.L = 'site'; S.prims.push(p); }
+  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits, grid, gridShown: !(d.draw && d.draw.egrid === false), rockW: rw >= 1.0 ? rw : 0, cctv: works.cctv };
 }
 
 /* The earth grid (IEEE 80, AS 2067 Section 8): bare copper (40 x 4 mm strip, or 120 mm2) 0.6 m
@@ -898,6 +907,8 @@ function buildSite(S, d) {
 function earthGrid(g, d, S, f, W, D) {
   const m = pickMesh(d, S, f, W, D), G = gridGeom(f, W, D, m), z = -0.6, plan = p => { if (p) p.planOnly = true; return p; };
   if (!G) return null;
+  // Turned off for the drawings (Drawing, Earth grid): still sized and checked, only not drawn
+  if (d.draw && d.draw.egrid === false) return G;
   const line = (p, q) => plan(g.tube([[p[0], p[1], z], [q[0], q[1], z]], 0.01, 'egrid'));
   for (let i = 0; i <= G.nx; i++) { const x = G.x0 + (G.x1 - G.x0) * i / G.nx; line([x, G.Y0], [x, G.Y1]); }
   for (let j = 0; j <= G.ny; j++) { const y = G.y0 + (G.y1 - G.y0) * j / G.ny; line([G.X0, y], [G.X1, y]); }

@@ -6,6 +6,8 @@ import { txVector, hasTert, COOLING, txDefaults, bushGap, txOil, txZ, BUNDM, FIL
 
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { rot: true },
   params: [
     { k: 'mva', label: 'Rating', unit: 'MVA', min: 1, max: 2000, step: 1, def: () => 60 },
     { k: 'hv', label: 'HV winding', unit: 'kV', min: 6, max: 800, step: 1, def: c => c.kv || 132 },

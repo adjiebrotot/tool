@@ -204,6 +204,7 @@
         <li>An edit that breaks a connection rule is refused: a breaker, a current transformer or a line trap never ties straight to a busbar, and an earthing switch needs a disconnector between it and the busbar.</li>
         <li>Roads and cable trenches are drawn: click one in Components, then click from point to point on the plan. A corner bends, a road ending on another opens a junction, and a trench crossing a road goes under it in ducts.</li>
         <li>Transformers, buildings, kiosks, masts and fire walls are items on the site, placed anywhere on the plan.</li>
+        <li>The gate drags along the fence on the plan or in 3D, and round a corner onto the next side. It stops where the whole gate still fits between the corners.</li>
       </ul>
     </section>
 
@@ -221,6 +222,7 @@
       <ul class="gd-facts">
         <li>A switchyard's own figures (phase spacing, bay width, busbar height, the impulse level) are in its Properties, and change every piece that follows them.</li>
         <li>Double-click a disconnector, earthing switch or breaker to set it normally open or closed. The 3D model swings it, and the single line diagram follows.</li>
+        <li>Selected plant shows handles for the sizes that are plainly its own. A building's length and width stretch on the plan and its height in an elevation; in 3D all three, and the round handle turns it. A transformer only turns, because its outline comes from its rating, and switchgear in a bay has none, because its height is its support plus its insulators. Alt stretches about the middle and turns by 1°.</li>
       </ul>
     </section>
 
@@ -287,7 +289,7 @@
         <li>Neighbouring bays, open disconnector blades and the conductors between pieces are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts.</li>
         <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) goes in as the switchyard's custom basis.</li>
         <li>Lightning masts and earth wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
-        <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design.</li>
+        <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design. A concept sheet can leave the grid off the drawings (Earth grid, under Drawing); it is still sized and checked.</li>
         <li>A fence lower than 1.8 m is reported, and lower than 2.5 m on an Australian basis.</li>
       </ul>
     </section>

@@ -6,6 +6,8 @@ import { reactorOil, BUNDM, FILL, WATER, bundDepth, reDims, FW, FWTO, fwHParam, 
 
 def({
   type: 'reactor', name: 'Shunt reactor', short: 'Shunt reactor', group: 'tx', desig: 'R1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { rot: true },
   params: [
     { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 500, step: 1, def: () => 50 },
     { k: 'hv', label: 'Voltage', unit: 'kV', min: 6, max: 800, step: 1, def: c => c.kv || 275 },

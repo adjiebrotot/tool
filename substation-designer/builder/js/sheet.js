@@ -324,7 +324,7 @@ export function draw(S, d, view, opts = {}) {
   if (!print && V.kind === 'plan') {
     for (const b of S.bays) out.push('<polygon class="sd-pick" data-o="' + b.id + '" points="' + b.strip.map(P).join(' ') + '"/>');
   }
-  if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw, T));
+  if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw, T, d));
   if (V.kind === 'plan') out.push(sitePlan(S, d, C, sw, print));
   // The drawing itself, far to near
   // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
@@ -402,7 +402,7 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
   strips.forEach((q, i) => {
     const C = p => [q.X(p[0]), q.Y(p[1])], P = p => { const c = C(p); return f2(c[0]) + ',' + f2(c[1]); };
     out.push('<g clip-path="url(#sdClipS' + i + ')">');
-    out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T));
+    out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T, d));
     const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
     out.push(shapesSvg(shapes, P, C, k, sw, print));
     out.push('</g>');
@@ -449,13 +449,24 @@ export function ghostSvg(S, map, ids, soft = [], d = null) {
       .replace(/<(polyline|polygon|circle) class="([^"]*)"/g, (m, t, c) => '<' + t + ' class="sd-gh sd-gh-sld ' + c + '"')
       .replace(/<text class="([^"]*)"/g, (m, c) => '<text class="sd-gh-tx ' + c + '"');
   }
+  const o = elevOrigin(map);
   if (map.kind === 'plan') shapes = project(S.prims.filter(keep), { mode: 'plan' });
+  // A scene of loose items only (a drag's preview of one, layoutItem): seen as the view sees it
+  else if (o && !S.bays) shapes = project(S.prims.filter(keep), { mode: 'elev', o, h: map.V.h, dmin: -1e9, dmax: 1e9 });
   else if (map.kind === 'sec' && map.V && map.V.bay) shapes = viewShapes(S, 'sec:' + map.V.bay.id).shapes.filter(keep);
   else return '';
   const C = p => map.toPaper(p[0], p[1]), P = p => { const q = C(p); return f2(q[0]) + ',' + f2(q[1]); };
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
     .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
     .join('');
+}
+
+// Where a section or an elevation is measured from (model x, y), with map.V.h the way it runs
+export function elevOrigin(map) {
+  if (!map || !map.V || !map.V.h) return null;
+  if (map.kind === 'sec' && map.V.bay) return map.V.bay.F.origin;
+  if (map.kind === 'side' && map.V.yard) return [map.V.yard.yard.x, map.V.yard.yard.y];
+  return null;
 }
 
 /* ---- Shapes, far to near ----------------------------------------------------------------------
@@ -584,15 +595,15 @@ function sitePlan(S, d, C, sw, print) {
   return o.join('');
 }
 
-function ground(bb, X, Y, k, sw, T) {
+function ground(bb, X, Y, k, sw, T, d) {
   const x0 = X(bb.x0 - 4), x1 = X(bb.x1 + 4), y = Y(0);
-  const yr = Y(-0.15), ye = Y(-0.6);
+  const yr = Y(-0.15), ye = Y(-0.6), eg = !(d && d.draw && d.draw.egrid === false);
   return '<rect class="sd-earth" x="' + f2(x0) + '" y="' + f2(y) + '" width="' + f2(x1 - x0) + '" height="3"/>' +
     '<line class="sd-ground" x1="' + f2(x0) + '" y1="' + f2(y) + '" x2="' + f2(x1) + '" y2="' + f2(y) + '" ' + sw('wall') + '/>' +
     // Crushed rock surfacing, 150 mm, and the earth grid 0.6 m down (IEEE 80), both typical
     '<line class="sd-rock" x1="' + f2(x0) + '" y1="' + f2(yr) + '" x2="' + f2(x1) + '" y2="' + f2(yr) + '"/>' +
-    '<line class="sd-egrid" x1="' + f2(x0) + '" y1="' + f2(ye) + '" x2="' + f2(x1) + '" y2="' + f2(ye) + '"/>' +
-    textAt(x0 + 1, ye + T.h.lab + 1.2, 'Earth grid 0.6 m below FGL. 150 mm crushed rock', 'sd-tbl', 'start', 0, T.lab);
+    (eg ? '<line class="sd-egrid" x1="' + f2(x0) + '" y1="' + f2(ye) + '" x2="' + f2(x1) + '" y2="' + f2(ye) + '"/>' : '') +
+    textAt(x0 + 1, (eg ? ye : yr) + T.h.lab + 1.2, eg ? 'Earth grid 0.6 m below FGL. 150 mm crushed rock' : '150 mm crushed rock', 'sd-tbl', 'start', 0, T.lab);
 }
 
 /* ---- Annotation helpers -------------------------------------------------------------------- */
@@ -1265,7 +1276,7 @@ function legendItems(S, V) {
   if (V.kind === 'plan') {
     return [['boundary', 'Site boundary'], ['fence', 'Perimeter fence'], ['cl', 'Bay centre line'], ['secm', 'Section mark'],
       ['grid', 'Structure grid'], ['bus', 'Busbar'], ['cond', 'Conductor'], has('road') ? ['road', 'Road'] : null, has('trench') ? ['trench', 'Cable trench, covered'] : null,
-      S.site && S.site.grid ? ['egrid', 'Earth grid, 0.6 m deep'] : null].filter(Boolean);
+      S.site && S.site.grid && S.site.gridShown !== false ? ['egrid', 'Earth grid, 0.6 m deep'] : null].filter(Boolean);
   }
   const rows = [['cut', 'Cut or near the plane'], ['bey', 'Beyond the plane']];
   if (V.shapes.some(s => s.hid)) rows.push(['hid', 'Hidden outline']);
@@ -1444,7 +1455,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
   if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
-  if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.');
+  if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
@@ -1453,7 +1464,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
     notes.push('Tags to IEC 81346: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
-    const G = S.site && S.site.grid;
+    const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
     notes.push((G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
   }
   {

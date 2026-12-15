@@ -6,6 +6,8 @@ import { def, Geo } from './common.js';
 /* ---- Fire wall (free standing) --------------------------------------------------------------- */
 def({
   type: 'fw', name: 'Fire wall', short: 'Fire wall', group: 'site', desig: 'FW1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { x: 'L', y: 'T', z: { k: 'H' }, rot: true },
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10, tip: 'As long as the bund it screens: a 60 MVA unit\'s bund is about 13 m long and 7 m wide.' },
     { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3 },
     { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for a wall as long as the oil sump (the bund) it screens and as high as the top of the conservator, or of the tank where there is none. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120, with at least 1 m from the wall to the plant.' }],

@@ -100,6 +100,7 @@ export function normalise(src) {
     d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
+    if (w.egrid === false) d.draw.egrid = false;   // the earth grid left off the drawings; on unless said
     if (w.phases === 'RWB' || w.phases === 'RST') d.draw.phases = w.phases;
   }
   const v1 = !(num(src.v, 1) >= 2);

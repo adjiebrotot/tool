@@ -6,6 +6,8 @@ import { clamp, wallRun, panel, cabRow, circle } from './buildings.js';
 
 def({
   type: 'bld', name: 'Control building', short: 'Control building', group: 'site', desig: 'B1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { x: 'L', y: 'W', z: { k: 'H' }, rot: true },
   params: [
     { k: 'L', label: 'Length', unit: 'm', min: 3, max: 120, step: 0.5, def: () => 24 },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 60, step: 0.5, def: () => 10 },
