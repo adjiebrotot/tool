@@ -16,17 +16,37 @@
    insulator height and overall height by Um, interpolated); the rest are typical orders of size
    for outdoor air-insulated equipment, there to be changed.
 
-   The components themselves live in parts/, one file per family; this module gathers them. */
+   The components themselves live in parts/, one file each, named for the component; what a
+   family of them shares (the breakers' poles, the transformers' oil and bund sizing) is in the
+   family's file there (breakers.js, power.js and so on), which each component imports. This
+   module gathers them. */
 
 import { DEFS, SWITCH_STATE, stateOf, stateTag } from './parts/common.js';
-import './parts/breakers.js';
-import './parts/disconnectors.js';
-import './parts/instr.js';
-import './parts/line.js';
-import './parts/structures.js';
-import './parts/power.js';
-import './parts/buildings.js';
-import './parts/civil.js';
+import './parts/breaker-live-tank.js';
+import './parts/breaker-dead-tank.js';
+import './parts/disconnector.js';
+import './parts/earthing-switch.js';
+import './parts/current-transformer.js';
+import './parts/voltage-transformer.js';
+import './parts/capacitor-voltage-transformer.js';
+import './parts/surge-arrester.js';
+import './parts/line-trap.js';
+import './parts/post-insulator.js';
+import './parts/cable-sealing-end.js';
+import './parts/line-gantry.js';
+import './parts/lightning-mast.js';
+import './parts/power-transformer.js';
+import './parts/shunt-reactor.js';
+import './parts/fire-wall.js';
+import './parts/capacitor-bank.js';
+import './parts/earthing-resistor.js';
+import './parts/auxiliary-transformer.js';
+import './parts/control-building.js';
+import './parts/marshalling-kiosk.js';
+import './parts/diesel-generator.js';
+import './parts/road.js';
+import './parts/cable-trench.js';
+import './parts/duct-crossing.js';
 export { DEFS, SWITCH_STATE, stateOf, stateTag };
 
 // The palette lists components in this order; a type not named here follows the rest.

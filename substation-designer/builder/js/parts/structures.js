@@ -14,7 +14,10 @@
      with yoke plates from Um 300 kV, and on a strung busbar at every voltage (a failed busbar
      string drops a whole bus). Strings hang off the girder's bottom chord.
    - Climbing: one column of each structure carries step bolts from 2.7 m up with a fall-arrest
-     rail beside them, and an anti-climb guard of barbed wire round it at 2.4 m.           */
+     rail beside them, and an anti-climb guard of barbed wire round it at 2.4 m.
+
+   Each component is in a file of its own (line-gantry.js, lightning-mast.js); this file
+   holds the pieces they share. */
 
 import { Geo, clearanceN, def, r2, riser } from './common.js';
 
@@ -193,59 +196,6 @@ export function tubeFrame(g, x, ya, yb, o) {
   return { zTop, tips };
 }
 
-/* ---- Line entry gantry --------------------------------------------------------------------- */
-def({
-  type: 'gantry', name: 'Line entry gantry', short: 'Line gantry', group: 'line', desig: 'G1', role: 'end', kind: 'bay',
-  params: [
-    { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Height of the girder centre line, where the line is strained off.' },
-    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.' },
-    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um) ? 'tubular' : 'lattice' },
-    { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'Overall length of each tension insulator string with its fittings. Double strings from 300 kV.' },
-    { k: 'stub', label: 'Line shown beyond', unit: 'm', min: 0, max: 60, step: 1, def: () => 12, tip: 'Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.' },
-  ],
-  len: (P, c) => baseW(gantryCw(c.Um), P.beamZ),
-  build(P, ctx) {
-    const g = new Geo(), c = ctx.c, W = ctx.W, Z = P.beamZ, term = [];
-    const cw = gantryCw(c.Um), gd = girderD(c.Um), wb = baseW(cw, Z);
-    const tube = P.style === 'tubular';
-    // The girder's centre line at beamZ; the strings hang from its bottom chord
-    const zBot = tube ? Z - Math.max(0.45, gd * 0.7) / 2 : Z - gd / 2;
-    const fr = tube ? tubeFrame(g, 0, -W / 2, W / 2, { zBot, gd, peak: P.peak })
-      : portalFrame(g, 0, -W / 2, W / 2, { zBot, gd, cw, wb, peak: P.peak, colBr: c.Um >= 245 ? 'x' : 'z' });
-    const face = tube ? 0.2 : cw / 2, e = Math.max(0.5, P.strL);
-    const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000;
-    // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
-    // itself drops to the first tower). The gantry is a terminal support: the line is strained on
-    // its side only, and the bay's downlead leaves the dead-end clamp, looping under the girder
-    // N + 0.1 m clear of its faces before it drops to the equipment (no tension set on the
-    // station side, where nothing pulls)
-    const drop = Math.min(1.4, 0.3 * e), h = 2 * (face + e), tf = e / h;
-    const D = r2(Math.max(0.3, 0.15 + N + 0.1 - drop) / (4 * tf * (1 - tf)));
-    const nb = bundleN(c.Um), rc = c.cond / 2;
-    const put = (pts, tp) => { for (const q of bundleParts(pts, nb, rc, tp)) g.add(q); };
-    ctx.ph.forEach((y, k) => {
-      // The tension string off the bottom chord towards the line, and the line out of its clamp
-      const zc = zBot - 0.1 - drop, b = [face + e, y, zc];
-      strainString(g, [face, y, zBot + 0.05], b, c.Um);
-      if (P.stub > 0) put(lineStub(b, P.stub, 1, 0));
-      // The downlead from the dead-end clamp under the girder, N + 0.1 m below its faces, to
-      // the low point under its centre, where the bay's conductor takes over
-      const jp = [];
-      for (let j = 0; j <= 6; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
-      put(jp);
-      const t = jp[jp.length - 1];
-      // d: where the bay's downlead lands
-      term.push({ t, d: t });
-      ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
-    });
-    // Shield wires from the peaks out to the first tower
-    // The earthwire across the gantry from peak to peak, and out to the first tower
-    if (P.peak > 0 && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
-    if (P.peak > 0 && P.stub > 0) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw');
-    return { prims: g.p, term };
-  },
-});
-
 // A shield wire strung across a bay between two peaks, sagging about 1.5 % of the span
 export function bundleSag(p, q, ratio = 0.015) {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]), out = [];
@@ -257,7 +207,7 @@ export function bundleSag(p, q, ratio = 0.015) {
    span into a substation is a catenary about 120 m long that sags 4 % (less for the earthwire,
    k of that), so near the gantry it falls away on a curve. dy draws it in towards the tower's
    narrower crossarm. */
-function lineStub(p, len, k, dy) {
+export function lineStub(p, len, k, dy) {
   const Ls = 120, d = 0.04 * Ls * k, n = Math.max(6, Math.round(len / 1.5)), out = [];
   for (let i = 0; i <= n; i++) {
     const x = len * i / n, u = x / Ls;
@@ -265,42 +215,3 @@ function lineStub(p, len, k, dy) {
   }
   return out;
 }
-
-/* ---- Lightning mast ------------------------------------------------------------------------ */
-def({
-  type: 'mast', name: 'Lightning mast', short: 'Lightning mast', group: 'site', desig: 'LM1', kind: 'item',
-  params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
-    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' }],
-  /* The mast stands on a concrete pier. The tubular mast's round base flange is held by a ring
-     of holding-down bolts, 8 to 20 m and 12 above (an 18 m monopole takes 10 × M30); it is two
-     tapered sections (a slip joint between them). The lattice mast is a tapered square tower,
-     K braced, with a cap plate, each leg on its own anchor bolts. Step bolts and a fall-arrest
-     rail go up one side from 2.7 m, above an anti-climb guard. Both end in a finial, a tapered air terminal with
-     a ball tip about a tenth of the height long. The finial's tip is the height the protective
-     angle or rolling sphere is struck from. */
-  build(P) {
-    const g = new Geo(), h = P.h;
-    const fin = r2(Math.min(3, Math.max(1.5, 0.09 * h)));
-    g.box(0, 0, 0, 2.2, 2.2, 0.3, 'conc');
-    const zb = 0.3, zt = Math.max(zb + 1, h - fin);
-    if (P.style === 'tubular') {
-      const rb = r2(Math.min(0.45, 0.15 + 0.009 * h)), zm = zb + 0.05 + (zt - zb) * 0.5, rm = rb * 0.68;
-      const nb = h > 20 ? 12 : 8, Rf = rb + 0.2;
-      g.cyl(0, 0, zb, Rf + 0.06, 0.05, 'steel');
-      for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * Rf, Math.sin(a) * Rf, zb + 0.05, 0.022, 0.08, 'galv'); }
-      g.cyl(0, 0, zb + 0.05, rb, zm - zb - 0.05, 'galv', rm);
-      g.cyl(0, 0, zm, rm * 1.04, zt - zm, 'galv', Math.max(0.07, rb * 0.3));
-      climbing(g, 0, 0, 2 * rb, 2 * rb, zb, zt);
-    } else {
-      const wb = r2(Math.min(2.0, Math.max(1.0, h / 12))), wt = 0.4;
-      g.box(0, 0, zb, wb + 0.3, wb + 0.3, 0.04, 'steel');
-      g.lat([0, 0, zb + 0.04], [0, 0, zt], wb, 'galv', { w2: wt, br: 'k' });
-      g.box(0, 0, zt, wt + 0.1, wt + 0.1, 0.04, 'steel');
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const d of [-0.07, 0.07]) g.cyl(sx * wb / 2 + d, sy * wb / 2, zb + 0.04, 0.018, 0.07, 'galv');
-      climbing(g, 0, 0, wb, wb, zb, zt);
-    }
-    g.cyl(0, 0, zt, 0.05, h - zt - 0.04, 'galv', 0.012);
-    g.sph(0, 0, h - 0.03, 0.035, 'galv');
-    return { prims: g.p, term: {}, mast: h };
-  },
-});
