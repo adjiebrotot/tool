@@ -173,7 +173,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>Lightning masts and earth wires over the gantries shield a substation's live parts from direct strikes. The rolling sphere method (IEEE 998) finds the zone a set of masts protects. The Substation Designer places masts on a grid but does not compute that zone.</p>
+          <p>Lightning masts and earth wires over the gantries shield a substation's live parts from direct strikes. The rolling sphere method (IEEE 998) finds the zone a set of masts protects. The Substation Designer places masts on a grid and checks the busbars and conductors against a rolling sphere.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -201,7 +201,7 @@
           <h2 id="dl-h">Download</h2>
           <div class="cmp-field"><span class="cmp-l" id="cmpVarL">Type</span><div class="seg-group seg-fill cmp-seg" role="group" aria-labelledby="cmpVarL"><button type="button" class="seg-btn active" data-variant="lattice" aria-pressed="true">Lattice</button><button type="button" class="seg-btn" data-variant="tubular" aria-pressed="false">Tubular</button></div></div>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="15m">15 m</option><option value="22m" selected>22 m</option><option value="30m">30 m</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">2.2 × 2.2 × 22 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">2.33 × 2.2 × 22 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -224,8 +224,8 @@
 <details class="cmp-fold" open><summary>Lattice</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
 <tr><th scope="row">15 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 15.01</td><td data-l="Height, m">15</td></tr>
-<tr><th scope="row">22 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 22</td><td data-l="Height, m">22</td></tr>
-<tr><th scope="row">30 m</th><td data-l="L × W × H, m">2.3 × 2.3 × 30</td><td data-l="Height, m">30</td></tr>
+<tr><th scope="row">22 m</th><td data-l="L × W × H, m">2.33 × 2.2 × 22</td><td data-l="Height, m">22</td></tr>
+<tr><th scope="row">30 m</th><td data-l="L × W × H, m">2.5 × 2.33 × 30</td><td data-l="Height, m">30</td></tr>
 </tbody></table></div>
 </details>
 <details class="cmp-fold"><summary>Tubular</summary>
@@ -309,7 +309,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"mast","slug":"lightning-mast","name":"Lightning mast","variants":[{"id":"lattice","label":"Lattice","P":{"style":"lattice"}},{"id":"tubular","label":"Tubular","P":{"style":"tubular"}}],"sizes":[{"id":"15m","label":"15 m","P":{"h":15}},{"id":"22m","label":"22 m","P":{"h":22}},{"id":"30m","label":"30 m","P":{"h":30}}],"main":"22m","dims":{"lightning-mast-lattice-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-lattice-22m":{"L":2.2,"W":2.2,"H":22},"lightning-mast-lattice-30m":{"L":2.3,"W":2.3,"H":30},"lightning-mast-tubular-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-tubular-22m":{"L":2.2,"W":2.2,"H":22},"lightning-mast-tubular-30m":{"L":2.2,"W":2.2,"H":30}}}</script>
+<script type="application/json" id="cmpData">{"type":"mast","slug":"lightning-mast","name":"Lightning mast","variants":[{"id":"lattice","label":"Lattice","P":{"style":"lattice"}},{"id":"tubular","label":"Tubular","P":{"style":"tubular"}}],"sizes":[{"id":"15m","label":"15 m","P":{"h":15}},{"id":"22m","label":"22 m","P":{"h":22}},{"id":"30m","label":"30 m","P":{"h":30}}],"main":"22m","dims":{"lightning-mast-lattice-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-lattice-22m":{"L":2.33,"W":2.2,"H":22},"lightning-mast-lattice-30m":{"L":2.5,"W":2.33,"H":30},"lightning-mast-tubular-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-tubular-22m":{"L":2.2,"W":2.2,"H":22},"lightning-mast-tubular-30m":{"L":2.2,"W":2.2,"H":30}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

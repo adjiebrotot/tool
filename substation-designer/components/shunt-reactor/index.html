@@ -196,7 +196,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="50mvar-132kv" selected>50 Mvar 132 kV</option><option value="100mvar-220kv">100 Mvar 220 kV</option><option value="150mvar-400kv">150 Mvar 400 kV</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">9.7 × 11.59 × 5.98 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">8.69 × 12.77 × 7.36 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -217,9 +217,9 @@
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Oil volume <span class="th-unit">L</span></th></tr></thead><tbody>
-<tr><th scope="row">50 Mvar 132 kV</th><td data-l="L × W × H, m">9.7 × 11.59 × 5.98</td><td data-l="Oil volume, L">15,500</td></tr>
-<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">9.7 × 12.27 × 7</td><td data-l="Oil volume, L">25,100</td></tr>
-<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.7 × 12.72 × 8.59</td><td data-l="Oil volume, L">33,400</td></tr>
+<tr><th scope="row">50 Mvar 132 kV</th><td data-l="L × W × H, m">8.69 × 12.77 × 7.36</td><td data-l="Oil volume, L">32,500</td></tr>
+<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">8.99 × 13.83 × 8.7</td><td data-l="Oil volume, L">52,700</td></tr>
+<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.2 × 14.57 × 10.53</td><td data-l="Oil volume, L">70,100</td></tr>
 </tbody></table></div>
     </section>
 
@@ -229,12 +229,14 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">50 Mvar</td><td></td></tr>
 <tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td></td></tr>
-<tr><th scope="row">Oil volume</th><td data-l="Default">15,500 L</td><td></td></tr>
+<tr><th scope="row">Oil volume</th><td data-l="Default">32,500 L</td><td>About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.</td></tr>
 <tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>Distance from the transformer (radiators included) to the inside of the bund wall.</td></tr>
-<tr><th scope="row">Bund depth</th><td data-l="Default">0.9 m</td><td>Effective depth of the oil containment pit under the stone fill. The default holds 110% of the oil, and at least 0.9 m.</td></tr>
+<tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td>Only open space holds oil. Stone on a grating leaves the pit under it open. A pit full of stone holds oil only in its voids, about 40% (RUS 1724E-302). Some utilities allow no stone in the bund at all.</td></tr>
+<tr><th scope="row">Water allowance</th><td data-l="Default">12 m³</td><td>Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.</td></tr>
+<tr><th scope="row">Bund depth</th><td data-l="Default">1.25 m</td><td>Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.</td></tr>
 <tr><th scope="row">Fire walls</th><td data-l="Default">None</td><td>A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.</td></tr>
 <tr><th scope="row">Fire wall up to</th><td data-l="Default">Top of the conservator</td><td>IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.</td></tr>
-<tr><th scope="row">Fire wall height</th><td data-l="Default">5.23 m</td><td></td></tr>
+<tr><th scope="row">Fire wall height</th><td data-l="Default">6.77 m</td><td></td></tr>
 </tbody></table></div>
     </section>
 
@@ -301,7 +303,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"reactor","slug":"shunt-reactor","name":"Shunt reactor","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"50mvar-132kv","label":"50 Mvar 132 kV","P":{"mvar":50,"hv":132}},{"id":"100mvar-220kv","label":"100 Mvar 220 kV","P":{"mvar":100,"hv":220}},{"id":"150mvar-400kv","label":"150 Mvar 400 kV","P":{"mvar":150,"hv":400}}],"main":"50mvar-132kv","dims":{"shunt-reactor-50mvar-132kv":{"L":9.7,"W":11.59,"H":5.98},"shunt-reactor-100mvar-220kv":{"L":9.7,"W":12.27,"H":7},"shunt-reactor-150mvar-400kv":{"L":9.7,"W":12.72,"H":8.59}}}</script>
+<script type="application/json" id="cmpData">{"type":"reactor","slug":"shunt-reactor","name":"Shunt reactor","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"50mvar-132kv","label":"50 Mvar 132 kV","P":{"mvar":50,"hv":132}},{"id":"100mvar-220kv","label":"100 Mvar 220 kV","P":{"mvar":100,"hv":220}},{"id":"150mvar-400kv","label":"150 Mvar 400 kV","P":{"mvar":150,"hv":400}}],"main":"50mvar-132kv","dims":{"shunt-reactor-50mvar-132kv":{"L":8.69,"W":12.77,"H":7.36},"shunt-reactor-100mvar-220kv":{"L":8.99,"W":13.83,"H":8.7},"shunt-reactor-150mvar-400kv":{"L":9.2,"W":14.57,"H":10.53}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

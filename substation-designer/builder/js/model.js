@@ -11,7 +11,7 @@
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
 
 import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
-import { DEFS } from './library.js';
+import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
@@ -193,6 +193,11 @@ function cleanP(type, P) {
     if (p.opts) { if (p.opts.some(o => o[0] === v)) out[p.k] = v; }
     else if (p.text) { if (typeof v === 'string') out[p.k] = v.slice(0, 120); }
     else if (isFinite(+v) && v !== null && v !== '') out[p.k] = +v;
+  }
+  // A capacitor bank saved with its old overall rack width W keeps its phases at least W/3 apart
+  if (type === 'capbank' && +P.W > 0 && !('pitch' in out)) {
+    const d = resolveParams(defn, out, {}).pitch;
+    if (+P.W / 3 > d) out.pitch = Math.round(+P.W / 3 * 100) / 100;
   }
   return out;
 }

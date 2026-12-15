@@ -286,13 +286,15 @@
       <ul class="gd-facts">
         <li>Neighbouring bays, open disconnector blades and the conductors between pieces are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts.</li>
         <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) goes in as the switchyard's custom basis.</li>
-        <li>Lightning masts are placed, but the zone they protect is not computed: check it by the rolling sphere method of IEEE 998.</li>
+        <li>Lightning masts and earth wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
+        <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design.</li>
+        <li>A fence lower than 1.8 m is reported, and lower than 2.5 m on an Australian basis.</li>
       </ul>
     </section>
 
     <section class="gd-sec card" id="fire" aria-labelledby="fire-h">
       <h2 id="fire-h">Transformer oil and fire</h2>
-      <p class="gd-sub">Two transformers closer than the separation IEC 61936-1 sets for their oil need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil, a common utility rule.</p>
+      <p class="gd-sub">Two transformers closer than the separation IEC 61936-1 sets for their oil need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil plus the fire water, counting only the open space: under the grating, or between the stones of a pit filled with stone.</p>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th scope="col">Oil in the unit</th><th scope="col">Separation between transformers</th></tr></thead>
         <tbody>

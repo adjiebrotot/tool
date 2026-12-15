@@ -230,7 +230,7 @@
 <tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">0.91 × 6.16 × 3.39</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td></tr>
 <tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.61 × 8.18 × 4.32</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td></tr>
 <tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.43 × 11.2 × 5.46</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">3.81 × 17.24 × 7.31</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">3.81 × 16.03 × 7.31</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td></tr>
 </tbody></table></div>
     </section>
 
@@ -239,10 +239,10 @@
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this earthing switch from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td></td></tr>
+<tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td>The same station post as a disconnector at this insulation level (IEC 60273).</td></tr>
 <tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td></td></tr>
-<tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.</td></tr>
+<tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td>From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 </tbody></table></div>
     </section>
@@ -311,7 +311,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"es","slug":"earthing-switch","name":"Earthing switch","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"earthing-switch-33kv":{"L":0.91,"W":4.96,"H":3.07},"earthing-switch-66kv":{"L":0.91,"W":6.16,"H":3.39},"earthing-switch-132kv":{"L":1.61,"W":8.18,"H":4.32},"earthing-switch-220kv":{"L":2.43,"W":11.2,"H":5.46},"earthing-switch-400kv":{"L":3.81,"W":17.24,"H":7.31}}}</script>
+<script type="application/json" id="cmpData">{"type":"es","slug":"earthing-switch","name":"Earthing switch","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"earthing-switch-33kv":{"L":0.91,"W":4.96,"H":3.07},"earthing-switch-66kv":{"L":0.91,"W":6.16,"H":3.39},"earthing-switch-132kv":{"L":1.61,"W":8.18,"H":4.32},"earthing-switch-220kv":{"L":2.43,"W":11.2,"H":5.46},"earthing-switch-400kv":{"L":3.81,"W":16.03,"H":7.31}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>
