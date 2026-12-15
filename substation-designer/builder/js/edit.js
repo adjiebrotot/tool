@@ -72,7 +72,7 @@ export function bayEquipment(d, y, kind, side) {
     return eq;
   }
   const list = [{ type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }];
-  if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+  if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, (c.Um || 145) >= 72.5 ? { type: 'cvt', desig: 'T5' } : { type: 'vt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
   else if (kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
   else if (kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
   eq.push(...run(d, c, front + (head ? gap(c, head, list[0]) : 0), list));

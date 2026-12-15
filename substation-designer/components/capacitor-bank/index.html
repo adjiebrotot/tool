@@ -204,7 +204,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="10mvar-66kv">10 Mvar 66 kV</option><option value="20mvar-132kv" selected>20 Mvar 132 kV</option><option value="50mvar-220kv">50 Mvar 220 kV</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">12.13 × 7.18 × 4.38 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">8.06 × 12.78 × 7.29 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -224,10 +224,10 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Rack length <span class="th-unit">m</span></th><th scope="col">Rack width <span class="th-unit">m</span></th><th scope="col">Tiers</th></tr></thead><tbody>
-<tr><th scope="row">10 Mvar 66 kV</th><td data-l="L × W × H, m">10.81 × 5.72 × 3.65</td><td data-l="Rack length, m">6</td><td data-l="Rack width, m">2.5</td><td data-l="Tiers">2</td></tr>
-<tr><th scope="row">20 Mvar 132 kV</th><td data-l="L × W × H, m">12.13 × 7.18 × 4.38</td><td data-l="Rack length, m">6</td><td data-l="Rack width, m">2.5</td><td data-l="Tiers">2</td></tr>
-<tr><th scope="row">50 Mvar 220 kV</th><td data-l="L × W × H, m">13.57 × 8.78 × 5.08</td><td data-l="Rack length, m">6</td><td data-l="Rack width, m">2.5</td><td data-l="Tiers">2</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Rack length <span class="th-unit">m</span></th><th scope="col">Rack width (each phase) <span class="th-unit">m</span></th><th scope="col">Tiers</th></tr></thead><tbody>
+<tr><th scope="row">10 Mvar 66 kV</th><td data-l="L × W × H, m">6.75 × 9.98 × 4.25</td><td data-l="Rack length, m">1.94</td><td data-l="Rack width (each phase), m">0.9</td><td data-l="Tiers">2</td></tr>
+<tr><th scope="row">20 Mvar 132 kV</th><td data-l="L × W × H, m">8.06 × 12.78 × 7.29</td><td data-l="Rack length, m">1.94</td><td data-l="Rack width (each phase), m">0.9</td><td data-l="Tiers">3</td></tr>
+<tr><th scope="row">50 Mvar 220 kV</th><td data-l="L × W × H, m">10.34 × 15.98 × 11.33</td><td data-l="Rack length, m">2.78</td><td data-l="Rack width (each phase), m">0.9</td><td data-l="Tiers">5</td></tr>
 </tbody></table></div>
     </section>
 
@@ -236,11 +236,13 @@
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this capacitor bank from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 20 Mvar 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">20 Mvar</td><td></td></tr>
-<tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td>Sets the insulators under the racks and the reactors at the entry.</td></tr>
-<tr><th scope="row">Rack length</th><td data-l="Default">6 m</td><td></td></tr>
-<tr><th scope="row">Rack width</th><td data-l="Default">2.5 m</td><td></td></tr>
-<tr><th scope="row">Unit protection</th><td data-l="Default">Fuseless strings</td><td>External fuses: one expulsion fuse on each can. Fuseless: cans in series strings, watched by the unbalance CT.</td></tr>
-<tr><th scope="row">Tiers</th><td data-l="Default">2</td><td></td></tr>
+<tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td>Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.</td></tr>
+<tr><th scope="row">Connection</th><td data-l="Default">Double star</td><td>Double star: two equal star sections, an unbalance CT between their neutrals. H-bridge: each phase in two equal strings, a CT across their midpoints, one per phase.</td></tr>
+<tr><th scope="row">Rack length</th><td data-l="Default">1.94 m</td><td>The default fits the cans in parallel in a series group, in two halves.</td></tr>
+<tr><th scope="row">Rack width (each phase)</th><td data-l="Default">0.9 m</td><td></td></tr>
+<tr><th scope="row">Unit protection</th><td data-l="Default">Fuseless strings</td><td>External fuses: one expulsion fuse on each can, usual up to 35 kV. Fuseless: cans in series strings, watched by the unbalance CT, usual above 35 kV.</td></tr>
+<tr><th scope="row">Tiers</th><td data-l="Default">3</td><td>Two series groups to a tier. The default holds the phase voltage on cans of up to 13.8 kV.</td></tr>
+<tr><th scope="row">Phase spacing</th><td data-l="Default">2.3 m</td><td>Centre to centre of the phase racks. The default keeps the phase to phase clearance N between the racks, fuses included.</td></tr>
 <tr><th scope="row">Fence clearance</th><td data-l="Default">2.3 m</td><td>From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.</td></tr>
 </tbody></table></div>
     </section>
@@ -309,7 +311,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"capbank","slug":"capacitor-bank","name":"Capacitor bank","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"10mvar-66kv","label":"10 Mvar 66 kV","P":{"mvar":10,"kv":66}},{"id":"20mvar-132kv","label":"20 Mvar 132 kV","P":{"mvar":20,"kv":132}},{"id":"50mvar-220kv","label":"50 Mvar 220 kV","P":{"mvar":50,"kv":220}}],"main":"20mvar-132kv","dims":{"capacitor-bank-10mvar-66kv":{"L":10.81,"W":5.72,"H":3.65},"capacitor-bank-20mvar-132kv":{"L":12.13,"W":7.18,"H":4.38},"capacitor-bank-50mvar-220kv":{"L":13.57,"W":8.78,"H":5.08}}}</script>
+<script type="application/json" id="cmpData">{"type":"capbank","slug":"capacitor-bank","name":"Capacitor bank","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"10mvar-66kv","label":"10 Mvar 66 kV","P":{"mvar":10,"kv":66}},{"id":"20mvar-132kv","label":"20 Mvar 132 kV","P":{"mvar":20,"kv":132}},{"id":"50mvar-220kv","label":"50 Mvar 220 kV","P":{"mvar":50,"kv":220}}],"main":"20mvar-132kv","dims":{"capacitor-bank-10mvar-66kv":{"L":6.75,"W":9.98,"H":4.25},"capacitor-bank-20mvar-132kv":{"L":8.06,"W":12.78,"H":7.29},"capacitor-bank-50mvar-220kv":{"L":10.34,"W":15.98,"H":11.33}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

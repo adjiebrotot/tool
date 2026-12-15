@@ -197,7 +197,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">2.55 × 8 × 4.84 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">2.55 × 8.03 × 4.84 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -218,11 +218,11 @@
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Termination height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">2.55 × 4.8 × 3.32</td><td data-l="Support height, m">2.5</td><td data-l="Termination height, m">0.56</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.55 × 6 × 3.72</td><td data-l="Support height, m">2.5</td><td data-l="Termination height, m">0.96</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.55 × 8 × 4.84</td><td data-l="Support height, m">2.7</td><td data-l="Termination height, m">1.88</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.5 × 10.25 × 6.14</td><td data-l="Support height, m">3</td><td data-l="Termination height, m">2.88</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">2.5 × 16.25 × 8.32</td><td data-l="Support height, m">3.5</td><td data-l="Termination height, m">4.56</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">2.55 × 4.82 × 3.32</td><td data-l="Support height, m">2.5</td><td data-l="Termination height, m">0.56</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.55 × 6.03 × 3.72</td><td data-l="Support height, m">2.5</td><td data-l="Termination height, m">0.96</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.55 × 8.03 × 4.84</td><td data-l="Support height, m">2.7</td><td data-l="Termination height, m">1.88</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.5 × 10.5 × 6.14</td><td data-l="Support height, m">3</td><td data-l="Termination height, m">2.88</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">2.5 × 16.5 × 8.32</td><td data-l="Support height, m">3.5</td><td data-l="Termination height, m">4.56</td></tr>
 </tbody></table></div>
     </section>
 
@@ -235,6 +235,7 @@
 <tr><th scope="row">Cable</th><td data-l="Default">1 × 630 mm² Cu XLPE</td><td>Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Anti-climb guard</th><td data-l="Default">None</td><td>A mesh screen round the foot of the support, so no one climbs to the live terminations.</td></tr>
+<tr><th scope="row">Platform</th><td data-l="Default">Worked from with the circuit dead</td><td>Worked from dead, the platform sits 1.3 m under the terminations and its ladder has a locked gate, opened under a permit. Reached while live, it drops so the insulation base stays 2.25 m and the live parts H above it (IEC 61936-1 7.2.4).</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 </tbody></table></div>
     </section>
@@ -302,7 +303,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"cse","slug":"cable-sealing-end","name":"Cable sealing end","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"cable-sealing-end-33kv":{"L":2.55,"W":4.8,"H":3.32},"cable-sealing-end-66kv":{"L":2.55,"W":6,"H":3.72},"cable-sealing-end-132kv":{"L":2.55,"W":8,"H":4.84},"cable-sealing-end-220kv":{"L":2.5,"W":10.25,"H":6.14},"cable-sealing-end-400kv":{"L":2.5,"W":16.25,"H":8.32}}}</script>
+<script type="application/json" id="cmpData">{"type":"cse","slug":"cable-sealing-end","name":"Cable sealing end","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"cable-sealing-end-33kv":{"L":2.55,"W":4.82,"H":3.32},"cable-sealing-end-66kv":{"L":2.55,"W":6.03,"H":3.72},"cable-sealing-end-132kv":{"L":2.55,"W":8.03,"H":4.84},"cable-sealing-end-220kv":{"L":2.5,"W":10.5,"H":6.14},"cable-sealing-end-400kv":{"L":2.5,"W":16.5,"H":8.32}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

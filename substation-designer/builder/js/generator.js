@@ -17,6 +17,7 @@ import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout } from './layout.js';
+import { earthed, livePoints, exposedAt } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable } from './parts/power.js';
 
@@ -62,6 +63,9 @@ export function generate(input) {
 }
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
+// The line's voltage transformer: a CVT from 72.5 kV (IEC 61869-5; none is made below), with the
+// carrier accessories on the phases a line trap couples from 220 kV; an inductive VT below
+const lineVT = c => c.Um >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
 export function lenOf(c, type, P) { const defn = DEFS[type], R = resolveParams(defn, P || {}, c); return defn.len ? defn.len(R, c) : 1; }
 const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
 /* Centre to centre of two neighbours along a bay: the yard's equipment pitch, and never less than
@@ -210,7 +214,9 @@ function buildBays(ctx) {
     } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', half, 'Q1'));
     // The feeder's run outward
     const list = [{ type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []);
-    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'hang' } }] : []), { type: 'cvt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+    // A line trap from 220 kV on the two coupled phases, the CVTs there carrying the carrier
+    // accessories; CVTs are made from 72.5 kV, an inductive VT below
+    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'hang', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
     else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
     const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
@@ -447,7 +453,7 @@ function buildLV(ctx) {
 }
 
 /* ---- Secondary: a marshalling kiosk for every bay with a breaker -------------------------
-   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.2 m plinth) marshals the bay's CT, VT,
+   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.6 m base) marshals the bay's CT, VT,
    breaker and disconnector wiring to the multicore cables back to the relay room. It stands
    beside the breaker and its CTs, its back against the bay cable trench (the line fitSite runs
    along the yard, 1.6 m past the nearest breaker) so the cables come straight up into it, and
@@ -531,7 +537,7 @@ function placeSecondary(ctx) {
     const w = F.toWorld([at[0], at[1], 0]);
     const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
     n++;
-    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.9 } });
+    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.5 } });
     polys.push([[-hy, -hx], [hy, -hx], [hy, hx], [-hy, hx]].map(v => F.toWorld([at[0] + v[0], at[1] + v[1], 0])));
     }
   }
@@ -618,15 +624,17 @@ function siteScene(d) {
     const f = R.out.foot ? ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => R.toWorld([a * R.out.foot.x, e * R.out.foot.y, 0]))) : b;
     items[R.item.id] = { box: b, foot: f, type: R.item.type, P: R.P };
   }
-  const plinths = [], feet = {};
+  const plinths = [], feet = {}, bayIds = new Set(S.bays.map(b => b.id));
   for (const p of S.prims) {
     if (p.L !== 'eq' && p.L !== 'bus') continue;
     if (p.m === 'cond' || p.m === 'cable' || p.m === 'cu' || p.m === 'steelw') continue;
     const q = primRect(p);
     if (q && q.z < 0.4) {
       plinths.push(q.r);
-      // Whole footprint of each piece of bay equipment, legs and the ground between them
-      if (p.L === 'eq' && p.o) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
+      /* Whole footprint of each piece of bay equipment, legs and the ground between them. The
+         bay's own structures (gantry legs at both ends) stay as separate pads: merged, they
+         would cover the whole bay and leave no lane for the main cable trench.               */
+      if (p.L === 'eq' && p.o && !bayIds.has(p.o)) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
     }
   }
   return { S, strips, exits, items, plinths, feet: Object.values(feet) };
@@ -865,10 +873,17 @@ function fitSite(ctx) {
       const tgt = cbs[Math.floor(cbs.length / 2)];
       const xa = Math.min(...bays.map(b => ofPts(b.strip).x0)), xe = Math.max(...bays.map(b => ofPts(b.strip).x1)) - 1;
       const x0 = xcol != null ? xcol - TR.power / 2 : xa + 0.5, hw = TR.main / 2;
+      /* The lane nearest the breakers, first within 10 m, then anywhere across the bays. Where it
+         meets the collector the ground is the collector's own, so that end is tested clear of the
+         collector's width (a bus coupler beside the collector would otherwise block every lane). */
+      const ys0 = Math.min(...bays.map(b => ofPts(b.strip).y0)), ys1 = Math.max(...bays.map(b => ofPts(b.strip).y1));
+      const kMax = Math.ceil(2 * Math.max(100, (Math.max(tgt - ys0, ys1 - tgt)) * 10));
+      const xt = xcol != null ? x0 + TR.power : x0;
       let ys = null;
-      for (let k = 0; k <= 200 && ys == null; k++) {
+      for (let k = 0; k <= kMax && ys == null; k++) {
         const v = tgt + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1;
-        const r = rc(x0, v - hw, xe, v + hw);
+        if (k > 200 && (v < ys0 + hw || v > ys1 - hw)) continue;
+        const r = rc(xt, v - hw, xe, v + hw);
         if (clear(r, 'x') && !sc.feet.some(f => hits(r, f, 0.3))) ys = v;
       }
       if (ys == null) continue;
@@ -985,28 +1000,46 @@ function fitSite(ctx) {
   }
 
   /* Lightning masts on a grid over the equipment area, a metre or two outside it, spaced by
-     the rolling sphere (radius 30 m): at the middle of four masts the sphere must stay above
-     the highest live part. A mast keeps N + 1 m from live parts and busbars and out of the
-     bays' corridors, so it moves to the nearest clear ground, and a grid point with none is
-     left out.                                                                                */
+     the rolling sphere (the site's radius, 24 m unless set): at the middle of four masts the
+     sphere must stay above the highest live part. A mast keeps N + 1 m from live parts and
+     busbars and out of the bays' corridors, so it moves to the nearest clear ground, and a grid
+     point with none is left out. Then the sphere is rolled over what is laid out, and a mast goes
+     on the clear ground nearest each point it still reaches, until it reaches none.            */
   if (o.masts) {
     const S = layout(d), sc2 = siteScene(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
-    const e = bboxOf(shapes), Rs = 30;
+    const e = bboxOf(shapes), Rs = d.site.Rs || 24;
     const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
-    const Nm = ctx.sf.N / 1000 + 1.2;
+    // N + 1.2 m from a busbar; between bays, on their boundary line, N + 0.6 m from the outer
+    // phase's live parts is room enough for the mast and its pier
+    const Nm = ctx.sf.N / 1000 + 1.2, Nb = ctx.sf.N / 1000 + 0.6;
     const live = [];
+    // Each piece of equipment's own reach across the bay, and the bay's conductors along it
+    const bayRect = (B, xa, xb, hw) => { const pts = [[xa, Math.min(...B.F.ph) - hw], [xb, Math.max(...B.F.ph) + hw]].map(v => B.F.toWorld([v[0], v[1], 0])); return rc(pts[0][0], pts[0][1], pts[1][0], pts[1][1]); };
     for (const B of S.bays) {
       if (!B.placed.length) continue;
-      const hw = Math.max(0.5, ...B.placed.flatMap(R => (R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0)))) + 0.3;
-      const pts = [[B.x0, Math.min(...B.F.ph) - hw], [B.x1, Math.max(...B.F.ph) + hw]].map(v => B.F.toWorld([v[0], v[1], 0]));
-      live.push(rc(pts[0][0], pts[0][1], pts[1][0], pts[1][1]));
+      live.push(bayRect(B, B.x0, B.x1, 0.5));
+      for (const R of B.placed) {
+        const hw = Math.max(0.5, ...(R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0))) + 0.3;
+        live.push(bayRect(B, R.el.x - R.len / 2 - 0.3, R.el.x + R.len / 2 + 0.3, hw));
+      }
     }
-    for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1)); }
+    for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(Object.assign(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1), { bus: true })); }
     const boxes = itemBoxes(d, true).concat(civil.map(q => [q.r.x0, q.r.y0, q.r.x1, q.r.y1]));
     const rg = ctx.ring, hf = ROAD.W / 2 + ROAD.K + 1.5;
-    const free = (x, y2) => (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => x > b[0] - 1.6 && x < b[2] + 1.6 && y2 > b[1] - 1.6 && y2 < b[3] + 1.6)
-      && !live.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm)
+    // The live points themselves (conductors, terminals, busbars), bucketed by 2 m cells: the
+    // mast's pier keeps N clear of every one
+    const Nq = ctx.sf.N / 1000 + 0.1, cell = new Map(), key = (i, j) => i + ',' + j;
+    const addLp = p => { const k = key(Math.floor(p[0] / 2), Math.floor(p[1] / 2)); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(p); };
+    for (const B of S.bays) { for (const cn of B.conds) if (cn.kind !== 'cable') cn.pts.forEach(addLp); for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v)); }
+    for (const yi of S.yards) for (const bus of yi.buses) for (const ph of bus.phases) for (let i = 0; i < ph.length - 1; i++) { const a = ph[i], b2 = ph[i + 1], L = Math.hypot(b2[0] - a[0], b2[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let j = 0; j <= n; j++) addLp([a[0] + (b2[0] - a[0]) * j / n, a[1] + (b2[1] - a[1]) * j / n, a[2]]); }
+    const nearLive = (x, y2) => {
+      const r = Math.ceil((Nq + 1.45) / 2), i0 = Math.floor(x / 2), j0 = Math.floor(y2 / 2);
+      for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) for (const p of cell.get(key(i, j)) || []) if (Math.hypot(Math.max(0, Math.abs(p[0] - x) - 1.45), Math.max(0, Math.abs(p[1] - y2) - 1.45)) < Nq) return true;
+      return false;
+    };
+    const free = (x, y2) => !nearLive(x, y2) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
+      && !live.some(r => x > r.x0 - (r.bus ? Nm : Nb) && x < r.x1 + (r.bus ? Nm : Nb) && y2 > r.y0 - (r.bus ? Nm : Nb) && y2 < r.y1 + (r.bus ? Nm : Nb))
       && !sc2.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
     const gx0 = e.x0 - 2.5, gx1 = e.x1 + 2.5, gy0 = e.y0 - 2.5, gy1 = e.y1 + 2.5;
     const nx = Math.max(1, Math.ceil((gx1 - gx0) / sMax)), ny = Math.max(1, Math.ceil((gy1 - gy0) / sMax));
@@ -1022,6 +1055,37 @@ function fitSite(ctx) {
       d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
       boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
     }
+    // Roll the sphere over what is laid out, and put a mast on the clear ground nearest each
+    // point it still reaches; where masts alone leave something open, the portals keep their
+    // earthwire peaks too, and the gaps are filled again
+    const fill = fallback => {
+      const S2 = layout(d), segs = earthed(S2);
+      let todo = livePoints(S2).filter(P => exposedAt(P, Rs, segs)), left = 0;
+      for (let it = 0; todo.length && it < 80; it++) {
+        // Free ground round the first open point, nearest first: the nearest that closes some of
+        // the open points near it, else simply the nearest
+        const P = todo[0], cand = [];
+        for (let r = 0; r <= Rs && cand.length < 24; r += 1.5) {
+          const m = Math.max(1, Math.round(2 * Math.PI * r / 2));
+          for (let k = 0; k < m && cand.length < 24; k++) { const t = 2 * Math.PI * k / m, x = P[0] + r * Math.cos(t), y2 = P[1] + r * Math.sin(t); if (free(x, y2)) cand.push([x, y2]); }
+        }
+        const nearP = todo.filter(q => Math.hypot(q[0] - P[0], q[1] - P[1]) < 2 * Rs), step = Math.max(1, Math.floor(nearP.length / 80)), probe = nearP.filter((q, i) => i % step === 0 || q === P);
+        let best = null;
+        for (const at of cand) {
+          const trial = segs.concat([[[at[0], at[1], 0], [at[0], at[1], h]]]);
+          if (probe.some(q => !exposedAt(q, Rs, trial))) { best = at; break; }
+        }
+        if (!best && fallback) best = cand[0] || null;
+        if (!best) { const before = todo.length; todo = todo.filter(q => Math.hypot(q[0] - P[0], q[1] - P[1]) > 3); left += before - todo.length; continue; }
+        const at = best;
+        d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
+        boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
+        segs.push([[at[0], at[1], 0], [at[0], at[1], h]]);
+        todo = todo.filter(q => exposedAt(q, Rs, segs));
+      }
+      return left + todo.length;
+    };
+    if (fill(false) > 0 && fill(true) > 0) { d.site.peaks = true; fill(true); }
   }
 
   // The land: E from live parts to the fence and room to walk round; room round the civil works
@@ -1084,7 +1148,7 @@ function itemBoxes(d, noRoads) {
     if (noRoads && it.type === 'road') continue;
     const sh = project(S.prims.filter(p => p.o === it.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
     const b = bboxOf(sh);
-    if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1]);
+    if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1, it.type]);
   }
   return out;
 }

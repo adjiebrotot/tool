@@ -7,6 +7,8 @@ import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 
 const r1 = v => Math.round(v * 10) / 10;
+// Mass of an oil-filled unit, for its foundation and its delivery route
+const massTxt = R => R.out && R.out.mass && R.out.mass.total ? ', about ' + R.out.mass.total + ' t filled (' + R.out.mass.ship + ' t to transport)' : '';
 
 /* Each row: { group, desig, item, desc, rating, spec, unit, qty, bays }. desc says what kind it is
    (break type, earthing switch, units), rating what it is rated for (Um and the insulation levels
@@ -53,10 +55,13 @@ export function schedule(S, d) {
     let spec = '', desc = '';
     if (it.type === 'tx') {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
-      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
+      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
-    else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil';
-    else if (it.type === 'capbank') spec = P.mvar + ' Mvar, ' + P.kv + ' kV';
+    else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+    else if (it.type === 'capbank') {
+      const pl = R.out && R.out.plan;
+      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + (P.conn === 'hbridge' ? 'H-bridge' : 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + (P.fuse === 'ext' ? ', external fuses' : ', fuseless');
+    }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for 10 s';
@@ -77,27 +82,40 @@ export function schedule(S, d) {
   // Site works
   const st = S.site, f = st.fence, fl = 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1])) - (d.site.gateW || 0) - (st.ped ? 1.3 : 0);
   rows.push({ group: 'Site works', desig: '', item: 'Land', spec: d.site.W + ' × ' + d.site.D + ' m', unit: 'm²', qty: r1(d.site.W * d.site.D) });
-  rows.push({ group: 'Site works', desig: '', item: 'Perimeter fence', spec: d.site.fenceH + ' m high, wire mesh', unit: 'm', qty: r1(Math.max(0, fl)) });
+  rows.push({ group: 'Site works', desig: '', item: 'Perimeter fence', spec: d.site.fenceH + ' m high, wire mesh on a concrete plinth, five strands of barbed wire', unit: 'm', qty: r1(Math.max(0, fl)) });
   rows.push({ group: 'Site works', desig: '', item: 'Gate', spec: d.site.gateW + ' m wide', unit: 'no.', qty: d.site.gateW > 0 ? 1 : 0 });
   if (st.ped) rows.push({ group: 'Site works', desig: '', item: 'Pedestrian gate', spec: '1.2 m clear, beside the vehicle gate', unit: 'no.', qty: 1 });
-  if (st.lights && st.lights.length) rows.push({ group: 'Site works', desig: '', item: 'Floodlight mast', spec: '10 m, two floodlights', unit: 'no.', qty: st.lights.length });
+  const masts = (st.lights || []).filter(l => l[2] !== 'pole').length, poles = (st.lights || []).filter(l => l[2] === 'pole').length;
+  if (masts) rows.push({ group: 'Site works', desig: '', item: 'Floodlight mast', spec: '10 m, two floodlights, lowering winch', unit: 'no.', qty: masts });
+  if (poles) rows.push({ group: 'Site works', desig: '', item: 'Perimeter lighting pole', spec: '4 m, one floodlight, 3 m inside the fence', unit: 'no.', qty: poles });
+  const cams = (st.cctv || []).filter(c => c[2] === 'camera').length;
+  if (cams) rows.push({ group: 'Site works', desig: '', item: 'CCTV pole', spec: '6 m, hinged, camera and IR floodlight', unit: 'no.', qty: cams });
+  if ((st.cctv || []).some(c => c[2] === 'reader')) rows.push({ group: 'Site works', desig: '', item: 'Access control', spec: 'card reader at the gate', unit: 'no.', qty: 1 });
+  if (st.grid) {
+    rows.push({ group: 'Site works', desig: '', item: 'Earth grid', spec: 'bare copper 0.6 m deep, ' + st.grid.mesh + ' m mesh, grading ring 1 m outside the fence', unit: 'm', qty: r1(st.grid.len) });
+    if (st.grid.rods) rows.push({ group: 'Site works', desig: '', item: 'Earth rod', spec: st.grid.rodL + ' m, copper bonded steel, on the grading ring', unit: 'no.', qty: st.grid.rods });
+  }
+  if (st.drain && st.drain.separator) rows.push({ group: 'Site works', desig: '', item: 'Oil separator', spec: 'on the yard drain before the soakaway, 10 mg/L oil at the outlet', unit: 'no.', qty: 1 });
   const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
   if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
-  rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: 'crushed rock inside the fence', unit: 'm²', qty: r1((f[1][0] - f[0][0]) * (f[2][1] - f[1][1])) });
-  let road = 0, trench = 0, wall = 0, bund = 0;
+  let road = 0, trench = 0, wall = 0, bund = 0, paved = 0;
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
-    if (R.out.bund) bund += R.out.bund.area * (R.P.bundD || 0.9);
+    if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
+    if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
+  // Crushed rock: the fenced yard and the strip outside the fence, less roads, buildings and bunds
+  const fw = f[1][0] - f[0][0], fd = f[2][1] - f[1][1], rw = st.rockW || 0;
+  rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: '150 mm crushed rock, inside the fence and ' + rw + ' m outside it, roads and buildings excluded', unit: 'm²', qty: r1(Math.max(0, fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw - road - paved)) });
   if (road) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery', unit: 'm²', qty: r1(road) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
-  if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bunds with stone fill', unit: 'm³', qty: r1(bund) });
+  if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; }
   return rows;
 }

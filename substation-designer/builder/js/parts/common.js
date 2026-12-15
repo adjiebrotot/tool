@@ -18,8 +18,12 @@ export function interp(rows, Um) {
   }
   return rows[rows.length - 1].slice(1);
 }
-// Disconnector column spacing A, overall height B and insulator height C (mm) by Um (kV).
-export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 750], [123, 1500, 1813, 1250], [145, 1700, 2093, 1450], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3281, 2300], [420, 4100, 4580, 3223], [550, 5200, 5800, 4200]];
+/* Disconnector column spacing A, overall height B and insulator height C (mm) by Um (kV). C is
+   the IEC 60273 / IEC 62231 station post the makers fit, the same for a disconnector and an
+   earthing switch at one insulation level: 770 mm at 72.5 kV, 1500 at 145, 2300 at 245, 2650 at
+   300 (its 850 kV switching impulse), 3150 at 362, 3650 at 420 (LIWL 1425 kV), 4400 at 550 (EGP
+   SGF, Hapam SSBIII and GSSB, Hitachi Energy SDF). */
+export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 770], [123, 1500, 1813, 1220], [145, 1700, 2093, 1500], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3481, 2650], [362, 3300, 4080, 3150], [420, 4100, 5007, 3650], [550, 5200, 6000, 4400]];
 export const DS_DB = [[36, 950, 795, 500], [72.5, 1500, 1326, 1000], [123, 1800, 1744, 1150], [145, 2130, 1917, 1430], [170, 2450, 2417, 1800], [245, 3200, 2980, 2500], [300, 3200, 2980, 2500], [420, 5280, 4595, 3500], [550, 6600, 5700, 4400]];
 
 /* ---- Structures ------------------------------------------------------------------------
@@ -33,6 +37,13 @@ export function legR(h) { return 0.09 + 0.014 * h; }
 export function legW(h) { return Math.min(0.5, Math.max(0.3, 0.22 + 0.045 * h)); }
 // A concrete plinth (foundation pier) seen above ground: w square, h high.
 export function pad(g, x, y, w = 0.8, h = 0.15) { g.box(x, y, 0, w, w, h, 'conc'); }
+/* An earth riser: a copper strip from the earth grid (0.6 m down) up the face of a leg, bolted to
+   it at zTop. (dx, dy) is the side of the leg it runs up. 3D only: on a plan it is a dot. */
+export function riser(g, x, y, zTop, dx = 1, dy = 0) {
+  const a = g.box(x, y, -0.6, Math.abs(dx) ? 0.008 : 0.04, Math.abs(dx) ? 0.04 : 0.008, zTop + 0.6, 'cu');
+  const b = g.box(x - dx * 0.02, y - dy * 0.02, zTop - 0.06, 0.05, 0.05, 0.06, 'brass');
+  for (const q of [a, b]) if (q) q.only3d = true;
+}
 /* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
    on top (style 'tube'), or a square lattice tower (style 'lattice'). Gives back its half width. */
 export function pedestal(g, x, y, h, style = 'tube', r) {
@@ -42,6 +53,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
     g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
     g.lat([x, y, PLINTH + 0.03], [x, y, h - 0.03], w);
     g.box(x, y, h - 0.03, w + 0.1, w + 0.1, 0.03, 'steel');
+    riser(g, x + w / 2 + 0.01, y + w / 2 - 0.05, PLINTH + 0.35);
     return w / 2;
   }
   const rr = r || legR(h);
@@ -49,6 +61,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
   g.box(x, y, PLINTH, rr * 2 + 0.22, rr * 2 + 0.22, 0.03, 'steel');
   g.cyl(x, y, PLINTH + 0.03, rr, h - PLINTH - 0.06, 'steel', rr * 0.82);
   g.box(x, y, h - 0.03, rr * 2 + 0.12, rr * 2 + 0.12, 0.03, 'steel');
+  riser(g, x + rr + 0.01, y, PLINTH + 0.35);
   return rr;
 }
 /* The support for a row of three poles, at each x in xs, with its top (the face the equipment
@@ -78,6 +91,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
         g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
         g.cyl(x, y, PLINTH + 0.03, w / 2, zl - PLINTH - 0.03, 'steel', w * 0.41);
       }
+      riser(g, x + w / 2 + 0.01, y, PLINTH + 0.35);   // each leg bonded to the grid
       // Knee brace from the leg to the beam
       const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
       g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');
@@ -100,7 +114,7 @@ export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) {
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
 export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1.5, max: 12, step: 0.05, def: c => c.sup, tip: 'Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.' };
-export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.' };
+export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
 /* A switch's normal state, the one every drawing shows: the single line diagram's symbol, the

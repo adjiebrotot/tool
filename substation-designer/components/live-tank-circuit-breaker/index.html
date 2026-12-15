@@ -213,7 +213,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.61 × 8.05 × 6.14 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.68 × 6.73 × 5.34 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -234,10 +234,10 @@
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Column insulator <span class="th-unit">m</span></th><th scope="col">Interrupter length <span class="th-unit">m</span></th><th scope="col">Pole</th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.61 × 4.84 × 3.92</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.45</td><td data-l="Interrupter length, m">0.41</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.61 × 6.03 × 4.54</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.77</td><td data-l="Interrupter length, m">0.71</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.61 × 8.05 × 6.14</td><td data-l="Support height, m">2.7</td><td data-l="Column insulator, m">1.5</td><td data-l="Interrupter length, m">1.38</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">1.71 × 9.79 × 7.98</td><td data-l="Support height, m">3</td><td data-l="Column insulator, m">2.3</td><td data-l="Interrupter length, m">2.12</td><td data-l="Pole">I-type, one break</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.6 × 1.94 × 3.58</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.4</td><td data-l="Interrupter length, m">0.5</td><td data-l="Pole">Vacuum, three poles on one frame</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.61 × 6.03 × 4.59</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.67</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.68 × 6.73 × 5.34</td><td data-l="Support height, m">2.7</td><td data-l="Column insulator, m">1.22</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">1.71 × 9.79 × 7.13</td><td data-l="Support height, m">3</td><td data-l="Column insulator, m">1.96</td><td data-l="Interrupter length, m">1.91</td><td data-l="Pole">I-type, one break</td></tr>
 <tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">6.34 × 15.89 × 8.01</td><td data-l="Support height, m">3.5</td><td data-l="Column insulator, m">3.83</td><td data-l="Interrupter length, m">2.26</td><td data-l="Pole">T-type, two breaks</td></tr>
 </tbody></table></div>
     </section>
@@ -246,13 +246,14 @@
       <h2 id="params-h">Change it in the Designer</h2>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this live tank circuit breaker from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Pole</th><td data-l="Default">I-type, one break</td><td>Live tank SF6 poles: one interrupter on a column up to about 245 kV, two in a T above it from 300 kV, four (two units each side) for 550 kV and above.</td></tr>
+<tr><th scope="row">Pole</th><td data-l="Default">I-type, one break</td><td>Live tank SF6 poles: one interrupter on a column up to 300 kV (Siemens 3AP1, ABB LTB E1), two in a T from 362 to 550 kV (3AP2, LTB E2, GE GL 317), four for 800 kV. Below 52 kV the outdoor breaker is a vacuum breaker.</td></tr>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Column insulator</th><td data-l="Default">1.5 m</td><td></td></tr>
-<tr><th scope="row">Interrupter length</th><td data-l="Default">1.38 m</td><td></td></tr>
-<tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice; tubular columns take less room.</td></tr>
-<tr><th scope="row">Operating mechanism</th><td data-l="Default">One for three poles</td><td>One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing.</td></tr>
+<tr><th scope="row">Column insulator</th><td data-l="Default">1.22 m</td><td>The pole's own support column, from the maker's table: not the station post insulator.</td></tr>
+<tr><th scope="row">Interrupter length</th><td data-l="Default">1.16 m</td><td>Set by the breaking duty and the chamber the maker uses, so it does not follow the voltage in step.</td></tr>
+<tr><th scope="row">Support structure</th><td data-l="Default">One per phase</td><td>A common pole beam on two columns is built for a phase spacing up to about 2.5 m (ABB LTB D1/B: 1.05 to 2.5 m). Wider yard spacing takes one support per pole.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Tubular</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.</td></tr>
+<tr><th scope="row">Operating mechanism</th><td data-l="Default">One for three poles</td><td>One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing. A two- or four-chamber pole is always operated pole by pole.</td></tr>
+<tr><th scope="row">Grading capacitors</th><td data-l="Default">Fitted</td><td>Across the chambers of a two- or four-break pole, where the specification asks for them. Many 420 and 550 kV poles have none.</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 <tr><th scope="row">Rated current</th><td data-l="Default">2,000 A</td><td>Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.</td></tr>
 <tr><th scope="row">Short-circuit breaking current</th><td data-l="Default">40 kA</td><td>IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.</td></tr>
@@ -324,7 +325,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"cb","slug":"live-tank-circuit-breaker","name":"Live tank circuit breaker","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"live-tank-circuit-breaker-33kv":{"L":1.61,"W":4.84,"H":3.92},"live-tank-circuit-breaker-66kv":{"L":1.61,"W":6.03,"H":4.54},"live-tank-circuit-breaker-132kv":{"L":1.61,"W":8.05,"H":6.14},"live-tank-circuit-breaker-220kv":{"L":1.71,"W":9.79,"H":7.98},"live-tank-circuit-breaker-400kv":{"L":6.34,"W":15.89,"H":8.01}}}</script>
+<script type="application/json" id="cmpData">{"type":"cb","slug":"live-tank-circuit-breaker","name":"Live tank circuit breaker","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"live-tank-circuit-breaker-33kv":{"L":1.6,"W":1.94,"H":3.58},"live-tank-circuit-breaker-66kv":{"L":1.61,"W":6.03,"H":4.59},"live-tank-circuit-breaker-132kv":{"L":1.68,"W":6.73,"H":5.34},"live-tank-circuit-breaker-220kv":{"L":1.71,"W":9.79,"H":7.13},"live-tank-circuit-breaker-400kv":{"L":6.34,"W":15.89,"H":8.01}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

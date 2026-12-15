@@ -86,7 +86,7 @@ export const COMPONENTS = [
     sizes: [{ id: '24x10m', label: '24 × 10 m', P: { L: 24, W: 10 } }] },
   { slug: 'marshalling-kiosk', type: 'kiosk', name: 'Marshalling kiosk', group: 'Site and buildings',
     variants: [{ id: '', P: {} }], main: 'standard',
-    sizes: [{ id: 'standard', label: '1.2 × 0.6 × 1.9 m', P: {} }] },
+    sizes: [{ id: 'standard', label: '1.2 × 0.6 × 1.5 m on a 0.6 m base', P: {} }] },
   { slug: 'fire-wall', type: 'fw', name: 'Transformer fire wall', group: 'Site and buildings',
     variants: [{ id: '', P: {} }], main: '10x7m',
     sizes: [

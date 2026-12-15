@@ -205,7 +205,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Voltage</span><select id="cmpSize"><option value="33kv">33 kV (Um 36 kV)</option><option value="66kv">66 kV (Um 72.5 kV)</option><option value="110kv">110 kV (Um 123 kV)</option><option value="132kv" selected>132 kV (Um 145 kV)</option><option value="150kv">150 kV (Um 170 kV)</option><option value="220kv">220 kV (Um 245 kV)</option><option value="275kv">275 kV (Um 300 kV)</option><option value="330kv">330 kV (Um 362 kV)</option><option value="400kv">400 kV (Um 420 kV)</option><option value="500kv">500 kV (Um 550 kV)</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.78 × 8.08 × 5.58 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.78 × 8.21 × 5.03 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -226,11 +226,11 @@
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Insulator height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.74 × 4.87 × 4.12</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.46</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.75 × 6.06 × 4.51</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.79</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.78 × 8.08 × 5.58</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.53</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">1.84 × 9.9 × 6.87</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.35</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">2 × 16.07 × 9.05</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.72</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.74 × 5 × 3.77</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.36</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.75 × 6.2 × 4.11</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.67</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.78 × 8.21 × 5.03</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.32</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.59 × 9.9 × 6.4</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.26</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">2.75 × 16.07 × 8.79</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.81</td></tr>
 </tbody></table></div>
     </section>
 
@@ -239,7 +239,8 @@
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this inductive voltage transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Insulator height</th><td data-l="Default">1.53 m</td><td></td></tr>
+<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>Creepage over Um, chosen for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. A coastal or industrial site needs the heavier classes, and the housing grows with it. Sets the insulator height's default.</td></tr>
+<tr><th scope="row">Insulator height</th><td data-l="Default">1.32 m</td><td>Flange to flange. The default gives the makers' overall height at this voltage and creepage.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 <tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>Primary over the secondary windings, in kV.</td></tr>
@@ -311,7 +312,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"vt","slug":"voltage-transformer","name":"Inductive voltage transformer","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"voltage-transformer-33kv":{"L":1.74,"W":4.87,"H":4.12},"voltage-transformer-66kv":{"L":1.75,"W":6.06,"H":4.51},"voltage-transformer-132kv":{"L":1.78,"W":8.08,"H":5.58},"voltage-transformer-220kv":{"L":1.84,"W":9.9,"H":6.87},"voltage-transformer-400kv":{"L":2,"W":16.07,"H":9.05}}}</script>
+<script type="application/json" id="cmpData">{"type":"vt","slug":"voltage-transformer","name":"Inductive voltage transformer","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"voltage-transformer-33kv":{"L":1.74,"W":5,"H":3.77},"voltage-transformer-66kv":{"L":1.75,"W":6.2,"H":4.11},"voltage-transformer-132kv":{"L":1.78,"W":8.21,"H":5.03},"voltage-transformer-220kv":{"L":2.59,"W":9.9,"H":6.4},"voltage-transformer-400kv":{"L":2.75,"W":16.07,"H":8.79}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

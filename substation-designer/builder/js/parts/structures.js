@@ -11,9 +11,12 @@
      overhead shield wire (IEEE 998).
    - Strain (tension) insulator strings: shackle and link at the steel, a string of cap and pin
      discs whose length follows Um, the line end fitting and a dead-end tension clamp; doubled
-     with yoke plates from Um 300 kV. Strings hang off the girder's bottom chord.          */
+     with yoke plates from Um 300 kV, and on a strung busbar at every voltage (a failed busbar
+     string drops a whole bus). Strings hang off the girder's bottom chord.
+   - Climbing: one column of each structure carries step bolts from 2.7 m up with a fall-arrest
+     rail beside them, and an anti-climb guard of barbed wire round it at 2.4 m.           */
 
-import { Geo, clearanceN, def, r2 } from './common.js';
+import { Geo, clearanceN, def, r2, riser } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
 // Line gantry column width across the bay (checks.js measures the phase to earth gap with it)
@@ -27,8 +30,26 @@ export function baseW(cw, h) { return r2(Math.max(cw * 1.4, h / 8.5)); }
 // Up to 72.5 kV the steelwork is tubular poles with a box girder (lighter loads, shorter spans);
 // from 110 kV it is lattice
 export function tubularAt(Um) { return Um <= 72.5; }
-// Overall length of a strain string with its fittings (m), by Um (kV)
-export function strainLen(Um) { return r2(1.2 + 0.0065 * Um); }
+/* Overall length of a strain string with its fittings (m), by Um (kV): discs at 146 mm pitch and
+   about half a metre of fittings. 3 discs at 33 kV, 6 at 66 kV (1.07 m), 10 at 132 kV (1.82 m),
+   15 at 220 kV (2.92 m), 23 at 400 kV (5.45 m) (CBIP practice; TasNetworks close to it). */
+const STRAIN_L = [[36, 0.9], [72.5, 1.1], [145, 1.85], [245, 2.95], [300, 3.5], [362, 4.3], [420, 5.45], [550, 6.5]];
+export function strainLen(Um) {
+  const T = STRAIN_L, i = T.findIndex(r => r[0] >= Um);
+  if (i <= 0) return T[i < 0 ? T.length - 1 : 0][1];
+  const [a, b] = [T[i - 1], T[i]];
+  return r2(a[1] + (b[1] - a[1]) * (Um - a[0]) / (b[0] - a[0]));
+}
+
+/* Step bolts up one column from 2.7 m with a fall-arrest rail beside them, and an anti-climb
+   guard round it at 2.4 m: (x, y) the column's centre, wx and wy its size, the bolts on its
+   -y face, from z0 to z1. */
+export function climbing(g, x, y, wx, wy, z0, z1) {
+  const ys = y - wy / 2 - 0.02;
+  for (let z = Math.max(z0, 2.7); z < z1 - 0.2; z += 0.4) g.cylAx([x - 0.1, ys, z], [x - 0.1, ys - 0.16, z], 0.009, 'galv');
+  g.box(x + 0.08, ys - 0.04, Math.max(z0, 2.6), 0.03, 0.03, Math.max(0.5, z1 - Math.max(z0, 2.6)), 'steel');
+  if (z1 > 3) g.box(x, y, 2.3, wx + 0.5, wy + 0.5, 0.3, 'fence');
+}
 
 /* ---- Bundled conductors ---------------------------------------------------------------------
    From 300 kV a phase is a twin bundle (quad from 550 kV): sub-conductors 0.45 m apart, held by a
@@ -76,6 +97,7 @@ export function bundleParts(pts, n, r, o = {}) {
 export function pier(g, x, y, ax, ay, h = 0.3) {
   g.box(x, y, 0, ax, ay, h, 'conc');
   g.box(x, y, h, Math.max(0.2, ax - 0.25), Math.max(0.2, ay - 0.25), 0.03, 'steel');
+  riser(g, x + ax / 2 + 0.01, y, h + 0.15);   // bonded to the earth grid up the pier to the base plate
   return h + 0.03;
 }
 /* A lattice column at (x, y) from z0 to z1: wx0 wide along x at the base tapering to wx1, wy wide
@@ -97,12 +119,12 @@ export function earthPeak(g, x, y, z0, h, wx, wy) {
 }
 /* A strain insulator string from a (on the steel) to b (the conductor end), for Um. Double
    strings, side by side with yoke plates, from Um 300 kV. */
-export function strainString(g, a, b, Um, mat = 'glass') {
+export function strainString(g, a, b, Um, mat = 'glass', dbl = false) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
   if (L < 0.3) return;
   const e = d.map(v => v / L), at = (p, k) => [p[0] + e[0] * k, p[1] + e[1] * k, p[2] + e[2] * k];
   const fs = Math.min(0.2, L * 0.1), fl = Math.min(0.32, L * 0.15);   // fittings at the steel and line ends
-  if (Um >= 300) {
+  if (Um >= 300 || dbl) {
     const hl = Math.hypot(e[0], e[1]) || 1, n = [-e[1] / hl * 0.225, e[0] / hl * 0.225], yaw = Math.atan2(e[1], e[0]);
     const ya = at(a, fs * 0.6), yb = at(b, -fl * 0.6);
     g.cylAx(a, ya, 0.022, 'steel');
@@ -120,14 +142,15 @@ export function strainString(g, a, b, Um, mat = 'glass') {
   // Dead-end tension clamp, in line with the conductor
   g.cylAx(at(b, -0.15), at(b, 0.15), 0.035, 'alu');
   // Arcing horns from 170 kV: a rod down from each end fitting, its tip bent in over the string, so a
-  // flashover strikes the horns and not the discs. From 420 kV the live end also carries a grading ring.
+  // flashover strikes the horns and not the discs. From 330 kV (Um 362) the live end also carries
+  // a grading ring, the corona control Australian practice asks for there.
   if (Um >= 170 && L > 1.2) {
     const hz = Math.min(0.32, 0.12 + 0.0007 * Um), bend = Math.min(0.18, L * 0.1);
     for (const [p, s] of [[at(a, fs + 0.04), 1], [at(b, -fl - 0.02), -1]]) {
       const top = [p[0], p[1], p[2] - hz], tip = [top[0] + e[0] * s * bend, top[1] + e[1] * s * bend, top[2] + e[2] * s * bend];
       g.cylAx(p, top, 0.011, 'galv'); g.cylAx(top, tip, 0.011, 'galv');
     }
-    if (Um >= 420) {
+    if (Um >= 362) {
       const hl = Math.hypot(e[0], e[1]) || 1, u = [-e[1] / hl, e[0] / hl, 0], w = [0, 0, 1], R = Um >= 500 ? 0.34 : 0.3, c0 = at(b, -fl * 0.9), pr = [];
       for (let i = 0; i <= 16; i++) { const t = i / 16 * 2 * Math.PI; pr.push([c0[0] + (u[0] * Math.cos(t)) * R, c0[1] + (u[1] * Math.cos(t)) * R, c0[2] + Math.sin(t) * R * w[2]]); }
       g.tube(pr, 0.016, 'alu');
@@ -144,6 +167,7 @@ export function portalFrame(g, x, ya, yb, o) {
     const z0 = pier(g, x, y, wb + 0.45, cw + 0.45);
     latColumn(g, x, y, z0, zTop, wb, cw, cw, o.colBr || 'z');
     if (o.peak > 0) tips.push(earthPeak(g, x, y, zTop, o.peak, cw, cw));
+    if (y === ya && o.climb !== false) climbing(g, x, y, wb, cw, z0, zTop);
   }
   const s = Math.sign(yb - ya) || 1;
   latGirder(g, [x, ya + s * cw / 2, zBot + gd / 2], [x, yb - s * cw / 2, zBot + gd / 2], cw, gd, 'z');
@@ -158,6 +182,7 @@ export function tubeFrame(g, x, ya, yb, o) {
     const z0 = pier(g, x, y, 2 * rb + 0.6, 2 * rb + 0.6);
     g.box(x, y, z0, 2 * rb + 0.25, 2 * rb + 0.25, 0.04, 'steel');
     g.cyl(x, y, z0 + 0.04, rb, zTop - z0 - 0.04, 'steel', rt);
+    if (y === ya && o.climb !== false) climbing(g, x, y, 2 * rb, 2 * rb, z0, zTop);
     if (o.peak > 0) {
       g.cyl(x, y, zTop, Math.min(rt, 0.11), o.peak, 'steel', 0.05);
       g.cyl(x, y, zTop + o.peak, 0.03, 0.14, 'steel');
@@ -190,25 +215,26 @@ def({
     const face = tube ? 0.2 : cw / 2, e = Math.max(0.5, P.strL);
     const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000;
     // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
-    // itself drops to the first tower), so the jumper between the two dead ends is not asked to
-    // hang a full N below the beam on its own
+    // itself drops to the first tower). The gantry is a terminal support: the line is strained on
+    // its side only, and the bay's downlead leaves the dead-end clamp, looping under the girder
+    // N + 0.1 m clear of its faces before it drops to the equipment (no tension set on the
+    // station side, where nothing pulls)
     const drop = Math.min(1.4, 0.3 * e), h = 2 * (face + e), tf = e / h;
     const D = r2(Math.max(0.3, 0.15 + N + 0.1 - drop) / (4 * tf * (1 - tf)));
     const nb = bundleN(c.Um), rc = c.cond / 2;
     const put = (pts, tp) => { for (const q of bundleParts(pts, nb, rc, tp)) g.add(q); };
     ctx.ph.forEach((y, k) => {
-      // Tension strings off the bottom chord: towards the line, and towards the station, where the
-      // bay's downlead takes off from the dead-end clamp
-      const zc = zBot - 0.1 - drop, b = [face + e, y, zc], t = [-(face + e), y, zc];
+      // The tension string off the bottom chord towards the line, and the line out of its clamp
+      const zc = zBot - 0.1 - drop, b = [face + e, y, zc];
       strainString(g, [face, y, zBot + 0.05], b, c.Um);
-      strainString(g, [-face, y, zBot + 0.05], t, c.Um);
       if (P.stub > 0) put(lineStub(b, P.stub, 1, 0));
-      // Jumper under the girder, line side to station side, passing its faces N + 0.1 m below
-      // the bottom chord
+      // The downlead from the dead-end clamp under the girder, N + 0.1 m below its faces, to
+      // the low point under its centre, where the bay's conductor takes over
       const jp = [];
-      for (let j = 0; j <= 12; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
+      for (let j = 0; j <= 6; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
       put(jp);
-      // d: where the bay's downlead lands (the station side dead end)
+      const t = jp[jp.length - 1];
+      // d: where the bay's downlead lands
       term.push({ t, d: t });
       ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
     });
@@ -245,9 +271,11 @@ def({
   type: 'mast', name: 'Lightning mast', short: 'Lightning mast', group: 'site', desig: 'LM1', kind: 'item',
   params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' }],
-  /* The mast stands on a concrete pier, a base plate with its four anchor bolts. The tubular
-     mast is two tapered sections (a slip joint between them); the lattice mast is a tapered
-     square tower, K braced, with a cap plate. Both end in a finial, a tapered air terminal with
+  /* The mast stands on a concrete pier. The tubular mast's round base flange is held by a ring
+     of holding-down bolts, 8 to 20 m and 12 above (an 18 m monopole takes 10 × M30); it is two
+     tapered sections (a slip joint between them). The lattice mast is a tapered square tower,
+     K braced, with a cap plate, each leg on its own anchor bolts. Step bolts and a fall-arrest
+     rail go up one side from 2.7 m, above an anti-climb guard. Both end in a finial, a tapered air terminal with
      a ball tip about a tenth of the height long. The finial's tip is the height the protective
      angle or rolling sphere is struck from. */
   build(P) {
@@ -257,15 +285,19 @@ def({
     const zb = 0.3, zt = Math.max(zb + 1, h - fin);
     if (P.style === 'tubular') {
       const rb = r2(Math.min(0.45, 0.15 + 0.009 * h)), zm = zb + 0.05 + (zt - zb) * 0.5, rm = rb * 0.68;
-      g.box(0, 0, zb, 2 * rb + 0.5, 2 * rb + 0.5, 0.05, 'steel');
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.cyl(sx * (rb + 0.15), sy * (rb + 0.15), zb + 0.05, 0.02, 0.07, 'galv');
+      const nb = h > 20 ? 12 : 8, Rf = rb + 0.2;
+      g.cyl(0, 0, zb, Rf + 0.06, 0.05, 'steel');
+      for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * Rf, Math.sin(a) * Rf, zb + 0.05, 0.022, 0.08, 'galv'); }
       g.cyl(0, 0, zb + 0.05, rb, zm - zb - 0.05, 'galv', rm);
       g.cyl(0, 0, zm, rm * 1.04, zt - zm, 'galv', Math.max(0.07, rb * 0.3));
+      climbing(g, 0, 0, 2 * rb, 2 * rb, zb, zt);
     } else {
       const wb = r2(Math.min(2.0, Math.max(1.0, h / 12))), wt = 0.4;
       g.box(0, 0, zb, wb + 0.3, wb + 0.3, 0.04, 'steel');
       g.lat([0, 0, zb + 0.04], [0, 0, zt], wb, 'galv', { w2: wt, br: 'k' });
       g.box(0, 0, zt, wt + 0.1, wt + 0.1, 0.04, 'steel');
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const d of [-0.07, 0.07]) g.cyl(sx * wb / 2 + d, sy * wb / 2, zb + 0.04, 0.018, 0.07, 'galv');
+      climbing(g, 0, 0, wb, wb, zb, zt);
     }
     g.cyl(0, 0, zt, 0.05, h - zt - 0.04, 'galv', 0.012);
     g.sph(0, 0, h - 0.03, 0.035, 'galv');

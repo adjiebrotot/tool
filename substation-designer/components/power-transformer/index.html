@@ -121,7 +121,7 @@
       "name": "How much space does a 60 MVA 132/33 kV transformer need?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 24600 L) or put a fire wall between them."
+        "text": "The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them."
       }
     },
     {
@@ -189,7 +189,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it is sized to hold 110% of the oil, a common utility rule, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
+          <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
           <p>The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
@@ -234,10 +234,10 @@
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Tank length <span class="th-unit">m</span></th><th scope="col">Tank width <span class="th-unit">m</span></th><th scope="col">Tank height <span class="th-unit">m</span></th><th scope="col">Oil volume <span class="th-unit">L</span></th></tr></thead><tbody>
-<tr><th scope="row">20 MVA 66/11 kV</th><td data-l="L × W × H, m">8.36 × 11.66 × 5.85</td><td data-l="Tank length, m">4.86</td><td data-l="Tank width, m">2.46</td><td data-l="Tank height, m">3.25</td><td data-l="Oil volume, L">11,400</td></tr>
-<tr><th scope="row">60 MVA 132/33 kV</th><td data-l="L × W × H, m">8.82 × 13.2 × 7.22</td><td data-l="Tank length, m">6.4</td><td data-l="Tank width, m">2.92</td><td data-l="Tank height, m">3.8</td><td data-l="Oil volume, L">24,600</td></tr>
-<tr><th scope="row">160 MVA 220/66 kV</th><td data-l="L × W × H, m">9.35 × 14.98 × 8.76</td><td data-l="Tank length, m">8.18</td><td data-l="Tank width, m">3.45</td><td data-l="Tank height, m">4.44</td><td data-l="Oil volume, L">48,900</td></tr>
-<tr><th scope="row">500 MVA 400/220 kV</th><td data-l="L × W × H, m">10.1 × 17.68 × 11.25</td><td data-l="Tank length, m">10.88</td><td data-l="Tank width, m">4.2</td><td data-l="Tank height, m">5.42</td><td data-l="Oil volume, L">108,500</td></tr>
+<tr><th scope="row">20 MVA 66/11 kV</th><td data-l="L × W × H, m">8.36 × 11.66 × 5.85</td><td data-l="Tank length, m">4.86</td><td data-l="Tank width, m">2.46</td><td data-l="Tank height, m">3.25</td><td data-l="Oil volume, L">13,800</td></tr>
+<tr><th scope="row">60 MVA 132/33 kV</th><td data-l="L × W × H, m">8.82 × 13.2 × 7.22</td><td data-l="Tank length, m">6.4</td><td data-l="Tank width, m">2.92</td><td data-l="Tank height, m">3.8</td><td data-l="Oil volume, L">29,900</td></tr>
+<tr><th scope="row">160 MVA 220/66 kV</th><td data-l="L × W × H, m">9.35 × 14.98 × 8.76</td><td data-l="Tank length, m">8.18</td><td data-l="Tank width, m">3.45</td><td data-l="Tank height, m">4.44</td><td data-l="Oil volume, L">65,200</td></tr>
+<tr><th scope="row">500 MVA 400/220 kV</th><td data-l="L × W × H, m">10.1 × 17.68 × 11.25</td><td data-l="Tank length, m">10.88</td><td data-l="Tank width, m">4.2</td><td data-l="Tank height, m">5.42</td><td data-l="Oil volume, L">131,200</td></tr>
 </tbody></table></div>
     </section>
 
@@ -248,7 +248,8 @@
 <tr><th scope="row">Rating</th><td data-l="Default">60 MVA</td><td></td></tr>
 <tr><th scope="row">HV winding</th><td data-l="Default">132 kV</td><td></td></tr>
 <tr><th scope="row">LV winding</th><td data-l="Default">33 kV</td><td></td></tr>
-<tr><th scope="row">Vector group</th><td data-l="Default">YNd1</td><td></td></tr>
+<tr><th scope="row">Vector group</th><td data-l="Default">YNd1</td><td>From 220 kV with an LV of 66 kV or more the default is an autotransformer with a delta tertiary (YNa0d11). A delta tertiary (a third group starting with d) draws its bushings.</td></tr>
+<tr><th scope="row">Tertiary winding</th><td data-l="Default">11 kV</td><td>Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.</td></tr>
 <tr><th scope="row">Cooling</th><td data-l="Default">ONAN/ONAF</td><td>Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).</td></tr>
 <tr><th scope="row">Tank length</th><td data-l="Default">6.4 m</td><td></td></tr>
 <tr><th scope="row">Tank width</th><td data-l="Default">2.92 m</td><td></td></tr>
@@ -256,16 +257,18 @@
 <tr><th scope="row">HV bushing spacing</th><td data-l="Default">1.6 m</td><td>Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.</td></tr>
 <tr><th scope="row">LV bushing spacing</th><td data-l="Default">0.62 m</td><td></td></tr>
 <tr><th scope="row">LV connection</th><td data-l="Default">Cable box up to 36 kV, else bushings</td><td>A cable box on the tank side takes the LV cables down into a duct, to the LV yard or the switchgear building. Open bushings take a strung or tubular connection.</td></tr>
-<tr><th scope="row">Oil volume</th><td data-l="Default">24,600 L</td><td>Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and the oil containment the bund must hold.</td></tr>
+<tr><th scope="row">Oil volume</th><td data-l="Default">29,900 L</td><td>Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and the oil containment the bund must hold. The default grows with the HV and is lower for an autotransformer.</td></tr>
 <tr><th scope="row">Radiator banks per end</th><td data-l="Default">2</td><td></td></tr>
 <tr><th scope="row">Impedance</th><td data-l="Default">10 %</td><td>Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.</td></tr>
-<tr><th scope="row">Tap changer</th><td data-l="Default">On-load tap changer</td><td>An on-load changer adds its own head, drive cabinet and oil compartment. An off-circuit changer is a hand wheel on the tank side.</td></tr>
+<tr><th scope="row">Tap changer</th><td data-l="Default">On-load tap changer</td><td>An on-load changer sits in the tank: its head shows on the cover, with a drive shaft to the motor drive cabinet and its own conservator compartment. An off-circuit changer is a hand wheel on the tank side.</td></tr>
 <tr><th scope="row">Tap range</th><td data-l="Default">+/-10 %, 17 positions</td><td></td></tr>
 <tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>Distance from the transformer (radiators included) to the inside of the bund wall.</td></tr>
-<tr><th scope="row">Bund depth</th><td data-l="Default">0.9 m</td><td>Effective depth of the oil containment pit under the stone fill. The default holds 110% of the oil, and at least 0.9 m.</td></tr>
+<tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td>Only open space holds oil. Stone on a grating leaves the pit under it open. A pit full of stone holds oil only in its voids, about 40% (RUS 1724E-302). Some utilities allow no stone in the bund at all.</td></tr>
+<tr><th scope="row">Water allowance</th><td data-l="Default">12 m³</td><td>Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.</td></tr>
+<tr><th scope="row">Bund depth</th><td data-l="Default">1.15 m</td><td>Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.</td></tr>
 <tr><th scope="row">Fire walls</th><td data-l="Default">None</td><td>A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.</td></tr>
 <tr><th scope="row">Fire wall up to</th><td data-l="Default">Top of the conservator</td><td>IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.</td></tr>
-<tr><th scope="row">Fire wall height</th><td data-l="Default">6.65 m</td><td></td></tr>
+<tr><th scope="row">Fire wall height</th><td data-l="Default">6.57 m</td><td></td></tr>
 </tbody></table></div>
     </section>
 
@@ -282,7 +285,7 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
-        <details><summary>How much space does a 60 MVA 132/33 kV transformer need?</summary><p>The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 24600 L) or put a fire wall between them.</p></details>
+        <details><summary>How much space does a 60 MVA 132/33 kV transformer need?</summary><p>The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.</p></details>
         <details><summary>What fire separation does IEC 61936-1 ask between transformers?</summary><p>It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>

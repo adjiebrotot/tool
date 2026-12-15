@@ -54,6 +54,25 @@ function filletSurface(g, cx, cy, r, a0, a1, h = 0.45 * r + 0.3) {
     g.box(cx + rc * Math.cos(tm), cy + rc * Math.sin(tm), -SURF, h, 2 * (r + h) * Math.tan(dl / 2) + 0.02, SURF, 'asph', tm);
   }
 }
+/* Widening on the inside of a bend for the design vehicle, a 24 m low loader (about 200 t on
+   20 t axles): its outer front wheel kept 0.6 m off the outer kerb, the trailer tracking inside it
+   by R - sqrt(R^2 - sum l^2), with sum l^2 about 180 m^2 for the tractor and trailer, 3 m wide and
+   0.6 m off the inside kerb. A bend that turns less than 90 degrees widens in proportion. The
+   inside kerb becomes a tighter arc tangent to the same kerb lines: { Ci, ri2, e, area }. */
+function bendWiden(A, W) {
+  const phi = Math.abs(A.a1 - A.a0), Rw = A.ro - 0.6;
+  const ot = Rw * Rw > 180 ? Rw - Math.sqrt(Rw * Rw - 180) : Rw;
+  const e = Math.min(1.5 * W, Math.max(0, (ot + 3.6 - W) * Math.min(1, phi / (Math.PI / 2))));
+  if (e < 0.2) return null;
+  const sa = Math.cos(phi / 2), k = 1 / sa - 1;            // apex widening per metre the inside radius shrinks
+  const d = Math.min(Math.max(0, A.ri - 3), k > 1e-6 ? e / k : 0), ri2 = A.ri - d;   // the inside kerb keeps a 3 m radius
+  if (d < 0.1) return null;
+  const am = (A.a0 + A.a1) / 2, off = d / sa;
+  const Ci = [A.cx + Math.cos(am) * off, A.cy + Math.sin(am) * off];
+  // Paved area added: the two corner regions' difference, r^2 (tan(phi/2) - phi/2) each
+  const corner = r => r * r * (Math.tan(phi / 2) - phi / 2);
+  return { Ci, ri2, e: d * k, area: corner(A.ri) - corner(ri2) };
+}
 // A centre line, a drawing convention: on the plan only
 function centreLine(g, pts) { const t = g.tube(pts.map(p => [p[0], p[1], 0.002]), 0.01, 'rdcl'); t.only2d = true; return t; }
 
@@ -65,6 +84,7 @@ def({
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 2, max: 600, step: 0.5, def: () => 30, hide: true },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 15, step: 0.1, def: () => 4.5, tip: 'Kerb face to kerb face. 5 to 6 m for transformer delivery, 3.5 to 4 m for inspection.' },
     { k: 'R', label: 'Corner radius', unit: 'm', min: 1, max: 40, step: 0.5, def: () => 12, tip: 'Inside kerb radius where it turns a corner; a branch off another road turns in on half of it. 9 to 15 m lets a low loader carrying a transformer turn.' },
+    { k: 'widen', label: 'Bend widening', opts: [['auto', 'For a 24 m low loader, on a road 5 m wide or more'], ['off', 'None']], def: () => 'auto', tip: 'A low loader\'s trailer runs inside its tractor on a bend. The inside of each bend is paved out to its swept path: 3 m wide, 0.6 m clear of each kerb.' },
     { k: 'kerb', label: 'Kerbs', opts: [['both', 'Both sides'], ['l', 'Left side only'], ['r', 'Right side only'], ['none', 'None']], def: () => 'both' },
     { k: 'cl', label: 'Centre line', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' },
     { k: 'tag', label: 'Label on the plan', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' }],
@@ -121,7 +141,29 @@ def({
     for (const A of N.arcs) {
       ringSurface(g, A.cx, A.cy, A.ri, A.ro, A.a0, A.a1);
       ringSurface(g, A.cx, A.cy, Math.max(0, A.ri - KERB), A.ro + KERB, A.a0, A.a1, 'base', -SURF - SUBB, SUBB, true);
-      if (A.ri > 0.2 && kerbOn(A.sIn)) kerbArc(g, A.cx, A.cy, A.ri - KERB / 2, A.a0, A.a1);
+      const wd = P.widen !== 'off' && W >= 5 ? bendWiden(A, W) : null;
+      if (wd) {
+        // The widened inside: paving out to a tighter inside kerb, tangent to the same kerb lines
+        const { Ci, ri2 } = wd, n = Math.max(4, Math.ceil(Math.abs(A.a1 - A.a0) * A.ri / 0.6)), dl = Math.abs(A.a1 - A.a0) / n;
+        for (let i = 0; i < n; i++) {
+          const tm = A.a0 + (A.a1 - A.a0) * (i + 0.5) / n, ux = Math.cos(tm), uy = Math.sin(tm);
+          const bx = Ci[0] - A.cx, by = Ci[1] - A.cy, b = ux * bx + uy * by, cc = bx * bx + by * by - A.ri * A.ri;
+          const far = -b + Math.sqrt(Math.max(0, b * b - cc)) + 0.05, near = ri2 * Math.cos(dl / 2);
+          if (far - near < 0.02) continue;
+          const rc = (far + near) / 2, ch = 2 * far * Math.tan(dl / 2) + 0.02;
+          g.box(Ci[0] + rc * ux, Ci[1] + rc * uy, -SURF, far - near, ch, SURF, 'asph', tm);
+        }
+        if (kerbOn(A.sIn)) {
+          if (ri2 > 0.2) kerbArc(g, Ci[0], Ci[1], ri2 - KERB / 2, A.a0, A.a1);
+          for (const a of [A.a0, A.a1]) {
+            const u = [Math.cos(a), Math.sin(a)], r = (A.ri + ri2) / 2 - KERB / 2;
+            const p = [A.cx + u[0] * (A.ri - KERB / 2), A.cy + u[1] * (A.ri - KERB / 2)], q = [Ci[0] + u[0] * (ri2 - KERB / 2), Ci[1] + u[1] * (ri2 - KERB / 2)];
+            const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (len > 0.05 && r > -1) g.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, -KERB_D, len + KERB, KERB, KERB_D + KERB_UP, 'kerb', Math.atan2(q[1] - p[1], q[0] - p[0]));
+          }
+        }
+        area += wd.area;
+      } else if (A.ri > 0.2 && kerbOn(A.sIn)) kerbArc(g, A.cx, A.cy, A.ri - KERB / 2, A.a0, A.a1);
       if (kerbOn(-A.sIn)) kerbArc(g, A.cx, A.cy, A.ro + KERB / 2, A.a0, A.a1);
       const pts = [];
       for (let i = 0; i <= 16; i++) { const t = A.a0 + (A.a1 - A.a0) * i / 16; pts.push([A.cx + A.rc * Math.cos(t), A.cy + A.rc * Math.sin(t)]); }
@@ -175,7 +217,7 @@ def({
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 60, step: 0.5, def: () => 8 },
     { k: 'n', label: 'Ducts', unit: '', min: 1, max: 24, step: 1, def: () => 4 },
     { k: 'd', label: 'Duct diameter', unit: 'm', min: 0.05, max: 0.3, step: 0.01, def: () => 0.15 },
-    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.6, tip: 'Finished ground level to the top of the upper ducts.' }],
+    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'Finished ground level to the top of the upper ducts. HV cables want at least 0.75 m of cover (TransGrid), more under a heavy haul road.' }],
   build(P) {
     const g = new Geo(), L = P.L, n = Math.max(1, Math.round(P.n)), d = P.d, r = d / 2;
     const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows), pitch = d + 0.06;

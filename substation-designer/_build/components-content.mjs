@@ -184,12 +184,12 @@ export const CONTENT = {
     desc: 'An oil-immersed power transformer with radiators, conservator, HV and LV bushings, tap changer and its oil bund, from 20 to 500 MVA.',
     lead: 'An oil-immersed power transformer on its bund, with tank, radiators, conservator, bushings, tap changer and cable box, sized by rating and voltage.',
     about: [
-      'The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it is sized to hold 110% of the oil, a common utility rule, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.',
+      'The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.',
       'The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.',
     ],
     keys: ['L', 'W', 'H', 'oil'],
     faq: [
-      ['How much space does a 60 MVA 132/33 kV transformer need?', 'The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 24600 L) or put a fire wall between them.'],
+      ['How much space does a 60 MVA 132/33 kV transformer need?', 'The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.'],
       ['What fire separation does IEC 61936-1 ask between transformers?', 'It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.'],
     ],
   },
@@ -210,17 +210,17 @@ export const CONTENT = {
     about: [
       'A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.',
     ],
-    keys: ['L', 'W', 'tiers'],
+    keys: ['L', 'rw', 'tiers'],
     faq: [
       ['What is the difference between a fuseless and an externally fused capacitor bank?', 'An externally fused bank has a fuse on each unit, which blows when the unit fails. A fuseless bank puts many elements in series, so one failed element only shorts a small part of the string, and is protected by unbalance current instead.'],
     ],
   },
   'neutral-earthing-resistor': {
     kw: 'Neutral earthing resistor CAD model',
-    desc: 'An outdoor neutral earthing resistor (NER) in its ventilated enclosure on insulators, with its bushing.',
-    lead: 'A neutral earthing resistor in its ventilated steel enclosure, standing on insulators.',
+    desc: 'An outdoor neutral earthing resistor (NER) in its earthed, ventilated enclosure on steel legs, with a cable box or a bushing.',
+    lead: 'A neutral earthing resistor in its ventilated steel enclosure, earthed and standing on galvanised legs.',
     about: [
-      'A neutral earthing resistor (NER) connects a transformer\'s star point to earth through a resistance, to hold an earth fault current down to a few hundred amps on a distribution system. 20 Ω on a 33 kV system gives about 950 A. It stands beside the transformer whose LV neutral it earths.',
+      'A neutral earthing resistor (NER) connects a transformer\'s star point to earth through a resistance, to hold an earth fault current down to a few hundred amps on a distribution system. 20 Ω on a 33 kV system gives about 950 A. It stands beside the transformer whose LV neutral it earths. The neutral comes in by cable to a box with a CT up to 11 kV, and on a bushing above.',
     ],
     keys: ['ohm', 'un'],
     faq: [
@@ -229,14 +229,14 @@ export const CONTENT = {
   },
   'auxiliary-transformer': {
     kw: 'Auxiliary transformer CAD model',
-    desc: 'A station service (auxiliary) transformer, pad mounted on a plinth or pole mounted, with HV bushings and LV cable box.',
+    desc: 'A station service (auxiliary) transformer, pad mounted on a plinth or pole mounted, with its HV and LV terminations.',
     lead: 'The small transformer that feeds a substation\'s own 400 V supply, on a pad or on a pole.',
     about: [
       'An auxiliary transformer (a station service transformer) takes a few hundred kVA from the substation\'s lowest voltage, or from a local feeder, to supply the batteries, lighting, heaters and the transformers\' cooling fans. Two are usual in a transmission substation, so one can fail.',
     ],
     variants: {
-      pad: 'A ground-mounted tank on a concrete plinth, cabled to the building.',
-      pole: 'A small tank on a pole, fed from an overhead line outside the yard.',
+      pad: 'A ground-mounted tank on a concrete plinth, with the HV cable in a box on one side and the LV cable to the building on the other.',
+      pole: 'A small tank on a pole, fed from an overhead line outside the yard, with an arrester beside each HV bushing.',
     },
     keys: ['kva', 'hv'],
     faq: [],
@@ -253,7 +253,7 @@ export const CONTENT = {
   },
   'marshalling-kiosk': {
     kw: 'Marshalling kiosk CAD model',
-    desc: 'An outdoor substation marshalling kiosk: a stainless or galvanised cabinet on a plinth, 1.2 × 0.6 × 1.9 m.',
+    desc: 'An outdoor substation marshalling kiosk: a stainless or galvanised cabinet 1.2 × 0.6 × 1.5 m on a 0.6 m base.',
     lead: 'The outdoor cabinet in each bay where the equipment\'s wiring is gathered before it goes to the control building.',
     about: [
       'A marshalling kiosk collects the control, CT and VT wiring of a bay\'s equipment onto terminal blocks, so a few multicore cables run to the control building instead of one from every device. It stands at the bay\'s edge on a cable trench.',
@@ -266,7 +266,7 @@ export const CONTENT = {
     desc: 'A reinforced concrete fire wall between transformers, on its footing.',
     lead: 'A concrete fire wall to stand between two transformers closer than their oil separation.',
     about: [
-      'IEC 61936-1 asks for a fire wall between transformers that stand closer than the separation their oil volume sets, and between a transformer and a building. The wall should reach the top of the conservator and run the length of the unit plus 1 m each end. A rating of EI 60 is usual.',
+      'IEC 61936-1 asks for a fire wall between transformers that stand closer than the separation their oil volume sets, and between a transformer and a building. The wall should reach the top of the conservator and run the length of the oil sump (the bund) it screens. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120.',
     ],
     keys: ['L', 'T', 'H'],
     faq: [
@@ -278,7 +278,7 @@ export const CONTENT = {
     desc: 'A substation lightning mast (shield mast) as a lattice tower or a tapered tubular pole, 15 to 30 m.',
     lead: 'A free-standing shield mast that catches lightning before it reaches the busbars and equipment.',
     about: [
-      'Lightning masts and earth wires over the gantries shield a substation\'s live parts from direct strikes. The rolling sphere method (IEEE 998) finds the zone a set of masts protects. The Substation Designer places masts on a grid but does not compute that zone.',
+      'Lightning masts and earth wires over the gantries shield a substation\'s live parts from direct strikes. The rolling sphere method (IEEE 998) finds the zone a set of masts protects. The Substation Designer places masts on a grid and checks the busbars and conductors against a rolling sphere.',
     ],
     variants: {
       lattice: 'A square galvanised angle tower, the common kind in a transmission yard.',
@@ -292,7 +292,7 @@ export const CONTENT = {
     desc: 'A standby diesel generator in its acoustic enclosure, with the exhaust stack, on a plinth.',
     lead: 'A standby diesel generator set in a weatherproof acoustic enclosure, for the station supply when the auxiliary transformers are off.',
     about: [
-      'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on its own plinth with a fuel tank in its base.',
+      'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating.',
     ],
     keys: ['kva', 'L', 'W', 'H'],
     faq: [],

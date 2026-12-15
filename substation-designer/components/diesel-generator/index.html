@@ -173,7 +173,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>A standby generator keeps the substation's batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on its own plinth with a fuel tank in its base.</p>
+          <p>A standby generator keeps the substation's batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -196,7 +196,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="200kva" selected>200 kVA</option><option value="500kva">500 kVA</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">5.47 × 2.83 × 3.23 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">5.1 × 2.8 × 3.74 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -217,8 +217,8 @@
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Rating <span class="th-unit">kVA</span></th><th scope="col">Length <span class="th-unit">m</span></th><th scope="col">Width <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">200 kVA</th><td data-l="L × W × H, m">5.47 × 2.83 × 3.23</td><td data-l="Rating, kVA">200</td><td data-l="Length, m">4.27</td><td data-l="Width, m">1.23</td><td data-l="Height, m">1.9</td></tr>
-<tr><th scope="row">500 kVA</th><td data-l="L × W × H, m">7.97 × 3.03 × 3.3</td><td data-l="Rating, kVA">500</td><td data-l="Length, m">6.77</td><td data-l="Width, m">1.43</td><td data-l="Height, m">1.97</td></tr>
+<tr><th scope="row">200 kVA</th><td data-l="L × W × H, m">5.1 × 2.8 × 3.74</td><td data-l="Rating, kVA">200</td><td data-l="Length, m">3.9</td><td data-l="Width, m">1.2</td><td data-l="Height, m">2.41</td></tr>
+<tr><th scope="row">500 kVA</th><td data-l="L × W × H, m">6.6 × 3.49 × 3.95</td><td data-l="Rating, kVA">500</td><td data-l="Length, m">5.4</td><td data-l="Width, m">1.89</td><td data-l="Height, m">2.62</td></tr>
 </tbody></table></div>
     </section>
 
@@ -227,9 +227,10 @@
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this standby diesel generator from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 200 kVA.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">200 kVA</td><td>Backs up the LVAC supply when both station service transformers are out.</td></tr>
-<tr><th scope="row">Length</th><td data-l="Default">4.27 m</td><td></td></tr>
-<tr><th scope="row">Width</th><td data-l="Default">1.23 m</td><td></td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">1.9 m</td><td></td></tr>
+<tr><th scope="row">Length</th><td data-l="Default">3.9 m</td><td>Of the canopy. Makers give about 4.0 m at 200 kVA and 5.2 m at 500 kVA.</td></tr>
+<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td>Of the canopy, about 1.2 m at 200 kVA and 1.9 m at 500 kVA.</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">2.41 m</td><td>Overall, base tank and canopy: about 2.5 m at 200 kVA and 2.6 m at 500 kVA.</td></tr>
+<tr><th scope="row">Base tank</th><td data-l="Default">1,000 L</td><td>Fuel in the base tank: about 1000 L at 200 kVA and 1400 L at 500 kVA. The bund kerb is set to hold 110% of it.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -296,7 +297,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"dg","slug":"diesel-generator","name":"Standby diesel generator","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"200kva","label":"200 kVA","P":{"kva":200}},{"id":"500kva","label":"500 kVA","P":{"kva":500}}],"main":"200kva","dims":{"diesel-generator-200kva":{"L":5.47,"W":2.83,"H":3.23},"diesel-generator-500kva":{"L":7.97,"W":3.03,"H":3.3}}}</script>
+<script type="application/json" id="cmpData">{"type":"dg","slug":"diesel-generator","name":"Standby diesel generator","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"200kva","label":"200 kVA","P":{"kva":200}},{"id":"500kva","label":"500 kVA","P":{"kva":500}}],"main":"200kva","dims":{"diesel-generator-200kva":{"L":5.1,"W":2.8,"H":3.74},"diesel-generator-500kva":{"L":6.6,"W":3.49,"H":3.95}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

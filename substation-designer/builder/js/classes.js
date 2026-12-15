@@ -9,7 +9,11 @@
    point of insulation at least 2250 mm up, the boundary clearance to an external wire mesh fence
    E = N + 1500 mm, and the transport clearance T = N + 100 mm (at least 500 mm).
    A national annex can raise these (Sweden H = N + 2500, Norway E = N + 2500): the yard's
-   Clearance basis takes custom figures for that.
+   Clearance basis takes custom figures for that. The Australian basis (AS 2067 as TransGrid and
+   Energy Queensland apply it) puts the lowest point of insulation 2440 mm up and live parts at
+   least the section clearance S = 2440 mm plus the exclusion zone above access: 3140 mm to
+   33 kV, 3440 mm at 66 kV, 3870 mm at 132 kV, 4665 mm at 220 kV (EQL Table 2), and above that
+   N + 2565 mm, the margin at 220 kV carried up, where it is more than N + 2250.
 
    The layout figures (phase spacing, bay width, heights) are typical starting points for an
    air-insulated outdoor yard, not rules: every one is a parameter the reader can change. */
@@ -101,8 +105,20 @@ export function clearanceN(Um, LI, SI) {
 
 /* The safety clearances (mm) that follow from N (IEC 61936-1 clause 7.2), with a yard's custom
    basis applied when it has one: { N, Npp, H, base, E, C, T }. */
+const AU_S = [[36, 3140], [72.5, 3440], [145, 3870], [245, 4665]];
+function auS(Um, N) {
+  if (Um > 245) return N + 2565;
+  const i = AU_S.findIndex(r => r[0] >= Um);
+  if (i <= 0) return AU_S[0][1];
+  const [a, b] = [AU_S[i - 1], AU_S[i]];
+  return Math.round(a[1] + (b[1] - a[1]) * (Um - a[0]) / (b[0] - a[0]));
+}
 export function safety(yard) {
   const c = yard.clr || {};
+  if (c.basis === 'au') {
+    const n = clearanceN(yard.Um, yard.LI, yard.SI), N = n.pe;
+    return { N, Npp: n.pp, ref: 'AS 2067 (' + n.ref + ')', range: n.range, H: Math.max(N + 2250, auS(yard.Um, N), 2500), hAdd: 2250, base: 2440, E: N + 1500, eAdd: 1500, C: N + 1000, T: Math.max(N + 100, 500) };
+  }
   const n = clearanceN(yard.Um, yard.LI, yard.SI);
   const N = c.basis === 'custom' && c.Npe > 0 ? c.Npe : n.pe;
   const Npp = c.basis === 'custom' && c.Npp > 0 ? c.Npp : n.pp;

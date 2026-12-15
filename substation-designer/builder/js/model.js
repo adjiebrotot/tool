@@ -11,10 +11,12 @@
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
 
 import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
-import { DEFS } from './library.js';
+import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 
-export const VERSION = 1;
+/* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
+   before it, without that key, keeps a trap on all three phases. */
+export const VERSION = 2;
 
 export const SCHEMES = {
   sbb: 'Single busbar',
@@ -28,7 +30,7 @@ export function blankDesign() {
   return {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
-    site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0 },
+    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0 },
     draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false },
     yards: [], items: [], seq: 1,
   };
@@ -51,6 +53,7 @@ export function figs(yard) {
   for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube', 'Ir', 'Irf', 'Ik', 'tk']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
   c.dsType = yard.dsType || 'cb';
   c.busType = yard.busType || 'strung';
+  c.basis = (yard.clr && yard.clr.basis) || 'iec';
   return c;
 }
 
@@ -86,13 +89,20 @@ export function normalise(src) {
     d.site.gateSide = ['n', 's', 'e', 'w'].includes(s.gateSide) ? s.gateSide : 's';
     d.site.gatePos = Math.min(1, Math.max(0, num(s.gatePos, 0.5)));
     d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
+    d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
+    if (s.peaks === true) d.site.peaks = true;
+    d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
+    d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
+    if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));
   }
   if (src.draw) {
     const w = src.draw;
     d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
+    if (w.phases === 'RWB' || w.phases === 'RST') d.draw.phases = w.phases;
   }
+  const v1 = !(num(src.v, 1) >= 2);
   let maxId = 1;
   const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };
   for (const y of Array.isArray(src.yards) ? src.yards : []) {
@@ -103,7 +113,7 @@ export function normalise(src) {
       LI: num(y.LI, c.LI), SI: num(y.SI, c.SI), x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
       scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
-      fig: {}, clr: { basis: y.clr && y.clr.basis === 'custom' ? 'custom' : 'iec' }, buses: [], bays: [],
+      fig: {}, clr: { basis: y.clr && (y.clr.basis === 'custom' || y.clr.basis === 'au') ? y.clr.basis : 'iec' }, buses: [], bays: [],
     };
     if (y.fig && typeof y.fig === 'object') for (const k of Object.keys(y.fig)) if (isFinite(+y.fig[k]) && +y.fig[k] > 0) yard.fig[k] = +y.fig[k];
     if (y.clr) for (const k of ['Npe', 'Npp', 'hAdd', 'eAdd']) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k];
@@ -124,6 +134,7 @@ export function normalise(src) {
       for (const e of Array.isArray(b.eq) ? b.eq : []) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
         const el = { id: seen(str(e.id, 'e' + (++maxId))), type: e.type, x: num(e.x, 0), rot: +e.rot === 180 ? 180 : 0, desig: str(e.desig, DEFS[e.type].desig), P: cleanP(e.type, e.P) };
+        if (v1 && e.type === 'lt' && !('phases' in el.P)) el.P.phases = 'all';
         if (e.bus) el.bus = String(e.bus);
         if (e.link && e.link.from) el.link = { from: String(e.link.from) };
         bay.eq.push(el);
@@ -182,6 +193,11 @@ function cleanP(type, P) {
     if (p.opts) { if (p.opts.some(o => o[0] === v)) out[p.k] = v; }
     else if (p.text) { if (typeof v === 'string') out[p.k] = v.slice(0, 120); }
     else if (isFinite(+v) && v !== null && v !== '') out[p.k] = +v;
+  }
+  // A capacitor bank saved with its old overall rack width W keeps its phases at least W/3 apart
+  if (type === 'capbank' && +P.W > 0 && !('pitch' in out)) {
+    const d = resolveParams(defn, out, {}).pitch;
+    if (+P.W / 3 > d) out.pitch = Math.round(+P.W / 3 * 100) / 100;
   }
   return out;
 }
