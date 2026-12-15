@@ -1,0 +1,36 @@
+/* Marshalling kiosk (kiosk): one component of the library, in a file of its own (library.js gathers them).
+   What it shares with the other buildings is in buildings.js. */
+
+import { def, Geo, riser } from './common.js';
+import { swing } from './buildings.js';
+
+def({
+  type: 'kiosk', name: 'Marshalling kiosk', short: 'Kiosk', group: 'site', desig: 'K1', kind: 'item',
+  params: [{ k: 'L', label: 'Width', unit: 'm', min: 0.4, max: 6, step: 0.05, def: () => 1.2 },
+    { k: 'W', label: 'Depth', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.6 },
+    { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.5, tip: 'Height of the cabinet itself. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.' },
+    { k: 'base', label: 'Plinth height', unit: 'm', min: 0.1, max: 1.2, step: 0.05, def: () => 0.6, tip: 'Ground to the base of the cabinet: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).' }],
+  // Doors at the front (local -y); the cables come up into it from the trench behind (local +y).
+  // A galvanised or stainless IP55 cabinet on a concrete plinth with an open base for the glands,
+  // a sloping rain hood over double doors, a nameplate and a louvred vent on each side.
+  build(P) {
+    const g = new Geo(), L = P.L, W = P.W, H = P.H, pz = P.base || 0.6;
+    g.box(0, 0, 0, L + 0.3, W + 0.3, pz, 'conc');
+    riser(g, L / 2 + 0.16, 0, pz + 0.3);                             // earth cable from the kiosk's earth bar to a riser
+    g.box(0, W / 2 - 0.15, pz - 0.01, Math.min(0.6, L - 0.2), 0.2, 0.02, 'trench');   // cable entry slot through the plinth
+    g.box(0, 0, pz, L, W, H, 'cab');
+    // Rain hood: a roof plate overhanging 40 mm, stepped down to the back so water runs off
+    g.box(0, 0.03, pz + H, L + 0.08, W + 0.1, 0.03, 'cab').noPlan = 1;
+    g.box(0, 0.06, pz + H + 0.03, L + 0.04, W + 0.04, 0.03, 'cab').noPlan = 1;
+    const n = L >= 0.9 ? 2 : 1, w = L / n;
+    for (let i = 0; i < n; i++) {
+      const u = -L / 2 + (i + 0.5) * w;
+      g.box(u, -W / 2 - 0.01, pz + 0.05, w - 0.04, 0.02, H - 0.1, 'door').noPlan = 1;
+      g.box(u + (i ? -1 : 1) * (w / 2 - 0.08), -W / 2 - 0.03, pz + H * 0.5, 0.02, 0.03, 0.14, 'steelw').noPlan = 1;   // door handle
+    }
+    g.box(0, -W / 2 - 0.025, pz + H - 0.25, Math.min(0.4, L - 0.2), 0.01, 0.08, 'sign').noPlan = 1;   // nameplate
+    swing(g, 'x', -W / 2, 0, { a: -L / 2, b: L / 2, leaves: n, side: -1 }, pz);
+    for (const s of [-1, 1]) g.box(s * (L / 2 + 0.005), 0, pz + H - 0.45, 0.01, W * 0.6, 0.25, 'door').noPlan = 1;   // vent louvres
+    return { prims: g.p, term: {}, foot: { x: L / 2 + 0.15, y: W / 2 + 0.15 } };
+  },
+});

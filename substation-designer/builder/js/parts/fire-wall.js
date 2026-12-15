@@ -1,0 +1,27 @@
+/* Fire wall (fw): one component of the library, in a file of its own (library.js gathers them).
+   What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
+
+import { def, Geo } from './common.js';
+
+/* ---- Fire wall (free standing) --------------------------------------------------------------- */
+def({
+  type: 'fw', name: 'Fire wall', short: 'Fire wall', group: 'site', desig: 'FW1', kind: 'item',
+  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10, tip: 'As long as the bund it screens: a 60 MVA unit\'s bund is about 13 m long and 7 m wide.' },
+    { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3 },
+    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for a wall as long as the oil sump (the bund) it screens and as high as the top of the conservator, or of the tank where there is none. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120, with at least 1 m from the wall to the plant.' }],
+  build(P) {
+    // Reinforced concrete panels between columns on a stepped strip footing, with a projecting cap
+    // and a visible joint (a 20 mm gap, filled with fire sealant) between panels. Panels of about
+    // 5 m; a column at every joint. IEC 61936-1 clause 8.7.2.1: as long as the oil sump it
+    // screens, as high as the conservator top (or the tank top where there is no conservator).
+    const g = new Geo();
+    g.box(0, 0, -0.9, P.L + 0.8, P.T + 0.8, 0.3, 'conc');
+    g.box(0, 0, -0.6, P.L + 0.4, P.T + 0.4, 0.45, 'conc');
+    const n = Math.max(1, Math.round(P.L / 5)), pw = (P.L - 0.4) / n;
+    for (let i = 0; i < n; i++) g.box(-P.L / 2 + 0.2 + (i + 0.5) * pw, 0, -0.15, pw - 0.04, P.T, P.H + 0.15 - 0.15, 'wall');
+    for (let i = 0; i <= n; i++) g.box(-P.L / 2 + 0.2 + i * pw, 0, -0.15, 0.5, P.T + 0.16, P.H, 'wall');
+    g.box(0, 0, P.H - 0.15, P.L + 0.2, P.T + 0.2, 0.1, 'conc');
+    g.box(0, 0, P.H - 0.05, P.L + 0.3, P.T + 0.3, 0.08, 'conc');
+    return { prims: g.p, term: {}, foot: { x: P.L / 2, y: P.T / 2 } };
+  },
+});

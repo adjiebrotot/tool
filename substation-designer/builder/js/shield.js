@@ -63,21 +63,41 @@ export function livePoints(S, step = 2) {
   return pts;
 }
 
-/* Can the sphere touch P? Gives back the centre it rests on, or null when P is shielded. */
+/* The segments flattened for the inner loop: start, direction and 1/length², six numbers and one
+   to a segment, so a distance is arithmetic with no arrays made. */
+export function packSegs(segs) {
+  const F = new Float64Array(segs.length * 7);
+  segs.forEach((sg, i) => {
+    const a = sg[0], b = sg[1], o = i * 7, dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = dx * dx + dy * dy + dz * dz;
+    F[o] = a[0]; F[o + 1] = a[1]; F[o + 2] = a[2]; F[o + 3] = dx; F[o + 4] = dy; F[o + 5] = dz; F[o + 6] = L > 0 ? 1 / L : 0;
+  });
+  return F;
+}
+function d2(F, o, x, y, z) {
+  const ax = x - F[o], ay = y - F[o + 1], az = z - F[o + 2], dx = F[o + 3], dy = F[o + 4], dz = F[o + 5];
+  let t = (dx * ax + dy * ay + dz * az) * F[o + 6];
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const ex = ax - dx * t, ey = ay - dy * t, ez = az - dz * t;
+  return ex * ex + ey * ey + ez * ez;
+}
+
+/* Can the sphere touch P? Gives back the centre it rests on, or null when P is shielded. segs is
+   the list from earthed(), or the same packed once by packSegs() when many points are tested. */
 export function exposedAt(P, Rs, segs) {
-  const R2 = Rs * Rs * 0.995, zMin = Rs - P[2];
+  const F = segs instanceof Float64Array ? segs : packSegs(segs), n = F.length / 7;
+  const R2 = Rs * Rs * 0.995, zMin = Rs - P[2], R4 = 4 * Rs * Rs;
   // Only objects within 2 Rs can touch a sphere that touches P; the last one that blocked a
   // direction is tried first on the next, as neighbouring directions are mostly blocked by it
   const near = [];
-  for (const sg of segs) if (segDist2(P, sg[0], sg[1]) < 4 * Rs * Rs) near.push(sg);
+  for (let i = 0; i < n; i++) if (d2(F, i * 7, P[0], P[1], P[2]) < R4) near.push(i * 7);
   let last = -1;
   for (const u of DIRS) {
     if (u[2] * Rs < zMin - 1e-6) continue;
-    const C = [P[0] + u[0] * Rs, P[1] + u[1] * Rs, P[2] + u[2] * Rs];
-    if (last >= 0 && segDist2(C, near[last][0], near[last][1]) < R2) continue;
+    const cx = P[0] + u[0] * Rs, cy = P[1] + u[1] * Rs, cz = P[2] + u[2] * Rs;
+    if (last >= 0 && d2(F, last, cx, cy, cz) < R2) continue;
     let hit = -1;
-    for (let i = 0; i < near.length; i++) if (segDist2(C, near[i][0], near[i][1]) < R2) { hit = i; break; }
-    if (hit < 0) return C;
+    for (let i = 0; i < near.length; i++) if (d2(F, near[i], cx, cy, cz) < R2) { hit = near[i]; break; }
+    if (hit < 0) return [cx, cy, cz];
     last = hit;
   }
   return null;
@@ -85,7 +105,7 @@ export function exposedAt(P, Rs, segs) {
 
 /* The whole check: { n points tested, exposed [points], Rs }. */
 export function rollingSphere(S, Rs, step = 2) {
-  const segs = earthed(S), pts = livePoints(S, step), exposed = [];
+  const segs = packSegs(earthed(S)), pts = livePoints(S, step), exposed = [];
   for (const P of pts) if (exposedAt(P, Rs, segs)) exposed.push(P);
   return { n: pts.length, exposed, Rs };
 }

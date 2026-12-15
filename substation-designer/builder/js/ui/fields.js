@@ -34,7 +34,9 @@ export function num(o) {
   const id = nid();
   const custom = o.def != null && o.custom;
   const reset = custom ? h('button', { type: 'button', class: 'btn-bare sdb-reset', title: 'Back to the default, ' + fmt(o.def) + (o.unit ? ' ' + o.unit : ''), 'aria-label': 'Back to the default for ' + o.label, onclick: () => o.onChange(null) }, '↺') : null;
-  const dflt = o.def != null && custom ? h('span', { class: 'sdb-dflt', text: 'default ' + fmt(o.def) }) : null;
+  // The default goes under the box, beside the note if there is one: in the label's line it
+  // squeezed a label of two fields to a line onto two lines
+  const dflt = o.def != null && custom ? 'Default ' + fmt(o.def) + (o.unit ? ' ' + o.unit : '') : '';
   const inp = h('input', { class: 'affix-input' + (o.unit ? ' has-suffix' : ''), id, type: 'number', inputmode: 'decimal', step: o.step || 'any', min: o.min, max: o.max, value: fmt(o.value), 'data-unitless': o.unit ? null : '' });
   inp.addEventListener('change', () => {
     const raw = inp.value.trim();
@@ -46,9 +48,9 @@ export function num(o) {
     o.onChange(v);
   });
   return h('div', { class: 'field-row' + (custom ? ' sdb-custom' : '') },
-    labelRow(id, o.label, { tip: o.tip, right: h('span', { style: 'display:inline-flex;align-items:center;gap:4px' }, dflt, reset) }),
+    labelRow(id, o.label, { tip: o.tip, right: reset }),
     h('div', { class: 'affix-wrap' }, inp, o.unit ? h('span', { class: 'suffix', text: o.unit }) : null),
-    o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
+    o.sub || dflt ? h('div', { class: 'field-sub' + (dflt ? ' sdb-dflt' : ''), text: [dflt, o.sub].filter(Boolean).join('. ') }) : null);
 }
 
 export function text(o) {

@@ -330,7 +330,7 @@ export function draw(S, d, view, opts = {}) {
   // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
   const rank = s => s.ly === 'bey' ? 0 : 1;
   const shapes = V.shapes.slice().sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
-  for (const s of shapes) out.push(shapeSvg(s, P, C, k, sw, print));
+  out.push(shapesSvg(shapes, P, C, k, sw, print));
   out.push('</g>');
 
   // Furniture and the view's title go by the extent of the drawing on paper, whichever way it lies
@@ -404,7 +404,7 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
     out.push('<g clip-path="url(#sdClipS' + i + ')">');
     out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T));
     const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
-    for (const s of shapes) out.push(shapeSvg(s, P, C, k, sw, print));
+    out.push(shapesSvg(shapes, P, C, k, sw, print));
     out.push('</g>');
   });
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
@@ -456,6 +456,59 @@ export function ghostSvg(S, map, ids, soft = [], d = null) {
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
     .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
     .join('');
+}
+
+/* ---- Shapes, far to near ----------------------------------------------------------------------
+   A large yard is ten thousand shapes or more, and each element the page holds costs time every
+   time the sheet is laid out and drawn. Shapes that follow one another in the drawing order with
+   the same look and the same owner go into one path, as subpaths: lines always (they are
+   unfilled, so their order among themselves shows nowhere), filled outlines only while none of
+   them overlaps another of the run, so no outline is drawn over one that was nearer before.
+   What it looks like, picks and lights up is the same. */
+function shapesSvg(shapes, P, C, k, sw, print) {
+  const out = [];
+  let head = null, d = [], boxes = [], filled = false;
+  const flush = () => { if (head) out.push('<path class="' + head.cls + '"' + head.o + ' d="' + d.join('') + '" ' + head.sw + '/>'); head = null; d = []; boxes = []; };
+  for (const s of shapes) {
+    if (s.t === 'ring') { flush(); out.push(shapeSvg(s, P, C, k, sw, print)); continue; }
+    const st = shapeStyle(s);
+    const cls = st.cls + (s.t === 'line' ? ' sd-l' : s.t === 'circle' && s.dot ? ' sd-dot' : '');
+    const o = s.o ? ' data-o="' + esc(s.o) + '"' : '', w = sw(st.wcls), key = cls + '|' + o + '|' + w;
+    const fill = s.t !== 'line' && !/\bsd-(l|sub)\b/.test(cls);
+    let pd, bx;
+    if (s.t === 'circle') {
+      const c = C(s.c), r = Math.max(s.r * k, s.dot ? 0.35 : 0.05);
+      pd = 'M' + f2(c[0] - r) + ' ' + f2(c[1]) + 'a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(2 * r) + ' 0a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(-2 * r) + ' 0Z';
+      bx = [c[0] - r, c[1] - r, c[0] + r, c[1] + r];
+    } else {
+      const q = s.pts.map(P);
+      if (!q.length) continue;
+      pd = 'M' + q.join('L') + (s.t === 'line' || s.open ? '' : 'Z');
+      if (fill) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of s.pts) { const c = C(p); if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }
+        bx = [x0, y0, x1, y1];
+      }
+    }
+    if (head && (head.key !== key || head.fill !== fill || d.length >= 200 ||
+      (fill && boxes.some(b => bx[0] < b[2] + 0.05 && bx[2] > b[0] - 0.05 && bx[1] < b[3] + 0.05 && bx[3] > b[1] - 0.05)))) flush();
+    if (!head) head = { key, fill, cls, o, sw: w };
+    d.push(pd);
+    if (fill) boxes.push(bx);
+  }
+  flush();
+  return out.join('');
+}
+
+// A shape's classes: what it is drawn as on screen (cls) and its printed line weight (wcls)
+function shapeStyle(s) {
+  let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
+  if (s.sub) cls = 'sd-sub sd-' + s.cls;
+  let wcls = s.sub ? 'sub' : s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls;
+  // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
+  if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
+  if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
+  return { cls, wcls };
 }
 
 /* ---- One shape ----------------------------------------------------------------------------- */
@@ -645,9 +698,10 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   const obs = planObstacles(V, xy);
   const sb0 = pbox(site.boundary.map(xy)), titles = [];
   if (d.draw.labels !== false) S.bays.forEach((b, bi) => {
-    const tag = names.bays[b.id] || '', nm = b.bay.name || '', W = b.F.toWorld;
-    if (!tag && !nm) return;
-    const w = Math.max(tw(tag, T.note, true), tw(nm, T.note, true)) + 1.6, bh = T.h.note + T.pitch + 1;
+    // The tag alone: the bay's name is in the reference drawings, against its section
+    const tag = names.bays[b.id] || b.bay.name || '', nm = '', W = b.F.toWorld;
+    if (!tag) return;
+    const w = tw(tag, T.note, true) + 1.6, bh = T.h.note + 1;
     const e0 = xy(W([b.x1, 0, 0])), e1 = xy(W([b.x1 + 1, 0, 0]));
     let ex = e1[0] - e0[0], ey = e1[1] - e0[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
     const vert = Math.abs(ey) >= Math.abs(ex) * 0.7, others = stripB.filter((q, j) => j !== bi);
@@ -659,7 +713,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       else { bb = ex > 0 ? [Pp[0], Pp[1] - bh / 2, Pp[0] + w, Pp[1] + bh / 2] : [Pp[0] - w, Pp[1] - bh / 2, Pp[0], Pp[1] + bh / 2]; ax = ex > 0 ? Pp[0] + 0.8 : Pp[0] - 0.8; an = ex > 0 ? 'start' : 'end'; }
       if (bb[0] < sb0[0] || bb[2] > sb0[2] || bb[1] < sb0[1] || bb[3] > sb0[3] || hitAny(bb, plant) || hitAny(bb, others) || hitAny(bb, reserved)) continue;
       const y1 = bb[1] + T.h.note + 0.4;
-      titles.push(haloed(ax, y1, tag, 'sd-t sd-t-bay', an, 0, T.note) + haloed(ax, y1 + T.pitch, nm, 'sd-t sd-t-baynm', an, 0, T.note));
+      titles.push(haloed(ax, y1, tag, 'sd-t sd-t-bay', an, 0, T.note));
       reserved.push(bb);
       placed = true;
       break;
@@ -671,7 +725,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     for (let a = b.x1 - 1; a > b.x0 + 1 && !placed; a -= 1) {
       const Pp = xy(W([a, 0, 0])), bb = [Pp[0] - w / 2, Pp[1] - bh / 2, Pp[0] + w / 2, Pp[1] + bh / 2], y1 = bb[1] + T.h.note + 0.4;
       if (!fits(bb)) continue;
-      titles.push(haloed(Pp[0], y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note) + haloed(Pp[0], y1 + T.pitch, nm, 'sd-t sd-t-baynm', 'middle', 0, T.note));
+      titles.push(haloed(Pp[0], y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note));
       reserved.push(bb); placed = true;
     }
     for (const r of [10, 16, 22, 30, 40]) for (let q = 0; q < 8 && !placed; q++) {
@@ -680,7 +734,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       if (!fits(bb) || hitAny(bb, others) || obs.hits(bb)) continue;
       const y1 = bb[1] + T.h.note + 0.4, lx = Math.max(bb[0], Math.min(bb[2], e0[0])), ly = Math.max(bb[1], Math.min(bb[3], e0[1]));
       titles.push('<line class="sd-lead" x1="' + f2(e0[0]) + '" y1="' + f2(e0[1]) + '" x2="' + f2(lx) + '" y2="' + f2(ly) + '"/><circle class="sd-ldot" cx="' + f2(e0[0]) + '" cy="' + f2(e0[1]) + '" r="0.4"/>' +
-        textAt(cx, y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note) + textAt(cx, y1 + T.pitch, nm, 'sd-t sd-t-baynm', 'middle', 0, T.note));
+        textAt(cx, y1, tag, 'sd-t sd-t-bay', 'middle', 0, T.note));
       reserved.push(bb); placed = true;
     }
   });
@@ -741,6 +795,20 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       let pg; try { pg = footprint(R).map(xy); } catch (e) { continue; }
       solid.push([Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]);
     }
+    // A building's room names go on the plan only where every one of them fits inside its
+    // outline, clear of the others; at a small scale the building is drawn bare (its own
+    // drawing names the rooms)
+    const roomOk = new Set();
+    {
+      const by = new Map();
+      for (const L of S.labels) if (L.kind === 'el' && !S.els[L.o] && S.items[L.o]) { if (!by.has(L.o)) by.set(L.o, []); by.get(L.o).push(L); }
+      for (const [id, list] of by) {
+        let fb; try { fb = pbox(footprint(S.items[id]).map(xy)); } catch (e) { continue; }
+        const bx = list.map(L => { const p = xy(L.at), w = tw(L.text, T.note) + 1; return [p[0] - w / 2, p[1] - T.h.note - 0.6, p[0] + w / 2, p[1]]; });
+        const ok = bx.every((b, i) => b[0] > fb[0] + 0.3 && b[2] < fb[2] - 0.3 && b[1] > fb[1] + 0.3 && b[3] < fb[3] - 0.3 && !bx.some((q, j) => j !== i && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]));
+        if (ok) roomOk.add(id);
+      }
+    }
     const order = { yard: 0, item: 1, bay: 2, bus: 3, el: 4 };
     for (let L of S.labels.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
       const p = xy(L.at);
@@ -758,12 +826,18 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         continue;
       }
       if (L.kind === 'item') {
-        const w = Math.max(tw(L.text, fn, true), tw(L.sub || '', fn)), hh = (L.sub ? T.pitch : 0) + hn + 0.8;
+        // The tag alone, as a drawing keys its plant: what it is and its rating are in the
+        // equipment table beside the plan
+        L = Object.assign({}, L, { sub: '' });
+        const w = tw(L.text, fn, true), hh = hn + 0.8;
         // Inside the item's outline where it fits; beside a small one (a mast, a kiosk), on the
         // first side that is free, so the name never sits over the symbol
         let fb = null;
         try { const pg = footprint(S.items[L.o]).map(xy); fb = [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]; } catch (e) { fb = null; }
-        const inside = !fb || (w + 4 < fb[2] - fb[0] && hh + 4 < fb[3] - fb[1]);
+        // Inside only a road or a trench: over a building's rooms or a transformer's
+        // tank, radiators and bushings the tag would hide the drawing, so it stands beside
+        const bare = { road: 1, trench: 1 }[(S.items[L.o] || { item: {} }).item.type];
+        const inside = !fb || (bare && w + 4 < fb[2] - fb[0] && hh + 4 < fb[3] - fb[1]);
         const cands = inside ? [[p[0], p[1] - 0.2 * T.pitch, 'middle']] : [
           [fb[2] + 1.2, (fb[1] + fb[3]) / 2 - hh / 2 + hn, 'start'], [fb[0] - 1.2, (fb[1] + fb[3]) / 2 - hh / 2 + hn, 'end'],
           [(fb[0] + fb[2]) / 2, fb[3] + 1 + hn, 'middle'], [(fb[0] + fb[2]) / 2, fb[1] - 1 - hh + hn, 'middle'], [p[0], p[1] - 0.2 * T.pitch, 'middle', 1]];
@@ -827,6 +901,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         if (!put) { const wl = tws; if (free(p[0], p[1], wl, hn + 0.6)) o.push(haloed(p[0], p[1] - 0.6, code, 'sd-t sd-t-el', 'middle', 0, fn)); }
         continue;
       }
+      if (S.items[L.o] && !roomOk.has(L.o)) continue;
       const wl = tw(L.text, fn) + 1;
       if (free(p[0], p[1] - 0.6 + 0.6, wl, hn + 0.6)) o.push(haloed(p[0], p[1] - 0.6, L.text, 'sd-t sd-t-el', 'middle', 0, fn));
     }
@@ -899,7 +974,27 @@ function planObstacles(V, xy) {
     }
     return true;
   };
-  return { boxes, segs, hits: r => boxes.some(q => ov(r, q)) || segs.some(sg => sg[2] < r[2] && sg[4] > r[0] && sg[3] < r[3] && sg[5] > r[1] && segHit(sg, r)) };
+  // Both kept in a grid of 8 mm cells by their bounds, so a tag's box asks only what is near it
+  // (a large yard has thousands of each, and the labels ask hundreds of times)
+  const CELL = 8, cells = new Map(), ck = (i, j) => i * 65536 + j;
+  const put = (o, b0, b1, b2, b3) => {
+    for (let i = Math.floor(b0 / CELL); i <= Math.floor(b2 / CELL); i++) for (let j = Math.floor(b1 / CELL); j <= Math.floor(b3 / CELL); j++) {
+      const k = ck(i, j); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(o);
+    }
+  };
+  for (const q of boxes) put(q, q[0], q[1], q[2], q[3]);
+  for (const sg of segs) put(sg, sg[2], sg[3], sg[4], sg[5]);
+  const hits = r => {
+    for (let i = Math.floor(r[0] / CELL); i <= Math.floor(r[2] / CELL); i++) for (let j = Math.floor(r[1] / CELL); j <= Math.floor(r[3] / CELL); j++) {
+      const c = cells.get(ck(i, j));
+      if (c) for (const q of c) {
+        if (q.length === 4) { if (ov(r, q)) return true; }
+        else if (q[2] < r[2] && q[4] > r[0] && q[3] < r[3] && q[5] > r[1] && segHit(q, r)) return true;
+      }
+    }
+    return false;
+  };
+  return { boxes, segs, hits };
 }
 
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
@@ -1186,7 +1281,7 @@ function sheetOf(S, d, v) {
   if (v === 'sld') return { no: base + '-00', name: 'Single line diagram' };
   if (v.startsWith('sec:')) {
     const i = S.bays.findIndex(b => b.id === v.slice(4));
-    if (i >= 0) return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, S.bays[i].id) + '–' + secLetter(S, S.bays[i].id) + ', ' + S.bays[i].bay.name };
+    if (i >= 0) { const tg = designations(d).bays[S.bays[i].id]; return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, S.bays[i].id) + '–' + secLetter(S, S.bays[i].id) + ', ' + (tg ? tg + ' ' : '') + S.bays[i].bay.name }; }
   }
   if (v.startsWith('side:')) {
     const i = S.yards.findIndex(y => y.id === v.slice(5));
@@ -1357,7 +1452,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
     const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
-    notes.push('Tags to IEC 81346: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. The bay tag stands on the bay title.');
+    notes.push('Tags to IEC 81346: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
     const G = S.site && S.site.grid;
     notes.push((G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
   }
@@ -1583,7 +1678,16 @@ function legendRows(S, V, d) {
     const g = groups.get(key); g.tags.add(tag); g.n++;
   };
   for (const R of Object.values(S.els)) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
-  for (const R of Object.values(S.items)) add(R.item.desig || R.defn.desig, R.defn.name, '');
+  // What the plan used to write under an item's tag (a transformer's MVA, a mast's height, a
+  // building's use) is its rating here, or a building's name
+  const subs = {};
+  for (const L of S.labels) if (L.kind === 'item' && L.sub) subs[L.o] = L.sub;
+  for (const R of Object.values(S.items)) {
+    const sub = subs[R.item.id] || '', plain = !sub || sub === R.defn.short || sub === R.defn.name;
+    if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub, '');
+    else add(R.item.desig || R.defn.desig, R.defn.name, plain ? '' : sub);
+  }
+  for (const L of S.labels) if (L.kind === 'item' && L.o === 'site' && L.sub) add(L.text, L.sub, '');
   const range = set => {
     const t = [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];
     for (let i = 0; i < t.length;) {

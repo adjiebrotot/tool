@@ -22,6 +22,8 @@
  *  - on a tool whose footer is a bar floating over the canvas (data-bmc-dock
  *    names it, as the World Clock's .wc-foot), sits inside that bar at its right
  *    end whenever the bar is open and wide enough, and floats as above otherwise;
+ *  - takes no notice of changes inside an element marked data-bmc-ignore (a
+ *    drawing redrawn as it pans, a pointer read-out): they move no panel;
  *  - leaves blank room under the footer of a page that scrolls, so the end of
  *    the page is never under it;
  *  - stays out of any page shown in a frame (a guide's live demo, a tool
@@ -400,7 +402,9 @@
     addEventListener('scroll', soon, { passive: true });
     addEventListener('resize', soon);
     new MutationObserver(function (list) {
-      for (var i = 0; i < list.length; i++) if (!isMine(list[i].target)) return soon();
+      /* A change inside data-bmc-ignore (a drawing redrawn as it is panned, a status line) moves no
+         panel, and testing the corners against a large drawing is slow. */
+      for (var i = 0; i < list.length; i++) { var t = list[i].target; if (!isMine(t) && !(t.closest && t.closest('[data-bmc-ignore]'))) return soon(); }
     }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded'] });
     setTimeout(soon, 1500); /* after web fonts and late layout */
     return true;

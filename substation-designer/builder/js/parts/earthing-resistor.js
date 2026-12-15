@@ -1,0 +1,60 @@
+/* Neutral earthing resistor (ner): one component of the library, in a file of its own (library.js gathers them).
+   What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
+
+import { def, Geo } from './common.js';
+import { nerCable, bushing } from './power.js';
+
+def({
+  type: 'ner', name: 'Neutral earthing resistor', short: 'Earthing resistor', group: 'tx', desig: 'NER1', kind: 'item',
+  params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
+    { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths. Sets the entry bushing or cable box.' },
+    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tip: 'Up to 11 kV the neutral usually comes by a single-core cable into a cable box, its CT slipped over the cable under the box. Above, a bushing on the roof with its earthed flange at least 2.9 m up (ENWL ES350).' }],
+  build(P) {
+    /* The elements stand on ceramic insulators inside a ventilated stainless steel enclosure; the
+       enclosure is earthed (two studs at opposite corners) and stands on galvanised steel legs over
+       a concrete pad, so nothing at ground level is live. The neutral comes in through a bushing on
+       the roof under a rain hood (its flange at least 2.9 m up), or by cable into a cable box on the
+       side with a slip-over CT on the cable under it. The earth side leaves by a copper bar through
+       a window CT to the earth terminal, then down to the grid. */
+    const g = new Geo(), cable = nerCable(P), z0 = 1.3;
+    g.box(0, 0, 0, 2.4, 2.0, 0.15, 'conc');
+    for (const x of [-0.75, 0.75]) for (const y of [-0.55, 0.55]) {
+      g.box(x, y, 0.15, 0.22, 0.22, 0.02, 'steel');                     // base plate, anchor bolts
+      g.box(x, y, 0.17, 0.1, 0.1, z0 - 0.47, 'galv');                  // stand leg
+    }
+    for (const x of [-0.75, 0.75]) g.box(x, 0, z0 - 0.3, 0.08, 1.2, 0.08, 'galv');
+    for (const y of [-0.55, 0.55]) g.box(0, y, z0 - 0.3, 1.6, 0.08, 0.08, 'galv');
+    g.box(0, 0, z0 - 0.22, 1.9, 1.4, 0.1, 'galv');                    // base plate under the box
+    g.box(0, 0, z0 - 0.12, 1.8, 1.3, 1.5, 'alu');                     // stainless steel enclosure
+    for (let i = 0; i < 6; i++) for (const sg of [-1, 1]) g.box(0, sg * 0.66, z0 + 0.15 + i * 0.2, 1.4, 0.03, 0.09, 'steel');   // louvres
+    g.box(0, 0, z0 + 1.38, 1.9, 1.4, 0.07, 'alu');                    // roof with an overhang
+    // Earthing studs at two opposite corners, copper leads to the grid
+    for (const [sx, sy] of [[1, 1], [-1, -1]]) {
+      g.box(sx * 0.92, sy * 0.6, z0 - 0.05, 0.06, 0.06, 0.08, 'brass');
+      g.tube([[sx * 0.95, sy * 0.6, z0 - 0.01], [sx * 0.95, sy * 0.6, 0.2], [sx * 1.15, sy * 0.85, -0.4]], 0.01, 'cu');
+    }
+    let t;
+    if (cable) {
+      // Cable box on the +x side, its gland plate 0.6 m up or more, the cable up from a duct with
+      // the slip-over CTs round it under the box
+      const xb = 0.9 + 0.2, zb = Math.max(0.6, z0 - 0.1);
+      g.box(xb, 0, zb, 0.4, 0.5, 0.6, 'cab');
+      g.box(xb, 0, zb - 0.04, 0.36, 0.46, 0.04, 'steel');               // gland plate
+      g.tube([[xb, 0, zb - 0.04], [xb, 0, 0.3], [xb + 0.3, 0, -0.2], [xb + 0.3, 0, -0.9]], 0.03, 'cable');
+      g.cyl(xb, 0, zb - 0.45, 0.1, 0.25, 'tank');                       // slip-over CT on the cable
+      g.box(xb + 0.3, 0, -0.9, 0.5, 0.5, 0.75, 'trench');               // duct entry
+      t = [xb, 0, zb + 0.3];
+    } else {
+      g.box(0.5, 0, z0 + 1.45, 0.7, 0.5, 0.18, 'alu');                  // rain hood over the entry
+      t = bushing(g, 0.5, 0, z0 + 1.63, Math.max(12, P.un * 1.33), { mul: 0.6, turret: 0.1, horns: false });
+    }
+    // Earth side: bar down the stand through a window CT to the earth terminal
+    g.box(-0.6, 0.62, z0 + 0.5, 0.2, 0.1, 0.12, 'cu');
+    g.tube([[-0.6, 0.67, z0 + 0.5], [-0.95, 0.67, z0 + 0.5], [-0.95, 0.67, 0.45]], 0.015, 'cu');
+    g.cyl(-0.95, 0.67, 0.85, 0.12, 0.3, 'tank');                      // window CT round the bar
+    g.box(-0.97, 0.67, 0.3, 0.14, 0.04, 0.14, 'brass');               // earth terminal
+    g.tube([[-0.95, 0.67, 0.45], [-0.95, 1.0, 0.2], [-0.95, 1.0, -0.4]], 0.012, 'cu');
+    g.box(0, -0.66, z0 + 1.0, 0.02, 0.3, 0.2, 'sign');
+    return { prims: g.p, term: { n: t }, foot: { x: cable ? 1.5 : 1.2, y: 1.1 } };
+  },
+});
