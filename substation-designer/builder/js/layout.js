@@ -74,6 +74,14 @@ export function layoutItem(d, it) {
   buildItem(S, d, it);
   return S;
 }
+/* Some of the road and trench pieces laid out as they join the rest of the network, the network
+   worked out afresh: the live preview while a piece is drawn or an end dragged shows the real
+   bends, fillets and kerbs it would make, not a plain band. */
+export function layoutRoutes(d, ids, net) {
+  const S = { prims: [], labels: [], items: {}, net: net || analyse(d) }, want = new Set(ids);
+  for (const it of d.items) if (want.has(it.id)) buildItem(S, d, it);
+  return S;
+}
 function itemSub(it, defn, P) {
   if (it.type === 'tx') return P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
@@ -90,6 +98,7 @@ export function topZ(p) {
   if (p.k === 'sph') return p.c[2] + p.r;
   if (p.k === 'lat') return Math.max(p.p[2], p.q[2]) + (Math.abs(p.p[2] - p.q[2]) < 0.1 ? p.w / 2 : 0);
   if (p.k === 'tube') return Math.max(...p.pts.map(v => v[2])) + p.r;
+  if (p.k === 'slab') return p.z0 + p.h;
   return 0;
 }
 
@@ -982,7 +991,18 @@ function siteWorks(S, d, g, o) {
     const N = S.net && S.net[it.id], R = S.items[it.id];
     if (N && R) for (const A of N.arcs) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.ri, A.ro]); }
   }
-  const onBend = (x, y, m) => bends.some(q => { const r = Math.hypot(x - q[0], y - q[1]); return r > q[2] - m && r < q[3] + m; });
+  // ...and the corners a branch turns in on, as discs round the corner of the two kerb lines
+  const corners = [];
+  for (const it of d.items) {
+    const N = S.net && S.net[it.id], R = S.items[it.id];
+    if (N && R) for (const F of N.fil || []) if (F.K) {
+      const k = R.toWorld([F.K[0], F.K[1], 0]), T = Math.hypot(F.K[0] - F.cx - F.r * Math.cos(F.a0), F.K[1] - F.cy - F.r * Math.sin(F.a0));
+      corners.push([k[0], k[1], T + 0.5]);
+    }
+  }
+  const onBend = (x, y, m) => bends.some(q => { const r = Math.hypot(x - q[0], y - q[1]); return r > q[2] - m && r < q[3] + m; })
+    || corners.some(q => Math.hypot(x - q[0], y - q[1]) < q[2] + m);
+
   const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
   const inside = (x, y, m) => x > f + m && x < W - f - m && y > f + m && y < D - f - m;
   // Floodlight masts

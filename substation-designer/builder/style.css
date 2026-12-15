@@ -94,7 +94,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-cable { stroke: var(--sd-cable); fill: none; stroke-width: 1; stroke-dasharray: 5 3; }
 .sd-svg .sd-thin { stroke: var(--sd-soft); fill: none; stroke-width: .5; }
 .sd-svg .sd-road { fill: var(--sd-road); stroke: var(--sd-soft); stroke-width: .7; }
-.sd-svg .sd-rsf { fill: var(--sd-road); stroke: none; }
+.sd-svg .sd-rsf { fill: var(--sd-road); stroke: var(--sd-road); stroke-width: .2; stroke-linejoin: round; }
 .sd-svg .sd-trench { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 4 2; }
 .sd-svg .sd-stone { fill: var(--sd-stone); stroke: var(--sd-faint); stroke-width: .45; }
 .sd-svg .sd-bld { stroke-width: 1.3; }
@@ -600,3 +600,5 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-g3-dot.is-z { width: 16px; height: 30px; margin: -28px 0 0 -8px; cursor: ns-resize; }
 .sdb-g3-dot[hidden] { display: none; }
 @media (pointer: coarse) { .sdb-g3-dot { width: 28px; height: 28px; margin: -14px 0 0 -14px; } .sdb-g3-dot.is-z { width: 28px; height: 40px; margin: -34px 0 0 -14px; } }
+/* The live preview of a road or trench: its surface tinted, its kerbs and walls outlined */
+.sd-svg .sd-overlay .sd-gh.sd-rsf { stroke: none; fill: color-mix(in srgb, var(--sd-sel) 18%, var(--sd-paper)); }

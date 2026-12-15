@@ -27,35 +27,45 @@ export const only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => 
 export const KERB_UP = 0.15, KERB_D = 0.3;                     // its upstand, and depth below FGL
 export const SURF = 0.25, SUBB = 0.2;                          // sealed surface and base; sub-base under it
 
-// A chain of kerb blocks along an arc about (cx, cy), radius rk, angles a0 to a1 (radians)
-export function kerbArc(g, cx, cy, rk, a0, a1) {
-  const n = Math.max(3, Math.ceil(Math.abs(a1 - a0) * rk / 1.2));
-  for (let i = 0; i < n; i++) {
-    const t0 = a0 + (a1 - a0) * i / n, t1 = a0 + (a1 - a0) * (i + 1) / n, tm = (t0 + t1) / 2;
-    const ch = 2 * rk * Math.sin(Math.abs(t1 - t0) / 2) + 0.02;
-    g.box(cx + rk * Math.cos(tm), cy + rk * Math.sin(tm), -KERB_D, ch, KERB, KERB_D + KERB_UP, 'kerb', tm + Math.PI / 2);
-  }
+// Points along an arc about (cx, cy), radius r, angles a0 to a1 (radians), about every step metres
+export function arcPts(cx, cy, r, a0, a1, step = 0.35) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * Math.max(r, 0.1) / step)), out = [];
+  for (let i = 0; i <= n; i++) { const t = a0 + (a1 - a0) * i / n; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+  return out;
 }
-// Surface over the ring r0 to r1 about (cx, cy), angles a0 to a1: blocks radial to the arc
-export function ringSurface(g, cx, cy, r0, r1, a0, a1, m = 'asph', z0 = -SURF, dz = SURF, np = false) {
-  const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * r1 / 0.8));
-  const dl = Math.abs(a1 - a0) / n;
-  for (let i = 0; i < n; i++) {
-    const tm = a0 + (a1 - a0) * (i + 0.5) / n;
-    const ri = r0 * Math.cos(dl / 2), ro = r1 / Math.cos(dl / 2);
-    const rc = (ri + ro) / 2, ch = 2 * ro * Math.tan(dl / 2) + 0.02;
-    const b = g.box(cx + rc * Math.cos(tm), cy + rc * Math.sin(tm), z0, ro - ri, ch, dz, m, tm);
-    if (np) b.noPlan = true;
-  }
+// A polyline moved k to its left (mitred at each turn)
+export function offsetLine(pts, k) {
+  const n = pts.length, nm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
+  return pts.map((p, i) => {
+    const n0 = i > 0 ? nm(pts[i - 1], p) : null, n1 = i < n - 1 ? nm(p, pts[i + 1]) : null;
+    let v = n0 && n1 ? [n0[0] + n1[0], n0[1] + n1[1]] : (n0 || n1);
+    const L = Math.hypot(v[0], v[1]) || 1, c = n0 && n1 ? Math.max(0.3, (v[0] * n0[0] + v[1] * n0[1]) / L) : 1;
+    return [p[0] + v[0] / L * k / c, p[1] + v[1] / L * k / c];
+  });
 }
-// The surface between a fillet arc (centre c, radius r, a0 to a1) and the corner it rounds:
-// blocks standing on the arc's chords, outward from its centre
-export function filletSurface(g, cx, cy, r, a0, a1, h = 0.45 * r + 0.3) {
-  const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * r / 0.8)), dl = Math.abs(a1 - a0) / n;
-  for (let i = 0; i < n; i++) {
-    const tm = a0 + (a1 - a0) * (i + 0.5) / n, rc = r * Math.cos(dl / 2) + h / 2;
-    g.box(cx + rc * Math.cos(tm), cy + rc * Math.sin(tm), -SURF, h, 2 * (r + h) * Math.tan(dl / 2) + 0.02, SURF, 'asph', tm);
-  }
+// Drop points closer than e to the one before
+function dedupe(pts, e = 0.005) { return pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > e); }
+/* A run of precast kerb along a path, face: the kerb's face on the road side, as a polyline; sb
+   the side its back is on (1: to the left of the way the path runs, -1: to its right). On the
+   plan it is its face and back as two continuous lines, so a curve stays a curve and no block
+   joints tick across it; in 3D and the sections, a solid of that outline. */
+export function kerbRun(g, face, sb) {
+  face = dedupe(face);
+  if (face.length < 2) return;
+  const back = offsetLine(face, sb * KERB);
+  noPlan(g.slab(face.concat(back.slice().reverse()), -KERB_D, KERB_D + KERB_UP, 'kerb'));
+  for (const pts of [face, back]) { const t = g.tube(pts.map(p => [p[0], p[1], KERB_UP]), 0.01, 'kerb'); t.planOnly = true; t.only2d = true; t.dc = 'kerb'; }
+}
+// A road's sealed surface of any outline, with its sub-base under it (not on the plan); its area
+export function surface(g, pg, base = true) {
+  pg = dedupe(pg);
+  if (pg.length > 2 && Math.hypot(pg[0][0] - pg[pg.length - 1][0], pg[0][1] - pg[pg.length - 1][1]) < 0.005) pg.pop();
+  if (pg.length < 3) return 0;
+  g.slab(pg, -SURF, SURF, 'asph');
+  if (base) noPlan(g.slab(pg, -SURF - SUBB, SUBB, 'base'));
+  let a = 0;
+  for (let i = 0; i < pg.length; i++) { const p = pg[i], q = pg[(i + 1) % pg.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  return Math.abs(a) / 2;
 }
 /* Widening on the inside of a bend for the design vehicle, a 24 m low loader (about 200 t on
    20 t axles): its outer front wheel kept 0.6 m off the outer kerb, the trailer tracking inside it
@@ -80,4 +90,4 @@ export function bendWiden(A, W) {
 export function centreLine(g, pts) { const t = g.tube(pts.map(p => [p[0], p[1], 0.002]), 0.01, 'rdcl'); t.only2d = true; return t; }
 
 // What a piece on its own (no network around it, as the part drawings show it) meets: nothing
-export const ALONE = () => { const e = () => ({ kind: 'dead', trim: 0, kt: { 1: 0, '-1': 0 }, ct: 0 }); return { ends: [e(), e()], gaps: [], fil: [], arcs: [], pads: [] }; };
+export const ALONE = () => { const e = () => ({ kind: 'dead', trim: 0, kt: { 1: 0, '-1': 0 }, st: { 1: 0, '-1': 0 }, ct: 0 }); return { ends: [e(), e()], gaps: [], fil: [], arcs: [], pads: [] }; };

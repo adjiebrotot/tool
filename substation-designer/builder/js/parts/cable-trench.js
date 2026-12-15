@@ -18,12 +18,24 @@ def({
     if (L < 0.05) return { prims: g.p, term: {}, nolabel: true, run: 0 };
     const hw = D - base + up - ct;
     g.box(xm, 0, -D, L, W, base, 'conc');
-    for (const sd of [1, -1]) g.box(xm, sd * (W / 2 - t / 2), -D + base, L, t, hw, 'conc');
-    // An end wall only where the trench stops; where it meets another it runs open into it
-    if (E0.kind === 'dead') g.box(x0 + t / 2, 0, -D + base, t, W - 2 * t, hw, 'conc');
-    if (E1.kind === 'dead') g.box(x1 - t / 2, 0, -D + base, t, W - 2 * t, hw, 'conc');
-    const n = Math.max(1, Math.round(L / P.cv)), cl = L / n;
-    for (let i = 0; i < n; i++) g.box(x0 + cl * (i + 0.5), 0, up - ct, cl - 0.01, W, ct, 'tcov');
+    // Side walls, opened where another trench runs in through them
+    for (const sd of [1, -1]) {
+      const gaps = N.gaps.filter(q => q.side === sd).map(q => [q.x0, q.x1]).sort((p, q) => p[0] - q[0]);
+      let x = x0;
+      for (const [a, b] of gaps.concat([[x1, x1]])) {
+        const e = Math.min(a, x1);
+        if (e - x > 0.02) g.box((x + e) / 2, sd * (W / 2 - t / 2), -D + base, e - x, t, hw, 'conc');
+        x = Math.max(x, b);
+      }
+    }
+    // An end wall where the trench stops, and where it runs on past a corner; where it meets
+    // another straight on or runs into one it is open
+    if (E0.kind === 'dead' || E0.wall) g.box(x0 + t / 2, 0, -D + base, t, W - 2 * t, hw, 'conc');
+    if (E1.kind === 'dead' || E1.wall) g.box(x1 - t / 2, 0, -D + base, t, W - 2 * t, hw, 'conc');
+    // Covers from where its own stop: at the covers of a trench it runs into
+    const c0 = -P.L / 2 + (E0.ct == null ? E0.trim : E0.ct), c1 = P.L / 2 - (E1.ct == null ? E1.trim : E1.ct), CL = c1 - c0;
+    const n = Math.max(1, Math.round(CL / P.cv)), cl = CL / n;
+    if (CL > 0.05) for (let i = 0; i < n; i++) g.box(c0 + cl * (i + 0.5), 0, up - ct, cl - 0.01, W, ct, 'tcov');
     // A galvanised angle along each top edge, which the covers bed on and which takes the traffic's knocks
     if (W >= 0.5) for (const sd of [1, -1]) only3d(g.box(xm, sd * (W / 2 - 0.025), up - ct - 0.005, L, 0.05, 0.005, 'galv'));
     // Cables on the base, seen where a section cuts the trench: power cables spaced a diameter apart

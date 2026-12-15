@@ -42,6 +42,9 @@ export function localExtent(prims) {
       z1 = Math.max(z1, q.p[2], q.p[2] + a[2] * L);
     } else if (q.k === 'tube') {
       for (const p of q.pts) { at(p[0], p[1], q.r || 0); z1 = Math.max(z1, p[2]); }
+    } else if (q.k === 'slab') {
+      for (const p of q.pg) at(p[0], p[1]);
+      z1 = Math.max(z1, q.z0 + q.h);
     } else if (q.k === 'lat') {
       at(q.p[0], q.p[1], (q.w || 0) / 2); at(q.q[0], q.q[1], (q.w || 0) / 2);
       z1 = Math.max(z1, q.p[2], q.q[2]);

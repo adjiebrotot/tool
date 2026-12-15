@@ -300,7 +300,13 @@ function primGeoms0(q, out) {
     g.translate(q.c[0], q.c[1], q.c[2]);
     out.push(g);
   } else if (q.k === 'lat') lattice(q, out);
-  else if (q.k === 'tube') {
+  else if (q.k === 'slab') {
+    // A flat slab of any outline (a road's surface through its bends and junctions), extruded up from z0
+    if (!q.pg || q.pg.length < 3) return;
+    const g = new T.ExtrudeGeometry(new T.Shape(q.pg.map(v => new T.Vector2(v[0], v[1]))), { depth: Math.max(q.h, 0.005), bevelEnabled: false, curveSegments: 1 });
+    g.translate(0, 0, q.z0);
+    out.push(g);
+  } else if (q.k === 'tube') {
     const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6;
     if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
     else out.push(beam(q.pts[0], q.pts[1], r, sides));

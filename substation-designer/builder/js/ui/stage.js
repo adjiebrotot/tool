@@ -24,7 +24,7 @@
    drags along the fence, round a corner onto the next side. */
 
 import { draw, ghostSvg, effSheet, elevOrigin } from '../sheet.js';
-import { layoutItem } from '../layout.js';
+import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
@@ -373,6 +373,11 @@ export function createStage(app, host) {
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
     if (gest.D.kind === 'gate' && r.g) g += gateGhost(r.g);
+    // A road or trench moved whole: the network as it would join up again where it lands
+    if (gest.D.kind === 'item' && DEFS[gest.D.f.item.type].route && (r.tx || r.ty)) {
+      const id = gest.D.f.item.id, tx = r.tx, ty = r.ty;
+      g = netPreview('mv' + id + ':' + tx + ',' + ty, nd => NET.moveRoute(nd, id, tx, ty)) + g;
+    }
     ghost(g);
     status();
   });
@@ -408,6 +413,7 @@ export function createStage(app, host) {
     if (!gest) return;
     if (gest.kind === 'pinch') { if (pts.size === 0) gest = null; return; }
     const G = gest; gest = null;
+    clearNetPreview();
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
@@ -419,7 +425,7 @@ export function createStage(app, host) {
       return;
     }
     if (G.kind === 'handle') {
-      ghost('');
+      clearNetPreview(); ghost('');
       if (e.type === 'pointercancel' || !G.moved || !G.to) { drawHandles(); return; }
       if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
       return;
@@ -502,6 +508,33 @@ export function createStage(app, host) {
     const it = app.d.items.find(i => i.id === s.id);
     return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
   }
+  /* The network as one edit would leave it, drawn over the sheet the way a city builder shows a
+     road before it is laid: the pieces the edit adds or changes and the pieces they join, with
+     the bends, fillets, kerb openings and duct crossings they would really get; the pieces they
+     stand in for fade. mutate(d) makes the edit on a copy of the design; key: when to redo it. */
+  let netPv = { key: '', g: '', dim: [] };
+  function undim() { for (const n of netPv.dim) n.classList.remove('is-ghosted'); netPv.dim = []; }
+  function netPreview(key, mutate) {
+    if (key === netPv.key && netPv.dim.every(n => n.isConnected)) return netPv.g;
+    undim();
+    let g = '';
+    const dim = [];
+    try {
+      const d0 = app.d, nd = Object.assign({}, d0, { items: JSON.parse(JSON.stringify(d0.items)) });
+      mutate(nd);
+      const was = new Map(d0.items.map(i => [i.id, JSON.stringify(i)])), kinds = [...NET.ROUTE_TYPES, 'duct'];
+      const changed = nd.items.filter(i => kinds.includes(i.type) && was.get(i.id) !== JSON.stringify(i)).map(i => i.id);
+      const gone = d0.items.filter(i => kinds.includes(i.type) && !nd.items.some(j => j.id === i.id)).map(i => i.id);
+      const net = NET.analyse(nd), old = (app.S && app.S.net) || {}, build = new Set(changed);
+      for (const id of [...changed, ...gone]) for (const N of [net[id], old[id]]) if (N) for (const l of N.links || []) build.add(l.id);
+      const ids = [...build].filter(id => nd.items.some(i => i.id === id));
+      g = ghostSvg(layoutRoutes(nd, ids, net), map, ids);
+      for (const id of [...ids, ...gone]) if (was.has(id)) for (const n of idx.get(id) || []) { n.classList.add('is-ghosted'); dim.push(n); }
+    } catch (err) { console.error(err); g = ''; }
+    netPv = { key, g, dim };
+    return g;
+  }
+  function clearNetPreview() { undim(); netPv = { key: '', g: '', dim: [] }; }
   function drawRoute() {
     if (!route || !svg || !map || map.kind !== 'plan') return;
     const s = route.hover, W = route.W || defW(route.type), word = app.routeWord(route.type);
@@ -509,7 +542,11 @@ export function createStage(app, host) {
     if (route.a && s) {
       const L = Math.hypot(s.p[0] - route.a[0], s.p[1] - route.a[1]), brg = ((90 - Math.atan2(s.p[1] - route.a[1], s.p[0] - route.a[0]) * 180 / Math.PI) % 360 + 360) % 360;
       const short = L < NET.minLen(route.type);
-      if (!short) g += band(route.a, s.p, W);
+      if (!short) {
+        const a = route.a, b = s.p, type = route.type;
+        const pv = netPreview(type + a.join() + '>' + b.join(), nd => NET.addRoute(nd, type, a, b));
+        g += pv ? pv + band(a, b, 0.01) : band(a, b, W);
+      } else clearNetPreview();
       g += dot(route.a, 'is-start');
       g += dot(s.p, s.kind ? 'is-join' : '');
       g += label(s.p, short ? 'Click again here to finish' : L.toFixed(1) + ' m, bearing ' + Math.round(brg) + '°' + joinWord(s));
@@ -520,6 +557,7 @@ export function createStage(app, host) {
     ghost(g);
   }
   function routeUp(G, e) {
+    clearNetPreview();
     const s = route.hover || routeHit(e);
     const a = route.a, L = a ? Math.hypot(s.p[0] - a[0], s.p[1] - a[1]) : 0;
     if (a && L >= NET.minLen(route.type)) {
@@ -550,10 +588,10 @@ export function createStage(app, host) {
     bar.hidden = false;
   }
   let bar = null;
-  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; ghost(''); drawHandles(); }
+  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; clearNetPreview(); ghost(''); drawHandles(); }
   function routeEsc() {
     if (!route) return false;
-    if (route.a) { route.a = null; drawRoute(); } else stopRoute();
+    if (route.a) { route.a = null; clearNetPreview(); drawRoute(); } else stopRoute();
     return true;
   }
 
@@ -660,10 +698,14 @@ export function createStage(app, host) {
     const s = snapAt(m, null, e.altKey, meet);
     G.to = s.p;
     let g = '';
-    if (G.k === 'm') { const W = NET.paramsOf(app.d.items.find(i => i.id === H.id)).W; g += band(H.e[0], s.p, W) + band(s.p, H.e[1], W); }
-    else for (const id of meet) {
-      const it = app.d.items.find(i => i.id === id), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
-      g += band(far, s.p, NET.paramsOf(it).W);
+    const from = G.from, to = s.p, type = H.type, id = H.id;
+    g += netPreview(G.k + from.join() + '>' + to.join(), G.k === 'm'
+      ? nd => { const m = NET.splitRoute(nd, id, from); if (m) NET.moveNode(nd, type, m, to); }
+      : nd => NET.moveNode(nd, type, from, to));
+    if (G.k === 'm') g += band(H.e[0], s.p, 0.01) + band(s.p, H.e[1], 0.01);
+    else for (const mid of meet) {
+      const it = app.d.items.find(i => i.id === mid), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
+      g += band(far, s.p, 0.01);
     }
     g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, 'E ' + s.p[0].toFixed(1) + ', N ' + s.p[1].toFixed(1) + joinWord(s));
     ghost(g);
