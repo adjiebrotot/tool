@@ -7,6 +7,8 @@ import { tubularAt, climbing } from './structures.js';
 /* ---- Lightning mast ------------------------------------------------------------------------ */
 def({
   type: 'mast', name: 'Lightning mast', short: 'Lightning mast', group: 'site', desig: 'LM1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { z: { k: 'h' } },
   params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' }],
   /* The mast stands on a concrete pier. The tubular mast's round base flange is held by a ring

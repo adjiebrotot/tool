@@ -198,6 +198,15 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-rt-handles .sd-rt-h { fill: var(--sd-paper); stroke: var(--sd-sel); cursor: grab; pointer-events: all; }
 .sd-rt-handles .sd-rt-h.is-mid { fill: color-mix(in srgb, var(--sd-sel) 35%, var(--sd-paper)); }
 .sd-rt-handles .sd-rt-h:hover { fill: var(--sd-sel); }
+/* Handles on selected plant (grips.js): stretch on the edges and corners, turn on the round one */
+.sd-grips { pointer-events: none; }
+.sd-grips .sd-grip { fill: var(--sd-paper); stroke: var(--sd-sel); pointer-events: all; }
+.sd-grips .sd-grip:hover { fill: var(--sd-sel); }
+.sd-grips .sd-grip-rot { cursor: grab; fill: color-mix(in srgb, var(--sd-sel) 30%, var(--sd-paper)); }
+.sd-grips .sd-grip-box, .sd-grips .sd-grip-stem { fill: none; stroke: var(--sd-sel); }
+.sdb-stage.is-dragging .sd-grips { display: none; }
+.sd-svg .is-ghosted { opacity: .18; }
+.sd-overlay .sd-gate-gh { stroke: var(--sd-sel); stroke-linecap: butt; }
 /* A part dragged in from Components: what it would make, drawn where it would land, and the bay
    or switchyard it would go into */
 .sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
@@ -576,3 +585,13 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-drop-tip { position: absolute; z-index: 3; pointer-events: none; max-width: 340px; padding: 4px 9px; border-radius: 7px; font-size: .8rem; font-weight: 700; line-height: 1.35; color: var(--sd-sel, var(--accent2)); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid color-mix(in srgb, currentColor 40%, transparent); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .sdb-drop-tip.is-bad { color: var(--sdb-err, var(--negative)); }
 .sdb-drop-tip[hidden] { display: none; }
+
+/* 3D handles on selected plant and the gate (view3d.js): dots kept on their points over the canvas */
+.sdb-g3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sdb-g3-dot { position: absolute; left: 0; top: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; padding: 0; border-radius: 3px; border: 2px solid var(--sd-sel, var(--accent2)); background: var(--panel, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: auto; cursor: move; touch-action: none; }
+.sdb-g3-dot:hover, .sdb-g3-dot:focus-visible { background: var(--sd-sel, var(--accent2)); }
+.sdb-g3-dot.is-rot { border-radius: 50%; cursor: grab; background: color-mix(in srgb, var(--sd-sel, var(--accent2)) 30%, var(--panel, #fff)); }
+.sdb-g3-dot.is-z { cursor: ns-resize; }
+.sdb-g3-dot.is-gate { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; }
+.sdb-g3-dot[hidden] { display: none; }
+@media (pointer: coarse) { .sdb-g3-dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; } .sdb-g3-dot.is-gate { width: 24px; height: 24px; margin: -12px 0 0 -12px; } }

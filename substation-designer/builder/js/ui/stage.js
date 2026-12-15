@@ -16,15 +16,23 @@
    or a click on the same point. A point snaps to the end of another piece, then onto one's
    centre line (a branch), else to a 15° bearing and a half metre length from the last point (Alt
    draws freely). A selected piece shows a handle at each end, which moves every end that meets
-   there, and one in the middle, which bends it in two. */
+   there, and one in the middle, which bends it in two.
 
-import { draw, ghostSvg, effSheet } from '../sheet.js';
+   Selected plant shows the handles its component offers (grips.js): on the plan a box with a
+   handle on each edge and corner it can stretch and a round one to turn it, in an elevation one
+   on top for its height. A drag previews the item as it would be and commits on release. The gate
+   drags along the fence, round a corner onto the next side. */
+
+import { draw, ghostSvg, effSheet, elevOrigin } from '../sheet.js';
+import { layoutItem } from '../layout.js';
+import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
 import { yardSpot } from '../edit.js';
 import * as NET from '../net.js';
 
 const SNAP_EL = 0.05, SNAP_IT = 0.5;
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const snap = (v, s) => Math.round(v / s) * s;
 
@@ -163,6 +171,10 @@ export function createStage(app, host) {
 
   /* ---- What a drag does with the thing under the pointer ---- */
   function dragPlan(o) {
+    if (o === 'gate') {
+      const g = app.S.site && app.S.site.gate;
+      return g && map.kind === 'plan' ? { kind: 'gate', ids: ['gate'], c0: [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2] } : null;
+    }
     const f = findAny(app.d, o);
     if (!f) return null;
     const kind = map.kind;
@@ -191,7 +203,8 @@ export function createStage(app, host) {
   function feedsOf(y, itemId) { return y.bays.some(b => b.feeds && b.feeds.item === itemId); }
 
   function preview(D, dx, dy) {
-    // dx, dy in paper mm
+    // dx, dy in paper mm; the gate is drawn afresh where it goes (it may turn a corner)
+    if (D.kind === 'gate') { for (const n of idx.get('gate') || []) n.classList.add('is-drag', 'is-ghosted'); return; }
     for (const id of D.ids) for (const n of idx.get(id) || []) {
       n.setAttribute('transform', 'translate(' + dx.toFixed(3) + ' ' + dy.toFixed(3) + ')');
       n.classList.add('is-drag');
@@ -215,6 +228,11 @@ export function createStage(app, host) {
       const tx = snap(mdx, SNAP_IT), ty = snap(mdy, SNAP_IT);
       const [qx, qy] = map.dPaper(tx, ty);
       return { tx, ty, px: qx, py: qy, label: (tx >= 0 ? '+' : '') + tx.toFixed(1) + ', ' + (ty >= 0 ? '+' : '') + ty.toFixed(1) + ' m' };
+    }
+    if (D.kind === 'gate') {
+      const m0 = map.toModel(p0[0], p0[1]), m1 = map.toModel(p1[0], p1[1]);
+      const g = GR.gateAt(app.d.site, [D.c0[0] + m1[0] - m0[0], D.c0[1] + m1[1] - m0[1]]);
+      return { g, px: 0, py: 0, label: g ? g.label : '' };
     }
     if (D.kind === 'bay') {
       const m = map.toModel(p1[0], p1[1]);
@@ -243,6 +261,8 @@ export function createStage(app, host) {
         // Its transformers go with it
         for (const it of d.items) if (it.yard === y.id && feedsOf(y, it.id)) { it.x = Math.round((it.x + r.tx) * 100) / 100; it.y = Math.round((it.y + r.ty) * 100) / 100; }
       });
+    } else if (D.kind === 'gate') {
+      app.moveGate(r.g);
     } else if (D.kind === 'bay') {
       const { col, side } = r.spot;
       if (col !== D.f.bay.col || side !== D.f.bay.side) app.moveBay(D.f.bay.id, col, side);
@@ -269,6 +289,13 @@ export function createStage(app, host) {
       route.hover = s;
       host.setPointerCapture(e.pointerId);
       drawRoute();
+      return;
+    }
+    const gp = e.button === 0 && e.target.closest && e.target.closest('[data-g]');
+    if (gp && grip) {
+      const m = toModel(e.clientX, e.clientY);
+      gest = { kind: 'grip', k: gp.getAttribute('data-g'), sx: e.clientX, sy: e.clientY, m0: m, moved: false, F: grip.F };
+      host.setPointerCapture(e.pointerId);
       return;
     }
     const hd = e.button === 0 && e.target.closest && e.target.closest('[data-h]');
@@ -307,6 +334,14 @@ export function createStage(app, host) {
       status();
       return;
     }
+    if (gest && gest.kind === 'grip') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      gripMove(gest, e);
+      status();
+      return;
+    }
     if (!gest) {
       const t = e.target.closest && e.target.closest('[data-o]');
       setHov(t ? t.getAttribute('data-o') : null);
@@ -333,11 +368,9 @@ export function createStage(app, host) {
     gest.r = r;
     preview(gest.D, r.px, r.py);
     let g = '';
-    if (r.label) {
-      const p = toPaper(e.clientX, e.clientY);
-      g += '<text class="sd-ghost-t" x="' + (p[0] + 4 / cam.z * 4).toFixed(2) + '" y="' + (p[1] - 4 / cam.z * 4).toFixed(2) + '" style="font-size:' + (12 / cam.z).toFixed(3) + 'px">' + r.label + '</text>';
-    }
+    if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
+    if (gest.D.kind === 'gate' && r.g) g += gateGhost(r.g);
     ghost(g);
     status();
   });
@@ -355,6 +388,19 @@ export function createStage(app, host) {
     const bad = y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
     return '<polygon class="sd-ghost' + (bad ? ' sd-ghost-bad' : '') + '" points="' + poly + '"/>';
   }
+  // The gate where a drag would put it: the opening and its two leaves swinging in
+  function gateGhost(G) {
+    const P = q => map.toPaper(q[0], q[1]).map(v => v.toFixed(2)).join(',');
+    const lw = G.gw / 2, sw = (1.6 / cam.z).toFixed(3);
+    let path = '';
+    for (const [h, sg] of [[G.a, 1], [G.b, -1]]) {
+      const ux = (G.b[0] - G.a[0]) / (G.gw || 1) * sg, uy = (G.b[1] - G.a[1]) / (G.gw || 1) * sg, pts = [];
+      for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2; pts.push(P([h[0] + lw * (ux * Math.cos(t) + G.in[0] * Math.sin(t)), h[1] + lw * (uy * Math.cos(t) + G.in[1] * Math.sin(t))])); }
+      path += 'M' + P(h) + 'L' + pts.join('L') + 'Z';
+    }
+    return '<path class="sd-ghost" d="' + path + '" style="stroke-width:' + sw + 'px"/>' +
+      '<line class="sd-gate-gh" x1="' + P(G.a).replace(',', '" y1="') + '" x2="' + P(G.b).replace(',', '" y2="') + '" style="stroke-width:' + (5 / cam.z).toFixed(3) + 'px"/>';
+  }
   function endPointer(e) {
     pts.delete(e.pointerId);
     if (!gest) return;
@@ -362,6 +408,13 @@ export function createStage(app, host) {
     const G = gest; gest = null;
     host.classList.remove('is-panning', 'is-dragging');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'grip') {
+      ghost('');
+      for (const n of idx.get(G.F.id) || []) n.classList.remove('is-ghosted');
+      if (e.type !== 'pointercancel' && G.moved && GR.gripChanged(G.F, G.res)) app.grip(G.F.id, G.res);
+      else drawHandles();
+      return;
+    }
     if (G.kind === 'handle') {
       ghost('');
       if (e.type === 'pointercancel' || !G.moved || !G.to) { drawHandles(); return; }
@@ -507,6 +560,7 @@ export function createStage(app, host) {
     const old = svg.querySelector('.sd-rt-handles');
     if (old) old.remove();
     handles = null;
+    drawGrips();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -517,6 +571,83 @@ export function createStage(app, host) {
     g.setAttribute('class', 'sd-rt-handles');
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
     svg.appendChild(g);
+  }
+  /* ---- Plant handles (grips.js) ---- */
+  let grip = null;           // the selected item's handles: { F, kind: 'plan' | 'elev' }
+  // The cursor for a handle that stretches along paper direction (dx, dy)
+  function resizeCursor(dx, dy) {
+    const a = ((Math.atan2(dy, dx) * 180 / Math.PI) % 180 + 180) % 180;
+    return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
+  }
+  function drawGrips() {
+    const old = svg.querySelector('.sd-grips');
+    if (old) old.remove();
+    grip = null;
+    const it = app.sel && map && !route && map.kind !== 'sld' ? app.d.items.find(i => i.id === app.sel) : null;
+    const R = it && GR.gripsOf(it) && app.S.items[it.id];
+    const F = R && GR.gripFrame(R);
+    if (!F || !cam) return;
+    // A finger needs a bigger target than a mouse
+    const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, P = q => map.toPaper(q[0], q[1]);
+    const sq = (p, k, cur, tip) => '<rect class="sd-grip" data-g="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>' + tip + '</title></rect>';
+    let g = '';
+    if (map.kind === 'plan') {
+      if (!F.G.x && !F.G.y && !F.G.rot) return;
+      const b = F.box, W = (u, v) => P(GR.toWorld(F, u, v));
+      const corners = [W(b.x0, b.y0), W(b.x1, b.y0), W(b.x1, b.y1), W(b.x0, b.y1)];
+      g += '<polygon class="sd-grip-box" points="' + corners.map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ') + '" style="stroke-width:' + sw + 'px;stroke-dasharray:' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"/>';
+      const c0 = W((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+      for (const H of GR.planHandles(F)) {
+        const p = W(H.at[0], H.at[1]), cur = resizeCursor(p[0] - c0[0], p[1] - c0[1]);
+        const what = H.k.length > 2 ? 'Drag to size it from this corner' : 'Drag to stretch it from this side';
+        g += sq(p, H.k, cur, what + ' (Alt: about its middle)');
+      }
+      if (F.G.rot) {
+        const q = GR.rotHandle(F, pxM(26)), pr = W(q[0], q[1]), pe = W(q[0], b.y1);
+        g += '<line class="sd-grip-stem" x1="' + pe[0].toFixed(2) + '" y1="' + pe[1].toFixed(2) + '" x2="' + pr[0].toFixed(2) + '" y2="' + pr[1].toFixed(2) + '" style="stroke-width:' + sw + 'px"/>';
+        g += '<circle class="sd-grip sd-grip-rot" data-g="r" cx="' + pr[0].toFixed(2) + '" cy="' + pr[1].toFixed(2) + '" r="' + (hs * 1.15).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to turn it, by 15° (Alt: by 1°)</title></circle>';
+      }
+      grip = { F, kind: 'plan' };
+    } else {
+      // An elevation: the height, where the item is drawn in it
+      const o = elevOrigin(map), nodes = idx.get(F.id) || [];
+      if (!F.G.z || !o || !nodes.length) return;
+      const h = map.V.h, u = (F.c[0] - o[0]) * h[0] + (F.c[1] - o[1]) * h[1];
+      const p = map.toPaper(u, F.top);
+      let x0 = Infinity, x1 = -Infinity;
+      for (const n of nodes) { try { const bb = n.getBBox(); if (bb.width || bb.height) { x0 = Math.min(x0, bb.x); x1 = Math.max(x1, bb.x + bb.width); } } catch (_) { /* not drawn */ } }
+      if (isFinite(x0)) g += '<line class="sd-grip-box" x1="' + x0.toFixed(2) + '" y1="' + p[1].toFixed(2) + '" x2="' + x1.toFixed(2) + '" y2="' + p[1].toFixed(2) + '" style="stroke-width:' + sw + 'px;stroke-dasharray:' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"/>';
+      g += sq(p, 'z', 'ns-resize', 'Drag to set its height');
+      grip = { F, kind: 'elev', u };
+    }
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips');
+    el.innerHTML = g;
+    svg.appendChild(el);
+  }
+  function gripMove(G, e) {
+    const F = G.F, m = toModel(e.clientX, e.clientY);
+    let res;
+    if (G.k === 'z') res = GR.dragHeight(F, F.P[F.G.z.k], m[1] - G.m0[1]);
+    else res = GR.dragPlan(F, G.k, m, { mid: e.altKey, free: e.altKey });
+    G.res = res;
+    const key = JSON.stringify(res);
+    if (key !== G.key) {
+      G.key = key;
+      // The item as it would be, drawn over the sheet in place of the one there
+      const nd = GR.grippedItem(F.it, res);
+      let g = '';
+      try { g = ghostSvg(layoutItem(app.d, nd), map, [F.id]); } catch (err) { console.error(err); }
+      for (const n of idx.get(F.id) || []) n.classList.add('is-ghosted');
+      G.ghost = g;
+    }
+    ghost(G.ghost + tipAt(e, res.label));
+  }
+  // A line by the pointer: right of it, or left of it where a panel would cover it
+  function tipAt(e, msg) {
+    const p = toPaper(e.clientX, e.clientY), fs = 12 / cam.z;
+    const hr = host.getBoundingClientRect(), left = e.clientX + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
+    return '<text class="sd-ghost-t" x="' + (p[0] + (left ? -1 : 1) * fs).toFixed(2) + '" y="' + (p[1] - fs).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
   }
   function handleMove(G, e) {
     const m = toModel(e.clientX, e.clientY), H = handles;

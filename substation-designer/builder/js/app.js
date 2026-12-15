@@ -15,6 +15,7 @@ import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as NET from './net.js';
+import { applyGrip, gateAt } from './grips.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
@@ -58,7 +59,7 @@ app.commit = function (label, fn, opts = {}) {
 function restoreTo(entry, from, to) {
   to.push({ s: JSON.stringify(app.d), label: entry.label });
   app.d = normalise(JSON.parse(entry.s));
-  if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site') app.sel = null;
+  if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site' && app.sel !== 'gate') app.sel = null;
   app.last = null;
   refresh();
   save();
@@ -87,7 +88,7 @@ function refresh(opts = {}) {
   try { app.checks = runChecks(app.S, app.d); } catch (e) { console.error(e); app.checks = []; }
   try { app.rules = ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
   app.rev++;
-  if (app.sel && app.sel !== 'site' && !findAny(app.d, app.sel)) app.sel = null;
+  if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
   sections();
   if (app.view === '3d') view3d.rebuild(); else stage.render({ fit: opts.fit });
   if (!opts.keepPanel) inspector.render();
@@ -140,6 +141,7 @@ app.select = function (id, opts = {}) {
 app.selOwners = function () {
   const id = app.sel;
   if (!id || id === 'site') return [];
+  if (id === 'gate') return ['gate'];
   const f = findAny(app.d, id);
   if (!f) return [];
   if (f.kind === 'yard') return [id, ...f.yard.buses.map(b => b.id)];
@@ -147,7 +149,8 @@ app.selOwners = function () {
   return [id];
 };
 app.nameOf = function (o) {
-  if (o === 'site') return 'Site fence and gate';
+  if (o === 'site') return 'Site fence';
+  if (o === 'gate') return 'Gate';
   const f = findAny(app.d, o);
   if (!f) return o;
   if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
@@ -323,6 +326,19 @@ app.addRoute = function (type, a, b) {
 app.moveNode = function (type, from, to) {
   app.commit('Move the end of a ' + ROUTE_WORD[type], d => { NET.moveNode(d, type, from, to); });
 };
+/* A drag on a selected item's handles (grips.js): its new size, place and turn, as one step */
+app.grip = function (id, res) {
+  const it = app.d.items.find(i => i.id === id);
+  if (!it || !res) return;
+  const what = res.P && Object.keys(res.P).length ? 'Size' : 'Turn';
+  app.commit(what + ' ' + (it.desig || DEFS[it.type].short), d => applyGrip(d, id, res));
+};
+// The gate to a new place on the fence (gateAt in grips.js)
+app.moveGate = function (g, opts = {}) {
+  if (!g) return;
+  if (g.side === app.d.site.gateSide && Math.abs(g.pos - app.d.site.gatePos) < 1e-4) return;
+  app.commit('Move the gate', d => { d.site.gateSide = g.side; d.site.gatePos = g.pos; }, opts);
+};
 // Bend a piece: split it at p, and move the new joint to `to`
 app.bendRoute = function (id, p, to) {
   const it = app.d.items.find(i => i.id === id);
@@ -333,7 +349,7 @@ app.bendRoute = function (id, p, to) {
    would go: a bay and a place along it for equipment, a point for plant or a switchyard, a yard
    (and a column of it) for a busbar or a bay, or a warning when it cannot go there. */
 function dropTarget(part, at) {
-  const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
+  const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(app.d, at.o) : null;
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
@@ -460,6 +476,12 @@ app.toast = (m, s) => toast(m, s);
 
 /* ---- Nudge and turn the selection from the keyboard ---- */
 function nudge(dx, dy, big) {
+  if (app.sel === 'gate' && app.S.site && app.S.site.gate) {
+    // Along the fence, onto the next side at a corner
+    const g = app.S.site.gate, st = big ? 5 : 0.5, m = [(g.a[0] + g.b[0]) / 2 + dx * st, (g.a[1] + g.b[1]) / 2 + dy * st];
+    app.moveGate(gateAt(app.d.site, m), { merge: 'ngate' });
+    return true;
+  }
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
   if (f.kind === 'el') {
@@ -656,7 +678,7 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
   if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel) app.select(null); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site') { e.preventDefault(); app.remove(app.sel); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
   if (e.key === 'r' || e.key === 'R') { turn(e.shiftKey); return; }
   if (e.key.startsWith('Arrow') && app.sel) {
     const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;

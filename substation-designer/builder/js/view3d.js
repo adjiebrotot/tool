@@ -10,6 +10,8 @@
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
 import { movePrim } from './geo.js';
+import { layoutItem } from './layout.js';
+import * as GR from './grips.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -535,7 +537,7 @@ export function createView3d(app, host, msg) {
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
   }
-  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); renderer.render(scene, camera); } }); }
+  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); renderer.render(scene, camera); placeGrips(); } }); }
   // The near plane moves out as the eye moves away: depth precision falls with the square of the
   // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
   function nearPlane() {
@@ -804,6 +806,7 @@ export function createView3d(app, host, msg) {
   // The selection, drawn over the model in the selection colour
   function highlight() {
     if (!scene) return;
+    grips3d();
     if (hi) { scene.remove(hi); hi.geometry.dispose(); hi.material.dispose(); hi = null; }
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
@@ -815,6 +818,182 @@ export function createView3d(app, host, msg) {
     hi.renderOrder = 2;
     scene.add(hi);
     requestRender();
+  }
+
+  /* ---- Handles on selected plant (grips.js), and the gate ----
+     The box the item takes is drawn in the selection colour over the model, and its handles are
+     dots on a layer over the canvas, kept on their points as the camera moves: one on each edge
+     and corner it stretches and one to turn it, on the ground; one on top for its height. A drag
+     works on the ground under the pointer (the height on the upright through its middle), shows
+     the item as it would be and commits on release. The gate has one dot, dragged along the
+     fence. The orbit does not see a press on a dot, so the model stays where it is. */
+  let gz = null;   // { F, gate, box: LineSegments, dots: [{ el, k, p: Vector3 }] }
+  let gLayer = null, gTip = null, gGhost = null;
+  function clearGrips() {
+    if (!gz) return;
+    if (gz.box) { scene.remove(gz.box); gz.box.geometry.dispose(); gz.box.material.dispose(); }
+    for (const d of gz.dots) d.el.remove();
+    gz = null;
+  }
+  function gripBox(F, res) {
+    // The edges of the box F would take after res, and the stem to the turning dot
+    const box = res ? frameAfter(F, res) : F, b = box.box, z0 = 0.02, z1 = Math.max(0.3, box.top);
+    const W = (u, v, z) => { const q = GR.toWorld(box, u, v); return [q[0], q[1], z]; };
+    const c = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]], pos = [];
+    for (let i = 0; i < 4; i++) {
+      const a = c[i], e = c[(i + 1) % 4];
+      pos.push(...W(a[0], a[1], z0), ...W(e[0], e[1], z0), ...W(a[0], a[1], z1), ...W(e[0], e[1], z1), ...W(a[0], a[1], z0), ...W(a[0], a[1], z1));
+    }
+    if (F.G.rot) { const q = GR.rotHandle(box, rotGap(box)); pos.push(...W(q[0], b.y1, z0), ...W(q[0], q[1], z0)); }
+    return pos;
+  }
+  const rotGap = F => Math.max(1.2, 0.18 * Math.max(F.box.x1 - F.box.x0, F.box.y1 - F.box.y0));
+  // The frame an item would have after a drag (its size, place and turn), without laying it out
+  function frameAfter(F, res) {
+    const n = GR.grippedItem(F.it, res), P = Object.assign({}, F.P, res.P || {}), G = F.G;
+    const box = { x0: G.x ? -P[G.x] / 2 : F.box.x0, x1: G.x ? P[G.x] / 2 : F.box.x1, y0: G.y ? -P[G.y] / 2 : F.box.y0, y1: G.y ? P[G.y] / 2 : F.box.y1 };
+    return Object.assign({}, F, { P, c: [n.x, n.y], yaw: (n.rot || 0) * Math.PI / 180, rot: n.rot || 0, box, top: G.z ? F.base + P[G.z.k] : F.top });
+  }
+  function dotsOf(F) {
+    const out = [], W = (q, z) => new T.Vector3(...GR.toWorld(F, q[0], q[1]), z);
+    if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Drag the gate along the fence' }];
+    for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: H.k.length > 2 ? 'Drag to size it from this corner (Alt: about its middle)' : 'Drag to stretch it from this side (Alt: about its middle)' });
+    if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Drag to turn it, by 15° (Alt: by 1°)' });
+    if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top), tip: 'Drag to set its height' });
+    return out;
+  }
+  function grips3d() {
+    clearGrips();
+    if (!scene || !app.sel) { requestRender(); return; }
+    let F = null;
+    if (app.sel === 'gate') {
+      const g = app.S.site && app.S.site.gate;
+      if (g) F = { gate: [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2], gateZ: (app.d.site.fenceH || 2.5) + 0.4 };
+    } else {
+      const it = app.d.items.find(i => i.id === app.sel), R = it && GR.gripsOf(it) && app.S.items[it.id];
+      F = R ? GR.gripFrame(R) : null;
+    }
+    if (!F) { requestRender(); return; }
+    if (!gLayer) {
+      gLayer = document.createElement('div');
+      gLayer.className = 'sdb-g3';
+      host.appendChild(gLayer);
+    }
+    gz = { F, dots: [], box: null };
+    if (!F.gate) {
+      const lg = new T.BufferGeometry();
+      lg.setAttribute('position', new T.Float32BufferAttribute(gripBox(F), 3));
+      gz.box = new T.LineSegments(lg, new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
+      gz.box.renderOrder = 4; gz.box.raycast = () => {};
+      scene.add(gz.box);
+    }
+    for (const D of dotsOf(F)) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'gate' ? ' is-gate' : '');
+      el.title = D.tip; el.setAttribute('aria-label', D.tip); el.dataset.g = D.k;
+      const dot = Object.assign({ el }, D);
+      el.addEventListener('pointerdown', e => gripDown(e, dot));
+      gLayer.appendChild(el);
+      gz.dots.push(dot);
+    }
+    requestRender();
+  }
+  function placeGrips() {
+    if (!gz || !camera) return;
+    const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
+    for (const D of gz.dots) {
+      v.copy(D.p).project(camera);
+      const off = v.z > 1 || v.z < -1;
+      D.el.hidden = off;
+      if (!off) D.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px)';
+    }
+  }
+  function rayAt(x, y) {
+    const r = renderer.domElement.getBoundingClientRect(), rc = new T.Raycaster();
+    rc.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+    return rc.ray;
+  }
+  function groundPt(x, y) { const p = rayAt(x, y).intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3()); return p ? [p.x, p.y] : null; }
+  // The height on the upright through (cx, cy) nearest the pointer's ray
+  function heightAt(x, y, c) {
+    const ray = rayAt(x, y), o = ray.origin, d = ray.direction;
+    const w0x = o.x - c[0], w0y = o.y - c[1], w0z = o.z;
+    const b = d.z, dd = d.dot(d), dw = d.x * w0x + d.y * w0y + d.z * w0z, den = dd - b * b;
+    if (Math.abs(den) < 1e-9) return null;
+    return (dd * w0z - b * dw) / den;
+  }
+  function gripDown(e, D) {
+    if (e.button !== 0 || !gz) return;
+    e.preventDefault(); e.stopPropagation();
+    const F = gz.F, el = D.el;
+    el.setPointerCapture(e.pointerId);
+    controls.enabled = false;
+    const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
+    const move = ev => gripDrag(G, ev);
+    const up = ev => {
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      controls.enabled = true;
+      if (gTip) gTip.hidden = true;
+      clearGhost3();
+      if (ev.type === 'pointerup' && G.res) {
+        if (F.gate) app.moveGate(G.res);
+        else if (GR.gripChanged(F, G.res)) app.grip(F.id, G.res);
+      }
+      grips3d();
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  function clearGhost3() {
+    if (!gGhost) return;
+    scene.remove(gGhost);
+    gGhost.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    gGhost = null;
+    requestRender();
+  }
+  function gripDrag(G, e) {
+    const F = G.F, k = G.D.k;
+    let res = null;
+    if (F.gate) {
+      const m = groundPt(e.clientX, e.clientY);
+      if (m && G.m0) res = GR.gateAt(app.d.site, [F.gate[0] + m[0] - G.m0[0], F.gate[1] + m[1] - G.m0[1]]);
+    } else if (k === 'z') {
+      const z = heightAt(e.clientX, e.clientY, F.c);
+      if (z != null && G.z0 != null) res = GR.dragHeight(F, F.P[F.G.z.k], z - G.z0);
+    } else {
+      const m = groundPt(e.clientX, e.clientY);
+      if (m) res = GR.dragPlan(F, k, m, { mid: e.altKey, free: e.altKey });
+    }
+    if (!res) return;
+    G.res = res;
+    const key = JSON.stringify(res);
+    if (key !== G.key) {
+      G.key = key;
+      clearGhost3();
+      if (F.gate) {
+        // The opening where it would go, as a pane the height of the fence
+        const H = app.d.site.fenceH || 2.5, L = Math.max(0.5, res.gw), m = [(res.a[0] + res.b[0]) / 2, (res.a[1] + res.b[1]) / 2];
+        const mesh = new T.Mesh(new T.BoxGeometry(L, 0.3, H), new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.45, depthWrite: false }));
+        mesh.position.set(m[0], m[1], H / 2); mesh.rotation.z = Math.atan2(res.b[1] - res.a[1], res.b[0] - res.a[0]);
+        mesh.renderOrder = 3; mesh.raycast = () => {};
+        gGhost = new T.Group(); gGhost.add(mesh);
+        for (const D of gz.dots) D.p.set(m[0], m[1], H + 0.4);
+      } else {
+        try { gGhost = ghostOf({ S: layoutItem(app.d, GR.grippedItem(F.it, res)), ids: [F.id] }); } catch (err) { console.error(err); }
+        if (gz.box) { gz.box.geometry.setAttribute('position', new T.Float32BufferAttribute(gripBox(F, res), 3)); }
+        const after = frameAfter(F, res), nd = dotsOf(after);
+        for (const D of gz.dots) { const q = nd.find(x => x.k === D.k); if (q) D.p.copy(q.p); }
+      }
+      if (gGhost) scene.add(gGhost);
+      requestRender();
+    }
+    if (!gTip) { gTip = document.createElement('div'); gTip.className = 'sdb-drop-tip'; host.appendChild(gTip); }
+    const hr = host.getBoundingClientRect();
+    gTip.hidden = !res.label;
+    gTip.textContent = res.label || '';
+    const ins = app.insets ? app.insets(host) : { r: 0 }, left = e.clientX + 16 + gTip.offsetWidth > hr.right - ins.r;
+    gTip.style.left = (left ? e.clientX - hr.left - 16 - gTip.offsetWidth : e.clientX - hr.left + 16) + 'px';
+    gTip.style.top = (e.clientY - hr.top - 30) + 'px';
   }
 
   /* Operating a switch: its moving parts (each prim with mv, geo.js: the blades, their heads and

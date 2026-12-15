@@ -6,6 +6,8 @@ import { clamp, swing, circle } from './buildings.js';
 
 def({
   type: 'dg', name: 'Standby diesel generator', short: 'Diesel generator', group: 'site', desig: 'DG1', kind: 'item',
+  // What a drag on its handles may size or turn (grips.js)
+  grips: { x: 'L', y: 'W', z: { k: 'H', base: () => 0.2 }, rot: true },
   params: [{ k: 'kva', label: 'Rating', unit: 'kVA', min: 20, max: 2500, step: 10, def: () => 200, tip: 'Backs up the LVAC supply when both station service transformers are out.' },
     { k: 'L', label: 'Length', unit: 'm', min: 1.5, max: 14, step: 0.1, def: (c, P) => r2(clamp(2.9 + P.kva / 200, 3, 12)), tip: 'Of the canopy. Makers give about 4.0 m at 200 kVA and 5.2 m at 500 kVA.' },
     { k: 'W', label: 'Width', unit: 'm', min: 0.8, max: 4, step: 0.05, def: (c, P) => r2(clamp(0.73 + P.kva / 430, 1.1, 3.0)), tip: 'Of the canopy, about 1.2 m at 200 kVA and 1.9 m at 500 kVA.' },
