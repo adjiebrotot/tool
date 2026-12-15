@@ -482,8 +482,16 @@ const bayName = b => b.name || 'This bay';
 const PLURAL = { cb: 'circuit breakers', cbdt: 'circuit breakers', ds: 'disconnectors', es: 'earthing switches', ct: 'current transformer sets', vt: 'voltage transformer sets', cvt: 'CVT sets', sa: 'surge arrester sets', lt: 'line traps', pi: 'post insulator sets', cse: 'sealing end sets', gantry: 'gantries' };
 const plural = t => PLURAL[t] || t;
 
-// An item's plan outline from its primitives, when the layout gives none.
+// An item's plan outline from its primitives, when the layout gives none. A laid-out item never
+// changes (each layout makes new ones), so its outline is worked out once: the site rules ask
+// for it once for every pair of items.
+const FOOT = new WeakMap();
 export function itemFoot(R) {
+  let f = FOOT.get(R);
+  if (!f) { f = itemFoot0(R); FOOT.set(R, f); }
+  return f;
+}
+function itemFoot0(R) {
   const P = R.P || {}, t = R.item.type;
   let hx, hy, cx = 0, cy = 0;
   if (R.out && R.out.foot) { hx = R.out.foot.x; hy = R.out.foot.y; }

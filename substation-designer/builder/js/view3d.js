@@ -358,6 +358,22 @@ function mergeAll(list) {
   return m;
 }
 
+// Merge geometries that are kept for the next build (view3d's gCache): read, never changed or
+// disposed. Each goes in as a light copy holding only what every piece shares.
+function mergeKept(list) {
+  if (!list.length) return null;
+  const uv = list.every(g => g.attributes.uv), idx = list.every(g => g.index);
+  const use = list.map(g => {
+    const w = new T.BufferGeometry();
+    w.setAttribute('position', g.attributes.position);
+    if (g.attributes.normal) w.setAttribute('normal', g.attributes.normal);
+    if (uv) w.setAttribute('uv', g.attributes.uv);
+    if (g.index) w.setIndex(g.index);
+    return idx || !w.index ? w : w.toNonIndexed();
+  });
+  return BGU.mergeGeometries(use, false);
+}
+
 /* ---- The view ---- */
 /* The moving parts of one piece (its prims with mv) in pose f, 0 closed and 1 open, as
    exportGLB({ plain, origin }) puts the piece in its file: y up, that point of the plan at 0, 0,
@@ -384,6 +400,12 @@ export function posedGroup(prims, f, opts = {}) {
 export function createView3d(app, host, msg) {
   let renderer = null, scene = null, camera = null, controls = null, model = null, hi = null, ground = null;
   let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {}, lineMats = [], env = null, hemi = null;
+  /* What a rebuild keeps from the last one. Every edit lays the design out afresh, but most of
+     the model is as it was: each primitive's geometry is kept by what the primitive is (gCache),
+     and each material's merged mesh by the primitives in it (mCache), so an edit builds only
+     the pieces it changed and merges only the materials they are in. */
+  const gCache = new Map(), mCache = new Map();
+  let siteKey = '';
 
   function cssColor(name, fallback) {
     const v = getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -462,6 +484,13 @@ export function createView3d(app, host, msg) {
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.minDistance = 0.5;
     controls.addEventListener('change', requestRender);
+    // While the camera moves, a screen of more than one pixel per CSS pixel draws at one: a
+    // quarter of the pixels to shade (soft shadows, reflections) on a high-density screen, so
+    // an orbit keeps pace; when it stops, the next frame is drawn sharp again
+    const fullRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+    let moving = 0;
+    controls.addEventListener('start', () => { clearTimeout(moving); moving = 0; if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); } });
+    controls.addEventListener('end', () => { clearTimeout(moving); moving = setTimeout(() => { moving = 0; if (renderer.getPixelRatio() !== fullRatio()) { renderer.setPixelRatio(fullRatio()); resize(); } }, 150); });
     env = makeEnv();
     scene.environment = env;
     scene.environmentIntensity = 0.75;
@@ -521,7 +550,7 @@ export function createView3d(app, host, msg) {
     if (!force && key === built) { highlight(); return; }
     const first = !built;
     built = key;
-    if (model) { scene.remove(model); model.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
     if (ground) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
@@ -532,26 +561,42 @@ export function createView3d(app, host, msg) {
     // so thin tubes go in a mesh of their own that casts none
     const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
     for (const q of app.S.prims) if (!swinging(q)) (byMat[keyOf(q)] = byMat[keyOf(q)] || []).push(q);
+    const used = new Set();
+    let changed = false;
+    const geomsOf = q => {
+      const k = JSON.stringify(q);
+      used.add(k);
+      let l = gCache.get(k);
+      if (!l) { l = []; primGeoms(q, l); l = l.filter(Boolean); gCache.set(k, l); }
+      return { k, l };
+    };
     for (const key of Object.keys(byMat)) {
       const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
+      const items = byMat[key].map(q => Object.assign(geomsOf(q), { o: q.o }));
+      const sig = items.map(i => i.k).join('\u0001'), old = mCache.get(key);
+      if (old && old.sig === sig) { model.add(old.mesh); picks.push(old.pick); old.live = built; continue; }
+      changed = true;
+      if (old) { old.mesh.geometry.dispose(); mCache.delete(key); }
       const geoms = [], owners = [];
-      for (const q of byMat[key]) {
-        const list = [];
-        primGeoms(q, list);
-        for (const g of list) if (g) { geoms.push(g); owners.push([q.o, g.index ? g.index.count / 3 : g.attributes.position.count / 3]); }
-      }
-      const g = mergeAll(geoms);
+      for (const it of items) for (const g of it.l) { geoms.push(g); owners.push([it.o, g.index ? g.index.count / 3 : g.attributes.position.count / 3]); }
+      const g = mergeKept(geoms);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
       mesh.castShadow = !NO_SHADOW.has(m) && m === key;
       mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
+      mesh.userData.cached = true;
       model.add(mesh);
       // Cumulative triangle counts to owners, for picking
       const cum = []; let n = 0;
       for (const [o, t] of owners) { n += t; cum.push([n, o]); }
-      picks.push({ mesh, cum });
+      const pick = { mesh, cum };
+      picks.push(pick);
+      mCache.set(key, { sig, mesh, pick, live: built });
     }
+    // What this build did not use goes: a material with nothing in it now, a piece no longer drawn
+    for (const [key, e] of mCache) if (e.live !== built) { e.mesh.geometry.dispose(); mCache.delete(key); changed = true; }
+    for (const [k, l] of gCache) if (!used.has(k)) { for (const g of l) g.dispose(); gCache.delete(k); }
     // Conductors and earthwires also as lines a few pixels wide, so they stay seen when the
     // tube is thinner than a pixel; where the tube is wider it hides the line
     const LW = { cond: [0xc4c9ce, 1.6], steelw: [0x5a6066, 1.2] };
@@ -570,6 +615,8 @@ export function createView3d(app, host, msg) {
     scene.add(model);
     // Ground: grass to the horizon, crushed rock inside the fence
     const st = app.S.site, rr = Math.hypot(st.W, st.D) / 2, far = Math.max(600, rr * 16);
+    const sk = [st.W, st.D, st.f].join(',');
+    if (sk !== siteKey) { siteKey = sk; changed = true; }
     const gg = new T.Group();
     // The two ground planes and everything laid flat on them (roads, trenches, slabs) sit
     // centimetres apart, too close for the depth buffer from a few hundred metres away: the
@@ -590,7 +637,8 @@ export function createView3d(app, host, msg) {
     sun.position.set(st.W / 2 + SUN_DIR.x * R * 1.5, st.D / 2 + SUN_DIR.y * R * 1.5, SUN_DIR.z * R * 1.5);
     sun.target.position.set(st.W / 2, st.D / 2, 0);
     const sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 5; sc.updateProjectionMatrix();
-    renderer.shadowMap.needsUpdate = true;
+    // The shadows are drawn again only when something that casts one changed
+    if (changed || first) renderer.shadowMap.needsUpdate = true;
     if (first) fit();
     highlight();
     requestRender();

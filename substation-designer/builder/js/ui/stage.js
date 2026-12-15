@@ -29,7 +29,12 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const snap = (v, s) => Math.round(v / s) * s;
 
 export function createStage(app, host) {
-  let svg = null, map = null, idx = new Map(), cam = null, sheetKey = '';
+  let svg = null, map = null, idx = new Map(), cam = null, sheetKey = '', lastSvg = '';
+  // vb: the camera the sheet was last drawn at (its viewBox). While a pan or zoom goes on, the
+  // drawn sheet is only moved and scaled as a picture (a CSS transform the graphics card does);
+  // once the camera rests, the viewBox takes the new camera and the sheet is drawn sharp again.
+  // Redrawing thousands of shapes for every wheel step or pointer move is what made it lag.
+  let vb = null, camT = 0;
   let hov = null;
 
   /* ---- Camera: a centre on the paper (mm) and a zoom (screen px per paper mm) ---- */
@@ -53,15 +58,27 @@ export function createStage(app, host) {
     // The centre of the free area, as a paper point
     const fx = i.l + w / 2, fy = i.t + h / 2;
     cam = { z, cx: map.SW / 2 - (fx - r.width / 2) / z, cy: map.SH / 2 - (fy - r.height / 2) / z, fitZ: z };
-    applyCam();
+    applyCam(true);
   }
-  function applyCam() {
+  function applyCam(now) {
+    if (!svg || !cam) return;
+    status();
+    if (now || !vb) { commitCam(); return; }
+    const k = cam.z / vb.z, tx = (vb.cx - cam.cx) * cam.z, ty = (vb.cy - cam.cy) * cam.z;
+    svg.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
+    clearTimeout(camT);
+    camT = setTimeout(commitCam, 180);
+  }
+  function commitCam() {
+    clearTimeout(camT);
     if (!svg || !cam) return;
     const r = host.getBoundingClientRect();
     const w = r.width / cam.z, h = r.height / cam.z;
     svg.setAttribute('viewBox', (cam.cx - w / 2) + ' ' + (cam.cy - h / 2) + ' ' + w + ' ' + h);
-    status();
+    svg.style.transform = '';
+    vb = { cx: cam.cx, cy: cam.cy, z: cam.z };
     drawHandles();
+    if (route) drawRoute();
   }
   function zoomAt(f, sx, sy) {
     if (!cam) return;
@@ -84,20 +101,26 @@ export function createStage(app, host) {
   function render(opts = {}) {
     const v = viewId();
     const out = draw(app.S, app.d, v, { secBay: app.sec });
-    host.innerHTML = out.svg;
-    svg = host.firstElementChild;
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     const prevKind = map ? map.kind : '';
     map = out.map;
-    idx = new Map();
-    for (const n of svg.querySelectorAll('[data-o]')) {
-      const o = n.getAttribute('data-o');
-      if (!idx.has(o)) idx.set(o, []);
-      idx.get(o).push(n);
+    // An edit that leaves this sheet as it was (a figure on another sheet, a name not drawn here)
+    // keeps the sheet on screen: parsing and laying out a big drawing again is most of an edit's time
+    if (out.svg !== lastSvg || !svg || !svg.isConnected || opts.force || svg.querySelector('.is-drag')) {
+      lastSvg = out.svg;
+      host.innerHTML = out.svg;
+      svg = host.firstElementChild;
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      vb = null;
+      idx = new Map();
+      for (const n of svg.querySelectorAll('[data-o]')) {
+        const o = n.getAttribute('data-o');
+        if (!idx.has(o)) idx.set(o, []);
+        idx.get(o).push(n);
+      }
     }
     const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(); }
-    else { sheetKey = key; applyCam(); }
+    else { sheetKey = key; applyCam(true); }
     if (route && map.kind !== 'plan') stopRoute();
     mark();
     if (route) drawRoute();
@@ -575,7 +598,7 @@ export function createStage(app, host) {
     app.dropPart(part, dropSpot(e.clientX, e.clientY));
   });
 
-  window.addEventListener('resize', () => { if (cam) applyCam(); });
+  window.addEventListener('resize', () => { if (cam) applyCam(true); });
 
   return {
     render, fit, mark, insets, startRoute, stopRoute, routeEsc,

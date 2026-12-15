@@ -17,7 +17,7 @@ import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout } from './layout.js';
-import { earthed, livePoints, exposedAt } from './shield.js';
+import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable } from './parts/power.js';
 
@@ -1060,7 +1060,7 @@ function fitSite(ctx) {
     // earthwire peaks too, and the gaps are filled again
     const fill = fallback => {
       const S2 = layout(d), segs = earthed(S2);
-      let todo = livePoints(S2).filter(P => exposedAt(P, Rs, segs)), left = 0;
+      let pk = packSegs(segs), todo = livePoints(S2).filter(P => exposedAt(P, Rs, pk)), left = 0;
       for (let it = 0; todo.length && it < 80; it++) {
         // Free ground round the first open point, nearest first: the nearest that closes some of
         // the open points near it, else simply the nearest
@@ -1072,7 +1072,7 @@ function fitSite(ctx) {
         const nearP = todo.filter(q => Math.hypot(q[0] - P[0], q[1] - P[1]) < 2 * Rs), step = Math.max(1, Math.floor(nearP.length / 80)), probe = nearP.filter((q, i) => i % step === 0 || q === P);
         let best = null;
         for (const at of cand) {
-          const trial = segs.concat([[[at[0], at[1], 0], [at[0], at[1], h]]]);
+          const trial = packSegs(segs.concat([[[at[0], at[1], 0], [at[0], at[1], h]]]));
           if (probe.some(q => !exposedAt(q, Rs, trial))) { best = at; break; }
         }
         if (!best && fallback) best = cand[0] || null;
@@ -1081,7 +1081,8 @@ function fitSite(ctx) {
         d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
         boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
         segs.push([[at[0], at[1], 0], [at[0], at[1], h]]);
-        todo = todo.filter(q => exposedAt(q, Rs, segs));
+        pk = packSegs(segs);
+        todo = todo.filter(q => exposedAt(q, Rs, pk));
       }
       return left + todo.length;
     };

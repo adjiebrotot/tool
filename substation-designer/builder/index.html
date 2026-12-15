@@ -49,7 +49,7 @@
   "applicationCategory": "DesignApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-13",
+  "dateModified": "2026-12-15",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
   "alternateName": ["Substation Layout Designer", "AIS Substation Layout Tool"],
@@ -108,7 +108,7 @@
      by the abbreviation layer (data-no-abbr) except where a panel asks for it. -->
 <main class="sdb-app" id="sdbApp" data-no-persist>
 
-  <section class="sdb-canvas" id="sdbCanvas" aria-label="Drawing" data-no-abbr>
+  <section class="sdb-canvas" id="sdbCanvas" aria-label="Drawing" data-no-abbr data-bmc-ignore>
     <div class="sdb-stage" id="sdbStage" tabindex="0" aria-label="The drawing sheet. Drag to pan, scroll to zoom, click equipment to select it, double-click a switch to open or close it."></div>
     <div class="sdb-three" id="sdbThree" hidden></div>
     <div class="sdb-canvas-msg" id="sdbCanvasMsg" hidden></div>
@@ -223,13 +223,13 @@
   </aside>
 
   <!-- The scale bar and where the pointer is, on the drawing's bottom left -->
-  <div class="sdb-status" id="sdbStatus" aria-live="off" data-no-abbr></div>
+  <div class="sdb-status" id="sdbStatus" aria-live="off" data-no-abbr data-bmc-ignore></div>
 
   <!-- Bottom: the footer in one quiet line. -->
   <footer class="sdb-foot" id="sdbFoot">
     <button type="button" class="sdb-foot-more" id="sdbFootMore" aria-expanded="false" aria-controls="sdbFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
     <span class="sdb-foot-item footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
-    <span class="sdb-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-13">13 December 2026</time></span></span>
+    <span class="sdb-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-15">15 December 2026</time></span></span>
     <span class="sdb-foot-item"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
     <span class="sdb-foot-item"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
   </footer>

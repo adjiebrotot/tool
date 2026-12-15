@@ -945,7 +945,18 @@ function siteWorks(S, d, g, o) {
     if (q.k === 'box' && q.c[2] - q.s[2] / 2 < 3) busy.push([q.c[0], q.c[1], Math.hypot(q.s[0], q.s[1]) / 2]);
     else if ((q.k === 'cyl' || q.k === 'ins') && q.p[2] < 3) busy.push([q.p[0], q.p[1], Math.max(q.r, q.r2 || 0)]);
   }
-  const clear = (x, y, m) => !busy.some(b => Math.hypot(b[0] - x, b[1] - y) < b[2] + m);
+  // ...in a grid of 5 m cells, so a spot asks only the circles near it
+  const CELL = 5, cells = new Map(), ck = (i, j) => i * 65536 + j;
+  for (const b of busy) for (let i = Math.floor((b[0] - b[2]) / CELL); i <= Math.floor((b[0] + b[2]) / CELL); i++) for (let j = Math.floor((b[1] - b[2]) / CELL); j <= Math.floor((b[1] + b[2]) / CELL); j++) {
+    const k = ck(i, j); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(b);
+  }
+  const clear = (x, y, m) => {
+    for (let i = Math.floor((x - m) / CELL); i <= Math.floor((x + m) / CELL); i++) for (let j = Math.floor((y - m) / CELL); j <= Math.floor((y + m) / CELL); j++) {
+      const c = cells.get(ck(i, j));
+      if (c) for (const b of c) if (Math.hypot(b[0] - x, b[1] - y) < b[2] + m) return false;
+    }
+    return true;
+  };
   const rects = [];                                       // roads, trenches, ducts as oriented rectangles
   for (const it of d.items) {
     if (!['road', 'trench', 'duct'].includes(it.type) || !S.items[it.id]) continue;

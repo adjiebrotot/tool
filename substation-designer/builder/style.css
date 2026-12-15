@@ -59,7 +59,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-stage.is-panning { cursor: grabbing; }
 .sdb-stage.is-dragging { cursor: move; }
 .sdb-stage.is-drop { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
-.sdb-stage > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.sdb-stage > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 50%; will-change: transform; }
 .sdb-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .sdb-three { position: absolute; inset: 0; touch-action: none; }
 .sdb-three canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
@@ -76,7 +76,9 @@ body.sdb-page { margin: 0; background: var(--bg); }
   stroke: var(--sd-ink); fill: var(--sd-fill); stroke-linejoin: round; stroke-linecap: round;
   stroke-width: 1; vector-effect: non-scaling-stroke;
 }
-.sd-svg .sd-paper { fill: var(--sd-paper); stroke: var(--border); filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--text) 14%, transparent)); }
+/* The sheet's edge is a line, not a drop shadow: a blur the size of the sheet was drawn again at
+   every zoom, and cost more than the drawing on it */
+.sd-svg .sd-paper { fill: var(--sd-paper); stroke: color-mix(in srgb, var(--text) 22%, var(--border)); stroke-width: 1.2; }
 .sd-svg .sd-l, .sd-svg .sd-sub { fill: none; }
 .sd-svg .sd-eq { stroke-width: 1; }
 .sd-svg .sd-ins { stroke-width: .75; }
@@ -348,12 +350,21 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .affix-wrap .affix-input.has-suffix { padding-right: 46px; }
 .sdb-insp select { --sel-pad: 28px; width: 100%; }
 .sdb-insp .field-sub { font-size: .76rem; }
-.sdb-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
-.sdb-two > .field-row { min-width: 0; }
+/* Two fields to a line are one row of the panel: one hairline over the whole line, as over a
+   single field (never one over each half), and the two fields' labels, boxes and notes on
+   shared tracks (subgrid), so a label that wraps lifts its neighbour's label, not its box. The
+   Quick Builder's lines of three and four are built the same way. */
+.sdb-two, .sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { display: grid; grid-template-rows: auto auto auto; column-gap: 12px; row-gap: 0; border-top: 1px solid var(--border); padding: 8px 0 10px; }
+.sdb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { padding: 6px 0 8px; }
+.sdb-two > .field-row, .sdb-qb .sdb-three-col > .field-row, .sdb-qb .sdb-four-col > .field-row { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; padding: 0; border-top: 0; min-width: 0; }
+.sdb-two > .field-row > .sdb-lab, .sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { align-self: end; margin-bottom: 6px; }
+.sdb-two > .field-row > .field-sub, .sdb-qb .sdb-three-col > .field-row > .field-sub, .sdb-qb .sdb-four-col > .field-row > .field-sub { margin-top: 4px; }
+.sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { margin-bottom: 5px; }
 .sdb-custom .affix-input { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .sdb-reset { min-width: 24px; height: 24px; padding: 0; color: var(--muted); font-size: 15px; border-radius: var(--radius-sm); }
 .sdb-reset:hover { color: var(--accent-strong); background: var(--input-bg); }
-.sdb-dflt { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sdb-dflt { font-variant-numeric: tabular-nums; }
 .sdb-link { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; padding: 0 2px; }
 .sdb-link:hover { text-decoration: underline; }
 .sdb-insp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
