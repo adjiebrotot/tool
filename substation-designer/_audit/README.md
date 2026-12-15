@@ -8,6 +8,7 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   checks find and fails on any exception, empty sheet or page error. Every template is expected
   to come out with no errors and no warnings.
 - `rules.mjs [--verbose]` — the connection and containment rules (`builder/js/rules.js`, `checks.js`): each rule is broken once on a Quick Builder design and its finding (rule id and level) asserted, the untouched design must not show it, and every template must have no block and no warn other than the generator's known `cut-off` cable route gaps. Also covers `eqFits`, `itemFits`, `fitsWhere` and the edit refusals. Fails on any assertion.
+- `roads.mjs [--verbose]` — road bends (`builder/js/net.js`): two pieces meeting at 30° to 150° turns, several widths and corner radii, and every template's bends. Each bend must be one arc about one centre, the corner radius inside and that plus the width outside, tangent to both straights, with the paved surface, both kerb lines and the centre line on their own radius all the way round (constant width). Fails on any assertion.
 - `render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir]` — a template's sheets as
   they print (SVG and PNG at 2 px per paper mm) and a 3D screenshot, for looking at by eye.
 - `part.mjs <type> [--kv 132] [--P '{"variant":"double"}'] [--out dir] [--no3d]` — one component

@@ -142,7 +142,23 @@ export function analyse(d) {
       const theta = Math.acos(Math.max(-1, Math.min(1, dot(e1.out, e2.out)))), phi = Math.PI - theta, tn = Math.tan(phi / 2);
       const Wm = (s1.W + s2.W) / 2;
       let Rc = Math.min(s1.R, s2.R) + Wm / 2, t = Rc * tn;
-      const tmax = 0.48 * Math.min(s1.L, s2.L);
+      // The arc ends short of the far end of either piece, and short of a road branching off either
+      // one near the corner (its kerb returns need straight kerb to meet)
+      const room = e => {
+        let r = 0.48 * e.s.L;
+        for (const f of ends) {
+          if (f.s === s1 || f.s === s2) continue;
+          const h = hostOf(segs, f);
+          if (!h || h.s !== e.s) continue;
+          // The branch's near edge meets this piece's kerb (W/2)/sin off its centre line, and its
+          // fillet runs on along the kerb by r/tan(half the corner); the bend stops short of both
+          const x = dot(sub(f.p, N), e.out), sn = Math.max(0.34, Math.abs(crs(e.s.u, f.s.u)));
+          const al = Math.asin(Math.min(1, sn)), fr = f.s.road ? Math.max(0, Math.min(9, f.s.R / 2)) : 0;
+          if (x > 0) r = Math.min(r, x - (f.s.W / 2 + KERB) / sn - fr / Math.tan(al / 2) - 0.5);
+        }
+        return Math.max(0, r);
+      };
+      const tmax = Math.min(room(e1), room(e2));
       if (t > tmax) { t = tmax; Rc = t / tn; }
       E(e1).trim = E(e2).trim = t;
       const bis = norm2([e1.out[0] + e2.out[0], e1.out[1] + e2.out[1]]);
@@ -150,7 +166,7 @@ export function analyse(d) {
       const [a0, a1] = sweep(ang(sub(addv(N, owner.out, t), C)), ang(sub(addv(N, other.out, t), C)));
       // Which side of the owner the inside of the turn is on, for one-sided kerbs
       const sIn = dot(sub(C, N), perp(owner.s.u)) > 0 ? 1 : -1;
-      info.get(owner.s).arcs.push({ C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn });
+      info.get(owner.s).arcs.push({ C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn, rq: Math.min(s1.R, s2.R) });
     }
 
     // An end e branching off host h (at N where three meet; h2 the piece running on through N)
@@ -246,7 +262,7 @@ export function analyse(d) {
         ends: I.ends,
         gaps: I.jn.map(j => ({ x0: j.x0 - s.L / 2, x1: j.x1 - s.L / 2, side: j.side })),
         fil: I.fil.map(f => { const C = loc(f.C); return { cx: C[0], cy: C[1], r: f.r, a0: f.a0 - yaw, a1: f.a1 - yaw, K: loc(f.K), side: f.side }; }),
-        arcs: I.arcs.map(a => { const C = loc(a.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn }; }),
+        arcs: I.arcs.map(a => { const C = loc(a.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, rq: a.rq, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn }; }),
         pads: I.pads.map(p => { const C = loc(p.p); return { x: C[0], y: C[1], r: p.r }; }),
         links: I.links,
       };
