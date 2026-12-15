@@ -135,8 +135,8 @@ tz: Time zone
   offset of their own: auto (the default, the time zone at the line's midpoint, daylight saving
   included) or a fixed UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless the user wants
   one offset all year, such as a file kept in standard time through summer.
-  Tip on the page: The clock for the charts, the tables and a CSV file's times, unless the file
-  carries its own offset. Auto takes the line's own zone, daylight saving included.
+  Tip on the page: The clock for the charts, tables and a CSV file's times, unless the file carries
+  an offset. Auto takes the line's own zone, daylight saving included.
 
 [Conductor: Conductor]
 conductor: Type  (most important)

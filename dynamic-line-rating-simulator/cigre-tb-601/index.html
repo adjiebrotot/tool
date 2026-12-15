@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by hand. The calculator runs the simulator's own engine (../dlr-core.js, ../learn-calc.js); the figures in the text were measured on it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CIGRE TB 601 Calculator: Overhead Line Thermal Rating | Adjie Brotools</title>
+<meta name="description" content="Free CIGRE TB 601 calculator: the thermal rating of a bare overhead conductor by CIGRE's 2014 method, every term shown. Nusselt convection, the sun, a worked Drake example and the IEEE 738 comparison.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="CIGRE TB 601 Calculator: Overhead Line Thermal Rating">
+<meta property="og:description" content="Rate a bare overhead conductor by CIGRE Technical Brochure 601 in your browser: Nusselt-number convection, radiation, direct, diffuse and reflected sun, and the current that holds it at its maximum temperature.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CIGRE TB 601 Calculator: Overhead Line Thermal Rating">
+<meta name="twitter:description" content="Rate a bare overhead conductor by CIGRE Technical Brochure 601 in your browser: Nusselt-number convection, radiation, direct, diffuse and reflected sun, and the current that holds it at its maximum temperature.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "CIGRE TB 601 calculator: overhead line thermal rating",
+  "description": "Free CIGRE TB 601 calculator: the thermal rating of a bare overhead conductor by CIGRE's 2014 method, every term shown. Nusselt convection, the sun, a worked Drake example and the IEEE 738 comparison.",
+  "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/",
+  "inLanguage": "en",
+  "datePublished": "2026-12-15",
+  "dateModified": "2026-12-15",
+  "image": "https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg",
+  "keywords": "CIGRE TB 601 calculator, CIGRE Technical Brochure 601, Guide for thermal rating calculations of overhead lines, CIGRE 601, CIGRE TB 207, overhead line thermal rating calculator, conductor ampacity, Nusselt number, Reynolds number, conductor roughness, dynamic line rating, solar heating, ground albedo",
+  "about": [
+    { "@type": "Thing", "name": "CIGRE Technical Brochure 601" },
+    { "@type": "Thing", "name": "Ampacity" },
+    { "@type": "Thing", "name": "Dynamic line rating" }
+  ],
+  "mainEntityOfPage": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Dynamic Line Rating Simulator",
+    "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Dynamic Line Rating Simulator", "item": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/" },
+    { "@type": "ListItem", "position": 3, "name": "CIGRE TB 601 calculator", "item": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/" }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is CIGRE TB 601?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CIGRE Technical Brochure 601, Guide for Thermal Rating Calculations of Overhead Lines, is CIGRE's method for the temperature and current of a bare overhead conductor, published in 2014 by working group B2.43. It replaced TB 207 of 2002 and is the method many utilities outside North America rate their lines by. It balances the heat from the current and the sun against convection and radiation, in steady state and through time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does CIGRE TB 601 work out convection?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From the Nusselt number, Pc = π λf (Ts − Ta) Nu. In wind, Nu = B Re^n, with B and n read from the Reynolds number and the roughness of the stranding, then scaled for the wind's angle to the line. In still air, Nu = A (Gr Pr)^m, from the Grashof and Prandtl numbers. The calculator and the simulator take the larger of the two."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the roughness of a conductor in TB 601?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rs = d ÷ (2 (D − d)), with d the diameter of one outer strand and D the conductor's outside diameter. A stranded ACSR such as Drake has Rs near 0.09. Above a Reynolds number of 2,650, a surface rougher than 0.05 takes B = 0.048 and n = 0.8, so its cooling grows faster with the wind than a smooth conductor's."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which gives the higher rating, CIGRE TB 601 or IEEE 738?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In light wind they agree within a few percent. In strong wind CIGRE TB 601 rates a stranded conductor higher, because its forced convection grows with the 0.8 power of the Reynolds number for a rough surface, against IEEE 738's 0.6. Over a year of weather at Bunbury, Western Australia, the CIGRE rating of an LA-280 conductor was 8% above IEEE's in the hours with wind over 4 m/s, and within 2% below 2 m/s. With a clear-sky sun, CIGRE also counts diffuse and reflected light, which lowers its rating at midday."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261204">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="../learn.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd lx">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Dynamic Line Rating Simulator</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the simulator</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+    <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 8c3 3.2 6 4.8 9 4.8S18 11.2 21 8"/><path stroke="var(--accent2)" stroke-width="1.7" d="M4 17.5h6.5a2 2 0 1 0-2-2M4 20.5h10.5a2 2 0 1 1-2 2" transform="translate(0 -2)"/><path stroke="var(--accent2)" stroke-width="1.7" d="M15.5 14v6M15.5 14a1.6 1.6 0 0 1 3.2 0v2.6a3 3 0 1 1-3.2 0"/></svg>CIGRE TB 601 calculator</h1>
+      <div class="lx-lede">
+        <p>CIGRE Technical Brochure 601, <em>Guide for Thermal Rating Calculations of Overhead Lines</em>, is CIGRE's method for the temperature and current of a bare overhead conductor. Published in 2014, it replaced TB 207 of 2002. Give it the conductor, the hottest it may run and the weather, and it returns the current that holds the conductor at that temperature: its thermal rating, or ampacity.</p>
+        <p>The calculator below runs the method for one hour's weather, with every term of the heat balance shown. The <a href="../">Dynamic Line Rating Simulator</a> runs the same equations on every hour of a year of real weather at your line.</p>
+      </div>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="#calc">Rate a conductor</a>
+        <a class="gd-skip" href="#balance">How TB 601 works</a>
+      </div>
+    </header>
+
+    <nav class="gd-toc lx-toc" aria-label="On this page">
+      <a href="#calc">Calculator</a>
+      <a href="#balance">The heat balance</a>
+      <a href="#convection">Convection</a>
+      <a href="#sun">Radiation and the sun</a>
+      <a href="#worked">Worked example</a>
+      <a href="#ieee">CIGRE TB 601 vs IEEE 738</a>
+      <a href="#simulator">A year of hours</a>
+      <a href="#faq">Questions</a>
+    </nav>
+
+    <section class="gd-sec card" id="calc" aria-labelledby="calc-h">
+      <h2 id="calc-h">CIGRE TB 601 thermal rating calculator</h2>
+      <p class="gd-sub">It opens on a common static rating: Drake at 75 °C, in 40 °C air with 0.61 m/s across the line and 1,000 W/m² of sun. Change any figure and the rating follows.</p>
+      <div class="lx-calc" data-method="cigre">
+        <div class="lx-calc-in">
+          <div class="field-row wide">
+            <label class="field-label" for="cCond">Conductor</label>
+            <select class="sel-input" id="cCond"></select>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cTmax">Maximum temperature</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cTmax" type="number" inputmode="decimal" min="30" max="250" step="1" value="75"/><span class="suffix">°C</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cTa">Air temperature</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cTa" type="number" inputmode="decimal" min="-40" max="60" step="0.5" value="40"/><span class="suffix">°C</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cV">Wind speed</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cV" type="number" inputmode="decimal" min="0" max="30" step="0.01" value="0.61"/><span class="suffix">m/s</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cAngle">Wind angle to the line</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cAngle" type="number" inputmode="decimal" min="0" max="90" step="1" value="90"/><span class="suffix">°</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cS">Solar irradiance</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cS" type="number" inputmode="decimal" min="0" max="1400" step="10" value="1000"/><span class="suffix">W/m²</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cElev">Elevation</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cElev" type="number" inputmode="decimal" min="-400" max="6000" step="1" value="0"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cAlpha">Absorptivity</label>
+            <div class="affix-wrap"><input class="affix-input" id="cAlpha" type="number" inputmode="decimal" min="0.2" max="1" step="0.05" value="0.5"/></div>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="cEps">Emissivity</label>
+            <div class="affix-wrap"><input class="affix-input" id="cEps" type="number" inputmode="decimal" min="0.2" max="1" step="0.05" value="0.5"/></div>
+          </div>
+          <div class="field-row wide">
+            <label class="field-label" for="cI">Current, for its temperature</label>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="cI" type="number" inputmode="decimal" min="0" max="5000" step="1" placeholder="Optional"/><span class="suffix">A</span></div>
+          </div>
+        </div>
+        <div class="lx-calc-out" aria-live="polite">
+          <div class="k">Ampacity by CIGRE TB 601</div>
+          <div class="big" id="oRating">–</div>
+          <table>
+            <tr><td>Convection, cooling<small id="oConvWhy"></small></td><td id="oConv"></td></tr>
+            <tr><td>Radiation, cooling</td><td id="oRad"></td></tr>
+            <tr><td>Solar heating</td><td id="oSun"></td></tr>
+            <tr><td>Resistance at the maximum</td><td id="oR"></td></tr>
+          </table>
+          <p class="lx-calc-other" id="oOther"></p>
+          <p class="lx-calc-temp" id="oTemp" hidden></p>
+        </div>
+      </div>
+      <p class="gd-note">The sun is entered as global irradiance on the conductor, so solar heating is absorptivity × irradiance × diameter, as TB 601 takes a measured sun. Its clear-sky sun, worked out from the date, the hour, the latitude, the line's bearing and the ground's albedo, is in the simulator.</p>
+    </section>
+
+    <section class="gd-sec card" id="balance" aria-labelledby="balance-h">
+      <h2 id="balance-h">The heat balance</h2>
+      <div class="lx-prose">
+        <p>A conductor in steady state loses heat as fast as it gains it. TB 601 writes the gains as Joule heating from the current and solar heating, and the losses as convection and radiation. With the conductor at its maximum temperature, the current is the one unknown.</p>
+      </div>
+      <div class="gd-eq"><var>P</var><sub>J</sub> + <var>P</var><sub>S</sub> = <var>P</var><sub>c</sub> + <var>P</var><sub>r</sub><small>each in W a metre</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Rating</span> <var>I</var> = √( ( <var>P</var><sub>c</sub> + <var>P</var><sub>r</sub> − <var>P</var><sub>S</sub> ) ÷ <var>R</var><sub>ac</sub>(<var>T</var><sub>s</sub>) )<small>in A, at the maximum temperature</small></div>
+      <ul class="gd-where">
+        <li><var>P</var><sub>J</sub>Joule heating, <var>I</var>² <var>R</var><sub>ac</sub></li>
+        <li><var>P</var><sub>S</sub>heat taken in from the sun</li>
+        <li><var>P</var><sub>c</sub>, <var>P</var><sub>r</sub>convection and radiation</li>
+        <li><var>R</var><sub>ac</sub>(<var>T</var><sub>s</sub>)AC resistance a metre at the surface temperature <var>T</var><sub>s</sub>, drawn straight through two datasheet values</li>
+      </ul>
+      <div class="lx-prose">
+        <p>TB 601 also has terms the calculator leaves at zero, as pypacity does: heating by the magnetic field in a steel core, corona heating, cooling by evaporating rain, and the difference between the core's temperature and the surface's in a thick conductor.</p>
+      </div>
+    </section>
+
+    <!-- In-article 3: between the cards of a reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="convection" aria-labelledby="convection-h">
+      <h2 id="convection-h">Convection</h2>
+      <div class="lx-prose">
+        <p>TB 601 works out convection from the Nusselt number, the ratio of the heat the air carries off to what conduction alone would carry. In wind it comes from the Reynolds number and the roughness of the stranding; in still air, from how strongly the warm air rises. The larger of the two is used.</p>
+      </div>
+      <div class="gd-eq"><span class="gd-eq-l">Convection</span> <var>P</var><sub>c</sub> = π <var>λ</var><sub>f</sub> ( <var>T</var><sub>s</sub> − <var>T</var><sub>a</sub> ) <var>Nu</var></div>
+      <div class="gd-eq"><span class="gd-eq-l">Forced, across</span> <var>Nu</var><sub>90</sub> = <var>B</var> <var>Re</var><sup><var>n</var></sup>,  <var>Re</var> = <var>V</var> <var>D</var> ÷ <var>ν</var><sub>f</sub>,  <var>R</var><sub>s</sub> = <var>d</var> ÷ ( 2 ( <var>D</var> − <var>d</var> ) )</div>
+      <div class="gd-eq"><span class="gd-eq-l">Wind angle</span> <var>Nu</var><sub><var>δ</var></sub> = <var>Nu</var><sub>90</sub> ( 0.42 + 0.68 sin<sup>1.08</sup> <var>δ</var> ) for <var>δ</var> ≤ 24°,  <var>Nu</var><sub>90</sub> ( 0.42 + 0.58 sin<sup>0.90</sup> <var>δ</var> ) above</div>
+      <div class="gd-eq"><span class="gd-eq-l">Natural</span> <var>Nu</var> = <var>A</var> ( <var>Gr</var> <var>Pr</var> )<sup><var>m</var></sup>,  <var>Gr</var> = <var>D</var>³ ( <var>T</var><sub>s</sub> − <var>T</var><sub>a</sub> ) <var>g</var> ÷ ( ( <var>T</var><sub>f</sub> + 273 ) <var>ν</var><sub>f</sub>² )</div>
+      <ul class="gd-where">
+        <li><var>λ</var><sub>f</sub>, <var>ν</var><sub>f</sub>conductivity and kinematic viscosity of the air at the film temperature <var>T</var><sub>f</sub>, the mean of <var>T</var><sub>s</sub> and <var>T</var><sub>a</sub>; the air thins with elevation</li>
+        <li><var>D</var>, <var>d</var>outside diameter of the conductor and of one outer strand, m</li>
+        <li><var>R</var><sub>s</sub>roughness of the surface, about 0.09 for a stranded ACSR</li>
+        <li><var>δ</var>angle between the wind and the line's axis</li>
+        <li><var>Pr</var>Prandtl number of the air, about 0.7</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Forced, by Reynolds number</th><th scope="col"><var>B</var></th><th scope="col"><var>n</var></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Up to 2,650, any surface</th><td data-l="B">0.641</td><td data-l="n">0.471</td></tr>
+          <tr><th scope="row">Over 2,650, smooth (<var>R</var><sub>s</sub> ≤ 0.05)</th><td data-l="B">0.178</td><td data-l="n">0.633</td></tr>
+          <tr><th scope="row">Over 2,650, stranded (<var>R</var><sub>s</sub> &gt; 0.05)</th><td data-l="B">0.048</td><td data-l="n">0.800</td></tr>
+        </tbody>
+      </table></div>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col">Natural, by <var>Gr</var> <var>Pr</var></th><th scope="col"><var>A</var></th><th scope="col"><var>m</var></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Up to 100</th><td data-l="A">1.02</td><td data-l="m">0.148</td></tr>
+          <tr><th scope="row">100 to 10,000</th><td data-l="A">0.850</td><td data-l="m">0.188</td></tr>
+          <tr><th scope="row">10,000 to 10 million</th><td data-l="A">0.480</td><td data-l="m">0.250</td></tr>
+          <tr><th scope="row">Over 10 million</th><td data-l="A">0.125</td><td data-l="m">0.333</td></tr>
+        </tbody>
+      </table></div>
+      <div class="lx-prose">
+        <p>The roughness row is what sets TB 601 apart. Drake passes a Reynolds number of 2,650 at about 1.7 m/s, and from there its cooling grows with the 0.8 power of the wind speed, where IEEE 738's grows with the 0.6 power. A wind along the line cools at 42% of the same wind across it.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="sun" aria-labelledby="sun-h">
+      <h2 id="sun-h">Radiation and the sun</h2>
+      <div class="gd-eq"><span class="gd-eq-l">Radiation</span> <var>P</var><sub>r</sub> = π <var>D</var> <var>σ</var><sub>B</sub> <var>ε</var><sub>s</sub> [ ( <var>T</var><sub>s</sub> + 273 )<sup>4</sup> − ( <var>T</var><sub>a</sub> + 273 )<sup>4</sup> ]</div>
+      <div class="gd-eq"><span class="gd-eq-l">Solar heating</span> <var>P</var><sub>S</sub> = <var>α</var><sub>s</sub> <var>I</var><sub>T</sub> <var>D</var></div>
+      <div class="gd-eq"><span class="gd-eq-l">Clear-sky sun</span> <var>I</var><sub>T</sub> = <var>I</var><sub>B</sub> ( sin <var>η</var> + <span class="gd-frac"><span>π</span><span>2</span></span> <var>F</var> sin <var>H</var><sub>s</sub> ) + <var>I</var><sub>d</sub> ( 1 + <span class="gd-frac"><span>π</span><span>2</span></span> <var>F</var> )</div>
+      <ul class="gd-where">
+        <li><var>σ</var><sub>B</sub>the Stefan-Boltzmann constant, 5.67 × 10⁻⁸ W/(m²·K⁴)</li>
+        <li><var>ε</var><sub>s</sub>, <var>α</var><sub>s</sub>emissivity and absorptivity; TB 601 suggests 0.8 for each where they are not known</li>
+        <li><var>I</var><sub>B</sub>, <var>I</var><sub>d</sub>direct beam and diffuse sky light, from the sun's altitude <var>H</var><sub>s</sub>, a clearness ratio and the elevation</li>
+        <li><var>η</var>angle between the sun's beam and the line's axis</li>
+        <li><var>F</var>albedo, the share of sunlight the ground reflects: 0.1 for grass, up to 0.8 for snow</li>
+      </ul>
+      <div class="lx-prose">
+        <p>The radiation term is the same physics as IEEE 738's, written with the constant itself. The sun is not: TB 601 adds the light scattered by the sky and the light reflected off the ground under the line, which IEEE 738 leaves out. Under a clear sky that raises the solar heating by a fifth or so, and lowers the midday rating with it. With a measured irradiance, both methods take the same <var>α</var> × <var>S</var> × <var>D</var>.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: Drake at 100 °C</h2>
+      <p class="gd-sub">IEEE 738's own example, run by TB 601: a Drake 26/7 ACSR conductor at 100 °C, in 40 °C air with 0.61 m/s across it, emissivity and absorptivity 0.8, at 30° north at 11:00 on 10 June, the line running east to west at sea level under a clear sky with albedo 0.1.</p>
+      <div class="gd-calc">
+        <h3>The heat balance, term by term</h3>
+        <p>As the simulator works it out. The film temperature is (100 + 40) ÷ 2 = 70 °C.</p>
+        <ol>
+          <li><span class="gd-calc-l">Air at 70 °C</span><span class="gd-calc-w">conductivity 0.02861 W/(m·K), kinematic viscosity 1.981 × 10⁻⁵ m²/s</span><b>Re = 866</b></li>
+          <li><span class="gd-calc-l">Forced convection</span><span class="gd-calc-w">Re under 2,650: Nu = 0.641 × 866<sup>0.471</sup> = 15.50, so π × 0.02861 × 60 × 15.50</span><b>83.6 W/m</b></li>
+          <li><span class="gd-calc-l">Natural convection</span><span class="gd-calc-w">Gr Pr = 69,700: Nu = 0.48 × 69,700<sup>0.25</sup> = 7.80, smaller, so not used</span><b>42.1 W/m</b></li>
+          <li><span class="gd-calc-l">Radiation</span><span class="gd-calc-w">π × 0.02812 × 5.67 × 10⁻⁸ × 0.8 × (373⁴ − 313⁴)</span><b>39.1 W/m</b></li>
+          <li><span class="gd-calc-l">Solar heating</span><span class="gd-calc-w">the sun 74.8° up, 1,210 W/m² direct, diffuse and reflected, × 0.8 × 0.02812 m</span><b>27.2 W/m</b></li>
+          <li><span class="gd-calc-l">Resistance at 100 °C</span><span class="gd-calc-w">72.84 µΩ/m at 25 °C and 86.89 at 75 °C, carried on to 100 °C</span><b>93.92 µΩ/m</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Rating</span><span class="gd-calc-w">√( (83.6 + 39.1 − 27.2) ÷ 93.92 × 10⁻⁶ )</span><b>1,008 A</b></li>
+        </ol>
+      </div>
+      <div class="lx-prose">
+        <p>IEEE 738 gives 1,025 A for the same conductor and weather. TB 601's convection is 1.5 W/m higher, but its sun is 4.8 W/m higher, and the sun wins: the 17 A between them is almost all diffuse and reflected light. At night the two are 7 A apart, 1,143 A against 1,136 A.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="ieee" aria-labelledby="ieee-h">
+      <h2 id="ieee-h">CIGRE TB 601 vs IEEE 738</h2>
+      <div class="lx-prose">
+        <p><a href="../ieee-738/">IEEE 738</a> solves the same heat balance with the same four terms, and the two methods usually land within a few percent. They part in two places.</p>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table lx-table">
+        <thead><tr><th scope="col"></th><th scope="col">CIGRE TB 601</th><th scope="col">IEEE 738</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Forced convection</th><td data-l="CIGRE TB 601">A Nusselt number whose power runs to 0.8 for a rough, stranded surface</td><td data-l="IEEE 738">Two fits in the Reynolds number, to the power 0.52 and 0.6</td></tr>
+          <tr><th scope="row">Clear-sky sun</th><td data-l="CIGRE TB 601">Direct, diffuse and reflected off the ground</td><td data-l="IEEE 738">Direct beam only</td></tr>
+          <tr><th scope="row">This example</th><td data-l="CIGRE TB 601">1,008 A</td><td data-l="IEEE 738">1,025 A</td></tr>
+          <tr><th scope="row">Drake at 75 °C, night, 25 °C air, 5 m/s across, emissivity 0.5</th><td data-l="CIGRE TB 601">1,813 A</td><td data-l="IEEE 738">1,680 A</td></tr>
+        </tbody>
+      </table></div>
+      <div class="lx-prose">
+        <p>The guide's <a href="../guides/#compare">comparison of the two methods</a> goes term by term, with a year of hours at one line.</p>
+      </div>
+    </section>
+
+    <!-- Multiplex 2: near the end of a long reading page (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="simulator" aria-labelledby="simulator-h">
+      <h2 id="simulator-h">From one hour to a year of hours</h2>
+      <div class="lx-prose">
+        <p>A static rating is this calculation once, for a cautious weather. A dynamic line rating is the same calculation for the weather the line is in, hour by hour. The <a href="../">Dynamic Line Rating Simulator</a> takes a line's two ends on a map, reads a year of hourly NASA POWER weather at its midpoint (or your own CSV file), and rates every hour by CIGRE TB 601, by IEEE 738 or by both. The wind's angle comes from the line's bearing, and the sun is measured or worked out with TB 601's clear-sky model, its clearness ratio and the ground's albedo.</p>
+        <p>To rate by TB 601 alone, set Standard to CIGRE TB 601 on the Assumptions tab. With a load current it also carries the conductor's temperature through time, with TB 601's heat capacity, which rises with temperature: 0.038% a degree for the aluminium and 0.01% for the steel.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
+      <div class="lx-item">
+        <h3>What is CIGRE TB 601?</h3>
+        <p>CIGRE Technical Brochure 601, Guide for Thermal Rating Calculations of Overhead Lines, is CIGRE's method for the temperature and current of a bare overhead conductor, published in 2014 by working group B2.43. It replaced TB 207 of 2002 and is the method many utilities outside North America rate their lines by. It balances the heat from the current and the sun against convection and radiation, in steady state and through time.</p>
+      </div>
+      <div class="lx-item">
+        <h3>How does CIGRE TB 601 work out convection?</h3>
+        <p>From the Nusselt number, Pc = π λf (Ts − Ta) Nu. In wind, Nu = B Re^n, with B and n read from the Reynolds number and the roughness of the stranding, then scaled for the wind's angle to the line. In still air, Nu = A (Gr Pr)^m, from the Grashof and Prandtl numbers. The calculator and the simulator take the larger of the two.</p>
+      </div>
+      <div class="lx-item">
+        <h3>What is the roughness of a conductor in TB 601?</h3>
+        <p>Rs = d ÷ (2 (D − d)), with d the diameter of one outer strand and D the conductor's outside diameter. A stranded ACSR such as Drake has Rs near 0.09. Above a Reynolds number of 2,650, a surface rougher than 0.05 takes B = 0.048 and n = 0.8, so its cooling grows faster with the wind than a smooth conductor's.</p>
+      </div>
+      <div class="lx-item">
+        <h3>Which gives the higher rating, CIGRE TB 601 or IEEE 738?</h3>
+        <p>In light wind they agree within a few percent. In strong wind CIGRE TB 601 rates a stranded conductor higher, because its forced convection grows with the 0.8 power of the Reynolds number for a rough surface, against IEEE 738's 0.6. Over a year of weather at Bunbury, Western Australia, the CIGRE rating of an LA-280 conductor was 8% above IEEE's in the hours with wind over 4 m/s, and within 2% below 2 m/s. With a clear-sky sun, CIGRE also counts diffuse and reflected light, which lowers its rating at midday.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card lx-refs" id="references" aria-labelledby="references-h">
+      <h2 id="references-h">Further reading</h2>
+      <ol>
+        <li>CIGRE Working Group B2.43, <em>Guide for Thermal Rating Calculations of Overhead Lines</em>, Technical Brochure 601, CIGRE, December 2014.</li>
+        <li><a href="https://github.com/gteasoft/pypacity" target="_blank" rel="noopener">pypacity</a>, Universidad de Cantabria: the open-source Python library the simulator's equations follow, term by term.</li>
+        <li><a href="https://en.wikipedia.org/wiki/Ampacity" target="_blank" rel="noopener">Ampacity</a>, Wikipedia.</li>
+        <li><a href="../ieee-738/">IEEE 738 calculator</a>: the same heat balance by IEEE's method.</li>
+      </ol>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to rate a real line through a year?</p>
+      <a class="btn-primary gd-open" href="../">Open the Dynamic Line Rating Simulator</a>
+      <a class="gd-more" href="../guides/">Or read the guide</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-15">15 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../dropdown.js"></script>
+<script src="../dlr-core.js"></script>
+<script src="../learn-calc.js"></script>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (IEEE, CIGRE, ACSR...). -->
+<script src="../../shared.js?v=20261204" defer></script>
+<script src="../abbr.js" defer></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="A coffee cools me faster than a 5 m/s cross-wind!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
