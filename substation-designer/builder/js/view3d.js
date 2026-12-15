@@ -537,7 +537,7 @@ export function createView3d(app, host, msg) {
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
   }
-  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); renderer.render(scene, camera); placeGrips(); } }); }
+  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); } }); }
   // The near plane moves out as the eye moves away: depth precision falls with the square of the
   // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
   function nearPlane() {
@@ -827,13 +827,92 @@ export function createView3d(app, host, msg) {
      works on the ground under the pointer (the height on the upright through its middle), shows
      the item as it would be and commits on release. The gate has one dot, dragged along the
      fence. The orbit does not see a press on a dot, so the model stays where it is. */
-  let gz = null;   // { F, gate, box: LineSegments, dots: [{ el, k, p: Vector3 }] }
+  let gz = null;   // { F, gate, box: LineSegments, marks: Group, dots: [{ el, k, p: Vector3 }] }
   let gLayer = null, gTip = null, gGhost = null;
+  /* The handles are drawn in the scene, as a modelling program draws them: small square grips on
+     the edges and corners, a round one to turn it, a slim arrow standing on the top for its height,
+     each kept a few pixels across however near or far, and none round the back of the item's box. The buttons on the layer over the
+     canvas only catch the pointer; they show nothing until hovered. */
+  const MARK_PX = 6, MARK_ROT_PX = 7, ARROW_PX = 24;
+  const markTex = {};
+  function markTexture(round) {
+    const key = round ? 'r' : 's';
+    if (markTex[key]) return markTex[key];
+    const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const g = cv.getContext('2d'), sel = '#' + cssColor('--accent2', '#1F7F63').getHexString();
+    g.fillStyle = sel;
+    // Filled in the selection colour with a thin light rim, so it reads on the model and the ground
+    g.fillStyle = '#fff';
+    if (round) { g.beginPath(); g.arc(n / 2, n / 2, n / 2, 0, 7); g.fill(); g.fillStyle = sel; g.beginPath(); g.arc(n / 2, n / 2, n / 2 - 5, 0, 7); g.fill(); }
+    else { g.fillRect(0, 0, n, n); g.fillStyle = sel; g.fillRect(5, 5, n - 10, n - 10); }
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+    return (markTex[key] = t);
+  }
   function clearGrips() {
     if (!gz) return;
     if (gz.box) { scene.remove(gz.box); gz.box.geometry.dispose(); gz.box.material.dispose(); }
+    if (gz.marks) { scene.remove(gz.marks); gz.marks.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     for (const d of gz.dots) d.el.remove();
     gz = null;
+  }
+  function buildMarks() {
+    const grp = new T.Group(), sel = cssColor('--accent2', '#1F7F63');
+    const pts = (keys, round) => {
+      const ds = gz.dots.filter(d => keys(d.k));
+      if (!ds.length) return null;
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(ds.length * 3), 3));
+      const m = new T.Points(geo, new T.PointsMaterial({ map: markTexture(round), size: round ? MARK_ROT_PX : MARK_PX, sizeAttenuation: false, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false, toneMapped: false }));
+      m.renderOrder = 5; m.raycast = () => {}; m.userData.dots = ds;
+      grp.add(m);
+      return m;
+    };
+    gz.sq = pts(k => /^[xy][+-]/.test(k), false);
+    gz.rd = pts(k => k === 'r' || k === 'gate', true);
+    if (gz.dots.some(d => d.k === 'z')) {
+      // An arrow both ways along the upright, one unit long with its foot at the origin, scaled
+      // each frame to ARROW_PX on the screen: a slim shaft and a cone at each end
+      // A light rim drawn first, a touch bigger, keeps it clear on the selection's own colour
+      const a = new T.Group(), b = new T.Group();
+      const arrow = (col, r, hl, k, order) => {
+        const mat = () => new T.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false, toneMapped: false });
+        const shaft = new T.Mesh(new T.CylinderGeometry(r, r, 1 - 2 * hl, 8), mat()); shaft.position.y = 0.5;
+        const up = new T.Mesh(new T.ConeGeometry(k * r, hl, 12), mat()); up.position.y = 1 - hl / 2;
+        const dn = new T.Mesh(new T.ConeGeometry(k * r, hl, 12), mat()); dn.position.y = hl / 2; dn.rotation.z = Math.PI;
+        for (const m of [shaft, up, dn]) m.renderOrder = order;
+        b.add(shaft, up, dn);
+      };
+      arrow(0xffffff, 0.07, 0.34, 2.6, 5);
+      arrow(sel, 0.035, 0.26, 3.4, 6);
+      b.rotation.x = Math.PI / 2;    // its own up (y) along the scene's up (z)
+      a.add(b);
+      a.traverse(o => { o.raycast = () => {}; });
+      gz.arrow = a; grp.add(a);
+    }
+    gz.marks = grp;
+    scene.add(grp);
+    syncMarks();
+  }
+  // Put the marks where their dots are now
+  function syncMarks() {
+    if (!gz || !gz.marks) return;
+    const F = gz.F.gate ? null : (gz.Fv || gz.F);
+    for (const m of [gz.sq, gz.rd]) {
+      if (!m) continue;
+      const pos = m.geometry.attributes.position;
+      // Only the grips seen from here: none round the back of the box (the one held stays)
+      let n = 0;
+      for (const d of m.userData.dots) if (!F || d === gz.active || !behindBox(F, d.p)) pos.setXYZ(n++, d.p.x, d.p.y, d.p.z);
+      m.geometry.setDrawRange(0, n);
+      pos.needsUpdate = true; m.geometry.computeBoundingSphere();
+    }
+    const z = gz.arrow && gz.dots.find(d => d.k === 'z');
+    if (z) {
+      gz.arrow.position.copy(z.p);
+      // metres per pixel where it stands, so it is ARROW_PX tall on the screen at any distance
+      const wpp = 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(z.p) / Math.max(1, host.clientHeight);
+      gz.arrow.scale.setScalar(ARROW_PX * wpp);
+    }
   }
   function gripBox(F, res) {
     // The edges of the box F would take after res, and the stem to the turning dot
@@ -859,7 +938,7 @@ export function createView3d(app, host, msg) {
     if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Drag the gate along the fence' }];
     for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: H.k.length > 2 ? 'Drag to size it from this corner (Alt: about its middle)' : 'Drag to stretch it from this side (Alt: about its middle)' });
     if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Drag to turn it, by 15° (Alt: by 1°)' });
-    if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top), tip: 'Drag to set its height' });
+    if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top + 0.05), tip: 'Drag to set its height' });
     return out;
   }
   function grips3d() {
@@ -897,16 +976,47 @@ export function createView3d(app, host, msg) {
       gLayer.appendChild(el);
       gz.dots.push(dot);
     }
+    buildMarks();
     requestRender();
+  }
+  /* Is world point p behind the item's own box, seen from the camera? The box is shrunk a little so
+     the dots on its skin (its bottom edges and corners, its top) count as in front of it. */
+  function behindBox(F, p) {
+    const e = 0.03, b = F.box, cam = camera.position;
+    const a = GR.toLocal(F, [cam.x, cam.y]), q = GR.toLocal(F, [p.x, p.y]);
+    const A = [a[0], a[1], cam.z], d = [q[0] - a[0], q[1] - a[1], p.z - cam.z];
+    const lo = [b.x0 + e, b.y0 + e, 0.1], hi = [b.x1 - e, b.y1 - e, Math.max(0.15, F.top - e)];
+    let t0 = 0, t1 = 1;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(d[i]) < 1e-9) { if (A[i] < lo[i] || A[i] > hi[i]) return false; continue; }
+      let u = (lo[i] - A[i]) / d[i], w = (hi[i] - A[i]) / d[i];
+      if (u > w) { const x = u; u = w; w = x; }
+      t0 = Math.max(t0, u); t1 = Math.min(t1, w);
+      if (t0 > t1) return false;
+    }
+    return t0 > 0 && t0 < 1;
+  }
+  // The cursor a stretching dot shows: along its side on the screen, or on the slant at a corner
+  function dotCursor(k, dx, dy) {
+    if (k.length > 2) return dx * dy > 0 ? 'nwse-resize' : 'nesw-resize';
+    const a = ((Math.atan2(dy, dx) * 180 / Math.PI) % 180 + 180) % 180;
+    return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
   }
   function placeGrips() {
     if (!gz || !camera) return;
     const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
+    const F = gz.F.gate ? null : (gz.Fv || gz.F);
+    let c = null;
+    if (F) { v.set(...GR.toWorld(F, (F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2), 0.05).project(camera); c = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }
     for (const D of gz.dots) {
       v.copy(D.p).project(camera);
-      const off = v.z > 1 || v.z < -1;
+      // Off the screen, or round the back of the box from this view: no dot (the one held stays)
+      const off = v.z > 1 || v.z < -1 || (F && D !== gz.active && behindBox(F, D.p));
       D.el.hidden = off;
-      if (!off) D.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px)';
+      if (off) continue;
+      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * hh;
+      D.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      if (c && /^[xy][+-]/.test(D.k)) D.el.style.cursor = dotCursor(D.k, x - c[0], y - c[1]);
     }
   }
   function rayAt(x, y) {
@@ -928,6 +1038,7 @@ export function createView3d(app, host, msg) {
     e.preventDefault(); e.stopPropagation();
     const F = gz.F, el = D.el;
     el.setPointerCapture(e.pointerId);
+    gz.active = D;
     controls.enabled = false;
     const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
     const move = ev => gripDrag(G, ev);
@@ -978,11 +1089,14 @@ export function createView3d(app, host, msg) {
         mesh.renderOrder = 3; mesh.raycast = () => {};
         gGhost = new T.Group(); gGhost.add(mesh);
         for (const D of gz.dots) D.p.set(m[0], m[1], H + 0.4);
+        syncMarks();
       } else {
         try { gGhost = ghostOf({ S: layoutItem(app.d, GR.grippedItem(F.it, res)), ids: [F.id] }); } catch (err) { console.error(err); }
         if (gz.box) { gz.box.geometry.setAttribute('position', new T.Float32BufferAttribute(gripBox(F, res), 3)); }
         const after = frameAfter(F, res), nd = dotsOf(after);
+        gz.Fv = after;
         for (const D of gz.dots) { const q = nd.find(x => x.k === D.k); if (q) D.p.copy(q.p); }
+        syncMarks();
       }
       if (gGhost) scene.add(gGhost);
       requestRender();
