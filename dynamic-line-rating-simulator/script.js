@@ -775,12 +775,14 @@
     $('sourceTip').setAttribute('data-tip', TIPS.source[src] || '');
     $('methodTip').setAttribute('data-tip', TIPS.method[$('method').value] || '');
     $('solarTip').setAttribute('data-tip', TIPS.solar[$('solar').value] || '');
-    // The file's current is a choice only when the file has one.
-    var fileI = src === 'csv' && csv && csv.has.I, optFile = $('loadMode').querySelector('option[value="file"]');
-    optFile.disabled = !fileI;
-    if (!fileI && $('loadMode').value === 'file') $('loadMode').value = 'none';
+    // The file's current is always a choice; until a CSV with a current column is open, the run has no load and the line says why.
+    var fileI = src === 'csv' && csv && csv.has.I;
     if (window.SharedSeg && $('loadMode')._segSync) $('loadMode')._segSync();
-    var lm = $('loadMode').value;
+    var lm = $('loadMode').value, ls = $('loadSub');
+    ls.textContent = lm !== 'file' || fileI ? '' : !csv || src !== 'csv'
+      ? 'Open a CSV with a current column (current_a) under Weather, CSV file. Until then the line runs with no load.'
+      : 'This file has no current column. Add one named current_a, in amps a phase; until then the line runs with no load.';
+    ls.classList.toggle('neg', !!ls.textContent);
     $('loadTip').setAttribute('data-tip', TIPS.load[lm] || '');
     $('thermalTip').setAttribute('data-tip', TIPS.thermal[$('thermal').value] || '');
     document.querySelector('.load-const').hidden = lm !== 'constant';
@@ -1460,6 +1462,8 @@
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
     changed();
   });
+  // Picking the file's current reads it from the CSV, so the weather source follows.
+  $('loadMode').addEventListener('change', function () { if ($('loadMode').value === 'file' && $('source').value !== 'csv') { $('source').value = 'csv'; } });
   form.addEventListener('change', function (e) { if (!e.target.closest('.end-wrap')) changed(); });
   $('runBtn').addEventListener('click', function () { run(); });
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
