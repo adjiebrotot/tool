@@ -19,17 +19,20 @@ export function h(tag, attrs, ...kids) {
 
 let uid = 0;
 const nid = () => 'sdf' + (++uid);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = v => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : v);
 
-function tip(text) { return text ? h('span', { class: 'tip-icon', 'data-tip': text, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?') : null; }
+// opts: the tip explains the selected option, and the shared tooltip adds the line that the
+// others have their own (data-tip-options)
+function tip(text, opts) { return text ? h('span', { class: 'tip-icon', 'data-tip': text, 'data-tip-options': opts ? '' : null, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?') : null; }
 
 // A label with its help icon right after its last word, on whatever line that word falls
-function labelTip(id, cls, label, text) {
-  return h('span', { class: 'sdb-tw' }, h('label', { class: cls, for: id, text: label }), text ? tip(text) : null);
+function labelTip(id, cls, label, text, opts) {
+  return h('span', { class: 'sdb-tw' }, h('label', { class: cls, for: id, text: label }), text ? tip(text, opts) : null);
 }
 
 function labelRow(id, label, extra) {
-  return h('div', { class: 'sdb-lab' }, labelTip(id, 'field-label', label, extra && extra.tip),
+  return h('div', { class: 'sdb-lab' }, labelTip(id, 'field-label', label, extra && extra.tip, extra && extra.opts),
     h('span', { class: 'sdb-lab-fill' }), extra && extra.right ? extra.right : null);
 }
 
@@ -65,17 +68,28 @@ export function text(o) {
   return h('div', { class: 'field-row' }, labelRow(id, o.label, { tip: o.tip }), inp, o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
 }
 
-/* A choice. opts: [[value, label]]. */
+/* A choice. opts: [[value, label]]. tipOpts: { value: what that option does }, for options too
+   many or too long for one tip: the tip then explains the selected one only. */
 export function select(o) {
   const id = nid();
   const s = h('select', { id });
   for (const [v, l] of o.opts) s.appendChild(h('option', { value: String(v), text: l }));
   s.value = String(o.value);
   if (s.selectedIndex < 0 && o.opts.length) s.selectedIndex = 0;
-  s.addEventListener('change', () => o.onChange(s.value));
+  const optTip = () => {
+    const t = o.tipOpts && o.tipOpts[s.value];
+    return t ? '<strong>' + esc(s.options[s.selectedIndex].text) + ':</strong> ' + esc(t) : '';
+  };
+  s.addEventListener('change', () => {
+    const ic = o.tipOpts && row.querySelector('.tip-icon');
+    if (ic) ic.setAttribute('data-tip', optTip() || o.tip || '');
+    o.onChange(s.value);
+  });
   const custom = o.def != null && String(o.value) !== String(o.def) && o.custom;
   const reset = custom ? h('button', { type: 'button', class: 'btn-bare sdb-reset', title: 'Back to the default', 'aria-label': 'Back to the default for ' + o.label, onclick: () => o.onChange(null) }, '↺') : null;
-  return h('div', { class: 'field-row' + (custom ? ' sdb-custom' : '') }, labelRow(id, o.label, { tip: o.tip, right: reset }), s, o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
+  const first = o.tipOpts ? optTip() : '';
+  const row = h('div', { class: 'field-row' + (custom ? ' sdb-custom' : '') }, labelRow(id, o.label, { tip: first || o.tip, opts: !!first, right: reset }), s, o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
+  return row;
 }
 
 export function toggle(o) {

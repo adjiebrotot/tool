@@ -310,7 +310,10 @@ export function bund(g, D, G) {
 }
 
 export const COOLING = { k: 'cooling', label: 'Cooling', opts: [['ONAN', 'ONAN'], ['ONAF', 'ONAN/ONAF'], ['OFAF', 'OFAF']], def: () => 'ONAF', tip: 'Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).' };
-export const FILL = { k: 'fill', label: 'Bund fill', opts: [['grating', 'Stone on a grating, open pit'], ['stone', 'Pit filled with stone'], ['open', 'Open pit']], def: () => 'grating', tip: 'Only open space holds oil. Stone on a grating leaves the pit under it open. A pit full of stone holds oil only in its voids, about 40% (RUS 1724E-302). Some utilities allow no stone in the bund at all.' };
+export const FILL = { k: 'fill', label: 'Bund fill', opts: [['grating', 'Stone on a grating, open pit'], ['stone', 'Pit filled with stone'], ['open', 'Open pit']], def: () => 'grating', tip: '', tipOpts: {
+  grating: 'the pit under the grating stays open, so all of it holds oil.',
+  stone: 'oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).',
+  open: 'all of it holds oil. Some utilities allow no stone in the bund at all.' } };
 export const WATER = { k: 'water', label: 'Water allowance', unit: 'm³', min: 0, max: 200, step: 0.5, def: () => 12, tip: 'Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.' };
 export const BUNDM = { k: 'bundM', label: 'Bund margin', unit: 'm', min: 0, max: 6, step: 0.1, def: () => 1.5, tip: 'Distance from the transformer (radiators included) to the inside of the bund wall.' };
 export const FW = { k: 'fw', label: 'Fire walls', opts: [['none', 'None'], ['l', 'One end (−y)'], ['r', 'Other end (+y)'], ['both', 'Both ends']], def: () => 'none', tip: 'A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.' };

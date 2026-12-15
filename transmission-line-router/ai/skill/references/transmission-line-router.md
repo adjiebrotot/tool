@@ -141,10 +141,8 @@ firstPass: First pass round sea and parks
   it learns that land from the section and searches again, up to three tries. off searches one
   corridor along the straight line, where the sea counts as open land. Lines up to 60 km and Quick
   Starts search one corridor either way. Leave it at auto unless the user asks.
-  Tip on the page: On a line over 60 km, a quick search on cells a few km wide first finds a path
-  round the sea, large lakes and national parks. The detailed search then follows that path in
-  straight sections, so the line need not keep to one straight corridor. Off searches one corridor
-  along the straight line, as the tool did before, where the sea counts as open land.
+  Tip on the page: Auto: on a line over 60 km, a quick coarse search first finds a way round the
+  sea, large lakes and national parks, and the detailed search follows it.
 approach: Approach zone  (most important)
   Number (m after it). 0 to 3,000, step 1. Default 300.
   The radius in metres round each end inside which avoided land is crossed freely, at its own cost,
@@ -159,8 +157,8 @@ slope: Slope  (most important)
   on (the default) reads the height of the ground from AWS Terrain Tiles (about 30 m a pixel; baked
   into the Quick Starts) and raises the building cost on steep ground; off treats the ground as
   flat. Leave it on unless the user asks for flat ground.
-  Tip on the page: From elevation reads the height of the ground from AWS Terrain Tiles, about 30 m
-  a pixel, and makes steep ground dearer to build on. Flat leaves slope out.
+  Tip on the page: From elevation: ground heights from AWS Terrain Tiles, about 30 m a pixel, so
+  steep ground costs more to build on.
 slopeRolling: Flat ground: up to this slope, where rolling ground starts
   Number (% after it). 0 to 200, step 1. Default 8.
   The slope in percent (rise over run) where rolling terrain starts, 8 by default (4.6°). Ground
@@ -339,8 +337,8 @@ buildCost: Construction cost  (most important)
   foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars
   a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country
   and year and say where it comes from in why.buildCost.
-  Tip on the page: Towers, conductor and building a kilometre of line on open, flat land. Each land
-  type multiplies it by its factor, and steep ground by the slope factor.
+  Tip on the page: A kilometre of line on open, flat land: towers, conductor and building it. Land
+  and slope factors multiply it.
 row: Easement width  (most important)
   Number (m after it). 0 to 200, step 1. Default 40.
   The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40

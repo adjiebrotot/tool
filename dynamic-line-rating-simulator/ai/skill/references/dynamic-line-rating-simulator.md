@@ -112,9 +112,8 @@ source: Source
   One of: nasa (NASA POWER), csv (CSV file). Default nasa.
   Where the weather comes from: nasa (NASA POWER, the default) or csv (the user's own file, which
   the user opens on the page; a link cannot carry it). Send nasa, or leave it out.
-  Tip on the page: NASA POWER: hourly weather from NASA's MERRA-2 reanalysis and CERES satellites on
-  a grid about 50 km across, at the line's midpoint, from 2001 to a few days ago. Irradiance runs
-  some months behind.
+  Tip on the page: NASA POWER: hourly weather at the line's midpoint on a grid about 50 km across,
+  from 2001. Sunlight runs some months behind the rest.
 dateFrom: From  (most important)
   Date as YYYY-MM-DD. 1900-01-01 to 2199-12-31. Default a day the page sets from today (see below).
   The first day of the weather, YYYY-MM-DD, on the line's clock. NASA POWER's hourly data runs from
@@ -136,9 +135,8 @@ tz: Time zone
   offset of their own: auto (the default, the time zone at the line's midpoint, daylight saving
   included) or a fixed UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless the user wants
   one offset all year, such as a file kept in standard time through summer.
-  Tip on the page: The clock the charts and tables are read in, and the one a CSV file's times are
-  written in unless they carry their own offset. Auto takes the time zone at the line, daylight
-  saving included.
+  Tip on the page: The clock for the charts, the tables and a CSV file's times, unless the file
+  carries its own offset. Auto takes the line's own zone, daylight saving included.
 
 [Conductor: Conductor]
 conductor: Type  (most important)
@@ -187,8 +185,8 @@ tmax: Maximum temperature  (most important)
   The maximum conductor temperature in °C, the line's design temperature (often 50, 65, 75, 85 or
   100 °C for ACSR, set by its clearance to the ground). Use the user's figure; otherwise 75 and say
   so.
-  Tip on the page: The hottest the conductor may run: the line's design temperature, set by sag
-  clearance or the conductor's annealing. The rating is the current that holds it here.
+  Tip on the page: The line's design temperature, set by sag clearance or annealing. The rating is
+  the current that holds the conductor here.
 absorp: Absorptivity
   Slider. 0.2 to 1. Default 0.5.
   The conductor's solar absorptivity, 0.2 to 1: 0.5 is the IEEE 738 default for a weathered
@@ -217,8 +215,8 @@ thermal: Conductor temperature
   How the temperature under a load is found: transient (the default, carried through time in 1
   minute steps by the conductor's heat capacity, so a short peak warms it less) or steady (each hour
   on its own).
-  Tip on the page: Transient: the temperature carried through time by the conductor's heat capacity,
-  so a short peak warms it less than its steady state. Time constants run 5 to 20 minutes.
+  Tip on the page: Transient: the conductor's heat capacity carries its temperature through time, so
+  a short peak warms it less. Time constants run 5 to 20 minutes.
 
 [Assumptions: Method]
 method: Standard  (most important)
@@ -232,8 +230,8 @@ solar: Solar heating
   The sun's heating: measured (the default, NASA POWER's or the file's irradiance; hours without one
   take the clear-sky sun), clear (the clear-sky sun every hour, the cautious choice) or off (no sun,
   as for a night rating).
-  Tip on the page: Measured: each hour's sunlight on the ground, from NASA POWER or the file, times
-  absorptivity and diameter. An hour without one takes the clear-sky sun.
+  Tip on the page: Measured: each hour's sunlight from NASA POWER or the file. An hour without a
+  reading takes the clear-sky sun.
 atmosphere: Atmosphere
   One of: clear (Clear air), industrial (Industrial). Default clear.
   IEEE 738's clear-sky sun: clear (the default) or industrial (hazier air, less sun). Used when the
@@ -249,22 +247,22 @@ albedo: Ground albedo
   Number. 0 to 1, step 0.05. Default 0.1.
   CIGRE TB 601's ground reflectance for its computed sun, 0 to 1 (0.1 by default; 0.2 for grass, up
   to 0.8 for snow).
-  Tip on the page: The sunlight the ground reflects up onto the conductor, in TB 601's clear-sky
-  sun: about 0.1 for grass and forest, 0.3 for dry sand, 0.6 to 0.8 for snow.
+  Tip on the page: Sunlight the ground reflects onto the conductor, in TB 601's clear-sky sun: about
+  0.1 for grass, 0.3 for dry sand, 0.6 to 0.8 for snow.
 
 [Assumptions: Site]
 windFactor: Wind factor  (most important)
   Slider (×). 0.2 to 1.5. Default 1.
   A multiple on the weather's wind speed, 0.2 to 1.5 (1 by default). NASA POWER's wind is for a cell
   about 50 km across at 10 m; 0.5 to 0.8 suits a span sheltered by a valley, trees or buildings.
-  Tip on the page: Every hour's wind speed times this. Below 1 for a line sheltered by trees or
-  terrain, or lower than the 10 m the data is read at; above 1 for an exposed ridge.
+  Tip on the page: Scales every hour's wind speed. Below 1 for a sheltered line or one lower than
+  the 10 m the data is read at; above 1 on an exposed ridge.
 elev: Elevation
   Number (m after it). -400 to 6,000, step 1. Default blank.
   The height of the line above sea level in m, which thins the air. Blank (the default) takes NASA
   POWER's ground height at the midpoint, or sea level with a file.
-  Tip on the page: The conductor's height above sea level, which thins the air that cools it. Left
-  blank, it is NASA POWER's ground height at the midpoint, or sea level for a CSV file.
+  Tip on the page: Height above sea level; thinner air cools less. Blank takes NASA POWER's ground
+  height at the midpoint, or sea level for a CSV file.
 
 [Assumptions: Static rating]
 sTa: Air temperature  (most important)

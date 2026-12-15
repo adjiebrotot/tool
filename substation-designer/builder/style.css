@@ -360,7 +360,7 @@ h1.sdb-title span { text-wrap: balance; }
 /* A label and its help icon: the icon follows the label's last word, never pushed to the far side */
 .sdb-tw { min-width: 0; }
 .sdb-tw > label { display: inline; }
-.sdb-tw > .tip-icon { margin-left: 6px; }
+.sdb-tw > .tip-icon, .sdb-tw > .tip-glue > .tip-icon { margin-left: 6px; }
 .toggle-row > .sdb-tw { flex: 1 1 auto; }
 .sdb-lab .field-label { font-size: .86rem; }
 .sdb-lab-fill { flex: 1 1 auto; }

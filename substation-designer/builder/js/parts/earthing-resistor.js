@@ -10,7 +10,10 @@ def({
   grips: { rot: true },
   params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
     { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths. Sets the entry bushing or cable box.' },
-    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tip: 'Up to 11 kV the neutral usually comes by a single-core cable into a cable box, its CT slipped over the cable under the box. Above, a bushing on the roof with its earthed flange at least 2.9 m up (ENWL ES350).' }],
+    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tip: '', tipOpts: {
+      auto: 'up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.',
+      cable: 'a single-core cable comes in from below, its CT slipped over the cable under the box.',
+      bush: 'its earthed flange at least 2.9 m up (ENWL ES350).' } }],
   build(P) {
     /* The elements stand on ceramic insulators inside a ventilated stainless steel enclosure; the
        enclosure is earthed (two studs at opposite corners) and stands on galvanised steel legs over

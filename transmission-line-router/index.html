@@ -255,7 +255,7 @@
         </select>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">First pass round sea and parks <i class="tip-icon" data-tip="On a line over 60 km, a quick search on cells a few km wide first finds a path round the sea, large lakes and national parks. The detailed search then follows that path in straight sections, so the line need not keep to one straight corridor. Off searches one corridor along the straight line, as the tool did before, where the sea counts as open land." data-tip-options>?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">First pass round sea and parks <i class="tip-icon" id="firstPassTip" data-tip="" data-tip-options>?</i></span></div>
         <select id="firstPass" aria-label="First pass round sea and parks">
           <option value="auto" selected>Auto</option>
           <option value="off">Off</option>
@@ -273,7 +273,7 @@
     <div class="field-group" id="groundGroup">
       <div class="group-title">Ground</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Slope <i class="tip-icon" data-tip="From elevation reads the height of the ground from AWS Terrain Tiles, about 30 m a pixel, and makes steep ground dearer to build on. Flat leaves slope out." data-tip-options>?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Slope <i class="tip-icon" id="slopeTip" data-tip="" data-tip-options>?</i></span></div>
         <select id="slope" aria-label="Slope">
           <option value="on" selected>From elevation</option>
           <option value="off">Flat</option>
@@ -284,7 +284,7 @@
           <span>Terrain</span>
           <span>From</span>
           <span class="tip-wrap">Up to <i class="tip-icon" data-tip="The slope where this terrain ends and the next row starts, as rise over run: 10% climbs 10 m in 100 m (5.7°). From fills itself from the row above.">?</i></span>
-          <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction on this terrain over flat ground: taller or uneven tower legs, deeper foundations, harder access roads. It multiplies the land type's own factor; the land price stays as it is.">?</i></span>
+          <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Building on this terrain over flat ground: longer tower legs, deeper foundations, harder access. It multiplies the land type's factor, not its price.">?</i></span>
         </div>
         <div class="terr-row">
           <span class="land-name">Flat</span>
@@ -311,7 +311,7 @@
           <span class="affix-wrap"><input class="affix-input has-suffix" id="factorMountain" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="1.5" aria-label="Mountainous ground: build factor"/><span class="suffix">×</span></span>
         </div>
         <div class="terr-row terr-steep">
-          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Ground this steep is avoided the way an avoided land type is: crossed only where nothing goes round it, and freely inside the approach zone. 40% (about 22°) is pyorps’s limit for overhead lines. Set the slope above to 0 for no limit.">?</i></span></span>
+          <span class="land-name"><span class="tip-wrap">Too steep <i class="tip-icon" data-tip="Avoided like an avoided land type. 40% (about 22°) is pyorps’s limit for overhead lines; set the slope above to 0 for no limit.">?</i></span></span>
           <span class="affix-wrap"><input class="affix-input has-suffix terr-from" type="text" data-from="maxSlope" value="" disabled tabindex="-1" aria-hidden="true"/><span class="suffix">%</span></span>
           <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="∞" disabled tabindex="-1" aria-hidden="true"/></span>
           <span class="affix-wrap"><input class="affix-input terr-fixed" type="text" value="Avoid" disabled tabindex="-1" aria-hidden="true"/></span>
@@ -325,7 +325,7 @@
         <span>Land type</span>
         <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
         <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
-        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land wherever the corridor allows. Where nothing goes round, it crosses at the shortest place, drawn red on the map, and inside the approach zone it crosses freely. Either way the crossing costs what building on this land costs.">?</i></span>
+        <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land where the corridor allows. Where it cannot, it crosses at the shortest place, drawn red on the map.">?</i></span>
       </div>
       <div id="landRows"></div>
       <div class="field-sub land-note" id="landNote"></div>
@@ -345,7 +345,7 @@
     <div class="field-group" id="lineGroup">
       <div class="group-title">Line</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Construction cost <i class="tip-icon" data-tip="Towers, conductor and building a kilometre of line on open, flat land. Each land type multiplies it by its factor, and steep ground by the slope factor.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Construction cost <i class="tip-icon" data-tip="A kilometre of line on open, flat land: towers, conductor and building it. Land and slope factors multiply it.">?</i></span></div>
         <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input has-suffix" id="buildCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="1,000,000" autocomplete="off"/><span class="suffix">/km</span></div>
       </div>
       <div class="field-row">
@@ -422,7 +422,7 @@
       <div class="sub" id="mLenSub"></div>
     </div>
     <div class="metric card">
-      <div class="label"><span class="tip-wrap">Against the straight line <i class="tip-icon" data-tip="What the route saves on the straight line from start to finish, measured on the same land and prices. Where the straight line crosses avoided land or the sea, how much of it the route goes round.">?</i></span></div>
+      <div class="label"><span class="tip-wrap">Against the straight line <i class="tip-icon" data-tip="What the route saves on the straight line from start to finish, on the same land and prices, and how much of its avoided land or sea it goes round.">?</i></span></div>
       <div class="value" id="mStraight">–</div>
       <div class="sub" id="mStraightSub"></div>
     </div>

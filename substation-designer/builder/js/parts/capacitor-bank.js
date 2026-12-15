@@ -10,7 +10,9 @@ def({
   grips: { rot: true },
   params: [{ k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 400, step: 1, def: () => 20 },
     { k: 'kv', label: 'Voltage', unit: 'kV', min: 6, max: 500, step: 1, def: c => c.kv || 33, tip: 'Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.' },
-    { k: 'conn', label: 'Connection', opts: [['dstar', 'Double star'], ['hbridge', 'H-bridge']], def: () => 'dstar', tip: 'Double star: two equal star sections, an unbalance CT between their neutrals. H-bridge: each phase in two equal strings, a CT across their midpoints, one per phase.' },
+    { k: 'conn', label: 'Connection', opts: [['dstar', 'Double star'], ['hbridge', 'H-bridge']], def: () => 'dstar', tip: '', tipOpts: {
+      dstar: 'two equal star sections, an unbalance CT between their neutrals.',
+      hbridge: 'each phase in two equal strings, a CT across their midpoints.' } },
     { k: 'L', label: 'Rack length', unit: 'm', min: 1.2, max: 30, step: 0.1, def: (c, P) => r2(Math.max(1.6, capPlan(P).np * 0.42 + 1.1)), tip: 'The default fits the cans in parallel in a series group, in two halves.' },
     { k: 'rw', label: 'Rack width (each phase)', unit: 'm', min: 0.5, max: 3, step: 0.05, def: capRw },
     { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['ext', 'External fuses']], def: (c, P) => P.kv <= 35 ? 'ext' : 'fuseless', tip: 'External fuses: one expulsion fuse on each can, usual up to 35 kV. Fuseless: cans in series strings, watched by the unbalance CT, usual above 35 kV.' },

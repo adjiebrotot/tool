@@ -114,7 +114,7 @@ export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) {
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
 export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1.5, max: 12, step: 0.05, def: c => c.sup, tip: 'Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.' };
-export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.' };
+export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
 /* A switch's normal state, the one every drawing shows: the single line diagram's symbol, the

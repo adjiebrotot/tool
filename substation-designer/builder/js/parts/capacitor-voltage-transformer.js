@@ -7,10 +7,10 @@ import { CREEP, cvtStack, cvtC, cvtDims, base, tbox, flange, marshal } from './i
 def({
   type: 'cvt', name: 'Capacitor voltage transformer', short: 'Capacitor VT', group: 'instr', desig: 'T5', role: 'shunt', kind: 'bay',
   params: [SUPH, CREEP,
-    { k: 'stackH', label: 'Capacitor stack height', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => cvtStack(c, P), tip: 'Standard capacitor units stacked: the makers\' unit lengths at 25 mm/kV, longer for a heavier pollution class. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.' },
+    { k: 'stackH', label: 'Capacitor stack height', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => cvtStack(c, P), tip: 'Makers\' unit lengths at 25 mm/kV, longer for heavier pollution. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.' },
     { k: 'units', label: 'Capacitor units', min: 1, max: 5, step: 1, def: c => c.Um <= 170 ? 1 : c.Um <= 362 ? 2 : 3 },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' }, MAT,
-    { k: 'hf', label: 'Carrier (HF) terminal', opts: [['no', 'None'], ['yes', 'Fitted on every phase'], ['L1L2', 'On L1 and L2'], ['L2L3', 'On L2 and L3'], ['L1L3', 'On L1 and L3'], ['L1', 'On L1'], ['L2', 'On L2'], ['L3', 'On L3']], def: () => 'no', tip: 'Power line carrier is coupled through the CVT: the carrier entrance bushing, its earthing switch, the drain coil and spark gap sit in the terminal box, and a coaxial cable leaves through its gland plate. Fit it where the line has a line trap; a line bay drawn with a trap has it.' },
+    { k: 'hf', label: 'Carrier (HF) terminal', opts: [['no', 'None'], ['yes', 'Fitted on every phase'], ['L1L2', 'On L1 and L2'], ['L2L3', 'On L2 and L3'], ['L1L3', 'On L1 and L3'], ['L1', 'On L1'], ['L2', 'On L2'], ['L3', 'On L3']], def: () => 'no', tip: 'Couples power line carrier through the CVT\'s terminal box. Fit it on the phases with a line trap; a line bay drawn with a trap has it.' },
     { k: 'ratio', label: 'Ratio', text: true, def: c => `${c.kv}/√3 : 0.11/√3 : 0.11/√3 kV`, tip: 'Primary over the secondary windings, in kV.' },
     { k: 'cls', label: 'Class', text: true, def: () => '0.2/3P', tip: 'Metering class, then protection class.' },
     { k: 'C', label: 'Capacitance', unit: 'pF', min: 1000, max: 20000, step: 100, def: c => cvtC(c), tip: 'Of the whole divider. Sets the carrier coupling and the burden it can carry.' }],

@@ -9,9 +9,9 @@ def({
   type: 'lt', name: 'Line trap', short: 'Line trap', group: 'protect', desig: 'L1', role: 'series', kind: 'bay',
   params: [SUPH,
     { k: 'mount', label: 'Mounting', opts: LT_MOUNT, def: () => 'post', tip: '', tipOpts: {
-      post: 'The coil stands on three post insulators on its own pedestal.',
-      cvt: 'The coil sits on the top cap of the CVT, saving a structure. Place it at the CVT.',
-      hang: 'The coil hangs on an insulator string under a beam: its own beam on two columns, or the line entry gantry\'s beam when it is placed at the gantry.' } },
+      post: 'the coil stands on three post insulators on its own pedestal.',
+      cvt: 'the coil sits on the CVT\'s top cap, saving a structure. Place it at the CVT.',
+      hang: 'the coil hangs on an insulator string under its own beam, or under the line entry gantry\'s beam when placed there.' } },
     { k: 'phases', label: 'Coupled phases', opts: PHASE_SEL, def: () => 'L1L2', tip: 'Carrier couples one phase to earth or two phases to each other, and only those phases have a trap. The other phases run straight through.' },
     { k: 'beam', label: 'Hung from', opts: [['own', 'Its own beam on two columns'], ['gantry', 'The line entry gantry beam']], def: () => 'own', when: P => P.mount === 'hang', tip: 'The gantry beam only where the trap stands at the gantry; anywhere else it takes a beam of its own.' },
     { k: 'bird', label: 'Bird barrier', opts: [['no', 'None'], ['yes', 'Grid over the top']], def: (c, P) => P.mount === 'hang' ? 'yes' : 'no', tip: 'A flat glass-fibre grid across the top spider that keeps birds from nesting in the coil, mostly ordered for hung traps.' },

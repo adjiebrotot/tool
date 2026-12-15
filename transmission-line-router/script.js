@@ -769,9 +769,19 @@
     '2': '<strong>26.6°:</strong> 16 ways, adding the knight’s moves (two across, one up), so no turn step is coarser than 26.6°. pyorps’s default.',
     '3': '<strong>18.4°:</strong> 32 ways, adding steps three cells out, so no turn step is coarser than 18.4°. The search takes about twice as long as 26.6°.'
   };
+  var FIRST_PASS_TIP = {
+    auto: '<strong>Auto:</strong> on a line over 60 km, a quick coarse search first finds a way round the sea, large lakes and national parks, and the detailed search follows it.',
+    off: '<strong>Off:</strong> one search along the straight-line corridor, where the sea counts as open land.'
+  };
+  var SLOPE_TIP = {
+    on: '<strong>From elevation:</strong> ground heights from AWS Terrain Tiles, about 30 m a pixel, so steep ground costs more to build on.',
+    off: '<strong>Flat:</strong> slope is left out; every cell builds at the flat rate.'
+  };
   function syncForm() {
     $('corridorValue').textContent = (+$('corridor').value) + ' km';
     $('movesTip').setAttribute('data-tip', MOVES_TIP[$('moves').value] || '');
+    $('firstPassTip').setAttribute('data-tip', FIRST_PASS_TIP[$('firstPass').value] || '');
+    $('slopeTip').setAttribute('data-tip', SLOPE_TIP[$('slope').value] || '');
     document.querySelectorAll('.cur-sym').forEach(function (el) { el.textContent = sym(); el.hidden = !sym(); });
     LAND.forEach(function (t) { var row = document.querySelector('.land-row[data-land="' + t.key + '"]'); if (row) row.classList.toggle('is-avoided', $('avd_' + t.key).checked); });
     var p = params();

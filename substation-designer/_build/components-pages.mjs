@@ -211,9 +211,11 @@ ${rows}
   const tables = many ? sizeRows.map(({ V, rows }, i) => `<details class="cmp-fold"${i ? '' : ' open'}><summary>${esc(V.label)}</summary>\n${table(rows)}\n</details>`).join('\n') : table(sizeRows[0].rows);
 
   // Parameter list: what the Designer lets you change
+  // A choice whose tip explains the selected option in the builder lists every option here
+  const optsTip = p => p.tipOpts && p.opts ? p.opts.filter(([v]) => p.tipOpts[v]).map(([v, l]) => l + ': ' + p.tipOpts[v]).join(' ') : '';
   const params = D.params.filter(p => !['state', 'label', 'tag', 'cl'].includes(p.k)).map(p => {
     const P0 = D.files[fileBase(C, C.variants[0], mainZ)].P;
-    return `<tr><th scope="row">${esc(p.label)}</th><td data-l="Default">${esc(val(P0, p.k))}${p.unit && !p.opts ? ' ' + esc(p.unit) : ''}</td><td>${esc(p.tip || '')}</td></tr>`;
+    return `<tr><th scope="row">${esc(p.label)}</th><td data-l="Default">${esc(val(P0, p.k))}${p.unit && !p.opts ? ' ' + esc(p.unit) : ''}</td><td>${esc(p.tip || optsTip(p))}</td></tr>`;
   }).join('\n');
 
   const variantCards = many ? `

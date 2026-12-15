@@ -59,7 +59,7 @@ async function paramsOf(type) {
   return page.evaluate(async type => {
     const { DEFS } = await import('./js/library.js');
     const d = DEFS[type];
-    return { name: d.name, desig: d.desig, kind: d.kind, params: d.params.map(p => ({ k: p.k, label: p.label, unit: p.unit || '', tip: p.tip || '', opts: p.opts || null, text: !!p.text })) };
+    return { name: d.name, desig: d.desig, kind: d.kind, params: d.params.map(p => ({ k: p.k, label: p.label, unit: p.unit || '', tip: p.tip || '', tipOpts: p.tipOpts || null, opts: p.opts || null, text: !!p.text })) };
   }, type);
 }
 

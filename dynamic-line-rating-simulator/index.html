@@ -253,7 +253,7 @@
         <div class="field-sub" id="csvSub" data-no-abbr></div>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Time zone <i class="tip-icon" id="tzTip" data-tip="The clock the charts and tables are read in, and the one a CSV file's times are written in unless they carry their own offset. Auto takes the time zone at the line, daylight saving included.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Time zone <i class="tip-icon" id="tzTip" data-tip="The clock for the charts, tables and a CSV file's times, unless the file carries an offset. Auto takes the line's own zone, daylight saving included.">?</i></span></div>
         <select class="sel-input" id="tz" aria-label="Time zone"></select>
       </div>
     </div>
@@ -304,7 +304,7 @@
         </select>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Maximum temperature <i class="tip-icon" data-tip="The hottest the conductor may run: the line's design temperature, set by sag clearance or the conductor's annealing. The rating is the current that holds it here.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Maximum temperature <i class="tip-icon" data-tip="The line's design temperature, set by sag clearance or annealing. The rating is the current that holds the conductor here.">?</i></span></div>
         <div class="affix-wrap"><input class="affix-input has-suffix" id="tmax" type="number" inputmode="decimal" min="30" max="250" step="1" value="75"/><span class="suffix">°C</span></div>
       </div>
       <div class="slider-block">
@@ -379,7 +379,7 @@
         <div class="affix-wrap"><input class="affix-input" id="ns" type="number" inputmode="decimal" min="0" max="1.5" step="0.05" value="1" data-unitless/></div>
       </div>
       <div class="field-row sun-cigre-all">
-        <div class="field-label"><span class="tip-wrap">Ground albedo <i class="tip-icon" data-tip="The sunlight the ground reflects up onto the conductor, in TB 601's clear-sky sun: about 0.1 for grass and forest, 0.3 for dry sand, 0.6 to 0.8 for snow.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Ground albedo <i class="tip-icon" data-tip="Sunlight the ground reflects onto the conductor, in TB 601's clear-sky sun: about 0.1 for grass, 0.3 for dry sand, 0.6 to 0.8 for snow.">?</i></span></div>
         <div class="affix-wrap"><input class="affix-input" id="albedo" type="number" inputmode="decimal" min="0" max="1" step="0.05" value="0.1" data-unitless/></div>
       </div>
     </div>
@@ -388,20 +388,20 @@
       <div class="group-title">Site</div>
       <div class="slider-block">
         <div class="slider-head">
-          <div class="slider-label"><span class="tip-wrap">Wind factor <i class="tip-icon" data-tip="Every hour's wind speed times this. Below 1 for a line sheltered by trees or terrain, or lower than the 10 m the data is read at; above 1 for an exposed ridge.">?</i></span></div>
+          <div class="slider-label"><span class="tip-wrap">Wind factor <i class="tip-icon" data-tip="Scales every hour's wind speed. Below 1 for a sheltered line or one lower than the 10 m the data is read at; above 1 on an exposed ridge.">?</i></span></div>
           <div class="slider-value" id="windFactorValue">1.00×</div>
         </div>
         <input id="windFactor" type="range" min="0.2" max="1.5" step="0.05" value="1" aria-label="Wind factor"/>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Elevation <i class="tip-icon" data-tip="The conductor's height above sea level, which thins the air that cools it. Left blank, it is NASA POWER's ground height at the midpoint, or sea level for a CSV file.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Elevation <i class="tip-icon" data-tip="Height above sea level; thinner air cools less. Blank takes NASA POWER's ground height at the midpoint, or sea level for a CSV file.">?</i></span></div>
         <div class="affix-wrap"><input class="affix-input has-suffix" id="elev" type="number" inputmode="decimal" min="-400" max="6000" step="1" placeholder="Auto"/><span class="suffix">m</span></div>
         <div class="field-sub" id="elevSub"></div>
       </div>
     </div>
 
     <div class="field-group" id="staticGroup">
-      <div class="group-title"><span class="tip-wrap">Static rating <i class="tip-icon" data-tip="The fixed weather a static rating is worked out for: a hot day, a light breeze across the line and full sun, so the line holds it nearly every hour. The dynamic rating is compared with it.">?</i></span></div>
+      <div class="group-title"><span class="tip-wrap">Static rating <i class="tip-icon" data-tip="Worked out for fixed weather: a hot day, a light breeze across the line and full sun, so the line holds it nearly every hour.">?</i></span></div>
       <div class="field-row">
         <div class="field-label">Air temperature</div>
         <div class="affix-wrap"><input class="affix-input has-suffix" id="sTa" type="number" inputmode="decimal" min="-40" max="60" step="0.5" value="40"/><span class="suffix">°C</span></div>
