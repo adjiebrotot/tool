@@ -209,6 +209,11 @@ export const PAGES = [
   // A Quick Start sets the ends and the search; ends outside one fetch OpenStreetMap when the route is found.
   { page: 'transmission-line-router', url: '/transmission-line-router/', lang: 'en', notes: 'transmission-line-router/agent-notes.md',
     insertBefore: '<section class="layout">' },
+  // Dynamic line rating: every input a form field (the ends, the dates, the conductor, the
+  // assumptions). A Quick Start sets a line and its year; a line or dates outside one fetch
+  // NASA POWER when it is rated. A CSV file cannot travel in a link.
+  { page: 'dynamic-line-rating-simulator', url: '/dynamic-line-rating-simulator/', lang: 'en', notes: 'dynamic-line-rating-simulator/agent-notes.md',
+    insertBefore: '<section class="layout">' },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────

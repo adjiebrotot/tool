@@ -82,6 +82,15 @@ const PAGES = [
              var f = document.getElementById('avd_forest'); f.checked = true; f.dispatchEvent(new Event('change', {bubbles: true}));
              await TLRApp.run();
            })()` },
+  // The ends' place names live in Persist extra; the rest are form fields: Java
+  // with a constant load, steady state and CIGRE alone, rated again.
+  { path: 'dynamic-line-rating-simulator/', preset: 'java', probe: '.metrics',
+    also: `(async function () {
+             while (DLRApp.running) await new Promise(function (r) { setTimeout(r, 100); });
+             var set = function (id, v) { var e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); };
+             set('loadMode', 'constant'); set('load', '1500'); set('thermal', 'steady'); set('method', 'cigre'); set('windFactor', '0.7');
+             await DLRApp.run();
+           })()` },
   // The diagram lives in JS state (Persist extra), not in form controls: a
   // load edited in the model, a label shown, then solved again.
   { path: 'loadflow-simulator/',       preset: 'hvdc',         probe: '.metrics',

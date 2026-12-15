@@ -605,6 +605,20 @@ const PAGES = [
     },
   },
   {
+    // The Dynamic Line Rating Simulator's four charts on Hunter Valley, whose load
+    // shows the conductor temperature chart; the three through the period on a
+    // typical summer day (the View, an embed mode their section shares), the
+    // weather on its wind speed (an embed mode of its own).
+    name: 'dynamic-line-rating-simulator', url: '/dynamic-line-rating-simulator/', charts: ['ratingCanvas', 'durCanvas', 'tempCanvas', 'wxCanvas'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="hunter"]');
+      await page.waitForFunction(() => window.DLRApp && DLRApp.result && !DLRApp.running && !DLRApp.stale && Chart.getChart('tempCanvas'), null, { timeout: 30000 });
+      await page.selectOption('#viewSelect', 'summer');
+      await page.selectOption('#wxMetric', 'v');
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     name: 'valuateeverything', url: '/valuateeverything/', charts: ['plotDiv'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="house"]');
