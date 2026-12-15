@@ -546,6 +546,19 @@ const PAGES = [
     },
   },
   {
+    // The Dynamic Line Rating Simulator: a year of hourly ratings, the duration
+    // curve, the conductor temperature and the weather, on Hunter Valley, whose
+    // load draws the temperature chart. Its weather is baked in, so no network.
+    name: 'dynamic-line-rating-simulator',
+    url: '/dynamic-line-rating-simulator/',
+    charts: ['ratingCanvas', 'durCanvas', 'tempCanvas', 'wxCanvas'],
+    async prep(page) {
+      await page.click('.quick-start-btn[data-preset="hunter"]');
+      await page.waitForFunction(() => window.DLRApp && DLRApp.result && !DLRApp.running && !DLRApp.stale && Chart.getChart('tempCanvas'), null, { timeout: 30000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     // A Plotly plot like the Graph Visualiser's. The zoom promises are tested
     // on a series that climbs steeply, so the left of it sits well under the
     // whole run's top, which is what the y refit has to come down to.

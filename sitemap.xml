@@ -152,6 +152,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/disclaimer/"/>
   </url>
   <url>
+    <loc>https://tool.adjiebrotots.com/dynamic-line-rating-simulator/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://tool.adjiebrotots.com/ed-uc-simulator/</loc>
     <lastmod>2026-10-15</lastmod>
     <changefreq>monthly</changefreq>

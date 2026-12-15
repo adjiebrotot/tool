@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601</title>
+<meta name="description" content="Free dynamic line rating (DLR) calculator. Hourly conductor ampacity by IEEE 738 and CIGRE TB 601 from NASA POWER weather or your own CSV, against the static rating.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601">
+<meta property="og:description" content="Hour-by-hour ampacity of an overhead line from real weather, by IEEE 738 and CIGRE TB 601, beside its static rating.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601, a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601">
+<meta name="twitter:description" content="Hour-by-hour ampacity of an overhead line from real weather, by IEEE 738 and CIGRE TB 601, beside its static rating.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Dynamic Line Rating Simulator",
+  "alternateName": ["DLR Calculator", "Ampacity Calculator", "Conductor Ampacity Calculator", "IEEE 738 Calculator", "IEEE 738 Simulator", "CIGRE TB 601 Calculator", "CIGRE TB 601 Simulator", "Overhead Line Thermal Rating Calculator", "pypacity in the browser"],
+  "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/",
+  "description": "Works out the dynamic line rating of a bare overhead conductor for every hour of a date range. The weather comes from NASA POWER at the line's midpoint or from the user's own CSV file (air temperature, wind speed and direction, solar irradiance and, optionally, the line current). The heat balance of IEEE Std 738 and CIGRE Technical Brochure 601 (convection, radiation, solar heating and Joule heating, after the pypacity library) gives the current that holds the conductor at its maximum temperature, compared with the static rating under fixed, cautious weather. With a load current it also gives the conductor temperature, in steady state or carried through time by the conductor's heat capacity.",
+  "applicationCategory": "EngineeringApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-15",
+  "screenshot": "https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "keywords": "dynamic line rating, DLR calculator, ampacity calculator, conductor ampacity, IEEE 738 calculator, IEEE 738 simulator, CIGRE TB 601 calculator, CIGRE TB 601 simulator, CIGRE 207, overhead line thermal rating, conductor temperature calculation, static line rating, NASA POWER weather, pypacity, ACSR Drake ampacity, weather-based line rating",
+  "featureList": [
+    "Line located by its two ends: a place name, coordinates or a click on the map, which also gives the line's bearing",
+    "Hourly weather from NASA POWER (air temperature, wind at 10 m, wind direction and solar irradiance) for any date range up to a year",
+    "Or your own CSV file of weather and line current, from a weather station, a SCADA export or NASA POWER's own download",
+    "IEEE Std 738 and CIGRE TB 601 heat balance, side by side, ported from pypacity and checked against it",
+    "Conductor library (Drake and six ACSR sizes from pypacity) or your own conductor, bundles of up to four",
+    "Measured or computed solar heating: IEEE clear or industrial atmosphere, CIGRE clearness ratio and ground albedo",
+    "Static rating under fixed weather beside the dynamic rating: firm rating, median, hours below static and a duration curve",
+    "Conductor temperature under a load current, in steady state or as a transient through the conductor's heat capacity",
+    "Hourly results as CSV; charts shared as SVG, PNG, a link or an embed"
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is dynamic line rating?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A line's rating is the current it can carry before its conductor reaches its maximum temperature. A static rating fixes it once, for hot still weather: 40 °C air, 0.61 m/s of wind across the line and full sun. Dynamic line rating (DLR) works it out again for the weather the line is actually in. Wind does most of the work: a Drake conductor at 75 °C in 25 °C air at night carries about 990 A in 0.61 m/s and 1,370 A in 2.4 m/s."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the ampacity calculated?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By the heat balance IEEE 738 and CIGRE TB 601 share. At its maximum temperature the conductor gains heat from its own current (I²R) and the sun, and loses it by convection and radiation. The rating is the current at which the two are equal: I = √((convection + radiation − solar heating) ÷ R), with R the resistance a metre at that temperature. When the sun and hot air alone hold it above its limit, the rating is zero."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do IEEE 738 and CIGRE TB 601 give different ratings?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where does the weather come from, and how good is it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "From NASA POWER: hourly air temperature at 2 m, wind at 10 m and sunlight on the ground at the line's midpoint. Temperature and wind come from the MERRA-2 reanalysis on a grid about 50 km across, sunlight from the CERES satellites. That is a fair picture of a region and a poor one of a span in a valley or behind a ridge, where the wind can be half the grid's. Wind factor, in the Assumptions tab, scales it for that."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should my CSV file look like?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A header row, then one row a time step: a time, air temperature in °C and wind speed in m/s, plus wind direction in degrees from north, irradiance in W/m² and line current in A if you have them. Columns are found by name (time, air_temp_c, wind_speed_ms and so on), split by commas, semicolons or tabs. Times read as 2025-01-15 13:00, 15/01/2025 13:00 or with an offset. A NASA POWER CSV opens as it is; the CSV template shows the rest."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the conductor temperature worked out under a load?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "With a constant current or your file's, the tool finds the conductor's temperature each hour. Steady state solves the heat balance for the temperature at which that hour's current and weather balance. Transient steps through time a minute at a time, warming or cooling the conductor by its heat capacity, the mass times specific heat of its aluminium and steel, so a short peak warms it less than its steady state. CIGRE TB 601 lets that heat capacity rise with temperature; IEEE 738 holds it fixed."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+<link rel="stylesheet" href="../shared.css?v=20261204">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../tour-shared.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container">
+<section class="header card">
+  <div>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M3 8c3 3.2 6 4.8 9 4.8S18 11.2 21 8"/> <path stroke="var(--accent2)" stroke-width="1.7" d="M4 17.5h6.5a2 2 0 1 0-2-2M4 20.5h10.5a2 2 0 1 1-2 2" transform="translate(0 -2)"/> <path stroke="var(--accent2)" stroke-width="1.7" d="M15.5 14v6M15.5 14a1.6 1.6 0 0 1 3.2 0v2.6a3 3 0 1 1-3.2 0"/> </svg>Dynamic Line Rating Simulator</h1>
+  </div>
+  <div class="header-right">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+  </div>
+</section>
+
+<!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from dynamic-line-rating-simulator/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/dynamic-line-rating-simulator/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/">https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/skill/SKILL.md">https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<section class="layout">
+<aside class="controls card">
+  <div class="quick-start-row">
+    <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span><span class="tip-icon" data-tip="Sets a real line between two substations with a year of NASA POWER weather built in, and rates it.">?</span>
+    <div class="quick-start-btns">
+      <button class="quick-start-btn" type="button" data-preset="bunbury" data-tip="Picton to Kemerton near Bunbury, Western Australia: a 132 kV line on one LA-280 conductor, through 2025, with the afternoon sea breeze.">Bunbury</button>
+      <button class="quick-start-btn" type="button" data-preset="hunter" data-tip="Bayswater to Singleton, New South Wales: a 330 kV line on twin Drake, through 2025, carrying 1,600 A, with its conductor temperature.">Hunter Valley</button>
+      <button class="quick-start-btn" type="button" data-preset="java" data-tip="Saguling to Padalarang, West Java: a 150 kV line on twin LA-455 at 920 m in the tropics, through 2025.">West Java</button>
+    </div>
+  </div>
+  <div class="ctrl-scroll">
+  <div class="ctrl-tabs">
+    <button class="ctrl-tab active" type="button" data-tab="weather"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 17h7"/></svg><span>Weather</span></button>
+    <button class="ctrl-tab" type="button" data-tab="line"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="5.8" r="1.6"/><circle cx="12" cy="18.2" r="1.6"/><circle cx="5.8" cy="12" r="1.6"/><circle cx="18.2" cy="12" r="1.6"/></svg><span>Conductor</span></button>
+    <button class="ctrl-tab" type="button" data-tab="assume"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Assumptions</span></button>
+  </div>
+
+  <!-- ── Weather: where the line runs and where its weather comes from ── -->
+  <div class="ctrl-panel active" id="tab-weather">
+    <div class="field-group" id="endsGroup">
+      <div class="group-title"><span class="tip-wrap">Line <i class="tip-icon" data-tip="The two ends give the line's bearing, which sets the angle the wind meets it at and the sun on it. NASA POWER's weather is read at the midpoint.">?</i></span></div>
+      <div class="field-row end-row">
+        <div class="field-label"><span class="end-dot end-a" aria-hidden="true">A</span>Start</div>
+        <div class="end-wrap">
+          <input class="txt-input end-input" id="start" type="text" autocomplete="off" spellcheck="false" placeholder="Place, or latitude, longitude" aria-label="Start: a place, or latitude, longitude"/>
+          <button class="btn-bare end-btn end-find" type="button" data-end="start" title="Find this place" aria-label="Find the start"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button>
+          <button class="btn-bare end-btn end-pick" type="button" data-end="start" title="Pick the start on the map" aria-label="Pick the start on the map" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+          <div class="combo-list end-list" id="startList" role="listbox" hidden data-no-abbr></div>
+        </div>
+        <div class="field-sub end-sub" id="startSub" data-no-abbr></div>
+      </div>
+      <div class="field-row end-row">
+        <div class="field-label"><span class="end-dot end-b" aria-hidden="true">B</span>Finish</div>
+        <div class="end-wrap">
+          <input class="txt-input end-input" id="finish" type="text" autocomplete="off" spellcheck="false" placeholder="Place, or latitude, longitude" aria-label="Finish: a place, or latitude, longitude"/>
+          <button class="btn-bare end-btn end-find" type="button" data-end="finish" title="Find this place" aria-label="Find the finish"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></button>
+          <button class="btn-bare end-btn end-pick" type="button" data-end="finish" title="Pick the finish on the map" aria-label="Pick the finish on the map" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-6.1 6.5-11.2A6.5 6.5 0 0 0 5.5 9.8C5.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+          <div class="combo-list end-list" id="finishList" role="listbox" hidden data-no-abbr></div>
+        </div>
+        <div class="field-sub end-sub" id="finishSub" data-no-abbr></div>
+      </div>
+      <div class="field-sub" id="lineSub"></div>
+    </div>
+
+    <div class="field-group" id="sourceGroup">
+      <div class="group-title">Weather data</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Source <i class="tip-icon" id="sourceTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="source" aria-label="Weather source">
+          <option value="nasa" selected>NASA POWER</option>
+          <option value="csv">CSV file</option>
+        </select>
+      </div>
+      <div class="src-nasa">
+        <div class="field-row">
+          <div class="field-label">From</div>
+          <input class="txt-input" id="dateFrom" type="date" value="2025-01-01" aria-label="First day of the weather"/>
+        </div>
+        <div class="field-row">
+          <div class="field-label">To</div>
+          <input class="txt-input" id="dateTo" type="date" value="2025-12-31" aria-label="Last day of the weather"/>
+          <div class="field-sub" id="dateSub"></div>
+        </div>
+      </div>
+      <div class="src-csv" hidden>
+        <div class="csv-btns">
+          <button class="btn-secondary btn-sm" id="csvOpen" type="button" data-icon="open" title="Open a CSV file of hourly weather">Open CSV</button>
+          <button class="btn-secondary btn-sm" id="csvTemplate" type="button" title="Download a CSV template with the columns this tool reads">⬇ CSV template</button>
+          <input type="file" id="csvFile" accept=".csv,.txt,text/csv" hidden data-no-persist/>
+        </div>
+        <div class="csv-drop" id="csvDrop">Drop a CSV file here</div>
+        <div class="field-sub" id="csvSub" data-no-abbr></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Time zone <i class="tip-icon" id="tzTip" data-tip="The clock the charts and tables are read in, and the one a CSV file's times are written in unless they carry their own offset. Auto takes the zone from the line's longitude.">?</i></span></div>
+        <select class="sel-input" id="tz" aria-label="Time zone"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Conductor: what is strung, how hot it may run, and what it carries ── -->
+  <div class="ctrl-panel" id="tab-line">
+    <div class="field-group" id="condGroup">
+      <div class="group-title">Conductor</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Type <i class="tip-icon" data-tip="Seven ACSR conductors from pypacity's table, with their diameter, resistance at two temperatures and heat capacity. Custom takes your own datasheet.">?</i></span></div>
+        <select class="sel-input" id="conductor" aria-label="Conductor type"></select>
+        <div class="field-sub" id="condSub"></div>
+      </div>
+      <div class="cond-custom" hidden>
+        <div class="field-row">
+          <div class="field-label">Outside diameter</div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cDiam" type="number" inputmode="decimal" min="3" max="80" step="0.01" value="28.12"/><span class="suffix">mm</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Outer wire diameter <i class="tip-icon" data-tip="One strand of the outside layer. With the outside diameter it gives the surface roughness that TB 601's forced convection reads.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cWire" type="number" inputmode="decimal" min="0.5" max="10" step="0.01" value="4.44"/><span class="suffix">mm</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">AC resistance at 25 °C <i class="tip-icon" data-tip="From the datasheet, a kilometre of one conductor. The resistance at any other temperature is drawn straight through this and the 75 °C figure.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cR25" type="number" inputmode="decimal" min="0.001" max="5" step="0.00001" value="0.07284"/><span class="suffix">Ω/km</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">AC resistance at 75 °C</div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cR75" type="number" inputmode="decimal" min="0.001" max="5" step="0.00001" value="0.08689"/><span class="suffix">Ω/km</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Heat capacity, aluminium <i class="tip-icon" data-tip="Mass a metre times specific heat for the aluminium strands. Only a transient conductor temperature reads it.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cHeatAl" type="number" inputmode="decimal" min="0" max="20000" step="1" value="1139.5"/><span class="suffix">J/(m·°C)</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">Heat capacity, steel</div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="cHeatSt" type="number" inputmode="decimal" min="0" max="20000" step="1" value="351.7"/><span class="suffix">J/(m·°C)</span></div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Conductors a phase <i class="tip-icon" data-tip="A bundle of two to four conductors a phase carries that many times one conductor's rating, each in the same weather.">?</i></span></div>
+        <select id="bundle" aria-label="Conductors a phase">
+          <option value="1" selected>1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Maximum temperature <i class="tip-icon" data-tip="The hottest the conductor may run: the line's design temperature, set by sag clearance or the conductor's annealing. The rating is the current that holds it here.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="tmax" type="number" inputmode="decimal" min="30" max="250" step="1" value="75"/><span class="suffix">°C</span></div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <div class="slider-label"><span class="tip-wrap">Absorptivity <i class="tip-icon" data-tip="The share of sunlight the surface takes in: about 0.3 new and bright, 0.9 weathered and dark. TB 601 suggests 0.8 where it is unknown.">?</i></span></div>
+          <div class="slider-value" id="absorpValue">0.5</div>
+        </div>
+        <input id="absorp" type="range" min="0.2" max="1" step="0.05" value="0.5" aria-label="Solar absorptivity"/>
+      </div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <div class="slider-label"><span class="tip-wrap">Emissivity <i class="tip-icon" data-tip="How well the surface radiates heat away, from 0.2 new to 0.9 weathered. IEEE 738's examples take 0.5; TB 601 suggests 0.8 where it is unknown.">?</i></span></div>
+          <div class="slider-value" id="emissValue">0.5</div>
+        </div>
+        <input id="emiss" type="range" min="0.2" max="1" step="0.05" value="0.5" aria-label="Emissivity"/>
+      </div>
+    </div>
+
+    <div class="field-group" id="loadGroup">
+      <div class="group-title">Load</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Current <i class="tip-icon" id="loadTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="loadMode" aria-label="Current">
+          <option value="none" selected>None</option>
+          <option value="constant">Constant</option>
+          <option value="file">From the file</option>
+        </select>
+      </div>
+      <div class="field-row load-const" hidden>
+        <div class="field-label"><span class="tip-wrap">Phase current <i class="tip-icon" data-tip="The current in each phase, shared evenly by the conductors of its bundle.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="load" type="number" inputmode="decimal" min="0" max="20000" step="1" value="800"/><span class="suffix">A</span></div>
+      </div>
+      <div class="field-row load-on" hidden>
+        <div class="field-label"><span class="tip-wrap">Conductor temperature <i class="tip-icon" id="thermalTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="thermal" aria-label="Conductor temperature">
+          <option value="transient" selected>Transient</option>
+          <option value="steady">Steady state</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Assumptions: the method, the sun, the wind and the static rating ── -->
+  <div class="ctrl-panel" id="tab-assume">
+    <div class="field-group" id="methodGroup">
+      <div class="group-title">Method</div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Standard <i class="tip-icon" id="methodTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="method" aria-label="Standard">
+          <option value="both" selected>Both</option>
+          <option value="ieee">IEEE 738</option>
+          <option value="cigre">CIGRE TB 601</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Solar heating <i class="tip-icon" id="solarTip" data-tip="" data-tip-options>?</i></span></div>
+        <select id="solar" aria-label="Solar heating">
+          <option value="measured" selected>Measured</option>
+          <option value="clear">Clear sky</option>
+          <option value="off">None</option>
+        </select>
+      </div>
+      <div class="field-row sun-ieee">
+        <div class="field-label"><span class="tip-wrap">Atmosphere <i class="tip-icon" data-tip="IEEE 738's clear-sky sun: a clear atmosphere lets through more than an industrial one, whose haze takes about a fifth off at noon.">?</i></span></div>
+        <select id="atmosphere" aria-label="Atmosphere">
+          <option value="clear" selected>Clear air</option>
+          <option value="industrial">Industrial</option>
+        </select>
+      </div>
+      <div class="field-row sun-cigre">
+        <div class="field-label"><span class="tip-wrap">Clearness ratio <i class="tip-icon" data-tip="TB 601's clear-sky sun times this: 1.0 for a clear sky, about 0.8 for an industrial or hazy one.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input" id="ns" type="number" inputmode="decimal" min="0" max="1.5" step="0.05" value="1" data-unitless/></div>
+      </div>
+      <div class="field-row sun-cigre-all">
+        <div class="field-label"><span class="tip-wrap">Ground albedo <i class="tip-icon" data-tip="The sunlight the ground reflects up onto the conductor, in TB 601's clear-sky sun: about 0.1 for grass and forest, 0.3 for dry sand, 0.6 to 0.8 for snow.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input" id="albedo" type="number" inputmode="decimal" min="0" max="1" step="0.05" value="0.1" data-unitless/></div>
+      </div>
+    </div>
+
+    <div class="field-group" id="windGroup">
+      <div class="group-title">Site</div>
+      <div class="slider-block">
+        <div class="slider-head">
+          <div class="slider-label"><span class="tip-wrap">Wind factor <i class="tip-icon" data-tip="Every hour's wind speed times this. Below 1 for a line sheltered by trees or terrain, or lower than the 10 m the data is read at; above 1 for an exposed ridge.">?</i></span></div>
+          <div class="slider-value" id="windFactorValue">1.00×</div>
+        </div>
+        <input id="windFactor" type="range" min="0.2" max="1.5" step="0.05" value="1" aria-label="Wind factor"/>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Elevation <i class="tip-icon" data-tip="The conductor's height above sea level, which thins the air that cools it. Left blank, it is NASA POWER's ground height at the midpoint, or sea level for a CSV file.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="elev" type="number" inputmode="decimal" min="-400" max="6000" step="1" placeholder="Auto"/><span class="suffix">m</span></div>
+        <div class="field-sub" id="elevSub"></div>
+      </div>
+    </div>
+
+    <div class="field-group" id="staticGroup">
+      <div class="group-title"><span class="tip-wrap">Static rating <i class="tip-icon" data-tip="The fixed weather a static rating is worked out for: a hot day, a light breeze across the line and full sun, so the line holds it nearly every hour. The dynamic rating is compared with it.">?</i></span></div>
+      <div class="field-row">
+        <div class="field-label">Air temperature</div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="sTa" type="number" inputmode="decimal" min="-40" max="60" step="0.5" value="40"/><span class="suffix">°C</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Wind speed</div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="sV" type="number" inputmode="decimal" min="0" max="30" step="0.01" value="0.61"/><span class="suffix">m/s</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label"><span class="tip-wrap">Wind angle to the line <i class="tip-icon" data-tip="90° blows straight across the conductor and cools it most; 0° runs along it.">?</i></span></div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="sAngle" type="number" inputmode="decimal" min="0" max="90" step="1" value="90"/><span class="suffix">°</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field-label">Solar irradiance</div>
+        <div class="affix-wrap"><input class="affix-input has-suffix" id="sS" type="number" inputmode="decimal" min="0" max="1400" step="10" value="1000"/><span class="suffix">W/m²</span></div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /ctrl-scroll -->
+  <div class="btn-row">
+    <p class="stale-note" id="staleNote" role="status">Press Rate the line to work it out.</p>
+    <button class="btn-primary" id="runBtn" type="button" style="flex:1" title="Rate the line (Ctrl+Enter)">▶ Rate the line</button>
+  </div>
+</aside>
+
+<main class="results">
+  <section class="map-card card" id="mapCard">
+    <div class="chart-head">
+      <h2>Line</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm btn-icon" id="fitBtn" type="button" title="Reset view" aria-label="Reset view">⟳</button>
+      </div>
+    </div>
+    <div class="map-wrap" id="mapWrap">
+      <div id="map" role="application" aria-label="Map of the line. Drag to move, scroll or pinch to zoom, drag a marker to move an end."></div>
+      <div class="pick-hint" id="pickHint" hidden></div>
+    </div>
+    <div class="map-foot">Drag a marker to move an end. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</div>
+  </section>
+
+  <div class="run-msg card" id="runMsg" hidden role="status" aria-live="polite"></div>
+
+  <section class="verdict" id="verdict" aria-live="polite"></section>
+
+  <section class="metrics" id="metrics">
+    <div class="metric card">
+      <div class="label"><span class="tip-wrap">Static rating <i class="tip-icon" data-tip="The current the line carries under the static rating's fixed weather (Assumptions tab), every hour of the year alike.">?</i></span></div>
+      <div class="value" id="mStatic">–</div>
+      <div class="sub" id="mStaticSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label"><span class="tip-wrap">Firm dynamic rating <i class="tip-icon" data-tip="The rating the line reaches or beats in 95% of hours: the 5th percentile, a level a network operator can plan on.">?</i></span></div>
+      <div class="value" id="mFirm">–</div>
+      <div class="sub" id="mFirmSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Hours below static</div>
+      <div class="value" id="mBelow">–</div>
+      <div class="sub" id="mBelowSub"></div>
+    </div>
+    <div class="metric card load-kpi" hidden>
+      <div class="label"><span class="tip-wrap">Hottest conductor <i class="tip-icon" data-tip="The highest conductor temperature the load reaches over the period, beside the maximum temperature.">?</i></span></div>
+      <div class="value" id="mHot">–</div>
+      <div class="sub" id="mHotSub"></div>
+    </div>
+    <div class="metric card load-kpi" hidden>
+      <div class="label">Hours over the maximum</div>
+      <div class="value" id="mOver">–</div>
+      <div class="sub" id="mOverSub"></div>
+    </div>
+    <div class="metric card load-kpi" hidden>
+      <div class="label"><span class="tip-wrap">Lowest headroom <i class="tip-icon" data-tip="The smallest gap between the dynamic rating and the load in any hour. Below zero, the load is over the rating that hour.">?</i></span></div>
+      <div class="value" id="mHead">–</div>
+      <div class="sub" id="mHeadSub"></div>
+    </div>
+  </section>
+
+  <section class="chart-card card" id="ratingCard">
+    <div class="chart-head">
+      <h2>Rating over time</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="ratingSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="ratingPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="ratingCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="ratingReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="legend" id="ratingLegend"></div>
+    <div class="canvas-wrap"><canvas id="ratingCanvas"></canvas></div>
+    <div class="hover-box" id="ratingHover">Hover the chart to read each hour's rating.</div>
+  </section>
+
+  <section class="chart-card card" id="durCard">
+    <div class="chart-head">
+      <h2>Rating duration curve</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="durSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="durPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="durCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="durReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="legend" id="durLegend"></div>
+    <div class="canvas-wrap"><canvas id="durCanvas"></canvas></div>
+    <div class="hover-box" id="durHover">Hover the curve to read the rating met for a share of hours.</div>
+  </section>
+
+  <!-- Display ad (Display 2): between result cards, a screen of results on each side (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4447514374" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <section class="chart-card card" id="tempCard" hidden>
+    <div class="chart-head">
+      <h2>Conductor temperature</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="tempSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="tempPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="tempCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="tempReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="legend" id="tempLegend"></div>
+    <div class="canvas-wrap"><canvas id="tempCanvas"></canvas></div>
+    <div class="hover-box" id="tempHover">Hover the chart to read the conductor's temperature.</div>
+  </section>
+
+  <section class="chart-card card" id="wxCard">
+    <div class="chart-head">
+      <h2>Weather</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="wxSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="wxPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="wxCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="wxReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+      </div>
+    </div>
+    <div class="chart-opts">
+      <select id="wxMetric" class="sel-input" data-embed-mode data-no-persist aria-label="Weather to show">
+        <option value="ta" selected>Air temperature</option>
+        <option value="v">Wind speed</option>
+        <option value="angle">Wind angle to the line</option>
+        <option value="s">Solar irradiance</option>
+        <option value="heat">Heat balance at the limit</option>
+      </select>
+    </div>
+    <div class="legend" id="wxLegend"></div>
+    <div class="canvas-wrap"><canvas id="wxCanvas"></canvas></div>
+    <div class="hover-box" id="wxHover">Hover the chart to read each hour's weather.</div>
+  </section>
+
+  <section class="detail-section card" id="tableCard">
+    <div class="detail-head">
+      <h2 id="tableTitle">By month</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="tableCsv" type="button" title="Download this table as CSV" disabled>⬇ CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="table-foot">
+      <button class="btn-secondary btn-sm" id="hourCsv" type="button" title="Download every hour's weather, rating and heat balance as CSV" disabled>⬇ Hourly CSV</button>
+      <span class="table-foot-note">Every hour's weather, rating and heat balance, for a spreadsheet.</span>
+    </div>
+  </section>
+
+  <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <section class="assumes-card card">
+    <h2>What this assumes</h2>
+    <ul class="assumptions" id="assumptions"></ul>
+  </section>
+  <!-- faq:start -->
+  <section class="faq-card card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h3>What is dynamic line rating?</h3>
+        <p>A line's rating is the current it can carry before its conductor reaches its maximum temperature. A static rating fixes it once, for hot still weather: 40 °C air, 0.61 m/s of wind across the line and full sun. Dynamic line rating (DLR) works it out again for the weather the line is actually in. Wind does most of the work: a Drake conductor at 75 °C in 25 °C air at night carries about 990 A in 0.61 m/s and 1,370 A in 2.4 m/s.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How is the ampacity calculated?</h3>
+        <p>By the heat balance IEEE 738 and CIGRE TB 601 share. At its maximum temperature the conductor gains heat from its own current (I²R) and the sun, and loses it by convection and radiation. The rating is the current at which the two are equal: I = √((convection + radiation − solar heating) ÷ R), with R the resistance a metre at that temperature. When the sun and hot air alone hold it above its limit, the rating is zero.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Why do IEEE 738 and CIGRE TB 601 give different ratings?</h3>
+        <p>They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Where does the weather come from, and how good is it?</h3>
+        <p>From NASA POWER: hourly air temperature at 2 m, wind at 10 m and sunlight on the ground at the line's midpoint. Temperature and wind come from the MERRA-2 reanalysis on a grid about 50 km across, sunlight from the CERES satellites. That is a fair picture of a region and a poor one of a span in a valley or behind a ridge, where the wind can be half the grid's. Wind factor, in the Assumptions tab, scales it for that.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What should my CSV file look like?</h3>
+        <p>A header row, then one row a time step: a time, air temperature in °C and wind speed in m/s, plus wind direction in degrees from north, irradiance in W/m² and line current in A if you have them. Columns are found by name (time, air_temp_c, wind_speed_ms and so on), split by commas, semicolons or tabs. Times read as 2025-01-15 13:00, 15/01/2025 13:00 or with an offset. A NASA POWER CSV opens as it is; the CSV template shows the rest.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How is the conductor temperature worked out under a load?</h3>
+        <p>With a constant current or your file's, the tool finds the conductor's temperature each hour. Steady state solves the heat balance for the temperature at which that hour's current and weather balance. Transient steps through time a minute at a time, warming or cooling the conductor by its heat capacity, the mass times specific heat of its aluminium and steel, so a short peak warms it less than its steady state. CIGRE TB 601 lets that heat capacity rise with temperature; IEEE 738 holds it fixed.</p>
+      </div>
+    </div>
+  </section>
+  <!-- faq:end -->
+</main>
+</section>
+</div>
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-15">15 December 2026</time></span></p>
+    <p>
+      The heat balance follows <a href="https://github.com/gteasoft/pypacity" target="_blank" rel="noopener">pypacity</a> (GPL-3.0, Universidad de Cantabria), written again in JavaScript, after IEEE Std 738 and CIGRE Technical Brochure 601. Weather from the <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> project (NASA Langley Research Center, MERRA-2 and CERES). Place search from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors through <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> and Nominatim. Map drawn with <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.
+    </p>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="chart-kit.js"></script>
+<script src="../shared.js?v=20261204"></script>
+<script src="abbr.js"></script>
+<script src="dlr-core.js"></script>
+<script src="script.js"></script>
+<script src="tour.js"></script>
+<script src="../tour-shared.js"></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="A coffee runs a little cooler than a conductor at its limit!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

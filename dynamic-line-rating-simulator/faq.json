@@ -1,0 +1,40 @@
+{
+  "en": [
+    {
+      "q": "What is dynamic line rating?",
+      "a": [
+        "A line's rating is the current it can carry before its conductor reaches its maximum temperature. A static rating fixes it once, for hot still weather: 40 °C air, 0.61 m/s of wind across the line and full sun. Dynamic line rating (DLR) works it out again for the weather the line is actually in. Wind does most of the work: a Drake conductor at 75 °C in 25 °C air at night carries about 990 A in 0.61 m/s and 1,370 A in 2.4 m/s."
+      ]
+    },
+    {
+      "q": "How is the ampacity calculated?",
+      "a": [
+        "By the heat balance IEEE 738 and CIGRE TB 601 share. At its maximum temperature the conductor gains heat from its own current (I²R) and the sun, and loses it by convection and radiation. The rating is the current at which the two are equal: I = √((convection + radiation − solar heating) ÷ R), with R the resistance a metre at that temperature. When the sun and hot air alone hold it above its limit, the rating is zero."
+      ]
+    },
+    {
+      "q": "Why do IEEE 738 and CIGRE TB 601 give different ratings?",
+      "a": [
+        "They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line."
+      ]
+    },
+    {
+      "q": "Where does the weather come from, and how good is it?",
+      "a": [
+        "From NASA POWER: hourly air temperature at 2 m, wind at 10 m and sunlight on the ground at the line's midpoint. Temperature and wind come from the MERRA-2 reanalysis on a grid about 50 km across, sunlight from the CERES satellites. That is a fair picture of a region and a poor one of a span in a valley or behind a ridge, where the wind can be half the grid's. Wind factor, in the Assumptions tab, scales it for that."
+      ]
+    },
+    {
+      "q": "What should my CSV file look like?",
+      "a": [
+        "A header row, then one row a time step: a time, air temperature in °C and wind speed in m/s, plus wind direction in degrees from north, irradiance in W/m² and line current in A if you have them. Columns are found by name (time, air_temp_c, wind_speed_ms and so on), split by commas, semicolons or tabs. Times read as 2025-01-15 13:00, 15/01/2025 13:00 or with an offset. A NASA POWER CSV opens as it is; the CSV template shows the rest."
+      ]
+    },
+    {
+      "q": "How is the conductor temperature worked out under a load?",
+      "a": [
+        "With a constant current or your file's, the tool finds the conductor's temperature each hour. Steady state solves the heat balance for the temperature at which that hour's current and weather balance. Transient steps through time a minute at a time, warming or cooling the conductor by its heat capacity, the mass times specific heat of its aluminium and steel, so a short peak warms it less than its steady state. CIGRE TB 601 lets that heat capacity rise with temperature; IEEE 738 holds it fixed."
+      ]
+    }
+  ]
+}

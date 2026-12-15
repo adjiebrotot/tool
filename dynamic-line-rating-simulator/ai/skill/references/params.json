@@ -1,0 +1,625 @@
+{
+ "skill": "brotools-dynamic-line-rating-simulator",
+ "tool": "Dynamic Line Rating Simulator",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "dynamic-line-rating-simulator",
+   "url": "/dynamic-line-rating-simulator/",
+   "base": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/",
+   "lang": "en",
+   "title": "Dynamic Line Rating Simulator",
+   "reference": "references/dynamic-line-rating-simulator.md",
+   "decides": "The current an overhead line conductor can carry (its ampacity or thermal rating) by the IEEE 738 and CIGRE TB 601 heat balance, hour by hour in the weather at the line (NASA POWER's hourly air temperature, wind speed and direction and sunlight at the line's midpoint, or the user's own CSV file), against its static rating for one fixed weather. It gives how often the dynamic line rating (DLR) beats the static rating, the firm rating met in 95% of hours, the lowest hour, a duration curve and a table by month or day, and, with a load, the conductor's temperature each hour (steady state or transient), the hours over its maximum temperature and the least headroom.",
+   "important": [
+    "start",
+    "finish",
+    "dateFrom",
+    "dateTo",
+    "conductor",
+    "bundle",
+    "tmax",
+    "loadMode",
+    "load",
+    "method",
+    "sTa",
+    "sV",
+    "windFactor"
+   ],
+   "fields": [
+    {
+     "key": "start",
+     "label": "AStart",
+     "group": "Weather: Line",
+     "kind": "text",
+     "default": "-33.35077, 115.70126",
+     "important": true
+    },
+    {
+     "key": "finish",
+     "label": "BFinish",
+     "group": "Weather: Line",
+     "kind": "text",
+     "default": "-33.15301, 115.76628",
+     "important": true
+    },
+    {
+     "key": "source",
+     "label": "Source",
+     "group": "Weather: Weather data",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "nasa",
+       "label": "NASA POWER"
+      },
+      {
+       "value": "csv",
+       "label": "CSV file"
+      }
+     ],
+     "default": "nasa"
+    },
+    {
+     "key": "dateFrom",
+     "label": "From",
+     "group": "Weather: Weather data",
+     "kind": "date",
+     "default": "set from today",
+     "important": true
+    },
+    {
+     "key": "dateTo",
+     "label": "To",
+     "group": "Weather: Weather data",
+     "kind": "date",
+     "default": "set from today",
+     "important": true
+    },
+    {
+     "key": "tz",
+     "label": "Time zone",
+     "group": "Weather: Weather data",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "auto",
+       "label": "Auto (UTC+08:00)"
+      },
+      {
+       "value": "-12",
+       "label": "UTC−12:00"
+      },
+      {
+       "value": "-11",
+       "label": "UTC−11:00"
+      },
+      {
+       "value": "-10",
+       "label": "UTC−10:00"
+      },
+      {
+       "value": "-9.5",
+       "label": "UTC−09:30"
+      },
+      {
+       "value": "-9",
+       "label": "UTC−09:00"
+      },
+      {
+       "value": "-8",
+       "label": "UTC−08:00"
+      },
+      {
+       "value": "-7",
+       "label": "UTC−07:00"
+      },
+      {
+       "value": "-6",
+       "label": "UTC−06:00"
+      },
+      {
+       "value": "-5",
+       "label": "UTC−05:00"
+      },
+      {
+       "value": "-4",
+       "label": "UTC−04:00"
+      },
+      {
+       "value": "-3.5",
+       "label": "UTC−03:30"
+      },
+      {
+       "value": "-3",
+       "label": "UTC−03:00"
+      },
+      {
+       "value": "-2",
+       "label": "UTC−02:00"
+      },
+      {
+       "value": "-1",
+       "label": "UTC−01:00"
+      },
+      {
+       "value": "0",
+       "label": "UTC+00:00"
+      },
+      {
+       "value": "1",
+       "label": "UTC+01:00"
+      },
+      {
+       "value": "2",
+       "label": "UTC+02:00"
+      },
+      {
+       "value": "3",
+       "label": "UTC+03:00"
+      },
+      {
+       "value": "3.5",
+       "label": "UTC+03:30"
+      },
+      {
+       "value": "4",
+       "label": "UTC+04:00"
+      },
+      {
+       "value": "4.5",
+       "label": "UTC+04:30"
+      },
+      {
+       "value": "5",
+       "label": "UTC+05:00"
+      },
+      {
+       "value": "5.5",
+       "label": "UTC+05:30"
+      },
+      {
+       "value": "5.75",
+       "label": "UTC+05:45"
+      },
+      {
+       "value": "6",
+       "label": "UTC+06:00"
+      },
+      {
+       "value": "6.5",
+       "label": "UTC+06:30"
+      },
+      {
+       "value": "7",
+       "label": "UTC+07:00"
+      },
+      {
+       "value": "8",
+       "label": "UTC+08:00"
+      },
+      {
+       "value": "8.75",
+       "label": "UTC+08:45"
+      },
+      {
+       "value": "9",
+       "label": "UTC+09:00"
+      },
+      {
+       "value": "9.5",
+       "label": "UTC+09:30"
+      },
+      {
+       "value": "10",
+       "label": "UTC+10:00"
+      },
+      {
+       "value": "10.5",
+       "label": "UTC+10:30"
+      },
+      {
+       "value": "11",
+       "label": "UTC+11:00"
+      },
+      {
+       "value": "12",
+       "label": "UTC+12:00"
+      },
+      {
+       "value": "12.75",
+       "label": "UTC+12:45"
+      },
+      {
+       "value": "13",
+       "label": "UTC+13:00"
+      },
+      {
+       "value": "14",
+       "label": "UTC+14:00"
+      }
+     ],
+     "default": "auto"
+    },
+    {
+     "key": "conductor",
+     "label": "Type",
+     "group": "Conductor: Conductor",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "DRAKE",
+       "label": "Drake (ACSR 795 kcmil 26/7)"
+      },
+      {
+       "value": "LA-180",
+       "label": "LA-180 (ACSR 147-AL1/34-ST1A)"
+      },
+      {
+       "value": "LA-280",
+       "label": "LA-280 Hawk (ACSR 242-AL1/39-ST1A)"
+      },
+      {
+       "value": "HERON",
+       "label": "Heron (ACSR)"
+      },
+      {
+       "value": "LA-455",
+       "label": "LA-455 Condor (ACSR 402-AL1/52-ST1A)"
+      },
+      {
+       "value": "LA-125",
+       "label": "LA-125 (ACSR)"
+      },
+      {
+       "value": "LA-110",
+       "label": "LA-110 (ACSR 94-AL1/22-ST1A)"
+      },
+      {
+       "value": "custom",
+       "label": "Custom"
+      }
+     ],
+     "default": "LA-280",
+     "important": true
+    },
+    {
+     "key": "cDiam",
+     "label": "Outside diameter",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "mm",
+     "min": 3,
+     "max": 80,
+     "default": "28.12"
+    },
+    {
+     "key": "cWire",
+     "label": "Outer wire diameter",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "mm",
+     "min": 0.5,
+     "max": 10,
+     "default": "4.44"
+    },
+    {
+     "key": "cR25",
+     "label": "AC resistance at 25 °C",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "Ω/km",
+     "min": 0.001,
+     "max": 5,
+     "default": "0.07284"
+    },
+    {
+     "key": "cR75",
+     "label": "AC resistance at 75 °C",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "Ω/km",
+     "min": 0.001,
+     "max": 5,
+     "default": "0.08689"
+    },
+    {
+     "key": "cHeatAl",
+     "label": "Heat capacity, aluminium",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "J/(m·°C)",
+     "min": 0,
+     "max": 20000,
+     "step": 1,
+     "default": "1139.5"
+    },
+    {
+     "key": "cHeatSt",
+     "label": "Heat capacity, steel",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "J/(m·°C)",
+     "min": 0,
+     "max": 20000,
+     "step": 1,
+     "default": "351.7"
+    },
+    {
+     "key": "bundle",
+     "label": "Conductors a phase",
+     "group": "Conductor: Conductor",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "1",
+       "label": "1"
+      },
+      {
+       "value": "2",
+       "label": "2"
+      },
+      {
+       "value": "3",
+       "label": "3"
+      },
+      {
+       "value": "4",
+       "label": "4"
+      }
+     ],
+     "default": "1",
+     "important": true
+    },
+    {
+     "key": "tmax",
+     "label": "Maximum temperature",
+     "group": "Conductor: Conductor",
+     "kind": "number",
+     "unit": "°C",
+     "min": 30,
+     "max": 250,
+     "step": 1,
+     "default": "75",
+     "important": true
+    },
+    {
+     "key": "absorp",
+     "label": "Absorptivity",
+     "group": "Conductor: Conductor",
+     "kind": "slider",
+     "min": 0.2,
+     "max": 1,
+     "step": 0.05,
+     "default": "0.5"
+    },
+    {
+     "key": "emiss",
+     "label": "Emissivity",
+     "group": "Conductor: Conductor",
+     "kind": "slider",
+     "min": 0.2,
+     "max": 1,
+     "step": 0.05,
+     "default": "0.5"
+    },
+    {
+     "key": "loadMode",
+     "label": "Current",
+     "group": "Conductor: Load",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "none",
+       "label": "None"
+      },
+      {
+       "value": "constant",
+       "label": "Constant"
+      },
+      {
+       "value": "file",
+       "label": "From the file"
+      }
+     ],
+     "default": "none",
+     "important": true
+    },
+    {
+     "key": "load",
+     "label": "Phase current",
+     "group": "Conductor: Load",
+     "kind": "number",
+     "unit": "A",
+     "min": 0,
+     "max": 20000,
+     "step": 1,
+     "default": "800",
+     "important": true
+    },
+    {
+     "key": "thermal",
+     "label": "Conductor temperature",
+     "group": "Conductor: Load",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "transient",
+       "label": "Transient"
+      },
+      {
+       "value": "steady",
+       "label": "Steady state"
+      }
+     ],
+     "default": "transient"
+    },
+    {
+     "key": "method",
+     "label": "Standard",
+     "group": "Assumptions: Method",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "both",
+       "label": "Both"
+      },
+      {
+       "value": "ieee",
+       "label": "IEEE 738"
+      },
+      {
+       "value": "cigre",
+       "label": "CIGRE TB 601"
+      }
+     ],
+     "default": "both",
+     "important": true
+    },
+    {
+     "key": "solar",
+     "label": "Solar heating",
+     "group": "Assumptions: Method",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "measured",
+       "label": "Measured"
+      },
+      {
+       "value": "clear",
+       "label": "Clear sky"
+      },
+      {
+       "value": "off",
+       "label": "None"
+      }
+     ],
+     "default": "measured"
+    },
+    {
+     "key": "atmosphere",
+     "label": "Atmosphere",
+     "group": "Assumptions: Method",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "clear",
+       "label": "Clear air"
+      },
+      {
+       "value": "industrial",
+       "label": "Industrial"
+      }
+     ],
+     "default": "clear"
+    },
+    {
+     "key": "ns",
+     "label": "Clearness ratio",
+     "group": "Assumptions: Method",
+     "kind": "number",
+     "min": 0,
+     "max": 1.5,
+     "default": "1"
+    },
+    {
+     "key": "albedo",
+     "label": "Ground albedo",
+     "group": "Assumptions: Method",
+     "kind": "number",
+     "min": 0,
+     "max": 1,
+     "default": "0.1"
+    },
+    {
+     "key": "windFactor",
+     "label": "Wind factor",
+     "group": "Assumptions: Site",
+     "kind": "slider",
+     "unit": "×",
+     "min": 0.2,
+     "max": 1.5,
+     "step": 0.05,
+     "default": "1",
+     "important": true
+    },
+    {
+     "key": "elev",
+     "label": "Elevation",
+     "group": "Assumptions: Site",
+     "kind": "number",
+     "unit": "m",
+     "min": -400,
+     "max": 6000,
+     "step": 1,
+     "default": ""
+    },
+    {
+     "key": "sTa",
+     "label": "Air temperature",
+     "group": "Assumptions: Static rating",
+     "kind": "number",
+     "unit": "°C",
+     "min": -40,
+     "max": 60,
+     "default": "40",
+     "important": true
+    },
+    {
+     "key": "sV",
+     "label": "Wind speed",
+     "group": "Assumptions: Static rating",
+     "kind": "number",
+     "unit": "m/s",
+     "min": 0,
+     "max": 30,
+     "default": "0.61",
+     "important": true
+    },
+    {
+     "key": "sAngle",
+     "label": "Wind angle to the line",
+     "group": "Assumptions: Static rating",
+     "kind": "number",
+     "unit": "°",
+     "min": 0,
+     "max": 90,
+     "step": 1,
+     "default": "90"
+    },
+    {
+     "key": "sS",
+     "label": "Solar irradiance",
+     "group": "Assumptions: Static rating",
+     "kind": "number",
+     "unit": "W/m²",
+     "min": 0,
+     "max": 1400,
+     "step": 10,
+     "default": "1000"
+    }
+   ],
+   "lists": [],
+   "families": [],
+   "json": false,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "bunbury",
+     "title": "Bunbury"
+    },
+    {
+     "key": "hunter",
+     "title": "Hunter Valley"
+    },
+    {
+     "key": "java",
+     "title": "West Java"
+    }
+   ]
+  }
+ ]
+}
