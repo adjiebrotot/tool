@@ -38,7 +38,7 @@ The current an overhead line conductor can carry (its ampacity or thermal rating
 - source: Where the weather comes from: nasa (NASA POWER, the default) or csv (the user's own file, which the user opens on the page; a link cannot carry it). Send nasa, or leave it out.
 - dateFrom: The first day of the weather, YYYY-MM-DD, on the line's clock. NASA POWER's hourly data runs from 2001-01-01 to a few days ago; its irradiance lags some months, and hours without it take the clear-sky sun.
 - dateTo: The last day, YYYY-MM-DD; a year (366 days) at most. A whole year (2025-01-01 to 2025-12-31) shows every season.
-- tz: The clock the charts and table use, and the one a CSV's times are read in: auto (the default, the line's longitude ÷ 15, rounded) or a UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless the user's region keeps another offset.
+- tz: The clock the charts and table use, and the one a CSV's times are read in when they carry no offset of their own: auto (the default, the time zone at the line's midpoint, daylight saving included) or a fixed UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless the user wants one offset all year, such as a file kept in standard time through summer.
 - conductor: The conductor: DRAKE (ACSR 795 kcmil 26/7, 28.1 mm), LA-180, LA-280 (Hawk), HERON, LA-455 (Condor), LA-125, LA-110, or custom with the c fields below. Pick the type the user names; for another type, send custom and its datasheet figures.
 - cDiam: A custom conductor's overall diameter, mm.
 - cWire: A custom conductor's outer strand diameter, mm (sets the surface roughness in CIGRE TB 601).

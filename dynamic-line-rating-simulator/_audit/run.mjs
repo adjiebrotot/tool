@@ -5,7 +5,9 @@
 //   replay   the page's Quick Starts against a replay in Node from the baked weather: every
 //            hour's rating, the static rating, the hours below it, the firm rating
 //   load     a constant load: the hottest hour, the hours over the maximum, steady and transient
-//   csv      the CSV reader: NASA POWER's own file, semicolons with decimal commas, offsets
+//   csv      the CSV reader: NASA POWER's own file, semicolons with decimal commas, offsets,
+//            wall times put on the line's clock with its daylight saving
+//   zone     Auto's time zone: the zone map's answer at the Quick Starts and a few other lines
 //   gate     the Run gate: a change marks the button and dims the results until it is pressed
 //   charts   the View: full range as each day's highest value, a typical day by season
 // The page is served from the repository on a free port; nothing is fetched from NASA.
@@ -33,7 +35,7 @@ if (run('engine')) {
   check('engine.mjs: dlr-core.js agrees with pypacity', r.status === 0 && m && m[2] === '0', m ? m[0] : (r.stderr || '').slice(0, 200));
 }
 
-const pageSections = ['replay', 'load', 'csv', 'gate', 'charts'];
+const pageSections = ['replay', 'load', 'csv', 'zone', 'gate', 'charts'];
 if (pageSections.some(run)) {
   let chromium;
   try { chromium = require('playwright').chromium; } catch (e) { chromium = require('/opt/node22/lib/node_modules/playwright').chromium; }
@@ -140,14 +142,26 @@ if (pageSections.some(run)) {
 
   if (run('csv')) {
     console.log('\n── csv ──');
-    const parse = (text, off) => page.evaluate(([t, o]) => { const c = DLRApp.parseCsv(t, 'x.csv', o); return c.error ? { error: c.error } : { rows: c.rows, has: c.has, bad: c.bad }; }, [text, off]);
+    // A file read, then put on a clock (an IANA zone or a fixed offset in hours) at the line's longitude.
+    const parse = (text, clk, lon) => page.evaluate(([t, z, lon]) => {
+      const c = DLRApp.parseCsv(t, 'x.csv');
+      if (c.error) return { error: c.error };
+      const k = typeof z === 'string' ? DLRApp.clock(z) : DLRApp.clock(null, z);
+      return { rows: DLRApp.csvHours(c, k, lon || 0), has: c.has, bad: c.bad, w: c.rows.map(r => r.w) };
+    }, [text, clk, lon]);
     const nasa = '-BEGIN HEADER-\nNASA/POWER Source Native Resolution Hourly Data\nDates (month/day/year): 01/01/2025 through 01/01/2025 in UTC\n-END HEADER-\nYEAR,MO,DY,HR,T2M,WS10M,WD10M,ALLSKY_SFC_SW_DWN\n2025,1,1,0,21.5,3.2,200.0,-999\n2025,1,1,1,21.0,3.0,210.0,150.5\n';
-    let c = await parse(nasa, 8);
+    let c = await parse(nasa, 8, 115);
     check("NASA POWER's own CSV: UTC hours, -999 read as no value", !c.error && c.rows.length === 2 && c.rows[0].t === Date.UTC(2025, 0, 1, 0) && c.rows[0].S === null && c.rows[1].S === 150.5 && c.rows[1].dir === 210, JSON.stringify(c.rows && c.rows[0]));
     c = await parse('Date Time;Air temp (C);Wind speed (m/s);Current (A)\n15/01/2025 13:00;21,5;3,25;612\n15/01/2025 14:00;22,0;3,5;640\n', 1);
     check('semicolons, decimal commas and DD/MM/YYYY on the chosen clock', !c.error && c.rows.length === 2 && c.rows[0].t === Date.UTC(2025, 0, 15, 12) && c.rows[0].Ta === 21.5 && c.rows[0].V === 3.25 && c.rows[0].I === 612 && c.has.I, c.error || JSON.stringify(c.rows[0]));
     c = await parse('timestamp,air_temp_c,wind_speed_ms\n2025-01-15T13:00+08:00,30,2\n2025-01-15T05:00Z,30,2\n2025-01-15 14:00,31,1\n', 10);
-    check('an offset in the time wins over the chosen clock', !c.error && c.rows.length === 2 && c.bad === 1 && c.rows[0].t === Date.UTC(2025, 0, 15, 4), c.error || c.rows.map(r => new Date(r.t).toISOString()).join(' '));
+    check('an offset in the time wins over the chosen clock', !c.error && c.rows.length === 2 && c.bad === 1 && c.rows[0].t === Date.UTC(2025, 0, 15, 4) && c.rows[1].t === Date.UTC(2025, 0, 15, 5), c.error || c.rows.map(r => new Date(r.t).toISOString()).join(' '));
+    // Wall times on Sydney's clock: 11 hours ahead in January (daylight saving), 10 in July.
+    c = await parse('time,air_temp_c,wind_speed_ms\n2025-01-15 13:00,30,2\n2025-07-15 13:00,12,2\n', 'Australia/Sydney');
+    check("wall times take the zone's daylight saving: 13:00 is 02:00 UTC in January, 03:00 in July", !c.error && c.rows[0].t === Date.UTC(2025, 0, 15, 2) && c.rows[1].t === Date.UTC(2025, 6, 15, 3), c.error || c.rows.map(r => new Date(r.t).toISOString()).join(' '));
+    // NASA POWER's file in local solar time: the longitude's hour, whatever the clock.
+    c = await parse(nasa.replace('in UTC', 'in LST'), 'Australia/Sydney', 151);
+    check("NASA POWER's file in local solar time: the longitude's hour (151° is UTC+10)", !c.error && c.rows[0].t === Date.UTC(2024, 11, 31, 14) && c.w[0] === 2, c.error || new Date(c.rows[0].t).toISOString());
     c = await parse('time,wind_speed_ms\n2025-01-15 13:00,2\n', 0);
     check('a file without a temperature is refused, with the reason', !!c.error && /temperature/.test(c.error), c.error);
     // A file with a current column rates and offers its current as the load.
@@ -158,6 +172,28 @@ if (pageSections.some(run)) {
     const st = await state();
     check("the file's current becomes the load, shared by the bundle", st.n === 3 && st.p.loadMode === 'file' && !!st.m.ieee.temp, st.p.loadMode);
     await set('source', 'nasa');
+  }
+
+  if (run('zone')) {
+    console.log('\n── zone ──');
+    // The map's answer at each Quick Start's midpoint matches the zone the Quick Start carries.
+    for (const [k, z] of [['bunbury', 'Australia/Perth'], ['hunter', 'Australia/Sydney'], ['java', 'Asia/Jakarta']]) {
+      await preset(k);
+      const got = await page.evaluate(() => { const p = DLRApp.params(); return DLRApp.zoneOf(p.mid.lat, p.mid.lon).then(z => [z, p.clock.label]); });
+      check(`${k}: the zone map puts the midpoint in ${z}, the Quick Start's own`, got[0] === z && got[1] === z, got.join(', '));
+    }
+    for (const [lat, lon, z] of [[40.42, -3.70, 'Europe/Madrid'], [28.61, 77.21, 'Asia/Kolkata'], [41.88, -87.63, 'America/Chicago'], [-36.85, 174.76, 'Pacific/Auckland'], [43.8, 87.6, 'Asia/Urumqi']]) {
+      const got = await page.evaluate(([a, b]) => DLRApp.zoneOf(a, b), [lat, lon]);
+      check(`${lat}, ${lon} is in ${z}`, got === z, got);
+    }
+    const sea = await page.evaluate(() => DLRApp.zoneOf(-40, -120));
+    check('out at sea there is no zone, and the clock is the longitude\'s hour', sea === '', JSON.stringify(sea));
+    // Hunter's year starts at midnight on 1 January in Sydney, 13:00 UTC the day before, and its
+    // chart and hourly file say so.
+    await preset('hunter');
+    const h = await page.evaluate(() => ({ t0: DLRApp.result.hours[0].t, n: DLRApp.result.n, opt: document.querySelector('#tz option').textContent, x: Chart.getChart('ratingCanvas').options.scales.x.title.text }));
+    check("Hunter Valley: the year runs from 1 January 00:00 in Sydney (UTC+11), 8,760 hours", h.t0 === Date.UTC(2024, 11, 31, 13) && h.n === 8760, new Date(h.t0).toISOString() + ', ' + h.n);
+    check('Auto names the zone, and the chart its clock', h.opt === 'Auto (Australia/Sydney)' && /Australia\/Sydney/.test(h.x), h.opt + ' | ' + h.x);
   }
 
   if (run('gate')) {
@@ -176,8 +212,11 @@ if (pageSections.some(run)) {
     console.log('\n── charts ──');
     await preset('hunter');
     const st = await state();
-    // The replay of both views from the page's own hourly figures, on the line's clock (UTC+10).
-    const off = 10 * 3600000, day = t => Math.floor((t + off) / 86400000), mon = t => new Date(t + off).getUTCMonth() + 1, hr = t => new Date(t + off).getUTCHours();
+    // The replay of both views from the page's own hourly figures, on the line's clock: Sydney's,
+    // read from Node's own zone data (UTC+11 in summer, UTC+10 in winter).
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+    const parts = t => Object.fromEntries(fmt.formatToParts(new Date(t)).map(p => [p.type, +p.value]));
+    const day = t => { const p = parts(t); return Date.UTC(p.year, p.month - 1, p.day) / 86400000; }, mon = t => parts(t).month, hr = t => parts(t).hour % 24;
     const dyn = st.m.ieee.dyn, daily = new Map();
     st.t.forEach((t, i) => { const d = day(t); daily.set(d, Math.max(daily.has(d) ? daily.get(d) : -Infinity, dyn[i])); });
     const full = await page.evaluate(() => Chart.getChart('ratingCanvas').data.datasets[0].data.map(p => [p.x, p.y]));

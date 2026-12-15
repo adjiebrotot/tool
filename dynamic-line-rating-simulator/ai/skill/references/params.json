@@ -86,7 +86,7 @@
      "options": [
       {
        "value": "auto",
-       "label": "Auto (UTC+08:00)"
+       "label": "Auto (Australia/Perth)"
       },
       {
        "value": "-12",

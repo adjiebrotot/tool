@@ -20,13 +20,13 @@
      the baked span the same as _build/qs.mjs. */
   var QUICK = {
     bunbury: { name: 'Bunbury', start: [-33.35077, 115.70126], finish: [-33.15301, 115.76628],
-               startName: 'Picton Substation', finishName: 'Kemerton Terminal',
+               startName: 'Picton Substation', finishName: 'Kemerton Terminal', zone: 'Australia/Perth',
                set: { conductor: 'LA-280', bundle: '1', tmax: 75, loadMode: 'none' } },
     hunter:  { name: 'Hunter Valley', start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635],
-               startName: 'Bayswater Substation', finishName: 'Singleton substation',
+               startName: 'Bayswater Substation', finishName: 'Singleton substation', zone: 'Australia/Sydney',
                set: { conductor: 'DRAKE', bundle: '2', tmax: 85, loadMode: 'constant', load: 1600, thermal: 'transient', absorp: 0.8, emiss: 0.8 } },
     java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860],
-               startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru',
+               startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru', zone: 'Asia/Jakarta',
                set: { conductor: 'LA-455', bundle: '2', tmax: 75, loadMode: 'none' } }
   };
   var QS_FROM = Date.UTC(2024, 11, 31), QS_TO = Date.UTC(2026, 0, 1, 23);   // the baked hours, UTC
@@ -60,14 +60,43 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function two(n) { return (n < 10 ? '0' : '') + n; }
-  // A time in UTC ms, on the reader's clock (off in hours), as words.
-  function whenText(ms, off, withDay) {
-    var d = new Date(ms + off * 3600000);
+  /* ── The line's clock ──
+     Every time is kept in UTC ms and read on a clock: the time zone at the line (daylight
+     saving included, through the browser's own zone data) or a fixed offset the reader picks.
+     shift(t) is how far the clock runs ahead of UTC at t; toUtc turns a wall time back. */
+  var zoneFmt = {};
+  function zoneShift(zone, t) {
+    var f = zoneFmt[zone] || (zoneFmt[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+    var o = {};
+    f.formatToParts(t).forEach(function (x) { o[x.type] = x.value; });
+    return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute, +o.second) - Math.floor(t / 1000) * 1000;
+  }
+  function zoneWorks(zone) { try { zoneShift(zone, 0); return true; } catch (e) { return false; } }
+  var clocks = {};
+  function makeClock(zone, hours) {
+    var key = zone || 'fixed:' + hours;
+    if (clocks[key]) return clocks[key];
+    var memo = {};
+    var shift = zone ? function (t) { var k = Math.floor(t / 900000); return k in memo ? memo[k] : (memo[k] = zoneShift(zone, k * 900000)); }
+                     : function () { return hours * 3600000; };
+    clocks[key] = {
+      zone: zone || null, label: zone || tzLabel(hours), shift: shift,
+      toUtc: function (wall) { return wall - shift(wall - shift(wall)); }
+    };
+    return clocks[key];
+  }
+  var UTC0 = makeClock(null, 0);
+  function local(ms, clk) { return new Date(ms + clk.shift(ms)); }
+  // A time in UTC ms, on a clock, as words.
+  function whenText(ms, clk, withDay) {
+    var d = local(ms, clk);
     return (withDay ? DOW[d.getUTCDay()] + ' ' : '') + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
   }
-  function isoLocal(ms, off) {
-    var d = new Date(ms + off * 3600000);
-    return d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+  // As the hourly CSV writes it, with the offset that held then: 2025-01-15 13:00+11:00.
+  function isoLocal(ms, clk) {
+    var d = local(ms, clk), s = clk.shift(ms) / 60000, a = Math.abs(s);
+    return d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) +
+      (s < 0 ? '-' : '+') + two(Math.floor(a / 60)) + ':' + two(a % 60);
   }
   function tzLabel(off) {
     var s = off < 0 ? '−' : '+', a = Math.abs(off), h = Math.floor(a), m = Math.round((a - h) * 60);
@@ -362,7 +391,9 @@
     ['I', /(current|^load|amps|^i$|^i[ _(]|line[ _]?amp)/i],
     ['Ta', /(temp|t2m|ambient|^air|^ta$|^t$|^tamb)/i]
   ];
-  function parseTime(s, off) {
+  // A time as UTC ms when it carries its offset (wall: false), else as its wall time read as
+  // UTC (wall: true), put on the line's clock at the run.
+  function parseTime(s) {
     s = String(s || '').trim().replace(/^"|"$/g, '');
     var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(s), tzMin = null, y, mo, d, h = 0, mi = 0, se = 0;
     if (m) {
@@ -375,9 +406,11 @@
     } else return NaN;
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 24 || mi > 59) return NaN;
     var t = Date.UTC(y, mo - 1, d, h, mi, se);
-    return t - (tzMin != null ? tzMin * 60000 : off * 3600000);
+    return tzMin != null ? { t: t - tzMin * 60000, wall: false } : { t: t, wall: true };
   }
-  function parseCsv(text, name, off) {
+  // Each row's w says how its time is kept: 0 in UTC, 1 on the line's clock, 2 in NASA
+  // POWER's local solar time (the longitude's hour).
+  function parseCsv(text, name) {
     text = String(text || '').replace(/^﻿/, '');
     var utc = false, head = '';
     var endHead = text.indexOf('-END HEADER-');
@@ -406,36 +439,51 @@
     };
     var rows = [], bad = 0, seen = {};
     for (var r = 1; r < lines.length && rows.length < MAX_ROWS; r++) {
-      var c = split(lines[r]), t;
-      if (nasaTime) t = Date.UTC(+c[parts.YEAR], +c[parts.MO] - 1, +c[parts.DY], +c[parts.HR]) - (utc ? 0 : off * 3600000);
-      else t = parseTime(c[idx.t], off);
+      var c = split(lines[r]), t, w;
+      if (nasaTime) { t = Date.UTC(+c[parts.YEAR], +c[parts.MO] - 1, +c[parts.DY], +c[parts.HR]); w = utc ? 0 : 2; }
+      else { var pt = parseTime(c[idx.t]); t = pt ? pt.t : NaN; w = pt && pt.wall ? 1 : 0; }
       var Ta = num(c[idx.Ta]), V = num(c[idx.V]);
-      if (!isFinite(t) || Ta == null || V == null || seen[t]) { bad++; continue; }
-      seen[t] = 1;
-      rows.push({ t: t, Ta: Ta, V: Math.max(0, V), dir: 'dir' in idx ? num(c[idx.dir]) : null, S: 'S' in idx ? num(c[idx.S]) : null, I: 'I' in idx ? num(c[idx.I]) : null });
+      if (!isFinite(t) || Ta == null || V == null || seen[w + ':' + t]) { bad++; continue; }
+      seen[w + ':' + t] = 1;
+      rows.push({ t: t, w: w, Ta: Ta, V: Math.max(0, V), dir: 'dir' in idx ? num(c[idx.dir]) : null, S: 'S' in idx ? num(c[idx.S]) : null, I: 'I' in idx ? num(c[idx.I]) : null });
     }
     if (!rows.length) return { error: 'No row could be read: check the times and the numbers.' };
     rows.sort(function (a, b) { return a.t - b.t; });
     return { name: String(name || 'weather.csv').slice(0, 120), rows: rows, bad: bad, cut: lines.length - 1 > MAX_ROWS,
-             has: { dir: 'dir' in idx, S: 'S' in idx, I: 'I' in idx }, utc: utc || nasaTime && utc, off: off };
+             has: { dir: 'dir' in idx, S: 'S' in idx, I: 'I' in idx } };
+  }
+  // The file's rows in UTC on this clock, in time order, a repeated hour kept once.
+  function csvHours(c, clk, lon) {
+    var lst = Math.round(lon / 15) * 3600000, seen = {}, out = [];
+    c.rows.forEach(function (r) {
+      var t = r.w === 1 ? clk.toUtc(r.t) : r.w === 2 ? r.t - lst : r.t;
+      if (seen[t]) return;
+      seen[t] = 1;
+      out.push({ t: t, Ta: r.Ta, V: r.V, dir: r.dir, S: r.S, I: r.I });
+    });
+    return out.sort(function (a, b) { return a.t - b.t; });
   }
   // The file as the save keeps it: columns of numbers, times in minutes.
   function packCsv(c) {
     if (!c) return null;
     var col = function (k, f) { return c.rows.map(function (r) { return r[k] == null ? null : f(r[k]); }); };
     var r1 = function (v) { return Math.round(v * 10) / 10; }, r2 = function (v) { return Math.round(v * 100) / 100; };
-    return { name: c.name, has: c.has, tm: col('t', function (v) { return Math.round(v / 60000); }), Ta: col('Ta', r2), V: col('V', r2),
+    var out = { name: c.name, has: c.has, tm: col('t', function (v) { return Math.round(v / 60000); }), Ta: col('Ta', r2), V: col('V', r2),
              dir: c.has.dir ? col('dir', r1) : null, S: c.has.S ? col('S', r1) : null, I: c.has.I ? col('I', r1) : null };
+    // Wall-clock rows are kept as written, so a change of zone moves them; a save from before
+    // this had no w and held every time in UTC.
+    if (c.rows.some(function (r) { return r.w; })) out.w = c.rows.map(function (r) { return r.w || 0; });
+    return out;
   }
   function unpackCsv(d) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.tm) || !Array.isArray(d.Ta) || !Array.isArray(d.V)) return null;
-    var has = { dir: Array.isArray(d.dir), S: Array.isArray(d.S), I: Array.isArray(d.I) }, rows = [];
+    var has = { dir: Array.isArray(d.dir), S: Array.isArray(d.S), I: Array.isArray(d.I) }, rows = [], ws = Array.isArray(d.w) ? d.w : null;
     var n = Math.min(d.tm.length, d.Ta.length, d.V.length, MAX_ROWS);
     var fin = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
     for (var i = 0; i < n; i++) {
       var t = fin(d.tm[i]), Ta = fin(d.Ta[i]), V = fin(d.V[i]);
       if (t == null || Ta == null || V == null) continue;
-      rows.push({ t: t * 60000, Ta: Ta, V: Math.max(0, V), dir: has.dir ? fin(d.dir[i]) : null, S: has.S ? fin(d.S[i]) : null, I: has.I ? fin(d.I[i]) : null });
+      rows.push({ t: t * 60000, w: ws && (ws[i] === 1 || ws[i] === 2) ? ws[i] : 0, Ta: Ta, V: Math.max(0, V), dir: has.dir ? fin(d.dir[i]) : null, S: has.S ? fin(d.S[i]) : null, I: has.I ? fin(d.I[i]) : null });
     }
     if (!rows.length) return null;
     rows.sort(function (a, b) { return a.t - b.t; });
@@ -445,13 +493,14 @@
     var el = $('csvSub');
     el.classList.remove('neg');
     if (!csv) { el.textContent = 'No file yet. A row an hour (or every 10 or 15 minutes) of time, air temperature and wind speed; direction, irradiance and current if you have them.'; return; }
-    var r = csv.rows, off = tzOffset(), extra = [];
+    var r = csv.rows, clk = clockNow(), extra = [];
+    var at = function (x) { return whenText(x.t, x.w ? UTC0 : clk); };
     if (csv.has.dir) extra.push('direction'); if (csv.has.S) extra.push('irradiance'); if (csv.has.I) extra.push('current');
-    el.textContent = csv.name + ': ' + grp(r.length) + ' rows, ' + whenText(r[0].t, off) + ' to ' + whenText(r[r.length - 1].t, off) +
+    el.textContent = csv.name + ': ' + grp(r.length) + ' rows, ' + at(r[0]) + ' to ' + at(r[r.length - 1]) +
       (extra.length ? '; with ' + extra.join(', ') : '; temperature and wind speed only') + '.';
   }
   function takeCsv(text, name) {
-    var c = parseCsv(text, name, tzOffset());
+    var c = parseCsv(text, name);
     if (c.error) { $('csvSub').textContent = name + ': ' + c.error; $('csvSub').classList.add('neg'); return; }
     csv = c;
     csvStatus();
@@ -504,7 +553,9 @@
     }
     return null;
   }
-  function nasaKey(p) { return p.mid.lat.toFixed(4) + ',' + p.mid.lon.toFixed(4) + ',' + ymd(p.t0 - 86400000) + '-' + ymd(p.t1 + 86400000); }
+  // The days asked of NASA POWER: a day either side of the dates in UTC, so any clock's days are in it.
+  function nasaSpan(p) { return [dayMs(p.dateFrom) - 86400000, dayMs(p.dateTo) + 86400000]; }
+  function nasaKey(p) { var d = nasaSpan(p); return p.mid.lat.toFixed(4) + ',' + p.mid.lon.toFixed(4) + ',' + ymd(d[0]) + '-' + ymd(d[1]); }
   function loadKept(key) {
     try { var k = JSON.parse(localStorage.getItem('abt:dlr:wx') || 'null'); if (k && k.key === key && k.wx) return k.wx; } catch (e) {}
     return null;
@@ -522,7 +573,7 @@
     var kept = loadKept(key);
     if (kept) { wxCache[key] = kept; return Promise.resolve(kept); }
     var url = POWER + '?parameters=T2M,WS10M,WD10M,ALLSKY_SFC_SW_DWN&community=RE&longitude=' + p.mid.lon.toFixed(4) + '&latitude=' + p.mid.lat.toFixed(4) +
-      '&start=' + ymd(p.t0 - 86400000) + '&end=' + ymd(Math.min(p.t1 + 86400000, Date.now())) + '&format=JSON&time-standard=UTC';
+      '&start=' + ymd(nasaSpan(p)[0]) + '&end=' + ymd(Math.min(nasaSpan(p)[1], Date.now())) + '&format=JSON&time-standard=UTC';
     return fetch(url).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
         if (!r.ok) {
@@ -537,11 +588,93 @@
   }
 
   /* ── The form, read ── */
-  function tzOffset(p) {
+  /* ── The time zone at the line ──
+     Auto reads the zone at the midpoint from the World Clock's map of time zones (the
+     timezone-boundary-builder borders), fetched the first time a line needs it; a Quick Start
+     knows its own. Out at sea, or before the map has come, the clock is the longitude's hour. */
+  var zoneAt = {}, zoneMap = null;
+  function midKey(m) { return m.lat.toFixed(4) + ',' + m.lon.toFixed(4); }
+  Object.keys(QUICK).forEach(function (k) { zoneAt[QUICK[k].mid[0].toFixed(4) + ',' + QUICK[k].mid[1].toFixed(4)] = QUICK[k].zone; });
+  function buildZones(topo) {
+    var sx = topo.transform.scale[0], sy = topo.transform.scale[1], tx = topo.transform.translate[0], ty = topo.transform.translate[1];
+    var arcs = topo.arcs.map(function (arc) {
+      var out = new Float64Array(arc.length * 2), x = 0, y = 0;
+      for (var i = 0; i < arc.length; i++) { x += arc[i][0]; y += arc[i][1]; out[2 * i] = x * sx + tx; out[2 * i + 1] = y * sy + ty; }
+      return out;
+    });
+    var ring = function (r) {
+      var pts = [];
+      r.forEach(function (i, j) {
+        var a = arcs[i < 0 ? ~i : i], n = a.length / 2, q;
+        if (i >= 0) for (q = j ? 1 : 0; q < n; q++) pts.push(a[2 * q], a[2 * q + 1]);
+        else for (q = n - (j ? 2 : 1); q >= 0; q--) pts.push(a[2 * q], a[2 * q + 1]);
+      });
+      return pts;
+    };
+    var aliases = (topo.meta && topo.meta.aliases) || {};
+    return topo.objects.zones.geometries.map(function (g) {
+      var polys = g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : [], rings = [], box = [Infinity, Infinity, -Infinity, -Infinity];
+      polys.forEach(function (poly) { poly.forEach(function (r) {
+        var pts = ring(r);
+        for (var i = 0; i < pts.length; i += 2) { box[0] = Math.min(box[0], pts[i]); box[1] = Math.min(box[1], pts[i + 1]); box[2] = Math.max(box[2], pts[i]); box[3] = Math.max(box[3], pts[i + 1]); }
+        rings.push(pts);
+      }); });
+      // A browser too old for a renamed zone (Europe/Kyiv) still knows it by its old name.
+      var id = g.properties.id;
+      if (!zoneWorks(id)) id = Object.keys(aliases).filter(function (old) { return aliases[old] === id && zoneWorks(old); })[0] || '';
+      return { id: id, rings: rings, box: box, area: (box[2] - box[0]) * (box[3] - box[1]) };
+    }).filter(function (z) { return z.id && z.rings.length; });
+  }
+  function inRing(pts, x, y) {
+    var c = false;
+    for (var i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+      var xi = pts[i], yi = pts[i + 1], xj = pts[j], yj = pts[j + 1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  // The smallest zone the point is in: a few zones are laid over a larger one (Urumqi on Shanghai).
+  function zoneIn(list, lat, lon) {
+    var best = null;
+    list.forEach(function (z) {
+      if (lon < z.box[0] || lon > z.box[2] || lat < z.box[1] || lat > z.box[3]) return;
+      var inside = false;
+      z.rings.forEach(function (r) { if (inRing(r, lon, lat)) inside = !inside; });
+      if (inside && (!best || z.area < best.area)) best = z;
+    });
+    return best ? best.id : '';
+  }
+  function loadZoneMap() {
+    if (!zoneMap) zoneMap = fetch('../worldclock/zones.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(buildZones, function () { zoneMap = null; return null; });
+    return zoneMap;
+  }
+  // The zone at this midpoint, found once; resolves to '' at sea or when the map will not load.
+  function findZone(mid) {
+    var k = midKey(mid);
+    if (k in zoneAt) return Promise.resolve(zoneAt[k]);
+    return loadZoneMap().then(function (list) {
+      zoneAt[k] = list ? zoneIn(list, mid.lat, mid.lon) : '';
+      return zoneAt[k];
+    });
+  }
+  function midNow() { return ends.start && ends.finish ? DLR.midpoint(ends.start, ends.finish) : ends.start || null; }
+  // The clock the form names now: a fixed offset, or Auto's zone at this midpoint.
+  function clockNow(mid) {
     var v = $('tz').value;
-    if (v !== 'auto' && isFinite(+v)) return +v;
-    var lon = p && p.mid ? p.mid.lon : ends.start && ends.finish ? DLR.midpoint(ends.start, ends.finish).lon : ends.start ? ends.start.lon : 0;
-    return clamp(Math.round(lon / 15), -12, 14);
+    return v !== 'auto' && isFinite(+v) ? makeClock(null, +v) : autoClock(mid);
+  }
+  function autoClock(mid) {
+    mid = mid || midNow();
+    var z = mid && zoneAt[midKey(mid)];
+    if (z && zoneWorks(z)) return makeClock(z);
+    return makeClock(null, clamp(Math.round((mid ? mid.lon : 0) / 15), -12, 14));
+  }
+  // Auto with a midpoint whose zone is not known yet looks it up, then shows it.
+  function needZone() {
+    var mid = midNow();
+    if ($('tz').value !== 'auto' || !mid || midKey(mid) in zoneAt) return Promise.resolve();
+    return findZone(mid).then(function () { syncForm(); updateStale(); });
   }
   function condOf() {
     var id = $('conductor').value;
@@ -566,16 +699,16 @@
     if (p.loadMode === 'file' && !(p.source === 'csv' && csv && csv.has.I)) p.loadMode = 'none';
     p.mid = p.start && p.finish ? DLR.midpoint(p.start, p.finish) : null;
     p.lineDeg = p.mid ? DLR.bearing(p.start, p.finish) : 0;
-    p.tz = tzOffset(p);
-    p.t0 = dayMs(p.dateFrom) - p.tz * 3600000;
-    p.t1 = dayMs(p.dateTo) + 86400000 - 3600000 - p.tz * 3600000;
+    p.clock = clockNow(p.mid);
+    p.t0 = p.clock.toUtc(dayMs(p.dateFrom));
+    p.t1 = p.clock.toUtc(dayMs(p.dateTo) + 86400000) - 3600000;
     p.methods = p.method === 'both' ? ['ieee', 'cigre'] : [p.method === 'cigre' ? 'cigre' : 'ieee'];
     return p;
   }
   function keyOf(p) {
     var c = p.cond;
     return JSON.stringify([p.start && [p.start.lat, p.start.lon], p.finish && [p.finish.lat, p.finish.lon], p.source,
-      p.source === 'nasa' ? [p.dateFrom, p.dateTo] : csv ? [csv.name, csv.rows.length, csv.rows[0].t] : null, p.tz,
+      p.source === 'nasa' ? [p.dateFrom, p.dateTo] : csv ? [csv.name, csv.rows.length, csv.rows[0].t] : null, p.clock.label,
       [c.id, c.D, c.d, c.RLO, c.RHI, c.HEATOUT, c.HEATCORE], p.bundle, p.Tmax, p.alpha, p.eps, p.loadMode, p.loadMode === 'constant' ? p.load : 0,
       p.thermal, p.method, p.solar, p.atmosphere, p.Ns, p.albedo, p.windFactor, p.elev, p.stat]);
   }
@@ -669,8 +802,9 @@
       ds.textContent = days < 1 ? 'The last day comes before the first.' : days > MAX_DAYS ? days + ' days: a year (366 days) at most.' : grp(days) + (days === 1 ? ' day, ' : ' days, ') + grp(days * 24) + ' hours.';
       ds.classList.toggle('neg', days < 1 || days > MAX_DAYS);
     } else ds.textContent = '';
-    var off = tzOffset();
-    $('tz').options[0].textContent = 'Auto (' + tzLabel(off) + ')';
+    var auto = $('tz').value === 'auto', mid = midNow();
+    $('tz').options[0].textContent = 'Auto (' + autoClock(mid).label + (auto && mid && !(midKey(mid) in zoneAt) ? ', finding the zone…' : '') + ')';
+    if (auto) needZone();
     if (src === 'csv') csvStatus();
     var e = $('elevSub');
     e.textContent = $('elev').value.trim() === '' && lastWx && lastWx.elev != null && src === 'nasa' ? 'Auto: ' + grp(Math.round(lastWx.elev)) + ' m, NASA POWER\'s ground height.' : '';
@@ -696,7 +830,8 @@
     if (running) return pending;
     running = true;
     $('runBtn').disabled = true;
-    pending = resolveEnds().then(function () { running = false; return runNow(); }, function () { running = false; return runNow(); });
+    var go = function () { return needZone().then(function () { running = false; return runNow(); }); };
+    pending = resolveEnds().then(go, go);
     return pending;
   }
   function runNow() {
@@ -708,7 +843,7 @@
     var baked = bakedFor(p);
     message(p.source === 'nasa' && !baked && !wxCache[nasaKey(p)] && !loadKept(nasaKey(p)) ? 'Fetching ' + grp(Math.round((p.t1 - p.t0) / 3600000) + 1) + ' hours of weather from NASA POWER…' : '');
     var key = keyOf(p);
-    var src = p.source === 'csv' ? Promise.resolve({ hours: csv.rows, elev: null, src: 'csv' }) : getWeather(p);
+    var src = p.source === 'csv' ? Promise.resolve({ hours: csvHours(csv, p.clock, p.mid.lon), elev: null, src: 'csv' }) : getWeather(p);
     return src.then(function (wx) {
       lastWx = wx;
       var r = compute(p, wx);
@@ -790,8 +925,7 @@
     ['ratingSvg', 'ratingPng', 'ratingCopy', 'hourCsv', 'durSvg', 'durPng', 'durCopy', 'tempSvg', 'tempPng', 'tempCopy', 'wxSvg', 'wxPng', 'wxCopy', 'tableCsv'].forEach(function (id) { $(id).disabled = false; });
   }
   function periodText(r) {
-    var off = r.p.tz, a = r.hours[0].t, b = r.hours[r.n - 1].t;
-    var da = new Date(a + off * 3600000), db = new Date(b + off * 3600000);
+    var da = local(r.hours[0].t, r.p.clock), db = local(r.hours[r.n - 1].t, r.p.clock);
     return da.getUTCDate() + ' ' + MON[da.getUTCMonth()] + ' ' + da.getUTCFullYear() + ' to ' + db.getUTCDate() + ' ' + MON[db.getUTCMonth()] + ' ' + db.getUTCFullYear();
   }
   function renderVerdict(r) {
@@ -810,7 +944,7 @@
     SharedVerdict.set('verdict', { tone: tone, title: title, body: body });
   }
   function renderKpis(r) {
-    var o = r.m[r.main], two = r.p.methods.length > 1, c = two ? r.m.cigre : null, off = r.p.tz;
+    var o = r.m[r.main], two = r.p.methods.length > 1, c = two ? r.m.cigre : null, off = r.p.clock;
     $('mStatic').textContent = amps(o.stat);
     $('mStaticSub').textContent = r.p.stat.Ta + ' °C, ' + r.p.stat.V + ' m/s at ' + r.p.stat.angle + '°, ' + grp(r.p.stat.S) + ' W/m²' + (two ? '; CIGRE ' + amps(c.stat) : '');
     $('mFirm').textContent = amps(o.p5);
@@ -933,9 +1067,9 @@
   // Each hour's local day number, month and hour of the day, worked out once a run.
   function clockOf(r) {
     if (r.clock) return r.clock;
-    var off = r.p.tz, day = new Int32Array(r.n), mon = new Int8Array(r.n), hr = new Int8Array(r.n);
+    var clk = r.p.clock, day = new Int32Array(r.n), mon = new Int8Array(r.n), hr = new Int8Array(r.n);
     for (var i = 0; i < r.n; i++) {
-      var ms = r.hours[i].t + off * 3600000, d = new Date(ms);
+      var ms = r.hours[i].t + clk.shift(r.hours[i].t), d = new Date(ms);
       day[i] = Math.floor(ms / 86400000); mon[i] = d.getUTCMonth() + 1; hr[i] = d.getUTCHours();
     }
     r.clock = { day: day, mon: mon, hr: hr };
@@ -988,9 +1122,9 @@
   }
   function flat(pts, y) { return pts.length ? [{ x: pts[0].x, y: y }, { x: pts[pts.length - 1].x, y: y }] : []; }
   function viewText(r, v) {
-    if (v.key === 'full') return { word: 'daily maximum', x: 'Date (' + tzLabel(r.p.tz) + ')', time: 'day',
+    if (v.key === 'full') return { word: 'daily maximum', x: 'Date (' + r.p.clock.label + ')', time: 'day',
       title: function (it) { var d = new Date(Math.round(it.parsed.x) * 86400000); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', highest of the day'; } };
-    return { word: 'mean of each hour', x: 'Hour of the day (' + tzLabel(r.p.tz) + ')', time: 'hour',
+    return { word: 'mean of each hour', x: 'Hour of the day (' + r.p.clock.label + ')', time: 'hour',
       title: function (it) { var h = Math.round(it.parsed.x); return two(h) + ':00 to ' + two(h + 1 === 24 ? 0 : h + 1) + ':00, ' + v.name + ', mean of ' + grp(v.days) + ' days'; } };
   }
   var VIEW_TIP = {
@@ -1187,9 +1321,9 @@
 
   /* ── The table: by month, or by day for two months or less ── */
   function groups(r) {
-    var off = r.p.tz, span = (r.hours[r.n - 1].t - r.hours[0].t) / 86400000, byDay = span <= 62, out = [], cur = null;
+    var span = (r.hours[r.n - 1].t - r.hours[0].t) / 86400000, byDay = span <= 62, out = [], cur = null;
     for (var i = 0; i < r.n; i++) {
-      var d = new Date(r.hours[i].t + off * 3600000);
+      var d = local(r.hours[i].t, r.p.clock);
       var key = byDay ? d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) : d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1);
       if (!cur || cur.key !== key) { cur = { key: key, label: byDay ? d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() : MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), idx: [] }; out.push(cur); }
       cur.idx.push(i);
@@ -1237,7 +1371,7 @@
   $('hourCsv').addEventListener('click', function () {
     var r = result;
     if (!r) return;
-    var off = r.p.tz, head = ['Time (' + tzLabel(off) + ')', 'Air temperature (°C)', 'Wind speed at 10 m (m/s)', 'Wind direction (°)', 'Wind angle to the line (°)', 'Solar irradiance (W/m2)'];
+    var off = r.p.clock, head = ['Time (' + off.label + ')', 'Air temperature (°C)', 'Wind speed at 10 m (m/s)', 'Wind direction (°)', 'Wind angle to the line (°)', 'Solar irradiance (W/m2)'];
     r.p.methods.forEach(function (m) { head.push(METHOD_NAME[m] + ' rating (A a phase)', METHOD_NAME[m] + ' convection (W/m)', METHOD_NAME[m] + ' radiation (W/m)', METHOD_NAME[m] + ' solar heating (W/m)'); });
     if (r.p.loadMode !== 'none') { head.push('Load (A a phase)'); r.p.methods.forEach(function (m) { head.push(METHOD_NAME[m] + ' conductor temperature (°C)'); }); }
     var q = function (v, d) { return v == null || !isFinite(v) ? '' : String(Math.round(v * Math.pow(10, d)) / Math.pow(10, d)); };
@@ -1253,7 +1387,7 @@
 
   /* ── What this assumes: built from this line and this weather ── */
   function renderAssumptions(r) {
-    var p = r.p, li = [], c = p.cond, off = p.tz;
+    var p = r.p, li = [], c = p.cond;
     li.push('<strong>The line runs ' + Math.round(p.lineDeg) + '° from north,</strong> so the wind meets it at the angle between that bearing and the hour\'s wind direction' +
       (p.source === 'csv' && !csv.has.dir ? '; the file has no direction, so every hour takes 45°.' : '.'));
     if (p.source === 'nasa') li.push('<strong>The weather is NASA POWER\'s at ' + p.mid.lat.toFixed(3) + ', ' + p.mid.lon.toFixed(3) + ',</strong> an average over a cell about 50 km across, so a valley, a ridge or the coast near the line can differ from it.');
@@ -1402,6 +1536,7 @@
   // For the audit, the guide and the checks.
   window.DLRApp = {
     get result() { return result; }, get running() { return running; }, get stale() { return isStale(); },
-    run: run, applyPreset: applyPreset, params: params, setEnd: setEnd, takeCsv: takeCsv, parseCsv: parseCsv, charts: charts, map: function () { return map; }
+    run: run, applyPreset: applyPreset, params: params, setEnd: setEnd, takeCsv: takeCsv, parseCsv: parseCsv, charts: charts, map: function () { return map; },
+    clock: makeClock, csvHours: csvHours, zoneOf: function (lat, lon) { return loadZoneMap().then(function (list) { return list ? zoneIn(list, lat, lon) : null; }); }
   };
 })();

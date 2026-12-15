@@ -125,18 +125,20 @@ dateTo: To  (most important)
   The last day, YYYY-MM-DD; a year (366 days) at most. A whole year (2025-01-01 to 2025-12-31) shows
   every season.
 tz: Time zone
-  One of: auto (Auto (UTC+08:00)), -12 (UTC−12:00), -11 (UTC−11:00), -10 (UTC−10:00), -9.5
+  One of: auto (Auto (Australia/Perth)), -12 (UTC−12:00), -11 (UTC−11:00), -10 (UTC−10:00), -9.5
   (UTC−09:30), -9 (UTC−09:00), -8 (UTC−08:00), -7 (UTC−07:00), -6 (UTC−06:00), -5 (UTC−05:00), -4
   (UTC−04:00), -3.5 (UTC−03:30), -3 (UTC−03:00), -2 (UTC−02:00), -1 (UTC−01:00), 0 (UTC+00:00), 1
   (UTC+01:00), 2 (UTC+02:00), 3 (UTC+03:00), 3.5 (UTC+03:30), 4 (UTC+04:00), 4.5 (UTC+04:30), 5
   (UTC+05:00), 5.5 (UTC+05:30), 5.75 (UTC+05:45), 6 (UTC+06:00), 6.5 (UTC+06:30), 7 (UTC+07:00), 8
   (UTC+08:00), 8.75 (UTC+08:45), 9 (UTC+09:00), 9.5 (UTC+09:30), 10 (UTC+10:00), 10.5 (UTC+10:30),
   11 (UTC+11:00), 12 (UTC+12:00), 12.75 (UTC+12:45), 13 (UTC+13:00), 14 (UTC+14:00). Default auto.
-  The clock the charts and table use, and the one a CSV's times are read in: auto (the default, the
-  line's longitude ÷ 15, rounded) or a UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless
-  the user's region keeps another offset.
+  The clock the charts and table use, and the one a CSV's times are read in when they carry no
+  offset of their own: auto (the default, the time zone at the line's midpoint, daylight saving
+  included) or a fixed UTC offset in hours (8, 10, 5.5, -5). Leave it at auto unless the user wants
+  one offset all year, such as a file kept in standard time through summer.
   Tip on the page: The clock the charts and tables are read in, and the one a CSV file's times are
-  written in unless they carry their own offset. Auto takes the zone from the line's longitude.
+  written in unless they carry their own offset. Auto takes the time zone at the line, daylight
+  saving included.
 
 [Conductor: Conductor]
 conductor: Type  (most important)
