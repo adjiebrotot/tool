@@ -615,3 +615,6 @@ body.sdb-modal-open { overflow: hidden; }
 /* The Drawing group's parts: each heads the options of the sheets it names */
 .sdb-insp .sdb-part-title { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); }
 .sdb-insp .sdb-part:first-of-type .sdb-part-title { margin-top: 2px; }
+/* Hairlines only between parts, not between every row in one */
+.sdb-insp .field-group > .sdb-part > .field-row, .sdb-insp .field-group > .sdb-part > .toggle-row, .sdb-insp .field-group > .sdb-part > .slider-block { border-top: 0; }
+.sdb-insp .sdb-part + .sdb-part { border-top: 1px solid var(--border); margin-top: 8px; }
