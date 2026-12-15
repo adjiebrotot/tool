@@ -612,3 +612,6 @@ body.sdb-modal-open { overflow: hidden; }
 /* The gate: a wide band across its opening to pick it up by (stage.js drawGate) */
 .sd-gate-ui .sd-gate-hit { stroke: transparent; stroke-linecap: butt; pointer-events: stroke; cursor: grab; }
 .sd-gate-ui .sd-gate-hit:hover { stroke: color-mix(in srgb, var(--sd-sel) 18%, transparent); }
+/* The Drawing group's parts: each heads the options of the sheets it names */
+.sdb-insp .sdb-part-title { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.sdb-insp .sdb-part:first-of-type .sdb-part-title { margin-top: 2px; }
