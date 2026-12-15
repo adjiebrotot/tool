@@ -9,6 +9,8 @@
    sph   { c, r }
    lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
    tube  { pts, r }                                                     a conductor or a pipe
+   slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
+                                                                        (a road surface), z0 its underside
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
 export class Geo {
@@ -38,6 +40,7 @@ export class Geo {
      adds horizontals at every panel point. o may also carry yaw, which turns a vertical member. */
   lat(p, q, w, m = 'steel', o) { return this.add(Object.assign({ k: 'lat', p: p.slice(), q: q.slice(), w, m }, o || {})); }
   tube(pts, r, m = 'cond') { return this.add({ k: 'tube', pts: pts.map(v => v.slice()), r, m }); }
+  slab(pg, z0, h, m) { return this.add({ k: 'slab', pg: pg.map(v => [v[0], v[1]]), z0, h, m }); }
 }
 
 export function sheds(h) { return Math.max(3, Math.round(h / 0.11)); }
@@ -134,6 +137,7 @@ export function place(prims, o, yaw, owner, layer) {
     if (q.k === 'box') n.yaw = (q.yaw || 0) + yaw;
     if (q.k === 'lat') { n.p = P(q.p); n.q = P(q.q); n.yaw = (q.yaw || 0) + yaw; }
     if (q.k === 'tube') n.pts = q.pts.map(P);
+    if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
     if (owner != null && n.o == null) n.o = owner;
     if (layer != null && n.L == null) n.L = layer;
     out.push(n);

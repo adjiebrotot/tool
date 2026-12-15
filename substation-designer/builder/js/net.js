@@ -67,7 +67,7 @@ export function analyse(d) {
     const segs = segsOf(d, type);
     const info = new Map();
     for (const s of segs) {
-      const mk = () => ({ kind: 'dead', trim: 0, kt: { 1: null, '-1': null }, ct: null });
+      const mk = () => ({ kind: 'dead', trim: 0, kt: { 1: null, '-1': null }, st: { 1: null, '-1': null }, ct: null, wall: false });
       info.set(s, { ends: [mk(), mk()], jn: [], fil: [], arcs: [], pads: [], links: [] });
     }
     const ends = [];
@@ -129,15 +129,36 @@ export function analyse(d) {
     function bend(e1, e2, N) {
       const s1 = e1.s, s2 = e2.s, owner = s1.id < s2.id ? e1 : e2, other = owner === e1 ? e2 : e1;
       E(e1).kind = E(e2).kind = 'bend';
-      if (!s1.road) {   // trenches meet square: one runs on to cover the corner, the other stops at its wall
-        E(owner).trim = -owner.s.W / 2;
-        E(other).trim = owner.s.W / 2;
+      if (!s1.road) {
+        // Trenches meet square: one runs on past the corner to the far face of the other, and is
+        // closed there by an end wall; the other runs into it through an opening in its side wall
+        const so = owner.s, sx = other.s, A = Math.max(0.34, Math.abs(crs(so.u, sx.u)));
+        E(owner).trim = -sx.W / 2 / A; E(owner).wall = true; E(owner).ct = -sx.W / 2 / A;
+        E(other).trim = (so.W / 2 - wallT(so.W)) / A; E(other).ct = so.W / 2 / A;
+        const xN = dot(sub(N, so.a), so.u), hw = (sx.W / 2 - wallT(sx.W)) / A, side = dot(other.out, perp(so.u)) > 0 ? 1 : -1;
+        info.get(so).jn.push({ x0: xN - hw, x1: xN + hw, side });
         return;
       }
       const theta = Math.acos(Math.max(-1, Math.min(1, dot(e1.out, e2.out)))), phi = Math.PI - theta, tn = Math.tan(phi / 2);
       const Wm = (s1.W + s2.W) / 2;
       let Rc = Math.min(s1.R, s2.R) + Wm / 2, t = Rc * tn;
-      const tmax = 0.48 * Math.min(s1.L, s2.L);
+      // The arc ends short of the far end of either piece, and short of a road branching off either
+      // one near the corner (its kerb returns need straight kerb to meet)
+      const room = e => {
+        let r = 0.48 * e.s.L;
+        for (const f of ends) {
+          if (f.s === s1 || f.s === s2) continue;
+          const h = hostOf(segs, f);
+          if (!h || h.s !== e.s) continue;
+          // The branch's near edge meets this piece's kerb (W/2)/sin off its centre line, and its
+          // fillet runs on along the kerb by r/tan(half the corner); the bend stops short of both
+          const x = dot(sub(f.p, N), e.out), sn = Math.max(0.34, Math.abs(crs(e.s.u, f.s.u)));
+          const al = Math.asin(Math.min(1, sn)), fr = f.s.road ? Math.max(0, Math.min(9, f.s.R / 2)) : 0;
+          if (x > 0) r = Math.min(r, x - (f.s.W / 2 + KERB) / sn - fr / Math.tan(al / 2) - 0.5);
+        }
+        return Math.max(0, r);
+      };
+      const tmax = Math.min(room(e1), room(e2));
       if (t > tmax) { t = tmax; Rc = t / tn; }
       E(e1).trim = E(e2).trim = t;
       const bis = norm2([e1.out[0] + e2.out[0], e1.out[1] + e2.out[1]]);
@@ -145,7 +166,7 @@ export function analyse(d) {
       const [a0, a1] = sweep(ang(sub(addv(N, owner.out, t), C)), ang(sub(addv(N, other.out, t), C)));
       // Which side of the owner the inside of the turn is on, for one-sided kerbs
       const sIn = dot(sub(C, N), perp(owner.s.u)) > 0 ? 1 : -1;
-      info.get(owner.s).arcs.push({ C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn });
+      info.get(owner.s).arcs.push({ C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn, rq: Math.min(s1.R, s2.R) });
     }
 
     // An end e branching off host h (at N where three meet; h2 the piece running on through N)
@@ -158,49 +179,90 @@ export function analyse(d) {
       const s0 = dot(sub(e.p, F), out);           // the branch end, measured out from F
       const n = perp(out), ph = perp(h.u), Bn = sd * dot(ph, n), half = h.W / 2;
       const bw = e.s.W / 2, en = E(e);
+      const hosts = h2 ? [h, h2] : [h];
       en.kind = 'tee';
-      if (!e.s.road) { en.trim = half / A - s0; return; }
-      const r = Math.max(0, Math.min(9, e.s.R / 2));
-      const tEdge = o => (half - o * Bn) / A;   // where a branch edge meets the host's kerb line
-      en.trim = Math.min(tEdge(bw), tEdge(-bw)) - s0;
-      en.ct = half / A - s0;
       // Which local side of the branch each edge is (+n is its left if F is at its start)
       const leftIsN = e.k === 0 ? 1 : -1;
-      const hosts = h2 ? [h, h2] : [h];
-      for (const o of [bw, -bw]) {
-        const so = Math.sign(o), corner = addv(addv(F, out, tEdge(o)), n, o);
-        let tk, hk;
-        if (r >= 0.3) {
-          const off = o + so * r, tq = (half + r - off * Bn) / A;
-          const Q = addv(addv(F, out, tq), n, off);
-          const onHost = sub(Q, [sd * ph[0] * r, sd * ph[1] * r]), onBr = sub(Q, [so * n[0] * r, so * n[1] * r]);
-          tk = dot(sub(onBr, F), out); hk = onHost;
-          const [a0, a1] = sweep(ang(sub(onHost, Q)), ang(sub(onBr, Q)));
-          const fil = { C: Q, r, a0, a1, h: Math.max(0.3, dist(Q, corner) - r + 0.3), sd: 0 };
-          // Drawn by the host piece the fillet's foot falls on
-          const hh = hosts.find(q => { const x = dot(sub(onHost, q.a), q.u); return x > -0.05 && x < q.L + 0.05; }) || h;
-          info.get(hh).fil.push(Object.assign(fil, { host: hh, side: sd * Math.sign(dot(ph, perp(hh.u))) }));
-        } else { tk = tEdge(o); hk = corner; }
-        en.kt[so * leftIsN] = tk - s0;
+      const tEdge = o => (half - o * Bn) / A;     // where the line o off the branch's centre line meets the host's face
+      if (!e.s.road) {
+        // A trench runs in through an opening in the host's side wall to its inner face; its covers
+        // stop at the host's covers
+        const th = wallT(h.W), tb = wallT(e.s.W);
+        en.trim = (half - th) / A - s0; en.ct = half / A - s0;
         for (const q of hosts) {
-          const x = dot(sub(hk, q.a), q.u), side = sd * Math.sign(dot(ph, perp(q.u)));
-          info.get(q).jn.push({ x, side, edge: true });
+          const xs = [bw - tb, -(bw - tb)].map(o => dot(sub(addv(addv(F, out, tEdge(o)), n, o), q.a), q.u));
+          info.get(q).jn.push({ x0: Math.min(...xs), x1: Math.max(...xs), side: sd * Math.sign(dot(ph, perp(q.u))) });
         }
+        return;
       }
-      // Pair the two edges of this branch into one kerb gap on each host
-      for (const q of hosts) { const J = info.get(q).jn, b = J.pop(), a = J.pop(); J.push({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), side: a.side }); }
+      const r = Math.max(0, Math.min(9, e.s.R / 2));
+      en.ct = half / A - s0;
+      en.trim = Math.min(tEdge(bw), tEdge(-bw)) - s0;
+      const xs = [];
+      for (const o of [bw, -bw]) {
+        const so = Math.sign(o), side = so * leftIsN, tk0 = tEdge(o);
+        // K: the corner where this edge of the branch meets the host's kerb line. The branch's
+        // surface runs to it on this side, so nothing is left unpaved however the branch leans
+        const K = addv(addv(F, out, tk0), n, o);
+        en.st[side] = tk0 - s0;
+        // The fillet rounds the corner between the branch edge running out (v1) and the host's kerb
+        // line running away from the branch (v2): tangent to both, T from K along each
+        const v1 = out, v2 = dot(h.u, n) * so > 0 ? h.u : [-h.u[0], -h.u[1]];
+        const al = Math.acos(Math.max(-1, Math.min(1, dot(v1, v2))));
+        let rr = r, T = rr / Math.tan(al / 2);
+        // Room for it: along the branch to its far end, and along the host to the far end of the
+        // piece it runs on to (roomTo); two fillets facing each other meet at most, never cross
+        const dB = e.s.L - (tk0 - s0);
+        let dH = Infinity, qH = null;
+        for (const q of hosts) {
+          const x = dot(sub(K, q.a), q.u), fwd = dot(v2, q.u) > 0;
+          if (fwd ? x > q.L - 0.05 : x < 0.05) continue;
+          qH = q; dH = Math.abs(dot(sub(fwd ? q.b : q.a, K), v2));
+          break;
+        }
+        const Tmax = Math.max(0, Math.min(roomTo(e.s, e.k ? e.s.a : e.s.b, dB), qH ? roomTo(qH, dot(v2, qH.u) > 0 ? qH.b : qH.a, dH) : Infinity, 20));
+        if (T > Tmax) { T = Tmax; rr = T * Math.tan(al / 2); }
+        let tk = tk0, Th = K;
+        if (rr >= 0.3) {
+          const bis = norm2(addv(v1, v2)), Q = addv(K, bis, rr / Math.sin(al / 2));
+          Th = addv(K, v2, T); const Tb = addv(K, v1, T);
+          tk = dot(sub(Tb, F), out);
+          const [a0, a1] = sweep(ang(sub(Th, Q)), ang(sub(Tb, Q)));
+          // Drawn by the host piece the fillet's foot falls on
+          const hh = hosts.find(q => { const x = dot(sub(Th, q.a), q.u); return x > -0.05 && x < q.L + 0.05; }) || h;
+          info.get(hh).fil.push({ C: Q, r: rr, a0, a1, K, side: sd * Math.sign(dot(ph, perp(hh.u))) });
+        }
+        en.kt[side] = tk - s0;
+        xs.push(Th);
+      }
+      // One kerb gap on each host, between the feet of the two fillets
+      for (const q of hosts) {
+        const x = xs.map(p => dot(sub(p, q.a), q.u));
+        info.get(q).jn.push({ x0: Math.min(...x), x1: Math.max(...x), side: sd * Math.sign(dot(ph, perp(q.u))) });
+      }
+    }
+
+    // How far along piece q, toward its end `far` (dd from where it is measured), a fillet may run:
+    // most of the way to a free end, on into a piece carrying straight on, and half the way, less
+    // the half width of what joins there, to another junction
+    function roomTo(q, far, dd) {
+      const at = segs.filter(t => t !== q && (dist(t.a, far) < TOL || dist(t.b, far) < TOL));
+      const on = segs.filter(t => t !== q && !at.includes(t) && Math.abs(crs(t.u, sub(far, t.a))) < t.hw && dot(sub(far, t.a), t.u) > 0 && dot(sub(far, t.a), t.u) < t.L);
+      const cross = [...at, ...on].filter(t => Math.abs(dot(t.u, q.u)) < Math.cos(5 * D2R));
+      if (!cross.length) return at.length ? dd + 0.45 * at[0].L : 0.9 * dd - 1;
+      return 0.5 * (dd - Math.max(...cross.map(t => t.hw)));
     }
 
     // Into each piece's own frame
     for (const s of segs) {
       const I = info.get(s), yaw = (s.it.rot || 0) * D2R, c = Math.cos(yaw), si = Math.sin(yaw);
       const loc = p => { const dx = p[0] - s.it.x, dy = p[1] - s.it.y; return [dx * c + dy * si, -dx * si + dy * c]; };
-      for (const en of I.ends) { for (const k of [1, -1]) if (en.kt[k] == null) en.kt[k] = en.trim; if (en.ct == null) en.ct = en.trim; }
+      for (const en of I.ends) { for (const k of [1, -1]) { if (en.kt[k] == null) en.kt[k] = en.trim; if (en.st[k] == null) en.st[k] = en.trim; } if (en.ct == null) en.ct = en.trim; }
       out[s.id] = {
         ends: I.ends,
         gaps: I.jn.map(j => ({ x0: j.x0 - s.L / 2, x1: j.x1 - s.L / 2, side: j.side })),
-        fil: I.fil.map(f => { const C = loc(f.C); return { cx: C[0], cy: C[1], r: f.r, a0: f.a0 - yaw, a1: f.a1 - yaw, h: f.h, side: f.side }; }),
-        arcs: I.arcs.map(a => { const C = loc(a.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn }; }),
+        fil: I.fil.map(f => { const C = loc(f.C); return { cx: C[0], cy: C[1], r: f.r, a0: f.a0 - yaw, a1: f.a1 - yaw, K: loc(f.K), side: f.side }; }),
+        arcs: I.arcs.map(a => { const C = loc(a.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, rq: a.rq, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn }; }),
         pads: I.pads.map(p => { const C = loc(p.p); return { x: C[0], y: C[1], r: p.r }; }),
         links: I.links,
       };
@@ -208,6 +270,8 @@ export function analyse(d) {
   }
   return out;
 }
+// A trench's wall thickness (as cable-trench.js builds it)
+export const wallT = W => Math.min(0.1, Math.max(0.06, W * 0.1));
 function norm2(v) { const L = Math.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; }
 
 // The piece an end lands on from the side: within its width, between its ends, not along it
@@ -289,6 +353,7 @@ export function addRoute(d, type, a, b, opts = {}) {
     if (yd) it.yard = yd;
     d.items.push(it); ids.push(it.id);
   }
+  knit(d, type, ids);
   ductCrossings(d, ids);
   return ids;
 }
@@ -310,7 +375,8 @@ export function ductCrossings(d, ids) {
       const x = crossing(T.a, T.b, Rd.a, Rd.b);
       if (!x || x.sin < 0.3) continue;
       if (ducts.some(q => Math.hypot(q.x - x.p[0], q.y - x.p[1]) < 1.5)) continue;
-      const hs = (Rd.W / 2 + KERB) / x.sin + 0.3, c0 = Math.max(0, x.t - hs), c1 = Math.min(T.L, x.t + hs);
+      // clear of the kerb by its draw pit (a square of the trench's width and a bit, 1.2 m at least) and 0.3 m
+      const ph = Math.max(0.6, T.W / 2 + 0.15), hs = (Rd.W / 2 + KERB + ph) / x.sin + 0.3, c0 = Math.max(0, x.t - hs), c1 = Math.min(T.L, x.t + hs);
       const keep = [[0, c0], [c1, T.L]].filter(([p, q]) => q - p >= 0.5);
       const idx = d.items.indexOf(T.it);
       d.items.splice(idx, 1);
@@ -345,7 +411,9 @@ export function moveNode(d, type, from, to) {
   const hit = endsAt(d, type, from);
   for (const h of hit) { const e = endsOf(h.it); e[h.k] = to; setEnds(h.it, e[0], e[1]); }
   dropShort(d, type);
-  ductCrossings(d, hit.map(h => h.it.id));
+  const ids = hit.map(h => h.it.id).filter(id => d.items.some(i => i.id === id));
+  knit(d, type, ids);
+  ductCrossings(d, ids);
   return hit.length;
 }
 
@@ -360,6 +428,44 @@ export function splitRoute(d, id, p) {
   setEnds(it, a, m); setEnds(two, m, b);
   d.items.splice(d.items.indexOf(it) + 1, 0, two);
   return [m[0], m[1]];
+}
+
+/* Keep the network joined the way a city builder does. Where an end of a piece lands on the
+   centre line of another of its kind, that other is cut there too, and where two pieces cross both
+   are: every junction becomes a node the pieces share, so moving it moves them all, and a road
+   drawn across another makes a crossroads that stays one. ids: the pieces that changed (all of
+   this kind if none are given). Gives back the ids of the pieces it made. */
+export function knit(d, type, ids) {
+  const want = ids ? new Set(ids) : null, made = [];
+  const cut = (s, p) => { const two = splitAt(d, s.it, p); if (two) { made.push(two.id); if (want && want.has(s.id)) want.add(two.id); } return !!two; };
+  for (let guard = 0; guard < 400; guard++) {
+    const segs = segsOf(d, type);
+    let did = false;
+    outer: for (const s of segs) for (const h of segs) {
+      if (s === h || (want && !want.has(s.id) && !want.has(h.id))) continue;
+      if (Math.abs(crs(h.u, s.u)) < Math.sin(10 * D2R)) continue;    // all but along it
+      // An end of s on h's centre line, between h's ends
+      for (const p of [s.a, s.b]) {
+        const t = dot(sub(p, h.a), h.u);
+        if (Math.abs(crs(h.u, sub(p, h.a))) < TOL && t > 0.5 && t < h.L - 0.5) { did = cut(h, addv(h.a, h.u, t)); if (did) break outer; }
+      }
+      // s and h crossing
+      const x = crossing(s.a, s.b, h.a, h.b);
+      if (x) { did = cut(s, x.p); const hh = segsOf(d, type).find(q => q.id === h.id); if (hh) cut(hh, x.p); did = true; break outer; }
+    }
+    if (!did) break;
+  }
+  return made;
+}
+// Cut a piece in two at p (on its centre line, rounded to the centimetre): the second half is a new item
+function splitAt(d, it, p) {
+  const [a, b] = endsOf(it), L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = dot(sub(p, a), u);
+  if (t < 0.5 || t > L - 0.5) return null;
+  const m = [R2(a[0] + u[0] * t), R2(a[1] + u[1] * t)], two = JSON.parse(JSON.stringify(it));
+  two.id = nextId(d, 'i'); two.P.tag = 'off';
+  setEnds(it, a, m); setEnds(two, m, b);
+  d.items.splice(d.items.indexOf(it) + 1, 0, two);
+  return two;
 }
 
 /* Move a whole piece by dx, dy: the pieces it meets end to end stretch to follow, and branches
@@ -382,5 +488,7 @@ export function moveRoute(d, id, dx, dy) {
   it.x = R2(it.x + dx); it.y = R2(it.y + dy);
   for (const [s, e] of move) setEnds(s.it, e[0], e[1]);
   dropShort(d, it.type);
-  ductCrossings(d, [id, ...move.map(m => m[0].id)]);
+  const ids = [id, ...move.map(m => m[0].id)].filter(q => d.items.some(i => i.id === q));
+  knit(d, it.type, ids);
+  ductCrossings(d, ids);
 }

@@ -24,7 +24,7 @@
    drags along the fence, round a corner onto the next side. */
 
 import { draw, ghostSvg, effSheet, elevOrigin } from '../sheet.js';
-import { layoutItem } from '../layout.js';
+import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
@@ -291,6 +291,13 @@ export function createStage(app, host) {
       drawRoute();
       return;
     }
+    const gg = e.button === 0 && e.target.closest && e.target.closest('[data-gg]');
+    const G0 = gg && gateNow();
+    if (G0) {
+      gest = { kind: 'gatew', keep: gg.getAttribute('data-gg') === 'a' ? 'b' : 'a', G0, cur: getComputedStyle(gg).cursor, sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const gp = e.button === 0 && e.target.closest && e.target.closest('[data-g]');
     if (gp && grip) {
       const m = toModel(e.clientX, e.clientY);
@@ -334,6 +341,17 @@ export function createStage(app, host) {
       status();
       return;
     }
+    if (gest && gest.kind === 'gatew') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      if (gest.cur) { host.style.setProperty('--sdb-grip-cursor', gest.cur); host.setAttribute('data-grip-cursor', ''); }
+      host.classList.add('is-dragging');
+      for (const n of idx.get('gate') || []) n.classList.add('is-ghosted');
+      gest.g = GR.gateSpan(app.d.site, gest.G0, gest.keep, toModel(e.clientX, e.clientY));
+      ghost(gest.g ? gateGhost(gest.g) + tipAt(e, gest.g.label) : '');
+      status();
+      return;
+    }
     if (gest && gest.kind === 'grip') {
       if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
       gest.moved = true;
@@ -373,6 +391,11 @@ export function createStage(app, host) {
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
     if (gest.D.kind === 'gate' && r.g) g += gateGhost(r.g);
+    // A road or trench moved whole: the network as it would join up again where it lands
+    if (gest.D.kind === 'item' && DEFS[gest.D.f.item.type].route && (r.tx || r.ty)) {
+      const id = gest.D.f.item.id, tx = r.tx, ty = r.ty;
+      g = netPreview('mv' + id + ':' + tx + ',' + ty, nd => NET.moveRoute(nd, id, tx, ty)) + g;
+    }
     ghost(g);
     status();
   });
@@ -408,9 +431,16 @@ export function createStage(app, host) {
     if (!gest) return;
     if (gest.kind === 'pinch') { if (pts.size === 0) gest = null; return; }
     const G = gest; gest = null;
+    clearNetPreview();
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'gatew') {
+      ghost('');
+      for (const n of idx.get('gate') || []) n.classList.remove('is-ghosted');
+      if (!(e.type !== 'pointercancel' && G.moved && G.g && app.sizeGate(G.g))) drawHandles();
+      return;
+    }
     if (G.kind === 'grip') {
       ghost('');
       for (const n of idx.get(G.F.id) || []) n.classList.remove('is-ghosted');
@@ -419,7 +449,7 @@ export function createStage(app, host) {
       return;
     }
     if (G.kind === 'handle') {
-      ghost('');
+      clearNetPreview(); ghost('');
       if (e.type === 'pointercancel' || !G.moved || !G.to) { drawHandles(); return; }
       if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
       return;
@@ -502,6 +532,33 @@ export function createStage(app, host) {
     const it = app.d.items.find(i => i.id === s.id);
     return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
   }
+  /* The network as one edit would leave it, drawn over the sheet the way a city builder shows a
+     road before it is laid: the pieces the edit adds or changes and the pieces they join, with
+     the bends, fillets, kerb openings and duct crossings they would really get; the pieces they
+     stand in for fade. mutate(d) makes the edit on a copy of the design; key: when to redo it. */
+  let netPv = { key: '', g: '', dim: [] };
+  function undim() { for (const n of netPv.dim) n.classList.remove('is-ghosted'); netPv.dim = []; }
+  function netPreview(key, mutate) {
+    if (key === netPv.key && netPv.dim.every(n => n.isConnected)) return netPv.g;
+    undim();
+    let g = '';
+    const dim = [];
+    try {
+      const d0 = app.d, nd = Object.assign({}, d0, { items: JSON.parse(JSON.stringify(d0.items)) });
+      mutate(nd);
+      const was = new Map(d0.items.map(i => [i.id, JSON.stringify(i)])), kinds = [...NET.ROUTE_TYPES, 'duct'];
+      const changed = nd.items.filter(i => kinds.includes(i.type) && was.get(i.id) !== JSON.stringify(i)).map(i => i.id);
+      const gone = d0.items.filter(i => kinds.includes(i.type) && !nd.items.some(j => j.id === i.id)).map(i => i.id);
+      const net = NET.analyse(nd), old = (app.S && app.S.net) || {}, build = new Set(changed);
+      for (const id of [...changed, ...gone]) for (const N of [net[id], old[id]]) if (N) for (const l of N.links || []) build.add(l.id);
+      const ids = [...build].filter(id => nd.items.some(i => i.id === id));
+      g = ghostSvg(layoutRoutes(nd, ids, net), map, ids);
+      for (const id of [...ids, ...gone]) if (was.has(id)) for (const n of idx.get(id) || []) { n.classList.add('is-ghosted'); dim.push(n); }
+    } catch (err) { console.error(err); g = ''; }
+    netPv = { key, g, dim };
+    return g;
+  }
+  function clearNetPreview() { undim(); netPv = { key: '', g: '', dim: [] }; }
   function drawRoute() {
     if (!route || !svg || !map || map.kind !== 'plan') return;
     const s = route.hover, W = route.W || defW(route.type), word = app.routeWord(route.type);
@@ -509,7 +566,11 @@ export function createStage(app, host) {
     if (route.a && s) {
       const L = Math.hypot(s.p[0] - route.a[0], s.p[1] - route.a[1]), brg = ((90 - Math.atan2(s.p[1] - route.a[1], s.p[0] - route.a[0]) * 180 / Math.PI) % 360 + 360) % 360;
       const short = L < NET.minLen(route.type);
-      if (!short) g += band(route.a, s.p, W);
+      if (!short) {
+        const a = route.a, b = s.p, type = route.type;
+        const pv = netPreview(type + a.join() + '>' + b.join(), nd => NET.addRoute(nd, type, a, b));
+        g += pv ? pv + band(a, b, 0.01) : band(a, b, W);
+      } else clearNetPreview();
       g += dot(route.a, 'is-start');
       g += dot(s.p, s.kind ? 'is-join' : '');
       g += label(s.p, short ? 'Click again here to finish' : L.toFixed(1) + ' m, bearing ' + Math.round(brg) + '°' + joinWord(s));
@@ -520,6 +581,7 @@ export function createStage(app, host) {
     ghost(g);
   }
   function routeUp(G, e) {
+    clearNetPreview();
     const s = route.hover || routeHit(e);
     const a = route.a, L = a ? Math.hypot(s.p[0] - a[0], s.p[1] - a[1]) : 0;
     if (a && L >= NET.minLen(route.type)) {
@@ -550,10 +612,10 @@ export function createStage(app, host) {
     bar.hidden = false;
   }
   let bar = null;
-  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; ghost(''); drawHandles(); }
+  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; clearNetPreview(); ghost(''); drawHandles(); }
   function routeEsc() {
     if (!route) return false;
-    if (route.a) { route.a = null; drawRoute(); } else stopRoute();
+    if (route.a) { route.a = null; clearNetPreview(); drawRoute(); } else stopRoute();
     return true;
   }
 
@@ -564,6 +626,7 @@ export function createStage(app, host) {
     if (old) old.remove();
     handles = null;
     drawGrips();
+    drawGate();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -575,6 +638,33 @@ export function createStage(app, host) {
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
     svg.appendChild(g);
   }
+  /* ---- The gate: a wide band across the opening to pick it up by, and when it is selected a
+     square at each end to stretch it (the other end stays put) ---- */
+  function gateNow() {
+    const g = app.S.site && app.S.site.gate;
+    if (!g || !(app.d.site.gateW > 0)) return null;
+    const gw = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
+    return gw > 0.1 ? { side: g.side, a: g.a, b: g.b, gw } : null;
+  }
+  function drawGate() {
+    const old = svg.querySelector('.sd-gate-ui');
+    if (old) old.remove();
+    const G = map && map.kind === 'plan' && !route && cam ? gateNow() : null;
+    if (!G) return;
+    const P = q => map.toPaper(q[0], q[1]), pa = P(G.a), pb = P(G.b);
+    const ln = (cls, w, extra) => '<line class="' + cls + '" x1="' + pa[0].toFixed(2) + '" y1="' + pa[1].toFixed(2) + '" x2="' + pb[0].toFixed(2) + '" y2="' + pb[1].toFixed(2) + '" style="stroke-width:' + w + 'px"' + (extra || '') + '/>';
+    let g = ln('sd-gate-hit', (12 / cam.z).toFixed(3), ' data-o="gate"><title>Gate: drag to move it along the fence</title></line') ;
+    if (app.sel === 'gate') {
+      const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, cur = resizeCursor(pb[0] - pa[0], pb[1] - pa[1]);
+      g += ln('sd-grip-box', sw, ' stroke-dasharray="' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"');
+      for (const [k, p] of [['a', pa], ['b', pb]]) g += '<rect class="sd-grip" data-gg="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>Drag to stretch the gate from this end</title></rect>';
+    }
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-gate-ui');
+    el.innerHTML = g;
+    svg.appendChild(el);
+  }
+
   /* ---- Plant handles (grips.js) ---- */
   let grip = null;           // the selected item's handles: { F, kind: 'plan' | 'elev' }
   // The cursor for a handle that stretches along paper direction (dx, dy)
@@ -660,10 +750,14 @@ export function createStage(app, host) {
     const s = snapAt(m, null, e.altKey, meet);
     G.to = s.p;
     let g = '';
-    if (G.k === 'm') { const W = NET.paramsOf(app.d.items.find(i => i.id === H.id)).W; g += band(H.e[0], s.p, W) + band(s.p, H.e[1], W); }
-    else for (const id of meet) {
-      const it = app.d.items.find(i => i.id === id), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
-      g += band(far, s.p, NET.paramsOf(it).W);
+    const from = G.from, to = s.p, type = H.type, id = H.id;
+    g += netPreview(G.k + from.join() + '>' + to.join(), G.k === 'm'
+      ? nd => { const m = NET.splitRoute(nd, id, from); if (m) NET.moveNode(nd, type, m, to); }
+      : nd => NET.moveNode(nd, type, from, to));
+    if (G.k === 'm') g += band(H.e[0], s.p, 0.01) + band(s.p, H.e[1], 0.01);
+    else for (const mid of meet) {
+      const it = app.d.items.find(i => i.id === mid), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
+      g += band(far, s.p, 0.01);
     }
     g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, 'E ' + s.p[0].toFixed(1) + ', N ' + s.p[1].toFixed(1) + joinWord(s));
     ghost(g);

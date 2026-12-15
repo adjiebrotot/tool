@@ -94,7 +94,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-cable { stroke: var(--sd-cable); fill: none; stroke-width: 1; stroke-dasharray: 5 3; }
 .sd-svg .sd-thin { stroke: var(--sd-soft); fill: none; stroke-width: .5; }
 .sd-svg .sd-road { fill: var(--sd-road); stroke: var(--sd-soft); stroke-width: .7; }
-.sd-svg .sd-rsf { fill: var(--sd-road); stroke: none; }
+.sd-svg .sd-rsf { fill: var(--sd-road); stroke: var(--sd-road); stroke-width: .2; stroke-linejoin: round; }
 .sd-svg .sd-trench { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: .7; stroke-dasharray: 4 2; }
 .sd-svg .sd-stone { fill: var(--sd-stone); stroke: var(--sd-faint); stroke-width: .45; }
 .sd-svg .sd-bld { stroke-width: 1.3; }
@@ -155,6 +155,8 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-hid { fill: none; stroke-dasharray: 6 2; }
 .sd-svg .sd-bey.sd-bey { stroke: var(--sd-faint); stroke-width: .5; }
 .sd-svg .sd-bey.sd-dot { fill: var(--sd-faint); }
+/* What lies beyond a section's cut is background: it cannot be picked or dragged there (pick it in the plan) */
+.sd-svg .sd-bey { pointer-events: none; }
 .sd-svg .sd-buscut { fill: var(--sd-paper); stroke: var(--sd-cond); stroke-width: 1.2; }
 .sd-svg .sd-t-ph { font-weight: 700; fill: var(--sd-cond); }
 .sd-svg .sd-ldot { fill: var(--sd-soft); stroke: none; }
@@ -355,6 +357,11 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .toggle-label, .sdb-qb .toggle-label { flex: 1 1 auto; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
 .sdb-insp .toggle-row .toggle-switch, .sdb-qb .toggle-row .toggle-switch { margin-left: auto; }
 .sdb-lab { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+/* A label and its help icon: the icon follows the label's last word, never pushed to the far side */
+.sdb-tw { min-width: 0; }
+.sdb-tw > label { display: inline; }
+.sdb-tw > .tip-icon { margin-left: 6px; }
+.toggle-row > .sdb-tw { flex: 1 1 auto; }
 .sdb-lab .field-label { font-size: .86rem; }
 .sdb-lab-fill { flex: 1 1 auto; }
 .sdb-insp .txt-input, .sdb-insp .affix-input { padding: 8px 11px; font-size: .88rem; width: 100%; }
@@ -600,3 +607,8 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-g3-dot.is-z { width: 16px; height: 30px; margin: -28px 0 0 -8px; cursor: ns-resize; }
 .sdb-g3-dot[hidden] { display: none; }
 @media (pointer: coarse) { .sdb-g3-dot { width: 28px; height: 28px; margin: -14px 0 0 -14px; } .sdb-g3-dot.is-z { width: 28px; height: 40px; margin: -34px 0 0 -14px; } }
+/* The live preview of a road or trench: its surface tinted, its kerbs and walls outlined */
+.sd-svg .sd-overlay .sd-gh.sd-rsf { stroke: none; fill: color-mix(in srgb, var(--sd-sel) 18%, var(--sd-paper)); }
+/* The gate: a wide band across its opening to pick it up by (stage.js drawGate) */
+.sd-gate-ui .sd-gate-hit { stroke: transparent; stroke-linecap: butt; pointer-events: stroke; cursor: grab; }
+.sd-gate-ui .sd-gate-hit:hover { stroke: color-mix(in srgb, var(--sd-sel) 18%, transparent); }

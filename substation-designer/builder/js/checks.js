@@ -168,6 +168,11 @@ export function runChecks(S, d) {
     for (const ph of bus.phases) for (const p of [ph[0], ph[ph.length - 1]]) worst = Math.min(worst, inset(p));
     if (worst < yi.sf.E / 1000) add('error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E');
   }
+  // A road bend tighter than its corner radius: the pieces either side are too short for the arc
+  for (const R of items) if (R.item.type === 'road' && S.net && S.net[R.item.id]) for (const A of S.net[R.item.id].arcs) {
+    // Still 9 m or more inside, a low loader turns (road.js, Corner radius): a note, not a warning
+    if (A.rq != null && A.ri < A.rq - 0.05) add(A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m corner radius set: a piece either side, or a road branching off near the corner, leaves no room for the full arc. Lengthen the pieces, move the branch along, or lower the corner radius.');
+  }
   for (const R of items) {
     const pts = foot(R), ins = Math.min(...pts.map(inset));
     if (R.item.type === 'road' ? Math.min(...pts.map(p => Math.min(p[0], st.W - p[0], p[1], st.D - p[1]))) < -0.01 : ins < 0) add('warn', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.');

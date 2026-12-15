@@ -17,7 +17,7 @@ const caps = s => String(s).toUpperCase().replace(/(\d\s?)(KV|MM|KA|M)(?![A-Z0-9
 
 export function dxf(S, d, view) {
   if (view === 'sld') return sldDxf(S, d);
-  const V = viewShapes(S, view);
+  const V = viewShapes(S, view, d);
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
   const layers = new Set(['G-ANNO-TEXT', 'C-SITE', 'G-ANNO-CLRN']);

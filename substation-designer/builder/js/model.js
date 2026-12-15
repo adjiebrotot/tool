@@ -101,6 +101,7 @@ export function normalise(src) {
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
     if (w.egrid === false) d.draw.egrid = false;   // the earth grid left off the drawings; on unless said
+    if (w.bey === false) d.draw.bey = false;       // sections drawn without what lies beyond the cut; on unless said
     if (w.phases === 'RWB' || w.phases === 'RST') d.draw.phases = w.phases;
   }
   const v1 = !(num(src.v, 1) >= 2);

@@ -721,10 +721,15 @@ function fitSite(ctx) {
       };
       const legsOk = [rc(xL - half, yS - half, xR + half, yS + half), rc(xL - half, yN - half, xR + half, yN + half), rc(xL - half, yS, xL + half, yN), rc(xR - half, yS, xR + half, yN)].every(r => !busy.some(b => hits(r, b, 0.5)));
       const cOk = [[xL + Rc, yS + Rc, -1, -1], [xR - Rc, yS + Rc, 1, -1], [xR - Rc, yN - Rc, 1, 1], [xL + Rc, yN - Rc, -1, 1]].map(v => bendOk(...v));
+      // A transformer's hardstanding off the ring's own leg keeps clear of the corner arcs, so
+      // each bend keeps its full radius: the arc, the hardstanding's half width and its fillet
+      const clr = Rc + Wr / 2 + K + 3.5;
+      const apron = T => !hasLVyard && out(roadY) - Wr / 2 - K - out(edgeOut(T.bund)) > 2;
+      const apL = txs.every(T => !apron(T) || T.x - xL >= clr), apR = txs.every(T => !apron(T) || xR - T.x >= clr);
       ring = { xL, xR, yS, yN };
-      if (legsOk && cOk.every(Boolean)) break;
-      if (!cOk[0] || !cOk[3]) pad[0] += 1.5;
-      if (!cOk[1] || !cOk[2]) pad[1] += 1.5;
+      if (legsOk && cOk.every(Boolean) && apL && apR) break;
+      if (!cOk[0] || !cOk[3] || !apL) pad[0] += 1.5;
+      if (!cOk[1] || !cOk[2] || !apR) pad[1] += 1.5;
       if (!cOk[0] || !cOk[1]) { if (fixedS) { pad[0] += 1; pad[1] += 1; } else pad[2] += 1.5; }
       if (!cOk[2] || !cOk[3]) { if (fixedN) { pad[0] += 1; pad[1] += 1; } else pad[3] += 1.5; }
       if (!legsOk) for (let i = 0; i < 4; i++) pad[i] += 1;

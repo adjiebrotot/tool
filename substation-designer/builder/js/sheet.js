@@ -83,8 +83,9 @@ export function viewsOf(S) {
   return v;
 }
 
-/* The shapes and frame of a view, in model metres. */
-export function viewShapes(S, view) {
+/* The shapes and frame of a view, in model metres. With d.draw.bey false a section leaves out
+   what lies beyond its cutting plane, as many section drawings do; on unless said. */
+export function viewShapes(S, view, d) {
   if (view.startsWith('sec:')) {
     const b = S.bays.find(x => x.id === view.slice(4));
     if (b) {
@@ -102,6 +103,7 @@ export function viewShapes(S, view) {
       shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
       for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
+      if (d && d.draw && d.draw.bey === false) shapes = shapes.filter(s => s.ly !== 'bey');
       return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id) };
     }
   }
@@ -224,7 +226,7 @@ export function effSheet(S, d) {
     const pv = viewShapes(S, 'plan');
     if (fitView(0, pv, modelBox(d, pv), G, true).scale > 500) c = 'A0';
     else for (const b of S.bays) {
-      const sv = viewShapes(S, 'sec:' + b.id);
+      const sv = viewShapes(S, 'sec:' + b.id, d);
       if (sv.kind === 'sec' && fitView(0, sv, modelBox(d, sv), G, false).scale > 250) { c = 'A0'; break; }
     }
   } catch (e) { c = 'A1'; }
@@ -269,7 +271,7 @@ const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'] 
 export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[i] || 'L' + (i + 1);
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
-  const V = viewShapes(S, view || 'plan');
+  const V = viewShapes(S, view || 'plan', d);
   const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh);
   const G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G;
   const bb = modelBox(d, V);
@@ -453,7 +455,7 @@ export function ghostSvg(S, map, ids, soft = [], d = null) {
   if (map.kind === 'plan') shapes = project(S.prims.filter(keep), { mode: 'plan' });
   // A scene of loose items only (a drag's preview of one, layoutItem): seen as the view sees it
   else if (o && !S.bays) shapes = project(S.prims.filter(keep), { mode: 'elev', o, h: map.V.h, dmin: -1e9, dmax: 1e9 });
-  else if (map.kind === 'sec' && map.V && map.V.bay) shapes = viewShapes(S, 'sec:' + map.V.bay.id).shapes.filter(keep);
+  else if (map.kind === 'sec' && map.V && map.V.bay) shapes = viewShapes(S, 'sec:' + map.V.bay.id, d).shapes.filter(keep);
   else return '';
   const C = p => map.toPaper(p[0], p[1]), P = p => { const q = C(p); return f2(q[0]) + ',' + f2(q[1]); };
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
@@ -1279,10 +1281,11 @@ function legendItems(S, V) {
       S.site && S.site.grid && S.site.gridShown !== false ? ['egrid', 'Earth grid, 0.6 m deep'] : null].filter(Boolean);
   }
   const rows = [['cut', 'Cut or near the plane'], ['bey', 'Beyond the plane']];
+  if (!V.shapes.some(s => s.ly === 'bey')) rows.splice(1, 1);
   if (V.shapes.some(s => s.hid)) rows.push(['hid', 'Hidden outline']);
   if (V.kind === 'sec') rows.push(['buscut', 'Busbar cut, its phase']);
   rows.push(['safe', 'H, least height of live parts'], ['lvl', 'Level above FGL, m'], ['ground', 'Finished ground level']);
-  if (V.kind === 'side') { rows[0][1] = 'This switchyard'; rows[1][1] = 'Seen beyond it'; return rows.filter(r => r[0] !== 'safe'); }
+  if (V.kind === 'side') { rows[0][1] = 'This switchyard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows.filter(r => r[0] !== 'safe'); }
   return rows;
 }
 
@@ -1454,7 +1457,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
-  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
+  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; ' + (d.draw.bey === false ? 'what lies beyond it is left out' : 'thin grey lines lie beyond it') + '. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
@@ -1747,7 +1750,7 @@ const PRINT_CSS = [
   'polygon,circle,path,polyline,rect{stroke:#111;fill:#fff;stroke-linejoin:round;stroke-linecap:round}',
   '.sd-l,.sd-sub,polyline.sd-l{fill:none}', '.sd-cond,.sd-bus{stroke:#173f8a;fill:none}', '.sd-bus{stroke:#173f8a}',
   '.sd-conc{stroke:#555}', '.sd-thin{stroke:#333;fill:none}', '.sd-cable{stroke:#5a3b16;fill:none}',
-  '.sd-road{fill:#ececec;stroke:#444}', '.sd-rsf{fill:#ececec;stroke:none}', '.sd-trench{fill:#f4f4f4;stroke:#444;stroke-dasharray:2 1}', '.sd-stone{fill:#f7f7f7;stroke:#999}',
+  '.sd-road{fill:#ececec;stroke:#444}', '.sd-rsf{fill:#ececec;stroke:#ececec;stroke-width:.2;stroke-linejoin:round}', '.sd-trench{fill:#f4f4f4;stroke:#444;stroke-dasharray:2 1}', '.sd-stone{fill:#f7f7f7;stroke:#999}',
   '.sd-wall{fill:url(#sdWall)}', '.sd-fence{stroke:#111;fill:none;stroke-dasharray:3 1.2}', '.sd-fencex{stroke:#111;stroke-width:0.25;fill:none}',
   '.sd-boundary{fill:none;stroke:#111;stroke-width:0.5;stroke-dasharray:8 1.5 1.5 1.5}',
   '.sd-cl{stroke:#444;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}', '.sd-secl{stroke:#111;stroke-width:0.35;stroke-dasharray:8 1.5 1.5 1.5}',

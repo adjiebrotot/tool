@@ -82,6 +82,7 @@ function corners(q) {
   if (q.k === 'ring' || q.k === 'sph') return [q.c];
   if (q.k === 'lat') return [q.p, q.q];
   if (q.k === 'tube') return q.pts;
+  if (q.k === 'slab') return q.pg.flatMap(v => [[v[0], v[1], q.z0], [v[0], v[1], q.z0 + q.h]]);
   return [];
 }
 function boxCorners(q) {
@@ -95,6 +96,7 @@ function topOf(q) {
   if (q.k === 'ring' || q.k === 'sph') return q.c[2] + q.r;
   if (q.k === 'lat') return Math.max(q.p[2], q.q[2]) + (Math.abs(q.p[2] - q.q[2]) < 0.1 ? (q.h == null ? q.w : q.h) / 2 : 0);
   if (q.k === 'tube') return Math.max(...q.pts.map(v => v[2]));
+  if (q.k === 'slab') return q.z0 + q.h;
   return 0;
 }
 // Half the largest section of a lattice member, corner to corner
@@ -121,6 +123,7 @@ function projPlan(q, b, out) {
   if (q.k === 'ring') { out.push(Object.assign({ t: 'ring', c: [q.c[0], q.c[1]], r: q.R + q.r, r0: Math.max(0.01, q.R - q.r), d }, b)); return; }
   if (q.k === 'sph') { out.push(Object.assign({ t: 'circle', c: [q.c[0], q.c[1]], r: q.r, d }, b)); return; }
   if (q.k === 'lat') { latBeam(q, v => [v[0], v[1]], [0, 0, 1], d, b, out); return; }
+  if (q.k === 'slab') { out.push(Object.assign({ t: 'poly', pts: q.pg.map(v => [v[0], v[1]]), d }, b)); return; }
   if (q.k === 'tube') {
     const pts = dedupe(q.pts.map(v => [v[0], v[1]]), 0.01);
     if (pts.length < 2) out.push(Object.assign({ t: 'circle', c: pts[0], r: Math.max(q.r, 0.02), d, dot: 1 }, b));
@@ -153,6 +156,8 @@ function projElev(q, b, out, H, D, dmid, view) {
     return;
   }
   if (q.k === 'sph') { out.push(Object.assign({ t: 'circle', c: H(q.c), r: q.r, d }, b)); return; }
+  // A slab seen from the side: the band its outline spans, as thick as it is
+  if (q.k === 'slab') { out.push(Object.assign({ t: 'poly', pts: hull(corners(q).map(H)), d }, b)); return; }
   if (q.k === 'lat') {
     // Towards the viewer: against the depth direction
     const [hx, hy] = view.h;
