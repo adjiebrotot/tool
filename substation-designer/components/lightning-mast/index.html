@@ -182,7 +182,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/lightning-mast-in-place.svg" alt="Elevation of a lightning mast in the 132/33 kV zone substation template, the lightning mast in green, with the marshalling kiosk, cable sealing end, circuit breaker and current transformer named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/lightning-mast-in-place.svg" alt="Elevation of a lightning mast in the 132/33 kV zone substation template, the lightning mast in green, with the marshalling kiosk, disconnector, circuit breaker, current transformer and busbar named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green: the 132/33 kV zone substation template, as the Designer draws it.</figcaption>
       </figure>
       <ul class="cmp-variants">
@@ -214,7 +214,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/lightning-mast-lattice-22m.svg" alt="Plan, front elevation and side elevation of the lightning mast" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">22 m, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">22 m. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -223,25 +223,27 @@
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <details class="cmp-fold" open><summary>Lattice</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">15 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 15.01</td><td data-l="Height, m">15</td></tr>
+<tr><th scope="row">15 m</th><td data-l="L × W × H, m">2.22 × 2.2 × 15</td><td data-l="Height, m">15</td></tr>
 <tr><th scope="row">22 m</th><td data-l="L × W × H, m">2.33 × 2.2 × 22</td><td data-l="Height, m">22</td></tr>
 <tr><th scope="row">30 m</th><td data-l="L × W × H, m">2.5 × 2.33 × 30</td><td data-l="Height, m">30</td></tr>
 </tbody></table></div>
 </details>
 <details class="cmp-fold"><summary>Tubular</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">15 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 15.01</td><td data-l="Height, m">15</td></tr>
-<tr><th scope="row">22 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 22</td><td data-l="Height, m">22</td></tr>
-<tr><th scope="row">30 m</th><td data-l="L × W × H, m">2.2 × 2.2 × 30</td><td data-l="Height, m">30</td></tr>
+<tr><th scope="row">15 m</th><td data-l="L × W × H, m">2.22 × 2.2 × 15</td><td data-l="Height, m">15</td></tr>
+<tr><th scope="row">22 m</th><td data-l="L × W × H, m">2.22 × 2.2 × 22</td><td data-l="Height, m">22</td></tr>
+<tr><th scope="row">30 m</th><td data-l="L × W × H, m">2.22 × 2.2 × 30</td><td data-l="Height, m">30</td></tr>
 </tbody></table></div>
 </details>
     </section>
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEEE 998</strong> Check the finial elevation against the shielding study. Confirm wind loads and foundation reactions. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this lightning mast from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 22 m.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Height</th><td data-l="Default">22 m</td><td></td></tr>
+<tr><th scope="row">Air terminal length</th><td data-l="Default">1.98 m</td><td>Included in the overall mast height. The shielding study uses the tip elevation.</td></tr>
 <tr><th scope="row">Structure</th><td data-l="Default">Lattice steel</td><td></td></tr>
 </tbody></table></div>
     </section>
@@ -309,7 +311,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"mast","slug":"lightning-mast","name":"Lightning mast","variants":[{"id":"lattice","label":"Lattice","P":{"style":"lattice"}},{"id":"tubular","label":"Tubular","P":{"style":"tubular"}}],"sizes":[{"id":"15m","label":"15 m","P":{"h":15}},{"id":"22m","label":"22 m","P":{"h":22}},{"id":"30m","label":"30 m","P":{"h":30}}],"main":"22m","dims":{"lightning-mast-lattice-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-lattice-22m":{"L":2.33,"W":2.2,"H":22},"lightning-mast-lattice-30m":{"L":2.5,"W":2.33,"H":30},"lightning-mast-tubular-15m":{"L":2.2,"W":2.2,"H":15.01},"lightning-mast-tubular-22m":{"L":2.2,"W":2.2,"H":22},"lightning-mast-tubular-30m":{"L":2.2,"W":2.2,"H":30}}}</script>
+<script type="application/json" id="cmpData">{"type":"mast","slug":"lightning-mast","name":"Lightning mast","variants":[{"id":"lattice","label":"Lattice","P":{"style":"lattice"}},{"id":"tubular","label":"Tubular","P":{"style":"tubular"}}],"sizes":[{"id":"15m","label":"15 m","P":{"h":15}},{"id":"22m","label":"22 m","P":{"h":22}},{"id":"30m","label":"30 m","P":{"h":30}}],"main":"22m","dims":{"lightning-mast-lattice-15m":{"L":2.22,"W":2.2,"H":15},"lightning-mast-lattice-22m":{"L":2.33,"W":2.2,"H":22},"lightning-mast-lattice-30m":{"L":2.5,"W":2.33,"H":30},"lightning-mast-tubular-15m":{"L":2.22,"W":2.2,"H":15},"lightning-mast-tubular-22m":{"L":2.22,"W":2.2,"H":22},"lightning-mast-tubular-30m":{"L":2.22,"W":2.2,"H":30}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

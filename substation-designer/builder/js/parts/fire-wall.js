@@ -9,6 +9,7 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { x: 'L', y: 'T', z: { k: 'H' }, rot: true },
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10, tip: 'As long as the bund it screens: a 60 MVA unit\'s bund is about 13 m long and 7 m wide.' },
+    { k: 'panelSpan', label: 'Maximum panel span', unit: 'm', min: 1, max: 8, step: 0.1, def: () => 5, tip: 'Maximum distance between column centres. Equal bays fit the wall length.' },
     { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3 },
     { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for a wall as long as the bund it screens and as high as the conservator top, or the tank top where there is none.' }],
   build(P) {
@@ -19,11 +20,15 @@ def({
     const g = new Geo();
     g.box(0, 0, -0.9, P.L + 0.8, P.T + 0.8, 0.3, 'conc');
     g.box(0, 0, -0.6, P.L + 0.4, P.T + 0.4, 0.45, 'conc');
-    const n = Math.max(1, Math.round(P.L / 5)), pw = (P.L - 0.4) / n;
-    for (let i = 0; i < n; i++) g.box(-P.L / 2 + 0.2 + (i + 0.5) * pw, 0, -0.15, pw - 0.04, P.T, P.H + 0.15 - 0.15, 'wall');
+    const n = Math.max(1, Math.ceil((P.L - 0.4) / P.panelSpan)), pw = (P.L - 0.4) / n;
+    for (let i = 0; i < n; i++) {
+      const x = -P.L / 2 + 0.2 + (i + 0.5) * pw;
+      g.box(x, 0, -0.15, pw - 0.54, P.T, P.H, 'wall');
+      for (const s of [-1, 1]) g.box(x + s * (pw / 2 - 0.26), 0, -0.15, 0.02, P.T - 0.02, P.H, 'conc');
+    }
     for (let i = 0; i <= n; i++) g.box(-P.L / 2 + 0.2 + i * pw, 0, -0.15, 0.5, P.T + 0.16, P.H, 'wall');
     g.box(0, 0, P.H - 0.15, P.L + 0.2, P.T + 0.2, 0.1, 'conc');
-    g.box(0, 0, P.H - 0.05, P.L + 0.3, P.T + 0.3, 0.08, 'conc');
+    g.box(0, 0, P.H - 0.05, P.L + 0.3, P.T + 0.3, 0.05, 'conc');
     return { prims: g.p, term: {}, foot: { x: P.L / 2, y: P.T / 2 } };
   },
 });

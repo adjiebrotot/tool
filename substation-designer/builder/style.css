@@ -338,6 +338,12 @@ h1.sdb-title span { text-wrap: balance; }
 @media print { .sdb-ad { display: none !important; } }
 
 /* Inspector */
+.sdb-terminals { margin-top: 10px; font-size: .78rem; }
+.sdb-terminals summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.sdb-terminals > div { overflow-x: auto; }
+.sdb-terminals table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sdb-terminals th, .sdb-terminals td { padding: 5px 3px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.sdb-terminals th:first-child { text-align: left; }
 .sdb-insp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .sdb-insp-glyph { width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--cat, var(--accent)); background: color-mix(in srgb, var(--cat, var(--accent)) 14%, transparent); flex-shrink: 0; }
 .sdb-insp-glyph svg { width: 24px; height: 24px; }

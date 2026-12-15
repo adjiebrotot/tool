@@ -49,6 +49,12 @@ import './parts/cable-trench.js';
 import './parts/duct-crossing.js';
 export { DEFS, SWITCH_STATE, stateOf, stateTag };
 
+// Line traps are installed only on the selected carrier phases. A gantry
+// spans all three phases as a single structure.
+export function bayQuantity(R) {
+  return R.el.type === 'gantry' ? 1 : R.el.type === 'lt' ? R.live.length : 3;
+}
+
 // The palette lists components in this order; a type not named here follows the rest.
 const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
 {
@@ -85,12 +91,19 @@ export function resolveParams(defn, given, c) {
   const P = {};
   for (const p of defn.params) {
     const v = given ? given[p.k] : undefined;
-    if (v !== undefined && v !== null && v !== '' && (!p.opts || p.opts.some(o => o[0] === v))) {
+    if (v !== undefined && v !== null && v !== '' && (p.opts || p.text || Number.isFinite(+v)) && (!p.opts || p.opts.some(o => o[0] === v))) {
       P[p.k] = p.opts || p.text ? v : clampNum(+v, p);
     } else {
       P[p.k] = typeof p.def === 'function' ? p.def(c, P) : p.def;
       if (P[p.k] === undefined && p.opts) P[p.k] = p.opts[0][0];
     }
+  }
+  // A pantograph has no integral ground blades in this model. Keep the saved
+  // options dormant when changing variants or removing a blade.
+  if (defn.type === 'ds') {
+    if (P.variant === 'pg') P.es = 'none';
+    if (!['a', 'both'].includes(P.es)) P.earthA = 'open';
+    if (!['b', 'both'].includes(P.es)) P.earthB = 'open';
   }
   return P;
 }

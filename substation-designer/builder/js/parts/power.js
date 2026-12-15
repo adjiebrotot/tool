@@ -155,6 +155,11 @@ export function bushing(g, x, y, z, kv, o = {}) {
   g.cyl(x, y, z, tr, th, 'tank', tr * 0.9);
   g.cyl(x, y, z + th, tr + 0.05, 0.06, 'tank');
   const z0 = z + th + 0.06;
+  const bolts = kv >= 220 ? 12 : 8;
+  for (let i = 0; i < bolts; i++) {
+    const a = (i + 0.5) * 2 * Math.PI / bolts;
+    g.cyl(x + tr * Math.cos(a), y + tr * Math.sin(a), z0, 0.016, 0.025, 'steel').only3d = true;
+  }
   g.ins(x, y, z0, L, ri.r * 1.05, ri.rc * 1.5, mat);
   if (kv >= 33) g.cyl(x, y, z0 + L * 0.12, ri.r * 1.6, 0.05, 'alu');      // mounting flange between the oil end and the air end
   const zt = z0 + L;
@@ -211,7 +216,7 @@ export function oilUnit(g, D, G) {
   }
   // Radiators at both ends: each a stack of panels on top and bottom headers, in banks
   if (D.radN > 0) {
-    const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + (fans ? 0.95 : 0.35), zr1 = zt - 0.3, hr = zr1 - zr0;
+    const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + Math.min(H * 0.48, fans ? 0.95 : 0.35), zr1 = zt - Math.min(0.3, H * 0.2), hr = zr1 - zr0;
     const bw = W * 0.92 / D.radN, nRad = Math.max(1, Math.floor((bw - 0.06) / 0.58));
     const np = Math.max(6, Math.round((radD - 0.35) / 0.085));
     for (const s of (D.radOne ? [-1] : [-1, 1])) for (let b = 0; b < D.radN; b++) {
@@ -225,15 +230,20 @@ export function oilUnit(g, D, G) {
           g.cylAx([xr, s * (L / 2 + radD - 0.06), zh], [xr, s * (L / 2 + radD), zh], 0.1, 'steel');
           g.box(xr, s * (L / 2 + 0.11), zh + 0.13, 0.2, 0.03, 0.03, 'steel');   // valve lever
         }
-        for (let f = 0; f < np; f++) g.box(xr, s * (L / 2 + 0.3 + f * (radD - 0.4) / (np - 1)), zr0, 0.52, 0.025, hr, 'rad');
+        for (let f = 0; f < np; f++) g.box(xr, s * (L / 2 + 0.3 + f * (radD - 0.4) / (np - 1)), zr0, Math.min(0.52, bw * 0.9), 0.025, hr, 'rad');
       }
       if (fans) {
         // Fans under the bank, on a frame from the plinth
         const ym = s * (L / 2 + 0.3 + (radD - 0.4) / 2), nf = Math.max(1, Math.round(nRad / 2));
         for (let r = 0; r < nf; r++) {
           const xf = xb + (r - (nf - 1) / 2) * 1.16;
-          g.cyl(xf, ym, zr0 - 0.45, 0.36, 0.3, 'cab');
-          g.cyl(xf, ym, zr0 - 0.5, 0.1, 0.05, 'steel');
+          const rf = Math.min(0.36, bw * 0.44), depth = Math.min(0.45, (zr0 - ZP) * 0.8);
+          const zf = zr0 - depth;
+          g.cyl(xf, ym, zf, rf, depth * 0.8, 'cab');
+          g.cyl(xf, ym, zf - 0.05, rf * 0.3, 0.05, 'steel');
+          for (const r of [0.5, 0.75, 0.98]) g.ring(xf, ym, zf - 0.02, r * rf, 0.006, 'galv').only3d = true;
+          for (const a of [0, Math.PI / 3, 2 * Math.PI / 3])
+            g.box(xf, ym, zf - 0.03, 2 * rf, 0.012, 0.012, 'steel', a).only3d = true;
         }
         for (const sx of [-1, 1]) g.cyl(xb + sx * bw * 0.45, s * (L / 2 + radD - 0.1), ZP, 0.04, zr0 - ZP, 'steel');
         if (D.cooling === 'OFAF') g.cylAx([xb, s * (L / 2 + 0.05), zr0 - 0.1], [xb, s * (L / 2 + 0.5), zr0 - 0.1], 0.14, 'cab');

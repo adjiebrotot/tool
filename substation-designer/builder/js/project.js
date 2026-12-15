@@ -11,7 +11,7 @@
    A primitive may name its own drawing class in dc (a kerb, a cover slab, a hidden edge),
    which wins over its material's; hid: 1 draws it as a hidden outline (ISO 128-20 dashed). */
 
-import { latMembers } from './geo.js';
+import { latMembers, insProfile } from './geo.js';
 
 const MATCLS = {
   steel: 'st', conc: 'conc', gate: 'st', porc: 'ins', poly: 'ins', glass: 'ins',
@@ -114,10 +114,7 @@ function projPlan(q, b, out) {
   }
   if (q.k === 'cyl' || q.k === 'ins') {
     const e = [q.p[0] + q.a[0] * q.len, q.p[1] + q.a[1] * q.len];
-    const L2 = Math.hypot(e[0] - q.p[0], e[1] - q.p[1]);
-    if (L2 < 0.02) { out.push(Object.assign({ t: 'circle', c: [q.p[0], q.p[1]], r: Math.max(q.r, q.r2 || 0), d }, b)); return; }
-    if (q.k === 'ins') { out.push(Object.assign({ t: 'poly', pts: insOutline([q.p[0], q.p[1]], e, q.r, q.rc, q.n), d }, b)); return; }
-    out.push(Object.assign({ t: 'poly', pts: quad([q.p[0], q.p[1]], e, q.r, q.r2 == null ? q.r : q.r2), d }, b));
+    out.push(Object.assign(axialShape(q, [q.p[0], q.p[1]], e), { d }, b));
     return;
   }
   if (q.k === 'ring') { out.push(Object.assign({ t: 'ring', c: [q.c[0], q.c[1]], r: q.R + q.r, r0: Math.max(0.01, q.R - q.r), d }, b)); return; }
@@ -143,9 +140,7 @@ function projElev(q, b, out, H, D, dmid, view) {
   if (q.k === 'cyl' || q.k === 'ins') {
     const p3 = q.p, e3 = [q.p[0] + q.a[0] * q.len, q.p[1] + q.a[1] * q.len, q.p[2] + q.a[2] * q.len];
     const P = H(p3), E = H(e3);
-    if (Math.hypot(E[0] - P[0], E[1] - P[1]) < 0.02) { out.push(Object.assign({ t: 'circle', c: P, r: Math.max(q.r, q.r2 || 0), d }, b)); return; }
-    if (q.k === 'ins') { out.push(Object.assign({ t: 'poly', pts: insOutline(P, E, q.r, q.rc, q.n), d }, b)); return; }
-    out.push(Object.assign({ t: 'poly', pts: quad(P, E, q.r, q.r2 == null ? q.r : q.r2), d }, b));
+    out.push(Object.assign(axialShape(q, P, E), { d }, b));
     return;
   }
   if (q.k === 'ring') {
@@ -181,24 +176,37 @@ function dedupe(pts, eps) {
   for (const p of pts) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > eps) out.push(p);
   return out;
 }
+// An inclined cylinder projects to the convex hull of two ellipses.
+// Include the exact x and y extrema so a bushing cap has the same height
+// in front and side elevations, independent of the number of chords.
+function axialShape(q, P, E) {
+  const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy), r2 = q.r2 ?? q.r;
+  if (L < 1e-7 * q.len) return { t: 'circle', c: P, r: Math.max(q.r, r2) };
+  if (q.k === 'ins') return { t: 'poly', pts: insOutline(P, E, q.r, q.rc, q.n, q.len, q.m) };
+  const depth = Math.sqrt(Math.max(0, 1 - (L / q.len) ** 2));
+  if (depth < 1e-6) return { t: 'poly', pts: quad(P, E, q.r, r2) };
+  const u = dx / L, v = dy / L;
+  const angles = Array.from({ length: 20 }, (_, i) => i * Math.PI / 10);
+  for (const a of [Math.atan2(u * depth, -v), Math.atan2(v * depth, u)]) angles.push(a, a + Math.PI);
+  const pts = [];
+  for (const a of angles) {
+    const x = -v * Math.cos(a) + u * depth * Math.sin(a);
+    const y = u * Math.cos(a) + v * depth * Math.sin(a);
+    pts.push([P[0] + q.r * x, P[1] + q.r * y], [E[0] + r2 * x, E[1] + r2 * y]);
+  }
+  return { t: 'poly', pts: hull(pts, false) };
+}
 function quad(P, E, r, r2) {
   const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
   return [[P[0] + nx * r, P[1] + ny * r], [E[0] + nx * r2, E[1] + ny * r2], [E[0] - nx * r2, E[1] - ny * r2], [P[0] - nx * r, P[1] - ny * r]];
 }
 /* An insulator seen side on: metal flanges at both ends, the core between, and sheds that
    slope down outwards, alternating large and small. */
-export function insOutline(P, E, R, rc, n) {
-  const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-  const f = Math.min(0.07, L * 0.06), fr = rc * 1.45, prof = [];
-  prof.push([0, fr], [f, fr], [f, rc]);
-  const span = L - 2 * f, m = Math.max(2, Math.round(n * Math.min(1, span / (n * 0.11) || 1)));
-  const sp = span / m, th = Math.min(0.025, sp * 0.3);
-  for (let i = 0; i < m; i++) {
-    const u = f + sp * (i + 0.5), Ri = i % 2 ? rc + (R - rc) * 0.78 : R;
-    prof.push([u - th * 1.4, rc], [u - th * 0.6, Ri], [u + th * 0.2, Ri], [u + th * 0.9, rc]);
-  }
-  prof.push([L - f, rc], [L - f, fr], [L, fr]);
-  const side = s => prof.map(([u, v]) => [P[0] + ux * u + nx * v * s, P[1] + uy * u + ny * v * s]);
+export function insOutline(P, E, R, rc, n, length, material) {
+  const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy);
+  const axial = length || L, prof = insProfile(axial, R, rc, n, material);
+  const side = s => prof.map(([u, v]) => [P[0] + dx * u / axial - dy / L * v * s,
+    P[1] + dy * u / axial + dx / L * v * s]);
   return side(1).concat(side(-1).reverse());
 }
 /* A lattice member as a draughtsman draws steelwork: the chords (the corner angles) as lines,
@@ -229,13 +237,19 @@ function latBeam(q, H, toward, d, b, out) {
   for (const F of M.faces) { const v = F.n[0] * toward[0] + F.n[1] * toward[1] + F.n[2] * toward[2]; if (v > bd + 1e-6) { bd = v; best = F; } }
   for (const [a, e] of best.br) if (ln2(a, e) > 0.01) line(a, e, 1);
 }
-function hull(pts) {
-  const p = pts.map(v => [Math.round(v[0] * 1e4) / 1e4, Math.round(v[1] * 1e4) / 1e4]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+function hull(pts, round = true) {
+  const p = (round ? pts.map(v => [Math.round(v[0] * 1e4) / 1e4, Math.round(v[1] * 1e4) / 1e4]) : pts).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lo = [], up = [];
   for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (const q of p.slice().reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+// A fully buried elevation outline is hidden below finished ground.
+export function below(s) {
+  if (s.t === 'circle' || s.t === 'ring') return s.c[1] + s.r < -0.02;
+  return s.pts.every(p => p[1] < -0.02);
 }
 
 export function bboxOf(shapes) {

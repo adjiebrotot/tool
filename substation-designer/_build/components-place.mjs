@@ -57,6 +57,13 @@ for (const C of list) {
       return null;
     };
     const kind = DEFS[type].kind;
+    // Several missing components search all nine templates. Generate each
+    // once and copy the design before adding anything to the example.
+    const cache = window.componentTemplates ||= new Map();
+    const design = t => {
+      if (!cache.has(t.id)) cache.set(t.id, generate(t.o));
+      return structuredClone(cache.get(t.id));
+    };
     function search(d, t) {
       const S = layout(d);
       if (kind === 'bay') {
@@ -77,21 +84,37 @@ for (const C of list) {
     let found = null;
     for (const id of tpls) {
       const t = TEMPLATES.find(x => x.id === id);
-      if (t && (found = search(generate(t.o), t))) break;
+      if (t && (found = search(design(t), t))) break;
     }
     // In none of them: added to the 132/33 kV zone substation where it would go, a bay's piece
     // into the first bay that takes it (a line bay first), plant beside the first transformer
     // (a fire wall between the two)
     if (!found) {
       const E = await import('./js/edit.js');
-      const t = TEMPLATES.find(x => x.id === 'zone132'), d = generate(t.o);
+      const t = TEMPLATES.find(x => x.id === 'zone132'), d = design(t);
       if (kind === 'bay') {
         const bays = d.yards.flatMap(y => y.bays).sort((a, b) => (a.kind === 'line' ? 0 : 1) - (b.kind === 'line' ? 0 : 1));
         for (const b of bays) { try { if (E.addEquipment(d, b.id, type)) break; } catch (e) { /* not in this bay */ } }
       } else {
         const txs = d.items.filter(i => i.type === 'tx');
         const at = type === 'fw' && txs.length > 1 ? [(txs[0].x + txs[1].x) / 2, (txs[0].y + txs[1].y) / 2] : [txs[0].x + 16, txs[0].y];
-        E.addItem(d, type, at[0], at[1]);
+        if (type === 'fw') {
+          // TR1 and TR2 are side by side. Run the barrier along the bund,
+          // allowing for the lightning mast near the mid-point.
+          const { ruleIssues, itemFits } = await import('./js/rules.js');
+          const S = layout(d);
+          let placed = false;
+          for (const dx of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
+            if (itemFits(d, S, type, [at[0] + dx, at[1]])?.level === 'block') continue;
+            const id = E.addItem(d, type, at[0] + dx, at[1], { rot: 90 });
+            if (!ruleIssues(d, layout(d)).some(f => f.level === 'block' && f.ids.includes(id))) {
+              placed = true;
+              break;
+            }
+            d.items = d.items.filter(i => i.id !== id);
+          }
+          if (!placed) throw new Error('No clear position for the fire wall between the transformers');
+        } else E.addItem(d, type, at[0], at[1]);
       }
       found = search(d, { name: t.name });
       if (found) found.where = found.where.replace(' template', ' template, with one added');

@@ -25,8 +25,7 @@ def({
       for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * pcd / 2, y + Math.sin(a) * pcd / 2, z0 + 0.05, 0.015, 0.02, 'steel'); }
       let z = z0 + 0.05;
       for (let i = 0; i < n; i++) {
-        // Alternating large and small sheds about 60 mm apart, for the creepage the class asks
-        g.ins(0, y, z, uh, ri.r, ri.rc, P.mat).n = Math.max(6, Math.round(uh / 0.06));
+        g.ins(0, y, z, uh, ri.r, ri.rc, P.mat);
         z += uh;
         if (i < n - 1) { flange(g, y, z, ri.rc * 1.7, 'galv'); z += 0.05; }
       }

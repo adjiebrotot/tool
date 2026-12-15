@@ -214,7 +214,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/auxiliary-transformer-pad-500kva-33kv.svg" alt="Plan, front elevation and side elevation of the auxiliary transformer" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">500 kVA 33 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">500 kVA 33 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -237,12 +237,14 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 60076</strong> Confirm the mounting, HV termination and LV cable exit. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this auxiliary transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 500 kVA 33 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">500 kVA</td><td></td></tr>
 <tr><th scope="row">HV winding</th><td data-l="Default">33 kV</td><td></td></tr>
 <tr><th scope="row">Mounting</th><td data-l="Default">On a plinth</td><td>A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth.</td></tr>
 <tr><th scope="row">HV connection</th><td data-l="Default">Cable box (dead front)</td><td>On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 

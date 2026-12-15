@@ -152,7 +152,7 @@ async function showSheet() {
     const { views } = await outline(cfg.type, kv(), P());
     if (my !== drawn) return;
     box.innerHTML = sheetSvg(views).replace('<svg ', `<svg role="img" aria-label="Plan, front elevation and side elevation of the ${title().replace(/[<&"]/g, '')}" `);
-    $('cmpSheetCap').textContent = `${[variant.label, sizeOf().label].filter(Boolean).join(', ')}, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.`;
+    $('cmpSheetCap').textContent = `${[variant.label, sizeOf().label].filter(Boolean).join(', ')}. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.`;
   } catch (_) { /* the drawing as the page came, for the main size */ }
   finally { if (my === drawn) fig.classList.remove('is-busy'); }
 }

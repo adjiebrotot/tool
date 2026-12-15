@@ -1,8 +1,13 @@
 # Substation Designer — audit harness
 
-Each script drives the real builder page in headless Chromium. Start a static server over the
+[Component audit](component-review.md) covers the dimensional basis and the checks for all 25 types.
+Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
+orthographic projections, mechanisms, connections and published dimensions without a browser.
+
+The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).
 
+- `component-browser.mjs` — each property panel, terminal rows, blocked and accepted switch edits, pantograph travel, GLB and 3D DXF. Requires Three.js.
 - `checks.mjs [template ...] [--verbose]` — every Quick Builder template generated, laid out,
   checked and drawn (plan, SLD, every section and elevation). Prints the errors and warnings the
   checks find and fails on any exception, empty sheet or page error. Every template is expected

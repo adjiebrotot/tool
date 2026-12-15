@@ -198,7 +198,7 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A disconnector (an isolator) opens a circuit with no load on it, to give a visible gap for maintenance. It is designated Q1, Q2 or Q9 in a bay, and an earthing switch is often built onto the same frame. IEC 62271-102 covers both.</p>
-          <p>The column spacing, insulator height and overall height follow a maker's published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.45 m of insulator.</p>
+          <p>The column spacing, insulator height and overall height follow a maker's published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.50 m of insulator for a centre break. The double break uses 2.13 m and 1.43 m respectively.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -241,7 +241,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/disconnector-centre-break-132kv.svg" alt="Plan, front elevation and side elevation of the disconnector at 132 kV" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">132 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -259,11 +259,11 @@
 </details>
 <details class="cmp-fold"><summary>Double break</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Insulator height <span class="th-unit">m</span></th><th scope="col">Column spacing <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.77 × 5.01 × 3.27</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.45</td><td data-l="Column spacing, m">0.95</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.32 × 6.21 × 3.59</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td><td data-l="Column spacing, m">1.5</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.96 × 8.23 × 4.53</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td><td data-l="Column spacing, m">2.13</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">4.04 × 12 × 5.65</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td><td data-l="Column spacing, m">3.2</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">6.17 × 20.08 × 7.53</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td><td data-l="Column spacing, m">5.28</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.77 × 5.01 × 3.32</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.5</td><td data-l="Column spacing, m">0.95</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">2.32 × 6.21 × 3.82</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">1</td><td data-l="Column spacing, m">1.5</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.96 × 8.23 × 4.46</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.43</td><td data-l="Column spacing, m">2.13</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">4.04 × 12 × 5.85</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.5</td><td data-l="Column spacing, m">3.2</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">6.17 × 20.08 × 7.38</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.5</td><td data-l="Column spacing, m">5.28</td></tr>
 </tbody></table></div>
 </details>
 <details class="cmp-fold"><summary>Vertical break</summary>
@@ -277,29 +277,33 @@
 </details>
 <details class="cmp-fold"><summary>Pantograph</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Insulator height <span class="th-unit">m</span></th><th scope="col">Column spacing <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.71 × 3.69 × 5.18</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.45</td><td data-l="Column spacing, m">one column</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.71 × 4.89 × 5.5</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td><td data-l="Column spacing, m">one column</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.18 × 6.93 × 6.93</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td><td data-l="Column spacing, m">one column</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">3.2 × 9.98 × 9.18</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td><td data-l="Column spacing, m">one column</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">3.2 × 16.08 × 12.08</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td><td data-l="Column spacing, m">one column</td></tr>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.81 × 3.69 × 5.61</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.45</td><td data-l="Column spacing, m">0.6</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.81 × 4.89 × 5.93</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td><td data-l="Column spacing, m">0.6</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">2.34 × 6.93 × 7.36</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td><td data-l="Column spacing, m">0.6</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">3.55 × 9.98 × 9.61</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td><td data-l="Column spacing, m">0.6</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">4.58 × 16.08 × 12.51</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td><td data-l="Column spacing, m">0.6</td></tr>
 </tbody></table></div>
 </details>
     </section>
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 62271-102</strong> Check the open blade envelope and contact alignment. The integral earth blades interlock with the main blades. Verify isolation separately. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this disconnector from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Type</th><td data-l="Default">Centre break</td><td></td></tr>
+<tr><th scope="row">Type</th><td data-l="Default">Centre break</td><td>Centre break: two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing. Double break: the centre of three columns turns a blade that opens at both ends. Open, it swings to either side of the pole, so give it the phase spacing. Vertical break: the blade lifts to open, so the phase spacing can be tight, but it needs height above it. Pantograph: a scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV.</td></tr>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
 <tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td></td></tr>
 <tr><th scope="row">Column spacing</th><td data-l="Default">1.7 m</td><td>Centre to centre of the outer insulator columns of one pole.</td></tr>
 <tr><th scope="row">Earthing switch</th><td data-l="Default">None</td><td></td></tr>
+<tr><th scope="row">Bus side earth</th><td data-l="Default">Open</td><td>Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.</td></tr>
+<tr><th scope="row">Line side earth</th><td data-l="Default">Open</td><td>Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.</td></tr>
 <tr><th scope="row">Rated current</th><td data-l="Default">2,000 A</td><td>Sizes the blade tube.</td></tr>
 <tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td></td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -369,7 +373,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"ds","slug":"disconnector","name":"Disconnector","variants":[{"id":"centre-break","label":"Centre break","P":{"variant":"cb"}},{"id":"double-break","label":"Double break","P":{"variant":"db"}},{"id":"vertical-break","label":"Vertical break","P":{"variant":"vb"}},{"id":"pantograph","label":"Pantograph","P":{"variant":"pg"}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"disconnector-centre-break-33kv":{"L":1.52,"W":5.01,"H":3.23},"disconnector-centre-break-66kv":{"L":1.82,"W":6.21,"H":3.56},"disconnector-centre-break-132kv":{"L":2.53,"W":8.23,"H":4.5},"disconnector-centre-break-220kv":{"L":3.44,"W":11.25,"H":5.62},"disconnector-centre-break-400kv":{"L":4.99,"W":17.4,"H":7.51},"disconnector-double-break-33kv":{"L":1.77,"W":5.01,"H":3.27},"disconnector-double-break-66kv":{"L":2.32,"W":6.21,"H":3.59},"disconnector-double-break-132kv":{"L":2.96,"W":8.23,"H":4.53},"disconnector-double-break-220kv":{"L":4.04,"W":12,"H":5.65},"disconnector-double-break-400kv":{"L":6.17,"W":20.08,"H":7.53},"disconnector-vertical-break-33kv":{"L":1.52,"W":5.01,"H":3.75},"disconnector-vertical-break-66kv":{"L":1.82,"W":6.21,"H":4.37},"disconnector-vertical-break-132kv":{"L":2.53,"W":8.23,"H":6.01},"disconnector-vertical-break-220kv":{"L":3.44,"W":11.25,"H":8.01},"disconnector-vertical-break-400kv":{"L":4.99,"W":16.08,"H":11.38},"disconnector-pantograph-33kv":{"L":1.71,"W":3.69,"H":5.18},"disconnector-pantograph-66kv":{"L":1.71,"W":4.89,"H":5.5},"disconnector-pantograph-132kv":{"L":2.18,"W":6.93,"H":6.93},"disconnector-pantograph-220kv":{"L":3.2,"W":9.98,"H":9.18},"disconnector-pantograph-400kv":{"L":3.2,"W":16.08,"H":12.08}}}</script>
+<script type="application/json" id="cmpData">{"type":"ds","slug":"disconnector","name":"Disconnector","variants":[{"id":"centre-break","label":"Centre break","P":{"variant":"cb"}},{"id":"double-break","label":"Double break","P":{"variant":"db"}},{"id":"vertical-break","label":"Vertical break","P":{"variant":"vb"}},{"id":"pantograph","label":"Pantograph","P":{"variant":"pg"}}],"sizes":[{"id":"33kv","label":"33 kV (Um 36 kV)","kv":33},{"id":"66kv","label":"66 kV (Um 72.5 kV)","kv":66},{"id":"110kv","label":"110 kV (Um 123 kV)","kv":110},{"id":"132kv","label":"132 kV (Um 145 kV)","kv":132},{"id":"150kv","label":"150 kV (Um 170 kV)","kv":150},{"id":"220kv","label":"220 kV (Um 245 kV)","kv":220},{"id":"275kv","label":"275 kV (Um 300 kV)","kv":275},{"id":"330kv","label":"330 kV (Um 362 kV)","kv":330},{"id":"400kv","label":"400 kV (Um 420 kV)","kv":400},{"id":"500kv","label":"500 kV (Um 550 kV)","kv":500}],"main":"132kv","dims":{"disconnector-centre-break-33kv":{"L":1.52,"W":5.01,"H":3.23},"disconnector-centre-break-66kv":{"L":1.82,"W":6.21,"H":3.56},"disconnector-centre-break-132kv":{"L":2.53,"W":8.23,"H":4.5},"disconnector-centre-break-220kv":{"L":3.44,"W":11.25,"H":5.62},"disconnector-centre-break-400kv":{"L":4.99,"W":17.4,"H":7.51},"disconnector-double-break-33kv":{"L":1.77,"W":5.01,"H":3.32},"disconnector-double-break-66kv":{"L":2.32,"W":6.21,"H":3.82},"disconnector-double-break-132kv":{"L":2.96,"W":8.23,"H":4.46},"disconnector-double-break-220kv":{"L":4.04,"W":12,"H":5.85},"disconnector-double-break-400kv":{"L":6.17,"W":20.08,"H":7.38},"disconnector-vertical-break-33kv":{"L":1.52,"W":5.01,"H":3.75},"disconnector-vertical-break-66kv":{"L":1.82,"W":6.21,"H":4.37},"disconnector-vertical-break-132kv":{"L":2.53,"W":8.23,"H":6.01},"disconnector-vertical-break-220kv":{"L":3.44,"W":11.25,"H":8.01},"disconnector-vertical-break-400kv":{"L":4.99,"W":16.08,"H":11.38},"disconnector-pantograph-33kv":{"L":1.81,"W":3.69,"H":5.61},"disconnector-pantograph-66kv":{"L":1.81,"W":4.89,"H":5.93},"disconnector-pantograph-132kv":{"L":2.34,"W":6.93,"H":7.36},"disconnector-pantograph-220kv":{"L":3.55,"W":9.98,"H":9.61},"disconnector-pantograph-400kv":{"L":4.58,"W":16.08,"H":12.51}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

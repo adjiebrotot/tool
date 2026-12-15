@@ -43,7 +43,25 @@ export class Geo {
   slab(pg, z0, h, m) { return this.add({ k: 'slab', pg: pg.map(v => [v[0], v[1]]), z0, h, m }); }
 }
 
-export function sheds(h) { return Math.max(3, Math.round(h / 0.11)); }
+export function sheds(h, pitch = 110) {
+  return Math.max(3, Math.min(120, Math.round((h - 2 * collar(h)) * 1000 / pitch)));
+}
+const collar = L => Math.min(0.06, L * 0.06);
+
+// [axial distance, radius] in metres. A rounded lip, sloping upper face
+// and recessed underside drain water away from the core. Glass discs are uniform.
+export function insProfile(L, r, rc, n, material) {
+  const f = collar(L), end = Math.min(r, rc * 1.22), pitch = (L - 2 * f) / n;
+  const points = [[0, end], [f, end], [f, rc]];
+  for (let i = 0; i < n; i++) {
+    const z = f + pitch * (i + 0.5);
+    const R = material === 'glass' || i % 2 === 0 ? r : rc + (r - rc) * 0.72;
+    const t = Math.min(pitch * 0.42, material === 'poly' ? 0.021 : 0.042);
+    points.push([z - t, rc], [z - t * 0.35, R], [z, R], [z + t, rc]);
+  }
+  points.push([L - f, rc], [L - f, end], [L, end]);
+  return points;
+}
 export function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 export function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
 export function len(d) { return Math.hypot(d[0], d[1], d[2]); }
@@ -150,16 +168,62 @@ export function xf(o, yaw) {
   return v => [o[0] + v[0] * c - v[1] * s, o[1] + v[0] * s + v[1] * c, o[2] + (v[2] || 0)];
 }
 
-/* The members of a lattice primitive (chords, bracing, end frames) are worked out in view3d.js,
-   beside the 3D lattice that meshes them, so that file stays whole on its own; the drawings take
-   them from here. */
-export { latMembers } from './view3d.js';
+/* The members of a lattice primitive in 3D, for the drawings and the 3D view alike:
+   { chords: [[a, b] x4], faces: [{ n (outward normal), br: [[a, b]...] bracing and horizontals }],
+     ends: [corners at p, corners at q], taper: bool, u (unit axis), L }.
+   The faces are numbered so that opposite faces carry the same pattern, so a face seen square
+   on hides the one behind it in a drawing, as a draughtsman draws a tower face. */
+export function latMembers(q) {
+  const p = q.p, d = [q.q[0] - p[0], q.q[1] - p[1], q.q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]);
+  if (L < 0.05) return null;
+  const u = d.map(x => x / L);
+  let v;
+  if (Math.abs(u[2]) > 0.95) v = [Math.cos(q.yaw || 0), Math.sin(q.yaw || 0), 0];
+  else { v = [-u[1], u[0], 0]; const n = Math.hypot(v[0], v[1]); v = v.map(x => x / n); }
+  const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const w0 = q.w, w1 = q.w2 == null ? q.w : q.w2, h0 = q.h == null ? q.w : q.h;
+  const h1 = q.h2 == null ? h0 * (w0 > 0 ? w1 / w0 : 1) : q.h2;
+  const A = k => (w0 + (w1 - w0) * k / L) / 2, B = k => (h0 + (h1 - h0) * k / L) / 2;
+  const C = (s, t, k) => { const a = A(k) * s, b = B(k) * t; return [p[0] + u[0] * k + v[0] * a + w[0] * b, p[1] + u[1] * k + v[1] * a + w[1] * b, p[2] + u[2] * k + v[2] * a + w[2] * b]; };
+  const br = q.br || 'z';
+  // Panel points: about one local width apart (cross bracing a little longer), so a tapered
+  // member's panels shorten towards its narrow end
+  const f = br === 'x' ? 1.25 : 1;
+  const c0 = Math.max(0.3, Math.max(w0, h0) * f), c1 = Math.max(0.3, Math.max(w1, h1) * f);
+  const ks = [0];
+  if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
+    const n = Math.max(1, Math.round(L / (q.pan > 0 ? q.pan : c0)));
+    for (let i = 1; i <= n; i++) ks.push(L * i / n);
+  } else {
+    const n = Math.max(1, Math.round(L * Math.log(c1 / c0) / (c1 - c0)));
+    for (let i = 1; i <= n; i++) ks.push(L * (c0 * Math.pow(c1 / c0, i / n) - c0) / (c1 - c0));
+  }
+  const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const chords = cs.map(([s, t]) => [C(s, t, 0), C(s, t, L)]);
+  // Faces: t fixed (normal -w, +w) and s fixed (normal -v, +v), each running from -1 to +1
+  const faces = [[0, -1, w, -1], [1, 1, v, 1], [0, 1, w, 1], [1, -1, v, -1]].map(([sFixed, val, nv, sg]) => {
+    const P = (x, k) => sFixed ? C(val, x, k) : C(x, val, k);
+    const segs = [], hzAll = q.hz || br === 'k' || br === 'n';
+    for (let i = 0; i < ks.length - 1; i++) {
+      const k0 = ks[i], k1 = ks[i + 1];
+      if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
+      else if (br === 'k') { const a = P(-1, k1), b = P(1, k1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; segs.push([P(-1, k0), m], [P(1, k0), m]); }
+      else if (br === 'n') segs.push([P(-1, k0), P(1, k1)]);
+      else segs.push(i % 2 ? [P(1, k0), P(-1, k1)] : [P(-1, k0), P(1, k1)]);
+      if (hzAll && i > 0) segs.push([P(-1, k0), P(1, k0)]);
+    }
+    segs.push([P(-1, 0), P(1, 0)], [P(-1, L), P(1, L)]);
+    return { n: nv.map(x => x * sg), br: segs };
+  });
+  const ends = [0, L].map(k => cs.map(([s, t]) => C(s, t, k)));
+  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks };
+}
 
 /* ---- A switch's moving parts --------------------------------------------------------------
    A prim that moves when its switch operates carries mv: how it goes from the closed pose
    (f = 0) to the open one (f = 1), and at, the pose it was built in. Either a turn about the
-   axis a through p by ang radians (a blade on its column or hinge), or a stretch from p by the
-   factors s along the axes ax (a pantograph's scissor folding). movePrim(q, mv, from, to) gives
+   axis a through p by ang radians (a blade on its column or hinge), or a pantograph joint
+   translating along the horizontal and vertical axes of the linkage. movePrim(q, mv, from, to) gives
    the prim moved from pose from to pose to; the 3D view eases between them to animate the
    switch, and the parts build their open pose from the closed one with it. */
 export function movePrim(q, mv, from, to) {
@@ -172,6 +236,19 @@ export function movePrim(q, mv, from, to) {
     F = v => add(mv.p, D(sub(v, mv.p)));
     // A box turns with a turn about the vertical only (its yaw); a horizontal ring keeps level the same way
     if (q.k === 'box' && Math.abs(k[2]) > 0.999) n.yaw = (q.yaw || 0) + th * Math.sign(k[2]);
+  } else if (mv.k === 'scissor') {
+    // height is the pin-to-pin height, width the offset of one knee. Each link
+    // has length hypot(width, height/2), even between the two end stops.
+    const height = f => mv.height + (mv.folded - mv.height) * f;
+    const width = f => Math.sqrt(mv.width ** 2 + (mv.height ** 2 - height(f) ** 2) / 4);
+    const dz = height(to) - height(from), dx = (width(to) - width(from)) * mv.side;
+    const shift = (v, joint) => v.map((x, i) => x + (i === 2 ? dz * joint / 2 : 0)
+      + (joint === 1 ? dx * mv.ax[0][i] : 0));
+    if (q.pts) {
+      n.pts = q.pts.map(shift); // lower pin, knee, upper pin
+      return n;
+    }
+    F = v => shift(v, mv.joint); // rigid pins and contact head
   } else {
     const ax = mv.ax || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], fac = i => (1 + (mv.s[i] - 1) * to) / (1 + (mv.s[i] - 1) * from);
     F = v => { const d = sub(v, mv.p); let r = mv.p.slice(); for (let i = 0; i < 3; i++) r = add(r, ax[i].map(x => x * dot(d, ax[i]) * fac(i))); return r; };

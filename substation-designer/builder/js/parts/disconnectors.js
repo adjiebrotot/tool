@@ -28,10 +28,7 @@ import { movePrim } from '../geo.js';
 import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
-// A flat terminal pad (a four hole palm) at height z, from x0 outwards by dx.
-export function palm(g, x0, y, z, dx, w = 0.12) {
-  g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
-}
+export { palm } from './common.js';
 /* An operating mechanism on its support: a cabinet whose middle is about 1.2 m up (motor
    operated; small for a manual earthing switch drive), bolted to the support leg whose face is
    at yLeg by two channel brackets, and a vertical drive shaft from its top to zTop. */
@@ -102,13 +99,14 @@ export function earthBlade(g, o) {
   const sy = Math.sign(yc - y) || 1;
   g.box(xh, (y + yc) / 2, zf1 - 0.08, 0.16, Math.abs(yc - y) + 0.12, 0.1, 'galv');            // bracket off the frame
   g.box(xh, yc, zf1, 0.18, 0.14, 0.16, 'galv');                                                // hinge block
-  g.cyl(xh, yc, zr - 0.07, 0.05, 0.14, 'alu');                                                 // pivot
+  g.cylAx([xh, yc - 0.09, zr], [xh, yc + 0.09, zr], 0.05, 'alu');                                                 // pivot
   g.box(xh - s * (Lb + 0.02), yc, zf1 + 0.03, 0.06, 0.1, 0.14, 'galv');                        // rest clamp
   g.tube([[xh, yc - sy * 0.03, zr - 0.05], [xh, y, zf1 + 0.02]], 0.014, 'cu');                // earth braid to the frame
   // The fixed contact: a bracket from the live part and a jaw the blade tip enters
   if (Math.abs(xh - xs) > 0.05) g.box((xh + xs) / 2, y, zt - 0.1, Math.abs(xh - xs) + 0.1, 0.1, 0.06, 'alu');
   g.box(xh, (y + yc) / 2, zt - 0.1, 0.12, Math.abs(yc - y) + 0.1, 0.06, 'alu');
-  g.box(xh, yc, zc + 0.05, 0.1, 0.1, Math.max(0.05, zt - 0.1 - zc - 0.02), 'alu');
+  g.box(xh, yc, zc + 0.04, 0.1, 0.1, Math.max(0.04, zt - 0.10 - zc), 'alu');
+  for (const dy of [-0.036, 0.036]) g.box(xh, yc + dy, zc - 0.065, 0.09, 0.02, 0.115, 'cu');
   // The blade, folded along the frame (open) or standing in the jaw (closed), and the path the tip sweeps
   moving(g, !closed, { k: 'rot', p: [xh, yc, zr], a: [0, -s, 0], ang: QUARTER }, q => q.tube([[xh, yc, zr], [xh, yc, zc]], 0.026, 'alu'), !!o.tag);
   const pts = [];

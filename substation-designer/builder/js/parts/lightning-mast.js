@@ -1,7 +1,7 @@
 /* Lightning mast (mast): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other structures is in structures.js. */
 
-import { def, Geo, r2 } from './common.js';
+import { def, Geo, r2, riser } from './common.js';
 import { tubularAt, climbing } from './structures.js';
 
 /* ---- Lightning mast ------------------------------------------------------------------------ */
@@ -10,6 +10,7 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { z: { k: 'h' } },
   params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
+    { k: 'finial', label: 'Air terminal length', unit: 'm', min: 0.5, max: 3, step: 0.05, def: (c, P) => r2(Math.min(3, Math.max(1.5, 0.09 * P.h))), tip: 'Included in the overall mast height. The shielding study uses the tip elevation.' },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' }],
   /* The mast stands on a concrete pier. The tubular mast's round base flange is held by a ring
      of holding-down bolts, 8 to 20 m and 12 above (an 18 m monopole takes 10 × M30); it is two
@@ -20,7 +21,7 @@ def({
      angle or rolling sphere is struck from. */
   build(P) {
     const g = new Geo(), h = P.h;
-    const fin = r2(Math.min(3, Math.max(1.5, 0.09 * h)));
+    const fin = P.finial;
     g.box(0, 0, 0, 2.2, 2.2, 0.3, 'conc');
     const zb = 0.3, zt = Math.max(zb + 1, h - fin);
     if (P.style === 'tubular') {
@@ -39,8 +40,12 @@ def({
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const d of [-0.07, 0.07]) g.cyl(sx * wb / 2 + d, sy * wb / 2, zb + 0.04, 0.018, 0.07, 'galv');
       climbing(g, 0, 0, wb, wb, zb, zt);
     }
+    for (const s of [-1, 1]) {
+      riser(g, s * 1.11, 0, zb + 0.1, s);
+      g.tube([[s * 1.11, 0, zb + 0.07], [s, 0, zb + 0.025], [s * 0.25, 0, zb + 0.025]], 0.012, 'cu');
+    }
     g.cyl(0, 0, zt, 0.05, h - zt - 0.04, 'galv', 0.012);
-    g.sph(0, 0, h - 0.03, 0.035, 'galv');
+    g.sph(0, 0, h - 0.035, 0.035, 'galv');
     return { prims: g.p, term: {}, mast: h };
   },
 });

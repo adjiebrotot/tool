@@ -2,7 +2,7 @@
    What it shares with the other buildings is in buildings.js. */
 
 import { def, r2, Geo, riser } from './common.js';
-import { clamp, swing, circle } from './buildings.js';
+import { clamp, swing, circle, louvres } from './buildings.js';
 
 def({
   type: 'dg', name: 'Standby diesel generator', short: 'Diesel generator', group: 'site', desig: 'DG1', kind: 'item',
@@ -32,14 +32,16 @@ def({
     g.box(0, 0, 0.2 + ht, L, W, H - ht, 'cab');
     g.box(0, 0, 0.2 + H, L + 0.06, W + 0.06, 0.04, 'cab').noPlan = 1;   // canopy roof overhang
     g.box(L / 2 + 0.01, 0, 0.9, 0.02, W * 0.8, H - 0.8, 'door').noPlan = 1;   // radiator louvres
+    louvres(g, 'y', 0, L / 2 + 0.03, 0.9, W * 0.8, H - 0.8);
     const dn = Math.max(1, Math.round(L / 1.6));
     for (let i = 0; i < dn; i++) {
       const u = -L / 2 + (i + 0.5) * L / dn, dw = Math.min(1.0, L / dn - 0.2);
       g.box(u, -W / 2 - 0.01, 0.75, dw, 0.02, H - 0.7, 'door').noPlan = 1;   // doors, -y side
       g.box(u, W / 2 + 0.01, 0.9, dw, 0.02, H - 0.9, 'door').noPlan = 1;   // louvres, +y side
+      louvres(g, 'x', u, W / 2 + 0.03, 0.9, dw, H - 0.9);
+      g.box(u + dw * 0.35, -W / 2 - 0.04, H * 0.5 + 0.28, 0.035, 0.04, 0.15, 'steel').noPlan = 1;
+      swing(g, 'x', -W / 2, 0, { a: u - dw / 2, b: u + dw / 2, side: -1 }, 0.75);
     }
-    // Door swing of the -y side, first leaf, the way the plan of a maker's GA shows it
-    swing(g, 'x', -W / 2, 0, { a: -L / 2 + 0.2, b: -L / 2 + 0.2 + Math.min(1.0, L / dn - 0.2), side: -1, hinge: 'a' }, 0.8);
     // Exhaust: from the engine (the middle of the set) up through the roof, the silencer lying on
     // the roof towards the radiator, its stack and rain cap
     const zr = 0.2 + H + 0.04, xs0 = -0.1 * L, xs1 = xs0 + Math.min(1.4, L * 0.3);

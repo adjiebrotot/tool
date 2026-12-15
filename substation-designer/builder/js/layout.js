@@ -31,6 +31,8 @@ import { figs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang } from './geo.js';
 import { portalFrame, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, bundleParts, tubularAt, bundleSag } from './parts/structures.js';
+import { cvtDims } from './parts/instr.js';
+import { onPhase } from './parts/line.js';
 import { riser } from './parts/common.js';
 import { pickMesh, gridGeom } from './earth.js';
 
@@ -345,15 +347,31 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     if (pool.length) { const m = pool.reduce((s, e) => s + e.x, 0) / pool.length; if (Math.abs(m - bx) > 0.3) return Math.sign(m - bx); }
     return el.x >= bx ? 1 : -1;
   };
+  // A stacked trap is supported by the CVT directly below it. Resolve the
+  // cap from the actual stack even if the trap occurs first in the saved bay.
+  const mounts = new Map();
+  for (const el of els) if (el.type === 'lt' && el.P?.mount === 'cvt' && !el.bus && !el.link) {
+    const host = els.find(e => e.type === 'cvt' && !e.bus && !e.link && Math.abs(e.x - el.x) < 0.001);
+    if (host) mounts.set(el.id, host);
+  }
   const placed = [], byId = {};
   for (const el of els) {
     const defn = DEFS[el.type];
     if (!defn) continue;
     const P = resolveParams(defn, el.P, c);
+    const mount = mounts.get(el.id);
+    if (mount) {
+      const dims = cvtDims(c, resolveParams(DEFS.cvt, mount.P, c));
+      P.baseZ = dims.top + dims.cap + 0.13;
+    }
     const rot = el.rot === 180 ? Math.PI : 0, sg = rot ? -1 : 1;
-    const mk = () => ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null });
-    let ctx = mk();
     const bus = el.bus && busMap[el.bus];
+    // Earth blades and stacked carrier coils are specified by circuit side.
+    // Turn the mechanism without exchanging the bus and line connections.
+    const bx = bus ? busX(bus) : null;
+    const mk = (dir = bx != null && bx > el.x + 0.5 ? -1 : 1) =>
+      ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null, lineSide: dir * sg });
+    let ctx = mk();
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
       const dx = [], zs = [];
@@ -362,7 +380,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         const lb = inv(q);
         dx.push((lb[0] - el.x) * sg); zs.push(q[2]);
       });
-      ctx.link = { dx, z: Math.min(...zs) };
+      ctx.link = { dx, zs, z: Math.min(...zs) };
     }
     const toBay = v => [el.x + v[0] * sg, v[1] * sg, v[2]];
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
@@ -381,7 +399,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         return dir * (e.x - dir * L / 2 - far) > 0.3;
       });
       if (room && el.x > lo - reach - 0.5 && el.x < hi + reach + 0.5) {
-        ctx = mk();
+        ctx = mk(dir);
         out = defn.build(P.support === 'common' ? Object.assign({}, P, { support: 'individual' }) : P, ctx);
         term = termsOf(out); local = place(out.prims, [el.x, 0, 0], rot);
         const dx = term.map((t, k) => bxs[k] - (dir > 0 ? Math.min(t.a[0], t.b[0]) : Math.max(t.a[0], t.b[0])));
@@ -392,7 +410,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       }
     }
     for (const p of place(local, F.origin, F.yaw, el.id, 'eq')) S.prims.push(p);
-    const rec = { el, defn, P, term, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
+    const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     placed.push(rec); byId[el.id] = rec; S.els[el.id] = rec;
     const mid = term[1] || term[0];
     const tz = mid ? Math.max(...Object.values(mid).map(v => v[2])) : 3;
@@ -458,6 +476,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     for (const R of placed) {
       const T = R.term[k];
       if (!T) continue;
+      // The bottom spider sits on the CVT terminal. Only one path through
+      // the coil, never a parallel jumper bypassing it via the CVT.
+      if (R.mountId && !onPhase(R.P.phases, k)) continue;
+      if (R.el.type === 'cvt' && placed.some(t => t.mountId === R.el.id && onPhase(t.P.phases, k))) continue;
       const role = R.defn.role;
       const bus = R.el.bus && busMap[R.el.bus];
       if (role === 'shunt') {

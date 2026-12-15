@@ -52,6 +52,14 @@ export function wallRun(g, ax, c, a, b, t, z0, z1, ops = [], zf = 0.3) {
   }
   bx(u, b, z0, z1, 'bld');
 }
+// Vent blades on the exterior face, along local u. Keep the plan clear.
+export function louvres(g, ax, u, v, z, width, height) {
+  const n = Math.max(2, Math.round(height / 0.075));
+  for (let i = 0; i < n; i++) {
+    g.box(...XY(ax, u, v), z + (i + 0.36) * height / n,
+      ...XY(ax, width * 0.94, 0.025), 0.28 * height / n, 'galv').noPlan = 1;
+  }
+}
 // The plan symbol of a door: each leaf drawn open at 90 degrees and the arc its edge sweeps.
 export function swing(g, ax, c, t, o, zf) {
   const n = o.leaves || 1, w = (o.b - o.a) / n, s = o.side || 1, z = zf + 0.02;

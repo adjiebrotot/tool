@@ -19,7 +19,7 @@
    Each component is in a file of its own (line-gantry.js, lightning-mast.js); this file
    holds the pieces they share. */
 
-import { Geo, clearanceN, def, r2, riser } from './common.js';
+import { Geo, clearanceN, def, r2, riser, anchors } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
 // Line gantry column width across the bay (checks.js measures the phase to earth gap with it)
@@ -100,6 +100,7 @@ export function bundleParts(pts, n, r, o = {}) {
 export function pier(g, x, y, ax, ay, h = 0.3) {
   g.box(x, y, 0, ax, ay, h, 'conc');
   g.box(x, y, h, Math.max(0.2, ax - 0.25), Math.max(0.2, ay - 0.25), 0.03, 'steel');
+  anchors(g, x, y, h + 0.03, Math.max(0.2, ax - 0.25), Math.max(0.2, ay - 0.25));
   riser(g, x + ax / 2 + 0.01, y, h + 0.15);   // bonded to the earth grid up the pier to the base plate
   return h + 0.03;
 }

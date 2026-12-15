@@ -190,7 +190,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/fire-wall-in-place.svg" alt="Elevation of a transformer fire wall in the 132/33 kV zone substation template, with one added, the transformer fire wall in green, with the neutral earthing resistor and power transformer named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/fire-wall-in-place.svg" alt="Elevation of a transformer fire wall in the 132/33 kV zone substation template, with one added, the transformer fire wall in green, with the neutral earthing resistor, power transformer and surge arrester named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green: the 132/33 kV zone substation template, with one added, as the Designer draws it.</figcaption>
       </figure>
     </section>
@@ -204,7 +204,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="10x7m" selected>10 m long, 7 m high</option><option value="14x9m">14 m long, 9 m high</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">10.8 × 1.1 × 7.03 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">10.8 × 1.1 × 7 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -217,7 +217,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/fire-wall-10x7m.svg" alt="Plan, front elevation and side elevation of the transformer fire wall" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">10 m long, 7 m high, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">10 m long, 7 m high. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -225,18 +225,20 @@
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Length <span class="th-unit">m</span></th><th scope="col">Thickness <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">10 m long, 7 m high</th><td data-l="L × W × H, m">10.8 × 1.1 × 7.03</td><td data-l="Length, m">10</td><td data-l="Thickness, m">0.3</td><td data-l="Height, m">7</td></tr>
-<tr><th scope="row">14 m long, 9 m high</th><td data-l="L × W × H, m">14.8 × 1.1 × 9.03</td><td data-l="Length, m">14</td><td data-l="Thickness, m">0.3</td><td data-l="Height, m">9</td></tr>
+<tr><th scope="row">10 m long, 7 m high</th><td data-l="L × W × H, m">10.8 × 1.1 × 7</td><td data-l="Length, m">10</td><td data-l="Thickness, m">0.3</td><td data-l="Height, m">7</td></tr>
+<tr><th scope="row">14 m long, 9 m high</th><td data-l="L × W × H, m">14.8 × 1.1 × 9</td><td data-l="Length, m">14</td><td data-l="Thickness, m">0.3</td><td data-l="Height, m">9</td></tr>
 </tbody></table></div>
     </section>
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 61936-1</strong> Check the extent of the barrier against adjacent oil equipment. Verify the fire resistance of panels and joints separately. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this transformer fire wall from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 10 m long, 7 m high.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Length</th><td data-l="Default">10 m</td><td>As long as the bund it screens: a 60 MVA unit's bund is about 13 m long and 7 m wide.</td></tr>
+<tr><th scope="row">Maximum panel span</th><td data-l="Default">5 m</td><td>Maximum distance between column centres. Equal bays fit the wall length.</td></tr>
 <tr><th scope="row">Thickness</th><td data-l="Default">0.3 m</td><td></td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">7 m</td><td>IEC 61936-1 asks for a wall as long as the oil sump (the bund) it screens and as high as the top of the conservator, or of the tank where there is none. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120, with at least 1 m from the wall to the plant.</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">7 m</td><td>IEC 61936-1 asks for a wall as long as the bund it screens and as high as the conservator top, or the tank top where there is none.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -304,7 +306,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"fw","slug":"fire-wall","name":"Transformer fire wall","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"10x7m","label":"10 m long, 7 m high","P":{"L":10,"H":7}},{"id":"14x9m","label":"14 m long, 9 m high","P":{"L":14,"H":9}}],"main":"10x7m","dims":{"fire-wall-10x7m":{"L":10.8,"W":1.1,"H":7.03},"fire-wall-14x9m":{"L":14.8,"W":1.1,"H":9.03}}}</script>
+<script type="application/json" id="cmpData">{"type":"fw","slug":"fire-wall","name":"Transformer fire wall","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"10x7m","label":"10 m long, 7 m high","P":{"L":10,"H":7}},{"id":"14x9m","label":"14 m long, 9 m high","P":{"L":14,"H":9}}],"main":"10x7m","dims":{"fire-wall-10x7m":{"L":10.8,"W":1.1,"H":7},"fire-wall-14x9m":{"L":14.8,"W":1.1,"H":9}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

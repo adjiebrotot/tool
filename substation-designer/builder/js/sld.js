@@ -790,19 +790,21 @@ function drawStations(sc, x, y0, dir, st, o) {
 }
 // A disconnector's own earthing switch, on its busbar side (a), line side (b) or both
 function esOf(sc, e, x, yc, dir, side, bayId) {
-  const es = e.P && e.P.es;
+  const P = sc.X.S?.els?.[e.id]?.P || e.P;
+  const es = P && P.variant !== 'pg' && P.es;
   if (!es || es === 'none') return;
   const inner = yc - dir * 4.2, outer = yc + dir * 4.2;
   const pts = es === 'a' ? [inner] : es === 'b' ? [outer] : [inner, outer];
   for (const ye of pts) {
     sc.pl([[x, ye], [x + side * 2, ye]], C_EQ, e.id);
     sc.dot([x, ye], e.id);
-    shunt(sc, 'es', frame(x + side * 2, ye, side, 0), e.id);
+    const closed = P[ye === inner ? 'earthA' : 'earthB'] === 'closed';
+    shunt(sc, 'es', frame(x + side * 2, ye, side, 0), e.id, closed);
+    sc.used.add(closed ? 'esc' : 'es');
     // Its own tag: Q8 on a line side, Q51 on a busbar side
     const t = eqTag(sc.X.names, bayId, ye === inner ? 'Q51' : (e.desig === 'Q9' ? 'Q8' : 'Q52'));
     sc.txt(x + side * 2, ye + dir * 0 - 1.6, t, FS.rt, 'sd-s', side < 0 ? 'end' : 'start', e.id);
   }
-  sc.used.add('es');
 }
 
 function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {

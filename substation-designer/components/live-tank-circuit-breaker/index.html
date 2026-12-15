@@ -226,7 +226,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/live-tank-circuit-breaker-132kv.svg" alt="Plan, front elevation and side elevation of the live tank circuit breaker at 132 kV" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">132 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -244,19 +244,21 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 62271-100</strong> Check the pole centres, interrupter arrangement and terminal loads. The external indicator shows the position of the enclosed contacts. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this live tank circuit breaker from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Pole</th><td data-l="Default">I-type, one break</td><td>Live tank SF6 poles: one interrupter on a column up to 300 kV (Siemens 3AP1, ABB LTB E1), two in a T from 362 to 550 kV (3AP2, LTB E2, GE GL 317), four for 800 kV. Below 52 kV the outdoor breaker is a vacuum breaker.</td></tr>
+<tr><th scope="row">Pole</th><td data-l="Default">I-type, one break</td><td>I-type, one break: one SF6 interrupter on a column, up to 300 kV (Siemens 3AP1, ABB LTB E1). T-type, two breaks: two SF6 interrupters in a T, 362 to 550 kV (Siemens 3AP2, ABB LTB E2, GE GL 317). T-type, four breaks: four SF6 interrupters in a T, for 800 kV. Vacuum, three poles on one frame: the outdoor breaker below 52 kV.</td></tr>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
 <tr><th scope="row">Column insulator</th><td data-l="Default">1.22 m</td><td>The pole's own support column, from the maker's table: not the station post insulator.</td></tr>
 <tr><th scope="row">Interrupter length</th><td data-l="Default">1.16 m</td><td>Set by the breaking duty and the chamber the maker uses, so it does not follow the voltage in step.</td></tr>
-<tr><th scope="row">Support structure</th><td data-l="Default">One per phase</td><td>A common pole beam on two columns is built for a phase spacing up to about 2.5 m (ABB LTB D1/B: 1.05 to 2.5 m). Wider yard spacing takes one support per pole.</td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Tubular</td><td>Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.</td></tr>
-<tr><th scope="row">Operating mechanism</th><td data-l="Default">One for three poles</td><td>One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing. A two- or four-chamber pole is always operated pole by pole.</td></tr>
+<tr><th scope="row">Support structure</th><td data-l="Default">One per phase</td><td>A common pole beam on two columns suits a phase spacing up to about 2.5 m (ABB LTB D1/B). Wider spacing takes one support per pole.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Tubular</td><td>Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.</td></tr>
+<tr><th scope="row">Operating mechanism</th><td data-l="Default">One for three poles</td><td>One per pole where the line has single pole auto reclosing. A two- or four-chamber pole always has one per pole.</td></tr>
 <tr><th scope="row">Grading capacitors</th><td data-l="Default">Fitted</td><td>Across the chambers of a two- or four-break pole, where the specification asks for them. Many 420 and 550 kV poles have none.</td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
 <tr><th scope="row">Rated current</th><td data-l="Default">2,000 A</td><td>Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.</td></tr>
 <tr><th scope="row">Short-circuit breaking current</th><td data-l="Default">40 kA</td><td>IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 

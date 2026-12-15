@@ -1,0 +1,62 @@
+# Substation Designer component audit
+
+## Drawing basis
+
+The 25 component definitions support typical outdoor air-insulated substation layouts. The catalogue publishes 22 equipment types in 106 configurations. The builder also includes roads, cable trenches and duct crossings.
+
+Model coordinates are in metres at full size. The component SVG and 2D DXF label the projected envelope in millimetres. Heights start at finished ground level. A plan envelope includes the swing arcs and footing outlines drawn in that view. The overall envelope can exceed an individual part's nominal size. For example, the 10 m fire wall has a 10.8 m foundation. Read the component parameter for the wall length.
+
+In the builder, select a component and open **Drawing review**. **Connection points (mm)** gives local site east, north and level for the connection coordinates used by the conductor router. The bay's A end faces the bus and B faces the line before rotation. T is a tap. Coincident points appear once. A line trap lists only its fitted phases.
+
+In the 2D DXF, **G-ANNO-DIMS** contains dimension lines and text. Regenerate these labels after changing the model. **E-EQPT-HIDD** separates alternate blade positions and door swings. **S-FDN-HIDD** carries hidden foundation outlines. The component viewer and DXF use the same orthographic projections.
+
+## Reference dimensions and limits
+
+The starting sizes use the repository's existing class and manufacturer-family tables plus typical engineering proportions. The model interpolates between tabulated sizes. The catalogue does not establish a match to an individual manufacturer, order code or revision. No manufacturer drawing was independently verified in this audit.
+
+| Source in builder/js | Example at 132 kV nominal, 145 kV highest equipment voltage |
+| --- | --- |
+| classes.js, CLASSES | 3,000 mm phase centres, 2,700 mm support height and 8,500 mm bus level |
+| parts/common.js, DS_CB | 1,700 mm centre-break column spacing and 1,500 mm insulator |
+| parts/common.js, DS_DB | 2,130 mm double-break outer column spacing and 1,430 mm insulator |
+| parts/breakers.js, LT1 and DT_BUSH | 1,220 mm live-tank column, 1,164 mm interrupter table entry before rounding and 1,400 mm dead-tank bushing |
+| parts/disconnectors.js, PG_REACH | 2,300 mm nominal pantograph reach before adapting the supports to the bus |
+| parts/line.js, SA_UR and SA_H | Typical 120 kV arrester rating and 1,100 mm housing |
+
+The references below identify what to review for each equipment family. They do not certify dimensions or conformance. Check the applicable edition, utility specification and national requirements for each project. Before construction, reconcile equipment outlines, hole patterns, terminal loads, cable entries, operating envelopes and civil interfaces with approved drawings. A displayed switch position cannot establish electrical isolation. Insulator shed spacing controls the profile only. Dielectric coordination, pollution performance, short-circuit duties, shielding, structural loads and fire performance require separate engineering checks.
+
+## Findings and changes
+
+| Component | Geometry and interaction reviewed | Reference for review |
+| --- | --- | --- |
+| Live-tank breaker | Added mechanism hinges and a recessed O/I indicator. Sheet notes distinguish vacuum, single, double and four-break variants. The interrupter stays enclosed. | IEC 62271-100 |
+| Dead-tank breaker | Corrected projection of inclined bushing caps so front and side heights agree. Added bolted palms and mechanism indication. | IEC 62271-100 |
+| Disconnector | Corrected vertical blade sweep, centre contacts, double-break post height and fixed-length pantograph motion. Each phase follows its own bus elevation. Main and integral earth blade positions interlock. | IEC 62271-102 |
+| Earthing switch | Removed duplicate individual plinths. Aligned the connection with its palm and modelled pivot, braid and contact fingers. | IEC 62271-102 |
+| Current transformer | Extended compression barrels to the P1/P2 connection points. Checked both core arrangements and the housing profile. | IEC 61869-2 |
+| Inductive voltage transformer | Applied the adjustable shed profile and anchored support geometry. Exposed the primary tap coordinates. | IEC 61869-3 |
+| Capacitor voltage transformer | Used the actual cap level for a co-located line trap. Flagged carrier connections missing on selected phases. | IEC 61869-5 |
+| Surge arrester | Limited the flange thickness on short stacked units. Kept the declared stack height and exposed the top connection. | IEC 60099-4 |
+| Line trap | Removed the parallel path through a shared CVT mounting. Checked unsupported coils and matched the schedule count to the fitted phases. | IEC 60353 |
+| Post insulator | Replaced the fixed shed spacing with a shared material-dependent profile and retained bolted flanges and the conductor clamp. | IEC 60273, IEC 62231 |
+| Cable sealing end | Bridged the terminal fitting to its cable connection and aligned the 2D and 3D insulating body. | IEC 60502-4, IEC 60840, IEC 62067 according to voltage |
+| Line entry gantry | Added pier fasteners and adjustable suspension disc spacing. The section counts a single structure across the phases. | IEC 60826, IEC 60383 |
+| Power transformer | Kept radiator and cable box dimensions positive for short tanks. Added fan guards and bushing fasteners. Exposed winding and neutral terminal coordinates. | IEC 60076, IEC 60137 |
+| Shunt reactor | Applied the shared oil tank, cooling bank and bushing corrections to the reactor. Checked the neutral interface. | IEC 60076-6 |
+| Capacitor bank | Applied the shared insulator profile and pedestal anchors. Checked rack variants and incoming damping reactor terminals. | IEC 60871-1 |
+| Neutral earthing resistor | Added anchor hardware and corrected the warning plate orientation. Checked bushing and cable entries. | IEC 60076-25 |
+| Auxiliary transformer | Added a gland plate and cable glands. Checked the pole and pad variants. | IEC 60076 |
+| Control building | Added ventilation blades at the battery room where provided. Checked the room-dependent arrangement. | IEC 61936-1, IEC 62485-2 |
+| Marshalling kiosk | Added side louvres and nameplate detail. Checked the enclosure and access envelope. | IEC 60529, IEC 62208 |
+| Fire wall | Added a maximum panel span, joints and a cap finishing at the specified height. Corrected the example placement between transformers. | IEC 61936-1 |
+| Lightning mast | Added an adjustable air terminal inside the overall height, a rounded tip and two bonding paths. | IEEE 998 |
+| Standby diesel generator | Added louvres, handles and service door arcs. Checked enclosure dimensions. | ISO 8528 |
+| Road | Limited the end radii to available length so short dead ends fit. | IEC 61936-1 and local road requirements |
+| Cable trench | Added adjustable cover thickness and lifting sockets. Carried the cover setting through the connected trench layout. | IEC 61936-1, IEC 60287 |
+| Duct crossing | Measured cover to the top duct, exposed clear spacing and centred incomplete rows inside the concrete. | IEC 61936-1, IEC 60287 |
+
+## Reproducing the checks
+
+Run `node substation-designer/_audit/components.mjs` from the repository root. It varies one parameter at a time at each of the ten voltage classes. The sweep covers default values, numerical endpoints and enumerated options. It checks geometry, three orthographic views of each default, linkage lengths, interlocks, carrier mounting, phase counts, duct cover, DXF layers and dimensions across the catalogue. It compares the published default SVG files with the current generator. Testing a parameter at an extreme checks the software's handling of that input. Only an engineering review can establish whether an equipment combination is suitable for service.
+
+Use the [browser harness](README.md) for inspector edits, motion and 3D exports, template drawings, connection rules and road geometry. Regenerate the catalogue with the scripts in `_build` after changing component geometry or defaults.

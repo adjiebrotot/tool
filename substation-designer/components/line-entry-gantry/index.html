@@ -191,7 +191,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/line-entry-gantry-in-place.svg" alt="Elevation of a line entry gantry in Line 1 of the 132/33 kV zone substation template, the line entry gantry in green, with the surge arrester, cVT and disconnector named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/line-entry-gantry-in-place.svg" alt="Elevation of a line entry gantry in Line 1 of the 132/33 kV zone substation template, the line entry gantry in green, with the surge arrester and cVT named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green: Line 1 of the 132/33 kV zone substation template, as the Designer draws it.</figcaption>
       </figure>
     </section>
@@ -218,7 +218,7 @@
       <figure class="cmp-sheet" id="drawing" aria-labelledby="drawing-h">
         <h3 id="drawing-h">Outline drawing</h3>
         <div class="cmp-scroll" id="cmpSheet"><img src="img/line-entry-gantry-132kv.svg" alt="Plan, front elevation and side elevation of the line entry gantry at 132 kV" loading="lazy"></div>
-        <figcaption id="cmpSheetCap">132 kV, as the DXF drawing has it: plan, front elevation (along the bay) and side elevation (across it), with foundations dashed below ground.</figcaption>
+        <figcaption id="cmpSheetCap">132 kV. Plan dimensions include any footings and swing arcs shown. Heights are measured above finished ground. Dimensions in mm, CAD model in metres.</figcaption>
       </figure>
     </section>
 
@@ -236,6 +236,7 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
+      <p><strong>Drawing review · IEC 60826 / IEC 60383</strong> Check phase spacing, tension loads and earthwire attachment levels against the line design. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this line entry gantry from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Beam height</th><td data-l="Default">11.5 m</td><td>Height of the girder centre line, where the line is strained off.</td></tr>
@@ -243,6 +244,7 @@
 <tr><th scope="row">Structure</th><td data-l="Default">Lattice steel</td><td></td></tr>
 <tr><th scope="row">Tension string length</th><td data-l="Default">1.85 m</td><td>Overall length of each tension insulator string with its fittings. Double strings from 300 kV.</td></tr>
 <tr><th scope="row">Line shown beyond</th><td data-l="Default">12 m</td><td>Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.</td></tr>
+<tr><th scope="row">Disc spacing</th><td data-l="Default">146 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
 

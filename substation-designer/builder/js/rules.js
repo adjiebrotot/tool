@@ -52,6 +52,7 @@
 
    Each finding is { level: 'block' | 'warn', rule, ids[], o, title, text }.                  */
 
+import { onPhase } from './parts/line.js';
 import { DEFS } from './library.js';
 import { topZ } from './layout.js';
 
@@ -217,6 +218,11 @@ function bayRules(d, y, bay, bh, add, S) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('block', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
+    const P = S?.els?.[e.id]?.P;
+    if (e.type === 'ds' && P && P.state === 'closed' && (P.earthA === 'closed' || P.earthB === 'closed')) {
+      add('block', 'ds-interlock', [e.id, bay.id], nm(e) + ' has the main and earth blades closed together',
+        'Open the integral earthing blades before closing the disconnector. These drawing positions do not establish electrical isolation.');
+    }
     const key = isCb(e.type) ? 'cb' : e.type;
     counts[key] = (counts[key] || 0) + 1;
   }
@@ -256,6 +262,11 @@ function bayRules(d, y, bay, bh, add, S) {
   if (cb && lt && lt.x < cb.x - 0.01) add('block', 'trap-bus-side', [lt.id, bay.id], nm(lt) + ' is on the busbar side of the breaker', 'A line trap keeps the carrier signal on the line: it stands on the line side, past the breaker and the line disconnector, never on the busbar side.');
   if (lt && !cvt) add('warn', 'trap-no-cvt', [lt.id, bay.id], nm(lt) + ' has no coupling capacitor', 'A line trap works with a capacitor voltage transformer (the coupling capacitor) in the same bay; add one.');
   else if (lt && cvt && lt.x > cvt.x + 0.01) add('warn', 'trap-order', [lt.id, bay.id], nm(lt) + ' is on the line side of ' + nm(cvt), 'The trap is in series between the coupling point and the yard, so the carrier stays on the line: put it on the yard side of the capacitor voltage transformer.');
+  if (lt && cvt && S?.els?.[lt.id] && S.els[cvt.id]) {
+    const phases = [0, 1, 2].filter(k => onPhase(S.els[lt.id].P.phases, k) && !onPhase(S.els[cvt.id].P.hf, k));
+    if (phases.length) add('warn', 'carrier-phase', [lt.id, cvt.id], nm(cvt) + ' lacks a carrier terminal on ' + phases.map(k => 'L' + (k + 1)).join(', '),
+      'Match the CVT carrier terminals to the coupled phases of ' + nm(lt) + '.');
+  }
   // Earthing switches only on a section that can be isolated
   const dsBefore = (e, skip) => eq.some(q => q !== skip && q.type === 'ds' && !q.link && (q.bus || q.x < e.x - 0.01));
   if (y.buses.length) for (const e of eq) {

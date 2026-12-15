@@ -9,6 +9,12 @@
     "label": "Type",
     "unit": "",
     "tip": "",
+    "tipOpts": {
+     "cb": "two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.",
+     "db": "the centre of three columns turns a blade that opens at both ends. Open, it swings to either side of the pole, so give it the phase spacing.",
+     "vb": "the blade lifts to open, so the phase spacing can be tight, but it needs height above it.",
+     "pg": "a scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV."
+    },
     "opts": [
      [
       "cb",
@@ -34,6 +40,7 @@
     "label": "Normally",
     "unit": "",
     "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tipOpts": null,
     "opts": [
      [
       "closed",
@@ -51,6 +58,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -59,6 +67,7 @@
     "label": "Insulator height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -67,6 +76,7 @@
     "label": "Column spacing",
     "unit": "m",
     "tip": "Centre to centre of the outer insulator columns of one pole.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -75,6 +85,7 @@
     "label": "Earthing switch",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "none",
@@ -96,10 +107,47 @@
     "text": false
    },
    {
+    "k": "earthA",
+    "label": "Bus side earth",
+    "unit": "",
+    "tip": "Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "closed",
+      "Closed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "earthB",
+    "label": "Line side earth",
+    "unit": "",
+    "tip": "Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "closed",
+      "Closed"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
     "tip": "Sizes the blade tube.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -108,6 +156,7 @@
     "label": "Short-time current",
     "unit": "kA",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -116,6 +165,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -132,7 +182,8 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.",
+    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tipOpts": null,
     "opts": [
      [
       "lattice",
@@ -150,6 +201,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -160,6 +212,15 @@
       "Composite (silicone)"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -175,18 +236,21 @@
      "insH": 0.45,
      "A": 0.7,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.52,
      "W": 5.01,
      "H": 3.23
     },
-    "glb": 266076
+    "glb": 373580
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -199,18 +263,21 @@
      "insH": 0.77,
      "A": 1,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.82,
      "W": 6.21,
      "H": 3.56
     },
-    "glb": 309824
+    "glb": 427712
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -223,18 +290,21 @@
      "insH": 1.5,
      "A": 1.7,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.53,
      "W": 8.23,
      "H": 4.5
     },
-    "glb": 394524
+    "glb": 553864
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -247,18 +317,21 @@
      "insH": 2.3,
      "A": 2.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 3.44,
      "W": 11.25,
      "H": 5.62
     },
-    "glb": 526908
+    "glb": 729732
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -271,18 +344,21 @@
      "insH": 3.65,
      "A": 4.1,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 4.99,
      "W": 17.4,
      "H": 7.51
     },
-    "glb": 596884
+    "glb": 901100
    },
    "disconnector-double-break-33kv": {
     "variant": "double-break",
@@ -292,21 +368,24 @@
      "variant": "db",
      "state": "closed",
      "supH": 2.5,
-     "insH": 0.45,
+     "insH": 0.5,
      "A": 0.95,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.77,
      "W": 5.01,
-     "H": 3.27
+     "H": 3.32
     },
-    "glb": 304456
+    "glb": 440156
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -316,21 +395,24 @@
      "variant": "db",
      "state": "closed",
      "supH": 2.5,
-     "insH": 0.77,
+     "insH": 1,
      "A": 1.5,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.32,
      "W": 6.21,
-     "H": 3.59
+     "H": 3.82
     },
-    "glb": 369212
+    "glb": 551608
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -340,21 +422,24 @@
      "variant": "db",
      "state": "closed",
      "supH": 2.7,
-     "insH": 1.5,
+     "insH": 1.43,
      "A": 2.13,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.96,
      "W": 8.23,
-     "H": 4.53
+     "H": 4.46
     },
-    "glb": 486180
+    "glb": 668556
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -364,21 +449,24 @@
      "variant": "db",
      "state": "closed",
      "supH": 3,
-     "insH": 2.3,
+     "insH": 2.5,
      "A": 3.2,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 4.04,
      "W": 12,
-     "H": 5.65
+     "H": 5.85
     },
-    "glb": 665456
+    "glb": 959708
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -388,21 +476,24 @@
      "variant": "db",
      "state": "closed",
      "supH": 3.5,
-     "insH": 3.65,
+     "insH": 3.5,
      "A": 5.28,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 6.17,
      "W": 20.08,
-     "H": 7.53
+     "H": 7.38
     },
-    "glb": 816708
+    "glb": 1191620
    },
    "disconnector-vertical-break-33kv": {
     "variant": "vertical-break",
@@ -415,18 +506,21 @@
      "insH": 0.45,
      "A": 0.7,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.52,
      "W": 5.01,
      "H": 3.75
     },
-    "glb": 294148
+    "glb": 414332
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -439,18 +533,21 @@
      "insH": 0.77,
      "A": 1,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.82,
      "W": 6.21,
      "H": 4.37
     },
-    "glb": 354928
+    "glb": 490656
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -463,18 +560,21 @@
      "insH": 1.5,
      "A": 1.7,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.53,
      "W": 8.23,
      "H": 6.01
     },
-    "glb": 475904
+    "glb": 673832
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -487,18 +587,21 @@
      "insH": 2.3,
      "A": 2.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 3.44,
      "W": 11.25,
      "H": 8.01
     },
-    "glb": 627728
+    "glb": 890884
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -511,18 +614,21 @@
      "insH": 3.65,
      "A": 4.1,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 4.99,
      "W": 16.08,
      "H": 11.38
     },
-    "glb": 762080
+    "glb": 1168108
    },
    "disconnector-pantograph-33kv": {
     "variant": "pantograph",
@@ -533,20 +639,23 @@
      "state": "closed",
      "supH": 2.5,
      "insH": 0.45,
-     "A": 0,
+     "A": 0.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.71,
+     "L": 1.81,
      "W": 3.69,
-     "H": 5.18
+     "H": 5.61
     },
-    "glb": 183856
+    "glb": 269052
    },
    "disconnector-pantograph-66kv": {
     "variant": "pantograph",
@@ -557,20 +666,23 @@
      "state": "closed",
      "supH": 2.5,
      "insH": 0.77,
-     "A": 0,
+     "A": 0.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.71,
+     "L": 1.81,
      "W": 4.89,
-     "H": 5.5
+     "H": 5.93
     },
-    "glb": 217824
+    "glb": 313396
    },
    "disconnector-pantograph-132kv": {
     "variant": "pantograph",
@@ -581,20 +693,23 @@
      "state": "closed",
      "supH": 2.7,
      "insH": 1.5,
-     "A": 0,
+     "A": 0.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.18,
+     "L": 2.34,
      "W": 6.93,
-     "H": 6.93
+     "H": 7.36
     },
-    "glb": 290428
+    "glb": 427460
    },
    "disconnector-pantograph-220kv": {
     "variant": "pantograph",
@@ -605,20 +720,23 @@
      "state": "closed",
      "supH": 3,
      "insH": 2.3,
-     "A": 0,
+     "A": 0.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 3.2,
+     "L": 3.55,
      "W": 9.98,
-     "H": 9.18
+     "H": 9.61
     },
-    "glb": 380568
+    "glb": 561084
    },
    "disconnector-pantograph-400kv": {
     "variant": "pantograph",
@@ -629,20 +747,23 @@
      "state": "closed",
      "supH": 3.5,
      "insH": 3.65,
-     "A": 0,
+     "A": 0.6,
      "es": "none",
+     "earthA": "open",
+     "earthB": "open",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 3.2,
+     "L": 4.58,
      "W": 16.08,
-     "H": 12.08
+     "H": 12.51
     },
-    "glb": 529176
+    "glb": 792640
    }
   }
  },
@@ -655,7 +776,13 @@
     "k": "variant",
     "label": "Pole",
     "unit": "",
-    "tip": "Live tank SF6 poles: one interrupter on a column up to 300 kV (Siemens 3AP1, ABB LTB E1), two in a T from 362 to 550 kV (3AP2, LTB E2, GE GL 317), four for 800 kV. Below 52 kV the outdoor breaker is a vacuum breaker.",
+    "tip": "",
+    "tipOpts": {
+     "single": "one SF6 interrupter on a column, up to 300 kV (Siemens 3AP1, ABB LTB E1).",
+     "double": "two SF6 interrupters in a T, 362 to 550 kV (Siemens 3AP2, ABB LTB E2, GE GL 317).",
+     "quad": "four SF6 interrupters in a T, for 800 kV.",
+     "vac": "the outdoor breaker below 52 kV."
+    },
     "opts": [
      [
       "single",
@@ -681,6 +808,7 @@
     "label": "Normally",
     "unit": "",
     "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tipOpts": null,
     "opts": [
      [
       "closed",
@@ -698,6 +826,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -706,6 +835,7 @@
     "label": "Column insulator",
     "unit": "m",
     "tip": "The pole's own support column, from the maker's table: not the station post insulator.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -714,6 +844,7 @@
     "label": "Interrupter length",
     "unit": "m",
     "tip": "Set by the breaking duty and the chamber the maker uses, so it does not follow the voltage in step.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -721,7 +852,8 @@
     "k": "support",
     "label": "Support structure",
     "unit": "",
-    "tip": "A common pole beam on two columns is built for a phase spacing up to about 2.5 m (ABB LTB D1/B: 1.05 to 2.5 m). Wider yard spacing takes one support per pole.",
+    "tip": "A common pole beam on two columns suits a phase spacing up to about 2.5 m (ABB LTB D1/B). Wider spacing takes one support per pole.",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -738,7 +870,8 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.",
+    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tipOpts": null,
     "opts": [
      [
       "lattice",
@@ -755,7 +888,8 @@
     "k": "mech",
     "label": "Operating mechanism",
     "unit": "",
-    "tip": "One spring mechanism linked to all three poles, or one per pole where the line has single pole auto reclosing. A two- or four-chamber pole is always operated pole by pole.",
+    "tip": "One per pole where the line has single pole auto reclosing. A two- or four-chamber pole always has one per pole.",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -773,6 +907,7 @@
     "label": "Grading capacitors",
     "unit": "",
     "tip": "Across the chambers of a two- or four-break pole, where the specification asks for them. Many 420 and 550 kV poles have none.",
+    "tipOpts": null,
     "opts": [
      [
       "yes",
@@ -790,6 +925,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -807,6 +943,7 @@
     "label": "Rated current",
     "unit": "A",
     "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -815,6 +952,16 @@
     "label": "Short-circuit breaking current",
     "unit": "kA",
     "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -836,14 +983,15 @@
      "gcap": "yes",
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.6,
      "W": 1.94,
      "H": 3.58
     },
-    "glb": 133304
+    "glb": 199756
    },
    "live-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -861,14 +1009,15 @@
      "gcap": "yes",
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.61,
      "W": 6.03,
      "H": 4.59
     },
-    "glb": 238832
+    "glb": 349600
    },
    "live-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -886,14 +1035,15 @@
      "gcap": "yes",
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.68,
      "W": 6.73,
      "H": 5.34
     },
-    "glb": 245592
+    "glb": 381132
    },
    "live-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -911,14 +1061,15 @@
      "gcap": "yes",
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.71,
      "W": 9.79,
      "H": 7.13
     },
-    "glb": 333588
+    "glb": 526876
    },
    "live-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -936,14 +1087,15 @@
      "gcap": "yes",
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 6.34,
      "W": 15.89,
      "H": 8.01
     },
-    "glb": 830888
+    "glb": 1302952
    }
   }
  },
@@ -957,6 +1109,7 @@
     "label": "Normally",
     "unit": "",
     "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tipOpts": null,
     "opts": [
      [
       "closed",
@@ -973,7 +1126,8 @@
     "k": "frame",
     "label": "Poles",
     "unit": "",
-    "tip": "Gang operated on one frame up to 245 kV; above it each pole stands on its own frame with its own mechanism (independent pole operation, GE DT, Siemens SPS2 362 kV).",
+    "tip": "Gang operated on one frame up to 245 kV. Above it each pole has its own frame and mechanism (GE DT, Siemens SPS2 362 kV).",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -991,6 +1145,7 @@
     "label": "Pole spacing",
     "unit": "m",
     "tip": "Centre to centre of the tanks on the common frame: the breaker's own, closer than the yard's phase spacing.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -999,6 +1154,7 @@
     "label": "Tank axis height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1007,6 +1163,7 @@
     "label": "Bushing length",
     "unit": "m",
     "tip": "From the maker's outline: a little over the external strike distance to ground.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1015,6 +1172,7 @@
     "label": "Bushing tilt",
     "unit": "°",
     "tip": "How far each pole's two bushings lean apart along the pole, in a V.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1023,6 +1181,7 @@
     "label": "Outer pole lean",
     "unit": "°",
     "tip": "How far the outer poles' bushings lean out across the phases, so their terminals keep the phase to phase clearance on a compact frame.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1031,6 +1190,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -1048,6 +1208,7 @@
     "label": "Rated current",
     "unit": "A",
     "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1056,6 +1217,16 @@
     "label": "Short-circuit breaking current",
     "unit": "kA",
     "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -1075,14 +1246,15 @@
      "lean": 25,
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.69,
      "W": 4.83,
-     "H": 3.31
+     "H": 3.32
     },
-    "glb": 225460
+    "glb": 297092
    },
    "dead-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1098,14 +1270,15 @@
      "lean": 30,
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.97,
-     "W": 5.13,
-     "H": 3.55
+     "W": 5.16,
+     "H": 3.56
     },
-    "glb": 247056
+    "glb": 329064
    },
    "dead-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1121,14 +1294,15 @@
      "lean": 30,
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 3.78,
-     "W": 6.79,
-     "H": 4.32
+     "W": 6.83,
+     "H": 4.33
     },
-    "glb": 312284
+    "glb": 432320
    },
    "dead-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1144,14 +1318,15 @@
      "lean": 30,
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 4.77,
      "W": 8.43,
-     "H": 5.14
+     "H": 5.15
     },
-    "glb": 412524
+    "glb": 570564
    },
    "dead-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1167,14 +1342,15 @@
      "lean": 0,
      "mat": "porc",
      "Ir": 2000,
-     "Isc": 40
+     "Isc": 40,
+     "shedPitch": 65
     },
     "dims": {
      "L": 7.04,
      "W": 18.23,
      "H": 7.25
     },
-    "glb": 581460
+    "glb": 824884
    }
   }
  },
@@ -1188,6 +1364,7 @@
     "label": "Normally",
     "unit": "",
     "tip": "How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C. Double-click it in any view to open or close it.",
+    "tipOpts": null,
     "opts": [
      [
       "closed",
@@ -1205,6 +1382,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1213,6 +1391,7 @@
     "label": "Insulator height",
     "unit": "m",
     "tip": "The same station post as a disconnector at this insulation level (IEC 60273).",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1221,6 +1400,7 @@
     "label": "Short-time current",
     "unit": "kA",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1229,6 +1409,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -1245,7 +1426,8 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is the usual AIS choice in Europe and India; Australian utilities ask for open steel without cross bracing (hollow sections), the tubular choice and the default on an AS 2067 yard.",
+    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tipOpts": null,
     "opts": [
      [
       "lattice",
@@ -1263,6 +1445,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -1273,6 +1456,15 @@
       "Composite (silicone)"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -1288,14 +1480,15 @@
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.91,
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 164208
+    "glb": 218280
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1308,14 +1501,15 @@
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.91,
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 182652
+    "glb": 241904
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1328,14 +1522,15 @@
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.61,
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 218940
+    "glb": 298924
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1348,14 +1543,15 @@
      "Ik": 40,
      "support": "common",
      "supStyle": "lattice",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.43,
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 290780
+    "glb": 392520
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1368,14 +1564,15 @@
      "Ik": 40,
      "support": "individual",
      "supStyle": "tube",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 3.81,
      "W": 16.03,
      "H": 7.31
     },
-    "glb": 348996
+    "glb": 486648
    }
   }
  },
@@ -1389,6 +1586,10 @@
     "label": "Design",
     "unit": "",
     "tip": "",
+    "tipOpts": {
+     "head": "the cores sit in a head on top of the insulator, the primary terminals either side of it.",
+     "tank": "the cores sit in a tank at the bottom; the primary runs down the insulator and back in a hairpin."
+    },
     "opts": [
      [
       "head",
@@ -1406,6 +1607,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1413,7 +1615,8 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um, chosen for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. A coastal or industrial site needs the heavier classes, and the housing grows with it. Sets the insulator height's default.",
+    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1422,6 +1625,7 @@
     "label": "Head diameter",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1430,6 +1634,7 @@
     "label": "Insulator height",
     "unit": "m",
     "tip": "Flange to flange. The default puts P1/P2 where the makers' tables do at this voltage and creepage.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1438,6 +1643,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -1455,6 +1661,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -1472,6 +1679,7 @@
     "label": "Ratio",
     "unit": "",
     "tip": "Primary current (A) and the tapping, over the 1 A secondary.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -1480,8 +1688,18 @@
     "label": "Cores",
     "unit": "",
     "tip": "Class of each core: protection, then metering.",
+    "tipOpts": null,
     "opts": null,
     "text": true
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
    }
   ],
   "files": {
@@ -1498,14 +1716,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.79,
+     "L": 1.84,
      "W": 5,
      "H": 4.13
     },
-    "glb": 304008
+    "glb": 340364
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -1520,14 +1739,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.82,
+     "L": 1.87,
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 319564
+    "glb": 355936
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -1542,14 +1762,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.89,
+     "L": 1.94,
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 344332
+    "glb": 396240
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -1564,14 +1785,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.73,
+     "L": 2.78,
      "W": 9.82,
      "H": 6.54
     },
-    "glb": 344788
+    "glb": 431828
    },
    "current-transformer-head-400kv": {
     "variant": "head",
@@ -1586,14 +1808,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.88,
+     "L": 2.93,
      "W": 15.99,
      "H": 8.2
     },
-    "glb": 419812
+    "glb": 527596
    },
    "current-transformer-tank-33kv": {
     "variant": "tank",
@@ -1608,14 +1831,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.84,
+     "L": 1.89,
      "W": 5,
      "H": 3.89
     },
-    "glb": 287912
+    "glb": 324288
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -1630,14 +1854,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.88,
+     "L": 1.93,
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 293096
+    "glb": 329472
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -1652,14 +1877,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.94,
+     "L": 1.99,
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 328252
+    "glb": 390528
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -1674,14 +1900,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.78,
+     "L": 2.83,
      "W": 9.95,
      "H": 6.4
     },
-    "glb": 362372
+    "glb": 459780
    },
    "current-transformer-tank-400kv": {
     "variant": "tank",
@@ -1696,14 +1923,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S"
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.94,
+     "L": 2.99,
      "W": 16.12,
      "H": 8.3
     },
-    "glb": 414216
+    "glb": 547920
    }
   }
  },
@@ -1717,6 +1945,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1724,7 +1953,8 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um, chosen for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. A coastal or industrial site needs the heavier classes, and the housing grows with it. Sets the insulator height's default.",
+    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1733,6 +1963,7 @@
     "label": "Insulator height",
     "unit": "m",
     "tip": "Flange to flange. The default gives the makers' overall height at this voltage and creepage.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1741,6 +1972,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -1758,6 +1990,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -1775,6 +2008,7 @@
     "label": "Ratio",
     "unit": "",
     "tip": "Primary over the secondary windings, in kV.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -1783,8 +2017,18 @@
     "label": "Class",
     "unit": "",
     "tip": "Metering class, then protection class.",
+    "tipOpts": null,
     "opts": null,
     "text": true
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
    }
   ],
   "files": {
@@ -1799,14 +2043,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "33/√3 : 0.11/√3 : 0.11/√3 kV",
-     "cls": "0.2/3P"
+     "cls": "0.2/3P",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.74,
      "W": 5,
      "H": 3.77
     },
-    "glb": 226944
+    "glb": 258696
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -1819,14 +2064,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "66/√3 : 0.11/√3 : 0.11/√3 kV",
-     "cls": "0.2/3P"
+     "cls": "0.2/3P",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.75,
      "W": 6.2,
      "H": 4.11
     },
-    "glb": 242492
+    "glb": 279436
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -1839,14 +2085,15 @@
      "support": "common",
      "mat": "porc",
      "ratio": "132/√3 : 0.11/√3 : 0.11/√3 kV",
-     "cls": "0.2/3P"
+     "cls": "0.2/3P",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.78,
      "W": 8.21,
      "H": 5.03
     },
-    "glb": 277644
+    "glb": 330132
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -1859,14 +2106,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "220/√3 : 0.11/√3 : 0.11/√3 kV",
-     "cls": "0.2/3P"
+     "cls": "0.2/3P",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.59,
      "W": 9.9,
      "H": 6.4
     },
-    "glb": 296524
+    "glb": 389332
    },
    "voltage-transformer-400kv": {
     "variant": "",
@@ -1879,14 +2127,15 @@
      "support": "individual",
      "mat": "porc",
      "ratio": "400/√3 : 0.11/√3 : 0.11/√3 kV",
-     "cls": "0.2/3P"
+     "cls": "0.2/3P",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.75,
      "W": 16.07,
      "H": 8.79
     },
-    "glb": 393296
+    "glb": 537944
    }
   }
  },
@@ -1900,6 +2149,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1907,7 +2157,8 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um, chosen for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. A coastal or industrial site needs the heavier classes, and the housing grows with it. Sets the insulator height's default.",
+    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1915,7 +2166,8 @@
     "k": "stackH",
     "label": "Capacitor stack height",
     "unit": "m",
-    "tip": "Standard capacitor units stacked: the makers' unit lengths at 25 mm/kV, longer for a heavier pollution class. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.",
+    "tip": "Makers' unit lengths at 25 mm/kV, longer for heavier pollution. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1924,6 +2176,7 @@
     "label": "Capacitor units",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -1932,6 +2185,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -1949,6 +2203,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -1965,7 +2220,8 @@
     "k": "hf",
     "label": "Carrier (HF) terminal",
     "unit": "",
-    "tip": "Power line carrier is coupled through the CVT: the carrier entrance bushing, its earthing switch, the drain coil and spark gap sit in the terminal box, and a coaxial cable leaves through its gland plate. Fit it where the line has a line trap; a line bay drawn with a trap has it.",
+    "tip": "Couples power line carrier through the CVT's terminal box. Fit it on the phases with a line trap; a line bay drawn with a trap has it.",
+    "tipOpts": null,
     "opts": [
      [
       "no",
@@ -2007,6 +2263,7 @@
     "label": "Ratio",
     "unit": "",
     "tip": "Primary over the secondary windings, in kV.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -2015,6 +2272,7 @@
     "label": "Class",
     "unit": "",
     "tip": "Metering class, then protection class.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -2023,6 +2281,16 @@
     "label": "Capacitance",
     "unit": "pF",
     "tip": "Of the whole divider. Sets the carrier coupling and the burden it can carry.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -2042,14 +2310,15 @@
      "hf": "no",
      "ratio": "66/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
-     "C": 10000
+     "C": 10000,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.8,
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 177684
+    "glb": 209448
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2065,14 +2334,15 @@
      "hf": "no",
      "ratio": "132/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
-     "C": 8800
+     "C": 8800,
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.8,
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 207656
+    "glb": 254960
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2088,14 +2358,15 @@
      "hf": "no",
      "ratio": "220/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
-     "C": 6600
+     "C": 6600,
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.52,
      "W": 9.78,
      "H": 5.9
     },
-    "glb": 256896
+    "glb": 335164
    },
    "capacitor-voltage-transformer-400kv": {
     "variant": "",
@@ -2111,14 +2382,15 @@
      "hf": "no",
      "ratio": "400/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
-     "C": 4400
+     "C": 4400,
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.59,
      "W": 15.92,
      "H": 7.76
     },
-    "glb": 326468
+    "glb": 447208
    }
   }
  },
@@ -2132,6 +2404,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2139,7 +2412,8 @@
     "k": "Ur",
     "label": "Rated voltage Ur",
     "unit": "kV",
-    "tip": "Rated voltage of the arrester: about 0.8 Um on a solidly earthed system, at least 0.97 Um where the neutral is earthed through a resistor or reactor and earth faults clear within 10 s (1.24 Um if they take longer). A higher Ur gives a taller arrester.",
+    "tip": "About 0.8 Um with a solidly earthed neutral. Earthed through a resistor or reactor, at least 0.97 Um if faults clear within 10 s, 1.24 Um if slower.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2147,7 +2421,8 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "Station class of IEC 60099-4:2014, rated by its thermal energy Wth and repetitive charge transfer Qrs: SL low, SM medium (10 kA), SH high duty (20 kA; long lines, cable ends, high Um).",
+    "tip": "IEC 60099-4 station class, by thermal energy and charge transfer: SL low, SM medium (10 kA), SH high (20 kA, for long lines, cable ends, high Um).",
+    "tipOpts": null,
     "opts": [
      [
       "SL",
@@ -2169,6 +2444,7 @@
     "label": "Arrester height",
     "unit": "m",
     "tip": "Housing height. Grows with the rated voltage Ur the arrester is chosen for.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2177,6 +2453,7 @@
     "label": "Stacked units",
     "unit": "",
     "tip": "Metal-oxide units stack in series, each about 1.7 m at most, flanged end to end.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2185,6 +2462,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -2202,6 +2480,7 @@
     "label": "Housing",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "poly",
@@ -2212,6 +2491,15 @@
       "Porcelain"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -2227,14 +2515,15 @@
      "h": 0.5,
      "units": 1,
      "support": "common",
-     "mat": "poly"
+     "mat": "poly",
+     "shedPitch": 50
     },
     "dims": {
      "L": 0.85,
      "W": 4.87,
      "H": 3.38
     },
-    "glb": 209116
+    "glb": 270764
    },
    "surge-arrester-66kv": {
     "variant": "",
@@ -2247,14 +2536,15 @@
      "h": 0.74,
      "units": 1,
      "support": "common",
-     "mat": "poly"
+     "mat": "poly",
+     "shedPitch": 50
     },
     "dims": {
      "L": 0.85,
      "W": 6.06,
      "H": 3.62
     },
-    "glb": 219520
+    "glb": 291532
    },
    "surge-arrester-132kv": {
     "variant": "",
@@ -2267,14 +2557,15 @@
      "h": 1.1,
      "units": 1,
      "support": "common",
-     "mat": "poly"
+     "mat": "poly",
+     "shedPitch": 50
     },
     "dims": {
      "L": 0.85,
      "W": 8.08,
      "H": 4.18
     },
-    "glb": 239100
+    "glb": 326672
    },
    "surge-arrester-220kv": {
     "variant": "",
@@ -2287,14 +2578,15 @@
      "h": 1.85,
      "units": 2,
      "support": "individual",
-     "mat": "poly"
+     "mat": "poly",
+     "shedPitch": 50
     },
     "dims": {
      "L": 0.79,
      "W": 9.78,
      "H": 5.23
     },
-    "glb": 276100
+    "glb": 404996
    },
    "surge-arrester-400kv": {
     "variant": "",
@@ -2307,14 +2599,15 @@
      "h": 3,
      "units": 2,
      "support": "individual",
-     "mat": "poly"
+     "mat": "poly",
+     "shedPitch": 50
     },
     "dims": {
      "L": 1.1,
      "W": 16.1,
      "H": 6.88
     },
-    "glb": 329384
+    "glb": 520488
    }
   }
  },
@@ -2328,6 +2621,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2336,6 +2630,11 @@
     "label": "Mounting",
     "unit": "",
     "tip": "",
+    "tipOpts": {
+     "post": "the coil stands on three post insulators on its own pedestal.",
+     "cvt": "set Along the bay to the same distance as the CVT. The mounting height then follows its top terminal.",
+     "hang": "the coil hangs on an insulator string under its own beam, or under the line entry gantry's beam when placed there."
+    },
     "opts": [
      [
       "post",
@@ -2357,6 +2656,7 @@
     "label": "Coupled phases",
     "unit": "",
     "tip": "Carrier couples one phase to earth or two phases to each other, and only those phases have a trap. The other phases run straight through.",
+    "tipOpts": null,
     "opts": [
      [
       "L1L2",
@@ -2394,6 +2694,7 @@
     "label": "Hung from",
     "unit": "",
     "tip": "The gantry beam only where the trap stands at the gantry; anywhere else it takes a beam of its own.",
+    "tipOpts": null,
     "opts": [
      [
       "own",
@@ -2411,6 +2712,7 @@
     "label": "Bird barrier",
     "unit": "",
     "tip": "A flat glass-fibre grid across the top spider that keeps birds from nesting in the coil, mostly ordered for hung traps.",
+    "tipOpts": null,
     "opts": [
      [
       "no",
@@ -2428,6 +2730,7 @@
     "label": "Mounting height",
     "unit": "m",
     "tip": "On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2436,6 +2739,7 @@
     "label": "Rated current",
     "unit": "A",
     "tip": "Continuous current the winding carries. A higher current means a thicker, taller coil.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2444,6 +2748,7 @@
     "label": "Inductance",
     "unit": "mH",
     "tip": "Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2452,6 +2757,7 @@
     "label": "Pedestal insulators",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2460,6 +2766,7 @@
     "label": "Coil diameter",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2468,6 +2775,7 @@
     "label": "Coil height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2476,6 +2784,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -2486,6 +2795,15 @@
       "Composite (silicone)"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -2500,20 +2818,21 @@
      "phases": "L1L2",
      "beam": "own",
      "bird": "no",
-     "baseZ": 3.81,
+     "baseZ": 3.88,
      "Ir": 2000,
      "mH": 0.5,
      "insH": 0.77,
      "coilD": 1.39,
      "coilH": 1.14,
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.66,
+     "L": 1.79,
      "W": 3.41,
      "H": 4.62
     },
-    "glb": 203108
+    "glb": 265808
    },
    "line-trap-132kv": {
     "variant": "",
@@ -2525,20 +2844,21 @@
      "phases": "L1L2",
      "beam": "own",
      "bird": "no",
-     "baseZ": 4.58,
+     "baseZ": 4.65,
      "Ir": 2000,
      "mH": 0.5,
      "insH": 1.5,
      "coilD": 1.39,
      "coilH": 1.14,
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 1.66,
+     "L": 1.79,
      "W": 4.41,
      "H": 5.55
     },
-    "glb": 275692
+    "glb": 379864
    },
    "line-trap-220kv": {
     "variant": "",
@@ -2550,20 +2870,21 @@
      "phases": "L1L2",
      "beam": "own",
      "bird": "no",
-     "baseZ": 5.83,
+     "baseZ": 5.9,
      "Ir": 2000,
      "mH": 1,
      "insH": 2.3,
      "coilD": 1.76,
      "coilH": 1.57,
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.03,
+     "L": 2.16,
      "W": 6.28,
      "H": 7.08
     },
-    "glb": 348264
+    "glb": 514652
    },
    "line-trap-400kv": {
     "variant": "",
@@ -2575,20 +2896,21 @@
      "phases": "L1L2",
      "beam": "own",
      "bird": "no",
-     "baseZ": 7.69,
+     "baseZ": 7.76,
      "Ir": 2000,
      "mH": 1,
      "insH": 3.65,
      "coilD": 1.76,
      "coilH": 1.57,
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
-     "L": 2.03,
+     "L": 2.16,
      "W": 9.46,
      "H": 8.93
     },
-    "glb": 504924
+    "glb": 754252
    }
   }
  },
@@ -2602,6 +2924,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2610,6 +2933,7 @@
     "label": "Insulator height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2618,6 +2942,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -2635,6 +2960,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -2645,6 +2971,15 @@
       "Composite (silicone)"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -2657,14 +2992,15 @@
      "supH": 2.5,
      "insH": 0.45,
      "support": "individual",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.7,
      "W": 3.5,
      "H": 3.34
     },
-    "glb": 140236
+    "glb": 161436
    },
    "post-insulator-66kv": {
     "variant": "",
@@ -2674,14 +3010,15 @@
      "supH": 2.5,
      "insH": 0.77,
      "support": "individual",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.7,
      "W": 4.7,
      "H": 3.66
     },
-    "glb": 166220
+    "glb": 182232
    },
    "post-insulator-132kv": {
     "variant": "",
@@ -2691,14 +3028,15 @@
      "supH": 2.7,
      "insH": 1.5,
      "support": "individual",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.71,
      "W": 6.71,
      "H": 4.59
     },
-    "glb": 228392
+    "glb": 239224
    },
    "post-insulator-220kv": {
     "variant": "",
@@ -2708,14 +3046,15 @@
      "supH": 3,
      "insH": 2.3,
      "support": "individual",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.8,
      "W": 9.8,
      "H": 5.69
     },
-    "glb": 330672
+    "glb": 341500
    },
    "post-insulator-400kv": {
     "variant": "",
@@ -2725,14 +3064,15 @@
      "supH": 3.5,
      "insH": 3.65,
      "support": "individual",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 0.94,
      "W": 15.94,
      "H": 7.54
     },
-    "glb": 451596
+    "glb": 446904
    }
   }
  },
@@ -2746,6 +3086,7 @@
     "label": "Support height",
     "unit": "m",
     "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2754,6 +3095,7 @@
     "label": "Termination height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2762,6 +3104,7 @@
     "label": "Cable",
     "unit": "",
     "tip": "Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -2770,6 +3113,7 @@
     "label": "Support structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "common",
@@ -2787,6 +3131,7 @@
     "label": "Anti-climb guard",
     "unit": "",
     "tip": "A mesh screen round the foot of the support, so no one climbs to the live terminations.",
+    "tipOpts": null,
     "opts": [
      [
       "no",
@@ -2803,7 +3148,11 @@
     "k": "deck",
     "label": "Platform",
     "unit": "",
-    "tip": "Worked from dead, the platform sits 1.3 m under the terminations and its ladder has a locked gate, opened under a permit. Reached while live, it drops so the insulation base stays 2.25 m and the live parts H above it (IEC 61936-1 7.2.4).",
+    "tip": "",
+    "tipOpts": {
+     "dead": "it sits 1.3 m under the terminations, its ladder behind a locked gate opened under a permit.",
+     "live": "it drops so the insulation base stays 2.25 m up and the live parts H above it (IEC 61936-1 7.2.4)."
+    },
     "opts": [
      [
       "dead",
@@ -2821,6 +3170,7 @@
     "label": "Insulation",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "porc",
@@ -2831,6 +3181,15 @@
       "Composite (silicone)"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -2846,14 +3205,15 @@
      "support": "common",
      "guard": "no",
      "deck": "dead",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.55,
      "W": 4.82,
      "H": 3.32
     },
-    "glb": 301764
+    "glb": 385132
    },
    "cable-sealing-end-66kv": {
     "variant": "",
@@ -2866,14 +3226,15 @@
      "support": "common",
      "guard": "no",
      "deck": "dead",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.55,
      "W": 6.03,
      "H": 3.72
     },
-    "glb": 323944
+    "glb": 412488
    },
    "cable-sealing-end-132kv": {
     "variant": "",
@@ -2886,14 +3247,15 @@
      "support": "common",
      "guard": "no",
      "deck": "dead",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.55,
      "W": 8.03,
      "H": 4.84
     },
-    "glb": 374804
+    "glb": 494456
    },
    "cable-sealing-end-220kv": {
     "variant": "",
@@ -2906,14 +3268,15 @@
      "support": "individual",
      "guard": "no",
      "deck": "dead",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.5,
      "W": 10.5,
      "H": 6.14
     },
-    "glb": 396816
+    "glb": 566024
    },
    "cable-sealing-end-400kv": {
     "variant": "",
@@ -2926,14 +3289,15 @@
      "support": "individual",
      "guard": "no",
      "deck": "dead",
-     "mat": "porc"
+     "mat": "porc",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.5,
      "W": 16.5,
      "H": 8.32
     },
-    "glb": 478752
+    "glb": 704988
    }
   }
  },
@@ -2947,6 +3311,7 @@
     "label": "Beam height",
     "unit": "m",
     "tip": "Height of the girder centre line, where the line is strained off.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2955,6 +3320,7 @@
     "label": "Earthwire peak",
     "unit": "m",
     "tip": "How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2963,6 +3329,7 @@
     "label": "Structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "lattice",
@@ -2980,6 +3347,7 @@
     "label": "Tension string length",
     "unit": "m",
     "tip": "Overall length of each tension insulator string with its fittings. Double strings from 300 kV.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -2988,6 +3356,16 @@
     "label": "Line shown beyond",
     "unit": "m",
     "tip": "Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Disc spacing",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -3002,14 +3380,15 @@
      "peak": 2.18,
      "style": "tubular",
      "strL": 0.9,
-     "stub": 12
+     "stub": 12,
+     "shedPitch": 146
     },
     "dims": {
      "L": 13.62,
      "W": 6.54,
      "H": 10.05
     },
-    "glb": 151848
+    "glb": 157712
    },
    "line-entry-gantry-66kv": {
     "variant": "",
@@ -3020,14 +3399,15 @@
      "peak": 2.36,
      "style": "tubular",
      "strL": 1.1,
-     "stub": 12
+     "stub": 12,
+     "shedPitch": 146
     },
     "dims": {
      "L": 13.83,
      "W": 9.06,
      "H": 11.72
     },
-    "glb": 159352
+    "glb": 165228
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -3038,14 +3418,15 @@
      "peak": 2.73,
      "style": "lattice",
      "strL": 1.85,
-     "stub": 12
+     "stub": 12,
+     "shedPitch": 146
     },
     "dims": {
      "L": 15.14,
      "W": 13.18,
      "H": 14.79
     },
-    "glb": 313808
+    "glb": 314484
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -3056,14 +3437,15 @@
      "peak": 3.23,
      "style": "lattice",
      "strL": 2.95,
-     "stub": 12
+     "stub": 12,
+     "shedPitch": 146
     },
     "dims": {
      "L": 16.53,
      "W": 18.34,
      "H": 18.91
     },
-    "glb": 426756
+    "glb": 411876
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -3074,14 +3456,15 @@
      "peak": 4.1,
      "style": "lattice",
      "strL": 5.45,
-     "stub": 12
+     "stub": 12,
+     "shedPitch": 146
     },
     "dims": {
      "L": 19.55,
      "W": 27.62,
      "H": 26.5
     },
-    "glb": 855508
+    "glb": 748332
    }
   }
  },
@@ -3095,6 +3478,7 @@
     "label": "Rating",
     "unit": "MVA",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3103,6 +3487,7 @@
     "label": "HV winding",
     "unit": "kV",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3111,6 +3496,7 @@
     "label": "LV winding",
     "unit": "kV",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3118,7 +3504,8 @@
     "k": "vector",
     "label": "Vector group",
     "unit": "",
-    "tip": "From 220 kV with an LV of 66 kV or more the default is an autotransformer with a delta tertiary (YNa0d11). A delta tertiary (a third group starting with d) draws its bushings.",
+    "tip": "From 220 kV with an LV of 66 kV or more the default is an autotransformer, YNa0d11. A third group starting with d (a delta tertiary) draws its bushings.",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -3127,6 +3514,7 @@
     "label": "Tertiary winding",
     "unit": "kV",
     "tip": "Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3135,6 +3523,7 @@
     "label": "Cooling",
     "unit": "",
     "tip": "Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).",
+    "tipOpts": null,
     "opts": [
      [
       "ONAN",
@@ -3156,6 +3545,7 @@
     "label": "Tank length",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3164,6 +3554,7 @@
     "label": "Tank width",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3172,6 +3563,7 @@
     "label": "Tank height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3180,6 +3572,7 @@
     "label": "HV bushing spacing",
     "unit": "m",
     "tip": "Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3188,6 +3581,7 @@
     "label": "LV bushing spacing",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3195,7 +3589,8 @@
     "k": "lvTerm",
     "label": "LV connection",
     "unit": "",
-    "tip": "A cable box on the tank side takes the LV cables down into a duct, to the LV yard or the switchgear building. Open bushings take a strung or tubular connection.",
+    "tip": "A cable box takes the LV cables down into a duct. Open bushings take a strung or tubular connection.",
+    "tipOpts": null,
     "opts": [
      [
       "auto",
@@ -3216,7 +3611,8 @@
     "k": "oil",
     "label": "Oil volume",
     "unit": "L",
-    "tip": "Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and the oil containment the bund must hold. The default grows with the HV and is lower for an autotransformer.",
+    "tip": "Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and what the bund must hold.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3225,6 +3621,7 @@
     "label": "Radiator banks per end",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3233,6 +3630,7 @@
     "label": "Impedance",
     "unit": "%",
     "tip": "Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3240,7 +3638,11 @@
     "k": "oltc",
     "label": "Tap changer",
     "unit": "",
-    "tip": "An on-load changer sits in the tank: its head shows on the cover, with a drive shaft to the motor drive cabinet and its own conservator compartment. An off-circuit changer is a hand wheel on the tank side.",
+    "tip": "",
+    "tipOpts": {
+     "oltc": "in the tank, its head on the cover, with a drive shaft to the motor drive cabinet and its own conservator compartment.",
+     "detc": "a hand wheel on the tank side, turned with the transformer off."
+    },
     "opts": [
      [
       "oltc",
@@ -3258,6 +3660,7 @@
     "label": "Tap range",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -3266,6 +3669,7 @@
     "label": "Bund margin",
     "unit": "m",
     "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3273,7 +3677,12 @@
     "k": "fill",
     "label": "Bund fill",
     "unit": "",
-    "tip": "Only open space holds oil. Stone on a grating leaves the pit under it open. A pit full of stone holds oil only in its voids, about 40% (RUS 1724E-302). Some utilities allow no stone in the bund at all.",
+    "tip": "",
+    "tipOpts": {
+     "grating": "the pit under the grating stays open, so all of it holds oil.",
+     "stone": "oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).",
+     "open": "all of it holds oil. Some utilities allow no stone in the bund at all."
+    },
     "opts": [
      [
       "grating",
@@ -3295,6 +3704,7 @@
     "label": "Water allowance",
     "unit": "m³",
     "tip": "Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3303,6 +3713,7 @@
     "label": "Bund depth",
     "unit": "m",
     "tip": "Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3311,6 +3722,7 @@
     "label": "Fire walls",
     "unit": "",
     "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "tipOpts": null,
     "opts": [
      [
       "none",
@@ -3336,6 +3748,7 @@
     "label": "Fire wall up to",
     "unit": "",
     "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "tipOpts": null,
     "opts": [
      [
       "cons",
@@ -3353,6 +3766,16 @@
     "label": "Fire wall height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -3386,14 +3809,15 @@
      "bundD": 0.9,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 5.85
+     "fwH": 5.85,
+     "shedPitch": 65
     },
     "dims": {
      "L": 8.36,
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 349976
+    "glb": 546364
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -3423,14 +3847,15 @@
      "bundD": 1.15,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 6.57
+     "fwH": 6.57,
+     "shedPitch": 65
     },
     "dims": {
      "L": 8.82,
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 451752
+    "glb": 674048
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -3460,14 +3885,15 @@
      "bundD": 1.7,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 7
+     "fwH": 7,
+     "shedPitch": 65
     },
     "dims": {
      "L": 9.35,
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 589152
+    "glb": 964568
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -3497,14 +3923,15 @@
      "bundD": 2.45,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 8.21
+     "fwH": 8.21,
+     "shedPitch": 65
     },
     "dims": {
      "L": 10.1,
      "W": 17.68,
      "H": 11.25
     },
-    "glb": 850068
+    "glb": 1348752
    }
   }
  },
@@ -3518,6 +3945,7 @@
     "label": "Rating",
     "unit": "Mvar",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3526,6 +3954,7 @@
     "label": "Voltage",
     "unit": "kV",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3534,6 +3963,7 @@
     "label": "Oil volume",
     "unit": "L",
     "tip": "About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3542,6 +3972,7 @@
     "label": "Bund margin",
     "unit": "m",
     "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3549,7 +3980,12 @@
     "k": "fill",
     "label": "Bund fill",
     "unit": "",
-    "tip": "Only open space holds oil. Stone on a grating leaves the pit under it open. A pit full of stone holds oil only in its voids, about 40% (RUS 1724E-302). Some utilities allow no stone in the bund at all.",
+    "tip": "",
+    "tipOpts": {
+     "grating": "the pit under the grating stays open, so all of it holds oil.",
+     "stone": "oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).",
+     "open": "all of it holds oil. Some utilities allow no stone in the bund at all."
+    },
     "opts": [
      [
       "grating",
@@ -3571,6 +4007,7 @@
     "label": "Water allowance",
     "unit": "m³",
     "tip": "Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3579,6 +4016,7 @@
     "label": "Bund depth",
     "unit": "m",
     "tip": "Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3587,6 +4025,7 @@
     "label": "Fire walls",
     "unit": "",
     "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "tipOpts": null,
     "opts": [
      [
       "none",
@@ -3612,6 +4051,7 @@
     "label": "Fire wall up to",
     "unit": "",
     "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "tipOpts": null,
     "opts": [
      [
       "cons",
@@ -3629,6 +4069,16 @@
     "label": "Fire wall height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -3648,14 +4098,15 @@
      "bundD": 1.25,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 6.77
+     "fwH": 6.77,
+     "shedPitch": 65
     },
     "dims": {
      "L": 8.69,
      "W": 12.77,
      "H": 7.36
     },
-    "glb": 315548
+    "glb": 402164
    },
    "shunt-reactor-100mvar-220kv": {
     "variant": "",
@@ -3671,14 +4122,15 @@
      "bundD": 1.55,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 7.37
+     "fwH": 7.37,
+     "shedPitch": 65
     },
     "dims": {
      "L": 8.99,
      "W": 13.83,
      "H": 8.7
     },
-    "glb": 442684
+    "glb": 571344
    },
    "shunt-reactor-150mvar-400kv": {
     "variant": "",
@@ -3694,14 +4146,15 @@
      "bundD": 1.8,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 7.77
+     "fwH": 7.77,
+     "shedPitch": 65
     },
     "dims": {
      "L": 9.2,
      "W": 14.57,
      "H": 10.53
     },
-    "glb": 511088
+    "glb": 691592
    }
   }
  },
@@ -3715,6 +4168,7 @@
     "label": "Rating",
     "unit": "Mvar",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3723,6 +4177,7 @@
     "label": "Voltage",
     "unit": "kV",
     "tip": "Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3730,7 +4185,11 @@
     "k": "conn",
     "label": "Connection",
     "unit": "",
-    "tip": "Double star: two equal star sections, an unbalance CT between their neutrals. H-bridge: each phase in two equal strings, a CT across their midpoints, one per phase.",
+    "tip": "",
+    "tipOpts": {
+     "dstar": "two equal star sections, an unbalance CT between their neutrals.",
+     "hbridge": "each phase in two equal strings, a CT across their midpoints."
+    },
     "opts": [
      [
       "dstar",
@@ -3748,6 +4207,7 @@
     "label": "Rack length",
     "unit": "m",
     "tip": "The default fits the cans in parallel in a series group, in two halves.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3756,6 +4216,7 @@
     "label": "Rack width (each phase)",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3764,6 +4225,7 @@
     "label": "Unit protection",
     "unit": "",
     "tip": "External fuses: one expulsion fuse on each can, usual up to 35 kV. Fuseless: cans in series strings, watched by the unbalance CT, usual above 35 kV.",
+    "tipOpts": null,
     "opts": [
      [
       "fuseless",
@@ -3781,6 +4243,7 @@
     "label": "Tiers",
     "unit": "",
     "tip": "Two series groups to a tier. The default holds the phase voltage on cans of up to 13.8 kV.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3789,6 +4252,7 @@
     "label": "Phase spacing",
     "unit": "m",
     "tip": "Centre to centre of the phase racks. The default keeps the phase to phase clearance N between the racks, fuses included.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3797,6 +4261,16 @@
     "label": "Fence clearance",
     "unit": "m",
     "tip": "From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -3815,14 +4289,15 @@
      "fuse": "fuseless",
      "tiers": 2,
      "pitch": 1.63,
-     "fenceM": 1.57
+     "fenceM": 1.57,
+     "shedPitch": 65
     },
     "dims": {
      "L": 6.75,
      "W": 9.98,
      "H": 4.25
     },
-    "glb": 512700
+    "glb": 761256
    },
    "capacitor-bank-20mvar-132kv": {
     "variant": "",
@@ -3837,14 +4312,15 @@
      "fuse": "fuseless",
      "tiers": 3,
      "pitch": 2.3,
-     "fenceM": 2.3
+     "fenceM": 2.3,
+     "shedPitch": 65
     },
     "dims": {
      "L": 8.06,
      "W": 12.78,
      "H": 7.29
     },
-    "glb": 955208
+    "glb": 1401364
    },
    "capacitor-bank-50mvar-220kv": {
     "variant": "",
@@ -3859,14 +4335,15 @@
      "fuse": "fuseless",
      "tiers": 5,
      "pitch": 3.1,
-     "fenceM": 3.1
+     "fenceM": 3.1,
+     "shedPitch": 65
     },
     "dims": {
      "L": 10.34,
      "W": 15.98,
      "H": 11.33
     },
-    "glb": 1521708
+    "glb": 2233372
    }
   }
  },
@@ -3880,6 +4357,7 @@
     "label": "Resistance",
     "unit": "Ω",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3888,6 +4366,7 @@
     "label": "System voltage",
     "unit": "kV",
     "tip": "Of the winding whose neutral it earths. Sets the entry bushing or cable box.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3895,7 +4374,12 @@
     "k": "entry",
     "label": "Neutral entry",
     "unit": "",
-    "tip": "Up to 11 kV the neutral usually comes by a single-core cable into a cable box, its CT slipped over the cable under the box. Above, a bushing on the roof with its earthed flange at least 2.9 m up (ENWL ES350).",
+    "tip": "",
+    "tipOpts": {
+     "auto": "up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.",
+     "cable": "a single-core cable comes in from below, its CT slipped over the cable under the box.",
+     "bush": "its earthed flange at least 2.9 m up (ENWL ES350)."
+    },
     "opts": [
      [
       "auto",
@@ -3911,6 +4395,15 @@
      ]
     ],
     "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
    }
   ],
   "files": {
@@ -3921,14 +4414,15 @@
     "P": {
      "ohm": 6,
      "un": 11,
-     "entry": "auto"
+     "entry": "auto",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.85,
      "W": 2,
      "H": 2.75
     },
-    "glb": 90064
+    "glb": 123712
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
@@ -3937,14 +4431,15 @@
     "P": {
      "ohm": 20,
      "un": 33,
-     "entry": "auto"
+     "entry": "auto",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.4,
      "W": 2,
      "H": 3.89
     },
-    "glb": 101328
+    "glb": 146620
    }
   }
  },
@@ -3958,6 +4453,7 @@
     "label": "Rating",
     "unit": "kVA",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3966,6 +4462,7 @@
     "label": "HV winding",
     "unit": "kV",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -3974,6 +4471,7 @@
     "label": "Mounting",
     "unit": "",
     "tip": "A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth.",
+    "tipOpts": null,
     "opts": [
      [
       "pad",
@@ -3991,6 +4489,7 @@
     "label": "HV connection",
     "unit": "",
     "tip": "On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.",
+    "tipOpts": null,
     "opts": [
      [
       "cable",
@@ -4001,6 +4500,15 @@
       "Open bushings"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    }
   ],
@@ -4013,14 +4521,15 @@
      "kva": 200,
      "hv": 11,
      "mount": "pad",
-     "hvTerm": "cable"
+     "hvTerm": "cable",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.26,
      "W": 1.67,
      "H": 1.85
     },
-    "glb": 78868
+    "glb": 81068
    },
    "auxiliary-transformer-pad-500kva-33kv": {
     "variant": "pad",
@@ -4030,14 +4539,15 @@
      "kva": 500,
      "hv": 33,
      "mount": "pad",
-     "hvTerm": "cable"
+     "hvTerm": "cable",
+     "shedPitch": 65
     },
     "dims": {
      "L": 2.55,
      "W": 2,
      "H": 2.08
     },
-    "glb": 78808
+    "glb": 81008
    },
    "auxiliary-transformer-pole-200kva-11kv": {
     "variant": "pole",
@@ -4047,14 +4557,15 @@
      "kva": 200,
      "hv": 11,
      "mount": "pole",
-     "hvTerm": "cable"
+     "hvTerm": "cable",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.72,
      "W": 2.4,
      "H": 9
     },
-    "glb": 135896
+    "glb": 171940
    },
    "auxiliary-transformer-pole-500kva-33kv": {
     "variant": "pole",
@@ -4064,14 +4575,15 @@
      "kva": 500,
      "hv": 33,
      "mount": "pole",
-     "hvTerm": "cable"
+     "hvTerm": "cable",
+     "shedPitch": 65
     },
     "dims": {
      "L": 1.85,
      "W": 2.4,
      "H": 9
     },
-    "glb": 135836
+    "glb": 171884
    }
   }
  },
@@ -4085,6 +4597,7 @@
     "label": "Length",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4093,6 +4606,7 @@
     "label": "Width",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4101,6 +4615,7 @@
     "label": "Height",
     "unit": "m",
     "tip": "Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4109,6 +4624,7 @@
     "label": "Name on the drawing",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": true
    },
@@ -4116,7 +4632,11 @@
     "k": "use",
     "label": "Use",
     "unit": "",
-    "tip": "Sets the rooms. Control and relay: battery, LVAC and DC, relay and control, telecom, entry and WC. Indoor switchgear adds a switchroom with a row of panels.",
+    "tip": "",
+    "tipOpts": {
+     "control": "rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC.",
+     "swgr": "the control and relay rooms, plus a switchroom with a row of panels."
+    },
     "opts": [
      [
       "control",
@@ -4134,6 +4654,7 @@
     "label": "Protection panels",
     "unit": "",
     "tip": "0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4142,6 +4663,7 @@
     "label": "Switchgear panel width",
     "unit": "m",
     "tip": "Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4149,7 +4671,8 @@
     "k": "rooms",
     "label": "Rooms",
     "unit": "",
-    "tip": "Cables come in through the front wall, where the doors are (the back wall, behind the panels, in a switchgear building). Turn the building so that wall faces the yard.",
+    "tip": "Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.",
+    "tipOpts": null,
     "opts": [
      [
       "on",
@@ -4183,7 +4706,7 @@
      "W": 12.8,
      "H": 5.16
     },
-    "glb": 164828
+    "glb": 167072
    }
   }
  },
@@ -4197,6 +4720,7 @@
     "label": "Width",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4205,6 +4729,7 @@
     "label": "Depth",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4213,6 +4738,7 @@
     "label": "Height",
     "unit": "m",
     "tip": "Height of the cabinet itself. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4221,6 +4747,7 @@
     "label": "Plinth height",
     "unit": "m",
     "tip": "Ground to the base of the cabinet: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -4241,7 +4768,7 @@
      "W": 1.35,
      "H": 2.16
     },
-    "glb": 66456
+    "glb": 68076
    }
   }
  },
@@ -4255,6 +4782,16 @@
     "label": "Length",
     "unit": "m",
     "tip": "As long as the bund it screens: a 60 MVA unit's bund is about 13 m long and 7 m wide.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "panelSpan",
+    "label": "Maximum panel span",
+    "unit": "m",
+    "tip": "Maximum distance between column centres. Equal bays fit the wall length.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4263,6 +4800,7 @@
     "label": "Thickness",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4270,7 +4808,8 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "IEC 61936-1 asks for a wall as long as the oil sump (the bund) it screens and as high as the top of the conservator, or of the tank where there is none. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120, with at least 1 m from the wall to the plant.",
+    "tip": "IEC 61936-1 asks for a wall as long as the bund it screens and as high as the conservator top, or the tank top where there is none.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -4282,15 +4821,16 @@
     "title": "Transformer fire wall, 10 m long, 7 m high",
     "P": {
      "L": 10,
+     "panelSpan": 5,
      "T": 0.3,
      "H": 7
     },
     "dims": {
      "L": 10.8,
      "W": 1.1,
-     "H": 7.03
+     "H": 7
     },
-    "glb": 57548
+    "glb": 56916
    },
    "fire-wall-14x9m": {
     "variant": "",
@@ -4298,15 +4838,16 @@
     "title": "Transformer fire wall, 14 m long, 9 m high",
     "P": {
      "L": 14,
+     "panelSpan": 5,
      "T": 0.3,
      "H": 9
     },
     "dims": {
      "L": 14.8,
      "W": 1.1,
-     "H": 9.03
+     "H": 9
     },
-    "glb": 58844
+    "glb": 59512
    }
   }
  },
@@ -4320,6 +4861,16 @@
     "label": "Height",
     "unit": "m",
     "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "finial",
+    "label": "Air terminal length",
+    "unit": "m",
+    "tip": "Included in the overall mast height. The shielding study uses the tip elevation.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4328,6 +4879,7 @@
     "label": "Structure",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
     "opts": [
      [
       "lattice",
@@ -4348,14 +4900,15 @@
     "title": "Lightning mast, Lattice, 15 m",
     "P": {
      "h": 15,
+     "finial": 1.5,
      "style": "lattice"
     },
     "dims": {
-     "L": 2.2,
+     "L": 2.22,
      "W": 2.2,
-     "H": 15.01
+     "H": 15
     },
-    "glb": 203564
+    "glb": 206332
    },
    "lightning-mast-lattice-22m": {
     "variant": "lattice",
@@ -4363,6 +4916,7 @@
     "title": "Lightning mast, Lattice, 22 m",
     "P": {
      "h": 22,
+     "finial": 1.98,
      "style": "lattice"
     },
     "dims": {
@@ -4370,7 +4924,7 @@
      "W": 2.2,
      "H": 22
     },
-    "glb": 234332
+    "glb": 237100
    },
    "lightning-mast-lattice-30m": {
     "variant": "lattice",
@@ -4378,6 +4932,7 @@
     "title": "Lightning mast, Lattice, 30 m",
     "P": {
      "h": 30,
+     "finial": 2.7,
      "style": "lattice"
     },
     "dims": {
@@ -4385,7 +4940,7 @@
      "W": 2.33,
      "H": 30
     },
-    "glb": 285748
+    "glb": 288516
    },
    "lightning-mast-tubular-15m": {
     "variant": "tubular",
@@ -4393,14 +4948,15 @@
     "title": "Lightning mast, Tubular, 15 m",
     "P": {
      "h": 15,
+     "finial": 1.5,
      "style": "tubular"
     },
     "dims": {
-     "L": 2.2,
+     "L": 2.22,
      "W": 2.2,
-     "H": 15.01
+     "H": 15
     },
-    "glb": 93580
+    "glb": 96340
    },
    "lightning-mast-tubular-22m": {
     "variant": "tubular",
@@ -4408,14 +4964,15 @@
     "title": "Lightning mast, Tubular, 22 m",
     "P": {
      "h": 22,
+     "finial": 1.98,
      "style": "tubular"
     },
     "dims": {
-     "L": 2.2,
+     "L": 2.22,
      "W": 2.2,
      "H": 22
     },
-    "glb": 108956
+    "glb": 111716
    },
    "lightning-mast-tubular-30m": {
     "variant": "tubular",
@@ -4423,14 +4980,15 @@
     "title": "Lightning mast, Tubular, 30 m",
     "P": {
      "h": 30,
+     "finial": 2.7,
      "style": "tubular"
     },
     "dims": {
-     "L": 2.2,
+     "L": 2.22,
      "W": 2.2,
      "H": 30
     },
-    "glb": 124264
+    "glb": 127028
    }
   }
  },
@@ -4444,6 +5002,7 @@
     "label": "Rating",
     "unit": "kVA",
     "tip": "Backs up the LVAC supply when both station service transformers are out.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4452,6 +5011,7 @@
     "label": "Length",
     "unit": "m",
     "tip": "Of the canopy. Makers give about 4.0 m at 200 kVA and 5.2 m at 500 kVA.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4460,6 +5020,7 @@
     "label": "Width",
     "unit": "m",
     "tip": "Of the canopy, about 1.2 m at 200 kVA and 1.9 m at 500 kVA.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4468,6 +5029,7 @@
     "label": "Height",
     "unit": "m",
     "tip": "Overall, base tank and canopy: about 2.5 m at 200 kVA and 2.6 m at 500 kVA.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    },
@@ -4476,6 +5038,7 @@
     "label": "Base tank",
     "unit": "L",
     "tip": "Fuel in the base tank: about 1000 L at 200 kVA and 1400 L at 500 kVA. The bund kerb is set to hold 110% of it.",
+    "tipOpts": null,
     "opts": null,
     "text": false
    }
@@ -4497,7 +5060,7 @@
      "W": 2.8,
      "H": 3.74
     },
-    "glb": 74264
+    "glb": 112820
    },
    "diesel-generator-500kva": {
     "variant": "",
@@ -4515,7 +5078,7 @@
      "W": 3.49,
      "H": 3.95
     },
-    "glb": 75580
+    "glb": 135504
    }
   }
  }

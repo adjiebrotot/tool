@@ -100,6 +100,8 @@ export function p12(g, y, zm, Rh) {
   for (const s of [-1, 1]) {
     g.cylAx([s * Rh, y, zm], [s * (Rh + 0.12), y, zm], 0.07, 'alu');
     tpad(g, s * (Rh + 0.2), y, zm);
+    // Compression barrel bridges the palm to the P1/P2 connection point.
+    g.cylAx([s * (Rh + 0.24), y, zm], [s * (Rh + 0.33), y, zm], 0.04, 'alu', 0.03);
     g.box(s * (Rh + 0.2), y, zm - 0.07, 0.16, 0.12, 0.012, 'steel');
   }
 }

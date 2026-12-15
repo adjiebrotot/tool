@@ -1,7 +1,7 @@
 /* The equipment schedule: what the design holds, counted the way a bill of quantities counts it
    (three-phase sets of bay equipment, single items of plant, lengths and areas of site works). */
 
-import { DEFS } from './library.js';
+import { DEFS, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
@@ -22,16 +22,27 @@ export function schedule(S, d) {
   for (const R of Object.values(S.els)) {
     const P = R.P, y = R.yard || {}, kv = R.c.kv;
     const parts = [];
-    if (R.el.type === 'ds') parts.push(({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]) + (P.es && P.es !== 'none' ? ', with earthing switch' : ''));
-    if (R.el.type === 'cb') parts.push(P.variant === 'double' ? 'two breaks per pole' : 'one break per pole');
+    if (R.el.type === 'ds') {
+      parts.push(({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]));
+      if (P.es === 'a' || P.es === 'both') parts.push('bus side earth ' + P.earthA);
+      if (P.es === 'b' || P.es === 'both') parts.push('line side earth ' + P.earthB);
+    }
+    if (R.el.type === 'cb') parts.push(({ quad: 'four breaks per pole', double: 'two breaks per pole', vac: 'vacuum interrupter' })[P.variant] || 'one break per pole');
+    if (P.state) parts.push('normally ' + P.state);
     if (R.el.type === 'sa') parts.push(P.units + ' unit' + (P.units > 1 ? 's' : ''));
+    if (R.el.type === 'lt') {
+      parts.push(R.live.map(l => 'L' + (l.k + 1)).join(' + '));
+      parts.push(({ cvt: 'CVT mounted', post: 'post mounted', hang: 'suspended' })[P.mount]);
+    }
     if (R.el.type === 'gantry') parts.push('beam at ' + P.beamZ + ' m');
     if (R.P.mat === 'poly') parts.push('composite insulators');
     const desc = parts.filter(Boolean).join(', ');
     const rate = R.el.type === 'gantry' ? [] : ratingTextOf(S, R.el);
     const rating = R.el.type === 'gantry' ? kv + ' kV bays' : [kv + ' kV, Um ' + R.c.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : '') + (y.SI ? ', SIWV ' + y.SI + ' kV' : ''), ...rate].join(', ');
     const key = R.el.type + '|' + desc + '|' + rating;
-    const e = eq.get(key) || { group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit: R.el.type === 'gantry' ? 'structure' : 'set of 3', qty: 0, bays: [] };
+    const count = bayQuantity(R);
+    const unit = R.el.type === 'gantry' ? 'structure' : count === 1 ? 'no.' : 'set of ' + count;
+    const e = eq.get(key) || { group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit, qty: 0, bays: [] };
     e.qty++; e.bays.push(R.bay.name); e.ds.add(eqTag(names, R.bay.id, R.el.desig || R.defn.desig));
     eq.set(key, e);
   }

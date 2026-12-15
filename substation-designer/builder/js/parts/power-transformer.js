@@ -46,7 +46,7 @@ def({
     // LV: a cable box on the -x wall with its cables down into a duct, or open bushings
     let lvc = null;
     if (cable) {
-      const hb = Math.min(1.7, Math.max(1.1, P.H * 0.4)), wy = 2 * P.lvS + 1.0, d = 0.85, z1 = G.zt - 0.05, z0 = z1 - hb;
+      const hb = Math.min(G.zt - ZP - 0.52, 1.7, Math.max(1.1, P.H * 0.4)), wy = 2 * P.lvS + 1.0, d = 0.85, z1 = G.zt - 0.05, z0 = z1 - hb;
       g.box(-W / 2 - d / 2, 0, z0, d, wy, hb, 'cab');
       g.box(-W / 2 - d / 2, 0, z1, d + 0.08, wy + 0.08, 0.06, 'cab');
       g.box(-W / 2 - d / 2, 0, z0 - 0.08, d - 0.1, wy - 0.1, 0.08, 'steel');        // gland plate
@@ -58,6 +58,7 @@ def({
       [-1, 0, 1].forEach(i => {
         for (let j = 0; j < nc; j++) {
           const yc = i * P.lvS + (j - (nc - 1) / 2) * 0.13;
+          g.cyl(xc, yc, z0 - 0.16, 0.041, 0.08, 'brass', 0.056);
           g.tube([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [xc - 0.25, yc, ZP - 0.1], [xc - 0.25, yc, -0.9]], 0.035, 'cable');
         }
         lvc.push([xc - 0.25, i * P.lvS, -0.9]);

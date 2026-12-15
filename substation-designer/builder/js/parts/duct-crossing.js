@@ -11,15 +11,19 @@ def({
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 60, step: 0.5, def: () => 8 },
     { k: 'n', label: 'Ducts', unit: '', min: 1, max: 24, step: 1, def: () => 4 },
     { k: 'd', label: 'Duct diameter', unit: 'm', min: 0.05, max: 0.3, step: 0.01, def: () => 0.15 },
+    { k: 'gap', label: 'Clear gap', unit: 'm', min: 0.03, max: 0.3, step: 0.01, def: () => 0.06, tip: 'Space between the outer faces of adjacent ducts in both directions.' },
     { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'Finished ground level to the top of the upper ducts. HV cables want at least 0.75 m of cover (TransGrid), more under a heavy haul road.' }],
   build(P) {
     const g = new Geo(), L = P.L, n = Math.max(1, Math.round(P.n)), d = P.d, r = d / 2;
-    const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows), pitch = d + 0.06;
-    const bw = per * pitch + 0.15, bh = rows * pitch + 0.15, zt = -P.c + 0.075;
+    const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows), pitch = d + P.gap;
+    const surround = 0.075;
+    const bw = (per - 1) * pitch + d + 2 * surround, bh = (rows - 1) * pitch + d + 2 * surround;
+    const zt = -P.c + surround;
     g.box(0, 0, zt - bh, L, bw, bh, 'trench');
     let k = 0;
     for (let i = 0; i < rows; i++) for (let j = 0; j < per && k < n; j++, k++) {
-      const y = -bw / 2 + 0.075 + pitch * (j + 0.5), z = zt - 0.075 - pitch * (i + 0.5);
+      const count = Math.min(per, n - i * per);
+      const y = (j - (count - 1) / 2) * pitch, z = -P.c - r - pitch * i;
       g.cylAx([-L / 2, y, z], [L / 2, y, z], r, 'duct');
     }
     // On the plan: the duct bank as hidden lines over whatever crosses it
