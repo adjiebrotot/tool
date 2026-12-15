@@ -1,15 +1,18 @@
-/* Where each component stands: for every component page, an elevation of it in its typical
-   place (a section through a bay of one of the Designer's own templates, or an elevation across
-   the plant round an item), the piece filled in the accent colour and its neighbours named, and
-   the symbol the single line diagram draws it with.
+/* Where each component stands: for a component page whose piece has a set place in a bay, a
+   simplified section through that bay with the piece in the accent colour and its neighbours
+   named, the busbar on the left and the line or the plant on the right, as a textbook draws it.
+   The layout is laid out here by hand so it reads at a glance; every piece in it is the
+   builder's own outline at 132 kV, and the conductor runs between each piece's own terminals,
+   the points the builder connects it at. A piece that can stand anywhere in the yard (the
+   building, a kiosk, a mast, a fire wall, the diesel generator, an auxiliary transformer) has
+   no such drawing.
 
      node substation-designer/_build/components-place.mjs [slug ...]
 
-   Writes components/<slug>/img/<slug>-in-place.svg (the elevation, on white) and
-   _build/components-place.json (per slug: the template and bay it was cut from, the names
-   called out, the SLD symbol as SVG markup or null). Needs a static server over the repo root
-   (PORT, default 8765). Re-run after changing a part, a template or the SLD symbols, then
-   components-pages.mjs. */
+   Writes components/<slug>/img/<slug>-in-place.svg (the drawing, on white) and
+   _build/components-place.json (per slug: the bay it stands in or null, the names called out,
+   and the SLD symbol as SVG markup or null). Needs a static server over the repo root (PORT,
+   default 8765). Re-run after changing a part or the SLD symbols, then components-pages.mjs. */
 
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 import fs from 'node:fs';
@@ -25,18 +28,51 @@ const list = only.length ? COMPONENTS.filter(c => only.includes(c.slug)) : COMPO
 const JSON_OUT = path.join(HERE, 'components-place.json');
 const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf8')) : {};
 
-// Which template a piece is shown in: the first that has one, in this order. A dead tank
-// breaker is only in the dead tank template, a post insulator only under tubular busbars.
-const PREFER = { cbdt: ['dbb220'], pi: ['dbb275', 'bh400', 'dbb220'], reactor: [], capbank: [] };
-const ORDER = ['zone132', 'sec132', 'dbb150', 'mtb220', 'dbb220', 'dbb275', 'bh400', 'dist66', 'ren132'];
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
 const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gantry: 'line',
   tx: 'tx', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
-// What a callout calls each neighbour
+// What a callout calls each piece
 const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
-  gantry: 'Gantry', tx: 'Power transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor',
-  aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+  gantry: 'Gantry', tx: 'Power transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
+
+/* ---- The bays -------------------------------------------------------------------------------
+   A row of pieces along the bay, x in metres from the busbar post, in the order a bay has them
+   from the busbar out: the conductor runs through each in turn. A piece's label is its NAME
+   unless it carries n; side marks the one off the run: the resistor, on the ground beside the
+   transformer's neutral bushing, under the HV conductor. */
+const LINE_BAY = [
+  { t: 'pi', x: 0, bus: true }, { t: 'ds', x: 5.5, n: 'Busbar disconnector' }, { t: 'cb', x: 11.5 }, { t: 'ct', x: 16.5 },
+  { t: 'ds', x: 22, n: 'Line disconnector' }, { t: 'es', x: 26.5 }, { t: 'cvt', x: 30 }, { t: 'sa', x: 33.3 }, { t: 'lt', x: 36.6 },
+  { t: 'gantry', x: 41 },
+];
+const TX_BAY = [
+  { t: 'pi', x: 0, bus: true }, { t: 'ds', x: 5.5 }, { t: 'cb', x: 11.5 }, { t: 'ct', x: 16.5 }, { t: 'sa', x: 20.8 },
+  { t: 'ner', x: 25.3, side: true }, { t: 'tx', x: 31.5 },
+];
+const swap = (bay, from, to, x) => bay.map(p => (p.t === from ? Object.assign({}, p, { t: to }, x == null ? {} : { x }) : p));
+const SCENES = {
+  line: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: LINE_BAY },
+  lineVt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY, 'cvt', 'vt') },
+  // A dead tank breaker carries its current transformers on its bushings
+  lineDt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY.filter(p => p.t !== 'ct'), 'cb', 'cbdt', 12.5) },
+  cable: { where: 'a 132 kV cable feeder bay', out: 'Cable to the feeder', down: true,
+    pieces: LINE_BAY.filter(p => !['lt', 'gantry', 'cvt'].includes(p.t)).map(p => (p.t === 'sa' ? Object.assign({}, p, { x: 30 }) : p)).concat([{ t: 'cse', x: 33.8 }]) },
+  tx: { where: 'a 132/33 kV transformer bay', pieces: TX_BAY },
+  reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
+  capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
+};
+const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
+  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
+
+/* ---- Outlines and terminals from the builder ------------------------------------------------ */
+const want = new Map();
+const key = (t, P) => t + JSON.stringify(P || {});
+const mainP = C => Object.assign({}, (C.sizes.find(z => z.id === C.main) || {}).P || {}, C.variants[0].P);
+for (const C of list) {
+  const S = SCENES[SCENE_OF[C.type]];
+  if (S) for (const p of S.pieces) want.set(key(p.t, p.t === C.type ? mainP(C) : {}), { t: p.t, P: p.t === C.type ? mainP(C) : {} });
+}
 
 const browser = await pw.chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
@@ -44,166 +80,178 @@ const errs = [];
 page.on('pageerror', e => errs.push(String(e)));
 await page.goto(`http://127.0.0.1:${PORT}/substation-designer/builder/`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.SDB && window.SDB.S);
-
-for (const C of list) {
-  const tpls = (PREFER[C.type] || []).concat(ORDER.filter(t => !(PREFER[C.type] || []).includes(t)));
-  const r = await page.evaluate(async ({ type, tpls, NAME, sldKey, name }) => {
-    const [{ TEMPLATES, generate }, { layout }, { viewShapes }, { project, bboxOf }, { DEFS }, sld] = await Promise.all([
-      import('./js/generator.js'), import('./js/layout.js'), import('./js/sheet.js'), import('./js/project.js'), import('./js/library.js'), import('./js/sld.js')]);
-    const nameOf = (S, o) => {
-      if (S.els[o]) return NAME[S.els[o].el.type] || DEFS[S.els[o].el.type].short || DEFS[S.els[o].el.type].name;
-      if (S.items[o]) return NAME[S.items[o].item.type] || DEFS[S.items[o].item.type].name;
-      if (S.yards.some(y => y.buses.some(b => b.id === o))) return 'Busbar';
-      return null;
-    };
-    const kind = DEFS[type].kind;
-    // Several missing components search all nine templates. Generate each
-    // once and copy the design before adding anything to the example.
-    const cache = window.componentTemplates ||= new Map();
-    const design = t => {
-      if (!cache.has(t.id)) cache.set(t.id, generate(t.o));
-      return structuredClone(cache.get(t.id));
-    };
-    function search(d, t) {
-      const S = layout(d);
-      if (kind === 'bay') {
-        const recs = Object.values(S.els).filter(R => R.el.type === type && R.bay);
-        recs.sort((a, b) => (a.bay.kind === 'line' ? 0 : 1) - (b.bay.kind === 'line' ? 0 : 1));
-        if (!recs.length) return null;
-        const R = recs[0], v = viewShapes(S, 'sec:' + R.bay.id);
-        return { t, d, S, own: R.el.id, shapes: v.shapes, where: R.bay.name + ' of the ' + t.name + ' template' };
-      }
-      const it = d.items.find(i => i.type === type);
-      if (!it) return null;
-      const bb = bboxOf(project(S.prims.filter(q => q.o === it.id), { mode: 'plan' }));
-      const cy = (bb.y0 + bb.y1) / 2, hd = (bb.y1 - bb.y0) / 2 + 4;
-      // Looking north across the plant, a slab a few metres either side of the item
-      const shapes = project(S.prims.filter(q => q.L !== 'site' || q.o === it.id), { mode: 'elev', o: [0, cy], h: [1, 0], dmin: -hd, dmax: hd });
-      return { t, d, S, own: it.id, shapes, where: 'the ' + t.name + ' template' };
-    }
-    let found = null;
-    for (const id of tpls) {
-      const t = TEMPLATES.find(x => x.id === id);
-      if (t && (found = search(design(t), t))) break;
-    }
-    // In none of them: added to the 132/33 kV zone substation where it would go, a bay's piece
-    // into the first bay that takes it (a line bay first), plant beside the first transformer
-    // (a fire wall between the two)
-    if (!found) {
-      const E = await import('./js/edit.js');
-      const t = TEMPLATES.find(x => x.id === 'zone132'), d = design(t);
-      if (kind === 'bay') {
-        const bays = d.yards.flatMap(y => y.bays).sort((a, b) => (a.kind === 'line' ? 0 : 1) - (b.kind === 'line' ? 0 : 1));
-        for (const b of bays) { try { if (E.addEquipment(d, b.id, type)) break; } catch (e) { /* not in this bay */ } }
-      } else {
-        const txs = d.items.filter(i => i.type === 'tx');
-        const at = type === 'fw' && txs.length > 1 ? [(txs[0].x + txs[1].x) / 2, (txs[0].y + txs[1].y) / 2] : [txs[0].x + 16, txs[0].y];
-        if (type === 'fw') {
-          // TR1 and TR2 are side by side. Run the barrier along the bund,
-          // allowing for the lightning mast near the mid-point.
-          const { ruleIssues, itemFits } = await import('./js/rules.js');
-          const S = layout(d);
-          let placed = false;
-          for (const dx of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
-            if (itemFits(d, S, type, [at[0] + dx, at[1]])?.level === 'block') continue;
-            const id = E.addItem(d, type, at[0] + dx, at[1], { rot: 90 });
-            if (!ruleIssues(d, layout(d)).some(f => f.level === 'block' && f.ids.includes(id))) {
-              placed = true;
-              break;
-            }
-            d.items = d.items.filter(i => i.id !== id);
-          }
-          if (!placed) throw new Error('No clear position for the fire wall between the transformers');
-        } else E.addItem(d, type, at[0], at[1]);
-      }
-      found = search(d, { name: t.name });
-      if (found) found.where = found.where.replace(' template', ' template, with one added');
-    }
-    if (!found) return null;
-    const { S, own } = found;
-    // A lightning mast towers over everything round it: left out unless it is the piece itself
-    const mastOf = o => (S.items[o] && S.items[o].item.type === 'mast');
-    let shapes = found.shapes.filter(s => !s.hid && !s.fdn && (type === 'mast' || !mastOf(s.o)));
-    const mine = bboxOf(shapes.filter(s => s.o === own));
-    // A window round the piece: wide enough for its neighbours, never the whole yard
-    const cx = (mine.x0 + mine.x1) / 2, half = Math.max(13, (mine.x1 - mine.x0) / 2 + 9);
-    const x0 = cx - half, x1 = cx + half;
-    const clipLine = pts => { const out = []; for (const p of pts) if (p[0] >= x0 - 0.5 && p[0] <= x1 + 0.5) out.push(p); return out; };
-    shapes = shapes.map(s => s.t === 'line' ? Object.assign({}, s, { pts: clipLine(s.pts) }) : s)
-      .filter(s => { if (s.t === 'line' && s.pts.length < 2) return false; const b = bboxOf([s]); return b.x1 >= x0 && b.x0 <= x1 && b.y1 > 0.02; });
-    // The neighbours named: each owner with a body in the window, nearest first
-    const by = new Map();
-    for (const s of shapes) { if (!s.o || s.o === own) continue; const n = nameOf(S, s.o); if (!n) continue; (by.get(s.o) || by.set(s.o, { n, list: [] }).get(s.o)).list.push(s); }
-    const calls = [];
-    for (const [o, { n, list }] of by) {
-      const b = bboxOf(list.filter(s => s.t !== 'line' || n === 'Busbar'));
-      if (!isFinite(b.x0) || b.y1 - Math.max(0, b.y0) < 0.4) continue;
-      const ax = Math.min(x1 - 0.3, Math.max(x0 + 0.3, (b.x0 + b.x1) / 2));
-      calls.push({ o, n, x: ax, y: b.y1, dist: Math.abs(ax - cx) });
-    }
-    calls.sort((a, b) => a.dist - b.dist);
-    const named = [], seenAt = [];
-    for (const c of calls) {
-      // Two of a kind side by side (three phases of a post, two disconnectors) are named once
-      if (seenAt.some(q => q.n === c.n && Math.abs(q.x - c.x) < 3)) continue;
-      seenAt.push(c); named.push(c);
-      if (named.length >= 7) break;
-    }
-    // The SLD symbol, on its own
-    let sym = null;
-    if (sldKey) {
-      const k = sld.sldKey([sldKey], 0, 0, 40, 10, true, 8, 2.4);
-      sym = k.svg.replace(/<text[^>]*>[^<]*<\/text>/g, '').replace(/ stroke-width="[^"]*"/g, '');
-    }
-    return { shapes: shapes.map(s => ({ t: s.t, pts: s.pts, c: s.c, r: s.r, r0: s.r0, cls: s.cls, d: s.d || 0, me: s.o === own, open: !!s.open, w: s.w, sub: !!s.sub })),
-      x0, x1, me: { x: cx, y: mine.y1, n: name }, named: named.map(c => ({ n: c.n, x: c.x, y: c.y })), where: found.where, sym };
-  }, { type: C.type, tpls, NAME, sldKey: SLD[C.type] || null, name: C.name });
-  if (!r) { console.log(C.slug, 'not in any template'); data[C.slug] = { where: null, named: [], sym: null }; continue; }
-  fs.writeFileSync(path.join(TOOL, 'components', C.slug, 'img', C.slug + '-in-place.svg'), svgOf(r));
-  data[C.slug] = { where: r.where, named: [...new Set(r.named.map(c => c.n))], sym: r.sym };
-  console.log(C.slug, '·', r.where, '·', r.named.map(c => c.n).join(', '));
+const OUT = {};
+for (const [k, { t, P }] of want) {
+  OUT[k] = await page.evaluate(async ({ t, P }) => {
+    const [{ outline }, { DEFS, resolveParams }, { classOf }] = await Promise.all([import('../components/cad.js'), import('./js/library.js'), import('./js/classes.js')]);
+    const o = await outline(t, 132, P);
+    // The terminals, as cad.js builds the piece: in its own frame, x along the bay, z up
+    const defn = DEFS[t];
+    let c;
+    if (defn.kind === 'bay') { c = Object.assign({}, classOf(132)); c.dsType = 'cb'; c.busType = 'strung'; }
+    else c = Object.assign({ kv: 132, Um: 145, spanZ: 11.5 }, classOf(132));
+    const R = resolveParams(defn, P, c);
+    const b = defn.build(R, defn.kind === 'bay' ? { c, ph: [-c.p, 0, c.p], W: c.W, live: [], link: null } : { c });
+    const tm = Array.isArray(b.term) ? b.term[1] : b.term;
+    const xz = p => [p[0], p[2]];
+    const term = {};
+    for (const [n, v] of Object.entries(tm)) term[n] = xz(Array.isArray(v[0]) ? v[1] || v[0] : v);
+    const keep = v => v.sh.filter(s => !s.hid).map(s => ({ t: s.t, pts: s.pts, c: s.c, r: s.r, cls: s.cls, open: s.open, sub: s.sub, d: s.d }));
+    return { front: keep(o.views[1]), term };
+  }, { t, P });
 }
-fs.writeFileSync(JSON_OUT, JSON.stringify(data, null, 1) + '\n');
+const SYM = {};
+for (const C of list) {
+  const sk = SLD[C.type];
+  SYM[C.slug] = sk ? await page.evaluate(async sk => {
+    const sld = await import('./js/sld.js');
+    const k = sld.sldKey([sk], 0, 0, 40, 10, true, 8, 2.4);
+    return k.svg.replace(/<text[^>]*>[^<]*<\/text>/g, '').replace(/ stroke-width="[^"]*"/g, '');
+  }, sk) : null;
+}
 if (errs.length) console.log('page errors:\n' + errs.join('\n'));
 await browser.close();
 
-/* The elevation, on white: the neighbours in grey line, the piece filled in the accent colour,
-   a ground line, and the names in a band above with leaders down to each. */
-function svgOf(r) {
-  const k = 24, f = v => v.toFixed(1);
-  const top = Math.max(...r.shapes.map(s => (s.pts ? Math.max(...s.pts.map(p => p[1])) : s.c[1] + (s.r || 0))));
-  const H0 = Math.min(top, 28);
-  const labs = r.named.map(c => ({ ...c, me: false })).concat([{ ...r.me, me: true }]).sort((a, b) => a.x - b.x);
-  // Names in rows so none overlaps the next: each takes about 6.4 px a character at 13 px
-  const rows = [];
-  for (const L of labs) {
-    const w = L.n.length * (L.me ? 7.4 : 6.6) + 14, WW = (r.x1 - r.x0) * k;
-    // A name near an edge moves in so all of it shows; its leader then slants to the piece
-    const px = L.px = Math.min(WW - w / 2 - 4, Math.max(w / 2 + 4, (L.x - r.x0) * k));
-    let row = 0;
-    while ((rows[row] || []).some(q => !(px + w / 2 < q.a || px - w / 2 > q.b))) row++;
-    (rows[row] = rows[row] || []).push({ a: px - w / 2, b: px + w / 2 });
-    L.row = row;
+/* ---- Drawing ------------------------------------------------------------------------------- */
+const f = v => (+v).toFixed(1);
+const bbox = shapes => {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const s of shapes) {
+    const pts = s.pts || [[s.c[0] - (s.r || 0), s.c[1] - (s.r || 0)], [s.c[0] + (s.r || 0), s.c[1] + (s.r || 0)]];
+    for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   }
-  const band = 26 + rows.length * 22, W = (r.x1 - r.x0) * k, Hd = (H0 + 0.6) * k, SH = band + Hd + 14;
-  const X = x => f((x - r.x0) * k), Y = y => f(band + (H0 + 0.3 - y) * k), P = p => X(p[0]) + ',' + Y(p[1]);
-  let g = '';
-  for (const s of r.shapes.slice().sort((a, b) => b.d - a.d)) {
-    const cls = (s.me ? 'm ' : '') + (s.cls === 'cond' || s.cls === 'bus' ? 'c' : s.cls === 'ins' ? 'i' : s.cls === 'conc' ? 'f' : s.sub || s.cls === 'thin' ? 't' : 'e');
-    if (s.t === 'circle') g += `<circle class="${cls}" cx="${X(s.c[0])}" cy="${Y(s.c[1])}" r="${f(Math.max(0.6, s.r * k))}"/>`;
-    else if (s.t === 'ring') g += `<circle class="${cls} o" cx="${X(s.c[0])}" cy="${Y(s.c[1])}" r="${f(s.r * k)}"/>`;
-    else if (s.pts && s.pts.length > 1) g += `<${s.t === 'line' || s.open ? 'polyline' : 'polygon'} class="${cls}${s.t === 'line' || s.open ? ' o' : ''}" points="${s.pts.map(P).join(' ')}"/>`;
-  }
-  g += `<line class="gl" x1="0" y1="${Y(0)}" x2="${f(W)}" y2="${Y(0)}"/>`;
-  for (const L of labs) {
-    const ly = 18 + L.row * 22, ax = X(L.x), ay = Math.max(+Y(Math.min(L.y, H0)) - 3, ly + 6);
-    g += `<line class="ld${L.me ? ' lm' : ''}" x1="${f(L.px)}" y1="${ly + 5}" x2="${ax}" y2="${f(ay)}"/><circle class="dt${L.me ? ' lm' : ''}" cx="${ax}" cy="${f(ay)}" r="2.2"/>`;
-    g += `<text class="${L.me ? 'tm' : 'tn'}" x="${f(L.px)}" y="${ly}">${L.n.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
-  }
-  const css = 'polygon,circle{fill:#fff;stroke:#5b6470;stroke-width:.8;stroke-linejoin:round}polyline,.o{fill:none;stroke:#5b6470;stroke-width:.8;stroke-linejoin:round}'
-    + '.c{stroke:#3a6fc4}.i{stroke:#9a5a44}.f{stroke:#9097a0}.t{stroke-width:.45}'
-    + '.m{stroke:#1f7f63;stroke-width:1.5}polygon.m,circle.m:not(.o){fill:#cfe9df}.m.c{stroke:#1f7f63}'
-    + '.gl{stroke:#1d2430;stroke-width:1.4}.ld{stroke:#7b828c;stroke-width:.8}.dt{fill:#7b828c;stroke:none}.lm{stroke:#1f7f63;fill:#1f7f63}'
-    + 'text{font:600 12.5px Arial,Helvetica,sans-serif;fill:#3b4350;text-anchor:middle}.tm{font-weight:700;font-size:13.5px;fill:#1f7f63}';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(SH)}" width="${Math.round(W)}" height="${Math.round(SH)}"><style>${css}</style><rect width="100%" height="100%" fill="#fff"/>${g}</svg>`;
+  return { x0, x1, y0, y1 };
+};
+const clsOf = (s, me) => (me ? 'm ' : '') + (s.cls === 'cond' || s.cls === 'bus' || s.cls === 'cable' ? 'c' : s.cls === 'ins' ? 'i' : s.cls === 'conc' || s.cls === 'stone' || s.cls === 'trench' ? 'f' : s.sub || s.cls === 'thin' || s.cls === 'fence' ? 't' : 'e');
+function shapeSvg(s, me, P) {
+  const cls = clsOf(s, me);
+  if (s.t === 'circle') return `<circle class="${cls}" cx="${P([s.c[0], s.c[1]])[0]}" cy="${P([s.c[0], s.c[1]])[1]}" r="${f(Math.max(0.6, s.r * P.k))}"/>`;
+  if (s.t === 'ring') return `<circle class="${cls} o" cx="${P([s.c[0], s.c[1]])[0]}" cy="${P([s.c[0], s.c[1]])[1]}" r="${f(s.r * P.k)}"/>`;
+  if (!s.pts || s.pts.length < 2) return '';
+  const open = s.t === 'line' || s.open;
+  return `<${open ? 'polyline' : 'polygon'} class="${cls}${open ? ' o' : ''}" points="${s.pts.map(p => P(p).join(',')).join(' ')}"/>`;
 }
+const CSS = 'polygon,circle{fill:#fff;stroke:#5b6470;stroke-width:.8;stroke-linejoin:round}polyline,path,.o{fill:none;stroke:#5b6470;stroke-width:.8;stroke-linejoin:round}'
+  + '.c{stroke:#3a6fc4}.i{stroke:#9a5a44}.f{stroke:#9097a0}.t{stroke-width:.45}.w{stroke:#3a6fc4;stroke-width:1.3}'
+  + '.m{stroke:#1f7f63;stroke-width:1.4}polygon.m,circle.m:not(.o){fill:#cfe9df}.m.c,.m.i,.m.f{stroke:#1f7f63}'
+  + '.gl{stroke:#1d2430;stroke-width:1.4}.ld{stroke:#7b828c;stroke-width:.8}.dt{fill:#7b828c;stroke:none}.lm{stroke:#1f7f63;fill:#1f7f63}'
+  + '.ar,.cl{fill:#3a6fc4;stroke:none}'
+  + 'text{font:600 12.5px Arial,Helvetica,sans-serif;fill:#3b4350;text-anchor:middle}.tm{font-weight:700;font-size:13.5px;fill:#1f7f63}.tq{font-weight:400;font-style:italic;fill:#5b6470}';
+const svgDoc = (W, H, g) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}" width="${Math.round(W)}" height="${Math.round(H)}"><style>${CSS}</style><rect width="100%" height="100%" fill="#fff"/>${g}</svg>`;
+const escX = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// Where the conductor meets a piece: in at L, out at R, from the builder's own terminals
+function ends(t, term) {
+  if (term.a && term.b) return term.a[0] <= term.b[0] ? { L: term.a, R: term.b } : { L: term.b, R: term.a };
+  const p = term.hv || term.t || term.d || term.n || term.a;
+  return { L: p, R: p };
+}
+
+function section(S, C) {
+  const k = 22, own = C.type;
+  const pcs = S.pieces.map(p => {
+    const o = OUT[key(p.t, p.t === own ? mainP(C) : {})];
+    // A piece fed at one end turns that end to the bay (a transformer's HV bushings, a bank's entry)
+    const flip = (o.term.hv && o.term.hv[0] > 0) ? -1 : 1;
+    const X = x => p.x + flip * x;
+    let sh = o.front.map(s => ({ ...s, pts: s.pts && s.pts.map(q => [X(q[0]), q[1]]), c: s.c && [X(s.c[0]), s.c[1]] }));
+    // Nothing below ground (cables, conduits), and the gantry without the span it holds beyond
+    // the bay: the line is drawn here
+    sh = sh.filter(s => bbox([s]).y1 > 0.02 && (bbox([s]).y0 > -0.05 || s.cls === 'conc' || s.cls === 'stone'));
+    if (p.t === 'gantry') sh = sh.filter(s => s.cls !== 'cond' && bbox([s]).x1 < p.x + 5);
+    const tw = {};
+    for (const [n, v] of Object.entries(o.term)) tw[n] = [X(v[0]), v[1]];
+    let e = ends(p.t, tw);
+    if (p.t === 'gantry') {
+      // The line is dead-ended on the tension string; the drop into the bay hangs from its clamp
+      const pts = sh.filter(s => s.cls === 'ins' && s.pts).flatMap(s => s.pts).filter(q => q[1] > 6);
+      const q = pts.reduce((a, b) => (b[0] > a[0] ? b : a), pts[0]);
+      e = { L: q, R: q };
+    }
+    return { ...p, sh, me: p.t === own, bb: bbox(sh), tw, term: e };
+  });
+  // The busbar: a tube seen end on, on top of its post
+  const busP = pcs.find(p => p.bus);
+  const busR = 0.28, busC = [busP.term.L[0], busP.term.L[1] + busR];
+  busP.term = { L: busC, R: [busC[0] + busR, busC[1]] };
+  const B = bbox(pcs.flatMap(p => p.sh));
+  const x0 = Math.min(B.x0, -2.5) - 1.2, x1 = B.x1 + (S.out ? 7.5 : 1.5), top = Math.max(B.y1, busC[1]) + 0.6;
+  // Each name right above its piece, lifted a row at a time until it clears the pieces and the
+  // names and leaders placed before it
+  const labs = pcs.map(p => ({ n: p.n || NAME[p.t], x: (p.bb.x0 + p.bb.x1) / 2, y: p.bb.y1, me: p.me }));
+  labs.sort((a, b) => a.y - b.y);
+  const W = (x1 - x0) * k, placed = pcs.map(p => ({ a: (p.bb.x0 - x0) * k, b: (p.bb.x1 - x0) * k, t: (top - p.bb.y1) * k, u: (top - Math.max(0, p.bb.y0)) * k, x: (p.bb.x0 + p.bb.x1) / 2 }));
+  for (const L of labs) {
+    const w = L.n.length * (L.me ? 7.6 : 6.8) + 10;
+    L.px = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, (L.x - x0) * k));
+    L.ay = (top - L.y) * k;
+    let ly = L.ay - 12;
+    const hit = y => placed.some(q => q.x !== L.x && L.px + w / 2 > q.a && L.px - w / 2 < q.b && y + 4 > q.t && y - 13 < q.u);
+    while (hit(ly)) ly -= 17;
+    L.ly = ly;
+    placed.push({ a: L.px - w / 2, b: L.px + w / 2, t: ly - 13, u: ly + 4 });
+    if (L.ay - ly > 15) placed.push({ a: (L.x - x0) * k - 3, b: (L.x - x0) * k + 3, t: ly + 4, u: L.ay });
+  }
+  const band = Math.max(8, 22 - Math.min(...labs.map(L => L.ly))), H = band + (top + 0.4) * k + 12;
+  const P = p => [f((p[0] - x0) * k), f(band + (top - p[1]) * k)];
+  P.k = k;
+  let g = '';
+  // Neighbours first, the piece last, so its green is never under a grey line
+  for (const p of pcs.filter(p => !p.me)) for (const s of p.sh.slice().sort((a, b) => b.d - a.d)) g += shapeSvg(s, false, P);
+  // The conductor: a slack span from each piece's out terminal to the next one's in terminal,
+  // with a dot where it is clamped
+  const span = (a, b) => {
+    const [ax, ay] = P(a), [bx, by] = P(b), sag = Math.min(16, Math.abs(+bx - +ax) * 0.06 + 2);
+    return `<path class="w" d="M${ax},${ay} Q${f((+ax + +bx) / 2)},${f(Math.max(+ay, +by) + sag * 2)} ${bx},${by}"/>`;
+  };
+  const run = pcs.filter(p => !p.side);
+  for (let i = 1; i < run.length; i++) g += span(run[i - 1].term.R, run[i].term.L);
+  // The resistor hangs off the transformer's neutral bushing
+  for (const p of pcs.filter(p => p.side)) {
+    const tx = pcs.find(q => q.tw.n && q !== p);
+    if (tx) g += span(tx.tw.n, p.term.L);
+  }
+  for (const p of pcs.filter(p => p.me)) for (const s of p.sh.slice().sort((a, b) => b.d - a.d)) g += shapeSvg(s, true, P);
+  g += `<circle class="c" cx="${P(busC)[0]}" cy="${P(busC)[1]}" r="${f(busR * k)}" style="fill:#dbe6f6"/>`;
+  const clamps = run.flatMap(p => (p.bus ? [] : [p.term.L, p.term.R])).concat(pcs.filter(p => p.side).flatMap(p => [p.term.L, pcs.find(q => q.tw.n && q !== p).tw.n]));
+  for (const c of clamps) g += `<circle class="cl" cx="${P(c)[0]}" cy="${P(c)[1]}" r="2"/>`;
+  // Where the bay goes on: the line leaves the gantry, the cable goes into the ground
+  if (S.out) {
+    const end = run[run.length - 1];
+    if (S.down) {
+      const [gx, gy] = P([end.bb.x1 + 0.6, 0.5]);
+      g += `<text class="tq" x="${gx}" y="${gy}" style="text-anchor:start">${escX(S.out)}</text>`;
+    } else {
+      const a = end.term.R, b = [x1 - 0.8, a[1] + 1];
+      const [ax, ay] = P(a), [bx, by] = P(b);
+      g += `<path class="w" d="M${ax},${ay} Q${f((+ax + +bx) / 2)},${f(Math.max(+ay, +by) + 10)} ${bx},${by}"/><polygon class="ar" points="${bx},${f(+by - 5)} ${f(+bx + 9)},${by} ${bx},${f(+by + 5)}"/>`;
+      g += `<text class="tq" x="${f(+bx - 70)}" y="${f(+by - 12)}">${escX(S.out)}</text>`;
+    }
+  }
+  g += `<rect x="0" y="${P([0, 0])[1]}" width="${f(W)}" height="${f(H)}" fill="#fff"/><line class="gl" x1="0" y1="${P([0, 0])[1]}" x2="${f(W)}" y2="${P([0, 0])[1]}"/>`;
+  for (const L of labs) {
+    const ly = band + L.ly, [ax, ayR] = P([L.x, L.y]), ay = +ayR - 3;
+    if (ay - ly > 12) g += `<line class="ld${L.me ? ' lm' : ''}" x1="${f(L.px)}" y1="${ly + 5}" x2="${ax}" y2="${f(ay)}"/><circle class="dt${L.me ? ' lm' : ''}" cx="${ax}" cy="${f(ay)}" r="2.2"/>`;
+    g += `<text class="${L.me ? 'tm' : 'tn'}" x="${f(L.px)}" y="${f(ly)}" style="paint-order:stroke;stroke:#fff;stroke-width:4">${escX(L.n)}</text>`;
+  }
+  // The busbar's name beside the tube, clear of the post's name above
+  g += `<text class="tn" x="${f(+P(busC)[0] - 10)}" y="${f(+P(busC)[1] + 4)}" style="text-anchor:end">Busbar</text>`;
+  return { svg: svgDoc(W, H, g), named: [...new Set(labs.concat([{ n: 'Busbar' }]).filter(l => !l.me).map(l => l.n))] };
+}
+
+for (const C of list) {
+  const S = SCENES[SCENE_OF[C.type]];
+  const file = path.join(TOOL, 'components', C.slug, 'img', C.slug + '-in-place.svg');
+  if (!S) {
+    // Stands wherever the yard has room: no drawing
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    data[C.slug] = { where: null, named: [], sym: SYM[C.slug] };
+    console.log(C.slug, '· no set place');
+    continue;
+  }
+  const r = section(S, C);
+  fs.writeFileSync(file, r.svg);
+  data[C.slug] = { where: S.where, named: r.named.filter(n => n !== NAME[C.type]), sym: SYM[C.slug] };
+  console.log(C.slug, '·', S.where, '·', data[C.slug].named.join(', '));
+}
+fs.writeFileSync(JSON_OUT, JSON.stringify(data, null, 1) + '\n');

@@ -121,3 +121,10 @@
 .cmp-fold .gd-table-wrap { margin-top: 8px; }
 .cmp-lib > h2 { margin: 26px 0 0; font-size: 1.1rem; }
 .cmp-lib > h2:first-child { margin-top: 0; }
+.cmp-opts { margin: 0; }
+.cmp-opts > div { position: relative; padding-left: 1em; }
+.cmp-opts > div + div { margin-top: 6px; }
+.cmp-opts > div::before { content: "•"; position: absolute; left: 0; color: var(--muted); }
+.cmp-opts dt { display: inline; font-weight: 600; color: var(--text); }
+.cmp-opts dt::after { content: ": "; }
+.cmp-opts dd { display: inline; margin: 0; }

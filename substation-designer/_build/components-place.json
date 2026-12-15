@@ -1,204 +1,268 @@
 {
  "live-tank-circuit-breaker": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Marshalling kiosk",
+   "Surge arrester",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
+   "CVT",
    "Current transformer",
-   "Disconnector",
+   "Line trap",
+   "Gantry",
    "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,5.16 4,1.94\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.94 4,0.84\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,1.46 4.48,2.42\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,2.42 4.48,1.46\"/>"
  },
  "dead-tank-circuit-breaker": {
-  "where": "Line 1 of the 220/66 kV double busbar, dead tank template",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Marshalling kiosk",
-   "Disconnector",
+   "Surge arrester",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
+   "CVT",
+   "Line trap",
+   "Gantry",
    "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,5.16 4,1.94\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.94 4,0.84\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,1.46 4.48,2.42\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,2.42 4.48,1.46\"/>"
  },
  "disconnector": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Busbar",
+   "Surge arrester",
+   "Earthing switch",
+   "Post insulator",
+   "CVT",
+   "Current transformer",
    "Circuit breaker",
-   "Marshalling kiosk",
-   "Current transformer"
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,5.16 4,4.06 2.75,1.9\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.94 4,0.84\"/><polyline class=\"sd-eq sd-l\" points=\"3.33,1.94 4.67,1.94\"/>"
  },
  "earthing-switch": {
-  "where": "Line 1 of the 132/33 kV zone substation template, with one added",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Gantry",
    "Surge arrester",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
    "CVT",
-   "Disconnector"
+   "Current transformer",
+   "Circuit breaker",
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.33\"/><polyline class=\"sd-eq sd-l\" points=\"3.41,1.33 4.59,1.33\"/><polyline class=\"sd-eq sd-l\" points=\"4,3.79 4,3.06 2.95,1.47\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,3.79 4.73,3.79\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4.09 4.48,4.09\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.38 4.23,4.38\"/>"
  },
  "current-transformer": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Marshalling kiosk",
-   "Disconnector",
-   "Circuit breaker",
+   "Surge arrester",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
    "CVT",
-   "Busbar",
-   "Surge arrester"
+   "Circuit breaker",
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,4.54 4,1.46\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"3\" r=\"0.96\"/>"
  },
  "voltage-transformer": {
-  "where": "Line 1 of the 132/33 kV zone substation template, with one added",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Gantry",
    "Surge arrester",
-   "CVT",
-   "Disconnector"
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
+   "Current transformer",
+   "Circuit breaker",
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.28\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"2.06\" r=\"0.78\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"2.88\" r=\"0.78\"/><polyline class=\"sd-eq sd-l\" points=\"4,3.66 4,4.11\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,4.11 4.73,4.11\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4.41 4.48,4.41\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.7 4.23,4.7\"/><polyline class=\"sd-eq sd-l\" points=\"4.78,2.88 5.46,2.88\"/><polyline class=\"sd-eq sd-l\" points=\"4.64,3.29 5.46,3.29\"/>"
  },
  "capacitor-voltage-transformer": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
-   "Disconnector",
-   "Gantry",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
    "Current transformer",
-   "Marshalling kiosk"
+   "Circuit breaker",
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.28 4.73,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.65 4.73,1.65\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.65 4,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.24 4.73,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.61 4.73,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"4,2.61 4,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,3.7 4.73,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4 4.48,4\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.29 4.23,4.29\"/><circle class=\"sd-dot\" cx=\"4\" cy=\"1.97\" r=\"0.6\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.97 5.37,1.97\"/><polyline class=\"sd-st sd-l\" points=\"5.37,1.15 8.74,1.15 8.74,3.61 5.37,3.61 5.37,1.15\"/><polyline class=\"sd-eq sd-l\" points=\"5.37,1.97 5.38,1.91 5.41,1.86 5.46,1.82 5.52,1.81 5.58,1.82 5.63,1.86 5.67,1.91 5.68,1.97 5.69,1.91 5.73,1.86 5.78,1.82 5.84,1.81 5.9,1.82 5.95,1.86 5.98,1.91 5.99,1.97\"/><circle class=\"sd-eq sd-l\" cx=\"7.01\" cy=\"2.56\" r=\"0.55\"/><circle class=\"sd-eq sd-l\" cx=\"7.83\" cy=\"2.56\" r=\"0.55\"/>"
  },
  "surge-arrester": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
    "CVT",
+   "Current transformer",
+   "Circuit breaker",
+   "Line trap",
    "Gantry",
-   "Disconnector",
-   "Current transformer"
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.45,1.28 4.55,1.28 4.55,3.56 3.45,3.56 3.45,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.6 4,2.88\"/><polygon class=\"sd-lvl\" points=\"3.7,2.7 4.3,2.7 4,3.29\"/><polyline class=\"sd-eq sd-l\" points=\"4,3.56 4,4.02\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,4.02 4.73,4.02\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4.32 4.48,4.32\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.61 4.23,4.61\"/>"
  },
  "line-trap": {
-  "where": "Line 1 of the 220 kV main and transfer template",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "CVT",
-   "Disconnector",
    "Surge arrester",
-   "Current transformer"
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
+   "CVT",
+   "Current transformer",
+   "Circuit breaker",
+   "Gantry",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,4.92 4,4.44\"/><polyline class=\"sd-eq sd-l\" points=\"4,4.44 4.18,4.4 4.34,4.3 4.44,4.14 4.48,3.96 4.44,3.78 4.34,3.62 4.18,3.52 4,3.48 4.18,3.44 4.34,3.34 4.44,3.18 4.48,3 4.44,2.82 4.34,2.66 4.18,2.56 4,2.52 4.18,2.48 4.34,2.38 4.44,2.22 4.48,2.04 4.44,1.86 4.34,1.7 4.18,1.6 4,1.56\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.56 4,1.08\"/><polyline class=\"sd-eq sd-l\" points=\"4,4.44 5.25,4.44 5.25,3.48 4.72,3.48 4.72,2.52 5.25,2.52 5.25,1.56 4,1.56\"/>"
  },
  "post-insulator": {
-  "where": "Line 1 of the 132/33 kV zone substation template, with one added",
+  "where": "a 132 kV overhead line bay",
   "named": [
-   "Gantry",
    "Surge arrester",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
    "CVT",
-   "Disconnector"
+   "Current transformer",
+   "Circuit breaker",
+   "Line trap",
+   "Gantry",
+   "Busbar"
   ],
   "sym": null
  },
  "cable-sealing-end": {
-  "where": "Incomer 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV cable feeder bay",
   "named": [
+   "Surge arrester",
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
    "Current transformer",
    "Circuit breaker",
-   "Disconnector",
    "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"2.8,4.6 5.2,4.6 4,2.7 2.8,4.6\"/><polyline class=\"sd-cable sd-l\" points=\"4,2.7 4,0.6\"/>"
  },
  "line-entry-gantry": {
-  "where": "Line 1 of the 132/33 kV zone substation template",
+  "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
-   "CVT"
+   "Earthing switch",
+   "Busbar disconnector",
+   "Line disconnector",
+   "Post insulator",
+   "CVT",
+   "Current transformer",
+   "Circuit breaker",
+   "Line trap",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-cond sd-l\" points=\"4,5 4,2.4\"/><polygon class=\"sd-lvl\" points=\"2.8,2.4 5.2,2.4 4,0.1\"/>"
  },
  "power-transformer": {
-  "where": "the 132/33 kV zone substation template",
+  "where": "a 132/33 kV transformer bay",
   "named": [
+   "Neutral earthing resistor",
    "Surge arrester",
-   "Neutral earthing resistor"
+   "Disconnector",
+   "Post insulator",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
   ],
   "sym": "<circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"2.02\" r=\"1.62\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"4.36\" r=\"1.62\"/>"
  },
  "shunt-reactor": {
-  "where": "the 132/33 kV zone substation template, with one added",
+  "where": "a 132 kV shunt reactor bay",
   "named": [
-   "Neutral earthing resistor",
-   "Power transformer",
+   "Surge arrester",
+   "Disconnector",
+   "Post insulator",
    "Current transformer",
-   "Surge arrester"
+   "Circuit breaker",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,1.2 4.23,1.25 4.42,1.38 4.55,1.57 4.6,1.8 4.55,2.03 4.42,2.22 4.23,2.35 4,2.4 4.23,2.45 4.42,2.58 4.55,2.77 4.6,3 4.55,3.23 4.42,3.42 4.23,3.55 4,3.6 4.23,3.65 4.42,3.78 4.55,3.97 4.6,4.2 4.55,4.43 4.42,4.62 4.23,4.75 4,4.8\"/>"
  },
  "capacitor-bank": {
-  "where": "the 132/33 kV zone substation template, with one added",
+  "where": "a 132 kV capacitor bank bay",
   "named": [
-   "Neutral earthing resistor",
-   "Power transformer",
-   "Surge arrester"
+   "Disconnector",
+   "Post insulator",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"2.2,2.6 5.8,2.6\"/><polyline class=\"sd-eq sd-l\" points=\"2.2,3.6 5.8,3.6\"/><polyline class=\"sd-eq sd-l\" points=\"4,1 4,2.6\"/><polyline class=\"sd-eq sd-l\" points=\"4,3.6 4,5\"/>"
  },
  "neutral-earthing-resistor": {
-  "where": "the 132/33 kV zone substation template",
+  "where": "a 132/33 kV transformer bay",
   "named": [
-   "Neutral earthing resistor",
-   "Power transformer"
+   "Surge arrester",
+   "Disconnector",
+   "Post insulator",
+   "Current transformer",
+   "Circuit breaker",
+   "Power transformer",
+   "Busbar"
   ],
   "sym": "<polyline class=\"sd-eq sd-l\" points=\"3.2,1 4.8,1 4.8,4 3.2,4 3.2,1\"/><polyline class=\"sd-eq sd-l\" points=\"4,4 4,5.2\"/>"
  },
  "auxiliary-transformer": {
-  "where": "the 132/33 kV zone substation template",
-  "named": [
-   "Auxiliary transformer",
-   "Control building"
-  ],
+  "where": null,
+  "named": [],
   "sym": "<circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"2\" r=\"1.2\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"3.8\" r=\"1.2\"/>"
  },
  "control-building": {
-  "where": "the 132/33 kV zone substation template",
-  "named": [
-   "Auxiliary transformer"
-  ],
+  "where": null,
+  "named": [],
   "sym": null
  },
  "marshalling-kiosk": {
-  "where": "the 132/33 kV zone substation template",
-  "named": [
-   "Circuit breaker",
-   "Current transformer"
-  ],
+  "where": null,
+  "named": [],
   "sym": null
  },
  "fire-wall": {
-  "where": "the 132/33 kV zone substation template, with one added",
-  "named": [
-   "Neutral earthing resistor",
-   "Power transformer",
-   "Surge arrester"
-  ],
+  "where": null,
+  "named": [],
   "sym": null
  },
  "lightning-mast": {
-  "where": "the 132/33 kV zone substation template",
-  "named": [
-   "Marshalling kiosk",
-   "Disconnector",
-   "Circuit breaker",
-   "Current transformer",
-   "Busbar"
-  ],
+  "where": null,
+  "named": [],
   "sym": null
  },
  "diesel-generator": {
-  "where": "the 220 kV main and transfer template",
+  "where": null,
   "named": [],
   "sym": null
  }
