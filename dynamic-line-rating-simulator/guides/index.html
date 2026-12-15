@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Dynamic Line Rating Simulator | Adjie Brotools</title>
+<meta name="description" content="A visual guide to the Dynamic Line Rating Simulator: rate an overhead line hour by hour from real weather, then how the IEEE 738 and CIGRE TB 601 heat balance works and how the two methods compare.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Dynamic Line Rating Simulator">
+<meta property="og:description" content="The real tool, running live: set a line on a map, read a year of its weather, rate every hour against the static rating, and see how IEEE 738 and CIGRE TB 601 work it out.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dynamic Line Rating Simulator: Ampacity Calculator, IEEE 738 and CIGRE TB 601, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Dynamic Line Rating Simulator">
+<meta name="twitter:description" content="The real tool, running live: set a line on a map, read a year of its weather, rate every hour against the static rating, and see how IEEE 738 and CIGRE TB 601 work it out.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/dynamic-line-rating-simulator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Dynamic Line Rating Simulator",
+  "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/",
+  "description": "Set an overhead line's two ends, read a year of hourly weather at it, and rate every hour by IEEE 738 and CIGRE TB 601 against its static rating, with the conductor temperature under a load.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Dynamic Line Rating Simulator",
+    "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/"
+  },
+  "step": [
+    { "@type": "HowToStep", "name": "Set the line and its weather", "text": "Type a place or a latitude and longitude for each end, or pick it on the map, then choose NASA POWER and a date range of up to a year, or open your own CSV file of weather." },
+    { "@type": "HowToStep", "name": "Set the conductor", "text": "On the Conductor tab, pick the conductor, the number a phase and its maximum temperature, and a load current if you want its temperature. On the Assumptions tab, pick IEEE 738, CIGRE TB 601 or both, the sun and the static rating's weather." },
+    { "@type": "HowToStep", "name": "Rate the line", "text": "Press Rate the line. The figures give the static rating, the firm dynamic rating and the hours below static; the charts show every hour sorted, through the period and the weather behind it." }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Dynamic Line Rating Simulator", "item": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/" },
+    { "@type": "ListItem", "position": 3, "name": "How to use the Dynamic Line Rating Simulator", "item": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261204">
+<link rel="stylesheet" href="../../guide-shared.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Dynamic Line Rating Simulator</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the tool</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 8c3 3.2 6 4.8 9 4.8S18 11.2 21 8"/><path stroke="var(--accent2)" stroke-width="1.7" d="M4 17.5h6.5a2 2 0 1 0-2-2M4 20.5h10.5a2 2 0 1 1-2 2" transform="translate(0 -2)"/><path stroke="var(--accent2)" stroke-width="1.7" d="M15.5 14v6M15.5 14a1.6 1.6 0 0 1 3.2 0v2.6a3 3 0 1 1-3.2 0"/></svg>How to use the Dynamic Line Rating Simulator</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../">Open the tool</a>
+        <a class="gd-skip" href="#screen">Start with the screen</a>
+        <a class="gd-skip" href="#how">How the numbers work</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Set the line and its weather</h3>
+          <p>Two ends on the map, and a year of hourly weather at the midpoint from NASA POWER, or your own CSV file. A Quick Start loads a real line.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Set the conductor</h3>
+          <p>Its type, how many a phase and the hottest it may run, a load if you want its temperature, and the standard it is rated by.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Rate the line</h3>
+          <p>Press Rate the line. Every hour gets its own rating, set beside the static one; the charts show when the line has room and why.</p>
+        </li>
+      </ol>
+      <p class="gd-note">The heat balance follows <a href="https://github.com/gteasoft/pypacity" target="_blank" rel="noopener">pypacity</a>, an open-source Python library for IEEE 738 and CIGRE TB 601, rewritten in JavaScript and checked against it. Each method has a page of its own with a one-hour calculator: the <a href="../ieee-738/">IEEE 738 calculator</a> and the <a href="../cigre-tb-601/">CIGRE TB 601 calculator</a>.</p>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#line">The line and its weather</a>
+        <a href="#conductor">Conductor and load</a>
+        <a href="#assume">Assumptions</a>
+        <a href="#charts">Charts and tables</a>
+        <a href="#how">How the numbers work</a>
+        <a href="#compare">IEEE 738 vs CIGRE TB 601</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#limits">What it leaves out</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Part 1</span>
+      <h2>Using the tool</h2>
+      <p>Every part of the screen in the order a first visit meets it, from the line on the map to the charts and the files they save.</p>
+    </div>
+
+    <!-- The screen -->
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">Inputs on the left, the line on a map beside them, the results under it. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1400" role="img" aria-label="The Dynamic Line Rating Simulator with the Bunbury line rated: the inputs on the left, the map of the line on the right, and the answer, the figures and the duration curve under it.">
+            <span class="gd-box" data-b="1" style="--x:1.88%;--y:11.46%;--w:28%;--h:60%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:31.5%;--y:11.46%;--w:66%;--h:30%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:31.5%;--y:43%;--w:66%;--h:52%"><b>3</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1">
+            <h3>Inputs</h3>
+            <p>Quick Start, save and open, then three tabs: Weather for the line and its weather, Conductor for what is strung and its load, Assumptions for the method, the sun, the wind and the static rating. Rate the line sits at the bottom.</p>
+          </li>
+          <li data-b="2">
+            <h3>Map</h3>
+            <p>The line from A to B on OpenStreetMap. Drag a marker to move an end; ⟳ fits the view to both.</p>
+          </li>
+          <li data-b="3">
+            <h3>Results</h3>
+            <p>One sentence with the answer, the figures, the duration curve, the rating, temperature and weather through the period, a table by month and What this assumes.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Top right, Tour replays a one minute walk through the tool, and Guide opens this page.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Quick Start -->
+    <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
+      <h2 id="quickstart-h">Quick Start</h2>
+      <p class="gd-sub">Three real lines, substation to substation, each with 2025's hourly NASA POWER weather built in: a 132 kV line on LA-280 near Bunbury in Western Australia, a 330 kV line on twin Drake in the Hunter Valley carrying 1,600 A, and a 150 kV line on twin LA-455 at 920 m in West Java.</p>
+      <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
+      <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Hunter Valley, Bayswater to Singleton</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick a line</h3><p>Hover a button to read what it holds. A click sets the ends, the conductor and the dates, and rates the line.</p></li>
+          <li><h3>Read the answer</h3><p>The sentence under the map says how often the weather beats the static rating and by how much; with a load, how hot the conductor ran.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>A Quick Start rates at once because its weather is in the page. Any other line or date range downloads from NASA POWER first, which takes a few seconds for a year.</li>
+        <li>In the Hunter Valley, 1,600 A is below the 1,710 A static rating, yet the conductor passes 85 °C in 13 hours of 2025 and reaches 91.5 °C. Every one is a sunny hour between 10:00 and 16:00, with light wind or wind running nearly along the line.</li>
+      </ul>
+    </section>
+
+    <!-- The line -->
+    <section class="gd-sec card" id="line" aria-labelledby="line-h">
+      <h2 id="line-h">The line and its weather</h2>
+      <p class="gd-sub">The Weather tab. The two ends give the line's bearing, which sets the angle the wind meets it at and how the sun falls on it; the weather is read at the midpoint.</p>
+      <div class="gd-demo" data-demo="line" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bunbury: the ends, the source and the dates</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Set the two ends</h3><p>A place name and Enter, a latitude and longitude, or the pin and a click on the map.</p></li>
+          <li><h3>Choose the weather</h3><p>NASA POWER for up to a year from 2001, or CSV file for your own station or SCADA export. ⬇ CSV template shows the columns it reads.</p></li>
+          <li><h3>The time zone</h3><p>Auto reads every time on the line's own clock, daylight saving included. A CSV time with an offset keeps its offset.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>NASA POWER gives air temperature at 2 m, wind speed and direction at 10 m and sunlight on the ground, on a grid about 50 km across. It is a fair picture of a region; a span in a valley can feel half the wind.</li>
+        <li>A CSV file needs a time, an air temperature and a wind speed; wind direction, irradiance and a line current are used when they are there. A file without a direction takes the wind at 45° to the line every hour.</li>
+      </ul>
+    </section>
+
+    <!-- Conductor -->
+    <section class="gd-sec card" id="conductor" aria-labelledby="conductor-h">
+      <h2 id="conductor-h">Conductor and load</h2>
+      <p class="gd-sub">The <strong>Conductor</strong> tab holds what is strung and what it carries. A load turns the answer from what the line could carry to how hot it ran.</p>
+      <div class="gd-demo" data-demo="conductor" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bunbury with 600 A on its LA-280</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the Conductor tab</h3><p>Seven ACSR conductors from pypacity's table, or Custom for your own datasheet; the number a phase; the maximum temperature; absorptivity and emissivity.</p></li>
+          <li><h3>Put a load on it</h3><p>Constant puts one current on every hour; From the file takes a CSV's current column.</p></li>
+          <li><h3>Rate the line</h3><p>Three more figures join the answer: the hottest conductor, the hours over the maximum and the lowest headroom, with the conductor temperature through the period.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>600 A is 85 A over Bunbury's 515 A static rating, and the conductor still stays under 75 °C in all but 73 hours of 2025. The worst, 10 December at 13:00, takes it to 106.6 °C.</li>
+        <li>Transient carries the temperature through time by the conductor's heat capacity, a minute at a time, so a short peak warms it less than Steady state says.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Assumptions -->
+    <section class="gd-sec card" id="assume" aria-labelledby="assume-h">
+      <h2 id="assume-h">Assumptions</h2>
+      <p class="gd-sub">The method, how the sun is counted, a factor on the wind for the line's own site, and the weather the static rating is set for.</p>
+      <div class="gd-demo" data-demo="assume" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bunbury, sheltered to 0.7 of NASA's wind</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the Assumptions tab</h3><p>Standard rates by IEEE 738, by CIGRE TB 601 or by both side by side. With Both, the figures are IEEE's with CIGRE's under them.</p></li>
+          <li><h3>Shelter the wind</h3><p>Wind factor scales every hour's wind: below 1 for a span lower than 10 m or behind trees, above 1 on an exposed ridge.</p></li>
+          <li><h3>The static rating</h3><p>The fixed weather the static rating is worked out for: 40 °C, 0.61 m/s across the line and 1,000 W/m² unless you set your own.</p></li>
+          <li><h3>Rate it again</h3><p>At 0.7 of the wind, Bunbury's firm rating falls from 751 A to 687 A. The static rating does not move: its wind is fixed.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Solar heating: Measured takes each hour's irradiance; Clear sky works the sun out from the hour and the line's bearing, so clouds never cool the conductor; None is a night rating.</li>
+        <li>Elevation left blank takes NASA POWER's ground height at the midpoint, or sea level for a CSV file.</li>
+      </ul>
+    </section>
+
+    <!-- Charts -->
+    <section class="gd-sec card" id="charts" aria-labelledby="charts-h">
+      <h2 id="charts-h">Charts and tables</h2>
+      <p class="gd-sub">Under the figures, every hour sorted, then the rating, the temperature and the weather through the period, then a table.</p>
+      <div class="gd-demo" data-demo="charts" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Bunbury: the curve, a summer day, the heat balance</span></figure>
+        <ol class="gd-steps">
+          <li><h3>The duration curve</h3><p>Every hour's rating, sorted from the highest to the lowest, with the static rating across it. Read across from a current to the share of hours the line could carry it.</p></li>
+          <li><h3>Through the period</h3><p>View switches all three charts from each day's highest value to a typical day of a season, the mean of each hour, where the afternoon dip shows.</p></li>
+          <li><h3>Why it moved</h3><p>The weather chart shows air temperature, wind, its angle to the line, sunlight, or the heat balance at the maximum temperature, term by term.</p></li>
+          <li><h3>Take it with you</h3><p>Share on each chart saves it as SVG or PNG, copies it, links to it or embeds it on another page. ⬇ Hourly CSV saves every hour's weather, rating and heat terms.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The table under the charts gives each month's static, firm, median and lowest rating; ⬇ CSV saves it.</li>
+        <li>What this assumes, at the end, lists what the answer rests on for this line: its bearing, where the weather was read, the wind factor, the sun, the resistance and the static weather.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Shortcuts</h2>
+      <ul class="gd-kbd">
+        <li><kbd>Ctrl</kbd> <kbd>Enter</kbd> rate the line</li>
+        <li><kbd>Enter</kbd> in an end's field, find that place</li>
+        <li><kbd>Esc</kbd> stop picking an end on the map</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>The heat balance every hour is rated by, how the weather enters it, how the static and firm ratings and the conductor temperature come out of it, and where IEEE 738 and CIGRE TB 601 part.</p>
+    </div>
+
+    <!-- The heat balance -->
+    <section class="gd-sec card" id="m-balance" aria-labelledby="m-balance-h">
+      <h2 id="m-balance-h">The rating in one equation</h2>
+      <p class="gd-sub">A conductor at its maximum temperature sheds heat by convection and radiation, and gains it from the sun and its own current. The rating is the current at which the two are equal. Both methods share it; they differ in how they work out each term.</p>
+      <div class="gd-eq"><var>I</var> = √( ( <var>q</var><sub>c</sub> + <var>q</var><sub>r</sub> − <var>q</var><sub>s</sub> ) ÷ <var>R</var>(<var>T</var><sub>max</sub>) ) × <var>n</var><small>the phase's rating, in A</small></div>
+      <ul class="gd-where">
+        <li><var>q</var><sub>c</sub>convection at <var>T</var><sub>max</sub>, W a metre: the larger of natural and forced</li>
+        <li><var>q</var><sub>r</sub>radiation, W a metre</li>
+        <li><var>q</var><sub>s</sub>solar heating, W a metre</li>
+        <li><var>R</var>AC resistance a metre at <var>T</var><sub>max</sub>, straight through the conductor's two table values</li>
+        <li><var>n</var>conductors a phase, each in the same weather</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Input</th><th>Enters</th><th>Raising it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Wind speed, Wind factor</th><td data-l="Enters">forced convection, through the Reynolds number</td><td data-l="Raising it"><span class="gd-eff gd-eff-pos">rating up, fast at first</span></td></tr>
+          <tr><th scope="row">Wind angle to the line</th><td data-l="Enters">forced convection: along the line it cools at about 40% of across</td><td data-l="Raising it"><span class="gd-eff gd-eff-pos">rating up</span></td></tr>
+          <tr><th scope="row">Air temperature</th><td data-l="Enters">every cooling term, through <var>T</var><sub>max</sub> − <var>T</var><sub>a</sub></td><td data-l="Raising it"><span class="gd-eff gd-eff-neg">rating down</span></td></tr>
+          <tr><th scope="row">Solar irradiance, Absorptivity</th><td data-l="Enters">solar heating, <var>α</var> × <var>S</var> × <var>D</var></td><td data-l="Raising it"><span class="gd-eff gd-eff-neg">rating down</span></td></tr>
+          <tr><th scope="row">Emissivity</th><td data-l="Enters">radiation</td><td data-l="Raising it"><span class="gd-eff gd-eff-pos">rating up</span></td></tr>
+          <tr><th scope="row">Maximum temperature</th><td data-l="Enters">every cooling term, and the resistance</td><td data-l="Raising it"><span class="gd-eff gd-eff-pos">rating up</span></td></tr>
+          <tr><th scope="row">Elevation</th><td data-l="Enters">air density in convection</td><td data-l="Raising it"><span class="gd-eff gd-eff-neg">rating down a little</span></td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>The wind's angle comes from two bearings: the line's, from A to B, and the hour's wind direction. 90° blows straight across the conductor.</li>
+        <li>Measured sun enters both methods as CIGRE TB 601 takes it, <var>α</var> × <var>S</var> × <var>D</var>. An hour with no reading, and the Clear sky choice, use each method's own clear-sky sun from the hour, the latitude and the line's bearing.</li>
+        <li>When the sun and the air alone hold the conductor above its maximum, the top of the fraction is negative and the rating is 0 A.</li>
+      </ul>
+    </section>
+
+    <!-- Static, firm, temperature -->
+    <section class="gd-sec card" id="m-static" aria-labelledby="m-static-h">
+      <h2 id="m-static-h">Static, firm and the conductor's temperature</h2>
+      <p class="gd-sub">The same equation gives every figure in the results. Only the weather it is fed, and which way it is solved, changes.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Figure</th><th>How it is worked out</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Static rating</th><td data-l="How it is worked out">the equation once, for the static weather on the Assumptions tab</td></tr>
+          <tr><th scope="row">Dynamic rating</th><td data-l="How it is worked out">the equation for every hour's weather</td></tr>
+          <tr><th scope="row">Firm dynamic rating</th><td data-l="How it is worked out">the 5th percentile of the hours: the line reaches or beats it in 95% of them</td></tr>
+          <tr><th scope="row">Hours below static</th><td data-l="How it is worked out">the hours whose weather is worse for the line than the static weather</td></tr>
+          <tr><th scope="row">Conductor temperature</th><td data-l="How it is worked out">the equation solved the other way: the current known, the temperature found</td></tr>
+        </tbody>
+      </table></div>
+      <div class="gd-eq"><span class="gd-eq-l">Transient</span> <var>m</var><var>c</var> × d<var>T</var><sub>c</sub> ÷ d<var>t</var> = <var>I</var>² <var>R</var>(<var>T</var><sub>c</sub>) + <var>q</var><sub>s</sub> − <var>q</var><sub>c</sub> − <var>q</var><sub>r</sub><small>stepped a minute at a time</small></div>
+      <ul class="gd-where">
+        <li><var>m</var><var>c</var>heat capacity a metre: the aluminium's and the steel's mass times specific heat</li>
+        <li><var>T</var><sub>c</sub>conductor temperature, starting from the first hour's steady state</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>Steady state finds, for each hour, the temperature at which its current and weather balance, by bisection to a thousandth of a degree. Transient lets the conductor warm and cool through the hour with that hour's weather held, so a short peak does less.</li>
+        <li>In the Hunter Valley at 1,600 A, transient gives a hottest conductor of 91.5 °C and 13 hours over 85 °C; steady state gives 91.8 °C and 15 hours.</li>
+        <li>IEEE 738 holds the heat capacity fixed; CIGRE TB 601 lets it rise with temperature, by 0.038% a degree for the aluminium and 0.01% for the steel.</li>
+      </ul>
+    </section>
+
+    <!-- Compare -->
+    <section class="gd-sec card" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">IEEE 738 vs CIGRE TB 601</h2>
+      <p class="gd-sub">The two methods share the heat balance and the radiation law. They part on convection and on the clear-sky sun. Each has its own page with the full equations and a one-hour calculator: <a href="../ieee-738/">IEEE 738</a> and <a href="../cigre-tb-601/">CIGRE TB 601</a>.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Term</th><th><a href="../ieee-738/">IEEE 738</a></th><th><a href="../cigre-tb-601/">CIGRE TB 601</a></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Forced convection</th><td data-l="IEEE 738">the larger of two fits in the Reynolds number, to the power 0.52 and 0.6</td><td data-l="CIGRE TB 601">a Nusselt number, <var>B</var> <var>Re</var><sup><var>n</var></sup>; above <var>Re</var> 2,650 a stranded (rough) conductor takes <var>n</var> = 0.8</td></tr>
+          <tr><th scope="row">Wind along the line</th><td data-l="IEEE 738">0.39 of the cooling across it</td><td data-l="CIGRE TB 601">0.42 of the cooling across it</td></tr>
+          <tr><th scope="row">Natural convection</th><td data-l="IEEE 738">a fit in the air density, the diameter and the temperature rise</td><td data-l="CIGRE TB 601">a Nusselt number from the Grashof and Prandtl numbers</td></tr>
+          <tr><th scope="row">Radiation</th><td data-l="IEEE 738">Stefan-Boltzmann, with emissivity</td><td data-l="CIGRE TB 601">the same</td></tr>
+          <tr><th scope="row">Clear-sky sun</th><td data-l="IEEE 738">the direct beam, from a polynomial in the sun's altitude, for a clear or industrial atmosphere</td><td data-l="CIGRE TB 601">direct beam, diffuse sky light and light reflected off the ground, with a clearness ratio and the albedo</td></tr>
+          <tr><th scope="row">Measured sun</th><td data-l="IEEE 738"><var>α</var> × <var>S</var> × <var>D</var></td><td data-l="CIGRE TB 601">the same</td></tr>
+          <tr><th scope="row">Heat capacity, transient</th><td data-l="IEEE 738">fixed</td><td data-l="CIGRE TB 601">rises with temperature</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">How far apart they land, hour by hour, over Bunbury's 8,760 hours of 2025 with measured sun: CIGRE TB 601's rating against IEEE 738's, by the wind speed that hour.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Wind speed</th><th>Hours</th><th>CIGRE vs IEEE, mean</th><th>90% of hours within</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Under 0.5 m/s</th><td data-l="Hours">29</td><td data-l="CIGRE vs IEEE, mean">+1.2%</td><td data-l="90% of hours within">−0.8% to +3.3%</td></tr>
+          <tr><th scope="row">0.5 to 1 m/s</th><td data-l="Hours">85</td><td data-l="CIGRE vs IEEE, mean">+0.7%</td><td data-l="90% of hours within">−0.5% to +2.0%</td></tr>
+          <tr><th scope="row">1 to 2 m/s</th><td data-l="Hours">414</td><td data-l="CIGRE vs IEEE, mean">−0.5%</td><td data-l="90% of hours within">−2.2% to +1.3%</td></tr>
+          <tr><th scope="row">2 to 4 m/s</th><td data-l="Hours">2,488</td><td data-l="CIGRE vs IEEE, mean">+1.2%</td><td data-l="90% of hours within">−2.1% to +4.2%</td></tr>
+          <tr><th scope="row">4 m/s and over</th><td data-l="Hours">5,744</td><td data-l="CIGRE vs IEEE, mean"><span class="gd-eff gd-eff-pos">+8.2%</span></td><td data-l="90% of hours within">+3.8% to +13.1%</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>In light wind the two agree within a few percent, so the firm rating, set by the hours with the least wind, barely moves: 751 A by IEEE 738 and 758 A by CIGRE TB 601. The static ratings are 515 A and 522 A.</li>
+        <li>In strong wind CIGRE pulls ahead. LA-280 is stranded, so past a Reynolds number of 2,650 (about 2.3 m/s at 75 °C) its cooling grows with the 0.8 power of the wind, against IEEE's 0.6. The median rating is 1,151 A against 1,097 A.</li>
+        <li>With Clear sky, CIGRE adds diffuse and reflected light, so its midday rating falls below IEEE's. On IEEE 738's own Drake example at 100 °C, that alone puts CIGRE 17 A lower: 1,008 A against 1,025 A.</li>
+        <li>For a firm or static rating the choice of method matters less than the weather fed to it. For a rating in strong wind, it is worth running both.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Worked example -->
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: Bunbury</h2>
+      <p class="gd-sub">The Quick Start as it loads: Picton to Kemerton, 23 km running 15° east of north, one LA-280 conductor a phase at 75 °C, absorptivity and emissivity 0.5, at NASA POWER's ground height of 58 m. By IEEE 738.</p>
+      <div class="gd-calc">
+        <h3>The static rating, 515 A</h3>
+        <p>40 °C air, 0.61 m/s across the line, 1,000 W/m² of sun. LA-280 is 21.8 mm across.</p>
+        <ol>
+          <li><span class="gd-calc-l">Convection</span><span class="gd-calc-w">forced, 0.61 m/s at 90°; natural would give 18.1</span><b>41.98 W/m</b></li>
+          <li><span class="gd-calc-l">Radiation</span><span class="gd-calc-w">emissivity 0.5, 75 °C against 40 °C</span><b>9.83 W/m</b></li>
+          <li><span class="gd-calc-l">Solar heating</span><span class="gd-calc-w">0.5 × 1,000 × 0.0218</span><b>10.90 W/m</b></li>
+          <li><span class="gd-calc-l">Resistance at 75 °C</span><span class="gd-calc-w">0.13384 Ω/km at 5 °C and 0.15707 at 85 °C, read at 75 °C</span><b>154.17 µΩ/m</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Rating</span><span class="gd-calc-w">√( (41.98 + 9.83 − 10.90) ÷ 154.17 × 10⁻⁶ )</span><b>515 A</b></li>
+        </ol>
+      </div>
+      <div class="gd-calc">
+        <h3>The weakest hour, 397 A</h3>
+        <p>10 December 2025 at 13:00: 31.7 °C, 0.43 m/s from 12°, 1,027 W/m² of sun. The line runs at 15°, so the wind blows 3° off its axis.</p>
+        <ol>
+          <li><span class="gd-calc-l">Forced convection</span><span class="gd-calc-w">a light wind almost along the line</span><b>18.74 W/m</b></li>
+          <li><span class="gd-calc-l">Convection used</span><span class="gd-calc-w">natural convection is larger, so it takes over</span><b>23.81 W/m</b></li>
+          <li><span class="gd-calc-l">Radiation</span><span class="gd-calc-w">75 °C against 31.7 °C</span><b>11.73 W/m</b></li>
+          <li><span class="gd-calc-l">Solar heating</span><span class="gd-calc-w">0.5 × 1,027 × 0.0218</span><b>11.19 W/m</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Rating</span><span class="gd-calc-w">√( (23.81 + 11.73 − 11.19) ÷ 154.17 × 10⁻⁶ )</span><b>397 A</b></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The weakest hour is 8 °C cooler than the static weather and still rates 118 A lower. The wind decides it: 0.43 m/s along the line cools no better than still air, where the static rating counts on 0.61 m/s straight across.</li>
+        <li>Only 12 of the 8,760 hours fall below the static rating, and the median hour rates 1,097 A, 113% above it. The afternoon sea breeze off the Indian Ocean blows across a line running north and south.</li>
+        <li>CIGRE TB 601 gives 394 A for the same hour, 3 A lower, and 522 A for the static rating.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad (Multiplex 2): after the worked example, before Sensitivity; a long way from the
+         last in-article unit and clear of every demo and button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Sensitivity -->
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar moves one input of the Bunbury Quick Start, rates the year again and keeps the rest where it was. The bars show the firm dynamic rating, the one a network operator plans on.</p>
+      <figure class="gd-tornado">
+        <figcaption>Firm dynamic rating when one input moves<small>Base case: Bunbury, IEEE 738, 751 A. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered (or the first choice)</span><span class="gd-tn-k-hi">Input raised (or the second choice)</span></div>
+        <ol>
+          <li style="--lo:-1;--hi:.71"><span class="gd-tn-name">Wind factor<small>1.00 → 0.50 / 1.50</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−119 A</span><span>+85 A</span></span></li>
+          <li style="--lo:-.65;--hi:.57"><span class="gd-tn-name">Maximum temperature<small>75 → 65 / 85 °C</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−77 A</span><span>+68 A</span></span></li>
+          <li style="--lo:-.21;--hi:.39"><span class="gd-tn-name">Emissivity<small>0.5 → 0.3 / 0.9</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−25 A</span><span>+46 A</span></span></li>
+          <li style="--lo:.01;--hi:-.18"><span class="gd-tn-name">Elevation<small>58 → 0 / 1,000 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+1 A</span><span>−22 A</span></span></li>
+          <li style="--lo:-.06;--hi:.13"><span class="gd-tn-name">Solar heating<small>measured → clear sky / none</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−7 A</span><span>+15 A</span></span></li>
+          <li style="--lo:.05;--hi:-.13"><span class="gd-tn-name">Absorptivity<small>0.5 → 0.3 / 0.9</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+6 A</span><span>−15 A</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <ul class="gd-facts">
+        <li>The wind the conductor feels matters more than anything about the conductor. Halving it takes 16% off the firm rating, which is why a span in a valley or behind trees deserves a wind factor below 1.</li>
+        <li>The sun matters least. At absorptivity 0.5, LA-280 turns 1,000 W/m² into 10.9 W/m of heat, a fifth of what it sheds at 75 °C.</li>
+        <li>Emissivity helps more than absorptivity hurts. A weathered, dark conductor (0.9 for both) rates higher than a new, bright one at this temperature.</li>
+      </ul>
+    </section>
+
+    <!-- Limits -->
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">A rating of one conductor in one weather each hour. A planning study adds the line's other limits and the weather the line really feels along its length.</p>
+      <ul class="gd-facts">
+        <li>One weather for the whole line. NASA POWER's grid is about 50 km across, and the rating of a real line is set by its worst span: the most sheltered, the hottest, the one the wind runs along.</li>
+        <li>Each hour in steady state for the rating. A gust or a lull shorter than the conductor's 5 to 20 minute time constant does less than the hour's figure shows.</li>
+        <li>Conductor temperature only. Sag and clearance, terminal equipment, protection settings and the network's own limits (stability, voltage) can cap the line below its thermal rating.</li>
+        <li>No rain, no magnetic heating of a steel core, no difference between the core's temperature and the surface's, no corona heating.</li>
+        <li>Resistance straight through two table values. Far above the upper one, the true resistance runs a little higher, and the rating a little lower.</li>
+      </ul>
+      <p class="gd-note gd-note-warn">When not to lean on it. A line with high-temperature conductors past its table's range, spans in sharply different terrain, or a rating that will be used in operation. Then treat the result as a first look at how much room the weather gives, before a study with weather measured on the line.</p>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words. Your AI lists your inputs and its assumptions and sends one link that opens the tool on your line.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to rate your own line?</p>
+      <a class="btn-primary gd-open" href="../">Open the tool</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (IEEE, CIGRE, ACSR...). -->
+<script src="../../shared.js?v=20261204" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Found headroom on your line? Spend a little of it on my coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

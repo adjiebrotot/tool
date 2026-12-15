@@ -71,6 +71,11 @@
     "Conductor temperature under a load current, in steady state or as a transient through the conductor's heat capacity",
     "Hourly results as CSV; charts shared as SVG, PNG, a link or an embed"
   ],
+  "hasPart": [
+    { "@type": "WebPage", "name": "How to use the Dynamic Line Rating Simulator", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/" },
+    { "@type": "Article", "name": "IEEE 738 calculator: conductor ampacity by IEEE Std 738", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ieee-738/" },
+    { "@type": "Article", "name": "CIGRE TB 601 calculator: overhead line thermal rating", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/" }
+  ],
   "author": {
     "@type": "Person",
     "@id": "https://www.adjiebrotots.com/#person",
@@ -107,7 +112,7 @@
       "name": "Why do IEEE 738 and CIGRE TB 601 give different ratings?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line."
+        "text": "They share the heat balance and differ in convection and in the clear-sky sun. IEEE 738 takes forced convection from two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, which for a stranded conductor in strong wind grows faster. Each keeps natural convection when it is the larger. In light wind they sit within a few percent; in strong wind CIGRE rates a stranded conductor 5 to 10% higher; under a clear sky CIGRE counts diffuse and reflected sun, and rates midday a little lower."
       }
     },
     {
@@ -601,7 +606,7 @@
       </div>
       <div class="faq-item">
         <h3>Why do IEEE 738 and CIGRE TB 601 give different ratings?</h3>
-        <p>They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line.</p>
+        <p>They share the heat balance and differ in convection and in the clear-sky sun. IEEE 738 takes forced convection from two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, which for a stranded conductor in strong wind grows faster. Each keeps natural convection when it is the larger. In light wind they sit within a few percent; in strong wind CIGRE rates a stranded conductor 5 to 10% higher; under a clear sky CIGRE counts diffuse and reflected sun, and rates midday a little lower.</p>
       </div>
       <div class="faq-item">
         <h3>Where does the weather come from, and how good is it?</h3>
@@ -626,7 +631,7 @@
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
     <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-15">15 December 2026</time></span></p>
     <p>
-      The heat balance follows <a href="https://github.com/gteasoft/pypacity" target="_blank" rel="noopener">pypacity</a> (GPL-3.0, Universidad de Cantabria), written again in JavaScript, after IEEE Std 738 and CIGRE Technical Brochure 601. Weather from the <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> project (NASA Langley Research Center, MERRA-2 and CERES). Place search from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors through <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> and Nominatim. Map drawn with <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.
+      The heat balance follows <a href="https://github.com/gteasoft/pypacity" target="_blank" rel="noopener">pypacity</a> (GPL-3.0, Universidad de Cantabria), written again in JavaScript, after <a href="ieee-738/">IEEE Std 738</a> and <a href="cigre-tb-601/">CIGRE Technical Brochure 601</a>; each method has its own page with a one-hour calculator. How to use it: <a href="guides/">the guide</a>. Weather from the <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> project (NASA Langley Research Center, MERRA-2 and CERES). Place search from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors through <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> and Nominatim. Map drawn with <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.
     </p>
     <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">

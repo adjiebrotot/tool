@@ -15,7 +15,7 @@
     {
       "q": "Why do IEEE 738 and CIGRE TB 601 give different ratings?",
       "a": [
-        "They share the heat balance and differ in how they work out convection. IEEE 738 takes the larger of two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, and blends in natural convection when the air is nearly still. They usually sit within a few percent and part most in light wind along the line."
+        "They share the heat balance and differ in convection and in the clear-sky sun. IEEE 738 takes forced convection from two empirical fits for a cylinder in cross-wind, corrected for the wind's angle. CIGRE TB 601 takes it from the Nusselt number, by the Reynolds number and the roughness of the stranding, which for a stranded conductor in strong wind grows faster. Each keeps natural convection when it is the larger. In light wind they sit within a few percent; in strong wind CIGRE rates a stranded conductor 5 to 10% higher; under a clear sky CIGRE counts diffuse and reflected sun, and rates midday a little lower."
       ]
     },
     {

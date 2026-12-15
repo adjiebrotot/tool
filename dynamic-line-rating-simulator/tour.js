@@ -12,6 +12,7 @@ function dlrResults() {
 window.__TOUR = {
   seenKey: 'dlr-tour-v1-seen',
   launchLabel: '🧭 Tour',
+  guide: 'guides/',
   steps: [
     {
       target: null,
