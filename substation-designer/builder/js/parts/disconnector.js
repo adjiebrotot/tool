@@ -12,10 +12,10 @@ def({
   type: 'ds', name: 'Disconnector', short: 'Disconnector', group: 'switch', desig: 'Q1', role: 'series', kind: 'bay', reachesBus: P => P.variant === 'pg',
   params: [
     { k: 'variant', label: 'Type', opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph']], def: c => c.dsType || 'cb', tip: '', tipOpts: {
-      cb: 'Two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.',
-      db: 'Three columns: the centre one turns a blade that opens at both ends, two breaks in series. Open, the blade swings half its length to either side of the pole, more than a centre break\'s arms, so give it the phase spacing for that.',
-      vb: 'The blade lifts upwards to open, so the phase spacing can be tight, but it needs height above it.',
-      pg: 'A scissor arm reaches up to the busbar right above it. Each phase sits under its own busbar phase, so the three poles stand on a diagonal. Made from 72.5 kV; below it use a centre or vertical break.' } },
+      cb: 'two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.',
+      db: 'the centre of three columns turns a blade that opens at both ends. Open, it swings to either side of the pole, so give it the phase spacing.',
+      vb: 'the blade lifts to open, so the phase spacing can be tight, but it needs height above it.',
+      pg: 'a scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV.' } },
     STATE('ds'),
     SUPH,
     { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000) },

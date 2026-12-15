@@ -10,7 +10,9 @@ def({
     { k: 'cable', label: 'Cable', text: true, def: c => cableText(c), tip: 'Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     { k: 'guard', label: 'Anti-climb guard', opts: [['no', 'None'], ['mesh', 'Mesh guard round the structure']], def: () => 'no', tip: 'A mesh screen round the foot of the support, so no one climbs to the live terminations.' },
-    { k: 'deck', label: 'Platform', opts: [['dead', 'Worked from with the circuit dead'], ['live', 'Reached while live']], def: () => 'dead', tip: 'Worked from dead, the platform sits 1.3 m under the terminations and its ladder has a locked gate, opened under a permit. Reached while live, it drops so the insulation base stays 2.25 m and the live parts H above it (IEC 61936-1 7.2.4).' },
+    { k: 'deck', label: 'Platform', opts: [['dead', 'Worked from with the circuit dead'], ['live', 'Reached while live']], def: () => 'dead', tip: '', tipOpts: {
+      dead: 'it sits 1.3 m under the terminations, its ladder behind a locked gate opened under a permit.',
+      live: 'it drops so the insulation base stays 2.25 m up and the live parts H above it (IEC 61936-1 7.2.4).' } },
     MAT],
   len: () => 1.8,
   build(P, ctx) {

@@ -7,8 +7,8 @@ import { saUr, SA_H, base, tri, flange, tpad } from './line.js';
 def({
   type: 'sa', name: 'Surge arrester', short: 'Surge arrester', group: 'protect', desig: 'F1', role: 'shunt', kind: 'bay',
   params: [SUPH,
-    { k: 'Ur', label: 'Rated voltage Ur', unit: 'kV', min: 10, max: 700, step: 1, def: c => saUr(c), tip: 'Rated voltage of the arrester: about 0.8 Um on a solidly earthed system, at least 0.97 Um where the neutral is earthed through a resistor or reactor and earth faults clear within 10 s (1.24 Um if they take longer). A higher Ur gives a taller arrester.' },
-    { k: 'cls', label: 'Class', opts: [['SL', 'Station, SL'], ['SM', 'Station, SM'], ['SH', 'Station, SH']], def: c => c.Um <= 72.5 ? 'SL' : c.Um <= 245 ? 'SM' : 'SH', tip: 'Station class of IEC 60099-4:2014, rated by its thermal energy Wth and repetitive charge transfer Qrs: SL low, SM medium (10 kA), SH high duty (20 kA; long lines, cable ends, high Um).' },
+    { k: 'Ur', label: 'Rated voltage Ur', unit: 'kV', min: 10, max: 700, step: 1, def: c => saUr(c), tip: 'About 0.8 Um with a solidly earthed neutral. Earthed through a resistor or reactor, at least 0.97 Um if faults clear within 10 s, 1.24 Um if slower.' },
+    { k: 'cls', label: 'Class', opts: [['SL', 'Station, SL'], ['SM', 'Station, SM'], ['SH', 'Station, SH']], def: c => c.Um <= 72.5 ? 'SL' : c.Um <= 245 ? 'SM' : 'SH', tip: 'IEC 60099-4 station class, by thermal energy and charge transfer: SL low, SM medium (10 kA), SH high (20 kA, for long lines, cable ends, high Um).' },
     { k: 'h', label: 'Arrester height', unit: 'm', min: 0.3, max: 9, step: 0.05, def: (c, P) => r2(interp(SA_H, c.Um)[0] * (P.Ur || saUr(c)) / saUr(c)), tip: 'Housing height. Grows with the rated voltage Ur the arrester is chosen for.' },
     { k: 'units', label: 'Stacked units', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.h / 1.7)), tip: 'Metal-oxide units stack in series, each about 1.7 m at most, flanged end to end.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },

@@ -9,7 +9,9 @@ def({
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 2, max: 600, step: 0.5, def: () => 30, hide: true },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 15, step: 0.1, def: () => 4.5, tip: 'Kerb face to kerb face. 5 to 6 m for transformer delivery, 3.5 to 4 m for inspection.' },
     { k: 'R', label: 'Corner radius', unit: 'm', min: 1, max: 40, step: 0.5, def: () => 12, tip: 'Inside kerb radius where it turns a corner; a branch off another road turns in on half of it. 9 to 15 m lets a low loader carrying a transformer turn.' },
-    { k: 'widen', label: 'Bend widening', opts: [['off', 'None: one width all round the bend'], ['auto', 'For a 24 m low loader, on a road 5 m wide or more']], def: () => 'off', tip: 'Off, a bend keeps the road\'s width: its kerbs are arcs about one centre, the corner radius inside and that plus the width outside. On, the inside is paved out to a low loader\'s swept path.' },
+    { k: 'widen', label: 'Bend widening', opts: [['off', 'None: one width all round the bend'], ['auto', 'For a 24 m low loader, on a road 5 m wide or more']], def: () => 'off', tip: '', tipOpts: {
+      off: 'the kerbs are arcs about one centre, the corner radius inside and that plus the width outside.',
+      auto: 'the inside of the bend is paved out to the low loader\'s swept path.' } },
     { k: 'kerb', label: 'Kerbs', opts: [['both', 'Both sides'], ['l', 'Left side only'], ['r', 'Right side only'], ['none', 'None']], def: () => 'both' },
     { k: 'cl', label: 'Centre line', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' },
     { k: 'tag', label: 'Label on the plan', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' }],

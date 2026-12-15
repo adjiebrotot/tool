@@ -745,16 +745,16 @@
   /* ── Live form: what shows, and the tips that follow the choices ── */
   var TIPS = {
     source: {
-      nasa: '<strong>NASA POWER:</strong> hourly weather from NASA\'s MERRA-2 reanalysis and CERES satellites on a grid about 50 km across, at the line\'s midpoint, from 2001 to a few days ago. Irradiance runs some months behind.',
-      csv: '<strong>CSV file:</strong> your own weather, from a station on the line, a SCADA export or NASA POWER\'s own CSV download. Columns are found by their names; the template shows them.'
+      nasa: '<strong>NASA POWER:</strong> hourly weather at the line\'s midpoint on a grid about 50 km across, from 2001. Sunlight runs some months behind the rest.',
+      csv: '<strong>CSV file:</strong> your own weather, from a station on the line, SCADA or NASA POWER\'s download. Columns are found by name; the template shows them.'
     },
     method: {
       both: '<strong>Both:</strong> each hour rated by IEEE 738 and by CIGRE TB 601, drawn side by side. The figures in the cards are IEEE 738\'s, with CIGRE\'s under them.',
       ieee: '<strong>IEEE 738:</strong> IEEE\'s heat balance, convection from empirical fits to a stranded conductor in cross-wind, the larger of its low and high wind forms.',
-      cigre: '<strong>CIGRE TB 601:</strong> CIGRE\'s heat balance (2014), convection from the Nusselt number by Reynolds and the conductor\'s roughness, with natural convection kept for still air.'
+      cigre: '<strong>CIGRE TB 601:</strong> CIGRE\'s 2014 heat balance, convection from the Nusselt number and the conductor\'s roughness, natural convection kept for still air.'
     },
     solar: {
-      measured: '<strong>Measured:</strong> each hour\'s sunlight on the ground, from NASA POWER or the file, times absorptivity and diameter. An hour without one takes the clear-sky sun.',
+      measured: '<strong>Measured:</strong> each hour\'s sunlight from NASA POWER or the file. An hour without a reading takes the clear-sky sun.',
       clear: '<strong>Clear sky:</strong> the sun on a cloudless day, from its height and bearing against the line each hour, so clouds never cool the conductor.',
       off: '<strong>None:</strong> no solar heating, as for a night rating.'
     },
@@ -764,7 +764,7 @@
       file: '<strong>From the file:</strong> the CSV\'s current column, hour by hour, against the rating and as the conductor\'s temperature.'
     },
     thermal: {
-      transient: '<strong>Transient:</strong> the temperature carried through time by the conductor\'s heat capacity, so a short peak warms it less than its steady state. Time constants run 5 to 20 minutes.',
+      transient: '<strong>Transient:</strong> the conductor\'s heat capacity carries its temperature through time, so a short peak warms it less. Time constants run 5 to 20 minutes.',
       steady: '<strong>Steady state:</strong> each hour on its own, as if its current and weather had held long enough for the temperature to settle.'
     }
   };
@@ -1129,7 +1129,7 @@
   }
   var VIEW_TIP = {
     full: '<strong>Full range:</strong> each day\'s highest value on the line\'s clock, one point a day. The duration curve and the cards still count every hour.',
-    season: '<strong>Typical day:</strong> each hour\'s mean over the season\'s days, by calendar month. In the tropics the wet season is November to April south of the equator, May to October north.'
+    season: '<strong>Typical day:</strong> each hour\'s mean over the season\'s days. A tropical wet season runs November to April south of the equator, May to October north.'
   };
   function idle(id, text) { $(id).textContent = text; $(id).setAttribute('data-idle', text); }
 
