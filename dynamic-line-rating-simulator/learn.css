@@ -14,7 +14,7 @@
 .lx .gd-sec h2 + h3, .lx .gd-sec h2 + .gd-sub + h3 { margin-top: 12px; }
 .lx .gd-sec a:not(.btn-primary) { color: var(--accent-strong, var(--accent)); }
 .lx em { font-style: italic; font-weight: inherit; color: inherit; }
-.lx-prose + .gd-table-wrap, .gd-table-wrap + .lx-prose, .gd-eq + .lx-prose, .gd-where + .lx-prose { margin-top: 12px; }
+.lx-prose + .gd-table-wrap, .gd-table-wrap + .lx-prose, .gd-eq + .lx-prose, .gd-eqs + .lx-prose, .gd-where + .lx-prose { margin-top: 12px; }
 .lx-table tbody th { width: 24%; }
 
 .lx-item + .lx-item { border-top: 1px dashed var(--border); padding-top: 4px; }

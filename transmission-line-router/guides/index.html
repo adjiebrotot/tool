@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <style>
   /* The animations in How the numbers work: one GIF a theme, the last frame alone when motion is off. */
   .gd-anim { margin: 16px 0 0; }
@@ -298,12 +299,12 @@
     <section class="gd-sec card" id="m-cost" aria-labelledby="m-cost-h">
       <h2 id="m-cost-h">The cost of a metre</h2>
       <p class="gd-sub">Every land type gets one figure: what a metre of line costs to build there and to secure the land under it.</p>
-      <div class="gd-eq"><var>c</var><sub>land</sub> = <var>B</var> × <var>f</var><sub>land</sub> + <var>p</var><sub>land</sub> × <var>w</var><small>a metre of line</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Cost a metre</span> \[ c = B \, f_{\text{land}} + p_{\text{land}} \, w \] <small>a metre of line on one land type</small></div>
       <ul class="gd-where">
-        <li><var>B</var>the building cost a metre on open land (Building cost ÷ 1,000)</li>
-        <li><var>f</var>the land type's build factor: towers, foundations and access cost more in a wetland than a field</li>
-        <li><var>p</var>the land's price a square metre</li>
-        <li><var>w</var>the easement width, the strip the line needs</li>
+        <li>\(B\) the building cost a metre on open land (Building cost ÷ 1,000)</li>
+        <li>\(f_{\text{land}}\) the land type's build factor: towers, foundations and access cost more in a wetland than a field</li>
+        <li>\(p_{\text{land}}\) the land's price a square metre</li>
+        <li>\(w\) the easement width, the strip the line needs</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Land</th><th>Factor</th><th>Price a m²</th><th>A metre of line</th></tr></thead>
@@ -338,7 +339,11 @@
     <section class="gd-sec card" id="m-slope" aria-labelledby="m-slope-h">
       <h2 id="m-slope-h">Slope</h2>
       <p class="gd-sub">With Slope set to From elevation, each cell takes a terrain class from the slope of the ground under it, and the class's factor multiplies the building part of its cost. The land part stays as it was: an easement on a hillside costs what it costs on the flat.</p>
-      <div class="gd-eq"><var>c</var> = <var>B</var> × <var>f</var><sub>land</sub> × <var>f</var><sub>terrain</sub> + <var>p</var><sub>land</sub> × <var>w</var><small>a metre of line</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Cost a metre</span> \[ c = B \, f_{\text{land}} \, f_{\text{terrain}} + p_{\text{land}} \, w \] <small>a metre of line, slope included</small></div>
+      <ul class="gd-where">
+        <li>\(B,\ f_{\text{land}},\ p_{\text{land}},\ w\) as in the cost of a metre</li>
+        <li>\(f_{\text{terrain}}\) the terrain class's factor, in the table below</li>
+      </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Terrain</th><th>Slope</th><th>Angle</th><th>Factor</th><th>Open land, a metre</th></tr></thead>
         <tbody>
@@ -562,6 +567,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

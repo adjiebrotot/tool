@@ -138,6 +138,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="../learn.css">
 </head>
 <body class="light">
@@ -244,13 +245,16 @@
       <div class="lx-prose">
         <p>A conductor in steady state loses heat as fast as it gains it. TB 601 writes the gains as Joule heating from the current and solar heating, and the losses as convection and radiation. With the conductor at its maximum temperature, the current is the one unknown.</p>
       </div>
-      <div class="gd-eq"><var>P</var><sub>J</sub> + <var>P</var><sub>S</sub> = <var>P</var><sub>c</sub> + <var>P</var><sub>r</sub><small>each in W a metre</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Rating</span> <var>I</var> = √( ( <var>P</var><sub>c</sub> + <var>P</var><sub>r</sub> − <var>P</var><sub>S</sub> ) ÷ <var>R</var><sub>ac</sub>(<var>T</var><sub>s</sub>) )<small>in A, at the maximum temperature</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Heat balance</span> \[ P_{\text{J}} + P_{\text{S}} = P_{\text{c}} + P_{\text{r}} \] <small>each in W a metre</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Rating</span> \[ I = \sqrt{\frac{P_{\text{c}} + P_{\text{r}} - P_{\text{S}}}{R_{\text{ac}}(T_{\text{s}})}} \] <small>in A, at the maximum temperature</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P</var><sub>J</sub>Joule heating, <var>I</var>² <var>R</var><sub>ac</sub></li>
-        <li><var>P</var><sub>S</sub>heat taken in from the sun</li>
-        <li><var>P</var><sub>c</sub>, <var>P</var><sub>r</sub>convection and radiation</li>
-        <li><var>R</var><sub>ac</sub>(<var>T</var><sub>s</sub>)AC resistance a metre at the surface temperature <var>T</var><sub>s</sub>, drawn straight through two datasheet values</li>
+        <li>\(P_{\text{J}}\) Joule heating, \(I^2 R_{\text{ac}}(T_{\text{s}})\)</li>
+        <li>\(P_{\text{S}}\) heat taken in from the sun</li>
+        <li>\(P_{\text{c}},\ P_{\text{r}}\) convection and radiation</li>
+        <li>\(I\) the current, A</li>
+        <li>\(R_{\text{ac}}(T_{\text{s}})\) AC resistance a metre at the surface temperature \(T_{\text{s}}\), drawn straight through two datasheet values</li>
       </ul>
       <div class="lx-prose">
         <p>TB 601 also has terms the calculator leaves at zero, as pypacity does: heating by the magnetic field in a steel core, corona heating, cooling by evaporating rain, and the difference between the core's temperature and the surface's in a thick conductor.</p>
@@ -268,16 +272,23 @@
       <div class="lx-prose">
         <p>TB 601 works out convection from the Nusselt number, the ratio of the heat the air carries off to what conduction alone would carry. In wind it comes from the Reynolds number and the roughness of the stranding; in still air, from how strongly the warm air rises. The larger of the two is used.</p>
       </div>
-      <div class="gd-eq"><span class="gd-eq-l">Convection</span> <var>P</var><sub>c</sub> = π <var>λ</var><sub>f</sub> ( <var>T</var><sub>s</sub> − <var>T</var><sub>a</sub> ) <var>Nu</var></div>
-      <div class="gd-eq"><span class="gd-eq-l">Forced, across</span> <var>Nu</var><sub>90</sub> = <var>B</var> <var>Re</var><sup><var>n</var></sup>,  <var>Re</var> = <var>V</var> <var>D</var> ÷ <var>ν</var><sub>f</sub>,  <var>R</var><sub>s</sub> = <var>d</var> ÷ ( 2 ( <var>D</var> − <var>d</var> ) )</div>
-      <div class="gd-eq"><span class="gd-eq-l">Wind angle</span> <var>Nu</var><sub><var>δ</var></sub> = <var>Nu</var><sub>90</sub> ( 0.42 + 0.68 sin<sup>1.08</sup> <var>δ</var> ) for <var>δ</var> ≤ 24°,  <var>Nu</var><sub>90</sub> ( 0.42 + 0.58 sin<sup>0.90</sup> <var>δ</var> ) above</div>
-      <div class="gd-eq"><span class="gd-eq-l">Natural</span> <var>Nu</var> = <var>A</var> ( <var>Gr</var> <var>Pr</var> )<sup><var>m</var></sup>,  <var>Gr</var> = <var>D</var>³ ( <var>T</var><sub>s</sub> − <var>T</var><sub>a</sub> ) <var>g</var> ÷ ( ( <var>T</var><sub>f</sub> + 273 ) <var>ν</var><sub>f</sub>² )</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Convection</span> \[ P_{\text{c}} = \pi \, \lambda_{\text{f}} \, (T_{\text{s}} - T_{\text{a}}) \, \mathit{Nu} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Forced, across</span> \[ \mathit{Nu}_{90} = B \, \mathit{Re}^{\,n}, \qquad \mathit{Re} = \frac{V D}{\nu_{\text{f}}}, \qquad R_{\text{s}} = \frac{d}{2 (D - d)} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Wind angle</span> \[ \mathit{Nu}_{\delta} = \begin{cases} \mathit{Nu}_{90} \, \big( 0.42 + 0.68 \sin^{1.08} \delta \big) &amp; \delta \le 24^\circ \\ \mathit{Nu}_{90} \, \big( 0.42 + 0.58 \sin^{0.90} \delta \big) &amp; \delta &gt; 24^\circ \end{cases} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Natural</span> \[ \mathit{Nu} = A \, (\mathit{Gr} \, \mathit{Pr})^{m}, \qquad \mathit{Gr} = \frac{D^3 \, (T_{\text{s}} - T_{\text{a}}) \, g}{(T_{\text{f}} + 273) \, \nu_{\text{f}}^2} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>λ</var><sub>f</sub>, <var>ν</var><sub>f</sub>conductivity and kinematic viscosity of the air at the film temperature <var>T</var><sub>f</sub>, the mean of <var>T</var><sub>s</sub> and <var>T</var><sub>a</sub>; the air thins with elevation</li>
-        <li><var>D</var>, <var>d</var>outside diameter of the conductor and of one outer strand, m</li>
-        <li><var>R</var><sub>s</sub>roughness of the surface, about 0.09 for a stranded ACSR</li>
-        <li><var>δ</var>angle between the wind and the line's axis</li>
-        <li><var>Pr</var>Prandtl number of the air, about 0.7</li>
+        <li>\(\mathit{Nu},\ \mathit{Re},\ \mathit{Gr}\) the Nusselt, Reynolds and Grashof numbers</li>
+        <li>\(T_{\text{s}},\ T_{\text{a}}\) surface and air temperature, °C</li>
+        <li>\(\lambda_{\text{f}},\ \nu_{\text{f}}\) conductivity and kinematic viscosity of the air at the film temperature \(T_{\text{f}}\), the mean of \(T_{\text{s}}\) and \(T_{\text{a}}\); the air thins with elevation</li>
+        <li>\(D,\ d\) outside diameter of the conductor and of one outer strand, m</li>
+        <li>\(V\) wind speed at the conductor, m/s</li>
+        <li>\(R_{\text{s}}\) roughness of the surface, about 0.09 for a stranded ACSR</li>
+        <li>\(\delta\) angle between the wind and the line's axis</li>
+        <li>\(\mathit{Pr}\) Prandtl number of the air, about 0.7</li>
+        <li>\(g\) gravity, 9.81 m/s²</li>
+        <li>\(B,\ n\) and \(A,\ m\) constants from the two tables below</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table lx-table">
         <thead><tr><th scope="col">Forced, by Reynolds number</th><th scope="col"><var>B</var></th><th scope="col"><var>n</var></th></tr></thead>
@@ -303,15 +314,20 @@
 
     <section class="gd-sec card" id="sun" aria-labelledby="sun-h">
       <h2 id="sun-h">Radiation and the sun</h2>
-      <div class="gd-eq"><span class="gd-eq-l">Radiation</span> <var>P</var><sub>r</sub> = π <var>D</var> <var>σ</var><sub>B</sub> <var>ε</var><sub>s</sub> [ ( <var>T</var><sub>s</sub> + 273 )<sup>4</sup> − ( <var>T</var><sub>a</sub> + 273 )<sup>4</sup> ]</div>
-      <div class="gd-eq"><span class="gd-eq-l">Solar heating</span> <var>P</var><sub>S</sub> = <var>α</var><sub>s</sub> <var>I</var><sub>T</sub> <var>D</var></div>
-      <div class="gd-eq"><span class="gd-eq-l">Clear-sky sun</span> <var>I</var><sub>T</sub> = <var>I</var><sub>B</sub> ( sin <var>η</var> + <span class="gd-frac"><span>π</span><span>2</span></span> <var>F</var> sin <var>H</var><sub>s</sub> ) + <var>I</var><sub>d</sub> ( 1 + <span class="gd-frac"><span>π</span><span>2</span></span> <var>F</var> )</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Radiation</span> \[ P_{\text{r}} = \pi \, D \, \sigma_{\text{B}} \, \varepsilon_{\text{s}} \big[ (T_{\text{s}} + 273)^4 - (T_{\text{a}} + 273)^4 \big] \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Solar heating</span> \[ P_{\text{S}} = \alpha_{\text{s}} \, I_{\text{T}} \, D \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Clear-sky sun</span> \[ I_{\text{T}} = I_{\text{B}} \Big( \sin \eta + \frac{\pi}{2} F \sin H_{\text{s}} \Big) + I_{\text{d}} \Big( 1 + \frac{\pi}{2} F \Big) \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>σ</var><sub>B</sub>the Stefan-Boltzmann constant, 5.67 × 10⁻⁸ W/(m²·K⁴)</li>
-        <li><var>ε</var><sub>s</sub>, <var>α</var><sub>s</sub>emissivity and absorptivity; TB 601 suggests 0.8 for each where they are not known</li>
-        <li><var>I</var><sub>B</sub>, <var>I</var><sub>d</sub>direct beam and diffuse sky light, from the sun's altitude <var>H</var><sub>s</sub>, a clearness ratio and the elevation</li>
-        <li><var>η</var>angle between the sun's beam and the line's axis</li>
-        <li><var>F</var>albedo, the share of sunlight the ground reflects: 0.1 for grass, up to 0.8 for snow</li>
+        <li>\(D\) outside diameter of the conductor, m</li>
+        <li>\(T_{\text{s}},\ T_{\text{a}}\) surface and air temperature, °C</li>
+        <li>\(\sigma_{\text{B}}\) the Stefan-Boltzmann constant, \(5.67 \times 10^{-8}\) W/(m²·K⁴)</li>
+        <li>\(\varepsilon_{\text{s}},\ \alpha_{\text{s}}\) emissivity and absorptivity; TB 601 suggests 0.8 for each where they are not known</li>
+        <li>\(I_{\text{T}}\) the sunlight falling on the conductor, W/m²</li>
+        <li>\(I_{\text{B}},\ I_{\text{d}}\) direct beam and diffuse sky light, from the sun's altitude \(H_{\text{s}}\), a clearness ratio and the elevation</li>
+        <li>\(\eta\) angle between the sun's beam and the line's axis</li>
+        <li>\(F\) albedo, the share of sunlight the ground reflects: 0.1 for grass, up to 0.8 for snow</li>
       </ul>
       <div class="lx-prose">
         <p>The radiation term is the same physics as IEEE 738's, written with the constant itself. The sun is not: TB 601 adds the light scattered by the sky and the light reflected off the ground under the line, which IEEE 738 leaves out. Under a clear sky that raises the solar heating by a fifth or so, and lowers the midday rating with it. With a measured irradiance, both methods take the same <var>α</var> × <var>S</var> × <var>D</var>.</p>
@@ -421,6 +437,8 @@
 </div>
 <script src="../../dropdown.js"></script>
 <script src="../dlr-core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../learn-calc.js"></script>
 <!-- Deferred: the page paints without them. They add the abbreviation tooltips (IEEE, CIGRE, ACSR...). -->
 <script src="../../shared.js?v=20261204" defer></script>

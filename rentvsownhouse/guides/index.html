@@ -95,6 +95,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -469,24 +470,28 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">Two households start with the same cash and spend the same monthly housing budget for the same years. One buys: the deposit and setup costs leave its cash on day one, and the budget pays the mortgage and the owning costs. The other rents: it keeps all its cash and pays the rent and renting costs. Whatever either has left over each month is saved at the Savings Rate. At the horizon the tool asks what each would own if the home were sold.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Own</span> = <var>V</var><sub><var>T</var></sub> × (1 − <var>s</var>) − <var>B</var><sub><var>T</var></sub> + <var>C</var><sub><var>T</var></sub><sup>own</sup><small>net equity, owning</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Rent</span> = <var>C</var><sub><var>T</var></sub><sup>rent</sup><small>net equity, renting</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Cash each month</span> <var>C</var><sub><var>m</var></sub> = <var>C</var><sub><var>m</var>−1</sub> × (1 + <var>i</var>)<sup>1/12</sup> + (budget<sub><var>m</var></sub> − outgoings<sub><var>m</var></sub>)</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Own</span> \[ E^{\text{own}} = V_T \, (1 - s) - B_T + C_T^{\text{own}} \] <small>net equity, owning</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Rent</span> \[ E^{\text{rent}} = C_T^{\text{rent}} \] <small>net equity, renting</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Cash each month</span> \[ C_m = C_{m-1} \, (1 + i)^{1/12} + (\text{budget}_m - \text{outgoings}_m) \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>V<sub>T</sub></var>the home's value in the last year</li>
-        <li><var>s</var><strong>Selling cost</strong>, as a share of the sale</li>
-        <li><var>B<sub>T</sub></var>the loan still owed</li>
-        <li><var>C<sub>T</sub></var>each path's cash at the horizon</li>
-        <li><var>i</var>the <strong>Savings Rate</strong> a year</li>
-        <li><var>m</var>a month; budget and outgoings are that month's</li>
+        <li>\(T\) the horizon, in years</li>
+        <li>\(V_T\) the home's value in the last year</li>
+        <li>\(s\) <strong>Selling cost</strong>, as a share of the sale</li>
+        <li>\(B_T\) the loan still owed</li>
+        <li>\(C_m\) a path's cash at the end of month \(m\)</li>
+        <li>\(C_T^{\text{own}},\ C_T^{\text{rent}}\) each path's cash at the horizon</li>
+        <li>\(i\) the <strong>Savings Rate</strong> a year</li>
+        <li>\(m\) a month; budget and outgoings are that month's</li>
       </ul>
       <p class="gd-sub" style="margin-top:16px">The gap in the answer is Own minus Rent. Both paths share the budget and the starting cash, so those cancel out of it, and what is left is the whole decision:</p>
-      <div class="gd-eq"><span class="gd-eq-l">Own − Rent</span> = [<var>V</var><sub><var>T</var></sub>(1 − <var>s</var>) − <var>B</var><sub><var>T</var></sub>] − <var>D</var>(1 + <var>i</var>)<sup><var>T</var></sup> − <span class="gd-sum">Σ</span> (<var>O</var><sub><var>m</var></sub> − <var>R</var><sub><var>m</var></sub>)(1 + <var>i</var>)<sup>(<var>N</var> − <var>m</var>)/12</sup></div>
+      <div class="gd-eq"><span class="gd-eq-l">Own − Rent</span> \[ E^{\text{own}} - E^{\text{rent}} = \big[ V_T (1 - s) - B_T \big] - D \, (1 + i)^{T} - \sum_{m=1}^{N} (O_m - R_m) \, (1 + i)^{(N - m)/12} \]</div>
       <ul class="gd-where">
-        <li><var>D</var>the deposit plus setup costs, paid on day one</li>
-        <li><var>O<sub>m</sub></var>owning's outgoings: repayment plus owning costs</li>
-        <li><var>R<sub>m</sub></var>renting's outgoings: rent plus renting costs</li>
-        <li><var>N</var>months in the horizon, <var>T</var> × 12</li>
+        <li>\(D\) the deposit plus setup costs, paid on day one</li>
+        <li>\(O_m\) owning's outgoings in month \(m\): repayment plus owning costs</li>
+        <li>\(R_m\) renting's outgoings: rent plus renting costs</li>
+        <li>\(N\) months in the horizon, \(T \times 12\)</li>
       </ul>
       <ul class="gd-facts">
         <li>Opportunity cost: the deposit is not free money. Left in the bank it would have grown at the Savings Rate, and the middle term is that growth.</li>
@@ -499,14 +504,17 @@
     <section class="gd-sec card" id="m-home" aria-labelledby="m-home-h">
       <h2 id="m-home-h">Home: the property and the mortgage</h2>
       <p class="gd-sub">The loan is what the deposit does not cover. A principal and interest loan is repaid in equal monthly instalments; each one pays the month's interest first and the rest cuts the balance.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Loan</span> <var>L</var> = <var>P</var> × (1 − <var>d</var>)</div>
-      <div class="gd-eq"><span class="gd-eq-l">Repayment</span> <var>M</var> = <var>L</var> × <span class="gd-frac"><span><var>r</var>(1 + <var>r</var>)<sup><var>n</var></sup></span><span>(1 + <var>r</var>)<sup><var>n</var></sup> − 1</span></span><small>each month; Interest Only: <var>M</var> = <var>L</var> × <var>r</var></small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Balance</span> <var>B</var> ← <var>B</var> − (<var>M</var> − <var>B</var> × <var>r</var>)<small>each month</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Loan</span> \[ L = P \, (1 - d) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Repayment</span> \[ M = L \, \frac{r (1 + r)^n}{(1 + r)^n - 1} \] <small>each month; Interest Only: \(M = L r\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Balance</span> \[ B \leftarrow B - (M - B r) \] <small>each month</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P</var><strong>Property price</strong></li>
-        <li><var>d</var><strong>Down payment</strong>, as a share</li>
-        <li><var>r</var><strong>Mortgage rate</strong> ÷ 12</li>
-        <li><var>n</var><strong>Mortgage term</strong> × 12 months</li>
+        <li>\(P\) <strong>Property price</strong></li>
+        <li>\(d\) <strong>Down payment</strong>, as a share</li>
+        <li>\(r\) <strong>Mortgage rate</strong> ÷ 12</li>
+        <li>\(n\) <strong>Mortgage term</strong> × 12 months</li>
+        <li>\(B\) the loan still owed, starting at \(L\)</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -530,13 +538,17 @@
     <section class="gd-sec card" id="m-costs" aria-labelledby="m-costs-h">
       <h2 id="m-costs-h">Home: the costs of owning</h2>
       <p class="gd-sub">Setup costs are paid once, from cash, and never come back: the day you buy, your net equity falls by them. Running costs are paid every month from the budget, on top of the loan.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Setup</span> = <var>u</var> × <var>P</var><small>or a dollar amount</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Owning costs in year <var>t</var></span> = <var>c</var> × (1 + <var>g</var><sub><var>c</var></sub>)<sup><var>t</var> − 1</sup><small>or <var>k</var> × <var>V</var><sub><var>t</var>−1</sub>, a share of the value at the start of the year</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Setup</span> \[ \text{setup} = u \, P \] <small>or a dollar amount</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Owning costs in year \(t\)</span> \[ c_t = c \, (1 + g_c)^{t - 1} \] <small>or \(k \, V_{t-1}\), a share of the value at the start of the year</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>u</var><strong>Setup cost</strong> as a % of the price</li>
-        <li><var>c</var><strong>Ongoing costs of owning</strong>, a year</li>
-        <li><var>g<sub>c</sub></var><strong>Ongoing cost growth</strong></li>
-        <li><var>k</var>the % of home value, when the type is a %</li>
+        <li>\(P\) the Property price</li>
+        <li>\(u\) <strong>Setup cost</strong> as a % of the price</li>
+        <li>\(c\) <strong>Ongoing costs of owning</strong>, a year</li>
+        <li>\(g_c\) <strong>Ongoing cost growth</strong></li>
+        <li>\(k\) the % of home value, when the type is a %</li>
+        <li>\(V_{t-1}\) the home's value at the start of year \(t\)</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -561,13 +573,16 @@
     <section class="gd-sec card" id="m-rent" aria-labelledby="m-rent-h">
       <h2 id="m-rent-h">Rent, and Rent-Then-Buy</h2>
       <p class="gd-sub">Rent steps up once a year at rent growth. Renting costs are fixed amounts growing at their own rate, or a share of the year's rent.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Rent each month in year <var>t</var></span> = <var>R</var><sub>0</sub> × (1 + <var>g</var><sub><var>r</var></sub>)<sup><var>t</var> − 1</sup></div>
-      <div class="gd-eq"><span class="gd-eq-l">Rent-Then-Buy's price</span> = <var>P</var> × (1 + <var>g</var>)<sup><var>Y</var></sup><small>a new loan of (1 − <var>d</var>) of it, over the full term</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Rent each month in year \(t\)</span> \[ R_t = R_0 \, (1 + g_r)^{t - 1} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Rent-Then-Buy's price</span> \[ P_Y = P \, (1 + g)^{Y} \] <small>a new loan of \(1 - d\) of it, over the full term</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>R<sub>0</sub></var><strong>Rent amount</strong>, as a month (a week × 52 ÷ 12)</li>
-        <li><var>g<sub>r</sub></var><strong>Rent growth</strong></li>
-        <li><var>g</var><strong>House price growth</strong></li>
-        <li><var>Y</var><strong>Buy at year</strong></li>
+        <li>\(R_0\) <strong>Rent amount</strong>, as a month (a week × 52 ÷ 12)</li>
+        <li>\(g_r\) <strong>Rent growth</strong></li>
+        <li>\(P,\ d\) Property price and Down payment</li>
+        <li>\(g\) <strong>House price growth</strong></li>
+        <li>\(Y\) <strong>Buy at year</strong></li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -588,15 +603,20 @@
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
       <h2 id="m-assume-h">Assumptions: growth, savings, time and money</h2>
       <p class="gd-sub">The home grows at the end of each year. Cash earns the Savings Rate, compounded monthly so a year earns exactly that rate. Net equity counts the home as sold that year, less selling costs.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Home value</span> <var>V</var><sub><var>t</var></sub> = <var>P</var> × (1 + <var>g</var>)<sup><var>t</var></sup></div>
-      <div class="gd-eq"><span class="gd-eq-l">Today's money</span> = <span class="gd-frac"><span>figure in year <var>t</var></span><span>(1 + <var>π</var>)<sup><var>t</var></sup></span></span></div>
-      <div class="gd-eq"><span class="gd-eq-l">Automatic budget, year <var>t</var></span> = max(<var>O</var><sub><var>t</var></sub>, <var>R</var><sub><var>t</var></sub>, Rent-Then-Buy's<sub><var>t</var></sub>)<small>repayments at the top of any floating range</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Automatic Initial cash</span> = max(<var>D</var>, a year of rent and renting costs, what Rent-Then-Buy needs today)</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Home value</span> \[ V_t = P \, (1 + g)^{t} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Today's money</span> \[ x^{\text{today}} = \frac{x_t}{(1 + \pi)^{t}} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Automatic budget, year \(t\)</span> \[ \text{budget}_t = \max\big( O_t,\ R_t,\ O_t^{\text{RTB}} \big) \] <small>repayments at the top of any floating range</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Automatic Initial cash</span> \[ C_0 = \max\big( D,\ \text{a year of rent and renting costs},\ \text{what Rent-Then-Buy needs today} \big) \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>g</var><strong>House price growth (RPPI)</strong></li>
-        <li><var>π</var><strong>General inflation</strong></li>
-        <li><var>O<sub>t</sub></var>, <var>R<sub>t</sub></var>each path's monthly outgoings that year</li>
-        <li><var>D</var>deposit plus setup cost</li>
+        <li>\(P\) the Property price</li>
+        <li>\(t\) a year of the horizon</li>
+        <li>\(g\) <strong>House price growth (RPPI)</strong></li>
+        <li>\(x_t\) any figure in year \(t\)</li>
+        <li>\(\pi\) <strong>General inflation</strong></li>
+        <li>\(O_t,\ R_t,\ O_t^{\text{RTB}}\) the monthly outgoings that year of owning, renting and Rent-Then-Buy</li>
+        <li>\(D\) deposit plus setup cost</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -620,13 +640,16 @@
     <section class="gd-sec card" id="m-sens" aria-labelledby="m-sens-h">
       <h2 id="m-sens-h">Several homes on one budget (the Sensitivity page)</h2>
       <p class="gd-sub">Columns only compare fairly when each plays with the same money for the same time. So the page works out one plan for the whole table, then runs every column through the same engine with its share of it.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Budget in month <var>k</var></span> = max over columns of <span class="gd-frac"><span>need<sub><var>j</var></sub></span><span>rate<sub><var>j</var></sub>(<var>k</var>)</span></span><small>in the base currency; each column gets it back at its own rate</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Rate path</span> rate<sub><var>j</var></sub>(<var>k</var>) = spot<sub><var>j</var></sub> × <span class="gd-frac"><span>(1 + <var>i</var><sub><var>j</var></sub>)<sup><var>k</var>/12</sup></span><span>(1 + <var>i</var><sub>base</sub>)<sup><var>k</var>/12</sup></span></span><small>Moves with the rate gap</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Budget in month \(k\)</span> \[ \text{budget}(k) = \max_{j} \, \frac{\text{need}_j(k)}{\text{rate}_j(k)} \] <small>in the base currency; each column gets it back at its own rate</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Rate path</span> \[ \text{rate}_j(k) = \text{spot}_j \, \frac{(1 + i_j)^{k/12}}{(1 + i_{\text{base}})^{k/12}} \] <small>moves with the rate gap</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>j</var>a column</li>
-        <li><var>k</var>a month from today</li>
-        <li><var>need<sub>j</sub></var>what column <var>j</var> alone would need that month</li>
-        <li><var>i<sub>j</sub></var>the Savings Rate of the column's currency</li>
+        <li>\(j\) a column</li>
+        <li>\(k\) a month from today</li>
+        <li>\(\text{need}_j(k)\) what column \(j\) alone would need that month</li>
+        <li>\(\text{spot}_j\) today's exchange rate: column \(j\)'s currency per unit of the base currency</li>
+        <li>\(i_j,\ i_{\text{base}}\) the Savings Rate of the column's currency and of the base currency</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -763,6 +786,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

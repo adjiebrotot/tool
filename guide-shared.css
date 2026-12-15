@@ -149,20 +149,36 @@
 .gd-part h2 { margin: 0 0 8px; font-size: clamp(1.45rem, 2.4vw, 1.85rem); line-height: 1.2; font-weight: 700; }
 .gd-part p { margin: 0; max-width: 46rem; font-size: 1rem; line-height: 1.6; color: var(--text); }
 
-/* A formula: <div class="gd-eq">, with <var> for symbols, <span class="gd-frac"><span>top</span>
-   <span>bottom</span></span> for a fraction, and a .gd-where list naming every symbol under it */
-.gd var { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 1.06em; color: var(--text); }
-.gd-eq { margin: 14px 0 0; padding: 14px 18px; border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text); font-size: 1.04rem; line-height: 2; overflow-x: auto; white-space: nowrap; }
-.gd-eq + .gd-eq { margin-top: 8px; }
-.gd-eq-l { font-weight: 700; }
-.gd-eq small { margin-left: 10px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+/* A formula: <div class="gd-eq"> holds an optional name (.gd-eq-l), the formula in LaTeX between
+   \[ and \] (guide-tex.js draws it with KaTeX) and an optional note (<small>). Formulas that follow
+   each other sit in one <div class="gd-eqs">, which lines up their names, formulas and notes in
+   three columns. Inline maths (a note, a name, the .gd-where list naming every symbol under the
+   formula) goes between \( and \). <var> stays for a symbol in running prose. */
+.gd var { font-family: KaTeX_Math, Georgia, 'Times New Roman', serif; font-style: italic; font-size: 1.06em; color: var(--text); }
+.gd-eqs, .gd-eq { display: grid; grid-template-columns: max-content max-content minmax(auto, 1fr); align-items: center; }
+.gd-eqs { margin: 14px 0 0; row-gap: 8px; overflow-x: auto; }
+.gd-eq { margin: 14px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text); font-size: 1.04rem; line-height: 1.6; overflow-x: auto; }
+.gd-eqs > .gd-eq { grid-column: 1 / -1; grid-template-columns: subgrid; margin: 0; overflow: visible; }
+.gd-eq-l { grid-column: 1; padding-right: 1.5em; font-weight: 700; white-space: nowrap; }
+.gd-eq-m { grid-column: 2; white-space: nowrap; }
+.gd-eq-m .katex { font-size: 1.12em; }
+.gd-eq small { grid-column: 3; min-width: 12em; padding-left: 2.5em; font-size: .78rem; font-weight: 600; line-height: 1.45; color: var(--muted); }
+.gd-eq small .katex, .gd-eq-l .katex { font-size: 1.1em; font-weight: 400; }
+@media (max-width: 640px) {
+  .gd-eqs, .gd-eq { display: block; }
+  .gd-eqs > .gd-eq + .gd-eq { margin-top: 8px; }
+  .gd-eq-l, .gd-eq small { display: block; padding: 0; }
+  .gd-eq-m { display: block; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .gd-eq small { margin-top: 4px; }
+}
 .gd-frac { display: inline-flex; flex-direction: column; vertical-align: middle; margin: 0 .2em; text-align: center; font-size: .94em; line-height: 1.45; }
 .gd-frac > span:first-child { padding: 0 .35em .1em; border-bottom: 1px solid currentColor; }
 .gd-frac > span + span { padding: .1em .35em 0; }
 .gd-sum { font-size: 1.3em; vertical-align: -.1em; }
 .gd-where { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; font-size: .86rem; line-height: 1.55; color: var(--muted); }
-.gd-where var { margin-right: 6px; }
-.gd-where var + :is(sub, sup) { margin: 0 6px 0 -6px; }
+.gd-where .katex { font-size: 1.08em; color: var(--text); }
+.gd-where .gd-sym { margin-right: .45em; }
+.gd-m { display: inline-block; }
 
 /* A reference table (the fields of an input group, or the same field on two pages).
    Each cell names its column in data-l, which a phone shows above it. */
@@ -177,7 +193,8 @@
 .gd-table td p { margin: 0; }
 .gd-table td p + p { margin-top: 6px; }
 .gd-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-.gd-table .gd-eq { margin: 6px 0 0; padding: 6px 10px; font-size: .9rem; line-height: 1.8; }
+.gd-table .gd-eq { display: block; margin: 6px 0 0; padding: 6px 10px; font-size: .9rem; line-height: 1.8; }
+.gd-table .gd-eq-l, .gd-table .gd-eq small { display: block; padding: 0; }
 
 /* What raising a field does: a chip with an arrow. pos and neg are the data colours a gain and
    a loss take on the tools' charts, read from the reader's side; the plain chip says neither. */

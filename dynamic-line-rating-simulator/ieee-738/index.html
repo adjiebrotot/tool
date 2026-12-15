@@ -138,6 +138,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="../learn.css">
 </head>
 <body class="light">
@@ -244,13 +245,16 @@
       <div class="lx-prose">
         <p>A conductor in steady state loses heat exactly as fast as it gains it. It gains heat from its own current, I²R, and from the sun. It loses heat to the air flowing past it (convection) and as infrared light (radiation). Set the conductor's temperature to its maximum and the only unknown left is the current.</p>
       </div>
-      <div class="gd-eq"><var>q</var><sub>c</sub> + <var>q</var><sub>r</sub> = <var>q</var><sub>s</sub> + <var>I</var>² <var>R</var>(<var>T</var><sub>c</sub>)<small>heat lost = heat gained, each in W a metre</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Rating</span> <var>I</var> = √( ( <var>q</var><sub>c</sub> + <var>q</var><sub>r</sub> − <var>q</var><sub>s</sub> ) ÷ <var>R</var>(<var>T</var><sub>c</sub>) )<small>in A, at the maximum temperature</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Heat balance</span> \[ q_{\text{c}} + q_{\text{r}} = q_{\text{s}} + I^2 R(T_{\text{c}}) \] <small>heat lost equals heat gained, each in W a metre</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Rating</span> \[ I = \sqrt{\frac{q_{\text{c}} + q_{\text{r}} - q_{\text{s}}}{R(T_{\text{c}})}} \] <small>in A, at the maximum temperature</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>q</var><sub>c</sub>convection, the largest of the three forms below</li>
-        <li><var>q</var><sub>r</sub>radiation to the surroundings</li>
-        <li><var>q</var><sub>s</sub>heat taken in from the sun</li>
-        <li><var>R</var>(<var>T</var><sub>c</sub>)AC resistance a metre at the conductor temperature <var>T</var><sub>c</sub>, drawn straight through two datasheet values (25 °C and 75 °C for Drake)</li>
+        <li>\(q_{\text{c}}\) convection, the largest of the three forms below</li>
+        <li>\(q_{\text{r}}\) radiation to the surroundings</li>
+        <li>\(q_{\text{s}}\) heat taken in from the sun</li>
+        <li>\(I\) the current, A</li>
+        <li>\(R(T_{\text{c}})\) AC resistance a metre at the conductor temperature \(T_{\text{c}}\), drawn straight through two datasheet values (25 °C and 75 °C for Drake)</li>
       </ul>
       <div class="lx-prose">
         <p>When the sun alone holds the conductor above its limit (on a still, hot afternoon with a low limit), the top of the fraction goes negative and the rating is 0 A. The same equation run the other way, with the current known and the temperature unknown, gives the conductor temperature; the tool finds it by bisection to a thousandth of a degree.</p>
@@ -268,17 +272,19 @@
       <div class="lx-prose">
         <p>Convection carries most of the heat away, and it is where the weather moves the rating most. IEEE 738 works out three forms and keeps the largest: natural convection, from the warm air rising off the conductor, and two fits for forced convection by the wind, one for light wind and one for strong.</p>
       </div>
-      <div class="gd-eq"><span class="gd-eq-l">Forced, light wind</span> <var>q</var><sub>c1</sub> = <var>K</var><sub>angle</sub> [ 1.01 + 1.35 <var>N</var><sub>Re</sub><sup>0.52</sup> ] <var>k</var><sub>f</sub> ( <var>T</var><sub>c</sub> − <var>T</var><sub>a</sub> )</div>
-      <div class="gd-eq"><span class="gd-eq-l">Forced, strong wind</span> <var>q</var><sub>c2</sub> = <var>K</var><sub>angle</sub> × 0.754 <var>N</var><sub>Re</sub><sup>0.6</sup> <var>k</var><sub>f</sub> ( <var>T</var><sub>c</sub> − <var>T</var><sub>a</sub> )</div>
-      <div class="gd-eq"><span class="gd-eq-l">Natural</span> <var>q</var><sub>cn</sub> = 3.645 <var>ρ</var><sub>f</sub><sup>0.5</sup> <var>D</var><sup>0.75</sup> ( <var>T</var><sub>c</sub> − <var>T</var><sub>a</sub> )<sup>1.25</sup></div>
-      <div class="gd-eq"><span class="gd-eq-l">Wind angle</span> <var>K</var><sub>angle</sub> = 1.194 − cos <var>φ</var> + 0.194 cos 2<var>φ</var> + 0.368 sin 2<var>φ</var><small>1 across the line, 0.39 along it</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Reynolds number</span> <var>N</var><sub>Re</sub> = <var>D</var> <var>ρ</var><sub>f</sub> <var>V</var> ÷ <var>μ</var><sub>f</sub></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Forced, light wind</span> \[ q_{\text{c1}} = K_{\text{angle}} \big[ 1.01 + 1.35 \, N_{\text{Re}}^{0.52} \big] \, k_{\text{f}} \, (T_{\text{c}} - T_{\text{a}}) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Forced, strong wind</span> \[ q_{\text{c2}} = 0.754 \, K_{\text{angle}} \, N_{\text{Re}}^{0.6} \, k_{\text{f}} \, (T_{\text{c}} - T_{\text{a}}) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Natural</span> \[ q_{\text{cn}} = 3.645 \, \rho_{\text{f}}^{0.5} \, D^{0.75} \, (T_{\text{c}} - T_{\text{a}})^{1.25} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Wind angle</span> \[ K_{\text{angle}} = 1.194 - \cos \varphi + 0.194 \cos 2\varphi + 0.368 \sin 2\varphi \] <small>1 across the line, 0.39 along it</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Reynolds number</span> \[ N_{\text{Re}} = \frac{D \, \rho_{\text{f}} \, V}{\mu_{\text{f}}} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>D</var>outside diameter of the conductor, m</li>
-        <li><var>V</var>wind speed at the conductor, m/s</li>
-        <li><var>φ</var>angle between the wind and the line's axis</li>
-        <li><var>T</var><sub>a</sub>air temperature, °C</li>
-        <li><var>ρ</var><sub>f</sub>, <var>μ</var><sub>f</sub>, <var>k</var><sub>f</sub>density, viscosity and conductivity of the air at the film temperature, the mean of <var>T</var><sub>c</sub> and <var>T</var><sub>a</sub>; density falls with elevation</li>
+        <li>\(D\) outside diameter of the conductor, m</li>
+        <li>\(V\) wind speed at the conductor, m/s</li>
+        <li>\(\varphi\) angle between the wind and the line's axis</li>
+        <li>\(T_{\text{c}},\ T_{\text{a}}\) conductor and air temperature, °C</li>
+        <li>\(\rho_{\text{f}},\ \mu_{\text{f}},\ k_{\text{f}}\) density, viscosity and conductivity of the air at the film temperature, the mean of \(T_{\text{c}}\) and \(T_{\text{a}}\); density falls with elevation</li>
       </ul>
       <div class="lx-prose">
         <p>The two forced forms cross at a Reynolds number near 1,800: below it the first is larger, above it the second. Both grow with the square root of the wind speed or a little more, so the first metre a second of wind does more than any later one. A wind along the line cools it at 39% of the same wind across it, and still air leaves natural convection alone, which for Drake at 75 °C in 25 °C air is worth a rating of 772 A against 992 A in a 0.61 m/s cross-wind.</p>
@@ -287,13 +293,17 @@
 
     <section class="gd-sec card" id="sun" aria-labelledby="sun-h">
       <h2 id="sun-h">Radiation and the sun</h2>
-      <div class="gd-eq"><span class="gd-eq-l">Radiation</span> <var>q</var><sub>r</sub> = 17.8 <var>D</var> <var>ε</var> [ ( (<var>T</var><sub>c</sub> + 273) ÷ 100 )<sup>4</sup> − ( (<var>T</var><sub>a</sub> + 273) ÷ 100 )<sup>4</sup> ]</div>
-      <div class="gd-eq"><span class="gd-eq-l">Solar heating</span> <var>q</var><sub>s</sub> = <var>α</var> <var>Q</var><sub>se</sub> sin <var>θ</var> <var>D</var><small><var>Q</var><sub>se</sub>: the clear-sky sun at the sun's altitude, raised for elevation</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Radiation</span> \[ q_{\text{r}} = 17.8 \, D \, \varepsilon \left[ \left( \frac{T_{\text{c}} + 273}{100} \right)^{4} - \left( \frac{T_{\text{a}} + 273}{100} \right)^{4} \right] \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Solar heating</span> \[ q_{\text{s}} = \alpha \, Q_{\text{se}} \, \sin \theta \; D \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>ε</var>emissivity, how well the surface radiates: 0.2 to 0.3 new, up to 0.9 weathered</li>
-        <li><var>α</var>absorptivity, the share of sunlight taken in, over the same range</li>
-        <li><var>θ</var>angle between the sun's rays and the line's axis, from the sun's altitude and bearing and the line's</li>
-        <li><var>Q</var><sub>se</sub>a sixth-order polynomial in the sun's altitude, one for a clear atmosphere and one for an industrial one</li>
+        <li>\(D\) outside diameter of the conductor, m</li>
+        <li>\(T_{\text{c}},\ T_{\text{a}}\) conductor and air temperature, °C</li>
+        <li>\(\varepsilon\) emissivity, how well the surface radiates: 0.2 to 0.3 new, up to 0.9 weathered</li>
+        <li>\(\alpha\) absorptivity, the share of sunlight taken in, over the same range</li>
+        <li>\(\theta\) angle between the sun's rays and the line's axis, from the sun's altitude and bearing and the line's</li>
+        <li>\(Q_{\text{se}}\) the clear-sky sun at the sun's altitude, raised for elevation: a sixth-order polynomial in the altitude, one for a clear atmosphere and one for an industrial one</li>
       </ul>
       <div class="lx-prose">
         <p>A new, shiny conductor takes in little sun and radiates little heat; a weathered, dark one does both. The two effects partly cancel, so a guess of 0.5 for each (IEEE 738's own examples use 0.8 and 0.8 for an aged line) moves the rating less than the wind does. IEEE 738 counts only the direct beam of the sun; light scattered by the sky and reflected off the ground is left out, where CIGRE TB 601 adds both.</p>
@@ -402,6 +412,8 @@
 </div>
 <script src="../../dropdown.js"></script>
 <script src="../dlr-core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../learn-calc.js"></script>
 <!-- Deferred: the page paints without them. They add the abbreviation tooltips (IEEE, CIGRE, ACSR...). -->
 <script src="../../shared.js?v=20261204" defer></script>
