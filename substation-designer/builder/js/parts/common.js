@@ -37,6 +37,13 @@ export function legR(h) { return 0.09 + 0.014 * h; }
 export function legW(h) { return Math.min(0.5, Math.max(0.3, 0.22 + 0.045 * h)); }
 // A concrete plinth (foundation pier) seen above ground: w square, h high.
 export function pad(g, x, y, w = 0.8, h = 0.15) { g.box(x, y, 0, w, w, h, 'conc'); }
+/* An earth riser: a copper strip from the earth grid (0.6 m down) up the face of a leg, bolted to
+   it at zTop. (dx, dy) is the side of the leg it runs up. 3D only: on a plan it is a dot. */
+export function riser(g, x, y, zTop, dx = 1, dy = 0) {
+  const a = g.box(x, y, -0.6, Math.abs(dx) ? 0.008 : 0.04, Math.abs(dx) ? 0.04 : 0.008, zTop + 0.6, 'cu');
+  const b = g.box(x - dx * 0.02, y - dy * 0.02, zTop - 0.06, 0.05, 0.05, 0.06, 'brass');
+  for (const q of [a, b]) if (q) q.only3d = true;
+}
 /* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
    on top (style 'tube'), or a square lattice tower (style 'lattice'). Gives back its half width. */
 export function pedestal(g, x, y, h, style = 'tube', r) {
@@ -46,6 +53,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
     g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
     g.lat([x, y, PLINTH + 0.03], [x, y, h - 0.03], w);
     g.box(x, y, h - 0.03, w + 0.1, w + 0.1, 0.03, 'steel');
+    riser(g, x + w / 2 + 0.01, y + w / 2 - 0.05, PLINTH + 0.35);
     return w / 2;
   }
   const rr = r || legR(h);
@@ -53,6 +61,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
   g.box(x, y, PLINTH, rr * 2 + 0.22, rr * 2 + 0.22, 0.03, 'steel');
   g.cyl(x, y, PLINTH + 0.03, rr, h - PLINTH - 0.06, 'steel', rr * 0.82);
   g.box(x, y, h - 0.03, rr * 2 + 0.12, rr * 2 + 0.12, 0.03, 'steel');
+  riser(g, x + rr + 0.01, y, PLINTH + 0.35);
   return rr;
 }
 /* The support for a row of three poles, at each x in xs, with its top (the face the equipment
@@ -82,6 +91,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
         g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
         g.cyl(x, y, PLINTH + 0.03, w / 2, zl - PLINTH - 0.03, 'steel', w * 0.41);
       }
+      riser(g, x + w / 2 + 0.01, y, PLINTH + 0.35);   // each leg bonded to the grid
       // Knee brace from the leg to the beam
       const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
       g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');

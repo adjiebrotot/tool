@@ -453,7 +453,7 @@ function buildLV(ctx) {
 }
 
 /* ---- Secondary: a marshalling kiosk for every bay with a breaker -------------------------
-   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.2 m plinth) marshals the bay's CT, VT,
+   An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.6 m base) marshals the bay's CT, VT,
    breaker and disconnector wiring to the multicore cables back to the relay room. It stands
    beside the breaker and its CTs, its back against the bay cable trench (the line fitSite runs
    along the yard, 1.6 m past the nearest breaker) so the cables come straight up into it, and
@@ -537,7 +537,7 @@ function placeSecondary(ctx) {
     const w = F.toWorld([at[0], at[1], 0]);
     const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
     n++;
-    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.9 } });
+    d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.5 } });
     polys.push([[-hy, -hx], [hy, -hx], [hy, hx], [-hy, hx]].map(v => F.toWorld([at[0] + v[0], at[1] + v[1], 0])));
     }
   }
@@ -624,15 +624,17 @@ function siteScene(d) {
     const f = R.out.foot ? ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => R.toWorld([a * R.out.foot.x, e * R.out.foot.y, 0]))) : b;
     items[R.item.id] = { box: b, foot: f, type: R.item.type, P: R.P };
   }
-  const plinths = [], feet = {};
+  const plinths = [], feet = {}, bayIds = new Set(S.bays.map(b => b.id));
   for (const p of S.prims) {
     if (p.L !== 'eq' && p.L !== 'bus') continue;
     if (p.m === 'cond' || p.m === 'cable' || p.m === 'cu' || p.m === 'steelw') continue;
     const q = primRect(p);
     if (q && q.z < 0.4) {
       plinths.push(q.r);
-      // Whole footprint of each piece of bay equipment, legs and the ground between them
-      if (p.L === 'eq' && p.o) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
+      /* Whole footprint of each piece of bay equipment, legs and the ground between them. The
+         bay's own structures (gantry legs at both ends) stay as separate pads: merged, they
+         would cover the whole bay and leave no lane for the main cable trench.               */
+      if (p.L === 'eq' && p.o && !bayIds.has(p.o)) { const f = feet[p.o]; feet[p.o] = f ? rc(Math.min(f.x0, q.r.x0), Math.min(f.y0, q.r.y0), Math.max(f.x1, q.r.x1), Math.max(f.y1, q.r.y1)) : q.r; }
     }
   }
   return { S, strips, exits, items, plinths, feet: Object.values(feet) };
@@ -871,10 +873,17 @@ function fitSite(ctx) {
       const tgt = cbs[Math.floor(cbs.length / 2)];
       const xa = Math.min(...bays.map(b => ofPts(b.strip).x0)), xe = Math.max(...bays.map(b => ofPts(b.strip).x1)) - 1;
       const x0 = xcol != null ? xcol - TR.power / 2 : xa + 0.5, hw = TR.main / 2;
+      /* The lane nearest the breakers, first within 10 m, then anywhere across the bays. Where it
+         meets the collector the ground is the collector's own, so that end is tested clear of the
+         collector's width (a bus coupler beside the collector would otherwise block every lane). */
+      const ys0 = Math.min(...bays.map(b => ofPts(b.strip).y0)), ys1 = Math.max(...bays.map(b => ofPts(b.strip).y1));
+      const kMax = Math.ceil(2 * Math.max(100, (Math.max(tgt - ys0, ys1 - tgt)) * 10));
+      const xt = xcol != null ? x0 + TR.power : x0;
       let ys = null;
-      for (let k = 0; k <= 200 && ys == null; k++) {
+      for (let k = 0; k <= kMax && ys == null; k++) {
         const v = tgt + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1;
-        const r = rc(x0, v - hw, xe, v + hw);
+        if (k > 200 && (v < ys0 + hw || v > ys1 - hw)) continue;
+        const r = rc(xt, v - hw, xe, v + hw);
         if (clear(r, 'x') && !sc.feet.some(f => hits(r, f, 0.3))) ys = v;
       }
       if (ys == null) continue;

@@ -17,7 +17,7 @@
                    cabinet on the +x wall, marshalling cabinet, jacking pads, lugs
      around it     a bund: a pit that holds 110% of the oil and the fire water, with walls 0.3 m
                    over ground (a low roll-over kerb on the removal side), rail beams out to the
-                   kerb, a sump and a drain to an oil separator chamber outside. Only the open
+                   kerb, a sump and a drain to a valve pit outside, piped on to the site oil separator. Only the open
                    space holds oil: the stone layer on a grating over an open pit, or the voids
                    (about 40%) of a pit filled with stone (RUS 1724E-302)
      fire walls    at the bund ends where the oil separation G is not met: as long as the bund
@@ -286,7 +286,7 @@ function bund(g, D, G) {
   for (const s of [-1, 1]) g.box(0, s * (by + WT / 2), floor, 2 * bx + 2 * WT, WT, 0.3 - floor, 'conc');
   g.box(bx + WT / 2, 0, floor, WT, 2 * by, 0.3 - floor, 'conc');
   g.box(-bx - WT / 2, 0, floor, WT, 2 * by, 0.1 - floor, 'conc');   // roll-over kerb on the removal side
-  // Sump in the corner on the removal side, its grating, and the drain to the separator chamber
+  // Sump in the corner on the removal side, its grating, and the drain to the valve pit (and on to the site oil separator)
   const sx = -bx + 0.5, sy = -by + 0.5, xs = -(bx + WT + 0.7);
   g.box(sx, sy, floor - 0.6, 0.8, 0.8, 0.6, 'conc');
   g.box(sx, sy, -0.06, 0.8, 0.8, 0.04, 'steel');

@@ -18,7 +18,7 @@ const MATCLS = {
   alu: 'eq', cab: 'eq', tank: 'eq', coil: 'eq', rad: 'eq',
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
   fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
-  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin',
+  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin', egrid: 'egrid',
   galv: 'st', porcg: 'ins', paint: 'eq', paintd: 'eq', rubber: 'thin', warn: 'thin', gravel: 'stone', brass: 'thin', sign: 'thin',
 };
 

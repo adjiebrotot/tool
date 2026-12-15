@@ -18,6 +18,7 @@
 import { safety, oilClearance, classOf } from './classes.js';
 import { ruleIssues } from './rules.js';
 import { rollingSphere } from './shield.js';
+import { gridCalc, gridCurrent } from './earth.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -175,6 +176,17 @@ export function runChecks(S, d) {
       const w = Math.min(...R.term.hv.map(inset));
       if (w < E) add('error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
     }
+  }
+
+  // ---- Fence height and the earth grid
+  const fh = d && d.site ? d.site.fenceH : 2.5, au = S.yards.some(yi => yi.c && yi.c.basis === 'au');
+  if (fh < 1.8) add('warn', null, 'Fence too low', 'The perimeter fence is ' + m2(fh) + ' m high. IEC 61936-1 asks for at least 1.8 m' + (au ? ', and its Australian difference for 2.5 m.' : '.'), 'IEC 61936-1 clause 7.2.6');
+  else if (au && fh < 2.5) add('warn', null, 'Fence lower than AS 2067 asks', 'The perimeter fence is ' + m2(fh) + ' m high; on an Australian basis it is at least 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference');
+  if (S.site && S.site.grid && S.bays.length) {
+    const G = S.site.grid, rho = (d.site && d.site.rho) || 100, E = gridCalc(G, rho, gridCurrent(d, S));
+    const fig = 'A ' + m2(G.mesh) + ' m mesh, ' + Math.round(G.len) + ' m of copper and ' + G.rods + ' rods: grid resistance ' + E.Rg.toFixed(2) + ' Ω, ground potential rise ' + Math.round(E.GPR) + ' V for ' + (E.Ig / 1000).toFixed(1) + ' kA into the grid in ' + rho + ' Ω·m soil. Touch ' + Math.round(E.Em) + ' V against ' + Math.round(E.Et) + ' V allowed, step ' + Math.round(E.Es) + ' V against ' + Math.round(E.Est) + ' V (50 kg, ' + E.ts + ' s, 150 mm of crushed rock).';
+    if (E.ok) add('info', null, 'Earth grid checked', fig + ' A concept estimate: confirm it with measured soil resistivity and the fault current split at detailed design.', 'IEEE 80, AS 2067 Section 8');
+    else add('warn', null, 'Earth grid touch or step voltage too high', fig + ' Close the mesh, add rods, or take a lower fault current into the grid if the earthwires and cable sheaths carry more of it.', 'IEEE 80, AS 2067 Section 8');
   }
 
   // ---- Shielding

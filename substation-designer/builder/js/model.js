@@ -30,7 +30,7 @@ export function blankDesign() {
   return {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
-    site: { W: 120, D: 90, fence: 3, fenceH: 2.4, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24 },
+    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0 },
     draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false },
     yards: [], items: [], seq: 1,
   };
@@ -91,6 +91,9 @@ export function normalise(src) {
     d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
     d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
     if (s.peaks === true) d.site.peaks = true;
+    d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
+    d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
+    if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));
   }
   if (src.draw) {
     const w = src.draw;

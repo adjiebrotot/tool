@@ -14,7 +14,7 @@
    Plan symbols: a wall over a door or window head is left out of the plan (noPlan), so the plan
    reads as a floor plan cut at about 1.2 m; door swings are drawn in the plan only (planOnly). */
 
-import { Geo, def, r2 } from './common.js';
+import { Geo, def, r2, riser } from './common.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const XY = (ax, u, v) => ax === 'x' ? [u, v] : [v, u];
@@ -107,6 +107,8 @@ def({
     // Paved apron and the raised floor slab
     g.box(0, 0, 0, L + 2, W + 2, 0.1, 'conc');
     g.box(0, 0, 0, L + 0.1, W + 0.1, F, 'conc');
+    // Earth risers at two opposite corners: the building's earth bar and the slab's rebar to the grid
+    riser(g, L / 2 + 0.06, -W / 2 + 0.4, F + 0.4); riser(g, -L / 2 - 0.06, W / 2 - 0.4, F + 0.4, -1, 0);
 
     // Rooms along the length: battery, LVAC and DC, then the main room, then the rest
     const swgr = P.use === 'swgr';
@@ -145,7 +147,7 @@ def({
         if (k.id === 'swgr' && k.w >= 10) door(front, k.x1 - 1.0, 1.0, { side: -1, hinge: 'b' });   // a second way out of a long switchroom
         if (k.id === 'relay' || !col('relay')) for (let n = Math.floor(k.w / 4.5), i = 0; i < n; i++) win(back, k.x0 + k.w * (i + 0.5) / n, 1.2);
       }
-      if (k.id === 'amen') door(front, k.xc, 1.0, { side: -1, hinge: 'b' });
+      if (k.id === 'amen') door(front, k.xc, 1.0, { side: -1, hinge: 'b', head: F + 2.4 });   // the main entry, 2400 x 1000
     }
     // Internal doors: each room opens off the main room or the entry
     const toilet = col('amen') && Wi >= 5;
@@ -203,18 +205,21 @@ def({
         labels.push({ text: 'LVAC and DC', at: [k.xc, (yi0 + yi1) / 2 - 1.2, F] });
       }
       if (k.id === 'relay') {
-        // Rows of protection and control panels with rear access, a floor trench under each row
-        // Rows 2.0 m apart: 1.0 m front aisle, 0.6 m panel, 0.4 m rear access to the next row's back
-        let nr = clamp(Math.floor((Wi - 0.8 - 2.6 + 1.4) / 2.0), 0, 3), np = Math.floor((w - 2.0) / 0.8);
+        // Rows of protection and control panels with rear access, a floor trench under each row.
+        // 0.9 m behind the first row, 3.1 m clear between rows (a door swinging in from each side
+        // still leaves a way through), 2.1 m from the last row to the front wall (TasNetworks).
+        const RP = 0.6 + 3.1;
+        let nr = clamp(Math.floor((Wi - 0.9 - 0.6 - 2.1) / RP) + 1, 0, 3), np = Math.floor((w - 2.0) / 0.8);
+        if (Wi - 0.9 - 0.6 - 2.1 < 0) nr = 0;
         if (P.panels > 0 && nr > 0) { nr = Math.min(nr, Math.ceil(P.panels / Math.max(1, np))); np = Math.min(np, Math.ceil(P.panels / nr)); }
         if (np >= 1 && nr >= 1) {
           for (let r = 0; r < nr; r++) {
-            const yb = yi1 - 0.8 - r * 2.0 - 0.3;
+            const yb = yi1 - 0.9 - r * RP - 0.3;
             g.box(k.xc, yb, F - 0.02, np * 0.8 + 0.2, 0.7, 0.04, 'trench');
             for (let i = 0; i < np; i++) panel(g, 'x', k.xc + (i - (np - 1) / 2) * 0.8, yb, 0.8, 0.6, 2.2, F);
           }
           // The trench the cables come in by, from the front wall to the rows
-          const xt = k.x1 - Math.min(1.5, w / 4), yEnd = yi1 - 0.8 - (nr - 1) * 2.0;
+          const xt = k.x1 - Math.min(1.5, w / 4), yEnd = yi1 - 0.9 - (nr - 1) * RP;
           g.box(xt, (yi0 + yEnd) / 2, F - 0.02, 0.6, yEnd - yi0, 0.04, 'trench');
           k.cableX = xt;
           labels.push({ text: 'Trench 600, chequer plate', at: [xt - 0.5, yi0 + 1.6, F] });
@@ -225,7 +230,7 @@ def({
         if (w >= 6) for (const u of [k.x0 + w * 0.3, k.x0 + w * 0.7]) g.box(u, yi1 - 0.12, F + 2.3, 1.0, 0.22, 0.3, 'paint').noPlan = 1;
         // Operator's desk by the front wall, clear of the double door
         if (w >= 7) g.box(k.x1 - 3.2, yi0 + 1.0, F, 2.4, 0.8, 0.75, 'cab');
-        labels.push({ text: 'Relay and control', at: [k.xc, nr >= 1 ? yi1 - 0.8 - nr * 2.0 + 0.3 : 0, F] });
+        labels.push({ text: 'Relay and control', at: [k.xc, nr >= 1 ? yi1 - 0.9 - (nr - 1) * RP - 1.6 : 0, F] });
       }
       if (k.id === 'swgr') {
         // One row of metal-clad switchgear panels, rear access 1 m, the operating aisle in front
@@ -280,13 +285,15 @@ def({
   type: 'kiosk', name: 'Marshalling kiosk', short: 'Kiosk', group: 'site', desig: 'K1', kind: 'item',
   params: [{ k: 'L', label: 'Width', unit: 'm', min: 0.4, max: 6, step: 0.05, def: () => 1.2 },
     { k: 'W', label: 'Depth', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.6 },
-    { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.9, tip: 'Height of the cabinet on its plinth. An outdoor IP55 kiosk is usually 1.8 to 2.2 m.' }],
+    { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.5, tip: 'Height of the cabinet itself. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.' },
+    { k: 'base', label: 'Plinth height', unit: 'm', min: 0.1, max: 1.2, step: 0.05, def: () => 0.6, tip: 'Ground to the base of the cabinet: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).' }],
   // Doors at the front (local -y); the cables come up into it from the trench behind (local +y).
   // A galvanised or stainless IP55 cabinet on a concrete plinth with an open base for the glands,
   // a sloping rain hood over double doors, a nameplate and a louvred vent on each side.
   build(P) {
-    const g = new Geo(), L = P.L, W = P.W, H = P.H, pz = 0.2;
+    const g = new Geo(), L = P.L, W = P.W, H = P.H, pz = P.base || 0.6;
     g.box(0, 0, 0, L + 0.3, W + 0.3, pz, 'conc');
+    riser(g, L / 2 + 0.16, 0, pz + 0.3);                             // earth cable from the kiosk's earth bar to a riser
     g.box(0, W / 2 - 0.15, pz - 0.01, Math.min(0.6, L - 0.2), 0.2, 0.02, 'trench');   // cable entry slot through the plinth
     g.box(0, 0, pz, L, W, H, 'cab');
     // Rain hood: a roof plate overhanging 40 mm, stepped down to the back so water runs off
@@ -308,22 +315,28 @@ def({
 def({
   type: 'dg', name: 'Standby diesel generator', short: 'Diesel generator', group: 'site', desig: 'DG1', kind: 'item',
   params: [{ k: 'kva', label: 'Rating', unit: 'kVA', min: 20, max: 2500, step: 10, def: () => 200, tip: 'Backs up the LVAC supply when both station service transformers are out.' },
-    { k: 'L', label: 'Length', unit: 'm', min: 1.5, max: 14, step: 0.1, def: (c, P) => r2(clamp(2.6 + P.kva / 120, 3, 12)) },
-    { k: 'W', label: 'Width', unit: 'm', min: 0.8, max: 4, step: 0.05, def: (c, P) => r2(clamp(1.1 + P.kva / 1500, 1.2, 2.5)) },
-    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 4, step: 0.05, def: (c, P) => r2(clamp(1.8 + P.kva / 3000, 1.9, 2.8)) }],
-  /* A sound-attenuated canopy on a base fuel tank (skid), inside a bunded slab that holds 110 %
-     of the tank. The alternator is at local -x, the radiator and its fan at local +x, with the
-     residential silencer on the roof at the engine end, its exhaust going up through a rain cap.
-     Access doors on the -y side, louvres on the +y side and at the radiator. */
+    { k: 'L', label: 'Length', unit: 'm', min: 1.5, max: 14, step: 0.1, def: (c, P) => r2(clamp(2.9 + P.kva / 200, 3, 12)), tip: 'Of the canopy. Makers give about 4.0 m at 200 kVA and 5.2 m at 500 kVA.' },
+    { k: 'W', label: 'Width', unit: 'm', min: 0.8, max: 4, step: 0.05, def: (c, P) => r2(clamp(0.73 + P.kva / 430, 1.1, 3.0)), tip: 'Of the canopy, about 1.2 m at 200 kVA and 1.9 m at 500 kVA.' },
+    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 4, step: 0.05, def: (c, P) => r2(clamp(2.27 + P.kva / 1430, 2.2, 3.4)), tip: 'Overall, base tank and canopy: about 2.5 m at 200 kVA and 2.6 m at 500 kVA.' },
+    { k: 'fuel', label: 'Base tank', unit: 'L', min: 100, max: 20000, step: 10, def: (c, P) => Math.round((730 + 1.33 * P.kva) / 10) * 10, tip: 'Fuel in the base tank: about 1000 L at 200 kVA and 1400 L at 500 kVA. The bund kerb is set to hold 110% of it.' }],
+  /* A sound-attenuated canopy on a base fuel tank (skid), inside a bunded slab whose kerb is as
+     high as holding 110 % of the tank takes (AS 1940, at least 0.15 m). The alternator is at
+     local -x, the radiator and its fan at local +x, the engine between them; the residential
+     silencer lies on the roof over the engine, its exhaust going up through a rain cap at the
+     radiator end. Access doors on the -y side, louvres on the +y side and at the radiator. */
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, H = P.H, bL = L + 1.2, bW = W + 1.2;
+    const V = (P.fuel || 0) / 1000, net = Math.max(0.5, (bL - 0.3) * (bW - 0.3) - L * W);
+    const hk = r2(clamp(Math.ceil(1.1 * V / net * 20) / 20 + 0.05, 0.15, 0.8));   // kerb: 110 % of the tank plus 50 mm freeboard
+    const ht = r2(clamp(V / (L * W * 0.85), 0.3, 0.9));                       // base tank depth
     g.box(0, 0, 0, bL, bW, 0.2, 'conc');
-    for (const [u, v, dx, dy] of [[0, -bW / 2 + 0.075, bL, 0.15], [0, bW / 2 - 0.075, bL, 0.15], [-bL / 2 + 0.075, 0, 0.15, bW - 0.3], [bL / 2 - 0.075, 0, 0.15, bW - 0.3]]) g.box(u, v, 0.2, dx, dy, 0.25, 'conc');
+    for (const [u, v, dx, dy] of [[0, -bW / 2 + 0.075, bL, 0.15], [0, bW / 2 - 0.075, bL, 0.15], [-bL / 2 + 0.075, 0, 0.15, bW - 0.3], [bL / 2 - 0.075, 0, 0.15, bW - 0.3]]) g.box(u, v, 0.2, dx, dy, hk, 'conc');
     g.box(-bL / 2 + 0.4, bW / 2 - 0.4, 0.19, 0.4, 0.4, 0.02, 'trench');   // sump in the bund
+    riser(g, bL / 2 - 0.2, -bW / 2 + 0.3, 0.6); riser(g, -bL / 2 + 0.2, bW / 2 - 0.3, 0.6, -1, 0);   // frame bonded at two corners
     // Skid and base tank, the canopy above it
-    g.box(0, 0, 0.2, L, W, 0.5, 'tank');
-    g.box(0, 0, 0.7, L, W, H - 0.5, 'cab');
-    g.box(0, 0, 0.7 + H - 0.5, L + 0.06, W + 0.06, 0.04, 'cab').noPlan = 1;   // canopy roof overhang
+    g.box(0, 0, 0.2, L, W, ht, 'tank');
+    g.box(0, 0, 0.2 + ht, L, W, H - ht, 'cab');
+    g.box(0, 0, 0.2 + H, L + 0.06, W + 0.06, 0.04, 'cab').noPlan = 1;   // canopy roof overhang
     g.box(L / 2 + 0.01, 0, 0.9, 0.02, W * 0.8, H - 0.8, 'door').noPlan = 1;   // radiator louvres
     const dn = Math.max(1, Math.round(L / 1.6));
     for (let i = 0; i < dn; i++) {
@@ -333,12 +346,13 @@ def({
     }
     // Door swing of the -y side, first leaf, the way the plan of a maker's GA shows it
     swing(g, 'x', -W / 2, 0, { a: -L / 2 + 0.2, b: -L / 2 + 0.2 + Math.min(1.0, L / dn - 0.2), side: -1, hinge: 'a' }, 0.8);
-    // Exhaust: flexible, silencer lying on the roof, riser and rain cap
-    const zr = 0.7 + H - 0.5 + 0.04;
-    g.cylAx([-L / 2 + 0.3, 0, zr + 0.16], [-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 0.16], 0.16, 'steel');
-    g.cyl(-L / 2 + 0.3, 0, zr, 0.04, 0.16, 'steel');
-    g.cyl(-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 0.16, 0.05, 0.9, 'steel');
-    g.cyl(-L / 2 + 0.3 + Math.min(1.1, L * 0.3), 0, zr + 1.06, 0.1, 0.03, 'steel');   // rain cap
+    // Exhaust: from the engine (the middle of the set) up through the roof, the silencer lying on
+    // the roof towards the radiator, its stack and rain cap
+    const zr = 0.2 + H + 0.04, xs0 = -0.1 * L, xs1 = xs0 + Math.min(1.4, L * 0.3);
+    g.cylAx([xs0, 0, zr + 0.16], [xs1, 0, zr + 0.16], 0.16, 'steel');
+    g.cyl(xs0, 0, zr, 0.04, 0.16, 'steel');
+    g.cyl(xs1, 0, zr + 0.16, 0.05, 0.9, 'steel');
+    g.cyl(xs1, 0, zr + 1.06, 0.1, 0.03, 'steel');   // rain cap
     circle(g, L / 2 - 0.45, 0, H + 0.74, 0.4);   // radiator fan
     g.box(-L / 2 + 0.1, W / 2 + 0.08, 0.9, 0.2, 0.12, 0.3, 'sign').noPlan = 1;   // control panel window
     return { prims: g.p, term: {}, foot: { x: bL / 2, y: bW / 2 } };

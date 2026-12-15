@@ -11,7 +11,7 @@ import { viewShapes, sldLaid } from './sheet.js';
 const LAYER = {
   eq: ['E-EQPT', 7], ins: ['E-EQPT-INSL', 30], st: ['S-STRC', 8], conc: ['S-FDN', 9], cond: ['E-COND', 5],
   cable: ['E-CABL', 34], thin: ['E-DETL', 252], fence: ['C-FENCE', 3], road: ['C-ROAD', 253], trench: ['C-TRNCH', 41],
-  bld: ['A-BLDG', 2], wall: ['S-WALL', 1], stone: ['C-GRVL', 254], bus: ['E-BUS', 4],
+  bld: ['A-BLDG', 2], wall: ['S-WALL', 1], stone: ['C-GRVL', 254], bus: ['E-BUS', 4], egrid: ['E-GRND', 3],
 };
 const caps = s => String(s).toUpperCase().replace(/(\d\s?)(KV|MM|KA|M)(?![A-Z0-9])/g, (m, a, u) => a + u.toLowerCase());
 

@@ -16,7 +16,7 @@
    - Climbing: one column of each structure carries step bolts from 2.7 m up with a fall-arrest
      rail beside them, and an anti-climb guard of barbed wire round it at 2.4 m.           */
 
-import { Geo, clearanceN, def, r2 } from './common.js';
+import { Geo, clearanceN, def, r2, riser } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
 // Line gantry column width across the bay (checks.js measures the phase to earth gap with it)
@@ -97,6 +97,7 @@ export function bundleParts(pts, n, r, o = {}) {
 export function pier(g, x, y, ax, ay, h = 0.3) {
   g.box(x, y, 0, ax, ay, h, 'conc');
   g.box(x, y, h, Math.max(0.2, ax - 0.25), Math.max(0.2, ay - 0.25), 0.03, 'steel');
+  riser(g, x + ax / 2 + 0.01, y, h + 0.15);   // bonded to the earth grid up the pier to the base plate
   return h + 0.03;
 }
 /* A lattice column at (x, y) from z0 to z1: wx0 wide along x at the base tapering to wx1, wy wide
