@@ -213,10 +213,11 @@ ${rows}
 
   // Parameter list: what the Designer lets you change
   // A choice whose tip explains the selected option in the builder lists every option here
-  const optsTip = p => p.tipOpts && p.opts ? p.opts.filter(([v]) => p.tipOpts[v]).map(([v, l]) => l + ': ' + p.tipOpts[v]).join(' ') : '';
+  // as a list of terms, one option to a line, its name first
+  const optsTip = p => p.tipOpts && p.opts ? `<dl class="cmp-opts">${p.opts.filter(([v]) => p.tipOpts[v]).map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(p.tipOpts[v].charAt(0).toUpperCase() + p.tipOpts[v].slice(1))}</dd></div>`).join('')}</dl>` : '';
   const params = D.params.filter(p => !['state', 'label', 'tag', 'cl'].includes(p.k)).map(p => {
     const P0 = D.files[fileBase(C, C.variants[0], mainZ)].P;
-    return `<tr><th scope="row">${esc(p.label)}</th><td data-l="Default">${esc(val(P0, p.k))}${p.unit && !p.opts ? ' ' + esc(p.unit) : ''}</td><td>${esc(p.tip || optsTip(p))}</td></tr>`;
+    return `<tr><th scope="row">${esc(p.label)}</th><td data-l="Default">${esc(val(P0, p.k))}${p.unit && !p.opts ? ' ' + esc(p.unit) : ''}</td><td>${p.tip ? esc(p.tip) + optsTip(p) : optsTip(p)}</td></tr>`;
   }).join('\n');
 
   const variantCards = many ? `
@@ -224,14 +225,16 @@ ${rows}
 ${C.variants.map(V => `        <li><img src="img/${fileBase(C, V, mainZ)}.webp" alt="${esc(V.label + ' ' + lname + ', 3D model')}" loading="lazy" width="300" height="250"><h3>${esc(V.label)}</h3><p>${esc(T.variants[V.id] || '')}</p></li>`).join('\n')}
       </ul>` : '';
 
-  // Where it stands: an elevation of it in a template, with what is round it named, and the
-  // symbol the single line diagram draws it with (components-place.mjs)
+  // Where it stands: a simplified bay in section, or a small site plan, with the piece in
+  // green and what is round it named, and the symbol the single line diagram draws it with
+  // (components-place.mjs)
   const PL = PLACE[C.slug] || {};
   const near = (PL.named || []).filter(n => n !== name && n !== NAME_OF[C.type]);
+  const plan = PL.view === 'plan';
   const placeFig = PL.where ? `
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/${C.slug}-in-place.svg" alt="${esc(`Elevation of ${art(lname)} in ${PL.where}, the ${lname} in green${near.length ? ', with the ' + list(near.map(lower)) + ' named round it' : ''}`)}" loading="lazy"></div>
-        <figcaption>Where it usually stands, in green: ${esc(PL.where.replace(/^the /, 'the '))}, as the Designer draws it.</figcaption>
+        <div class="cmp-scroll"><img src="img/${C.slug}-in-place.svg" alt="${esc(`Simplified ${plan ? 'plan' : 'section'} of ${PL.where}, the ${lname} in green${near.length ? ', with the ' + list(near.map(lower)) + ' named round it' : ''}`)}" loading="lazy"></div>
+        <figcaption>Where it usually stands, in green: ${esc(PL.where)} ${plan ? 'in plan, north up' : 'in section, busbar on the left'}. The layout is simplified; every piece is drawn from its Designer model.</figcaption>
       </figure>` : '';
   const sld = PL.sym ? `<svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false">${PL.sym}</svg>` : '';
   const sldBox = `
