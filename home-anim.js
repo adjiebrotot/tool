@@ -268,6 +268,22 @@
       '<circle class="fB sw" stroke-width="2" cx="24" cy="92" r="8"/><text class="fw" x="24" y="95.6" font-size="10">A</text>' +
       '<circle class="fm sw" stroke-width="2" cx="96" cy="28" r="8"/><text class="fw" x="96" y="31.6" font-size="10">B</text>',
 
+    // A span of line between two towers. Wind gusts blow through and the cooled conductor sags a little less;
+    // above it the hourly rating (a long wave slid one whole period per loop under a fixed window, so it never
+    // jumps) rises and falls over the dashed flat static rating.
+    'dynamic-line-rating-simulator':
+      '<clipPath id="ta-dl-clip"><rect x="20" y="12" width="80" height="40"/></clipPath>' +
+      '<path class="sq" stroke-width="2.5" stroke-dasharray="4 5" d="M20 46H100"/>' +
+      '<g clip-path="url(#ta-dl-clip)"><path class="tr sB" stroke-width="3" ' +
+        'd="M5 24C12.5 24 12.5 30 20 30S27.5 20 35 20S42.5 34 50 34S57.5 24 65 24S72.5 30 80 30S87.5 20 95 20S102.5 34 110 34S117.5 24 125 24S132.5 30 140 30S147.5 20 155 20S162.5 34 170 34S177.5 24 185 24"/></g>' +
+      '<g class="sb"><path d="M13 104L20 64L27 104M15.5 90L22.5 78M24.5 90L17.5 78M10 70H30"/>' +
+        '<path d="M93 104L100 64L107 104M95.5 90L102.5 78M104.5 90L97.5 78M90 70H110"/></g>' +
+      '<path class="cd ot sB" stroke-width="3" d="M28 72Q60 94 92 72"/>' +
+      '<g class="sm" stroke-width="2.5">' +
+        '<path class="gu" d="M34 60H54C58 60 59 55 55.5 54"/>' +
+        '<path class="gu" style="animation-delay:-2s" d="M44 86H68C72 86 73 91 69.5 92"/>' +
+        '<path class="gu" style="animation-delay:-4s" d="M62 64H80C84 64 85 59 81.5 58"/></g>',
+
     // Two circles drift apart (separate) and slide into overlap (joint); a heart when joined.
     pisahvsgabung:
       '<g class="cl"><circle class="fb sb" cx="46" cy="58" r="24" fill-opacity=".14"/>' +
@@ -563,6 +579,14 @@
       '@keyframes taTl1{0%,6%{stroke-dashoffset:104;opacity:1}46%,82%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:0;opacity:0}93%,100%{stroke-dashoffset:104;opacity:0}}' +
       '@keyframes taTl2{0%,25%{transform:scale(0)}30%{transform:scale(1.3)}34%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
       '@keyframes taTl3{0%,36%{transform:scale(0)}41%{transform:scale(1.3)}45%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
+
+    // The trace slides one whole wave period (60) per loop, linear, so the loop is seamless. Each gust drifts
+    // through on the shared loop (negative delays), and the conductor's sag eases as the wind blows.
+    'dynamic-line-rating-simulator': '&{--d:6s}&.tr{animation-name:taDl1;animation-timing-function:linear}' +
+      '&.gu{animation-name:taDl2}&.cd{animation-name:taDl3}' +
+      '@keyframes taDl1{to{transform:translateX(-60px)}}' +
+      '@keyframes taDl2{0%{transform:translateX(-16px);opacity:0}15%{opacity:1}35%,100%{transform:translateX(14px);opacity:0}}' +
+      '@keyframes taDl3{0%,100%{transform:none}50%{transform:scaleY(.8)}}',
 
     pisahvsgabung: '&{--d:6s}&.cl{animation-name:taPg1}&.cr{animation-name:taPg2}&.ht{animation-name:taPg3}' +
       '@keyframes taPg1{0%,10%,90%,100%{transform:translateX(-11px)}40%{transform:translateX(1.5px)}48%,68%{transform:none}}' +

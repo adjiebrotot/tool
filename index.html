@@ -1336,8 +1336,8 @@
         "@type": "ItemList",
         "@id": "https://tool.adjiebrotots.com/#engineering",
         "name": "Engineering tools",
-        "description": "Power system studies in the browser: load flow, economic dispatch and unit commitment, capacity expansion, transmission line routing, WEM constraint equations, and PowerFactory and PSCAD automation.",
-        "numberOfItems": 7,
+        "description": "Power system studies in the browser: load flow, economic dispatch and unit commitment, capacity expansion, transmission line routing, dynamic line rating, WEM constraint equations, and PowerFactory and PSCAD automation.",
+        "numberOfItems": 8,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -1498,6 +1498,32 @@
                 "Least-cost path search on a cost raster with an 8, 16 or 32 move neighbourhood, after pyorps",
                 "The route straightened to the fewest angle points that pay for themselves",
                 "Route length, cost, angle points and length through each land type; GeoJSON, KML and CSV downloads"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "item": {
+              "@type": "WebApplication",
+              "name": "Dynamic Line Rating Simulator",
+              "alternateName": "DLR and Ampacity Calculator",
+              "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/",
+              "hasPart": [
+                { "@type": "WebPage", "name": "How to use the Dynamic Line Rating Simulator", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/guides/" },
+                { "@type": "Article", "name": "IEEE 738 calculator: conductor ampacity by IEEE Std 738", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ieee-738/" },
+                { "@type": "Article", "name": "CIGRE TB 601 calculator: overhead line thermal rating", "url": "https://tool.adjiebrotots.com/dynamic-line-rating-simulator/cigre-tb-601/" }
+              ],
+              "description": "Hour-by-hour ampacity of a bare overhead conductor by IEEE Std 738 and CIGRE TB 601, from NASA POWER weather or your own CSV, beside the line's static rating.",
+              "applicationCategory": "EngineeringApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "Line located by its two ends on a map, which gives its bearing against the wind",
+                "Hourly weather from NASA POWER for up to a year, or your own CSV of weather and line current",
+                "IEEE Std 738 and CIGRE TB 601 heat balance side by side, ported from pypacity",
+                "Static rating beside the dynamic rating: firm rating, median, hours below static and a duration curve",
+                "Conductor temperature under a load current, in steady state or as a transient"
               ]
             }
           }
@@ -2322,6 +2348,35 @@
 
             <div class="tool-footer">
               <a class="tool-link" href="https://tool.adjiebrotots.com/transmission-line-router/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Engineering"
+          data-geography="Universal"
+          data-tags="Transmission, Simulator"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="dynamic-line-rating-simulator" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/" target="_blank" rel="noopener noreferrer">Dynamic Line Rating Simulator</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">How much more could your line carry in real weather? Rate an overhead conductor hour by hour by IEEE 738 and CIGRE TB 601, against its static rating.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Transmission</li>
+              <li>Simulator</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
             </div>
           </div>
         </article>
