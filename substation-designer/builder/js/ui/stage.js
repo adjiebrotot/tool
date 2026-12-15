@@ -291,6 +291,13 @@ export function createStage(app, host) {
       drawRoute();
       return;
     }
+    const gg = e.button === 0 && e.target.closest && e.target.closest('[data-gg]');
+    const G0 = gg && gateNow();
+    if (G0) {
+      gest = { kind: 'gatew', keep: gg.getAttribute('data-gg') === 'a' ? 'b' : 'a', G0, cur: getComputedStyle(gg).cursor, sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const gp = e.button === 0 && e.target.closest && e.target.closest('[data-g]');
     if (gp && grip) {
       const m = toModel(e.clientX, e.clientY);
@@ -331,6 +338,17 @@ export function createStage(app, host) {
       if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 4) return;
       gest.moved = true;
       handleMove(gest, e);
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'gatew') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      if (gest.cur) { host.style.setProperty('--sdb-grip-cursor', gest.cur); host.setAttribute('data-grip-cursor', ''); }
+      host.classList.add('is-dragging');
+      for (const n of idx.get('gate') || []) n.classList.add('is-ghosted');
+      gest.g = GR.gateSpan(app.d.site, gest.G0, gest.keep, toModel(e.clientX, e.clientY));
+      ghost(gest.g ? gateGhost(gest.g) + tipAt(e, gest.g.label) : '');
       status();
       return;
     }
@@ -417,6 +435,12 @@ export function createStage(app, host) {
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'gatew') {
+      ghost('');
+      for (const n of idx.get('gate') || []) n.classList.remove('is-ghosted');
+      if (!(e.type !== 'pointercancel' && G.moved && G.g && app.sizeGate(G.g))) drawHandles();
+      return;
+    }
     if (G.kind === 'grip') {
       ghost('');
       for (const n of idx.get(G.F.id) || []) n.classList.remove('is-ghosted');
@@ -602,6 +626,7 @@ export function createStage(app, host) {
     if (old) old.remove();
     handles = null;
     drawGrips();
+    drawGate();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -613,6 +638,33 @@ export function createStage(app, host) {
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
     svg.appendChild(g);
   }
+  /* ---- The gate: a wide band across the opening to pick it up by, and when it is selected a
+     square at each end to stretch it (the other end stays put) ---- */
+  function gateNow() {
+    const g = app.S.site && app.S.site.gate;
+    if (!g || !(app.d.site.gateW > 0)) return null;
+    const gw = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
+    return gw > 0.1 ? { side: g.side, a: g.a, b: g.b, gw } : null;
+  }
+  function drawGate() {
+    const old = svg.querySelector('.sd-gate-ui');
+    if (old) old.remove();
+    const G = map && map.kind === 'plan' && !route && cam ? gateNow() : null;
+    if (!G) return;
+    const P = q => map.toPaper(q[0], q[1]), pa = P(G.a), pb = P(G.b);
+    const ln = (cls, w, extra) => '<line class="' + cls + '" x1="' + pa[0].toFixed(2) + '" y1="' + pa[1].toFixed(2) + '" x2="' + pb[0].toFixed(2) + '" y2="' + pb[1].toFixed(2) + '" style="stroke-width:' + w + 'px"' + (extra || '') + '/>';
+    let g = ln('sd-gate-hit', (12 / cam.z).toFixed(3), ' data-o="gate"><title>Gate: drag to move it along the fence</title></line') ;
+    if (app.sel === 'gate') {
+      const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, cur = resizeCursor(pb[0] - pa[0], pb[1] - pa[1]);
+      g += ln('sd-grip-box', sw, ' stroke-dasharray="' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"');
+      for (const [k, p] of [['a', pa], ['b', pb]]) g += '<rect class="sd-grip" data-gg="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>Drag to stretch the gate from this end</title></rect>';
+    }
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-gate-ui');
+    el.innerHTML = g;
+    svg.appendChild(el);
+  }
+
   /* ---- Plant handles (grips.js) ---- */
   let grip = null;           // the selected item's handles: { F, kind: 'plan' | 'elev' }
   // The cursor for a handle that stretches along paper direction (dx, dy)

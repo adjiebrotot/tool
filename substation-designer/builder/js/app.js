@@ -339,6 +339,13 @@ app.moveGate = function (g, opts = {}) {
   if (g.side === app.d.site.gateSide && Math.abs(g.pos - app.d.site.gatePos) < 1e-4) return;
   app.commit('Move the gate', d => { d.site.gateSide = g.side; d.site.gatePos = g.pos; }, opts);
 };
+// The gate stretched from one end (gateSpan in grips.js): its width and its new middle
+app.sizeGate = function (g) {
+  const s = app.d.site;
+  if (!g || (g.side === s.gateSide && Math.abs(g.pos - s.gatePos) < 1e-4 && Math.abs(g.gw - s.gateW) < 1e-6)) return false;
+  app.commit('Size the gate', d => { d.site.gateSide = g.side; d.site.gatePos = g.pos; d.site.gateW = g.gw; });
+  return true;
+};
 // Bend a piece: split it at p, and move the new joint to `to`
 app.bendRoute = function (id, p, to) {
   const it = app.d.items.find(i => i.id === id);

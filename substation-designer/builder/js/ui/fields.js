@@ -23,8 +23,13 @@ const fmt = v => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : 
 
 function tip(text) { return text ? h('span', { class: 'tip-icon', 'data-tip': text, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?') : null; }
 
+// A label with its help icon right after its last word, on whatever line that word falls
+function labelTip(id, cls, label, text) {
+  return h('span', { class: 'sdb-tw' }, h('label', { class: cls, for: id, text: label }), text ? tip(text) : null);
+}
+
 function labelRow(id, label, extra) {
-  return h('div', { class: 'sdb-lab' }, h('label', { class: 'field-label', for: id, text: label }), extra && extra.tip ? tip(extra.tip) : null,
+  return h('div', { class: 'sdb-lab' }, labelTip(id, 'field-label', label, extra && extra.tip),
     h('span', { class: 'sdb-lab-fill' }), extra && extra.right ? extra.right : null);
 }
 
@@ -78,7 +83,7 @@ export function toggle(o) {
   const inp = h('input', { type: 'checkbox', id });
   inp.checked = !!o.value;
   inp.addEventListener('change', () => o.onChange(inp.checked));
-  return h('div', { class: 'toggle-row' }, h('label', { class: 'toggle-label', for: id, text: o.label }), o.tip ? tip(o.tip) : null,
+  return h('div', { class: 'toggle-row' }, labelTip(id, 'toggle-label', o.label, o.tip),
     h('label', { class: 'toggle-switch' }, inp, h('span', { class: 'toggle-track' }, h('span', { class: 'toggle-knob' }))));
 }
 

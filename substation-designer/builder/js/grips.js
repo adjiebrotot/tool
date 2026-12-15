@@ -172,6 +172,25 @@ export function fenceSides(site) {
   const c = [[f, f], [W - f, f], [W - f, D - f], [f, D - f]];
   return { s: [c[0], c[1]], e: [c[1], c[2]], n: [c[2], c[3]], w: [c[3], c[0]] };
 }
+/* The gate stretched from one end: the end `keep` ('a' or 'b') stays where it is and the other
+   follows m along the same fence side. Width snaps to 0.5 m, at least 3 m (or the width it has, if
+   less) and at most 20 m, and the opening stays 0.5 m clear of the corners, as gateAt keeps it. */
+export function gateSpan(site, g, keep, m) {
+  const sides = fenceSides(site), [a, b] = sides[g.side], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 4) return null;
+  const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, along = q => (q[0] - a[0]) * ux + (q[1] - a[1]) * uy;
+  const tf = along(keep === 'a' ? g.a : g.b), dir = keep === 'a' ? 1 : -1;
+  const room = dir > 0 ? L - 0.5 - tf : tf - 0.5;
+  const lo = Math.min(3, g.gw), hi = Math.min(20, L - 1, room);
+  let gw = Math.round(dir * (along(m) - tf) * 2) / 2;
+  gw = Math.max(lo, Math.min(hi, gw));
+  if (!(gw > 0)) return null;
+  const t = tf + dir * gw / 2, at = s => [a[0] + ux * s, a[1] + uy * s], w = SIDE_WORD[g.side];
+  return {
+    side: g.side, pos: Math.round(t / L * 1e6) / 1e6, a: at(t - gw / 2), b: at(t + gw / 2), in: [-uy, ux], gw,
+    label: 'Gate ' + gw.toFixed(1) + ' m wide on the ' + w[0] + ' fence',
+  };
+}
 export function gateAt(site, m) {
   const sides = fenceSides(site);
   let best = null;
