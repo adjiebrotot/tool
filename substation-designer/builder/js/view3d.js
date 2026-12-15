@@ -892,6 +892,9 @@ export function createView3d(app, host, msg) {
       el.type = 'button';
       el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'gate' ? ' is-gate' : '');
       el.title = D.tip; el.setAttribute('aria-label', D.tip); el.dataset.g = D.k;
+      // The height handle is an up-and-down arrow, its foot on the top of the box
+      if (D.k === 'z') el.innerHTML = '<svg viewBox="0 0 12 26" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        ['h', 'a'].map(c => '<path class="' + c + '" d="M6 24.5V2.5M2 6.5l4-4 4 4M2 20.5l4 4 4-4"/>').join('') + '</svg>';
       const dot = Object.assign({ el }, D);
       el.addEventListener('pointerdown', e => gripDown(e, dot));
       gLayer.appendChild(el);
