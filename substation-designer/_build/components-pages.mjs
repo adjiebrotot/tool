@@ -225,16 +225,15 @@ ${rows}
 ${C.variants.map(V => `        <li><img src="img/${fileBase(C, V, mainZ)}.webp" alt="${esc(V.label + ' ' + lname + ', 3D model')}" loading="lazy" width="300" height="250"><h3>${esc(V.label)}</h3><p>${esc(T.variants[V.id] || '')}</p></li>`).join('\n')}
       </ul>` : '';
 
-  // Where it stands: a simplified bay in section, or a small site plan, with the piece in
-  // green and what is round it named, and the symbol the single line diagram draws it with
-  // (components-place.mjs)
+  // Where it stands: a simplified bay in section, the piece in green and what is round it named
+  // (components-place.mjs); none for a piece that can stand anywhere in the yard. And the
+  // symbol the single line diagram draws it with
   const PL = PLACE[C.slug] || {};
   const near = (PL.named || []).filter(n => n !== name && n !== NAME_OF[C.type]);
-  const plan = PL.view === 'plan';
   const placeFig = PL.where ? `
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/${C.slug}-in-place.svg" alt="${esc(`Simplified ${plan ? 'plan' : 'section'} of ${PL.where}, the ${lname} in green${near.length ? ', with the ' + list(near.map(lower)) + ' named round it' : ''}`)}" loading="lazy"></div>
-        <figcaption>Where it usually stands, in green: ${esc(PL.where)} ${plan ? 'in plan, north up' : 'in section, busbar on the left'}. The layout is simplified; every piece is drawn from its Designer model.</figcaption>
+        <div class="cmp-scroll"><img src="img/${C.slug}-in-place.svg" alt="${esc(`Simplified section of ${PL.where}, the ${lname} in green${near.length ? ', with the ' + list(near.map(lower)) + ' named round it' : ''}`)}" loading="lazy"></div>
+        <figcaption>Where it usually stands, in green.</figcaption>
       </figure>` : '';
   const sld = PL.sym ? `<svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false">${PL.sym}</svg>` : '';
   const sldBox = `
