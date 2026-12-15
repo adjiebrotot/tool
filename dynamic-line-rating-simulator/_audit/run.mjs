@@ -7,7 +7,7 @@
 //   load     a constant load: the hottest hour, the hours over the maximum, steady and transient
 //   csv      the CSV reader: NASA POWER's own file, semicolons with decimal commas, offsets
 //   gate     the Run gate: a change marks the button and dims the results until it is pressed
-//   charts   a year is drawn thinned with its highest and lowest hour kept; zoomed, every hour
+//   charts   the View: full range as each day's highest value, a typical day by season
 // The page is served from the repository on a free port; nothing is fetched from NASA.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -174,24 +174,29 @@ if (pageSections.some(run)) {
 
   if (run('charts')) {
     console.log('\n── charts ──');
-    await preset('bunbury');
-    const c = await page.evaluate(() => {
-      const ch = Chart.getChart('ratingCanvas'), full = ch.$dlrFull[0], shown = ch.data.datasets[0].data;
-      const ys = a => a.map(p => p.y).filter(v => v != null);
-      const out = { full: full.length, shown: shown.length, maxF: Math.max(...ys(full)), maxS: Math.max(...ys(shown)), minF: Math.min(...ys(full)), minS: Math.min(...ys(shown)) };
-      const x0 = full[2000].x, x1 = full[2167].x;
-      ch.zoomScale('x', { min: x0, max: x1 });
-      DLRKit.rethin({ chart: ch });
-      const z = ch.data.datasets[0].data.filter(p => p.x >= x0 && p.x <= x1);
-      out.zoomed = z.length;
-      ch.resetZoom(); DLRKit.rethin({ chart: ch });
-      out.reset = ch.data.datasets[0].data.length;
-      return out;
-    });
-    check('a year is drawn in at most 402 points a series', c.full === 8760 && c.shown <= 402, c.shown + ' of ' + c.full);
-    check('the thinned line keeps the highest and lowest hour', c.maxS === c.maxF && c.minS === c.minF, c.minF + ' to ' + c.maxF + ' A');
-    check('zoomed to a week, every hour is drawn', c.zoomed === 168, c.zoomed + ' points');
-    check('reset, the year is thinned again', c.reset === c.shown, String(c.reset));
+    await preset('hunter');
+    const st = await state();
+    // The replay of both views from the page's own hourly figures, on the line's clock (UTC+10).
+    const off = 10 * 3600000, day = t => Math.floor((t + off) / 86400000), mon = t => new Date(t + off).getUTCMonth() + 1, hr = t => new Date(t + off).getUTCHours();
+    const dyn = st.m.ieee.dyn, daily = new Map();
+    st.t.forEach((t, i) => { const d = day(t); daily.set(d, Math.max(daily.has(d) ? daily.get(d) : -Infinity, dyn[i])); });
+    const full = await page.evaluate(() => Chart.getChart('ratingCanvas').data.datasets[0].data.map(p => [p.x, p.y]));
+    let worst = 0; full.forEach(([x, y]) => { worst = Math.max(worst, Math.abs(y - Math.round(daily.get(x) * 10) / 10)); });
+    check('full range: one point a day, its highest rating', full.length === daily.size && full.length === 365 && worst < 1e-9, full.length + ' days, worst ' + worst);
+    const opts = await page.evaluate(() => [...document.querySelectorAll('#viewSelect option')].map(o => o.value));
+    check('outside the tropics, south: full range and the four seasons', JSON.stringify(opts) === JSON.stringify(['full', 'spring', 'summer', 'autumn', 'winter']), opts.join(' '));
+    await page.selectOption('#viewSelect', 'summer');
+    const typ = await page.evaluate(() => ({ r: Chart.getChart('ratingCanvas').data.datasets[0].data.map(p => [p.x, p.y]), t: Chart.getChart('tempCanvas').data.datasets[0].data.map(p => [p.x, p.y]), title: Chart.getChart('ratingCanvas').options.scales.x.title.text }));
+    const sum = new Array(24).fill(0), cnt = new Array(24).fill(0), sumT = new Array(24).fill(0);
+    st.t.forEach((t, i) => { if ([12, 1, 2].includes(mon(t))) { sum[hr(t)] += dyn[i]; sumT[hr(t)] += st.m.ieee.temp[i]; cnt[hr(t)]++; } });
+    worst = 0; typ.r.forEach(([x, y]) => { worst = Math.max(worst, Math.abs(y - Math.round(sum[x] / cnt[x] * 10) / 10)); });
+    let worstT = 0; typ.t.forEach(([x, y]) => { worstT = Math.max(worstT, Math.abs(y - Math.round(sumT[x] / cnt[x] * 10) / 10)); });
+    check('typical summer day (Dec to Feb, south): each hour\'s mean rating and temperature', typ.r.length === 24 && cnt[0] === 90 && worst < 1e-9 && worstT < 1e-9, cnt[0] + ' days, worst ' + worst + ' A, ' + worstT + ' °C');
+    check('the axis says what it shows', /^Hour of the day/.test(typ.title), typ.title);
+    await preset('java');
+    const jopts = await page.evaluate(() => [...document.querySelectorAll('#viewSelect option')].map(o => o.value + ':' + o.textContent));
+    check('in the tropics, south: a dry season May to Oct and a wet one Nov to Apr', jopts.length === 3 && /dry.*May to Oct/.test(jopts[1]) && /wet.*Nov to Apr/.test(jopts[2]), jopts.join(' | '));
+    check('a view the new line has no season for falls back to the full range', await page.evaluate(() => document.getElementById('viewSelect').value) === 'full');
   }
 
   check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));

@@ -64,15 +64,22 @@ window.__TOUR = {
       body: 'How often the weather beats the static rating, the firm rating (the one met 95% of hours) and, with a load, how hot the conductor ran.'
     },
     {
-      target: '#ratingCard',
+      target: '#durCard',
       onEnter: dlrResults,
-      title: '⑧ Hour by hour',
-      body: 'Each hour\'s rating against the static one. Drag across to zoom; the duration curve below sorts the same hours from best to worst.'
+      title: '⑧ Every hour, sorted',
+      body: 'The duration curve sorts every hour from the highest rating to the lowest: read across from a current to see the share of hours the line could carry it.'
+    },
+    {
+      target: '#timeSection .time-head',
+      onEnter: dlrResults,
+      title: '⑨ Through the period',
+      body: '<ul><li>Full range: each day\'s highest rating, temperature and weather</li>' +
+            '<li>Typical day: the mean of each hour over a season, to see the afternoon dip</li></ul>'
     },
     {
       target: '#wxCard',
       onEnter: dlrResults,
-      title: '⑨ Why it moved',
+      title: '⑩ Why it moved',
       body: 'The weather behind it: air temperature, wind speed and angle, sunlight, and the heat balance at the maximum temperature.'
     }
   ]

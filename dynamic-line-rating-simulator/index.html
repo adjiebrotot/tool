@@ -190,7 +190,7 @@
     </div>
   </div>
   <div class="ctrl-scroll">
-  <div class="ctrl-tabs">
+  <div class="ctrl-tabs stacked">
     <button class="ctrl-tab active" type="button" data-tab="weather"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 17h7"/></svg><span>Weather</span></button>
     <button class="ctrl-tab" type="button" data-tab="line"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="5.8" r="1.6"/><circle cx="12" cy="18.2" r="1.6"/><circle cx="5.8" cy="12" r="1.6"/><circle cx="18.2" cy="12" r="1.6"/></svg><span>Conductor</span></button>
     <button class="ctrl-tab" type="button" data-tab="assume"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Assumptions</span></button>
@@ -479,21 +479,6 @@
     </div>
   </section>
 
-  <section class="chart-card card" id="ratingCard">
-    <div class="chart-head">
-      <h2>Rating over time</h2>
-      <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="ratingSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="ratingPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="ratingCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="ratingReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
-      </div>
-    </div>
-    <div class="legend" id="ratingLegend"></div>
-    <div class="canvas-wrap"><canvas id="ratingCanvas"></canvas></div>
-    <div class="hover-box" id="ratingHover">Hover the chart to read each hour's rating.</div>
-  </section>
-
   <section class="chart-card card" id="durCard">
     <div class="chart-head">
       <h2>Rating duration curve</h2>
@@ -515,43 +500,67 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
-  <section class="chart-card card" id="tempCard" hidden>
-    <div class="chart-head">
-      <h2>Conductor temperature</h2>
+  <section class="detail-section card" id="timeSection">
+    <div class="detail-head time-head">
+      <h2>Through the period</h2>
       <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="tempSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="tempPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="tempCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="tempReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+        <span class="view-label"><span class="tip-wrap">View <i class="tip-icon" id="viewTip" data-tip="" data-tip-options>?</i></span></span>
+        <select class="sel-input view-select" id="viewSelect" data-embed-mode data-no-persist title="Choose the span the three charts show" aria-label="View">
+          <option value="full" selected>Full range, daily maximum</option>
+        </select>
       </div>
     </div>
-    <div class="legend" id="tempLegend"></div>
-    <div class="canvas-wrap"><canvas id="tempCanvas"></canvas></div>
-    <div class="hover-box" id="tempHover">Hover the chart to read the conductor's temperature.</div>
-  </section>
-
-  <section class="chart-card card" id="wxCard">
-    <div class="chart-head">
-      <h2>Weather</h2>
-      <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="wxSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="wxPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="wxCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="wxReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+    <div class="detail-subsection" id="ratingCard" data-share-view="#viewSelect">
+      <div class="chart-head">
+        <h3 class="detail-subtitle">Rating over time</h3>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="ratingSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="ratingPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+          <button class="btn-secondary btn-sm btn-icon" id="ratingCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+          <button class="btn-secondary btn-sm btn-icon" id="ratingReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+        </div>
       </div>
+      <div class="legend" id="ratingLegend"></div>
+      <div class="canvas-wrap"><canvas id="ratingCanvas"></canvas></div>
+      <div class="hover-box" id="ratingHover">Hover the chart to read each day's highest rating.</div>
     </div>
-    <div class="chart-opts">
-      <select id="wxMetric" class="sel-input" data-embed-mode data-no-persist aria-label="Weather to show">
-        <option value="ta" selected>Air temperature</option>
-        <option value="v">Wind speed</option>
-        <option value="angle">Wind angle to the line</option>
-        <option value="s">Solar irradiance</option>
-        <option value="heat">Heat balance at the limit</option>
-      </select>
+    <div class="detail-subsection" id="tempCard" data-share-view="#viewSelect" hidden>
+      <div class="chart-head">
+        <h3 class="detail-subtitle">Conductor temperature</h3>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="tempSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="tempPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+          <button class="btn-secondary btn-sm btn-icon" id="tempCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+          <button class="btn-secondary btn-sm btn-icon" id="tempReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+        </div>
+      </div>
+      <div class="legend" id="tempLegend"></div>
+      <div class="canvas-wrap"><canvas id="tempCanvas"></canvas></div>
+      <div class="hover-box" id="tempHover">Hover the chart to read each day's hottest conductor.</div>
     </div>
-    <div class="legend" id="wxLegend"></div>
-    <div class="canvas-wrap"><canvas id="wxCanvas"></canvas></div>
-    <div class="hover-box" id="wxHover">Hover the chart to read each hour's weather.</div>
+    <div class="detail-subsection" id="wxCard" data-share-view="#viewSelect">
+      <div class="chart-head">
+        <h3 class="detail-subtitle">Weather</h3>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="wxSvg" type="button" title="Download this chart as SVG" disabled>⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="wxPng" type="button" title="Download this chart as PNG" disabled>⬇ PNG</button>
+          <button class="btn-secondary btn-sm btn-icon" id="wxCopy" type="button" title="Copy PNG to clipboard" disabled>⧉</button>
+          <button class="btn-secondary btn-sm btn-icon" id="wxReset" type="button" title="Reset zoom" aria-label="Reset zoom">⟳</button>
+        </div>
+    </div>
+      <div class="chart-opts">
+        <select id="wxMetric" class="sel-input" data-embed-mode data-no-persist aria-label="Weather to show">
+          <option value="ta" selected>Air temperature</option>
+          <option value="v">Wind speed</option>
+          <option value="angle">Wind angle to the line</option>
+          <option value="s">Solar irradiance</option>
+          <option value="heat">Heat balance at the limit</option>
+        </select>
+      </div>
+      <div class="legend" id="wxLegend"></div>
+      <div class="canvas-wrap"><canvas id="wxCanvas"></canvas></div>
+      <div class="hover-box" id="wxHover">Hover the chart to read each day's highest value.</div>
+    </div>
   </section>
 
   <section class="detail-section card" id="tableCard">

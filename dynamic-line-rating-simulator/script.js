@@ -783,6 +783,7 @@
     if (!r) return;
     renderVerdict(r);
     renderKpis(r);
+    fillViews(r);
     drawCharts();
     renderTable(r);
     renderAssumptions(r);
@@ -835,7 +836,6 @@
      writes them as dates), so a zoomed axis still reads as dates in an embed. */
   var charts = {};
   var LINE = { ieee: '--line-a', cigre: '--gold' };
-  function xOf(t, off) { return Math.round((t + off * 3600000) / 864) / 100000; }
   function r1(v) { return Math.round(v * 10) / 10; }
   function tipOpts(hoverId, titleFn, labelFn) {
     var text = cssVar('--text'), muted = cssVar('--chart-text'), grid = cssVar('--chart-grid');
@@ -863,20 +863,10 @@
     var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs), pts = datasets.reduce(function (a, d) { return Math.max(a, d.data.length); }, 0);
     var xAxis = axis(o.xTitle, { type: 'linear', min: xMin, max: xMax });
     xAxis.ticks.maxTicksLimit = 8;
-    if (o.time) xAxis.ticks.callback = ChartKit.fn('dlr.dayTick', DLRKit.dayTick);
+    if (o.time === 'day') xAxis.ticks.callback = ChartKit.fn('dlr.dayTick', DLRKit.dayTick);
+    else if (o.time === 'hour') { xAxis.ticks.callback = ChartKit.fn('dlr.hourTick', DLRKit.hourTick); xAxis.ticks.stepSize = 3; xAxis.min = 0; xAxis.max = 23; xMin = 0; xMax = 23; }
     else if (o.xTick) xAxis.ticks.callback = o.xTick;
-    // A series of hours is drawn thinned, and thinned again from every hour when zoomed.
-    var full = null;
-    if (o.time) {
-      full = datasets.map(function (d) { return d.data.length > 2 * 200 + 2 ? d.data : null; });
-      datasets.forEach(function (d, i) { if (full[i]) d.data = DLRKit.thin(full[i]); });
-    }
     var zoomOpts = SharedZoom.options(isFinite(xMin) && xMax > xMin ? { min: xMin, max: xMax, points: pts } : {});
-    if (o.time) {
-      var re = ChartKit.fn('dlr.rethin', DLRKit.rethin);
-      zoomOpts.zoom.onZoomComplete = re;
-      zoomOpts.pan.onPanComplete = re;
-    }
     var yAxis = axis(o.yTitle, o.yExtra);
     if (o.yTick) yAxis.ticks.callback = o.yTick;
     charts[id] = new Chart($(id), {
@@ -895,7 +885,6 @@
         scales: { x: xAxis, y: yAxis }
       }
     });
-    if (charts[id]) charts[id].$dlrFull = full;
     legend(o.legend, id, datasets);
   }
   function legend(elId, id, datasets) {
@@ -920,24 +909,101 @@
     return Object.assign({ label: label, data: pts, borderColor: colour, backgroundColor: colour, borderWidth: o.width || 1.6, pointRadius: 0, pointHoverRadius: 3,
                            borderDash: o.dash || [], fill: false, tension: 0, spanGaps: false }, o.extra || {});
   }
+  /* ── The three charts through the period, and the view they share ──
+     Full range: each day's highest value on the reader's clock, one point a day, so a year
+     reads without a forest of hourly spikes. Typical day: each hour of the day's mean over the
+     season's days. Seasons go by calendar month: outside the tropics the meteorological four,
+     turned round south of the equator; inside them (within 23.44° of the equator) a wet and a
+     dry season, wet from November to April south of the equator and May to October north of it. */
+  function seasonList(lat) {
+    var S = lat < 0, list;
+    if (Math.abs(lat) < 23.44) list = [
+      { key: 'dry', name: 'the dry season', months: S ? [5, 6, 7, 8, 9, 10] : [11, 12, 1, 2, 3, 4] },
+      { key: 'wet', name: 'the wet season', months: S ? [11, 12, 1, 2, 3, 4] : [5, 6, 7, 8, 9, 10] }
+    ];
+    else list = [
+      { key: 'spring', name: 'spring', months: S ? [9, 10, 11] : [3, 4, 5] },
+      { key: 'summer', name: 'summer', months: S ? [12, 1, 2] : [6, 7, 8] },
+      { key: 'autumn', name: 'autumn', months: S ? [3, 4, 5] : [9, 10, 11] },
+      { key: 'winter', name: 'winter', months: S ? [6, 7, 8] : [12, 1, 2] }
+    ];
+    list.forEach(function (x) { x.span = MON[x.months[0] - 1] + ' to ' + MON[x.months[x.months.length - 1] - 1]; x.label = 'Typical day in ' + x.name + ' (' + x.span + ')'; });
+    return list;
+  }
+  // Each hour's local day number, month and hour of the day, worked out once a run.
+  function clockOf(r) {
+    if (r.clock) return r.clock;
+    var off = r.p.tz, day = new Int32Array(r.n), mon = new Int8Array(r.n), hr = new Int8Array(r.n);
+    for (var i = 0; i < r.n; i++) {
+      var ms = r.hours[i].t + off * 3600000, d = new Date(ms);
+      day[i] = Math.floor(ms / 86400000); mon[i] = d.getUTCMonth() + 1; hr[i] = d.getUTCHours();
+    }
+    r.clock = { day: day, mon: mon, hr: hr };
+    return r.clock;
+  }
+  // The seasons the weather covers (a day's hours at least), with how many days each has.
+  function viewsOf(r) {
+    var c = clockOf(r), out = [{ key: 'full', label: 'Full range, daily maximum' }];
+    seasonList(r.p.mid.lat).forEach(function (x) {
+      var days = {}, n = 0;
+      for (var i = 0; i < r.n; i++) if (x.months.indexOf(c.mon[i]) >= 0) { n++; days[c.day[i]] = 1; }
+      if (n >= 24) { x.days = Object.keys(days).length; out.push(x); }
+    });
+    return out;
+  }
+  function fillViews(r) {
+    var sel = $('viewSelect'), was = sel.value, vs = viewsOf(r);
+    r.views = vs;
+    sel.innerHTML = vs.map(function (v) { return '<option value="' + v.key + '">' + esc(v.label) + '</option>'; }).join('');
+    sel.value = vs.some(function (v) { return v.key === was; }) ? was : 'full';
+  }
+  function viewOf(r) {
+    var k = $('viewSelect').value;
+    return (r.views || []).filter(function (v) { return v.key === k; })[0] || { key: 'full', label: 'Full range, daily maximum' };
+  }
+  // f(i) for every hour, folded by the view: [{x, y}] by day (the highest) or by hour of the day (the mean).
+  function fold(r, v, f, dp) {
+    var c = clockOf(r), q = Math.pow(10, dp == null ? 1 : dp), out = [], i, y;
+    if (v.key === 'full') {
+      var cur = null, best = null;
+      for (i = 0; i <= r.n; i++) {
+        if (i === r.n || c.day[i] !== cur) {
+          if (cur !== null) out.push({ x: cur, y: best == null ? null : Math.round(best * q) / q });
+          if (i === r.n) break;
+          cur = c.day[i]; best = null;
+        }
+        y = f(i);
+        if (y != null && isFinite(y) && (best == null || y > best)) best = y;
+      }
+      return out;
+    }
+    var sum = new Float64Array(24), cnt = new Int32Array(24);
+    for (i = 0; i < r.n; i++) {
+      if (v.months.indexOf(c.mon[i]) < 0) continue;
+      y = f(i);
+      if (y != null && isFinite(y)) { sum[c.hr[i]] += y; cnt[c.hr[i]]++; }
+    }
+    for (var h = 0; h < 24; h++) out.push({ x: h, y: cnt[h] ? Math.round(sum[h] / cnt[h] * q) / q : null });
+    return out;
+  }
+  function flat(pts, y) { return pts.length ? [{ x: pts[0].x, y: y }, { x: pts[pts.length - 1].x, y: y }] : []; }
+  function viewText(r, v) {
+    if (v.key === 'full') return { word: 'daily maximum', x: 'Date (' + tzLabel(r.p.tz) + ')', time: 'day',
+      title: function (it) { var d = new Date(Math.round(it.parsed.x) * 86400000); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', highest of the day'; } };
+    return { word: 'mean of each hour', x: 'Hour of the day (' + tzLabel(r.p.tz) + ')', time: 'hour',
+      title: function (it) { var h = Math.round(it.parsed.x); return two(h) + ':00 to ' + two(h + 1 === 24 ? 0 : h + 1) + ':00, ' + v.name + ', mean of ' + grp(v.days) + ' days'; } };
+  }
+  var VIEW_TIP = {
+    full: '<strong>Full range:</strong> each day\'s highest value on the line\'s clock, one point a day. The duration curve and the cards still count every hour.',
+    season: '<strong>Typical day:</strong> each hour\'s mean over the season\'s days, by calendar month. In the tropics the wet season is November to April south of the equator, May to October north.'
+  };
+  function idle(id, text) { $(id).textContent = text; $(id).setAttribute('data-idle', text); }
+
   function drawCharts() {
     var r = result;
     if (!r) return;
-    var off = r.p.tz, n = r.n, xs = new Array(n), i;
-    for (i = 0; i < n; i++) xs[i] = xOf(r.hours[i].t, off);
-    var title = function (it) { return whenText(Math.round(it.parsed.x * 1440) * 60000 - off * 3600000, off, true); };
+    var n = r.n, muted = cssVar('--muted');
     var A = function (ctx) { return grp(Math.round(ctx.parsed.y)) + ' A'; };
-    var edge = [xs[0], xs[n - 1]];
-    var muted = cssVar('--muted');
-
-    // Rating over time
-    var ds = [];
-    r.p.methods.forEach(function (m) {
-      ds.push(series('Dynamic, ' + METHOD_NAME[m], cssVar(LINE[m]), xs.map(function (x, j) { return { x: x, y: r1(r.m[m].dyn[j]) }; }), { width: 1.4 }));
-    });
-    ds.push(series('Static, ' + METHOD_NAME[r.main], muted, edge.map(function (x) { return { x: x, y: r1(r.m[r.main].stat) }; }), { width: 2, dash: [7, 4] }));
-    if (r.p.loadMode !== 'none') ds.push(series(r.p.loadMode === 'constant' ? 'Load' : 'Load, from the file', cssVar('--line-c'), r.p.loadMode === 'constant' ? edge.map(function (x) { return { x: x, y: r.p.load }; }) : xs.map(function (x, j) { return { x: x, y: r1(loadOf(r, j)) }; }), { width: 1.6 }));
-    makeChart('ratingCanvas', ds, { hover: 'ratingHover', legend: 'ratingLegend', time: true, xTitle: 'Date (' + tzLabel(off) + ')', yTitle: 'Rating (A a phase)', zero: true, titleFn: title, labelFn: A, yTick: function (v) { return grp(v); } });
 
     // Duration curve: each method's hours, highest rating first.
     var dd = [];
@@ -953,16 +1019,38 @@
     makeChart('durCanvas', dd, { hover: 'durHover', legend: 'durLegend', xTitle: 'Hours met or beaten (%)', yTitle: 'Rating (A a phase)', zero: true,
       titleFn: function (it) { return 'Met or beaten ' + it.parsed.x.toFixed(1) + '% of hours'; }, labelFn: A, xTick: function (v) { return v + '%'; }, yTick: function (v) { return grp(v); } });
 
-    // Conductor temperature
+    drawPeriod();
+  }
+  // The three charts the view switches: rating, conductor temperature, weather.
+  function drawPeriod() {
+    var r = result;
+    if (!r) return;
+    var v = viewOf(r), t = viewText(r, v), muted = cssVar('--muted'), full = v.key === 'full';
+    $('viewTip').setAttribute('data-tip', full ? VIEW_TIP.full : VIEW_TIP.season);
+    var A = function (ctx) { return grp(Math.round(ctx.parsed.y)) + ' A'; };
+
+    var ds = [], first = null;
+    r.p.methods.forEach(function (m) {
+      var pts = fold(r, v, function (i) { return r.m[m].dyn[i]; });
+      first = first || pts;
+      ds.push(series('Dynamic, ' + METHOD_NAME[m], cssVar(LINE[m]), pts, { width: 1.8 }));
+    });
+    ds.push(series('Static, ' + METHOD_NAME[r.main], muted, flat(first, r1(r.m[r.main].stat)), { width: 2, dash: [7, 4] }));
+    if (r.p.loadMode === 'constant') ds.push(series('Load', cssVar('--line-c'), flat(first, r.p.load), { width: 1.6 }));
+    else if (r.p.loadMode === 'file') ds.push(series('Load, from the file', cssVar('--line-c'), fold(r, v, function (i) { return loadOf(r, i); }), { width: 1.6 }));
+    makeChart('ratingCanvas', ds, { hover: 'ratingHover', legend: 'ratingLegend', time: t.time, xTitle: t.x, yTitle: 'Rating, ' + t.word + ' (A a phase)', zero: true, titleFn: t.title, labelFn: A, yTick: function (y) { return grp(y); } });
+    idle('ratingHover', full ? 'Hover the chart to read each day\'s highest rating.' : 'Hover the chart to read the mean rating at each hour of the day.');
+
     var hasT = !!r.m[r.main].temp;
     $('tempCard').hidden = !hasT;
     if (hasT) {
-      var td = [];
-      r.p.methods.forEach(function (m) { td.push(series(METHOD_NAME[m], cssVar(LINE[m]), xs.map(function (x, j) { return { x: x, y: r1(r.m[m].temp[j]) }; }), { width: 1.4 })); });
-      td.push(series('Maximum temperature', cssVar('--negative'), edge.map(function (x) { return { x: x, y: r.p.Tmax }; }), { width: 2, dash: [7, 4] }));
-      td.push(series('Air temperature', muted, xs.map(function (x, j) { return { x: x, y: r1(r.hours[j].Ta) }; }), { width: 1 }));
-      makeChart('tempCanvas', td, { hover: 'tempHover', legend: 'tempLegend', time: true, xTitle: 'Date (' + tzLabel(off) + ')', yTitle: 'Temperature (°C)', titleFn: title,
+      var td = [], tf = null;
+      r.p.methods.forEach(function (m) { var pts = fold(r, v, function (i) { return r.m[m].temp[i]; }); tf = tf || pts; td.push(series(METHOD_NAME[m], cssVar(LINE[m]), pts, { width: 1.8 })); });
+      td.push(series('Maximum temperature', cssVar('--negative'), flat(tf, r.p.Tmax), { width: 2, dash: [7, 4] }));
+      td.push(series('Air temperature', muted, fold(r, v, function (i) { return r.hours[i].Ta; }), { width: 1.2 }));
+      makeChart('tempCanvas', td, { hover: 'tempHover', legend: 'tempLegend', time: t.time, xTitle: t.x, yTitle: 'Temperature, ' + t.word + ' (°C)', titleFn: t.title,
         labelFn: function (ctx) { return ctx.parsed.y.toFixed(1) + ' °C'; } });
+      idle('tempHover', full ? 'Hover the chart to read each day\'s hottest conductor.' : 'Hover the chart to read the mean temperature at each hour of the day.');
     } else if (charts.tempCanvas) { charts.tempCanvas.destroy(); charts.tempCanvas = null; }
 
     drawWeather();
@@ -970,40 +1058,41 @@
   function drawWeather() {
     var r = result;
     if (!r) return;
-    var off = r.p.tz, n = r.n, xs = [], i, k = $('wxMetric').value, ds = [], o;
-    for (i = 0; i < n; i++) xs.push(xOf(r.hours[i].t, off));
-    var title = function (it) { return whenText(Math.round(it.parsed.x * 1440) * 60000 - off * 3600000, off, true); };
-    var pts = function (f) { return xs.map(function (x, j) { var v = f(j); return { x: x, y: v == null || !isFinite(v) ? null : Math.round(v * 100) / 100 }; }); };
-    var m0 = r.m[r.main].raw;
+    var v = viewOf(r), t = viewText(r, v), k = $('wxMetric').value, ds = [], o, m0 = r.m[r.main].raw;
+    var pts = function (f, dp) { return fold(r, v, f, dp == null ? 2 : dp); };
     if (k === 'v') {
-      ds.push(series('Wind speed at 10 m', cssVar('--line-a'), pts(function (j) { return r.hours[j].V; }), { width: 1.2 }));
-      if (r.p.windFactor !== 1) ds.push(series('At the line (× ' + r.p.windFactor.toFixed(2) + ')', cssVar('--gold'), pts(function (j) { return r.hours[j].V * r.p.windFactor; }), { width: 1.2 }));
-      o = { yTitle: 'Wind speed (m/s)', unit: ' m/s', dp: 1, zero: true };
+      ds.push(series('Wind speed at 10 m', cssVar('--line-a'), pts(function (j) { return r.hours[j].V; }), { width: 1.6 }));
+      if (r.p.windFactor !== 1) ds.push(series('At the line (× ' + r.p.windFactor.toFixed(2) + ')', cssVar('--gold'), pts(function (j) { return r.hours[j].V * r.p.windFactor; }), { width: 1.6 }));
+      o = { yTitle: 'Wind speed', unit: 'm/s', dp: 1, zero: true };
     } else if (k === 'angle') {
-      ds.push(series('Angle between the wind and the line', cssVar('--line-a'), pts(function (j) { return m0.angle[j]; }), { width: 1 }));
-      o = { yTitle: 'Wind angle to the line (°)', unit: '°', dp: 0, zero: true };
+      ds.push(series('Angle between the wind and the line', cssVar('--line-a'), pts(function (j) { return m0.angle[j]; }, 1), { width: 1.6 }));
+      o = { yTitle: 'Wind angle to the line', unit: '°', dp: 0, zero: true };
     } else if (k === 's') {
-      ds.push(series('Solar irradiance', cssVar('--gold'), pts(function (j) { return r.hours[j].S; }), { width: 1.2 }));
-      o = { yTitle: 'Solar irradiance (W/m²)', unit: ' W/m²', dp: 0, zero: true };
+      ds.push(series('Solar irradiance', cssVar('--gold'), pts(function (j) { return r.hours[j].S; }, 1), { width: 1.6 }));
+      o = { yTitle: 'Solar irradiance', unit: 'W/m²', dp: 0, zero: true };
     } else if (k === 'heat') {
-      ds.push(series('Convection', cssVar('--line-a'), pts(function (j) { return m0.qc[j]; }), { width: 1.2 }));
-      ds.push(series('Radiation', cssVar('--line-c'), pts(function (j) { return m0.qr[j]; }), { width: 1.2 }));
-      ds.push(series('Solar heating', cssVar('--gold'), pts(function (j) { return m0.qs[j]; }), { width: 1.2 }));
-      o = { yTitle: 'Heat a metre of conductor at ' + r.p.Tmax + ' °C (W/m, ' + METHOD_NAME[r.main] + ')', unit: ' W/m', dp: 1, zero: true };
+      ds.push(series('Convection', cssVar('--line-a'), pts(function (j) { return m0.qc[j]; }), { width: 1.6 }));
+      ds.push(series('Radiation', cssVar('--line-c'), pts(function (j) { return m0.qr[j]; }), { width: 1.6 }));
+      ds.push(series('Solar heating', cssVar('--gold'), pts(function (j) { return m0.qs[j]; }), { width: 1.6 }));
+      o = { yTitle: 'Heat a metre at ' + r.p.Tmax + ' °C', unit: 'W/m', dp: 1, zero: true };
     } else {
-      ds.push(series('Air temperature', cssVar('--line-a'), pts(function (j) { return r.hours[j].Ta; }), { width: 1.2 }));
-      o = { yTitle: 'Air temperature (°C)', unit: ' °C', dp: 1 };
+      ds.push(series('Air temperature', cssVar('--line-a'), pts(function (j) { return r.hours[j].Ta; }), { width: 1.6 }));
+      o = { yTitle: 'Air temperature', unit: '°C', dp: 1 };
     }
-    makeChart('wxCanvas', ds, { hover: 'wxHover', legend: 'wxLegend', time: true, xTitle: 'Date (' + tzLabel(off) + ')', yTitle: o.yTitle, zero: o.zero, titleFn: title,
-      labelFn: function (ctx) { return ctx.parsed.y == null ? 'no value' : ctx.parsed.y.toFixed(o.dp) + o.unit; } });
+    makeChart('wxCanvas', ds, { hover: 'wxHover', legend: 'wxLegend', time: t.time, xTitle: t.x, yTitle: o.yTitle + ', ' + t.word + ' (' + o.unit + ')', zero: o.zero, titleFn: t.title,
+      labelFn: function (ctx) { return ctx.parsed.y == null ? 'no value' : ctx.parsed.y.toFixed(o.dp) + (o.unit === '°' ? '°' : ' ' + o.unit); } });
+    idle('wxHover', v.key === 'full' ? 'Hover the chart to read each day\'s highest value.' : 'Hover the chart to read the mean at each hour of the day.');
   }
 
   /* ── Exports: the chart on a titled card, with its key, the same in PNG and SVG ── */
   var CHART_FILE = { ratingCanvas: 'dynamic-line-rating', durCanvas: 'rating-duration-curve', tempCanvas: 'conductor-temperature', wxCanvas: 'line-weather' };
   var CHART_LEG = { ratingCanvas: 'ratingLegend', durCanvas: 'durLegend', tempCanvas: 'tempLegend', wxCanvas: 'wxLegend' };
   function chartTitle(id) {
-    var h = $(id).closest('.chart-card').querySelector('h2').textContent;
-    return id === 'wxCanvas' ? h + ': ' + $('wxMetric').selectedOptions[0].textContent : h;
+    var h = $(id).closest('.chart-card, .detail-subsection').querySelector('h2, h3').textContent;
+    if (id === 'durCanvas') return h;
+    var v = result ? viewOf(result).label : '';
+    v = v.charAt(0).toLowerCase() + v.slice(1);
+    return (id === 'wxCanvas' ? h + ': ' + $('wxMetric').selectedOptions[0].textContent.toLowerCase() : h) + ', ' + v;
   }
   function chartSub() {
     var r = result;
@@ -1089,11 +1178,12 @@
     $(k + 'Svg').addEventListener('click', function () { if (charts[id]) chartSvg(id); });
     $(k + 'Png').addEventListener('click', function () { if (charts[id]) chartPng(id).toBlob(function (b) { save(CHART_FILE[id] + '.png', b); }); });
     $(k + 'Copy').addEventListener('click', function () { if (charts[id]) SharedShare.copyImage(function () { return chartPng(id); }, $(k + 'Copy')); });
-    $(k + 'Reset').addEventListener('click', function () { if (charts[id]) { charts[id].resetZoom(); DLRKit.rethin({ chart: charts[id] }); } });
+    $(k + 'Reset').addEventListener('click', function () { if (charts[id]) charts[id].resetZoom(); });
     $(id).addEventListener('mouseleave', function () { var h = $(k + 'Hover'); if (h) h.textContent = h.getAttribute('data-idle') || h.textContent; });
   });
   ['ratingHover', 'durHover', 'tempHover', 'wxHover'].forEach(function (id) { $(id).setAttribute('data-idle', $(id).textContent); });
   $('wxMetric').addEventListener('change', drawWeather);
+  $('viewSelect').addEventListener('change', drawPeriod);
 
   /* ── The table: by month, or by day for two months or less ── */
   function groups(r) {
