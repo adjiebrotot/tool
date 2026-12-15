@@ -96,6 +96,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="../jurisdiction.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
@@ -302,15 +303,17 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">Each country's payroll rules turn a year's gross pay into lines: what comes off before tax, the tax on what is left, and the contributions on pay. Take-home is what remains.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Taxable income</span> <var>T</var> = <var>G</var> − <var>D</var><small>a year, in the job's currency</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Take-home</span> <var>N</var> = <var>G</var> − <var>t</var>(<var>T</var>) + <var>C</var><sub>r</sub> − <var>S</var>(<var>G</var>) − <var>O</var><small>tax on brackets, less credits</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Taxable income</span> \[ T = G - D \] <small>a year, in the job's currency</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Take-home</span> \[ N = G - t(T) + C_{\text{r}} - S(G) - O \] <small>tax on brackets, less credits</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>G</var>the gross pay you enter, made a year (a month × 12)</li>
-        <li><var>D</var>deductions and allowances before tax: a personal allowance, contributions that are deductible, an expat regime's exempt share</li>
-        <li><var>t</var>the country's (and state's, province's or city's) tax on bands of <var>T</var></li>
-        <li><var>C</var><sub>r</sub>tax credits: children, low income, a tax reduction</li>
-        <li><var>S</var>employee social contributions on pay, each with its own rate and cap</li>
-        <li><var>O</var>other deductions from pay: a student loan, a pension share, company health cover</li>
+        <li>\(G\) the gross pay you enter, made a year (a month × 12)</li>
+        <li>\(D\) deductions and allowances before tax: a personal allowance, contributions that are deductible, an expat regime's exempt share</li>
+        <li>\(t\) the country's (and state's, province's or city's) tax on bands of \(T\)</li>
+        <li>\(C_{\text{r}}\) tax credits: children, low income, a tax reduction</li>
+        <li>\(S\) employee social contributions on pay, each with its own rate and cap</li>
+        <li>\(O\) other deductions from pay: a student loan, a pension share, company health cover</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -385,6 +388,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -378,18 +379,21 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">Both paths start from the same cash. Paying cash spends the price today and leaves the rest earning the risk-free rate. Financing spends only the down payment and any upfront fee today, keeps the rest earning the same rate, and pays each repayment out of it. The tool compares what each path holds at the end of the offer's term, once the loan is repaid.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Financing</span> <var>W</var><sub>0</sub> = <var>A</var> − <var>D</var> − <var>F</var><sub>0</sub>,&nbsp;&nbsp; <var>W</var><sub><var>k</var></sub> = <var>W</var><sub><var>k</var>−1</sub> × (1 + <var>i</var>) − <var>R</var><sub><var>k</var></sub> − <var>a</var><small>each repayment period</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Paying cash</span> <var>W</var><sup>cash</sup> = (<var>A</var> − <var>C</var>) × (1 + <var>i</var>)<sup><var>n</var></sup></div>
-      <div class="gd-eq"><span class="gd-eq-l">Net Benefit vs Cash</span> = <var>W</var><sub><var>n</var></sub> − <var>W</var><sup>cash</sup> = (1 + <var>i</var>)<sup><var>n</var></sup> × [ (<var>C</var> − <var>D</var> − <var>F</var><sub>0</sub>) − <span class="gd-sum">Σ</span> <span class="gd-frac"><span><var>R</var><sub><var>k</var></sub> + <var>a</var></span><span>(1 + <var>i</var>)<sup><var>k</var></sup></span></span> ]</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Financing</span> \[ W_0 = A - D - F_0, \qquad W_k = W_{k-1} \, (1 + i) - R_k - a \] <small>each repayment period</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Paying cash</span> \[ W^{\text{cash}} = (A - C) \, (1 + i)^{n} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Net Benefit vs Cash</span> \[ \text{Net Benefit} = W_n - W^{\text{cash}} = (1 + i)^{n} \Big[ (C - D - F_0) - \sum_{k=1}^{n} \frac{R_k + a}{(1 + i)^{k}} \Big] \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>A</var><strong>Available Cash</strong></li>
-        <li><var>C</var><strong>Cash Purchase Cost</strong></li>
-        <li><var>D</var>the down payment, a share of the offer's price</li>
-        <li><var>F<sub>0</sub></var>an origination fee <strong>Paid upfront from cash</strong> (else 0)</li>
-        <li><var>R<sub>k</sub></var>repayment <var>k</var> of <var>n</var>, set by the loan type</li>
-        <li><var>a</var>the <strong>Admin Fee</strong> on every repayment</li>
-        <li><var>i</var>the <strong>Risk-Free Rate</strong> per period: (1 + <var>rf</var>)<sup>1/<var>m</var></sup> − 1, with <var>m</var> repayments a year</li>
-        <li><var>n</var>the number of repayments, the <strong>Term</strong></li>
+        <li>\(A\) <strong>Available Cash</strong></li>
+        <li>\(C\) <strong>Cash Purchase Cost</strong></li>
+        <li>\(D\) the down payment, a share of the offer's price</li>
+        <li>\(F_0\) an origination fee <strong>Paid upfront from cash</strong> (else 0)</li>
+        <li>\(R_k\) repayment \(k\) of \(n\), set by the loan type</li>
+        <li>\(a\) the <strong>Admin Fee</strong> on every repayment</li>
+        <li>\(W_k\) what the buyer who finances has invested after repayment \(k\)</li>
+        <li>\(i\) the <strong>Risk-Free Rate</strong> \(r_f\) as a rate per period, \((1 + r_f)^{1/m} - 1\), with \(m\) repayments a year</li>
+        <li>\(n\) the number of repayments, the <strong>Term</strong></li>
       </ul>
       <ul class="gd-facts">
         <li>Read the bracket as a present value. It is what financing lets you keep today, less what everything you pay later is worth today at the rate your cash earns. The tool carries that forward to the end of the term, so Net Benefit is in the money of that date.</li>
@@ -418,10 +422,11 @@
     <section class="gd-sec card" id="m-purchase" aria-labelledby="m-purchase-h">
       <h2 id="m-purchase-h">Purchase</h2>
       <p class="gd-sub">The price and the cash. Surprisingly, the cash you hold does not move the answer at all, as long as it covers the price.</p>
-      <div class="gd-eq"><span class="gd-eq-l">An offer at its own price</span> Net Benefit = Net Benefit<sub>at price <var>P</var>′</sub> + (<var>C</var> − <var>P</var>′) × (1 + <var>i</var>)<sup><var>n</var></sup></div>
+      <div class="gd-eq"><span class="gd-eq-l">An offer at its own price</span> \[ \text{Net Benefit} = \text{Net Benefit}\big|_{\text{price } P'} + (C - P') \, (1 + i)^{n} \]</div>
       <ul class="gd-where">
-        <li><var>P′</var>the offer's price: <var>C</var> unless <strong>Price Each Loan Offer Separately</strong> is on</li>
-        <li><var>C − P′</var>a discount the financing side keeps invested and the cash buyer never gets</li>
+        <li>\(P'\) the offer's price: \(C\) unless <strong>Price Each Loan Offer Separately</strong> is on</li>
+        <li>\(C - P'\) a discount the financing side keeps invested and the cash buyer never gets</li>
+        <li>\(i,\ n\) the Risk-Free Rate per period, and the number of repayments</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -439,19 +444,21 @@
     <section class="gd-sec card" id="m-structure" aria-labelledby="m-structure-h">
       <h2 id="m-structure-h">Loan offers: the loan structure</h2>
       <p class="gd-sub">The loan type sets the repayments <var>R</var><sub><var>k</var></sub>. Every type builds the same rows (start balance, interest, principal, payment, end balance), and the last repayment always clears what is left. <a href="../loan-types/">Loan Types Explained</a> walks through each one with charts.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Each period</span> interest<sub><var>k</var></sub> = <var>B</var><sub><var>k</var>−1</sub> × <var>r</var>,&nbsp;&nbsp; <var>B</var><sub><var>k</var></sub> = <var>B</var><sub><var>k</var>−1</sub> + interest<sub><var>k</var></sub> − <var>R</var><sub><var>k</var></sub><small>all but the flat rate</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Each period</span> \[ \text{interest}_k = r \, B_{k-1}, \qquad B_k = B_{k-1} + \text{interest}_k - R_k \] <small>all but the flat rate</small></div>
       <ul class="gd-where">
-        <li><var>B<sub>k</sub></var>the balance after repayment <var>k</var>; <var>B</var><sub>0</sub> = <var>L</var>, the amount financed</li>
-        <li><var>r</var>the loan rate per period (see <a href="#m-rate">term and rate</a>)</li>
-        <li><var>n, k</var>the term, and the repayment being made</li>
+        <li>\(B_k\) the balance after repayment \(k\); \(B_0 = L\), the amount financed</li>
+        <li>\(r\) the loan rate per period (see <a href="#m-rate">term and rate</a>)</li>
+        <li>\(R_k,\ R\) repayment \(k\), and the instalment when every one is the same</li>
+        <li>\(n,\ k\) the term, and the repayment being made</li>
+        <li>\(\rho\) the Residual, as a share of the price</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Loan Type</th><th>What you pay</th><th>In the maths</th><th>Next to amortizing</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Amortizing</th><td data-l="What you pay">One equal instalment; interest on what you still owe.</td><td data-l="In the maths"><div class="gd-eq"><var>R</var> = <var>L</var> × <span class="gd-frac"><span><var>r</var>(1 + <var>r</var>)<sup><var>n</var></sup></span><span>(1 + <var>r</var>)<sup><var>n</var></sup> − 1</span></span></div><p>At 0%, <var>R</var> = <var>L</var> ÷ <var>n</var>. Re-worked over the remaining term whenever the rate changes.</p></td><td data-l="Next to amortizing"><span class="gd-eff">the standard</span></td></tr>
-          <tr><th scope="row">Flat rate</th><td data-l="What you pay">Interest on the original amount for the whole term.</td><td data-l="In the maths"><div class="gd-eq"><var>R</var> = <var>L</var> ÷ <var>n</var> + <var>L</var> × <var>r</var></div><p>Total interest = <var>L</var> × <var>r</var> × <var>n</var>. The first period's rate holds for the whole loan.</p></td><td data-l="Next to amortizing"><span class="gd-eff gd-eff-neg">▲ effective rate, about double</span><p>Motorbike: 10.8% flat is 21.03% effective; amortizing, 11.35%.</p></td></tr>
+          <tr><th scope="row">Amortizing</th><td data-l="What you pay">One equal instalment; interest on what you still owe.</td><td data-l="In the maths"><div class="gd-eq">\[ R = L \, \frac{r (1 + r)^n}{(1 + r)^n - 1} \]</div><p>At 0%, <var>R</var> = <var>L</var> ÷ <var>n</var>. Re-worked over the remaining term whenever the rate changes.</p></td><td data-l="Next to amortizing"><span class="gd-eff">the standard</span></td></tr>
+          <tr><th scope="row">Flat rate</th><td data-l="What you pay">Interest on the original amount for the whole term.</td><td data-l="In the maths"><div class="gd-eq">\[ R = \frac{L}{n} + L r \]</div><p>Total interest = <var>L</var> × <var>r</var> × <var>n</var>. The first period's rate holds for the whole loan.</p></td><td data-l="Next to amortizing"><span class="gd-eff gd-eff-neg">▲ effective rate, about double</span><p>Motorbike: 10.8% flat is 21.03% effective; amortizing, 11.35%.</p></td></tr>
           <tr><th scope="row">Interest-only</th><td data-l="What you pay">Interest alone for the Interest-Only periods, then instalments.</td><td data-l="In the maths"><var>R</var><sub><var>k</var></sub> = <var>B</var> × <var>r</var> for <var>k</var> ≤ <var>q</var>, then amortizing over the rest. <var>q</var> = <var>n</var> repays all the principal at the end.</td><td data-l="Next to amortizing"><span class="gd-eff">▲ balance carried longer</span><p>Magnifies the spread, whichever way it runs.</p></td></tr>
-          <tr><th scope="row">Balloon / residual</th><td data-l="What you pay">Smaller instalments, with the Residual due in a lump at the end.</td><td data-l="In the maths"><div class="gd-eq"><var>R</var> = (<var>L</var> − <span class="gd-frac"><span><var>ρL</var></span><span>(1 + <var>r</var>)<sup><var>n</var></sup></span></span>) × <span class="gd-frac"><span><var>r</var>(1 + <var>r</var>)<sup><var>n</var></sup></span><span>(1 + <var>r</var>)<sup><var>n</var></sup> − 1</span></span></div><p>Final payment = <var>R</var> + <var>ρL</var>, with <var>ρ</var> the residual share.</p></td><td data-l="Next to amortizing"><span class="gd-eff gd-eff-neg">▼ instalment, ▲ interest</span><p>Car: $630.55 a month, then $14,805.55; 5 years, −$6,444 against −$5,162.</p></td></tr>
+          <tr><th scope="row">Balloon / residual</th><td data-l="What you pay">Smaller instalments, with the Residual due in a lump at the end.</td><td data-l="In the maths"><div class="gd-eq">\[ R = \Big( L - \frac{\rho L}{(1 + r)^n} \Big) \frac{r (1 + r)^n}{(1 + r)^n - 1} \]</div><p>Final payment = <var>R</var> + <var>ρL</var>, with <var>ρ</var> the residual share.</p></td><td data-l="Next to amortizing"><span class="gd-eff gd-eff-neg">▼ instalment, ▲ interest</span><p>Car: $630.55 a month, then $14,805.55; 5 years, −$6,444 against −$5,162.</p></td></tr>
           <tr><th scope="row">Known repayment</th><td data-l="What you pay">The instalment you were quoted, one figure or a stepped schedule.</td><td data-l="In the maths">Solves <var>r</var> so that <var>B</var><sub><var>n</var></sub> = 0, by bisection. Implied Rate = (1 + <var>r</var>)<sup><var>m</var></sup> − 1. A repayment below the interest due grows the debt, and the tool says so.</td><td data-l="Next to amortizing"><span class="gd-eff">rate is the answer</span><p>Phone: 12 × $150 on $1,800 is 0%; 36 × $57 is 9.07%.</p></td></tr>
           <tr><th scope="row">Bullet</th><td data-l="What you pay">Nothing until maturity, then all of it.</td><td data-l="In the maths">Interest is added to the debt every period; one payment of <var>L</var>(1 + <var>r</var>)<sup><var>n</var></sup> at the end.</td><td data-l="Next to amortizing"><span class="gd-eff">▲ balance carried longest</span></td></tr>
           <tr><th scope="row">Deferred start</th><td data-l="What you pay">A Payment Holiday, then normal instalments.</td><td data-l="In the maths"><var>B</var><sub><var>h</var></sub> = <var>L</var>(1 + <var>r</var>)<sup><var>h</var></sup> after <var>h</var> holiday periods, then amortizing over <var>n</var> − <var>h</var>. Interest is added to the debt meanwhile, so the balance rises above the amount borrowed.</td><td data-l="Next to amortizing"><span class="gd-eff gd-eff-neg">▲ debt during the holiday</span><p>Furniture: $6,000 grows to $7,194 before the first payment.</p></td></tr>
@@ -479,12 +486,14 @@
     <section class="gd-sec card" id="m-rate" aria-labelledby="m-rate-h">
       <h2 id="m-rate-h">Loan offers: term and rate</h2>
       <p class="gd-sub">How often you repay, for how long, and at what rate. A yearly rate becomes a rate per repayment one of two ways, set on the Assumptions tab.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Effective (EAR)</span> <var>r</var> = (1 + <var>R</var><sub>yr</sub>)<sup>1/<var>m</var></sup> − 1<small>the default</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Nominal (APR)</span> <var>r</var> = <var>R</var><sub>yr</sub> ÷ <var>m</var></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Effective (EAR)</span> \[ r = (1 + R_{\text{yr}})^{1/m} - 1 \] <small>the default</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Nominal (APR)</span> \[ r = \frac{R_{\text{yr}}}{m} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>R<sub>yr</sub></var>the <strong>Finance Rate</strong> (or a schedule band), a year</li>
-        <li><var>m</var>repayments a year: 52, 26, 12 or 1</li>
-        <li><var>r</var>the rate charged each repayment period</li>
+        <li>\(R_{\text{yr}}\) the <strong>Finance Rate</strong> (or a schedule band), a year</li>
+        <li>\(m\) repayments a year: 52, 26, 12 or 1</li>
+        <li>\(r\) the rate charged each repayment period</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -506,13 +515,18 @@
     <section class="gd-sec card" id="m-fees" aria-labelledby="m-fees-h">
       <h2 id="m-fees-h">Loan offers: upfront and fees</h2>
       <p class="gd-sub">What leaves your cash on day one, and what each fee costs once the cash it takes would have earned interest.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Down payment</span> <var>D</var> = <var>d</var> × <var>P</var>′,&nbsp;&nbsp; financed base <var>L</var> = <var>P</var>′ − <var>D</var></div>
-      <div class="gd-eq"><span class="gd-eq-l">Amount financed</span> <var>L</var> (paid upfront) &nbsp;·&nbsp; <var>L</var> + <var>F</var> (added to the loan) &nbsp;·&nbsp; <span class="gd-frac"><span><var>L</var></span><span>1 − <var>f</var></span></span> (deducted from the advance, a % fee)</div>
-      <div class="gd-eq"><span class="gd-eq-l">What a fee costs</span> <var>F</var><sub>0</sub> × (1 + <var>i</var>)<sup><var>n</var></sup> &nbsp;+&nbsp; <var>a</var> × <span class="gd-sum">Σ</span> (1 + <var>i</var>)<sup><var>n</var>−<var>k</var></sup><small>off Net Benefit</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Down payment</span> \[ D = d \, P', \qquad L = P' - D \] <small>\(L\): the financed base</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Amount financed</span> \[ B_0 = \begin{cases} L &amp; \text{fee paid upfront} \\ L + F &amp; \text{fee added to the loan} \\ \dfrac{L}{1 - f} &amp; \text{a \% fee deducted from the advance} \end{cases} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">What a fee costs</span> \[ F_0 \, (1 + i)^{n} + a \sum_{k=1}^{n} (1 + i)^{n-k} \] <small>off Net Benefit</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>d</var>the <strong>Down Payment</strong> share</li>
-        <li><var>F, f</var>the <strong>Origination Fee</strong>, as money or as a % of <var>L</var></li>
-        <li><var>a</var>the <strong>Admin Fee</strong> a repayment</li>
+        <li>\(P'\) the offer's price</li>
+        <li>\(F_0\) an origination fee paid upfront from cash (else 0)</li>
+        <li>\(i,\ n\) the Risk-Free Rate per period, and the number of repayments</li>
+        <li>\(d\) the <strong>Down Payment</strong> share</li>
+        <li>\(F, f\) the <strong>Origination Fee</strong>, as money or as a % of \(L\)</li>
+        <li>\(a\) the <strong>Admin Fee</strong> a repayment</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -531,11 +545,15 @@
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
       <h2 id="m-assume-h">Assumptions</h2>
       <p class="gd-sub">The risk-free rate is the opportunity cost of your cash: what it would have earned if you had not spent it. It grows the kept cash and, through the identity above, discounts every repayment.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Cash per period</span> <var>i</var> = (1 + <var>rf</var>)<sup>1/<var>m</var></sup> − 1<small>always effective</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Today's money</span> <var>x</var><sub>today</sub> = <span class="gd-frac"><span><var>x</var> at <var>t</var> years</span><span>(1 + <var>π</var>)<sup><var>t</var></sup></span></span></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Cash per period</span> \[ i = (1 + r_f)^{1/m} - 1 \] <small>always effective</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Today's money</span> \[ x_{\text{today}} = \frac{x_t}{(1 + \pi)^{t}} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>rf</var>the <strong>Risk-Free Rate</strong>, a year</li>
-        <li><var>π</var><strong>Inflation</strong>, a year</li>
+        <li>\(r_f\) the <strong>Risk-Free Rate</strong>, a year</li>
+        <li>\(m\) repayments a year</li>
+        <li>\(x_t\) a figure \(t\) years from now</li>
+        <li>\(\pi\) <strong>Inflation</strong>, a year</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -664,6 +682,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

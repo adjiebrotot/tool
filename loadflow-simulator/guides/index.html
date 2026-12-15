@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -353,15 +354,20 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The equations in one picture</h2>
       <p class="gd-sub">An AC load flow is a set of equations, not an optimisation. Every bus must take in exactly what its units give and its loads draw, and the power that flows between two buses is set by their voltages and the impedance between them. The solver looks for the voltages and angles that make both true at once. It is PyPSA's Newton-Raphson load flow, run by PSA.js.</p>
-      <div class="gd-eq"><var>P</var><sub><var>i</var></sub> = <var>V</var><sub><var>i</var></sub> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>V</var><sub><var>k</var></sub> ( <var>G</var><sub><var>ik</var></sub> cos <var>θ</var><sub><var>ik</var></sub> + <var>B</var><sub><var>ik</var></sub> sin <var>θ</var><sub><var>ik</var></sub> )<small>active power leaving bus <var>i</var> into the network</small></div>
-      <div class="gd-eq"><var>Q</var><sub><var>i</var></sub> = <var>V</var><sub><var>i</var></sub> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>V</var><sub><var>k</var></sub> ( <var>G</var><sub><var>ik</var></sub> sin <var>θ</var><sub><var>ik</var></sub> − <var>B</var><sub><var>ik</var></sub> cos <var>θ</var><sub><var>ik</var></sub> )<small>reactive power, the same way</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Mismatch</span> Δ<var>P</var><sub><var>i</var></sub> = <var>P</var><sub><var>i</var></sub> − ( generation − load )<sub><var>i</var></sub>,  Δ<var>Q</var><sub><var>i</var></sub> the same<small>zero when the bus balances</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Newton step</span> <var>J</var> × [ Δ<var>θ</var> ; Δ<var>V</var> ] = −[ Δ<var>P</var> ; Δ<var>Q</var> ],  repeat until max |Δ<var>P</var>, Δ<var>Q</var>| &lt; tolerance<small><var>J</var>: the Jacobian, how each mismatch moves with each unknown</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Active power</span> \[ P_i = V_i \sum_{k=1}^{N} V_k \big( G_{ik} \cos \theta_{ik} + B_{ik} \sin \theta_{ik} \big) \] <small>leaving bus \(i\) into the network</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Reactive power</span> \[ Q_i = V_i \sum_{k=1}^{N} V_k \big( G_{ik} \sin \theta_{ik} - B_{ik} \cos \theta_{ik} \big) \] <small>the same way</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Mismatch</span> \[ \Delta P_i = P_i - \big( P_i^{\text{gen}} - P_i^{\text{load}} \big), \qquad \Delta Q_i = Q_i - \big( Q_i^{\text{gen}} - Q_i^{\text{load}} \big) \] <small>zero when the bus balances</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Newton step</span> \[ J \begin{bmatrix} \Delta \theta \\ \Delta V \end{bmatrix} = - \begin{bmatrix} \Delta P \\ \Delta Q \end{bmatrix} \] <small>repeated until every \(|\Delta P_i|\) and \(|\Delta Q_i|\) is below \(\varepsilon\)</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>V</var><sub><var>i</var></sub>, <var>θ</var><sub><var>i</var></sub>voltage magnitude in p.u. and angle at bus <var>i</var></li>
-        <li><var>θ</var><sub><var>ik</var></sub><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></li>
-        <li><var>G</var> + j<var>B</var>the admittance matrix, built from every line's resistance, reactance and susceptance and every transformer's impedance, tap and phase shift</li>
-        <li><var>J</var>the partial derivatives of <var>P</var> and <var>Q</var> by <var>θ</var> and <var>V</var>, worked out again each iteration</li>
+        <li>\(V_i,\ \theta_i\) voltage magnitude in p.u. and angle at bus \(i\)</li>
+        <li>\(\theta_{ik}\) the angle between two buses, \(\theta_i - \theta_k\)</li>
+        <li>\(N\) the buses in the island</li>
+        <li>\(G_{ik} + j B_{ik}\) an entry of the admittance matrix, built from every line's resistance, reactance and susceptance and every transformer's impedance, tap and phase shift</li>
+        <li>\(P_i^{\text{gen}},\ P_i^{\text{load}}\) what the units on bus \(i\) give and its loads draw (\(Q\) the same)</li>
+        <li>\(J\) the Jacobian: the partial derivatives of \(P\) and \(Q\) by \(\theta\) and \(V\), worked out again each iteration</li>
+        <li>\(\varepsilon\) the tolerance on the Load flow tab</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Bus type</th><th>Held</th><th>Found</th><th>Equations it adds</th></tr></thead>
@@ -382,8 +388,19 @@
     <section class="gd-sec card" id="m-dc" aria-labelledby="m-dc-h">
       <h2 id="m-dc-h">The DC load flow, the start, and the slack</h2>
       <p class="gd-sub">Hold every voltage at 1 p.u., drop resistance, and take sin <var>θ</var> ≈ <var>θ</var>. The AC equations for active power become linear, and reactive power drops out.</p>
-      <div class="gd-eq"><span class="gd-eq-l">DC load flow</span> <var>P</var><sub><var>i</var></sub> = <span class="gd-sum">Σ</span><sub><var>k</var></sub> <span class="gd-frac"><span><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></span><span><var>x</var><sub><var>ik</var></sub></span></span>,  flow on a branch = <span class="gd-frac"><span><var>θ</var><sub><var>i</var></sub> − <var>θ</var><sub><var>k</var></sub></span><span><var>x</var><sub><var>ik</var></sub></span></span><small>one linear solve, no iteration</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Distributed slack</span> <var>P</var><sub><var>g</var></sub> = <var>P</var><sub><var>g</var>,set</sub> + <var>w</var><sub><var>g</var></sub> × ( load + losses − <span class="gd-sum">Σ</span> <var>P</var><sub>set</sub> ),  <var>w</var><sub><var>g</var></sub> = <span class="gd-frac"><span>dispatch or rating of <var>g</var></span><span>the island's total</span></span></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">DC load flow</span> \[ P_i = \sum_{k \ne i} P_{ik}, \qquad P_{ik} = \frac{\theta_i - \theta_k}{x_{ik}} \] <small>one linear solve, no iteration</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Distributed slack</span> \[ P_g = P_g^{\text{set}} + w_g \Big( P^{\text{load}} + P^{\text{loss}} - \sum_{h} P_h^{\text{set}} \Big), \qquad w_g = \frac{s_g}{\sum_{h} s_h} \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(P_{ik}\) the flow on the branch from bus \(i\) to bus \(k\)</li>
+        <li>\(x_{ik}\) the branch's reactance, p.u.</li>
+        <li>\(\theta_i\) the angle at bus \(i\), in radians</li>
+        <li>\(g,\ h\) the island's generators</li>
+        <li>\(P_g^{\text{set}}\) unit \(g\)'s dispatch as set</li>
+        <li>\(P^{\text{load}},\ P^{\text{loss}}\) the island's load and losses</li>
+        <li>\(s_g\) unit \(g\)'s dispatch or its rating, whichever shares the slack</li>
+      </ul>
       <ul class="gd-facts">
         <li>The DC answer has no losses, so its slack supplies load less dispatch, and its flows split by reactance alone. Flows and angles come out close to the AC ones on a transmission network, where reactance is several times resistance; voltages, reactive power and losses do not come out at all.</li>
         <li>The Initial guess decides where Newton-Raphson starts. DC load flow takes the angles from the linear answer, with voltages at 1 p.u. or their set points; flat start begins at 1 p.u. and 0° everywhere, PyPSA's default. The DC start is usually an iteration closer, and it lets a network with phase-shifting transformers converge.</li>
@@ -545,6 +562,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -470,17 +471,19 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">The tool never prices your life from scratch. It takes what you spend now and scales it by how much dearer or cheaper each kind of spending is in the other city, according to a price index. Then it asks what salary there keeps your savings target.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Cost there</span> <var>E</var><sub><var>d</var></sub> = <span class="gd-sum">Σ</span> <var>x</var><sub><var>i</var></sub> × <span class="gd-frac"><span><var>e</var><sub><var>d</var></sub></span><span><var>e</var><sub><var>h</var></sub></span></span> × <span class="gd-frac"><span><var>I</var><sub><var>d</var>,<var>i</var></sub></span><span><var>I</var><sub><var>h</var>,<var>i</var></sub></span></span><small>a month, in the destination's currency</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Salary needed</span> <var>S</var><sub><var>d</var></sub> = <span class="gd-frac"><span><var>E</var><sub><var>d</var></sub></span><span>1 − <var>r</var></span></span> = <var>S</var><sub><var>h</var></sub> × <span class="gd-frac"><span><var>E</var><sub><var>d</var></sub></span><span><var>E</var><sub><var>h</var></sub></span></span><small>Savings ratio target</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Salary needed</span> <var>S</var><sub><var>d</var></sub> = <var>E</var><sub><var>d</var></sub> + <span class="gd-frac"><span><var>S</var><sub><var>h</var></sub> − <var>E</var><sub><var>h</var></sub></span><span><var>X</var></span></span><small>Nominal savings target</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Cost there</span> \[ E_d = \sum_{i} x_i \, \frac{e_d}{e_h} \, \frac{I_{d,i}}{I_{h,i}} \] <small>a month, in the destination's currency</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Salary needed</span> \[ S_d = \frac{E_d}{1 - r} = S_h \, \frac{E_d}{E_h} \] <small>Savings ratio target</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Salary needed</span> \[ S_d = E_d + \frac{S_h - E_h}{X} \] <small>Nominal savings target</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>x<sub>i</sub></var>what you spend on row <var>i</var> at home (one row in Simple)</li>
-        <li><var>I<sub>d,i</sub></var>, <var>I<sub>h,i</sub></var>that row's price index there and at home</li>
-        <li><var>e<sub>d</sub></var>, <var>e<sub>h</sub></var>units of each currency per US dollar, at the rate the indices were priced at</li>
-        <li><var>E<sub>h</sub></var>your spending at home, the sum of <var>x<sub>i</sub></var></li>
-        <li><var>S<sub>h</sub></var>your <strong>Net salary</strong> at home</li>
-        <li><var>r</var>your savings ratio now, (<var>S<sub>h</sub></var> − <var>E<sub>h</sub></var>) ÷ <var>S<sub>h</sub></var></li>
-        <li><var>X</var>today's market rate, home currency per 1 of the destination's</li>
+        <li>\(x_i\) what you spend on row \(i\) at home (one row in Simple)</li>
+        <li>\(I_{d,i},\ I_{h,i}\) that row's price index there and at home</li>
+        <li>\(e_d,\ e_h\) units of each currency per US dollar, at the rate the indices were priced at</li>
+        <li>\(E_h\) your spending at home, the sum of \(x_i\)</li>
+        <li>\(S_h\) your <strong>Net salary</strong> at home</li>
+        <li>\(r\) your savings ratio now, \((S_h - E_h) / S_h\)</li>
+        <li>\(X\) today's market rate, home currency per 1 of the destination's</li>
       </ul>
       <ul class="gd-facts">
         <li>The exchange rate cancels out of the cost. Each index is a city's prices in US dollars over a base city's, so <var>e</var> × <var>I</var> is a city's prices in its own currency. <var>E<sub>d</sub></var> is a ratio of local prices: it does not move with today's exchange rate.</li>
@@ -493,9 +496,11 @@
     <section class="gd-sec card" id="m-question" aria-labelledby="m-question-h">
       <h2 id="m-question-h">The question: Detail, goal and housing</h2>
       <p class="gd-sub">The row of toggles at the top decides which index prices your spending and which figure is the answer.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Simple</span> <var>E</var><sub><var>d</var></sub> = <var>E</var><sub><var>h</var></sub> × <span class="gd-frac"><span><var>e</var><sub><var>d</var></sub></span><span><var>e</var><sub><var>h</var></sub></span></span> × <span class="gd-frac"><span><var>C</var><sub><var>d</var></sub></span><span><var>C</var><sub><var>h</var></sub></span></span><small>one row, one overall index</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Simple</span> \[ E_d = E_h \, \frac{e_d}{e_h} \, \frac{C_d}{C_h} \] <small>one row, one overall index</small></div>
       <ul class="gd-where">
-        <li><var>C</var>the cost-of-living index with housing, or without it when housing is excluded</li>
+        <li>\(E_h\) your spending at home</li>
+        <li>\(e_d,\ e_h\) units of each currency per US dollar, at the rate the indices were priced at</li>
+        <li>\(C_d,\ C_h\) the cost-of-living index there and at home, with housing, or without it when housing is excluded</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -514,12 +519,16 @@
     <section class="gd-sec card" id="m-cities" aria-labelledby="m-cities-h">
       <h2 id="m-cities-h">Cities, categories and the index</h2>
       <p class="gd-sub">Each city has a set of price indices from a crowd-sourced survey (updated May 2026), rebased to Perth = 100. The base cancels in every ratio, so it never shows. A row follows the index of its category.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Index</span> <var>I</var><sub><var>c</var></sub> = <span class="gd-frac"><span><var>P</var><sub><var>c</var></sub> ÷ <var>e</var><sub><var>c</var></sub></span><span><var>P</var><sub>base</sub> ÷ <var>e</var><sub>base</sub></span></span> × 100<small>so <var>e</var><sub><var>d</var></sub><var>I</var><sub><var>d</var></sub> ÷ <var>e</var><sub><var>h</var></sub><var>I</var><sub><var>h</var></sub> = <var>P</var><sub><var>d</var></sub> ÷ <var>P</var><sub><var>h</var></sub></small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Utilities</span> = 0.5 × electricity + 0.2 × water + 0.3 × gas<small>a missing one is dropped and the rest reweighted</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Health</span> = <span class="gd-frac"><span>health price level</span><span>consumer price level</span></span> × <var>C</var><sup>no housing</sup><small>World Bank ICP 2021, by country</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Index</span> \[ I_c = 100 \, \frac{P_c / e_c}{P_{\text{base}} / e_{\text{base}}} \] <small>so \(e_d I_d / (e_h I_h) = P_d / P_h\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Utilities</span> \[ \text{utilities} = 0.5 \times \text{electricity} + 0.2 \times \text{water} + 0.3 \times \text{gas} \] <small>a missing one is dropped and the rest reweighted</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Health</span> \[ \text{health} = \frac{\text{health price level}}{\text{consumer price level}} \times C^{\text{no housing}} \] <small>World Bank ICP 2021, by country</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P<sub>c</sub></var>the basket's price in city <var>c</var>, in its own currency</li>
-        <li><var>e<sub>c</sub></var>units of its currency per US dollar when the survey priced it</li>
+        <li>\(P_c\) the basket's price in city \(c\), in its own currency</li>
+        <li>\(e_c\) units of its currency per US dollar when the survey priced it</li>
+        <li>\(P_{\text{base}},\ e_{\text{base}}\) the same for the base city, Perth</li>
+        <li>\(C^{\text{no housing}}\) the city's cost-of-living index without housing</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -559,8 +568,14 @@
     <section class="gd-sec card" id="m-money" aria-labelledby="m-money-h">
       <h2 id="m-money-h">Your month: salary, spending and the target</h2>
       <p class="gd-sub">Your salary and spending set your savings ratio. The target says which part of it you want to keep.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Savings ratio</span> <var>r</var> = <span class="gd-frac"><span><var>S</var><sub><var>h</var></sub> − <var>E</var><sub><var>h</var></sub></span><span><var>S</var><sub><var>h</var></sub></span></span></div>
-      <div class="gd-eq"><span class="gd-eq-l">Savings there</span> = <var>S</var><sub><var>d</var></sub> − <var>E</var><sub><var>d</var></sub><small>ratio: ÷ <var>S</var><sub><var>d</var></sub></small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Savings ratio</span> \[ r = \frac{S_h - E_h}{S_h} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Savings there</span> \[ \text{savings} = S_d - E_d \] <small>as a ratio, over \(S_d\)</small></div>
+      </div>
+      <ul class="gd-where">
+        <li>\(S_h,\ E_h\) your net salary and spending at home</li>
+        <li>\(S_d,\ E_d\) the salary and spending there</li>
+      </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
           <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -583,7 +598,11 @@
     <section class="gd-sec card" id="m-fx" aria-labelledby="m-fx-h">
       <h2 id="m-fx-h">Exchange rates</h2>
       <p class="gd-sub">Two rates, two jobs. The rate the indices were priced at turns an index ratio into a ratio of local prices. Today's market rate, <var>X</var>, carries money across the border: the ≈ figures, the savings gap, the nominal target and every home-currency figure on the Map.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Rate in force</span> <var>X</var> = (your rate, else today's) × (1 + <var>p</var>)<small>Simple mode; <var>p</var> is the slider, −20% to +20%</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Rate in force</span> \[ X = X_0 \, (1 + p) \] <small>Simple mode</small></div>
+      <ul class="gd-where">
+        <li>\(X_0\) your rate, else today's market rate: home currency per 1 of the destination's</li>
+        <li>\(p\) the slider, −20% to +20%</li>
+      </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
           <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -603,13 +622,19 @@
     <section class="gd-sec card" id="m-map" aria-labelledby="m-map-h">
       <h2 id="m-map-h">The Map View: three ways to set the salary</h2>
       <p class="gd-sub">The Map works out <var>E<sub>d</sub></var> for every city exactly as above, then sets the salary there one of three ways. Every figure is shown in your currency (× <var>X</var>) first, and in the city's own after it.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Required</span> <var>S</var><sub><var>d</var></sub> = <var>E</var><sub><var>d</var></sub> ÷ (1 − <var>r</var>)<small>or <var>E</var><sub><var>d</var></sub> + (<var>S</var><sub><var>h</var></sub> − <var>E</var><sub><var>h</var></sub>) ÷ <var>X</var>, by Target</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Global</span> <var>S</var><sub><var>d</var></sub> = <var>S</var><sub><var>h</var></sub> ÷ <var>X</var><small>your salary, converted</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Scaled</span> <var>S</var><sub><var>d</var></sub> = <span class="gd-frac"><span><var>S</var><sub><var>h</var></sub></span><span><var>W</var><sub><var>h</var></sub></span></span> × <var>W</var><sub><var>d</var></sub><small>no exchange rate enters it</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Colour</span> <var>q</var> = <span class="gd-frac"><span><var>E</var><sub><var>d</var></sub> × <var>X</var></span><span><var>E</var><sub><var>h</var></sub></span></span><small>Scaled: (<var>E</var><sub><var>d</var></sub> ÷ <var>S</var><sub><var>d</var></sub>) ÷ (<var>E</var><sub><var>h</var></sub> ÷ <var>S</var><sub><var>h</var></sub>)</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Required</span> \[ S_d = \frac{E_d}{1 - r} \] <small>or \(E_d + (S_h - E_h) / X\), by Target</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Global</span> \[ S_d = \frac{S_h}{X} \] <small>your salary, converted</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Scaled</span> \[ S_d = S_h \, \frac{W_d}{W_h} \] <small>no exchange rate enters it</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Colour</span> \[ q = \frac{E_d \, X}{E_h} \] <small>Scaled: \((E_d / S_d) / (E_h / S_h)\)</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>W</var>a city's pay yardstick, a month in its own currency</li>
-        <li><var>q</var>living cost in your currency over yours; below 1 is blue, above amber</li>
+        <li>\(E_d,\ E_h\) spending in the city and at home, each in its own currency</li>
+        <li>\(S_d,\ S_h\) the salary there and your net salary at home</li>
+        <li>\(r\) your savings ratio now</li>
+        <li>\(X\) today's market rate, home currency per 1 of the city's</li>
+        <li>\(W\) a city's pay yardstick, a month in its own currency</li>
+        <li>\(q\) living cost in your currency over yours; below 1 is blue, above amber</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -773,6 +798,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

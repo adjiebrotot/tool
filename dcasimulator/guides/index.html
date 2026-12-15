@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -540,18 +541,21 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">Dollar-cost averaging (DCA) means putting a set amount in on a schedule, whatever the price. Each top-up buys as many units as its money buys that day, in fractions where needed. The holding is worth its units at each day's close. At the end the tool asks two things: what is it worth, and what did it return on the money put in?</p>
-      <div class="gd-eq"><span class="gd-eq-l">Units bought</span> <var>u</var><sub><var>i</var></sub> = <span class="gd-frac"><span><var>a</var><sub><var>i</var></sub></span><span><var>p</var><sub><var>i</var></sub></span></span><small>each top-up</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Final value</span> <var>V</var> = <var>U</var> × <var>P</var><sub>end</sub>, with <var>U</var> = <span class="gd-sum">Σ</span> <var>u</var><sub><var>i</var></sub></div>
-      <div class="gd-eq"><span class="gd-eq-l">ROI</span> = <span class="gd-frac"><span><var>V</var> − <var>D</var></span><span><var>D</var></span></span> = <span class="gd-frac"><span><var>P</var><sub>end</sub></span><span>average cost</span></span> − 1<small>average cost = <var>D</var> ÷ <var>U</var></small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Units bought</span> \[ u_i = \frac{a_i}{p_i} \] <small>each top-up \(i = 1, \dots, n\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Final value</span> \[ V = U \times P_{\text{end}}, \qquad U = \sum_{i=1}^{n} u_i \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">ROI</span> \[ \mathrm{ROI} = \frac{V - D}{D} = \frac{P_{\text{end}}}{\bar{p}} - 1 \] <small>\(\bar{p} = D / U\), the average cost of a unit</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>a</var><sub><var>i</var></sub>the money in top-up <var>i</var></li>
-        <li><var>p</var><sub><var>i</var></sub>the price it fills at (Trade at)</li>
-        <li><var>U</var>units held at the end</li>
-        <li><var>P</var><sub>end</sub>the close on the last day</li>
-        <li><var>D</var><strong>Topped up</strong>: the sum of every <var>a</var><sub><var>i</var></sub></li>
+        <li>\(n\) the number of top-ups</li>
+        <li>\(a_i\) the money in top-up \(i\)</li>
+        <li>\(p_i\) the price it fills at (Trade at)</li>
+        <li>\(U\) units held at the end</li>
+        <li>\(P_{\text{end}}\) the close on the last day</li>
+        <li>\(D\) <strong>Topped up</strong>: the sum of every \(a_i\)</li>
       </ul>
       <p class="gd-sub" style="margin-top:16px">The last form is the whole of DCA in one line: your return is the last price over the average price you paid. And a fixed amount pays less than the average price, because it buys more units when the price is low and fewer when it is high. With equal top-ups the average cost is the harmonic mean of the fill prices, which is never above their ordinary mean:</p>
-      <div class="gd-eq"><span class="gd-eq-l">Average cost</span> = <span class="gd-frac"><span><var>n</var> × <var>a</var></span><span><span class="gd-sum">Σ</span> <var>a</var> ÷ <var>p</var><sub><var>i</var></sub></span></span> = <span class="gd-frac"><span><var>n</var></span><span><span class="gd-sum">Σ</span> 1 ÷ <var>p</var><sub><var>i</var></sub></span></span> ≤ <span class="gd-frac"><span><span class="gd-sum">Σ</span> <var>p</var><sub><var>i</var></sub></span><span><var>n</var></span></span></div>
+      <div class="gd-eq"><span class="gd-eq-l">Average cost</span> \[ \bar{p} = \frac{n\,a}{\sum_{i=1}^{n} a / p_i} = \frac{n}{\sum_{i=1}^{n} 1 / p_i} \le \frac{1}{n} \sum_{i=1}^{n} p_i \] <small>every top-up the same \(a\)</small></div>
       <ul class="gd-facts">
         <li>In the example below, SPY's 60 fills averaged $512.90, but $520 a month paid $486.74 a unit on average: 5% less, from buying more in the 2022 fall.</li>
         <li>The answer compares like with like. When every scenario put in about the same money (within 0.5%), the highest final value wins. When they did not, more money in is not a better plan, so the sentence ranks them by ROI.</li>
@@ -563,11 +567,13 @@
     <section class="gd-sec card" id="m-data" aria-labelledby="m-data-h">
       <h2 id="m-data-h">Data: the prices and the dates</h2>
       <p class="gd-sub">A real ticker is its daily prices. A simulated asset is one random path built from a yearly return and a volatility, by geometric Brownian motion: each weekday's price is the last one times a random factor.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Simulated price</span> <var>P</var><sub><var>t</var>+1</sub> = <var>P</var><sub><var>t</var></sub> × exp((<var>μ</var> − <var>σ</var>²÷2) Δ<var>t</var> + <var>σ</var> √Δ<var>t</var> <var>z</var><sub><var>t</var></sub>)<small><var>P</var><sub>0</sub> = 100, Δ<var>t</var> = 1 ÷ 252</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Simulated price</span> \[ P_{t+1} = P_t \exp\!\Big[ \Big( \mu - \frac{\sigma^2}{2} \Big) \Delta t + \sigma \sqrt{\Delta t}\, z_t \Big] \] <small>\(P_0 = 100\), \(\Delta t = 1/252\)</small></div>
       <ul class="gd-where">
-        <li><var>μ</var><strong>Return</strong>, a year</li>
-        <li><var>σ</var><strong>Standard deviation</strong>, a year</li>
-        <li><var>z</var><sub><var>t</var></sub>a random draw, close to a standard normal (the sum of three uniform draws)</li>
+        <li>\(P_t\) the price on weekday \(t\)</li>
+        <li>\(\Delta t\) one weekday, in years</li>
+        <li>\(\mu\) <strong>Return</strong>, a year</li>
+        <li>\(\sigma\) <strong>Standard deviation</strong>, a year</li>
+        <li>\(z_t\) a random draw, close to a standard normal (the sum of three uniform draws)</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -588,11 +594,11 @@
     <section class="gd-sec card" id="m-topups" aria-labelledby="m-topups-h">
       <h2 id="m-topups-h">Scenarios: the top-ups and the asset</h2>
       <p class="gd-sub">A scenario's money is its amount on each buy day, stepped up once a year if you ask. Nothing waits in cash: a top-up is deposited on the day it buys.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Top-up on day <var>t</var></span> <var>a</var><sub><var>t</var></sub> = <var>A</var> × (1 + <var>g</var>)<sup>⌊<var>y</var>⌋</sup></div>
+      <div class="gd-eq"><span class="gd-eq-l">Top-up on day \(t\)</span> \[ a_t = A \, (1 + g)^{\lfloor y \rfloor} \]</div>
       <ul class="gd-where">
-        <li><var>A</var><strong>Amount per top-up</strong></li>
-        <li><var>g</var><strong>Yearly increase</strong></li>
-        <li><var>y</var>years since the run's first day; ⌊ ⌋ keeps the whole years</li>
+        <li>\(A\) <strong>Amount per top-up</strong></li>
+        <li>\(g\) <strong>Yearly increase</strong></li>
+        <li>\(y\) years since the run's first day; \(\lfloor y \rfloor\) keeps the whole years</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -617,13 +623,16 @@
     <section class="gd-sec card" id="m-style" aria-labelledby="m-style-h">
       <h2 id="m-style-h">Investment Style: the day it buys</h2>
       <p class="gd-sub">Every style names a decision day, and the order fills by Trade at. Date styles buy every period. Momentum and technical styles buy at most once a period: the first day their rule holds, or the period's last trading day if Invest at End of Month (or Week) is ticked.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Momentum</span> move<sub><var>t</var></sub> = <span class="gd-frac"><span><var>C</var><sub><var>t</var></sub></span><span><var>C</var><sub>first</sub></span></span> − 1<small>Buy the Dip when move ≤ −<var>θ</var>, Buy the Peak when move ≥ <var>θ</var></small></div>
-      <div class="gd-eq"><span class="gd-eq-l">RSI</span> = 100 − <span class="gd-frac"><span>100</span><span>1 + <var>G</var><sub><var>n</var></sub> ÷ <var>L</var><sub><var>n</var></sub></span></span><small>average daily gain over loss, Wilder smoothing over <var>n</var> days</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Momentum</span> \[ \text{move}_t = \frac{C_t}{C_{\text{first}}} - 1 \] <small>Buy the Dip when \(\text{move}_t \le -\theta\), Buy the Peak when \(\text{move}_t \ge \theta\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">RSI</span> \[ \mathrm{RSI} = 100 - \frac{100}{1 + G_n / L_n} \] <small>Wilder smoothing over \(n\) days</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>C</var><sub><var>t</var></sub>the day's close</li>
-        <li><var>C</var><sub>first</sub>the close on the period's first trading day</li>
-        <li><var>θ</var><strong>Threshold</strong></li>
-        <li><var>n</var><strong>RSI period</strong></li>
+        <li>\(C_t\) the day's close</li>
+        <li>\(C_{\text{first}}\) the close on the period's first trading day</li>
+        <li>\(\theta\) <strong>Threshold</strong></li>
+        <li>\(n\) <strong>RSI period</strong></li>
+        <li>\(G_n,\ L_n\) the average daily gain and the average daily loss</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -650,10 +659,10 @@
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
       <h2 id="m-assume-h">Assumptions: the fill, the seed and the risk-free rate</h2>
       <p class="gd-sub">Every rule decides on a day's close, using only prices up to that close (Forward styles aside). Trade at sets where the order fills.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Fill price</span> <var>p</var> = <var>C</var><sub><var>d</var></sub>, or <var>O</var><sub><var>d</var>+1</sub>, or <var>C</var><sub><var>d</var>+1</sub><small>same day's close, next day's open, next day's close</small></div>
+      <div class="gd-eq"><span class="gd-eq-l">Fill price</span> \[ p \in \{\, C_d,\ O_{d+1},\ C_{d+1} \,\} \] <small>by Trade at: same day's close, next day's open, next day's close</small></div>
       <ul class="gd-where">
-        <li><var>d</var>the decision day</li>
-        <li><var>O</var>, <var>C</var>a day's open and close</li>
+        <li>\(d\) the decision day</li>
+        <li>\(O_d,\ C_d\) day \(d\)'s open and close</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -670,15 +679,22 @@
     <section class="gd-sec card" id="m-metrics" aria-labelledby="m-metrics-h">
       <h2 id="m-metrics-h">The figures: ROI, CAGR (TWR), CAGR (MWR), Sharpe and Sortino</h2>
       <p class="gd-sub">ROI is the plain gain on what went in. The rest come from the daily value, starting on the first day money is at work, and turn the result into a rate a year and a reward for the risk taken.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Daily return</span> <var>r</var><sub><var>t</var></sub> = <span class="gd-frac"><span><var>V</var><sub><var>t</var></sub> − <var>F</var><sub><var>t</var></sub></span><span><var>V</var><sub><var>t</var>−1</sub></span></span> − 1<small>the day's top-up taken out</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">CAGR (TWR)</span> = (<span class="gd-sum">Π</span> (1 + <var>r</var><sub><var>t</var></sub>))<sup>1 ÷ <var>Y</var></sup> − 1</div>
-      <div class="gd-eq"><span class="gd-eq-l">CAGR (MWR)</span>: the rate <var>x</var> with <span class="gd-sum">Σ</span> <span class="gd-frac"><span><var>a</var><sub><var>i</var></sub></span><span>(1 + <var>x</var>)<sup><var>t</var><sub><var>i</var></sub></sup></span></span> = <span class="gd-frac"><span><var>V</var></span><span>(1 + <var>x</var>)<sup><var>T</var></sup></span></span><small>the internal rate of return (XIRR)</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Sharpe</span> = <span class="gd-frac"><span>mean(<var>r</var> − <var>r</var><sub><var>f</var></sub>)</span><span>sd(<var>r</var>)</span></span> × √252<small>Sortino: the same over the downside deviation, √mean(min(0, <var>r</var> − <var>r</var><sub><var>f</var></sub>)²)</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Daily return</span> \[ r_t = \frac{V_t - F_t}{V_{t-1}} - 1 \] <small>the day's top-up taken out</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">CAGR (TWR)</span> \[ \mathrm{CAGR}_{\text{TWR}} = \Big[ \prod_{t=1}^{N} (1 + r_t) \Big]^{1/Y} - 1 \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">CAGR (MWR)</span> \[ \sum_{i=1}^{n} \frac{a_i}{(1 + x)^{t_i}} = \frac{V}{(1 + x)^{T}} \] <small>\(x\) is CAGR (MWR), the internal rate of return (XIRR)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Sharpe</span> \[ \text{Sharpe} = \sqrt{252} \, \frac{\operatorname{mean}(r_t - r_f)}{\operatorname{sd}(r_t)} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Sortino</span> \[ \text{Sortino} = \sqrt{252} \, \frac{\operatorname{mean}(r_t - r_f)}{\sqrt{\operatorname{mean}\big( \min(0,\ r_t - r_f)^2 \big)}} \] <small>only the falls count as risk</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>F</var><sub><var>t</var></sub>the money topped up that day</li>
-        <li><var>Y</var>years from the first buy to the last day</li>
-        <li><var>t</var><sub><var>i</var></sub>, <var>T</var>years from the first buy to top-up <var>i</var>, and to the end</li>
-        <li><var>r</var><sub><var>f</var></sub>the daily risk-free rate, (1 + <var>R</var><sub><var>f</var></sub>)<sup>1÷252</sup> − 1</li>
+        <li>\(V_t\) the holding's value at day \(t\)'s close</li>
+        <li>\(F_t\) the money topped up that day</li>
+        <li>\(a_i\) the money in top-up \(i\), of \(n\)</li>
+        <li>\(N\) trading days from the first buy to the last day</li>
+        <li>\(Y\) years from the first buy to the last day</li>
+        <li>\(t_i,\ T\) years from the first buy to top-up \(i\), and to the end</li>
+        <li>\(r_f\) the daily risk-free rate, \((1 + R_f)^{1/252} - 1\)</li>
+        <li>\(R_f\) the Risk-Free Rate, a year</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -704,8 +720,15 @@
     <section class="gd-sec card" id="m-opt" aria-labelledby="m-opt-h">
       <h2 id="m-opt-h">Optimise: a sweep, not a forecast</h2>
       <p class="gd-sub">Optimise copies the scenario, writes each tested value in where the form would, and runs the very engine Simulate uses. One setting runs its values; two run every pair.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Runs</span> = <var>n</var><sub>1</sub> × <var>n</var><sub>2</sub> ≤ 625<small><var>n</var> ≤ 50 values a setting</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Values</span> <var>v</var><sub><var>k</var></sub> = start + (end − start) × <span class="gd-frac"><span><var>k</var></span><span><var>n</var> − 1</span></span><small>rounded to what the field takes, repeats dropped</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Runs</span> \[ \text{runs} = n_1 \times n_2 \le 625 \] <small>at most 50 values a setting</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Values</span> \[ v_k = s + (e - s) \, \frac{k}{n - 1}, \qquad k = 0, 1, \dots, n - 1 \] <small>rounded to what the field takes, repeats dropped</small></div>
+      </div>
+      <ul class="gd-where">
+        <li>\(n_1,\ n_2\) the values tested of the first and the second setting (\(n_2 = 1\) with one)</li>
+        <li>\(s,\ e\) Start value and End value</li>
+        <li>\(n\) Steps, ends included</li>
+      </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
           <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -723,17 +746,19 @@
     <section class="gd-sec card" id="m-pf" aria-labelledby="m-pf-h">
       <h2 id="m-pf-h">Portfolio mode: weights, rebalancing, cash and fees</h2>
       <p class="gd-sub">A portfolio is cash plus units of each asset. A top-up lands in cash, and the Method decides how cash becomes units. Cash waiting earns the risk-free account every trading day; every trade pays its fee.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Value</span> <var>V</var> = cash + <span class="gd-sum">Σ</span> <var>u</var><sub><var>k</var></sub> <var>P</var><sub><var>k</var></sub> = top-ups + interest − fees + market gain</div>
-      <div class="gd-eq"><span class="gd-eq-l">Cash each trading day</span> cash × (1 + <var>R</var>)<sup>1÷252</sup><small>or × the risk-free ticker's day-on-day change</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Towards Weight</span> spend<sub><var>k</var></sub> = max(0, <var>w</var><sub><var>k</var></sub><var>T</var> − <var>V</var><sub><var>k</var></sub>) × min(1, <span class="gd-frac"><span>cash</span><span><span class="gd-sum">Σ</span> shortfalls</span></span>)</div>
-      <div class="gd-eq"><span class="gd-eq-l">A buy</span> units += <span class="gd-frac"><span>spend × (1 − <var>f</var><sub>b</sub>)</span><span><var>P</var><sub><var>k</var></sub></span></span><small>a sale returns value × (1 − <var>f</var><sub>s</sub>) to cash</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Value</span> \[ V = \text{cash} + \sum_{k} u_k P_k = \text{top-ups} + \text{interest} - \text{fees} + \text{market gain} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Cash each trading day</span> \[ \text{cash}_t = \text{cash}_{t-1} \, (1 + R)^{1/252} \] <small>or times the risk-free ticker's day-on-day change</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Towards Weight</span> \[ \text{spend}_k = \max(0,\ w_k T - V_k) \times \min\!\Bigg( 1,\ \frac{\text{cash}}{\sum_{j} \max(0,\ w_j T - V_j)} \Bigg) \] <small>the shortfalls, in proportion</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">A buy</span> \[ u_k \leftarrow u_k + \frac{\text{spend}_k \, (1 - f_{\text{b}})}{P_k} \] <small>a sale puts its value times \(1 - f_{\text{s}}\) back in cash</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>u</var><sub><var>k</var></sub>, <var>P</var><sub><var>k</var></sub>units and price of asset <var>k</var></li>
-        <li><var>w</var><sub><var>k</var></sub>its Target Weight</li>
-        <li><var>T</var>cash plus everything held, that day</li>
-        <li><var>V</var><sub><var>k</var></sub>what asset <var>k</var> is worth</li>
-        <li><var>R</var><strong>Risk-free rate</strong></li>
-        <li><var>f</var><sub>b</sub>, <var>f</var><sub>s</sub><strong>Buying fee</strong>, Selling fee</li>
+        <li>\(u_k,\ P_k\) units and price of asset \(k\)</li>
+        <li>\(w_k\) its Target Weight</li>
+        <li>\(T\) cash plus everything held, that day</li>
+        <li>\(V_k\) what asset \(k\) is worth</li>
+        <li>\(R\) <strong>Risk-free rate</strong></li>
+        <li>\(f_{\text{b}},\ f_{\text{s}}\) <strong>Buying fee</strong>, Selling fee</li>
       </ul>
       <div class="gd-table-wrap">
         <table class="gd-table">
@@ -873,6 +898,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

@@ -95,6 +95,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -318,16 +319,18 @@
         <li>Gabung Harta (K/<var>n</var> + TK/0): the husband files one SPT for the family with PTKP K/<var>n</var>. The wife's salary, from one employer and unrelated to his work, is taxed final by her employer with her own PTKP TK/0 (Pasal 8 ayat 1). Two bracket ladders.</li>
         <li>Pisah Harta, PH or MT (K/I/<var>n</var>): each spouse files an SPT, but the tax is worked out on the couple's combined net income with PTKP K/I/<var>n</var> (Pasal 8 ayat 3), then shared by each spouse's net income. One ladder.</li>
       </ul>
-      <div class="gd-eq"><span class="gd-eq-l">Saving</span> = <var>T</var><sub>Pisah</sub> − <var>T</var><sub>Gabung</sub><small>above zero: Gabung Harta is cheaper</small></div>
-      <div class="gd-eq"><var>T</var><sub>Gabung</sub> = <var>T</var>( ⌊<var>N</var><sub>H</sub> − <var>P</var><sub>K</sub>⌋ ) + <var>T</var>( ⌊<var>N</var><sub>W</sub> − <var>P</var><sub>TK</sub>⌋ )</div>
-      <div class="gd-eq"><var>T</var><sub>Pisah</sub> = <var>T</var>( ⌊<var>N</var><sub>H</sub> + <var>N</var><sub>W</sub> − <var>P</var><sub>KI</sub>⌋ )</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Saving</span> \[ \text{Saving} = T_{\text{Pisah}} - T_{\text{Gabung}} \] <small>above zero: Gabung Harta is cheaper</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Gabung Harta</span> \[ T_{\text{Gabung}} = T\big( \lfloor N_{\text{H}} - P_{\text{K}} \rfloor \big) + T\big( \lfloor N_{\text{W}} - P_{\text{TK}} \rfloor \big) \] <small>each spouse taxed on their own</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Pisah Harta</span> \[ T_{\text{Pisah}} = T\big( \lfloor N_{\text{H}} + N_{\text{W}} - P_{\text{KI}} \rfloor \big) \] <small>the two incomes taxed as one</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>N</var><sub>H</sub>, <var>N</var><sub>W</sub>each spouse's net income: gross salary less biaya jabatan and deductions</li>
-        <li><var>P</var><sub>K</sub>the husband's PTKP K/<var>n</var> (Gabung Harta)</li>
-        <li><var>P</var><sub>TK</sub>the wife's own PTKP TK/0 (Gabung Harta)</li>
-        <li><var>P</var><sub>KI</sub>the couple's PTKP K/I/<var>n</var> (Pisah Harta)</li>
-        <li><var>T</var>the Pasal 17 brackets, applied to taxable income (PKP)</li>
-        <li><var>⌊ ⌋</var>PKP rounded down to whole thousands of rupiah, never below nil</li>
+        <li>\(N_{\text{H}},\ N_{\text{W}}\) each spouse's net income: gross salary less biaya jabatan and deductions</li>
+        <li>\(P_{\text{K}}\) the husband's PTKP K/\(n\) (Gabung Harta)</li>
+        <li>\(P_{\text{TK}}\) the wife's own PTKP TK/0 (Gabung Harta)</li>
+        <li>\(P_{\text{KI}}\) the couple's PTKP K/I/\(n\) (Pisah Harta)</li>
+        <li>\(T\) the Pasal 17 brackets, applied to taxable income (PKP)</li>
+        <li>\(\lfloor \cdot \rfloor\) PKP rounded down to whole thousands of rupiah, never below nil</li>
       </ul>
       <p class="gd-note gd-note-warn">The names run against intuition. Pisah Harta (separate property) is the way that adds the two incomes into one computation. Gabung Harta is the way that taxes the wife's salary on its own ladder. The tool uses the law's names; read each figure by its label, not by the word.</p>
       <div class="gd-table-wrap"><table class="gd-table">
@@ -350,17 +353,19 @@
     <section class="gd-sec card" id="m-household" aria-labelledby="m-household-h">
       <h2 id="m-household-h">Household: what each spouse earns</h2>
       <p class="gd-sub">Every tax starts from each spouse's net income. In Total and split the tool makes the two salaries from the total and the share; in Each spouse you type them.</p>
-      <div class="gd-eq"><var>N</var><sub>H</sub> = <var>G</var><sub>H</sub> − <var>J</var><sub>H</sub> − <var>D</var><sub>H</sub>  and  <var>N</var><sub>W</sub> = <var>G</var><sub>W</sub> − <var>J</var><sub>W</sub> − <var>D</var><sub>W</sub><small>never below nil</small></div>
-      <div class="gd-eq"><var>J</var> = min(5% × <var>G</var>, Rp 6,000,000)<small>each spouse's biaya jabatan, on its own gross; nil with the switch off</small></div>
-      <div class="gd-eq"><var>G</var><sub>W</sub> = <var>s</var> × <var>G</var>,  <var>G</var><sub>H</sub> = (1 − <var>s</var>) × <var>G</var>,  <var>D</var><sub>W</sub> = <var>s</var> × <var>D</var>,  <var>D</var><sub>H</sub> = (1 − <var>s</var>) × <var>D</var><small>Total and split</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Net income</span> \[ N_{\text{H}} = G_{\text{H}} - J_{\text{H}} - D_{\text{H}}, \qquad N_{\text{W}} = G_{\text{W}} - J_{\text{W}} - D_{\text{W}} \] <small>never below nil</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Biaya jabatan</span> \[ J_{\text{H}} = \min\big( 5\% \times G_{\text{H}},\ \text{Rp}\,6{,}000{,}000 \big) \] <small>the same for \(J_{\text{W}}\); nil with the switch off</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Total and split</span> \[ G_{\text{W}} = s \, G, \quad G_{\text{H}} = (1 - s) \, G, \quad D_{\text{W}} = s \, D, \quad D_{\text{H}} = (1 - s) \, D \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>G</var>household gross salary, a year</li>
-        <li><var>s</var>the wife's share of it</li>
-        <li><var>D</var>deductions, both spouses</li>
-        <li><var>G</var><sub>H</sub>, <var>G</var><sub>W</sub>each spouse's gross salary</li>
-        <li><var>D</var><sub>H</sub>, <var>D</var><sub>W</sub>each spouse's deductions</li>
-        <li><var>J</var><sub>H</sub>, <var>J</var><sub>W</sub>each spouse's biaya jabatan</li>
-        <li><var>n</var>dependants, in every PTKP (next section)</li>
+        <li>\(G\) household gross salary, a year</li>
+        <li>\(s\) the wife's share of it</li>
+        <li>\(D\) deductions, both spouses</li>
+        <li>\(G_{\text{H}},\ G_{\text{W}}\) each spouse's gross salary</li>
+        <li>\(D_{\text{H}},\ D_{\text{W}}\) each spouse's deductions</li>
+        <li>\(J_{\text{H}},\ J_{\text{W}}\) each spouse's biaya jabatan</li>
+        <li>\(n\) dependants, in every PTKP (next section)</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -394,16 +399,21 @@
     <section class="gd-sec card" id="m-rules" aria-labelledby="m-rules-h">
       <h2 id="m-rules-h">PTKP &amp; Brackets: the allowances and the ladder</h2>
       <p class="gd-sub">PTKP is the slice of income that is not taxed at all. What is left, rounded down to whole thousands, is PKP, and the brackets tax it in slices: each rate applies only to the part of PKP inside its bracket.</p>
-      <div class="gd-eq"><var>P</var><sub>K</sub> = <var>B</var> + <var>K</var> + <var>n</var> × <var>D</var>,  <var>P</var><sub>TK</sub> = <var>B</var><small>Gabung Harta: husband K/<var>n</var>, wife TK/0</small></div>
-      <div class="gd-eq"><var>P</var><sub>KI</sub> = <var>B</var> + <var>K</var> + <var>I</var> + <var>n</var> × <var>D</var><small>Pisah Harta: K/I/<var>n</var>; <var>I</var> only when <var>N</var><sub>W</sub> &gt; 0</small></div>
-      <div class="gd-eq"><var>T</var>(<var>x</var>) = <span class="gd-sum">Σ</span> <var>r</var><sub>k</sub> × ( the part of <var>x</var> between <var>L</var><sub>k−1</sub> and <var>L</var><sub>k</sub> )</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Gabung Harta</span> \[ P_{\text{K}} = B + K + n D, \qquad P_{\text{TK}} = B \] <small>husband K/\(n\), wife TK/0</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Pisah Harta</span> \[ P_{\text{KI}} = B + K + I + n D \] <small>K/I/\(n\); \(I\) only when \(N_{\text{W}} > 0\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Brackets</span> \[ T(x) = \sum_{k=1}^{5} r_k \max\big( 0,\ \min(x, L_k) - L_{k-1} \big) \] <small>the part of \(x\) in each bracket, \(L_0 = 0\), \(L_5 = \infty\)</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>B</var>base, for each taxpayer: Rp 54,000,000</li>
-        <li><var>K</var>added if married: Rp 4,500,000</li>
-        <li><var>I</var>added when the wife's income is combined: Rp 54,000,000</li>
-        <li><var>D</var>added for each dependant: Rp 4,500,000</li>
-        <li><var>L</var><sub>k</sub>the bracket limits: Rp 60M, 250M, 500M, 5B</li>
-        <li><var>r</var><sub>k</sub>the rates: 5%, 15%, 25%, 30%, 35%</li>
+        <li>\(n\) dependants</li>
+        <li>\(N_{\text{W}}\) the wife's net income</li>
+        <li>\(x\) taxable income (PKP)</li>
+        <li>\(B\) base, for each taxpayer: Rp 54,000,000</li>
+        <li>\(K\) added if married: Rp 4,500,000</li>
+        <li>\(I\) added when the wife's income is combined: Rp 54,000,000</li>
+        <li>\(D\) added for each dependant: Rp 4,500,000</li>
+        <li>\(L_1, \dots, L_4\) the bracket limits: Rp 60M, 250M, 500M, 5B</li>
+        <li>\(r_1, \dots, r_5\) the rates: 5%, 15%, 25%, 30%, 35%</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -539,6 +549,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

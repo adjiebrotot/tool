@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -347,25 +348,32 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The optimisation in one picture</h2>
       <p class="gd-sub">One linear program for the whole plan. Every decision year is an investment period. The solver picks how many MW of each technology to build in each one, and how every plant runs in every sampled hour, so that the present cost of the whole plan is the least it can be. It is PyPSA's multi-period investment problem, built by PSA.js and solved by HiGHS.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Minimise</span> <span class="gd-sum">Σ</span><sub><var>k</var></sub> <var>d</var><sub><var>k</var></sub> × [ <span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>c</var><sub><var>g</var></sub> <var>P</var><sub><var>g</var>,<var>k</var></sub> + <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> ( <span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>m</var><sub><var>g</var>,<var>k</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> + <var>V</var> <var>s</var><sub><var>t</var>,<var>k</var></sub> ) ]<small>present cost of the plan</small></div>
-      <div class="gd-eq"><span class="gd-sum">Σ</span><sub><var>g</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> + discharge − charge + <var>s</var><sub><var>t</var>,<var>k</var></sub> = <var>D</var><sub><var>k</var></sub> × <var>ℓ</var><sub><var>t</var></sub><small>every hour balances</small></div>
-      <div class="gd-eq">0 ≤ <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> ≤ <var>a</var><sub><var>g</var>,<var>t</var></sub> × <var>P</var><sub><var>g</var>,<var>k</var></sub><small>no plant gives more than is available</small></div>
-      <div class="gd-eq"><var>e</var><sub><var>t</var></sub> = <var>e</var><sub><var>t</var>−1</sub> + √<var>η</var> × charge − discharge ÷ √<var>η</var>,  0 ≤ <var>e</var><sub><var>t</var></sub> ≤ <var>h</var> × <var>P</var><sub>store</sub><small>storage, cyclic in each year</small></div>
-      <div class="gd-eq"><var>P</var><sub><var>g</var>,<var>k</var></sub> ≤ max<sub><var>g</var></sub>,  <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> <span class="gd-sum">Σ</span><sub><var>g</var></sub> CO2<sub><var>g</var></sub> <var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub> ≤ 0 from the net-zero year<small>policy</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Minimise</span> \[ \sum_{k} d_k \Big[ \sum_{g} c_g \, P_{g,k} + \sum_{t} w_t \Big( \sum_{g} m_{g,k} \, p_{g,t,k} + V s_{t,k} \Big) \Big] \] <small>present cost of the plan</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Balance</span> \[ \sum_{g} p_{g,t,k} + p^{\text{dis}}_{t,k} - p^{\text{ch}}_{t,k} + s_{t,k} = D_k \, \ell_t \] <small>every hour balances</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Availability</span> \[ 0 \le p_{g,t,k} \le a_{g,t} \, P_{g,k} \] <small>no plant gives more than is available</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Storage</span> \[ e_t = e_{t-1} + \sqrt{\eta} \, p^{\text{ch}}_t - \frac{p^{\text{dis}}_t}{\sqrt{\eta}}, \qquad 0 \le e_t \le h \, P_{\text{store}} \] <small>cyclic in each year</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Policy</span> \[ P_{g,k} \le \overline{P}_g, \qquad \sum_{t} w_t \sum_{g} \gamma_g \, p_{g,t,k} \le 0 \ \text{ from the net-zero year} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>k</var>a decision year (an investment period)</li>
-        <li><var>t</var>an hour of the typical days</li>
-        <li><var>g</var>a plant: what is in service, and each year's new build</li>
-        <li><var>d</var><sub><var>k</var></sub>the discount factor of decision year <var>k</var></li>
-        <li><var>c</var><sub><var>g</var></sub>capital annuity plus fixed O&amp;M, per MW a year</li>
-        <li><var>P</var><sub><var>g</var>,<var>k</var></sub>MW in service in year <var>k</var>: the build decision</li>
-        <li><var>w</var><sub><var>t</var></sub>hours of the year that hour stands for</li>
-        <li><var>m</var><sub><var>g</var>,<var>k</var></sub>running cost per MWh: fuel, variable O&amp;M and carbon</li>
-        <li><var>p</var><sub><var>g</var>,<var>t</var>,<var>k</var></sub>output in that hour, MW</li>
-        <li><var>s</var>, <var>V</var>load shed, and the value of lost load</li>
-        <li><var>D</var><sub><var>k</var></sub>, <var>ℓ</var><sub><var>t</var></sub>that year's peak, and the profile in that hour (1 at the peak)</li>
-        <li><var>a</var><sub><var>g</var>,<var>t</var></sub>availability: the sun or wind shape, or a firm plant's availability</li>
-        <li><var>η</var>, <var>h</var>storage round-trip efficiency and hours at full power</li>
+        <li>\(k\) a decision year (an investment period)</li>
+        <li>\(t\) an hour of the typical days</li>
+        <li>\(g\) a plant: what is in service, and each year's new build</li>
+        <li>\(d_k\) the discount factor of decision year \(k\)</li>
+        <li>\(c_g\) capital annuity plus fixed O&amp;M, per MW a year</li>
+        <li>\(P_{g,k}\) MW in service in year \(k\): the build decision</li>
+        <li>\(w_t\) hours of the year that hour stands for</li>
+        <li>\(m_{g,k}\) running cost per MWh: fuel, variable O&amp;M and carbon</li>
+        <li>\(p_{g,t,k}\) output in that hour, MW</li>
+        <li>\(s,\ V\) load shed, and the value of lost load</li>
+        <li>\(D_k,\ \ell_t\) that year's peak, and the profile in that hour (1 at the peak)</li>
+        <li>\(a_{g,t}\) availability: the sun or wind shape, or a firm plant's availability</li>
+        <li>\(p^{\text{ch}},\ p^{\text{dis}}\) storage charging and discharging, MW</li>
+        <li>\(e_t\) energy stored at the end of hour \(t\), MWh</li>
+        <li>\(\eta,\ h\) storage round-trip efficiency and hours at full power</li>
+        <li>\(P_{\text{store}}\) the storage's power rating, MW</li>
+        <li>\(\overline{P}_g\) the cap on what may be in service</li>
+        <li>\(\gamma_g\) tonnes of CO2 a MWh</li>
       </ul>
       <p class="gd-sub" style="margin-top:16px">Building and running are decided together. A plant is built only if what it saves, in running cost or in load that would otherwise go unserved, beats its yearly charge <var>c</var> over the years it serves inside the plan. Every quantity is linear in the decisions, so the solver finds the true least-cost plan, not a good guess. With unit sizes on, <var>P</var> becomes a whole number of units and the problem turns mixed-integer, solved to the optimality gap set on the Assumptions tab.</p>
       <div class="gd-table-wrap"><table class="gd-table">
@@ -394,16 +402,21 @@
     <section class="gd-sec card" id="m-time" aria-labelledby="m-time-h">
       <h2 id="m-time-h">A year in a few days, and money across the years</h2>
       <p class="gd-sub">A 25-year plan run hour by hour would be 219,000 hours. The planner runs each decision year over typical days instead, and weights each hour by the share of the year it stands for.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Hour weight</span> <var>w</var><sub><var>t</var></sub> = days of the year its typical day stands for,  <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> = 8,760</div>
-      <div class="gd-eq"><span class="gd-eq-l">Solar and wind</span> <var>a</var><sub><var>t</var></sub> = min( 1, <var>κ</var> × shape<sub><var>t</var></sub> ),  <var>κ</var> so that <span class="gd-sum">Σ</span><sub><var>t</var></sub> <var>w</var><sub><var>t</var></sub> <var>a</var><sub><var>t</var></sub> = CF × 8,760<small>found by bisection</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Discount factor</span> <var>d</var><sub><var>k</var></sub> = <span class="gd-sum">Σ</span><sub><var>j</var> = 0 … <var>Y</var><sub><var>k</var></sub>−1</sub> <span class="gd-frac"><span>1</span><span>(1 + <var>r</var>)<sup><var>y</var><sub><var>k</var></sub> − <var>y</var><sub>0</sub> + <var>j</var></sup></span></span><small>the years decision year <var>k</var> stands for</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Yearly charge</span> <var>c</var> = capex × 1,000 × <span class="gd-frac"><span><var>r</var></span><span>1 − (1 + <var>r</var>)<sup>−<var>L</var></sup></span></span> + fixed O&amp;M × 1,000<small>per MW a year</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Hour weight</span> \[ \sum_{t} w_t = 8{,}760 \] <small>a year's hours, shared among the sampled ones</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Solar and wind</span> \[ a_t = \min(1,\ \kappa \, \text{shape}_t), \qquad \sum_{t} w_t \, a_t = \text{CF} \times 8{,}760 \] <small>\(\kappa\) found by bisection</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Discount factor</span> \[ d_k = \sum_{j=0}^{Y_k - 1} \frac{1}{(1 + r)^{\,y_k - y_0 + j}} \] <small>over the years decision year \(k\) stands for</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Yearly charge</span> \[ c_g = 1{,}000 \left( \text{capex} \times \frac{r}{1 - (1 + r)^{-L}} + \text{fixed O\&amp;M} \right) \] <small>per MW a year, from figures per kW</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>κ</var>the scale that hits the capacity factor</li>
-        <li><var>r</var>the real discount rate</li>
-        <li><var>y</var><sub><var>k</var></sub>, <var>y</var><sub>0</sub>the decision year and the first year</li>
-        <li><var>Y</var><sub><var>k</var></sub>years it stands for: the step, or fewer at the end</li>
-        <li><var>L</var>the plant's lifetime</li>
+        <li>\(w_t\) the days of the year hour \(t\)'s typical day stands for</li>
+        <li>\(\text{shape}_t\) the hour's sun or wind shape, from the climate</li>
+        <li>\(\text{CF}\) the plant's capacity factor</li>
+        <li>\(\kappa\) the scale that hits the capacity factor</li>
+        <li>\(r\) the real discount rate</li>
+        <li>\(y_k,\ y_0\) the decision year and the first year</li>
+        <li>\(Y_k\) years it stands for: the step, or fewer at the end</li>
+        <li>\(L\) the plant's lifetime</li>
       </ul>
       <ul class="gd-facts">
         <li>The default climate (summer peak) has four seasons of 91.25 days, each one typical day, at 100%, 86%, 90% and 84% of the peak level from summer to spring, so a decision year is 96 hours and every hour weighs 91.25. A weekday and a weekend day per season doubles that; a typical week makes it seven times.</li>
@@ -548,6 +561,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

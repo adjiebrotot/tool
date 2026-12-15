@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -348,16 +349,18 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">The tool fits one regression to your listings: the price explained as the sum of what each feature is worth, the way an appraiser prices a house by its rooms and land. It then prices each item you want with it. The headline is the <strong>gap</strong>: how far an asking price sits from that fair price.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Fair price</span> <var>F</var> = <var>P̂</var>( <var>x</var><sub>item</sub> )<small>the model, at the item's features</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Gap</span> = <var>A</var> − <var>F</var>,  <span class="gd-eq-l">Gap %</span> = <span class="gd-frac"><span><var>A</var> − <var>F</var></span><span><var>F</var></span></span><small>below zero: asking under the fair price</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Range</span> = <var>F</var> ± RMSE<small>Log-linear: <var>F</var> × e<sup>±<var>s</var></sup></small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Fair price</span> \[ F = \hat{P}(x_{\text{item}}) \] <small>the model, at the item's features</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Gap</span> \[ \text{Gap} = A - F, \qquad \text{Gap}\,\% = \frac{A - F}{F} \] <small>below zero: asking under the fair price</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Range</span> \[ F \pm \mathrm{RMSE} \] <small>Log-linear: \(F e^{\pm s}\)</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P̂</var>the price model, fitted to the listings only</li>
-        <li><var>x</var><sub>item</sub>the item's features, a Year as its age now</li>
-        <li><var>A</var>the item's asking price</li>
-        <li><var>F</var>its fair price, in the current year's money</li>
-        <li>RMSE the typical error: how far listings sit from the model</li>
-        <li><var>s</var>the same typical error, on the log of the price</li>
+        <li>\(\hat{P}\) the price model, fitted to the listings only</li>
+        <li>\(x_{\text{item}}\) the item's features, a Year as its age now</li>
+        <li>\(A\) the item's asking price</li>
+        <li>\(F\) its fair price, in the current year's money</li>
+        <li>\(\mathrm{RMSE}\) the typical error: how far listings sit from the model</li>
+        <li>\(s\) the same typical error, on the log of the price</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Quick Start</th><th>Model fit (R²)</th><th>Typical error</th><th>Best value</th></tr></thead>
@@ -380,20 +383,22 @@
     <section class="gd-sec card" id="m-data" aria-labelledby="m-data-h">
       <h2 id="m-data-h">Market data: what the model learns from</h2>
       <p class="gd-sub">Each listing becomes one point: a price in today's money and a row of features. The model is the line, or plane, that sits closest to all the points at once: least squares.</p>
-      <div class="gd-eq"><var>P</var><sub><var>i</var></sub><sup>*</sup> = <var>P</var><sub><var>i</var></sub> × (1 + <var>π</var>)<sup><var>C</var> − <var>Y</var><sub><var>i</var></sub></sup><small>a price in the current year's money</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Age</span> = <var>Y</var><sub><var>i</var></sub> − year,  <span class="gd-eq-l">Yes</span> = 1,  <span class="gd-eq-l">No</span> = 0<small>a Year and a Yes/No as features</small></div>
-      <div class="gd-eq"><var>z</var><sub><var>ij</var></sub> = <span class="gd-frac"><span><var>x</var><sub><var>ij</var></sub> − <var>μ</var><sub><var>j</var></sub></span><span><var>σ</var><sub><var>j</var></sub></span></span><small>each feature put on one scale</small></div>
-      <div class="gd-eq">minimise <span class="gd-sum">Σ</span><sub><var>i</var></sub> ( <var>y</var><sub><var>i</var></sub> − <var>β</var><sub>0</sub> − <span class="gd-sum">Σ</span><sub><var>j</var></sub> <var>β</var><sub><var>j</var></sub> <var>z</var><sub><var>ij</var></sub> )<sup>2</sup> + <var>n</var><var>λ</var> <span class="gd-sum">Σ</span><sub><var>j</var></sub> <var>β</var><sub><var>j</var></sub><sup>2</sup><small><var>y</var> = <var>P</var><sup>*</sup>, or ln <var>P</var><sup>*</sup> for Log-linear</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Today's money</span> \[ P_i^{*} = P_i \, (1 + \pi)^{\,C - Y_i} \] <small>a price in the current year's money</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Age</span> \[ \text{age} = Y_i - \text{Year} \] <small>a Year feature as an age; a Yes/No as 1 or 0</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">One scale</span> \[ z_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j} \] <small>each feature standardised</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Fit</span> \[ \min_{\beta} \; \sum_{i=1}^{n} \Big( y_i - \beta_0 - \sum_{j} \beta_j z_{ij} \Big)^2 + n \lambda \sum_{j} \beta_j^2 \] <small>\(y_i = P_i^{*}\), or \(\ln P_i^{*}\) for Log-linear</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P</var><sub><var>i</var></sub>the price of listing <var>i</var>, as listed</li>
-        <li><var>Y</var><sub><var>i</var></sub>its data year (blank: the current year)</li>
-        <li><var>C</var>the current year</li>
-        <li><var>π</var>inflation, a year</li>
-        <li><var>x</var><sub><var>ij</var></sub>feature <var>j</var> of listing <var>i</var></li>
-        <li><var>μ</var><sub><var>j</var></sub>, <var>σ</var><sub><var>j</var></sub>that feature's mean and spread over the listings</li>
-        <li><var>n</var>the number of complete listings</li>
-        <li><var>λ</var>the ridge penalty; 0 for every other model</li>
-        <li><var>β</var>the fitted effects, turned back into price per unit</li>
+        <li>\(P_i\) the price of listing \(i\), as listed</li>
+        <li>\(Y_i\) its data year (blank: the current year)</li>
+        <li>\(C\) the current year</li>
+        <li>\(\pi\) inflation, a year</li>
+        <li>\(x_{ij}\) feature \(j\) of listing \(i\)</li>
+        <li>\(\mu_j,\ \sigma_j\) that feature's mean and spread over the listings</li>
+        <li>\(n\) the number of complete listings</li>
+        <li>\(\lambda\) the ridge penalty; 0 for every other model</li>
+        <li>\(\beta_0,\ \beta_j\) the fitted intercept and effects, turned back into price per unit</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -431,13 +436,16 @@
     <section class="gd-sec card" id="m-items" aria-labelledby="m-items-h">
       <h2 id="m-items-h">Items to buy: priced, never fitted</h2>
       <p class="gd-sub">An item goes through the same features as the listings, aged from the current year, and the fitted model gives its price. Its asking price is then compared with that.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Age</span> = <var>C</var> − year,  <var>F</var> = <var>P̂</var>( <var>x</var><sub>item</sub> )<small>an item is always this year</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Best value</span> = the lowest <span class="gd-frac"><span><var>A</var> − <var>F</var></span><span><var>F</var></span></span> among items with an asking price</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Age</span> \[ \text{age} = C - \text{Year}, \qquad F = \hat{P}(x_{\text{item}}) \] <small>an item is always this year</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Best value</span> \[ \underset{\text{items with an asking price}}{\arg\min} \; \frac{A - F}{F} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>C</var>the current year</li>
-        <li><var>x</var><sub>item</sub>the item's features</li>
-        <li><var>A</var>its asking price</li>
-        <li><var>F</var>its fair price</li>
+        <li>\(\hat{P}\) the price model</li>
+        <li>\(C\) the current year</li>
+        <li>\(x_{\text{item}}\) the item's features</li>
+        <li>\(A\) its asking price</li>
+        <li>\(F\) its fair price</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -460,16 +468,21 @@
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
       <h2 id="m-assume-h">Assumptions: money, time and the model's shape</h2>
       <p class="gd-sub">The modelling approach is a statement about how a price responds to a feature: by a fixed amount, by a fixed percentage, by an amount that bends, or by an amount pulled toward the average.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Linear</span> <var>P̂</var> = <var>α</var> + <span class="gd-sum">Σ</span> <var>α</var><sub><var>j</var></sub> <var>x</var><sub><var>j</var></sub><small>each unit adds a fixed amount</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Log-linear</span> ln <var>P̂</var> = <var>α</var> + <span class="gd-sum">Σ</span> <var>α</var><sub><var>j</var></sub> <var>x</var><sub><var>j</var></sub><small>each unit moves the price by e<sup><var>α</var><sub><var>j</var></sub></sup> − 1</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Ridge</span> Linear, fitted with <var>n</var><var>λ</var> <span class="gd-sum">Σ</span> <var>β</var><sub><var>j</var></sub><sup>2</sup> added<small>an effect on its own shrinks to about 1 ÷ (1 + <var>λ</var>)</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Quadratic terms</span> <var>P̂</var> = <var>α</var> + <span class="gd-sum">Σ</span> <var>α</var><sub><var>j</var></sub> <var>x</var><sub><var>j</var></sub> + <span class="gd-sum">Σ</span> <var>α</var><sub><var>jj</var></sub> <var>x</var><sub><var>j</var></sub><sup>2</sup><small>a Number or Year can bend; a Yes/No stays straight</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Linear</span> \[ \hat{P} = \alpha + \sum_{j} \alpha_j x_j \] <small>each unit adds a fixed amount</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Log-linear</span> \[ \ln \hat{P} = \alpha + \sum_{j} \alpha_j x_j \] <small>each unit moves the price by \(e^{\alpha_j} - 1\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Ridge</span> \[ \hat{P} = \alpha + \sum_{j} \alpha_j x_j, \quad \text{fitted with } n \lambda \sum_{j} \beta_j^2 \text{ added} \] <small>an effect on its own shrinks to about \(1/(1 + \lambda)\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Quadratic terms</span> \[ \hat{P} = \alpha + \sum_{j} \alpha_j x_j + \sum_{j} \alpha_{jj} x_j^2 \] <small>a Number or Year can bend; a Yes/No stays straight</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>α</var>the intercept: the price with every feature at zero</li>
-        <li><var>α</var><sub><var>j</var></sub>the effect of feature <var>j</var>, per unit</li>
-        <li><var>α</var><sub><var>jj</var></sub>its bend, per unit squared</li>
-        <li><var>β</var><sub><var>j</var></sub>the same effect on the standardised scale</li>
-        <li><var>λ</var>the ridge penalty</li>
+        <li>\(\hat{P}\) the model's price</li>
+        <li>\(x_j\) feature \(j\) of the item or listing</li>
+        <li>\(n\) the number of complete listings</li>
+        <li>\(\alpha\) the intercept: the price with every feature at zero</li>
+        <li>\(\alpha_j\) the effect of feature \(j\), per unit</li>
+        <li>\(\alpha_{jj}\) its bend, per unit squared</li>
+        <li>\(\beta_j\) the same effect on the standardised scale</li>
+        <li>\(\lambda\) the ridge penalty</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -496,14 +509,18 @@
     <section class="gd-sec card" id="m-fit" aria-labelledby="m-fit-h">
       <h2 id="m-fit-h">The fit, the range and the chart</h2>
       <p class="gd-sub">How the answer, the three figures and the chart are worked out from the fitted model.</p>
-      <div class="gd-eq"><span class="gd-eq-l">R²</span> = 1 − <span class="gd-frac"><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var><sub><var>i</var></sub> )<sup>2</sup></span><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>m</var> )<sup>2</sup></span></span><small>on the price, for every model</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">RMSE</span> = √ <span class="gd-frac"><span><span class="gd-sum">Σ</span> ( <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var><sub><var>i</var></sub> )<sup>2</sup></span><span><var>n</var> − <var>k</var> − 1</span></span><small>the typical error, the square root of the whole</small></div>
-      <div class="gd-eq"><span class="gd-eq-l">Dot</span> = <var>P</var><sub><var>i</var></sub><sup>*</sup> − <var>P̂</var>( <var>x</var><sub><var>i</var></sub> ) + <var>P̂</var>( <var>x</var><sub><var>i</var></sub>, others held )<small>Log-linear: the same as a ratio</small></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">R²</span> \[ R^2 = 1 - \frac{\sum_{i=1}^{n} (P_i^{*} - \hat{P}_i)^2}{\sum_{i=1}^{n} (P_i^{*} - m)^2} \] <small>on the price, for every model</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">RMSE</span> \[ \mathrm{RMSE} = \sqrt{\frac{\sum_{i=1}^{n} (P_i^{*} - \hat{P}_i)^2}{n - k - 1}} \] <small>the typical error</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Dot</span> \[ \text{dot}_i = P_i^{*} - \hat{P}(x_i) + \hat{P}\big( x_i^{\text{held}} \big) \] <small>Log-linear: the same as a ratio</small></div>
+      </div>
       <ul class="gd-where">
-        <li><var>P̂</var><sub><var>i</var></sub>the model's price for listing <var>i</var></li>
-        <li><var>m</var>the average listing, in today's money</li>
-        <li><var>k</var>the terms fitted: 3 for the Camry, 5 with Quadratic</li>
-        <li>others held every feature not on an axis at the Hold others at value</li>
+        <li>\(P_i^{*}\) listing \(i\)'s price in today's money</li>
+        <li>\(\hat{P}_i\) the model's price for listing \(i\)</li>
+        <li>\(n\) the number of complete listings</li>
+        <li>\(m\) the average listing, in today's money</li>
+        <li>\(k\) the terms fitted: 3 for the Camry, 5 with Quadratic</li>
+        <li>\(x_i,\ x_i^{\text{held}}\) listing \(i\)'s features, and the same with every feature not on an axis at the Hold others at value</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -635,6 +652,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->

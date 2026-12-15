@@ -91,6 +91,7 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261204">
 <link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
 <body class="light" data-guide-live="scenes.js">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -380,20 +381,22 @@
     <section class="gd-sec card" id="model" aria-labelledby="model-h">
       <h2 id="model-h">The model in one picture</h2>
       <p class="gd-sub">Two curves over age. One is what your investment has grown to if you never stop paying in. The other is the pot you would need if you stopped at that age. The tool's answer is where the first catches the second.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Freedom age</span> = the first <var>a</var> with <var>W</var><sub><var>c</var></sub>(<var>a</var>) ≥ <var>Pot</var>(<var>a</var>)</div>
+      <div class="gd-eq"><span class="gd-eq-l">Freedom age</span> \[ a^{*} = \min \{\, a : W_c(a) \ge \mathit{Pot}(a) \,\} \] <small>the first age the investment reaches the pot</small></div>
       <ul class="gd-where">
-        <li><var>a</var>an age, tried month by month from today</li>
-        <li><var>W<sub>c</sub>(a)</var>what the investment has grown to by that age, never drawn on, reached in at least <var>c</var> percent of futures</li>
-        <li><var>Pot(a)</var>the pot that funds the rest of your life from that age, for your goal</li>
-        <li><var>c</var>the Investment outcome chance: at 50% the line is the expected return's</li>
+        <li>\(a\) an age, tried month by month from today</li>
+        <li>\(W_c(a)\) what the investment has grown to by that age, never drawn on, reached in at least \(c\) percent of futures</li>
+        <li>\(\mathit{Pot}(a)\) the pot that funds the rest of your life from that age, for your goal</li>
+        <li>\(c\) the Investment outcome chance: at 50% the line is the expected return's</li>
       </ul>
-      <div class="gd-eq"><span class="gd-eq-l">Real return</span> <var>r</var><sub>r</sub> = <span class="gd-frac"><span>1 + <var>r</var></span><span>1 + <var>i</var></span></span> − 1</div>
-      <div class="gd-eq"><span class="gd-eq-l">Monthly</span> <var>r</var><sub>m</sub> = (1 + <var>r</var><sub>r</sub>)<sup>1/12</sup> − 1</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Real return</span> \[ r_{\text{r}} = \frac{1 + r}{1 + i} - 1 \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Monthly</span> \[ r_{\text{m}} = (1 + r_{\text{r}})^{1/12} - 1 \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>r</var>the Expected return (CAGR), before inflation</li>
-        <li><var>i</var>the Inflation rate</li>
-        <li><var>r<sub>r</sub></var>the real return a year, by Fisher rather than subtraction</li>
-        <li><var>r<sub>m</sub></var>the real return a month, which every step compounds</li>
+        <li>\(r\) the Expected return (CAGR), before inflation</li>
+        <li>\(i\) the Inflation rate</li>
+        <li>\(r_{\text{r}}\) the real return a year, by Fisher rather than subtraction</li>
+        <li>\(r_{\text{m}}\) the real return a month, which every step compounds</li>
       </ul>
       <ul class="gd-facts">
         <li>Everything runs in today's money, month by month. Your spending is entered in today's money and stays flat in real terms, so inflation never has to be added back to it; it lives in the real return instead. A figure in the money of the day is only made for display: today's figure × (1 + <var>i</var>)<sup><var>y</var></sup>.</li>
@@ -406,16 +409,18 @@
     <section class="gd-sec card" id="m-you" aria-labelledby="m-you-h">
       <h2 id="m-you-h">You: ages, money in and money out</h2>
       <p class="gd-sub">What you add to the investment each month while you work depends on which figure you entered. The two are different models, and the panel says which one is running.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Savings model</span> <var>S</var>(<var>t</var>) = <var>S</var><sub>0</sub> × (1 + <var>g</var><sub>m</sub>)<sup><var>t</var></sup></div>
-      <div class="gd-eq"><span class="gd-eq-l">Net income model</span> <var>S</var>(<var>t</var>) = <var>I</var><sub>0</sub> × (1 + <var>g</var><sub>m</sub>)<sup><var>t</var></sup> − <var>E</var>(<var>t</var>)</div>
-      <div class="gd-eq"><span class="gd-eq-l">Retirement spending</span> <var>X</var><sub>r</sub> = <var>X</var> × <var>pct</var> ÷ 100</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Savings model</span> \[ S(t) = S_0 \, (1 + g_{\text{m}})^{t} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Net income model</span> \[ S(t) = I_0 \, (1 + g_{\text{m}})^{t} - E(t) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Retirement spending</span> \[ X_{\text{r}} = \frac{p}{100} \, X \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>S(t)</var>what you add in month <var>t</var> from today, while you work</li>
-        <li><var>S<sub>0</sub>, I<sub>0</sub></var>the savings or net income you entered, as a month</li>
-        <li><var>g<sub>m</sub></var>the real monthly growth of Growth of that amount, by Fisher</li>
-        <li><var>E(t)</var>what you spend in a working month: living expenses, or a life stage</li>
-        <li><var>X, X<sub>r</sub></var><strong>Living expenses</strong> and Retirement expenses, monthly</li>
-        <li><var>pct</var>retirement as a % of living, or enter an amount instead</li>
+        <li>\(S(t)\) what you add in month \(t\) from today, while you work</li>
+        <li>\(S_0,\ I_0\) the savings or net income you entered, as a month</li>
+        <li>\(g_{\text{m}}\) the real monthly growth of Growth of that amount, by Fisher</li>
+        <li>\(E(t)\) what you spend in a working month: living expenses, or a life stage</li>
+        <li>\(X,\ X_{\text{r}}\) <strong>Living expenses</strong> and Retirement expenses, monthly</li>
+        <li>\(p\) retirement as a % of living, or enter an amount instead</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -442,12 +447,16 @@
     <section class="gd-sec card" id="m-stages" aria-labelledby="m-stages-h">
       <h2 id="m-stages-h">Life stages</h2>
       <p class="gd-sub">A stage is a span of ages, [from, to), with a level of its own. Stages run in list order and never overlap; a gap between them falls back to the base level.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Spending at <var>a</var></span> = the stage covering <var>a</var>, else <var>X</var> working, <var>X</var><sub>r</sub> retired</div>
-      <div class="gd-eq"><span class="gd-eq-l">A stage of income</span> = <var>L</var> × (1 + <var>g</var><sub>m,s</sub>)<sup><var>m</var></sup></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Spending at \(a\)</span> \[ X(a) = \begin{cases} X_s &amp; \text{stage } s \text{ covers } a \\ X &amp; \text{no stage, working} \\ X_{\text{r}} &amp; \text{no stage, retired} \end{cases} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">A stage of income</span> \[ I_s(m) = L \, (1 + g_{\text{m},s})^{m} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>L</var>what the stage pays when it starts, in today's money</li>
-        <li><var>g<sub>m,s</sub></var>the stage's own growth, made real and monthly</li>
-        <li><var>m</var>months from the later of its start and today</li>
+        <li>\(X_s\) the spending stage \(s\) sets</li>
+        <li>\(X,\ X_{\text{r}}\) Living expenses and Retirement expenses, monthly</li>
+        <li>\(L\) what the stage pays when it starts, in today's money</li>
+        <li>\(g_{\text{m},s}\) the stage's own growth, made real and monthly</li>
+        <li>\(m\) months from the later of its start and today</li>
         <li>Income while working: the stage covering that age, else your first stage</li>
         <li>Income once retired: a stage covering that age if it is still paid, else nothing</li>
       </ul>
@@ -475,12 +484,12 @@
     <section class="gd-sec card" id="m-invest" aria-labelledby="m-invest-h">
       <h2 id="m-invest-h">Investment: how the pot grows</h2>
       <p class="gd-sub">While you work, the balance earns a month's return, then that month's saving lands on top.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Accumulation</span> <var>W</var>(<var>t</var> + 1) = <var>W</var>(<var>t</var>) × (1 + <var>r</var><sub>m</sub>) + <var>S</var>(<var>t</var>)</div>
+      <div class="gd-eq"><span class="gd-eq-l">Accumulation</span> \[ W(t + 1) = W(t) \times (1 + r_{\text{m}}) + S(t) \]</div>
       <ul class="gd-where">
-        <li><var>W(t)</var>the balance after <var>t</var> months, never drawn on</li>
-        <li><var>W(0)</var><strong>Invested assets today</strong></li>
-        <li><var>r<sub>m</sub></var>the real monthly return</li>
-        <li><var>S(t)</var>that month's saving, from the You tab</li>
+        <li>\(W(t)\) the balance after \(t\) months, never drawn on</li>
+        <li>\(W(0)\) <strong>Invested assets today</strong></li>
+        <li>\(r_{\text{m}}\) the real monthly return</li>
+        <li>\(S(t)\) that month's saving, from the You tab</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -503,14 +512,17 @@
     <section class="gd-sec card" id="m-goal" aria-labelledby="m-goal-h">
       <h2 id="m-goal-h">Goal: the pot needed to stop</h2>
       <p class="gd-sub">Once you stop, each month's spending comes out at the start of the month and the rest earns the return. The pot needed is the smallest that never goes below zero and meets your goal at the end. With flat spending and no pension that is a textbook annuity.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Just Die</span> <var>Pot</var> = <var>X</var><sub>r</sub> × <span class="gd-frac"><span>1 − (1 + <var>r</var><sub>m</sub>)<sup>−<var>n</var></sup></span><span><var>r</var><sub>m</sub></span></span> × (1 + <var>r</var><sub>m</sub>)</div>
-      <div class="gd-eq"><span class="gd-eq-l">Leave a Legacy</span> <var>Pot</var> = the Just Die pot + <span class="gd-frac"><span><var>L</var></span><span>(1 + <var>r</var><sub>m</sub>)<sup><var>n</var></sup></span></span></div>
-      <div class="gd-eq"><span class="gd-eq-l">Die Rich</span> <var>Pot</var> = <var>X</var><sub>r</sub> × <span class="gd-frac"><span>1 + <var>r</var><sub>m</sub></span><span><var>r</var><sub>m</sub></span></span></div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Just Die</span> \[ \mathit{Pot} = X_{\text{r}} \, \frac{1 - (1 + r_{\text{m}})^{-n}}{r_{\text{m}}} \, (1 + r_{\text{m}}) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Leave a Legacy</span> \[ \mathit{Pot} = \mathit{Pot}_{\text{Just Die}} + \frac{L}{(1 + r_{\text{m}})^{n}} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Die Rich</span> \[ \mathit{Pot} = X_{\text{r}} \, \frac{1 + r_{\text{m}}}{r_{\text{m}}} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>X<sub>r</sub></var>retirement spending a month, less any pension or income still paid</li>
-        <li><var>n</var>months from the age you stop to your life expectancy</li>
-        <li>Just Die is an annuity paid in advance; Die Rich a perpetuity, which needs <var>r<sub>m</sub></var> above 0</li>
-        <li><var>L</var>the Amount to leave behind, in today's money</li>
+        <li>\(X_{\text{r}}\) retirement spending a month, less any pension or income still paid</li>
+        <li>\(r_{\text{m}}\) the real monthly return</li>
+        <li>\(n\) months from the age you stop to your life expectancy</li>
+        <li>Just Die is an annuity paid in advance; Die Rich a perpetuity, which needs \(r_{\text{m}}\) above 0</li>
+        <li>\(L\) the Amount to leave behind, in today's money</li>
       </ul>
       <ul class="gd-facts">
         <li>One pass for any plan. With a pension, stages or a draw that changes, each month adds a "never below zero" bound and the goal adds one at the end; the pot needed is the largest of them. Die Rich asks that the pot at age 120 could go on for ever on the draw at that age.</li>
@@ -534,24 +546,31 @@
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
       <h2 id="m-assume-h">Assumptions: inflation, and how sure the answer is</h2>
       <p class="gd-sub">A single average return hides the order the good and bad years come in. The tool works out the spread of futures instead, in one pass rather than by simulating thousands of them.</p>
-      <div class="gd-eq"><span class="gd-eq-l">A month's real growth</span> = <var>e</var><sup><var>μ</var> + <var>s</var><var>z</var></sup></div>
-      <div class="gd-eq"><var>μ</var> = ln(1 + <var>r</var><sub>r</sub>) ÷ 12,   <var>s</var> = <var>σ</var> × √(1/12)</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">A month's real growth</span> \[ G = e^{\mu + s z} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Drift and spread</span> \[ \mu = \frac{\ln(1 + r_{\text{r}})}{12}, \qquad s = \frac{\sigma}{\sqrt{12}} \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>z</var>a standard normal draw, independent month to month</li>
-        <li><var>μ</var>the drift: the CAGR, so a lump sum's middle future is the expected line</li>
-        <li><var>σ</var>the Volatility</li>
+        <li>\(G\) what a month multiplies the balance by</li>
+        <li>\(z\) a standard normal draw, independent month to month</li>
+        <li>\(r_{\text{r}}\) the real return a year</li>
+        <li>\(\mu\) the drift: the CAGR, so a lump sum's middle future is the expected line</li>
+        <li>\(\sigma\) the Volatility</li>
       </ul>
       <ul class="gd-facts">
         <li>So returns are lognormal. A balance is many deposits, each grown over a different stretch, and that sum has no formula of its own. The tool reads each horizon through one normal factor that weighs every month by the money at stake in it (the comonotonic approximation of Kaas, Dhaene and Goovaerts, 2000), and takes each deposit's exact average given that factor.</li>
         <li>Worked out, not simulated. A percentile <var>q</var> is that factor at <var>Φ</var><sup>−1</sup>(<var>q</var>): no random numbers, the same answer every run, exact for a single lump sum. Against 5,000 simulated futures on every Quick Start, the 90% confidence pot agrees to about 1% and the chance it works to about a percentage point.</li>
       </ul>
-      <div class="gd-eq"><span class="gd-eq-l">Investment line</span> <var>W</var><sub><var>c</var></sub>(<var>t</var>) = min( <var>W</var>(<var>t</var>), <var>W</var><sub>1 − <var>c</var></sub>(<var>t</var>) )</div>
-      <div class="gd-eq"><span class="gd-eq-l">Chance it works</span> = <var>Φ</var>(−<var>z</var>*)</div>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Investment line</span> \[ W_c(t) = \min\big( W(t),\ W_{1-c}(t) \big) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Chance it works</span> \[ \Pr(\text{works}) = \Phi(-z^{*}) \]</div>
+      </div>
       <ul class="gd-where">
-        <li><var>W(t)</var>the expected-return balance</li>
-        <li><var>W<sub>1 − c</sub>(t)</var>the balance at percentile 1 − <var>c</var> of futures</li>
-        <li><var>Φ</var>the standard normal distribution</li>
-        <li><var>z*</var>the score at which the pot needed equals the balance you stop with</li>
+        <li>\(W(t)\) the expected-return balance</li>
+        <li>\(c\) the Investment outcome chance</li>
+        <li>\(W_{1-c}(t)\) the balance at percentile \(1 - c\) of futures</li>
+        <li>\(\Phi\) the standard normal distribution</li>
+        <li>\(z^{*}\) the score at which the pot needed equals the balance you stop with</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
@@ -573,10 +592,12 @@
     <section class="gd-sec card" id="m-cash" aria-labelledby="m-cash-h">
       <h2 id="m-cash-h">Cashflows: stopping at one age</h2>
       <p class="gd-sub">The Cashflows board saves until the slider's age, then lives off whatever is there. This is the only place a withdrawal appears.</p>
-      <div class="gd-eq"><span class="gd-eq-l">Drawdown</span> <var>W</var>(<var>t</var> + 1) = ( <var>W</var>(<var>t</var>) − <var>X</var><sub>r</sub>(<var>t</var>) + <var>P</var>(<var>t</var>) ) × (1 + <var>r</var><sub>m</sub>)</div>
+      <div class="gd-eq"><span class="gd-eq-l">Drawdown</span> \[ W(t + 1) = \big( W(t) - X_{\text{r}}(t) + P(t) \big) (1 + r_{\text{m}}) \]</div>
       <ul class="gd-where">
-        <li><var>X<sub>r</sub>(t)</var>that month's retirement spending, or a stage's</li>
-        <li><var>P(t)</var>a pension, or a stage still paid</li>
+        <li>\(W(t)\) the balance after \(t\) months</li>
+        <li>\(X_{\text{r}}(t)\) that month's retirement spending, or a stage's</li>
+        <li>\(r_{\text{m}}\) the real monthly return</li>
+        <li>\(P(t)\) a pension, or a stage still paid</li>
         <li>Before it: working months follow the investment line at your outcome chance</li>
       </ul>
       <div class="gd-table-wrap"><table class="gd-table">
@@ -722,6 +743,8 @@
 <script src="../../shared.js?v=20261204" defer></script>
 <script src="../abbr.js" defer></script>
 <!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
 <script src="../../guide-live.js"></script>
 <script src="../../guide-shared.js"></script>
 <!--/email_off-->
