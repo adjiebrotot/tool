@@ -294,7 +294,7 @@ export function createStage(app, host) {
     const gp = e.button === 0 && e.target.closest && e.target.closest('[data-g]');
     if (gp && grip) {
       const m = toModel(e.clientX, e.clientY);
-      gest = { kind: 'grip', k: gp.getAttribute('data-g'), sx: e.clientX, sy: e.clientY, m0: m, moved: false, F: grip.F };
+      gest = { kind: 'grip', k: gp.getAttribute('data-g'), cur: getComputedStyle(gp).cursor, sx: e.clientX, sy: e.clientY, m0: m, moved: false, F: grip.F };
       host.setPointerCapture(e.pointerId);
       return;
     }
@@ -337,6 +337,8 @@ export function createStage(app, host) {
     if (gest && gest.kind === 'grip') {
       if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
       gest.moved = true;
+      // The handle's own cursor stays on while it is dragged (its dot is hidden then)
+      if (gest.cur) { host.style.setProperty('--sdb-grip-cursor', gest.cur); host.setAttribute('data-grip-cursor', ''); }
       host.classList.add('is-dragging');
       gripMove(gest, e);
       status();
@@ -407,6 +409,7 @@ export function createStage(app, host) {
     if (gest.kind === 'pinch') { if (pts.size === 0) gest = null; return; }
     const G = gest; gest = null;
     host.classList.remove('is-panning', 'is-dragging');
+    host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
     if (G.kind === 'grip') {
       ghost('');
@@ -579,6 +582,8 @@ export function createStage(app, host) {
     const a = ((Math.atan2(dy, dx) * 180 / Math.PI) % 180 + 180) % 180;
     return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
   }
+  // A corner always sizes on the slant, whatever the box's proportions: ↘↖ or ↙↗ by the quarter it is in
+  function cornerCursor(dx, dy) { return dx * dy > 0 ? 'nwse-resize' : 'nesw-resize'; }
   function drawGrips() {
     const old = svg.querySelector('.sd-grips');
     if (old) old.remove();
@@ -598,7 +603,7 @@ export function createStage(app, host) {
       g += '<polygon class="sd-grip-box" points="' + corners.map(q => q[0].toFixed(2) + ',' + q[1].toFixed(2)).join(' ') + '" style="stroke-width:' + sw + 'px;stroke-dasharray:' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"/>';
       const c0 = W((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
       for (const H of GR.planHandles(F)) {
-        const p = W(H.at[0], H.at[1]), cur = resizeCursor(p[0] - c0[0], p[1] - c0[1]);
+        const p = W(H.at[0], H.at[1]), cur = (H.k.length > 2 ? cornerCursor : resizeCursor)(p[0] - c0[0], p[1] - c0[1]);
         const what = H.k.length > 2 ? 'Drag to size it from this corner' : 'Drag to stretch it from this side';
         g += sq(p, H.k, cur, what + ' (Alt: about its middle)');
       }

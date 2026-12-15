@@ -899,14 +899,44 @@ export function createView3d(app, host, msg) {
     }
     requestRender();
   }
+  /* Is world point p behind the item's own box, seen from the camera? The box is shrunk a little so
+     the dots on its skin (its bottom edges and corners, its top) count as in front of it. */
+  function behindBox(F, p) {
+    const e = 0.03, b = F.box, cam = camera.position;
+    const a = GR.toLocal(F, [cam.x, cam.y]), q = GR.toLocal(F, [p.x, p.y]);
+    const A = [a[0], a[1], cam.z], d = [q[0] - a[0], q[1] - a[1], p.z - cam.z];
+    const lo = [b.x0 + e, b.y0 + e, 0.1], hi = [b.x1 - e, b.y1 - e, Math.max(0.15, F.top - e)];
+    let t0 = 0, t1 = 1;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(d[i]) < 1e-9) { if (A[i] < lo[i] || A[i] > hi[i]) return false; continue; }
+      let u = (lo[i] - A[i]) / d[i], w = (hi[i] - A[i]) / d[i];
+      if (u > w) { const x = u; u = w; w = x; }
+      t0 = Math.max(t0, u); t1 = Math.min(t1, w);
+      if (t0 > t1) return false;
+    }
+    return t0 > 0 && t0 < 1;
+  }
+  // The cursor a stretching dot shows: along its side on the screen, or on the slant at a corner
+  function dotCursor(k, dx, dy) {
+    if (k.length > 2) return dx * dy > 0 ? 'nwse-resize' : 'nesw-resize';
+    const a = ((Math.atan2(dy, dx) * 180 / Math.PI) % 180 + 180) % 180;
+    return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
+  }
   function placeGrips() {
     if (!gz || !camera) return;
     const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
+    const F = gz.F.gate ? null : (gz.Fv || gz.F);
+    let c = null;
+    if (F) { v.set(...GR.toWorld(F, (F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2), 0.05).project(camera); c = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }
     for (const D of gz.dots) {
       v.copy(D.p).project(camera);
-      const off = v.z > 1 || v.z < -1;
+      // Off the screen, or round the back of the box from this view: no dot (the one held stays)
+      const off = v.z > 1 || v.z < -1 || (F && D !== gz.active && behindBox(F, D.p));
       D.el.hidden = off;
-      if (!off) D.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * hh).toFixed(1) + 'px)';
+      if (off) continue;
+      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * hh;
+      D.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      if (c && /^[xy][+-]/.test(D.k)) D.el.style.cursor = dotCursor(D.k, x - c[0], y - c[1]);
     }
   }
   function rayAt(x, y) {
@@ -928,6 +958,7 @@ export function createView3d(app, host, msg) {
     e.preventDefault(); e.stopPropagation();
     const F = gz.F, el = D.el;
     el.setPointerCapture(e.pointerId);
+    gz.active = D;
     controls.enabled = false;
     const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
     const move = ev => gripDrag(G, ev);
@@ -982,6 +1013,7 @@ export function createView3d(app, host, msg) {
         try { gGhost = ghostOf({ S: layoutItem(app.d, GR.grippedItem(F.it, res)), ids: [F.id] }); } catch (err) { console.error(err); }
         if (gz.box) { gz.box.geometry.setAttribute('position', new T.Float32BufferAttribute(gripBox(F, res), 3)); }
         const after = frameAfter(F, res), nd = dotsOf(after);
+        gz.Fv = after;
         for (const D of gz.dots) { const q = nd.find(x => x.k === D.k); if (q) D.p.copy(q.p); }
       }
       if (gGhost) scene.add(gGhost);

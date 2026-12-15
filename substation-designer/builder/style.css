@@ -55,9 +55,12 @@ body.sdb-page { margin: 0; background: var(--bg); }
 /* ---- Canvas -------------------------------------------------------------------------------- */
 .sdb-canvas { position: absolute; inset: 0; overflow: hidden; background: var(--bg);
   background-image: radial-gradient(color-mix(in srgb, var(--muted) 28%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+/* The turning handle's cursor (CSS has no rotate cursor): a clockwise arrow, haloed for either theme */
+:root { --sdb-rot-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23fff' stroke-width='4.5'%3E%3Cpath d='M20 12a8 8 0 1 1-8-8c2.24 0 4.38.89 5.99 2.44L20 8.4'/%3E%3Cpath d='M20 3.6v4.8h-4.8'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='2'%3E%3Cpath d='M20 12a8 8 0 1 1-8-8c2.24 0 4.38.89 5.99 2.44L20 8.4'/%3E%3Cpath d='M20 3.6v4.8h-4.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 12 12, alias; }
 .sdb-stage { position: absolute; inset: 0; outline: none; touch-action: none; cursor: default; user-select: none; -webkit-user-select: none; }
 .sdb-stage.is-panning { cursor: grabbing; }
 .sdb-stage.is-dragging { cursor: move; }
+.sdb-stage.is-dragging[data-grip-cursor] { cursor: var(--sdb-grip-cursor); }
 .sdb-stage.is-drop { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
 .sdb-stage > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 50%; will-change: transform; }
 .sdb-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -202,7 +205,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-grips { pointer-events: none; }
 .sd-grips .sd-grip { fill: var(--sd-paper); stroke: var(--sd-sel); pointer-events: all; }
 .sd-grips .sd-grip:hover { fill: var(--sd-sel); }
-.sd-grips .sd-grip-rot { cursor: grab; fill: color-mix(in srgb, var(--sd-sel) 30%, var(--sd-paper)); }
+.sd-grips .sd-grip-rot { cursor: var(--sdb-rot-cursor); fill: color-mix(in srgb, var(--sd-sel) 30%, var(--sd-paper)); }
 .sd-grips .sd-grip-box, .sd-grips .sd-grip-stem { fill: none; stroke: var(--sd-sel); }
 .sdb-stage.is-dragging .sd-grips { display: none; }
 .sd-svg .is-ghosted { opacity: .18; }
@@ -590,7 +593,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-g3 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .sdb-g3-dot { position: absolute; left: 0; top: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; padding: 0; border-radius: 3px; border: 2px solid var(--sd-sel, var(--accent2)); background: var(--panel, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: auto; cursor: move; touch-action: none; }
 .sdb-g3-dot:hover, .sdb-g3-dot:focus-visible { background: var(--sd-sel, var(--accent2)); }
-.sdb-g3-dot.is-rot { border-radius: 50%; cursor: grab; background: color-mix(in srgb, var(--sd-sel, var(--accent2)) 30%, var(--panel, #fff)); }
+.sdb-g3-dot.is-rot { border-radius: 50%; cursor: var(--sdb-rot-cursor); background: color-mix(in srgb, var(--sd-sel, var(--accent2)) 30%, var(--panel, #fff)); }
 .sdb-g3-dot.is-z { cursor: ns-resize; }
 .sdb-g3-dot.is-gate { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; }
 .sdb-g3-dot[hidden] { display: none; }
