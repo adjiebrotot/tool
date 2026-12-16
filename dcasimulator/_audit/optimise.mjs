@@ -25,8 +25,9 @@
    (and which never do), a setting dropped when its field goes away, a period
    and its day setting kept apart, the two-setting limit, the run cap, the
    locked portfolio bar, Cancel, saved state (reload, a file, a file from
-   before the mode existed, a file naming settings that no longer exist), and
-   no page errors anywhere.
+   before the mode existed, a file naming settings that no longer exist),
+   Auto (a file saved playing reopens playing, the other picker greyed, a GIF
+   of one frame per mix), and no page errors anywhere.
 
    Prices are the page's own seeded simulated assets, so nothing is fetched;
    Chart.js and Plotly are served from _ref/.libcache/ (run
@@ -52,6 +53,21 @@ const fails = [];
 function ok(cond, msg, detail){
   if(cond){ passed++; if(process.env.VERBOSE) console.log('  PASS  ' + msg); }
   else { failed++; fails.push(msg); console.log('  FAIL  ' + msg + (detail ? '\n        ' + detail : '')); }
+}
+// The frames in a GIF, read off its blocks.
+function gifFrames(b){
+  if (b.slice(0, 6).toString() !== 'GIF89a') return -1;
+  let i = 13, n = 0;
+  if (b[10] & 0x80) i += 3 * (1 << ((b[10] & 7) + 1));
+  const sub = () => { while (b[i]) i += b[i] + 1; i++; };
+  while (i < b.length){
+    const t = b[i++];
+    if (t === 0x3B) return n;
+    if (t === 0x21){ i++; sub(); }
+    else if (t === 0x2C){ n++; const f = b[i + 8]; i += 9; if (f & 0x80) i += 3 * (1 << ((f & 7) + 1)); i++; sub(); }
+    else return -1;
+  }
+  return -1;
 }
 const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
 
@@ -83,6 +99,9 @@ async function openOn(settings, { vp = { width: 1400, height: 1000 } } = {}){
     return route.abort();
   });
   await ctx.addInitScript(([key, blob]) => {
+    // The "Saved" note shared.js shows after every download would cover the
+    // next click; set beforehand, this flag keeps it from being installed.
+    window.__abtDownloadGate = true;
     try {
       if (!sessionStorage.getItem('__seeded')) {
         localStorage.clear();
@@ -358,7 +377,7 @@ async function runCaseInner(c){
   const combos = vars.length === 1 ? vals[0].map((_, i) => [i]) : vals[0].flatMap((_, i) => vals[1].map((_, j) => [i, j]));
   const ran = combos.filter(pk => weightsAt(sc, vars, pk.map((i, k) => vals[k][i])));
   const want = wantDims.map(dims => [...new Set(ran.map(pk => dims.map(k => pk[k]).join(',')))].sort());
-  const pickers = await page.evaluate(() => [...document.querySelectorAll('#optPickWrap select')].map(s => ({ dims: s.dataset.dims.split(',').map(Number), opts: [...s.options].map(o => o.value).sort() })));
+  const pickers = await page.evaluate(() => [...document.querySelectorAll('#optPickWrap select')].map(s => ({ dims: s.dataset.dims.split(',').map(Number), opts: [...s.options].map(o => o.value).filter(v => v !== 'auto').sort() })));
   ok(JSON.stringify(pickers.map(x => x.dims)) === JSON.stringify(wantDims) && JSON.stringify(pickers.map(x => x.opts)) === JSON.stringify(want),
     c.name + ': the pickers offer exactly the runs that happened, a weight group in one', `${JSON.stringify(pickers)} vs ${JSON.stringify(wantDims)} ${JSON.stringify(want)}`);
   const sweep = await readSweep(page);
@@ -715,7 +734,7 @@ async function contracts(){
   await p.click('#optDoneBtn');
   await p.click('#simBtn'); await waitIdle(p);
   await p.waitForFunction(() => { const d = document.getElementById('optSurface'); return d && d.data && d.data.length; }, null, { timeout: 30000 });
-  const pair = await p.evaluate(() => ({ pickers: [...document.querySelectorAll('#optPickWrap select')].map(s => s.options.length), assum: document.getElementById('assumptions').innerText }));
+  const pair = await p.evaluate(() => ({ pickers: [...document.querySelectorAll('#optPickWrap select')].map(s => [...s.options].filter(o => o.value !== 'auto').length), assum: document.getElementById('assumptions').innerText }));
   ok(pair.pickers.join() === '12' && /Equities weight from 40 to 70% and Gold weight from 0 to 60%, Bonds taking up the difference\./.test(pair.assum) && (pair.assum.match(/taking up the difference|sharing the difference/g) || []).length === 1,
     'two weights run as one picker of the 12 mixes that ran, and What this assumes names their one slack once', JSON.stringify(pair).slice(0, 400));
   const [dlw] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => document.querySelector('.quick-start-row .scenario-io-btn[aria-label*="save" i]').click())]);
@@ -773,7 +792,7 @@ async function contracts(){
   await p.waitForFunction(() => !!document.getElementById('optSurface').data, null, { timeout: 30000 });
   const s1 = await p.evaluate(() => ({ title: document.getElementById('valueTitle').textContent, picks: [...document.querySelectorAll('#optPickWrap select')].map(s => s.value), metric: document.getElementById('optMetric').value, surface: !!(document.getElementById('optSurface').data) }));
   ok(s1.title === 'Optimisation: Sharpe' && s1.picks.join() === '2,1' && s1.metric === 'sharpe' && s1.surface, 'a saved sweep reopens on its metric, its pick and its surface', JSON.stringify(s1));
-  await p.selectOption('#optPick0', { index: 1 });
+  await p.selectOption('#optPick0', { index: 2 });   // index 0 is Auto
   await p.reload({ waitUntil: 'load' }); await waitIdle(p);
   await p.waitForFunction(() => !!document.getElementById('optSurface').data, null, { timeout: 30000 });
   const s2 = await p.evaluate(() => ({ btn: document.getElementById('simBtn').textContent, picks: [...document.querySelectorAll('#optPickWrap select')].map(s => s.value) }));
@@ -781,6 +800,30 @@ async function contracts(){
   const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => document.querySelector('.quick-start-row .scenario-io-btn[aria-label*="save" i]').click())]);
   const file = JSON.parse(readFileSync(await dl.path(), 'utf8'));
   ok(file.optimise && file.optimise.vars.length === 2 && file.optimise.metric === 'sharpe', 'the saved file carries the sweep', JSON.stringify(file.optimise));
+  await closeAll(o);
+  // Auto: a file saved while the weights played reopens playing. The other
+  // picker holds still and greys, Security Prices and the Detailed Breakdown
+  // read alike, the charts name the mix, and a GIF has a frame per mix.
+  o = await openOn(Object.assign(deep(S.cw), { optimise: { vars: [V('weight:1', 0, 100, 3, 'even'), V('rebal.buyFee', 0, 1, 2)], metric: 'roi', pick: [0, 1], auto: 0 } }));
+  p = o.page;
+  await p.waitForFunction(() => !!document.getElementById('optSurface').data, null, { timeout: 30000 });
+  const au = await p.evaluate(() => ({ picks: ['optPick0', 'optPick0_1', 'optPick1', 'optPick1_1'].map(id => document.getElementById(id).value),
+    dis: ['optPick0', 'optPick0_1', 'optPick1', 'optPick1_1'].map(id => document.getElementById(id).disabled), frame: DcaOptAuto.current().frameText(),
+    words: ['pricePngBtn', 'compPngBtn'].map(id => document.getElementById(id).getAttribute('data-share-words')) }));
+  ok(au.picks.join() === 'auto,auto,1,1' && au.dis.join() === 'false,false,true,true' && /^Target Weights = Equities \d+% · Bonds \d+% · Gold \d+%$/.test(au.frame) && au.words.every(w => w === 'Download as GIF'),
+    'a file saved on Auto reopens playing, the other picker greyed, Security Prices and the breakdown alike', JSON.stringify(au));
+  const compLast = () => p.evaluate(() => window.Chart.getChart(document.getElementById('compCanvas')).data.datasets.map(d => d.data[d.data.length - 1]).join());
+  const c0 = await compLast();
+  await p.waitForTimeout(await p.evaluate(() => DcaOptAuto.STEP_MS) + 400);
+  ok(c0 !== await compLast(), 'Auto moves the composition on to the next mix');
+  const [gdl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.evaluate(() => document.getElementById('pricePngBtn').click())]);
+  ok(gdl.suggestedFilename() === 'portfolio-security-prices.gif' && gifFrames(readFileSync(await gdl.path())) === 3, 'Download as GIF saves one frame per mix', gdl.suggestedFilename());
+  const [adl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => document.querySelector('.quick-start-row .scenario-io-btn[aria-label*="save" i]').click())]);
+  ok(JSON.parse(readFileSync(await adl.path(), 'utf8')).optimise.auto === 0, 'the saved file keeps the picker on Auto');
+  await p.selectOption('#optPick0_1', { index: 1 });
+  const af = await p.evaluate(() => ({ auto: DcaOptAuto.current().auto(), dis: document.getElementById('optPick1').disabled, words: document.getElementById('compPngBtn').getAttribute('data-share-words') }));
+  ok(af.auto === -1 && !af.dis && af.words === null, 'a mix picked stops Auto and frees the other picker', JSON.stringify(af));
+  ok(o.errors.length === 0, 'no page errors on Auto', o.errors.join(' | '));
   await closeAll(o);
   o = await openOn(deep(S.cw));
   ok(await o.page.evaluate(() => document.getElementById('simBtn').textContent === '▶ Simulate' && document.getElementById('valueTitle').textContent === 'Portfolio Value Over Time'), 'a file from before the mode opens comparing, as it always did');
@@ -798,7 +841,7 @@ async function contracts(){
   ok(/1 combination was skipped|skipped because the weights could not add up/.test(v.verdict), 'the verdict says how many runs were skipped', v.verdict);
   ok(v.tiles.join('|') === 'Best ROI|Your current setting|Worst ROI', 'the tiles are best, your setting and worst', v.tiles.join('|'));
   ok(/Gold taking up the difference/.test(v.assum) && /not a forecast/.test(v.assum), 'What this assumes names the slack and the caveat', v.assum.slice(0, 300));
-  const mix = await p.evaluate(() => ({ pickers: [...document.querySelectorAll('#optPickWrap label')].map(l => l.querySelector('span').textContent + ': ' + [...l.querySelector('select').options].map(o => o.textContent).join(' | ')),
+  const mix = await p.evaluate(() => ({ pickers: [...document.querySelectorAll('#optPickWrap label')].map(l => l.querySelector('span').textContent + ': ' + [...l.querySelector('select').options].filter(o => o.value !== 'auto').map(o => o.textContent).join(' | ')),
     warn: document.querySelector('.detail-header').innerText }));
   ok(mix.pickers.length === 1 && mix.pickers[0] === 'Target Weights: Equities 50% · Bonds 0% · Gold 50% | Equities 50% · Bonds 20% · Gold 30% | Equities 50% · Bonds 40% · Gold 10%' && !/cannot add up/.test(mix.warn),
     'the picker lists only the mixes that ran, every weight named, and no warning', JSON.stringify(mix));

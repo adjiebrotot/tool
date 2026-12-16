@@ -65,6 +65,9 @@ const row = (sel) => (S) => { const e = S.doc.querySelector(sel); return e && e.
 const scTab = (name) => (S) => [...S.doc.querySelectorAll('#scenarioTabs .sc-tab')].find(t => t.textContent.indexOf(name) >= 0);
 const pfTab = (name) => (S) => [...S.doc.querySelectorAll('#portfolioTabs .pf-tab')].find(t => t.textContent.indexOf(name) >= 0);
 const fold = (sel) => `${sel} .fold-btn`;
+// Portfolio Value Over Time and the Breakdown Table share the Detailed Breakdown card.
+const EQUITY = '.detail-subsection:has(#equityCanvas)';
+const TABLE = '.detail-subsection:has(#detailTable)';
 const top = (S) => S.scrollTo('.layout', 16, 500);           // the inputs card as tall as the frame
 const park = (S, x = 1272, y = 70) => S.glide(x, y, 500);    // in the right margin, off a chart's tooltip
 // The 1st-of-the-month SPY scenario of Monthly vs Weekly, open in the editor.
@@ -79,7 +82,7 @@ export const SCENES = [
       return { boxes: {
         inputs: '.layout > .controls',
         answer: ['#verdict', '.summary-row'],
-        charts: ['.chart-card:has(#priceCanvas)', '.chart-card:has(#equityCanvas)'],
+        charts: '.chart-card:has(#priceCanvas)',
         details: ['.detail-section', '.assumes-card'],
       } };
     },
@@ -92,7 +95,7 @@ export const SCENES = [
       return { boxes: {
         inputs: '.layout > .controls',
         answer: ['#verdict', '.summary-row'],
-        value: '#valueCard',
+        value: ['#valueCard', '#priceCard'],
         details: '.detail-section',
       } };
     },
@@ -299,8 +302,8 @@ export const SCENES = [
       await S.wait(600);
       S.mark('Portfolio Value');
       await S.focus();
-      await S.scrollTo('.chart-card:has(#equityCanvas)', 12, 900);
-      await S.focus('.chart-card:has(#equityCanvas)', { pad: 10 });
+      await S.scrollTo(EQUITY, 12, 900);
+      await S.focus(EQUITY, { pad: 10 });
       const ec = await S.box('#equityCanvas');
       await S.glide(ec.x + ec.width * 0.4, ec.y + ec.height * 0.5, 700);
       await S.glide(ec.x + ec.width * 0.9, ec.y + ec.height * 0.4, 1400);
@@ -312,12 +315,12 @@ export const SCENES = [
     name: 'details',
     async run(S) {
       await quick(S, 'monthly-weekly', '$520');
-      await S.scrollTo('.detail-section', 300, 400);
+      await S.scrollTo(TABLE, 300, 400);
       S.begin();
-      S.mark('Detailed Breakdown');
-      await S.click(fold('.detail-section'), { after: 700 });
-      await S.scrollTo('.detail-section', 16, 900);
-      await S.focus('.detail-section', { pad: 10 });
+      S.mark('Breakdown Table');
+      await S.click(fold(TABLE), { after: 700 });
+      await S.scrollTo(TABLE, 16, 900);
+      await S.focus(TABLE, { pad: 10 });
       await S.moveTo('#detailBody tr:nth-child(3)', { ms: 700 });
       await S.wait(2000);
       S.mark('Pick a scenario');
@@ -326,7 +329,7 @@ export const SCENES = [
       await S.wait(1200);
       S.mark('What this assumes');
       await S.focus();
-      await S.click(fold('.detail-section'), { after: 500 });
+      await S.click(fold(TABLE), { after: 500 });
       await S.scrollTo('.assumes-card', 200, 700);
       await S.click(fold('.assumes-card'), { after: 700 });
       await S.focus('.assumes-card', { pad: 16 });
@@ -377,6 +380,15 @@ export const SCENES = [
       S.mark('Show a run below');
       await S.choose('#optPick0', '15', { after: 1600 });
       await S.wait(800);
+      S.mark('Play them all');
+      await S.choose('#optPick0', 'Auto', { after: 600 });
+      await S.focus();
+      await S.scrollTo('.chart-card:has(#priceCanvas)', 12, 900);
+      await S.focus('.chart-card:has(#priceCanvas)', { pad: 10 });
+      await park(S);
+      await S.wait(4200);
+      // Back to one value, so the frame holds still once the demo ends.
+      await S.choose('#optPick0', '15', { after: 300 });
     },
   },
   {
@@ -394,8 +406,8 @@ export const SCENES = [
       await S.wait(1000);
       S.mark('Share a chart');
       await S.focus();
-      await S.scrollTo('.chart-card:has(#equityCanvas)', 12, 800);
-      const t = (S2) => S2.doc.querySelector('.chart-card:has(#equityCanvas) .share-toggle');
+      await S.scrollTo(EQUITY, 12, 800);
+      const t = (S2) => S2.doc.querySelector(EQUITY + ' .share-toggle');
       await S.focus(t, { pad: 40 });
       await S.click(t, { after: 300 });
       await S.focus([t, '[role=menu]'], { pad: 30 });

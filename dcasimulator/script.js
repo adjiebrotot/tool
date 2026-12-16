@@ -97,6 +97,7 @@ let optVars = [];                // [{key, start, end, steps, pick}], at most tw
 let optResult = null;
 let optPick = [0, 0];            // which tested values the charts below the sweep show
 let optPickWanted = null;        // a saved file's pick, applied once its sweep has run
+let optAutoWanted = -1;          // a saved file's picker on Auto, started once its sweep has run
 let optAbort = false;            // Cancel pressed while a sweep is running
 let runInFlight = false, editedInFlight = false;
 
@@ -2052,40 +2053,57 @@ function setBoardMode(){
   $('equityNote').textContent = on ? '(one tested setting)' : '';
   $('detailNote').textContent = on ? '(one tested setting)' : '';
   $('detailSelect').style.display = on ? 'none' : '';
+  $('optPickWrapDetail').hidden = !on;
   if(!on){
     purgeSurface();
     if(optChart){ optChart.destroy(); optChart=null; }
-    $('optLegend').innerHTML=''; $('optPickWrap').innerHTML='';
+    $('optLegend').innerHTML=''; optAutoCtl.clear();
     $('optCanvasWrap').style.display=''; $('optSurface').style.display='none';
   }
 }
+/* The pickers, one per swept setting, sit under the optimisation chart and
+   on the Detailed Breakdown, and both show the one pick. Each offers Auto,
+   which plays its tested values in turn on the charts below (opt-auto.js). */
+const optAutoCtl=DcaOptAuto.create({
+  hosts:['optPickWrap', 'optPickWrapDetail'],
+  pickers:R=>R.specs.map((s,k)=>({ label:s.label, dims:[k], opts:R.values[k].map((_,i)=>[i]), text:ix=>s.fmt(R.values[k][ix[0]]) })),
+  pick:()=>optPick,
+  result:()=>optResult,
+  show:o=>showOptDetail(o),
+  saved:()=>{ if(persist) persist.schedule(); },
+  charts:[{ canvas:'priceCanvas', png:'pricePngBtn', copy:'priceCopyPngBtn' }, { canvas:'equityCanvas', png:'equityPngBtn', copy:'equityCopyPngBtn' }],
+  tip:'Which tested value the charts show. Auto plays each in turn.'
+});
 function renderOptPickers(){
-  const R=optResult, wrap=$('optPickWrap'); if(!R || !wrap) return;
-  wrap.innerHTML=R.specs.map((s,k)=>`<label><span data-no-abbr>${escapeHtml(s.label)}</span><select class="sel-input pf-view-select" id="optPick${k}" title="Which tested value the charts below show">${
-    R.values[k].map((v,i)=>`<option value="${i}">${escapeHtml(s.fmt(v))}</option>`).join('')}</select></label>`).join('');
-  R.specs.forEach((_,k)=>{
-    const sel=$('optPick'+k);
-    sel.value=String(optPick[k]||0);
-    sel.addEventListener('change',()=>{ optPick[k]=+sel.value||0; showOptDetail(); if(persist) persist.schedule(); });
-  });
+  if(!optResult) return;
+  const want=optAutoWanted; optAutoWanted=-1;
+  optAutoCtl.render(optResult, want);
 }
 // A click on the chart picks that tested value (both, on the surface).
 function optSetPick(idx){
   const R=optResult; if(!R) return;
-  idx.forEach((v,k)=>{ if(Number.isInteger(v) && v>=0 && v<R.values[k].length){ optPick[k]=v; const sel=$('optPick'+k); if(sel) sel.value=String(v); } });
-  showOptDetail();
-  if(persist) persist.schedule();
+  optAutoCtl.set(idx.map((v,k)=>Number.isInteger(v) && v>=0 && v<R.values[k].length ? v : null));
 }
-// Run the picked combination again, in full, for the charts and the breakdown.
-function showOptDetail(){
+/* Run the picked combination again, in full, for the charts and the
+   breakdown. Auto shows each tested value many times, so a run is kept once
+   made. o.gif (a GIF being drawn) leaves the tables alone. */
+function showOptDetail(o){
+  o=o||{};
   const R=optResult; if(!R) return;
   const vals=R.specs.map((_,k)=>R.values[k][optPick[k]||0]);
-  let v=optVariant(R.S0, R.vars, vals), what=optSettingText(R, vals);
-  if(!v){ v=R.S0; what='your current setting'; }
-  const res=simulateSecurity(v, R.exec);
-  simResults=[{ sec:Object.assign({}, v, {name:R.name+' · '+what}), ...res }];
+  const key=vals.map(String).join('|');
+  R.runs=R.runs||new Map();
+  let run=R.runs.get(key);
+  if(!run){
+    let v=optVariant(R.S0, R.vars, vals), what=optSettingText(R, vals);
+    if(!v){ v=R.S0; what='your current setting'; }
+    run={ v, what, res:simulateSecurity(v, R.exec) };
+    if(R.runs.size<400) R.runs.set(key, run);
+  }
+  simResults=[{ sec:Object.assign({}, run.v, {name:R.name+' · '+run.what}), ...run.res }];
   activeDetailSec=0;
-  updatePriceChart(); updateEquityChart(); updateTables();
+  updatePriceChart(); updateEquityChart();
+  if(!o.gif) updateTables();
 }
 
 /* ── The optimisation chart: a line for one swept setting, a surface for two ── */
@@ -3139,7 +3157,7 @@ $('simBtn').addEventListener('click', runSimulation);
    deliberately left alone, so switching examples costs no re-download. */
 function resetWorkspace(){
   securities=[]; simResults=[]; latestRows=[];
-  optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null;
+  optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null; optAutoWanted=-1;
   closeOptModal(); $('optMetric').value='roi'; setBoardMode(); syncOptUi();
   markFresh();   // nothing on the board to be out of date
   secIdCounter=0; activeSecurityId=null;
@@ -3409,14 +3427,31 @@ function priceChartExportTitle(){
   const sub=$('priceChartSubtitle'); const note=sub&&sub.textContent?' '+sub.textContent.trim():'';
   return 'DCA Scenario Explorer: Security Prices'+note;
 }
-$('pricePngBtn').addEventListener('click', () => downloadChartPng('priceCanvas', 'dca_price_chart.png', priceChartExportTitle(), 'priceLegend'));
-$('priceCopyPngBtn').addEventListener('click', () => {
-  SharedShare.copyImage(() => downloadChartPng('priceCanvas', 'dca_price_chart.png', priceChartExportTitle(), 'priceLegend', false), $('priceCopyPngBtn'));
-});
-$('equityPngBtn').addEventListener('click', () => downloadChartPng('equityCanvas', 'dca_portfolio_chart.png', 'DCA Scenario Explorer: Portfolio Value', 'equityLegend'));
-$('equityCopyPngBtn').addEventListener('click', () => {
-  SharedShare.copyImage(() => downloadChartPng('equityCanvas', 'dca_portfolio_chart.png', 'DCA Scenario Explorer: Portfolio Value', 'equityLegend', false), $('equityCopyPngBtn'));
-});
+/* While a picker is on Auto, the two charts it moves download and copy as a
+   GIF of the loop, one frame per tested value (opt-auto.js); the frames are
+   the PNG export of each. */
+const EQUITY_EXPORT_TITLE='DCA Scenario Explorer: Portfolio Value';
+function optGifProgress(boxId){ return p=>{ const b=$(boxId); if(b) b.textContent='Making the GIF… '+Math.round(p*100)+'%'; }; }
+function exportChartOrGif(canvasId, file, title, legendId, boxId){
+  if(optAutoCtl.auto()<0) return downloadChartPng(canvasId, file+'.png', title(), legendId);
+  if(optAutoCtl.busy()) return;
+  optAutoCtl.downloadGif(()=>downloadChartPng(canvasId, '', title(), legendId, false), file+'.gif', optGifProgress(boxId))
+    .then(()=>{ $(boxId).textContent='GIF saved, one frame per tested value.'; },
+          e=>{ $(boxId).textContent='Hover to inspect data points.'; showWarning('The GIF could not be made: '+(e && e.message || e)); });
+}
+function copyChartOrGif(canvasId, title, legendId, boxId, btn){
+  const png=()=>downloadChartPng(canvasId, '', title(), legendId, false);
+  if(optAutoCtl.auto()<0 || optAutoCtl.busy()) return SharedShare.copyImage(png, btn);
+  SharedShare.copyImage(png, btn, {
+    gif:()=>optAutoCtl.gif(()=>downloadChartPng(canvasId, '', title(), legendId, false), optGifProgress(boxId)),
+    onDone:kind=>{ $(boxId).textContent = kind==='gif' ? 'Copied the animated GIF.'
+      : 'Copied a still of this frame, with the GIF for apps that paste web content. Download as GIF saves the animation.'; }
+  });
+}
+$('pricePngBtn').addEventListener('click', () => exportChartOrGif('priceCanvas', 'dca_price_chart', priceChartExportTitle, 'priceLegend', 'priceHoverBox'));
+$('priceCopyPngBtn').addEventListener('click', () => copyChartOrGif('priceCanvas', priceChartExportTitle, 'priceLegend', 'priceHoverBox', $('priceCopyPngBtn')));
+$('equityPngBtn').addEventListener('click', () => exportChartOrGif('equityCanvas', 'dca_portfolio_chart', ()=>EQUITY_EXPORT_TITLE, 'equityLegend', 'equityHoverBox'));
+$('equityCopyPngBtn').addEventListener('click', () => copyChartOrGif('equityCanvas', ()=>EQUITY_EXPORT_TITLE, 'equityLegend', 'equityHoverBox', $('equityCopyPngBtn')));
 $('priceSvgBtn').addEventListener('click', () => downloadChartSvg('priceCanvas', 'dca_price_chart.svg', priceChartExportTitle(), 'priceLegend'));
 $('equitySvgBtn').addEventListener('click', () => downloadChartSvg('equityCanvas', 'dca_portfolio_chart.svg', 'DCA Scenario Explorer: Portfolio Value', 'equityLegend'));
 /* The optimisation card holds a line (Chart.js) or, for two settings, a surface
@@ -3496,7 +3531,8 @@ function buildSettingsObj(){
     // Optimise mode rides along only while it is on, so a file without it (every
     // file saved before it existed) opens comparing scenarios, as it always did.
     ...(optVars.length ? { optimise:{ scenario:Math.max(0, securities.findIndex(s=>s.id===activeSecurityId)),
-      vars:optVars.map(v=>Object.assign({}, v)), metric:optMetricKey(), pick:optPick.slice(0, optVars.length) } } : {})
+      vars:optVars.map(v=>Object.assign({}, v)), metric:optMetricKey(), pick:optPick.slice(0, optVars.length),
+      ...(optResult && optAutoCtl.auto()>=0 ? { auto:optAutoCtl.auto() } : {}) } } : {})
   };
 }
 // The swept settings a file or link carries. Anything unreadable is dropped
@@ -3546,8 +3582,10 @@ function importSettings(obj){
     if(Number.isInteger(at) && at>=0 && at<securities.length) activeSecurityId=securities[at].id;
     optVars=readOptVars(o);
     optPickWanted=Array.isArray(o.pick) ? o.pick.map(n=>parseInt(n,10)) : null;
+    // Auto, where the file left a picker playing; a file without it opens still.
+    optAutoWanted=Number.isInteger(o.auto) ? o.auto : -1;
     if(OPT_METRICS[o.metric]) $('optMetric').value=o.metric;
-  } else optPickWanted=null;
+  } else { optPickWanted=null; optAutoWanted=-1; }
   document.querySelectorAll('.quick-start-btn').forEach(b=>b.classList.remove('active'));
   renderSecList();
   // Returned, so an embedded chart (SharedShare) waits for the prices.
@@ -3593,9 +3631,12 @@ function initializeDefaultSecurities(){
 }
 
 /* The breakdown table is the most specific thing on the page, so it opens
-   closed behind its chevron; the CSV button exports it either way. */
-if(window.SharedFold) SharedFold.attach(document.querySelector('main .detail-section'),
-  { key:'dcasimulator', bodies:['.table-wrap'] });
+   closed behind its chevron; the CSV button exports it either way. The chart
+   above it in the same card stays open. */
+if(window.SharedFold){
+  const tableSub=$('detailTable') && $('detailTable').closest('.detail-subsection');
+  if(tableSub) SharedFold.attach(tableSub, { key:'dcasimulator', bodies:['.table-wrap'] });
+}
 renderAssumptions();
 
 // Restore any previously cached price history so reloads/return visits cost

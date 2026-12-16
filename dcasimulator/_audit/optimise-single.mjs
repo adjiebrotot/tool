@@ -21,7 +21,8 @@
    the dates never do), list values picked one by one, a setting dropped when
    its style goes, the two-setting limit, the run cap, the locked scenario bar,
    Cancel, that only the scenario on screen runs, a click on the chart picking
-   a tested value, the risk-free rate sending a sweep out of date, a rename
+   a tested value, Auto playing the tested values (both copies of the picker,
+   the value named on the charts, a GIF of one frame per value), the risk-free rate sending a sweep out of date, a rename
    kept in place, saved state (reload, a file, a file from before the mode
    existed, a file naming settings or a scenario that no longer exist), and no
    page errors anywhere.
@@ -50,6 +51,21 @@ const fails = [];
 function ok(cond, msg, detail){
   if(cond){ passed++; if(process.env.VERBOSE) console.log('  PASS  ' + msg); }
   else { failed++; fails.push(msg); console.log('  FAIL  ' + msg + (detail ? '\n        ' + detail : '')); }
+}
+// The frames in a GIF, read off its blocks.
+function gifFrames(b){
+  if (b.slice(0, 6).toString() !== 'GIF89a') return -1;
+  let i = 13, n = 0;
+  if (b[10] & 0x80) i += 3 * (1 << ((b[10] & 7) + 1));
+  const sub = () => { while (b[i]) i += b[i] + 1; i++; };
+  while (i < b.length){
+    const t = b[i++];
+    if (t === 0x3B) return n;
+    if (t === 0x21){ i++; sub(); }
+    else if (t === 0x2C){ n++; const f = b[i + 8]; i += 9; if (f & 0x80) i += 3 * (1 << ((f & 7) + 1)); i++; sub(); }
+    else return -1;
+  }
+  return -1;
 }
 const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
 
@@ -81,6 +97,9 @@ async function openOn(settings, { vp = { width: 1400, height: 1000 } } = {}){
     return route.abort();
   });
   await ctx.addInitScript(([key, blob]) => {
+    // The "Saved" note shared.js shows after every download would cover the
+    // next click; set beforehand, this flag keeps it from being installed.
+    window.__abtDownloadGate = true;
     try {
       if (!sessionStorage.getItem('__seeded')) {
         localStorage.clear();
@@ -239,7 +258,7 @@ async function runCaseInner(c){
   if (vars.length === 2) await page.waitForFunction(() => { const d = document.getElementById('optSurface'); return d && d.data && d.data.length; }, null, { timeout: 30000 });
   ok(await page.evaluate(() => !document.getElementById('optCard').hidden && document.getElementById('optTitle').textContent.startsWith('Optimisation')), c.name + ': opens and runs in optimise mode');
   const vals = vars.map(v => valuesOf(v));
-  const pickCounts = await page.evaluate(() => [...document.querySelectorAll('#optPickWrap select')].map(s => s.options.length));
+  const pickCounts = await page.evaluate(() => [...document.querySelectorAll('#optPickWrap select')].map(s => [...s.options].filter(o => o.value !== 'auto').length));
   ok(JSON.stringify(pickCounts) === JSON.stringify(vals.map(a => a.length)), c.name + ': the sweep runs the values its range names', `${pickCounts} vs ${vals.map(a => a.length)}`);
   const sweep = await readSweep(page);
   const at = (k, idx) => sweep.two ? sweep[k][idx[1]][idx[0]] : sweep[k][idx[0]];
@@ -446,6 +465,25 @@ async function contracts(){
     await page.waitForTimeout(150);
     ok(await page.evaluate(() => document.getElementById('optPick0').value) === '2', 'a click on the chart picks that tested value');
     ok((await page.evaluate(() => window.Chart.getChart(document.getElementById('equityCanvas')).data.datasets[0].label)).includes('Day of month 13'), 'and the value chart below shows it');
+    // Auto, set on the Detailed Breakdown's copy of the picker: both copies
+    // read Auto, the charts it moves name the value in their corner, step on
+    // to the next one, and download as a GIF of one frame per tested value.
+    await page.selectOption('#optPick0_1', 'auto');
+    const eqLabel = () => page.evaluate(() => window.Chart.getChart(document.getElementById('equityCanvas')).data.datasets[0].label);
+    const a0 = await page.evaluate(() => ({ mirror: document.getElementById('optPick0').value, frame: DcaOptAuto.current().frameText(),
+      words: ['pricePngBtn', 'equityPngBtn'].map(id => document.getElementById(id).getAttribute('data-share-words')) }));
+    ok(a0.mirror === 'auto' && a0.frame === 'Day of month = 13' && a0.words.every(w => w === 'Download as GIF'),
+      'Auto on one copy of the picker sets both, names the value on the charts and makes their PNG a GIF', JSON.stringify(a0));
+    const l0 = await eqLabel();
+    await page.waitForTimeout(await page.evaluate(() => DcaOptAuto.STEP_MS) + 400);
+    const l1 = await eqLabel();
+    ok(l0 !== l1 && l1.includes('Day of month 19'), 'Auto moves the charts on to the next tested value', `${l0} -> ${l1}`);
+    const [gdl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.evaluate(() => document.getElementById('equityPngBtn').click())]);
+    const gif = readFileSync(await gdl.path());
+    ok(gdl.suggestedFilename() === 'dca_portfolio_chart.gif' && gifFrames(gif) === 5, 'Download as GIF saves one frame per tested value', `${gdl.suggestedFilename()} ${gifFrames(gif)} frames`);
+    await page.selectOption('#optPick0', '2');
+    const a1 = await page.evaluate(() => ({ auto: DcaOptAuto.current().auto(), frame: DcaOptAuto.current().frameText(), words: document.getElementById('equityPngBtn').getAttribute('data-share-words'), mirror: document.getElementById('optPick0_1').value }));
+    ok(a1.auto === -1 && a1.frame === '' && a1.words === null && a1.mirror === '2', 'a value picked stops Auto, and the PNG is a PNG again', JSON.stringify(a1));
     // A rename is a label: the sweep stays, named anew.
     await tab(page, 'securities');
     await page.fill('#cfgName', 'Bond ladder');
@@ -505,7 +543,7 @@ async function contracts(){
     st = await optState(odd.page);
     ok(st.card && JSON.stringify(st.on) === '["amount"]', 'settings that no longer apply are dropped and the rest runs', JSON.stringify(st));
     ok(await odd.page.evaluate(() => document.getElementById('optMetric').value) === 'roi', 'an unknown figure falls back to ROI');
-    ok(await odd.page.evaluate(() => document.getElementById('optPick0').options.length) === 11, 'unreadable steps fall back to 11');
+    ok(await odd.page.evaluate(() => [...document.getElementById('optPick0').options].filter(o => o.value !== 'auto').length) === 11, 'unreadable steps fall back to 11');
     ok(odd.errors.length === 0, 'odd file: no page errors', odd.errors.join(' | '));
     await closeAll(odd);
   }

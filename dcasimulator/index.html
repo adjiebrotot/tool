@@ -377,7 +377,7 @@
     <div class="surface-wrap" id="optSurface" style="display:none"></div>
     <div class="hover-box" id="optHoverBox">Hover to read each tested value.</div>
     <div class="opt-pick-row" id="optPickRow" data-no-persist>
-      <span class="opt-pick-lead">Shown in the charts below</span><span class="tip-icon" data-tip="Security Prices, Portfolio Value and the breakdown show one tested setting in full. Pick it here, or click it on the chart.">?</span>
+      <span class="opt-pick-lead">Shown in the charts below</span><span class="tip-icon" data-tip="Security Prices, Portfolio Value and the breakdown show one tested setting in full. Pick it here, or click it on the chart. Auto plays every tested value in turn.">?</span>
       <span class="opt-pick" id="optPickWrap"></span>
     </div>
   </section>
@@ -429,53 +429,61 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
-  <!-- EQUITY CHART -->
-  <section class="chart-card card">
-    <div class="section-title">
-      <div>
-        <h2>Portfolio Value Over Time <span class="opt-note" id="equityNote"></span></h2>
-      </div>
-      <div class="chart-actions">
-        <div class="chart-toggles">
-        <label class="toggle-row" style="gap:8px;cursor:pointer;padding:0">
-          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Total Deposited</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="showDepositedToggle" data-embed-mode checked/>
-            <div class="toggle-track"><div class="toggle-knob"></div></div>
-          </div>
-        </label>
-        </div>
-        <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="equitySvgBtn" title="Download this chart as SVG">⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="equityPngBtn" title="Download this chart as PNG">⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="equityCopyPngBtn" title="Copy PNG to clipboard">⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="equityResetZoom" title="Reset zoom">⟳</button>
-        </div>
-      </div>
-    </div>
-    <div class="legend" id="equityLegend"></div>
-    <div class="canvas-wrap"><canvas id="equityCanvas"></canvas></div>
-    <div class="hover-box" id="equityHoverBox">Add securities and run to view equity data.</div>
-  </section>
-
-
-
-  <!-- DETAILED BREAKDOWN -->
-  <section class="detail-section card">
+  <!-- DETAILED BREAKDOWN: Portfolio Value Over Time and the Breakdown Table in one
+       card. While a sweep is on the board, the picker in its header chooses the
+       tested setting both show. -->
+  <section class="detail-section card" id="detailCard">
     <div class="detail-header">
       <div class="detail-head">
         <h2>Detailed Breakdown <span class="opt-note" id="detailNote"></span></h2>
+        <div class="btn-cluster">
+          <span class="opt-pick" id="optPickWrapDetail" hidden data-no-persist></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO VALUE SUBSECTION -->
+    <div class="detail-subsection">
+      <div class="section-title">
+        <div><h3 class="detail-subtitle">Portfolio Value Over Time <span class="muted-note opt-note" id="equityNote"></span></h3></div>
+        <div class="chart-actions">
+          <div class="chart-toggles">
+          <label class="toggle-row" style="gap:8px;cursor:pointer;padding:0">
+            <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Total Deposited</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="showDepositedToggle" data-embed-mode checked/>
+              <div class="toggle-track"><div class="toggle-knob"></div></div>
+            </div>
+          </label>
+          </div>
+          <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="equitySvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="equityPngBtn" title="Download this chart as PNG">⬇ PNG</button>
+          <button class="btn-secondary btn-sm btn-icon" id="equityCopyPngBtn" title="Copy PNG to clipboard">⧉</button>
+          <button class="btn-secondary btn-sm btn-icon" id="equityResetZoom" title="Reset zoom">⟳</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend" id="equityLegend"></div>
+      <div class="canvas-wrap"><canvas id="equityCanvas"></canvas></div>
+      <div class="hover-box" id="equityHoverBox">Add securities and run to view equity data.</div>
+    </div>
+
+    <!-- BREAKDOWN TABLE SUBSECTION -->
+    <div class="detail-subsection">
+      <div class="detail-head">
+        <h3 class="detail-subtitle">Breakdown Table <span class="muted-note">(every buy)</span></h3>
         <div class="btn-cluster">
           <select class="sel-input pf-view-select" id="detailSelect" title="Choose which scenario to view"></select>
           <button class="btn-secondary btn-sm" id="downloadBtn" title="Download this table as CSV">⬇ CSV</button>
         </div>
       </div>
-    </div>
-    <div class="table-wrap">
-      <table id="detailTable">
-        <thead id="detailHead"><tr><th>Date</th><th>Decided</th><th>Price</th><th>Invested</th><th>Units</th><th>Total Units</th><th>Total Deposited</th><th>Equity</th><th>Return</th></tr></thead>
-        <tbody id="detailBody"><tr><td colspan="9" style="color:var(--muted);text-align:center;padding:20px">Add securities to see detailed data.</td></tr></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="detailTable">
+          <thead id="detailHead"><tr><th>Date</th><th>Decided</th><th>Price</th><th>Invested</th><th>Units</th><th>Total Units</th><th>Total Deposited</th><th>Equity</th><th>Return</th></tr></thead>
+          <tbody id="detailBody"><tr><td colspan="9" style="color:var(--muted);text-align:center;padding:20px">Add securities to see detailed data.</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -589,6 +597,7 @@
 <script src="../shared.js?v=20261204"></script>
 <script src="abbr.js"></script>
 <script src="ticker/names.js"></script>
+<script src="opt-auto.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../tour-shared.js"></script>

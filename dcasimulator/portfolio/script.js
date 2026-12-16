@@ -141,6 +141,7 @@ let optVars = [];                // [{key, start, end, steps, slack, pick}], at 
 let optResult = null;
 let optPick = [0, 0];            // which tested values the Detailed Breakdown shows
 let optPickWanted = null;        // a saved file's pick, applied once its sweep has run
+let optAutoWanted = -1;          // a saved file's picker on Auto, started once its sweep has run
 let optAbort = false;            // Cancel pressed while a sweep is running
 let runInFlight = false, editedInFlight = false;
 
@@ -2943,11 +2944,13 @@ function setBoardMode(){
   $('optMetricWrap').style.display = on ? '' : 'none';
   $('showTopupsWrap').style.display = on ? 'none' : '';
   $('summaryNote').textContent = on ? '(best, your setting and worst)' : '(per portfolio)';
-  $('detailNote').textContent = on ? '(one tested setting: prices, composition & events)' : '(one portfolio: prices, composition & events)';
+  $('detailNote').textContent = on ? '(one tested setting: composition & events)' : '(one portfolio: composition & events)';
   $('detailPfLabel').style.display = on ? 'none' : '';
   $('detailPfSelect').style.display = on ? 'none' : '';
+  $('pricePfSelect').style.display = on ? 'none' : '';
   $('optPickWrap').hidden = !on;
-  if(!on){ $('valueCanvasWrap').style.display=''; $('optSurface').style.display='none'; purgeSurface(); }
+  $('optPickWrapPrice').hidden = !on;
+  if(!on){ $('valueCanvasWrap').style.display=''; $('optSurface').style.display='none'; purgeSurface(); optAutoCtl.clear(); }
 }
 // The pickers beside the breakdown: one per swept setting, except that a
 // group's weights share one, which lists each mix that ran with every weight in
@@ -2981,37 +2984,54 @@ function optMixText(R, group, ix, dims){
   const pct=x=>String(+(+x).toFixed(2))+'%';
   return group==='weight' ? R.P0.assets.map((a,i)=>a.name+' '+pct(w[i])).join(' · ') : w.map((x,i)=>'Rank '+(i+1)+' '+pct(x)).join(' · ');
 }
+/* The pickers sit on Security Prices and on the Detailed Breakdown, and both
+   show the one pick. Each offers Auto, which plays its tested values (or
+   mixes) in turn on the charts they drive (opt-auto.js). */
+const optAutoCtl=DcaOptAuto.create({
+  hosts:['optPickWrap', 'optPickWrapPrice'],
+  pickers:R=>optPickers(R).map(pk=>({
+    label:pk.group ? OPT_GROUPS[pk.group].label : R.specs[pk.dims[0]].label,
+    dims:pk.dims, opts:pk.opts, mix:!!pk.group,
+    text:ix=>pk.group ? optMixText(R, pk.group, ix, pk.dims) : R.specs[pk.dims[0]].fmt(R.values[pk.dims[0]][ix[0]]) })),
+  pick:()=>optPick,
+  result:()=>optResult,
+  show:o=>showOptDetail(o),
+  saved:()=>{ if(persist) persist.schedule(); },
+  charts:[{ canvas:'priceCanvas', png:'pricePngBtn', copy:'priceCopyBtn' }, { canvas:'compCanvas', png:'compPngBtn', copy:'compCopyBtn' }],
+  tip:'Which tested setting the charts and the breakdown show. Auto plays each in turn.'
+});
 function renderOptPickers(){
-  const R=optResult, wrap=$('optPickWrap'); if(!R || !wrap) return;
-  const pickers=optPickers(R);
-  wrap.innerHTML=pickers.map((pk,n)=>{
-    const label=pk.group ? OPT_GROUPS[pk.group].label : R.specs[pk.dims[0]].label;
-    const text=ix=>pk.group ? optMixText(R, pk.group, ix, pk.dims) : R.specs[pk.dims[0]].fmt(R.values[pk.dims[0]][ix[0]]);
-    return `<label><span data-no-abbr>${escapeHtml(label)}</span><select class="sel-input pf-view-select${pk.group ? ' opt-mix-select' : ''}" id="optPick${n}" data-dims="${pk.dims.join(',')}" title="Which tested ${pk.group ? 'mix' : 'value'} the breakdown shows">${
-      pk.opts.map(ix=>`<option value="${ix.join(',')}">${escapeHtml(text(ix))}</option>`).join('')}</select></label>`;
-  }).join('');
-  pickers.forEach((pk,n)=>{
-    const sel=$('optPick'+n);
-    const read=()=>{ const ix=sel.value.split(',').map(Number); pk.dims.forEach((k,x)=>{ optPick[k]=ix[x]||0; }); };
-    sel.value=pk.dims.map(k=>optPick[k]||0).join(',');
-    if(sel.selectedIndex<0 && sel.options.length){ sel.selectedIndex=0; read(); }
-    sel.addEventListener('change',()=>{ read(); showOptDetail(); if(persist) persist.schedule(); });
-  });
+  if(!optResult) return;
+  const want=optAutoWanted; optAutoWanted=-1;
+  optAutoCtl.render(optResult, want);
 }
-// Run the picked combination again, in full, for the Detailed Breakdown. The
-// pickers only offer runs that happened; a pick that is not one (nothing ran)
-// shows the reader's own setting.
-function showOptDetail(){
+/* Run the picked combination again, in full, for Security Prices and the
+   Detailed Breakdown. The pickers only offer runs that happened; a pick that
+   is not one (nothing ran) shows the reader's own setting. Auto shows each
+   tested value many times, so a run is kept once made; o.quick (Auto) lands
+   each chart at once, and o.gif (a GIF being drawn) leaves the table alone. */
+function showOptDetail(o){
+  o=o||{};
   const R=optResult; if(!R) return;
   const vals=R.specs.map((_,k)=>R.values[k][optPick[k]||0]);
-  let v=optVariant(R.P0, R.A0, R.exec, R.vars, vals), what=optSettingText(R, vals);
-  if(!v){ v={p:R.P0, assets:R.A0, exec:R.exec}; what='your current setting'; }
-  const rows=simulatePortfolio(v.p, v.assets, R.common, R.rfPx, v.exec);
+  const key=vals.map(String).join('|');
+  R.runs=R.runs||new Map();
+  let run=R.runs.get(key);
+  if(!run){
+    let v=optVariant(R.P0, R.A0, R.exec, R.vars, vals), what=optSettingText(R, vals);
+    if(!v){ v={p:R.P0, assets:R.A0, exec:R.exec}; what='your current setting'; }
+    run={ v, what, rows:simulatePortfolio(v.p, v.assets, R.common, R.rfPx, v.exec) };
+    if(R.runs.size<200) R.runs.set(key, run);
+  }
+  const v=run.v, what=run.what, rows=run.rows;
   simResults=[{ id:R.pid, name:R.name+' · '+what, colorHex:R.colorHex, colorSlot:R.colorSlot, rows, rfPx:R.rfPx,
     rfRate:(v.p.rf.mode==='ticker'?0:(v.p.rf.rate||0)), method:v.p.rebal.method,
     assets:v.assets.map(a=>({id:a.id,name:a.name,colorHex:a.colorHex,colorSlot:a.colorSlot,weight:a.weight,type:a.type,px:a.px.slice(),ohlc:a.ohlc,trigger:a.trigger})) }];
   activeDetailId=R.pid;
-  updatePriceChart(); updateCompChart(); updateTable(); renderAssumptions();
+  updatePriceChart(); updateCompChart();
+  // A chart drawn afresh grows in from its axis; Auto swaps one frame for the next.
+  if(o.quick) [priceChart, compChart].forEach(ch=>{ if(ch){ ch.stop(); ch.update('none'); } });
+  if(!o.gif){ updateTable(); renderAssumptions(); }
 }
 
 /* ── The optimisation chart: a line for one swept setting, a surface for two ── */
@@ -3440,8 +3460,11 @@ async function runSimulation(){
 /* ─── VIEW SELECTOR (one chooser drives every Detailed Breakdown subsection) ─── */
 function renderViewSelectors(){
   if(optResult){ renderOptPickers(); return; }
-  const sel=$('detailPfSelect');
-  if(sel){ sel.innerHTML=simResults.map(r=>`<option value="${r.id}">${r.name}</option>`).join(''); sel.value=String(activeDetailId); }
+  // Security Prices has its own copy of the chooser; both show the one portfolio.
+  ['detailPfSelect', 'pricePfSelect'].forEach(id=>{
+    const sel=$(id);
+    if(sel){ sel.innerHTML=simResults.map(r=>`<option value="${r.id}">${r.name}</option>`).join(''); sel.value=String(activeDetailId); }
+  });
 }
 
 /* ─── VALUE CHART (one line per portfolio + per-portfolio top-ups) ─── */
@@ -3965,7 +3988,13 @@ function updateTable(){
 }
 
 // One selector updates every Detailed Breakdown subsection for the chosen portfolio.
-$('detailPfSelect').addEventListener('change',e=>{ activeDetailId=parseInt(e.target.value,10); updatePriceChart(); updateCompChart(); updateTable(); });
+function pickDetailPf(id){
+  activeDetailId=id;
+  ['detailPfSelect', 'pricePfSelect'].forEach(s=>{ if($(s)) $(s).value=String(id); });
+  updatePriceChart(); updateCompChart(); updateTable();
+}
+$('detailPfSelect').addEventListener('change',e=>pickDetailPf(parseInt(e.target.value,10)));
+$('pricePfSelect').addEventListener('change',e=>pickDetailPf(parseInt(e.target.value,10)));
 
 $('showAdvancedToggle').addEventListener('change',e=>{
   showAdvanced=e.target.checked;
@@ -4051,7 +4080,8 @@ function buildSettingsObj(){
     portfolios: clean,
     // Optimise mode rides along only while it is on, so a file without it (every
     // file saved before it existed) opens comparing portfolios, as it always did.
-    ...(optVars.length ? { optimise:{ vars:optVars.map(v=>Object.assign({}, v)), metric:optMetricKey(), pick:optPick.slice(0, optVars.length) } } : {})
+    ...(optVars.length ? { optimise:{ vars:optVars.map(v=>Object.assign({}, v)), metric:optMetricKey(), pick:optPick.slice(0, optVars.length),
+      ...(optResult && optAutoCtl.auto()>=0 ? { auto:optAutoCtl.auto() } : {}) } } : {})
   };
 }
 // The swept settings a file or link carries. Anything unreadable is dropped
@@ -4113,6 +4143,8 @@ function importSettings(obj){
   simResults=[]; commonDates=[];
   optVars=readOptVars(obj.optimise); optResult=null; setBoardMode(); closeOptModal();
   optPickWanted=(obj.optimise && Array.isArray(obj.optimise.pick)) ? obj.optimise.pick.map(n=>parseInt(n,10)) : null;
+  // Auto, where the file left a picker playing; a file without it opens still.
+  optAutoWanted=(obj.optimise && Number.isInteger(obj.optimise.auto)) ? obj.optimise.auto : -1;
   if(obj.optimise && OPT_METRICS[obj.optimise.metric]) $('optMetric').value=obj.optimise.metric;
   markFresh();
   portfolioIdCounter = portfolios.reduce((m,p)=>Math.max(m, p.id||0), 0);
@@ -4274,14 +4306,34 @@ $('valuePngBtn').addEventListener('click',()=>{
   if(surfaceOnBoard()) return withSurfaceMarks(()=>Plotly.downloadImage('optSurface', Object.assign({format:'png', filename:'portfolio-optimisation', scale:3}, OPT_SURFACE_EXPORT_SIZE)));
   exportChartPng('valueCanvas',valueFile('png'),valueChartTitle(),'valueLegend');
 });
-$('compPngBtn').addEventListener('click',()=>exportChartPng('compCanvas','portfolio-composition.png',compTitle(),'compLegend'));
-$('pricePngBtn').addEventListener('click',()=>exportChartPng('priceCanvas','portfolio-security-prices.png',priceTitle(),'priceLegend'));
+/* While a picker is on Auto, the two charts it moves download and copy as a
+   GIF of the loop, one frame per tested value (opt-auto.js); the frames are
+   the PNG export of each. */
+function optGifProgress(boxId){ return p=>{ const b=$(boxId); if(b) b.textContent='Making the GIF… '+Math.round(p*100)+'%'; }; }
+function exportChartOrGif(canvasId, file, title, legendId, boxId){
+  if(optAutoCtl.auto()<0) return exportChartPng(canvasId, file+'.png', title(), legendId);
+  if(optAutoCtl.busy()) return;
+  optAutoCtl.downloadGif(()=>exportChartPng(canvasId, '', title(), legendId, false), file+'.gif', optGifProgress(boxId))
+    .then(()=>{ $(boxId).textContent='GIF saved, one frame per tested value.'; },
+          e=>{ $(boxId).textContent='Hover to inspect data points.'; showWarning('The GIF could not be made: '+(e && e.message || e)); });
+}
+function copyChartOrGif(canvasId, title, legendId, boxId, btn){
+  const png=()=>exportChartPng(canvasId, '', title(), legendId, false);
+  if(optAutoCtl.auto()<0 || optAutoCtl.busy()) return SharedShare.copyImage(png, btn);
+  SharedShare.copyImage(png, btn, {
+    gif:()=>optAutoCtl.gif(()=>exportChartPng(canvasId, '', title(), legendId, false), optGifProgress(boxId)),
+    onDone:kind=>{ $(boxId).textContent = kind==='gif' ? 'Copied the animated GIF.'
+      : 'Copied a still of this frame, with the GIF for apps that paste web content. Download as GIF saves the animation.'; }
+  });
+}
+$('compPngBtn').addEventListener('click',()=>exportChartOrGif('compCanvas','portfolio-composition',compTitle,'compLegend','compHoverBox'));
+$('pricePngBtn').addEventListener('click',()=>exportChartOrGif('priceCanvas','portfolio-security-prices',priceTitle,'priceLegend','priceHoverBox'));
 $('valueCopyBtn').addEventListener('click',()=>{
   if(surfaceOnBoard()) return SharedShare.copyImage(()=>withSurfaceMarks(()=>Plotly.toImage('optSurface', Object.assign({format:'png', scale:3}, OPT_SURFACE_EXPORT_SIZE))), $('valueCopyBtn'));
   SharedShare.copyImage(()=>exportChartPng('valueCanvas','',valueChartTitle(),'valueLegend',false),$('valueCopyBtn'));
 });
-$('compCopyBtn').addEventListener('click',()=>SharedShare.copyImage(()=>exportChartPng('compCanvas','',compTitle(),'compLegend',false),$('compCopyBtn')));
-$('priceCopyBtn').addEventListener('click',()=>SharedShare.copyImage(()=>exportChartPng('priceCanvas','',priceTitle(),'priceLegend',false),$('priceCopyBtn')));
+$('compCopyBtn').addEventListener('click',()=>copyChartOrGif('compCanvas',compTitle,'compLegend','compHoverBox',$('compCopyBtn')));
+$('priceCopyBtn').addEventListener('click',()=>copyChartOrGif('priceCanvas',priceTitle,'priceLegend','priceHoverBox',$('priceCopyBtn')));
 
 $('valueSvgBtn').addEventListener('click',()=>{
   if(surfaceOnBoard()) return withSurfaceMarks(()=>Plotly.downloadImage('optSurface', Object.assign({format:'svg', filename:'portfolio-optimisation'}, OPT_SURFACE_EXPORT_SIZE)));
@@ -4390,7 +4442,7 @@ $('simBtn').addEventListener('click', runSimulation);
 function resetWorkspace(){
   portfolios=[]; portfolioIdCounter=0; activePortfolioId=null;
   simResults=[]; commonDates=[]; activeDetailId=null;
-  optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null;
+  optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null; optAutoWanted=-1;
   closeOptModal(); $('optMetric').value='roi'; setBoardMode(); syncOptUi();
   markFresh();   // nothing on the board to be out of date
   currentCurrencySymbol='$'; currentRandomSeed=DEFAULT_RANDOM_SEED; showTopups=true;
@@ -4410,7 +4462,7 @@ function resetWorkspace(){
   $('compHead').innerHTML='<tr><th>Date</th><th>Decided</th><th>Event</th><th>Cash</th><th>Deposited</th><th>Interest</th><th>Fees</th><th>Portfolio Value</th></tr>';
   $('compBody').innerHTML='<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:20px">Add portfolios and run to see the breakdown.</td></tr>';
   $('valueLegend').innerHTML=''; $('compLegend').innerHTML=''; $('priceLegend').innerHTML='';
-  $('detailPfSelect').innerHTML='';
+  $('detailPfSelect').innerHTML=''; $('pricePfSelect').innerHTML='';
   $('valueHoverBox').textContent='Configure portfolios and run to compare value over time.';
   $('compHoverBox').textContent='Cash and each asset stack up to total portfolio value.';
   $('priceHoverBox').textContent="Run a simulation to view the prices of this portfolio's assets.";
