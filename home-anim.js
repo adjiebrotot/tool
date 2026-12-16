@@ -34,6 +34,20 @@
     '.tool-anim:not(.is-playing) *{animation-play-state:paused!important}' +
     '@media (prefers-reduced-motion:reduce){.ta *{animation:none!important}}';
 
+  // A suspension lattice tower centred on x = cx, footing at y 104, peak at 38: tapered legs to a waist,
+  // cross-laced panels, two crossarms with their bottom chords, and glass insulator strings (mint, dashed into discs).
+  function TOWER(cx) {
+    return '<g transform="translate(' + cx + ' 0)">' +
+      '<path class="sB" stroke-width="2.2" d="M-11 104L-4 64L-3.4 46L0 38L3.4 46L4 64L11 104"/>' +
+      '<path class="sb" stroke-width="1.3" d="M-8.9 92H8.9M-6.8 80H6.8M-5 70H5M-3.7 55H3.7M-3.4 46H3.4' +
+        'M-11 104L8.9 92M11 104L-8.9 92M-8.9 92L6.8 80M8.9 92L-6.8 80M-6.8 80L5 70M6.8 80L-5 70M-5 70L4 64M5 70L-4 64' +
+        'M-4 64L3.7 55M4 64L-3.7 55M-3.7 55L3.4 46M3.7 55L-3.4 46"/>' +
+      '<path class="sB" stroke-width="1.6" d="M-17 62H17M-17 62L-4 66.5M17 62L4 66.5M-14 50H14M-14 50L-3.6 53.5M14 50L3.6 53.5"/>' +
+      '<path class="sb" stroke-width="1.1" d="M-12.5 62L-9.5 64.3M12.5 62L9.5 64.3M-9.5 50L-7.2 51.8M9.5 50L7.2 51.8"/>' +
+      '<path class="sm" stroke-width="2.6" stroke-linecap="butt" stroke-dasharray="1.4 .9" d="M-16 62.5V69M16 62.5V69M-13 50.5V57M13 50.5V57"/>' +
+      '</g>';
+  }
+
   var ART = {
     // One band splits in two, then three, drawing in left to right.
     sankeycreator:
@@ -268,21 +282,23 @@
       '<circle class="fB sw" stroke-width="2" cx="24" cy="92" r="8"/><text class="fw" x="24" y="95.6" font-size="10">A</text>' +
       '<circle class="fm sw" stroke-width="2" cx="96" cy="28" r="8"/><text class="fw" x="96" y="31.6" font-size="10">B</text>',
 
-    // A span of line between two towers. Wind gusts blow through and the cooled conductor sags a little less;
-    // above it the hourly rating (a long wave slid one whole period per loop under a fixed window, so it never
-    // jumps) rises and falls over the dashed flat static rating.
+    // One span between two lattice towers. The sun crosses from left to right on a wide arc (a group turned
+    // about a pivot far below the panel); as it climbs to noon the two phase conductors heat, glow red and sag
+    // a little lower, then cool as it sets. The earth wire on the peaks carries no current, so it stays blue.
+    // Wind gusts drift through all day. The still frame is noon: sun overhead, the line red.
     'dynamic-line-rating-simulator':
-      '<clipPath id="ta-dl-clip"><rect x="20" y="12" width="80" height="40"/></clipPath>' +
-      '<path class="sq" stroke-width="2.5" stroke-dasharray="4 5" d="M20 46H100"/>' +
-      '<g clip-path="url(#ta-dl-clip)"><path class="tr sB" stroke-width="3" ' +
-        'd="M5 24C12.5 24 12.5 30 20 30S27.5 20 35 20S42.5 34 50 34S57.5 24 65 24S72.5 30 80 30S87.5 20 95 20S102.5 34 110 34S117.5 24 125 24S132.5 30 140 30S147.5 20 155 20S162.5 34 170 34S177.5 24 185 24"/></g>' +
-      '<g class="sb"><path d="M13 104L20 64L27 104M15.5 90L22.5 78M24.5 90L17.5 78M10 70H30"/>' +
-        '<path d="M93 104L100 64L107 104M95.5 90L102.5 78M104.5 90L97.5 78M90 70H110"/></g>' +
-      '<path class="cd ot sB" stroke-width="3" d="M28 72Q60 94 92 72"/>' +
+      '<g class="sn"><g class="sg" stroke-width="2"><path d="M60 9V5M60 31V35M49 20H45M71 20H75M52.2 12.2L49.4 9.4M67.8 12.2L70.6 9.4M52.2 27.8L49.4 30.6M67.8 27.8L70.6 30.6"/></g>' +
+        '<circle class="fg sg" stroke-width="2" cx="60" cy="20" r="6.5"/></g>' +
+      '<path class="sb" stroke-width="1.5" stroke-opacity=".7" d="M20 38Q60 46 100 38"/>' +
+      TOWER(20) + TOWER(100) +
+      '<g class="sb" stroke-width="2.5"><path class="cd ot" d="M36 69Q60 85 84 69"/><path class="cd ot" d="M33 57Q60 72 87 57"/>' +
+        '<path d="M4 69Q2 70 0 70.6M116 69Q118 70 120 70.6M7 57Q4 58.5 1 59M113 57Q116 58.5 119 59"/></g>' +
+      '<g class="ht sR" stroke-width="2.5"><path class="cd ot" d="M36 69Q60 85 84 69"/><path class="cd ot" d="M33 57Q60 72 87 57"/>' +
+        '<path d="M4 69Q2 70 0 70.6M116 69Q118 70 120 70.6M7 57Q4 58.5 1 59M113 57Q116 58.5 119 59"/></g>' +
       '<g class="sm" stroke-width="2.5">' +
-        '<path class="gu" d="M34 60H54C58 60 59 55 55.5 54"/>' +
-        '<path class="gu" style="animation-delay:-2s" d="M44 86H68C72 86 73 91 69.5 92"/>' +
-        '<path class="gu" style="animation-delay:-4s" d="M62 64H80C84 64 85 59 81.5 58"/></g>',
+        '<path class="gu" d="M38 88H56C60 88 61 83 57.5 82"/>' +
+        '<path class="gu" style="animation-delay:-2.7s" d="M50 99H72C76 99 77 104 73.5 105"/>' +
+        '<path class="gu" style="animation-delay:-5.3s" d="M30 30H44C48 30 49 25 45.5 24"/></g>',
 
     // Two circles drift apart (separate) and slide into overlap (joint); a heart when joined.
     pisahvsgabung:
@@ -580,13 +596,16 @@
       '@keyframes taTl2{0%,25%{transform:scale(0)}30%{transform:scale(1.3)}34%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
       '@keyframes taTl3{0%,36%{transform:scale(0)}41%{transform:scale(1.3)}45%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
 
-    // The trace slides one whole wave period (60) per loop, linear, so the loop is seamless. Each gust drifts
-    // through on the shared loop (negative delays), and the conductor's sag eases as the wind blows.
-    'dynamic-line-rating-simulator': '&{--d:6s}&.tr{animation-name:taDl1;animation-timing-function:linear}' +
-      '&.gu{animation-name:taDl2}&.cd{animation-name:taDl3}' +
-      '@keyframes taDl1{to{transform:translateX(-60px)}}' +
-      '@keyframes taDl2{0%{transform:translateX(-16px);opacity:0}15%{opacity:1}35%,100%{transform:translateX(14px);opacity:0}}' +
-      '@keyframes taDl3{0%,100%{transform:none}50%{transform:scaleY(.8)}}',
+    // The sun turns about (60, 120): 30 degrees either side of noon puts it at x 10 and 110. It rises over the
+    // first part of the loop, is overhead at 40%, sets by 80% and stays hidden while it jumps back. The red line
+    // and the deeper sag follow it; each gust drifts through on the shared loop (negative delays).
+    'dynamic-line-rating-simulator': '&{--d:8s}&.sn{transform-box:view-box;transform-origin:60px 120px;' +
+        'animation-name:taDl1;animation-timing-function:linear}' +
+      '&.ht{animation-name:taDl2}&.cd{animation-name:taDl3}&.gu{animation-name:taDl4}' +
+      '@keyframes taDl1{0%{transform:rotate(-30deg);opacity:0}7%,73%{opacity:1}80%,100%{transform:rotate(30deg);opacity:0}}' +
+      '@keyframes taDl2{0%,18%,62%,100%{opacity:0}36%,44%{opacity:1}}' +
+      '@keyframes taDl3{0%,18%,62%,100%{transform:none}38%,42%{transform:scaleY(1.22)}}' +
+      '@keyframes taDl4{0%{transform:translateX(-16px);opacity:0}12%{opacity:1}30%,100%{transform:translateX(16px);opacity:0}}',
 
     pisahvsgabung: '&{--d:6s}&.cl{animation-name:taPg1}&.cr{animation-name:taPg2}&.ht{animation-name:taPg3}' +
       '@keyframes taPg1{0%,10%,90%,100%{transform:translateX(-11px)}40%{transform:translateX(1.5px)}48%,68%{transform:none}}' +
