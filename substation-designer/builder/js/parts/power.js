@@ -29,6 +29,7 @@
    Each component is in a file of its own (power-transformer.js, shunt-reactor.js, fire-wall.js, capacitor-bank.js, earthing-resistor.js, auxiliary-transformer.js); this file
    holds the pieces they share. */
 
+import { roundedRun } from '../geo.js';
 import { Detail, boltCircle, bolt, dial, stays, hatch, gland } from './detail.js';
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
@@ -202,7 +203,7 @@ export function marshallingBox(g, W, L, z) {
   for (const h of [0.14, 1.22]) d.box(x + 0.25, y, z + h, 0.16, 0.8, 0.06, 'steel');
   for (const off of [-0.28, -0.14, 0, 0.14, 0.28]) {
     gland(g, x, y + off, z, 0.026);
-    d.tube([[x, y + off, z], [x, y + off, ZP + 0.15], [x - 0.15, y + off, ZP]], 0.024, 'cable');
+    d.tube(roundedRun([[x, y + off, z], [x, y + off, ZP + 0.15], [x - 0.15, y + off, ZP]], 0.24), 0.024, 'cable');
   }
 }
 

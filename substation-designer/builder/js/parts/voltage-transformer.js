@@ -47,7 +47,7 @@ def({
       term.push({ t: [Re + 0.24, y, zp] });
       ctx.live.push({ k, lowZ: zt, insBase: zb, halfW: Math.max(Re + 0.32, ri.r, c.Um >= 362 ? Re + 0.24 : 0) });
     });
-    marshal(g, sup, ctx, Rt * 0.92 + 0.13, z0 + 0.06, z0);
+    marshal(g, sup, ctx, Rt * 0.92 + 0.13, z0 + 0.1, z0);
     return { prims: g.p, term };
   },
 });

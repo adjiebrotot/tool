@@ -13,6 +13,7 @@
    Equipment along a bay is spaced by its own length plus a working gap, never closer than the
    yard's equipment pitch. Everything here is a starting point: every figure stays a parameter.  */
 
+import { knit } from './net.js';
 import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
@@ -945,7 +946,7 @@ function fitSite(ctx) {
     /* Control cable routes to every kiosk, transformer (its marshalling box and tap changer
        drive) and indoor switchgear building: from each, the shortest straight run (or two) to
        the trench network that already reaches the control building, round plinths, plant and
-       roads (a road is crossed in a duct by ductCrossings). Each new branch joins the network
+       roads (a road is crossed in a duct at layout time). Each new branch joins the network
        for the ones after it.                                                                    */
     if (bld) {
       const rectOf = it => it.rot % 180 === 0 ? rc(it.x - it.P.L / 2, it.y - it.P.W / 2, it.x + it.P.L / 2, it.y + it.P.W / 2) : rc(it.x - it.P.W / 2, it.y - it.P.L / 2, it.x + it.P.W / 2, it.y + it.P.L / 2);
@@ -1127,38 +1128,8 @@ function fitSite(ctx) {
     d.site.gateW = Math.max(+d.site.gateW || 0, Wr + 1);
     d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - sp.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;
   } else if (bld) { d.site.gateSide = 'w'; d.site.gatePos = 0.5; }
-  if (o.roads && o.trenches) ductCrossings(d);
+  if (o.trenches) knit(d, 'trench');
   d.draw.sheet = Math.max(W, D) > 260 ? 'A0' : 'A1';
-}
-
-/* Where a trench crosses a road, the trench stops a little short of each kerb and its cables
-   go under in a duct bank. Roads and trenches here run along x or y. */
-function ductCrossings(d) {
-  const K = ROAD.K;
-  const runs = it => { const a = ((it.rot || 0) % 180 + 180) % 180; return a < 45 || a > 135 ? 'x' : 'y'; };
-  const rectOf = (it, W) => runs(it) === 'x' ? rc(it.x - it.P.L / 2, it.y - W / 2, it.x + it.P.L / 2, it.y + W / 2) : rc(it.x - W / 2, it.y - it.P.L / 2, it.x + W / 2, it.y + it.P.L / 2);
-  const roads = d.items.filter(i => i.type === 'road');
-  let n = 0;
-  for (let guard = 0; guard < 200; guard++) {
-    let done = true;
-    for (const t of d.items.filter(i => i.type === 'trench')) {
-      const tr = rectOf(t, t.P.W), dir = runs(t);
-      const rd = roads.find(r => runs(r) !== dir && hits(tr, rectOf(r, (r.P.W || 4.5) + 2 * K)));
-      if (!rd) continue;
-      const rr = rectOf(rd, (rd.P.W || 4.5) + 2 * K);
-      const [a, b] = dir === 'x' ? [rr.x0 - 0.3, rr.x1 + 0.3] : [rr.y0 - 0.3, rr.y1 + 0.3];
-      const [t0, t1] = dir === 'x' ? [tr.x0, tr.x1] : [tr.y0, tr.y1];
-      const parts = [[t0, Math.min(a, t1)], [Math.max(b, t0), t1]].filter(([p, q]) => q - p >= 0.5);
-      const mk = (p, q) => dir === 'x' ? { x: R2((p + q) / 2), y: t.y } : { x: t.x, y: R2((p + q) / 2) };
-      d.items.splice(d.items.indexOf(t), 1);
-      parts.forEach(([p, q], i) => d.items.push(Object.assign({}, t, mk(p, q), { id: t.id + (i ? 'b' : ''), P: Object.assign({}, t.P, { L: R2(q - p) }) })));
-      const ca = Math.max(a, t0), cb = Math.min(b, t1);
-      d.items.push(Object.assign({ id: 'dc' + (++n), type: 'duct', rot: dir === 'x' ? 0 : 90, desig: 'DC1', P: { L: R2(cb - ca), n: t.P.W >= 1.1 ? 6 : 4 } }, mk(ca, cb)));
-      done = false;
-      break;
-    }
-    if (done) break;
-  }
 }
 
 // Group primitives in one pass instead of scanning the entire yard per item.

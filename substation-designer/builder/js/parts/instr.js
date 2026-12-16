@@ -18,6 +18,7 @@
    Each component is in a file of its own (current-transformer.js, voltage-transformer.js, capacitor-voltage-transformer.js); this file
    holds the pieces they share. */
 
+import { roundedRun } from '../geo.js';
 import { Detail, hatch, gland, bolt, flangeDetail, stays, dial } from './detail.js';
 import { Geo, insR, def, r2, interp, pad, pedestal, support, cabinet, SUPPORT, SUPH, MAT } from './common.js';
 
@@ -93,18 +94,30 @@ export function itBase(g, y, z0, R, xb, hb = 0.4) {
    beside the middle phase. One conduit takes the cores on to the cable trench. */
 export function marshal(g, sup, ctx, xb, zg, z0) {
   const ph = ctx.ph, xm = xb + (sup ? 0 : 0.75);
-  const ym = sup ? sup.y0 - sup.w / 2 - 0.22 : 0, zmb = 1.0, hmb = 0.6;
+  const ym = sup ? sup.y0 - sup.w / 2 - 0.22 : 0, zmb = 1.0;
+  const zr = sup ? z0 - sup.bd - 0.12 : -0.32;
+  // Lower the cabinet on short supports to leave room for the entry bends.
+  const top = sup ? Math.min(zmb + 0.6, zr - 0.24) : zmb + 0.6;
+  const bottom = Math.min(zmb, top - 0.48);
   if (sup) {
-    const zr = z0 - sup.bd - 0.12;
-    for (const y of ph) g.tube([[xb, y, zg], [xb, y, zr], [xb, ym, zr], [xm, ym, zmb + hmb + 0.04]], 0.022, 'steel');
-    for (const zz of [zmb + 0.1, zmb + hmb - 0.1]) g.box(xm, (ym + sup.y0) / 2, zz, 0.06, Math.abs(ym - sup.y0) + 0.05, 0.05, 'galv');
+    for (const zz of [bottom + 0.1, top - 0.1]) g.box(xm, (ym + sup.y0) / 2, zz, 0.06, Math.abs(ym - sup.y0) + 0.05, 0.05, 'galv');
   } else {
-    g.cyl(xm, ym, 0, 0.05, zmb, 'galv');
+    g.cyl(xm, ym, 0, 0.05, bottom, 'galv');
     pad(g, xm, ym, 0.4, 0.15);
-    for (const y of ph) g.tube([[xb, y, zg], [xb, y, 0.12], [xb + 0.1, y, -0.25], [xm, ym, -0.25], [xm, ym, 0.2]], 0.022, 'steel');
   }
-  cabinet(g, xm, ym, zmb, 0.4, 0.26, hmb);
-  g.tube([[xm, ym, zmb], [xm, ym, 0.12], [xm + 0.15, ym, -0.1], [xm + 0.9, ym, -0.35]], 0.03, 'steel');
+  cabinet(g, xm, ym, bottom, 0.4, 0.26, top - bottom);
+  ph.forEach((y, i) => {
+    const x = xm + (i - (ph.length - 1) / 2) * 0.105;
+    const path = sup
+      ? [[xb, y, zg], [xb, y, zr + 0.12], [x, y, zr], [x, ym, zr], [x, ym, top]]
+      : [[xb, y, zg], [xb, y, zr], [x, y, zr], [x, ym + 0.08, zr], [x, ym + 0.08, bottom]];
+    if (sup) g.cyl(x, ym, top + 0.04, 0.034, 0.045, 'brass');
+    else gland(g, x, ym + 0.08, bottom, 0.022);
+    g.tube(roundedRun(path), 0.022, 'steel');
+  });
+  const yo = ym - 0.08;
+  gland(g, xm, yo, bottom, 0.03);
+  g.tube(roundedRun([[xm, yo, bottom], [xm, yo, -0.45], [xm + 0.9, yo, -0.45]], 0.35), 0.03, 'steel');
 }
 // A ring either side of the primary head or top fitting, for the higher systems
 export function topRing(g, y, z, c, R) {

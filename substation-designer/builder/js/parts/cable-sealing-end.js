@@ -1,6 +1,7 @@
 /* Cable sealing end (cse): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
+import { hang, roundedRun } from '../geo.js';
 import { Detail, hatch, boltCircle, gland, stays } from './detail.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, insR, clearanceN, support, pad } from './common.js';
 import { cableText } from './line.js';
@@ -95,12 +96,19 @@ def({
       g.cylAx([-0.18, y, zs], t, 0.037, 'alu', 0.03);
       // The cable: down through the platform in cleats on its own channel, into the ground
       // below FGL and away under the yard
-      g.tube([[0, y, z0 - 0.39], [0, y, 0], [0, y, -0.9], [0.25, y, -1.15], [1.6, y, -1.2]], rCab, 'cable');
+      g.tube(roundedRun([[0, y, z0 - 0.39], [0, y, -1.2], [1.6, y, -1.2]], 0.85), rCab, 'cable');
       g.box(0.16, y, 0, 0.08, 0.08, zp, 'steel');
       for (let z = 0.5; z < zp - 0.1; z += 0.8) g.box(0.06, y, z, 0.2, 0.16, 0.07, 'alu');
       g.box(0.06, y, Math.min(zp + 0.25, z0 - 0.75), 0.2, 0.16, 0.07, 'alu');
       // Bonding lead from the base plate to the link box
-      g.tube([[0.1, y, z0 - 0.15], [0.45, y, z0 - 0.15], [0.45, y, zp + 0.06], [lb[0] - 0.15, y, zp + 0.06], [lb[0] - 0.15, lb[1] + (y - lb[1]) * 0.3, 0.8]], 0.012, 'cu');
+      // Separate compression glands across the back face, independent of phase spacing.
+      const port = lb[1] + (k - (ph.length - 1) / 2) * 0.38 / Math.max(1, ph.length - 1);
+      const face = lb[0] - 0.15, z = 0.8;
+      g.cylAx([face - 0.045, port, z], [face, port, z], 0.026, 'brass');
+      const drop = hang([[hx + 0.08, y, zp + 0.09], [face - 0.09, port, z]],
+        { slack: 0.018, dmax: 0.24, zMin: 0.55 });
+      g.tube(roundedRun([[0.075, y, z0 - 0.15], [0.45, y, z0 - 0.15],
+        [0.45, y, zp + 0.09], ...drop, [face + 0.01, port, z]], 0.08), 0.012, 'cu');
       term.push({ t, a: t, b: t });
       ctx.live.push({ k, lowZ: zt, insBase: z0, halfW: Math.max(ri.r * 1.2, c.Um >= 245 ? 0.34 + 0.0004 * c.Um : 0) });
     });

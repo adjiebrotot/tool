@@ -86,7 +86,7 @@ def({
       term.push({ a: [-(Rh + 0.33), y, zm], b: [Rh + 0.33, y, zm] });
       ctx.live.push({ k, lowZ: zc, insBase: zb, halfW: Math.max(Rh + 0.14, ringR ? ringR + 0.04 : 0) });
     });
-    marshal(g, sup, ctx, xbs, z0 + 0.06, z0);
+    marshal(g, sup, ctx, xbs, z0 + 0.1, z0);
     return { prims: g.p, term };
   },
 });
