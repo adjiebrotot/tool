@@ -1,6 +1,5 @@
 /* Global Income Tax Calculator, jurisdiction pages (<slug>/ and <slug>/id/, written by
    _ref/jurisdiction-pages.mjs). Built on guide-shared.css; only what a reading page adds. */
-.jx .gd-hero { max-width: 52rem; }
 .jx-lede { margin: 0 0 20px; font-size: 1.05rem; line-height: 1.65; color: var(--text); }
 .jx-lede p { margin: 0 0 10px; }
 .jx-toc { margin: 0 0 18px; padding-top: 0; border-top: 0; }

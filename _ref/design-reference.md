@@ -304,10 +304,11 @@ A tour shows where things are; the page and its (i) tips explain them.
   mode, the Cost of Living Map) is one guide showing both: a scene with its own `path` opens
   the other page, and `.gd-twin` sets the two screens side by side with the same fields
   outlined under the same numbers.
-- **Formulas are LaTeX, lined up, with every symbol named** (`node _ref/eq-check.mjs <tool>`).
+- **Formulas are LaTeX, in two rows, with every symbol named** (`node _ref/eq-check.mjs <tool>`).
   A `.gd-eq` is a name (`.gd-eq-l`), the formula between `\[` and `\]`, and an optional
-  note (`<small>`); formulas that follow each other sit in one `.gd-eqs`, which puts the
-  names, the formulas and the notes in three aligned columns (a phone stacks them).
+  note (`<small>`); the name and note sit on the top row and the formula under them across
+  the whole card, so it never scrolls sideways on a desktop (split a long one over lines with
+  `\begin{aligned}`). Formulas that follow each other sit in one `.gd-eqs`.
   `guide-tex.js` draws them with KaTeX (`katex.min.css` in the `<head>`, `katex.min.js` and
   `guide-tex.js` before `guide-live.js`). Write pure LaTeX: `\frac`, `\times`, `\sqrt{}`,
   `\le`, `\Delta`, `\hat{P}`, never a Unicode stand-in (×, ÷, −, √, ², Δ) or `<var>`,
@@ -315,7 +316,7 @@ A tour shows where things are; the page and its (i) tips explain them.
   (`P_{\text{end}}`), a multi-letter symbol is `\mathit{Nu}` or `\mathrm{RMSE}`. A big
   operator says what it runs over (`\sum_{i=1}^{n}`, `\sum_{k}`, `\prod_{t=1}^{N}`), and a
   formula states what it sets (`\mathrm{ROI} = \dots`, never a bare `= \dots`). A `.gd-where`
-  list under the formulas names every symbol they use, inline maths between `\(` and `\)`
+  list under the formulas names every symbol they use, one to a line, inline maths between `\(` and `\)`
   (`<li>\(a_i\) the money in top-up \(i\)</li>`); a section stands alone, so a symbol used
   again in a later section is named again there.
 

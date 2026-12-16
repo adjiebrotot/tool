@@ -1,7 +1,6 @@
 /* Dynamic Line Rating Simulator: the method pages (ieee-738/, cigre-tb-601/). Built on
    guide-shared.css, as the swimlane maker's learn pages are; only what a reading page with a
    one-hour calculator adds. The calculator (learn-calc.js) runs the tool's own engine. */
-.lx .gd-hero { max-width: 52rem; }
 .lx-lede { margin: 0 0 20px; font-size: 1.05rem; line-height: 1.65; color: var(--text); }
 .lx-lede p { margin: 0 0 10px; }
 .lx-toc { margin: 0 0 18px; padding-top: 0; border-top: 0; }
