@@ -9,7 +9,7 @@
    Each picker also offers Auto. Only one picker can be on Auto: the others
    hold their value and are greyed while it plays. Auto steps through its
    picker's values in turn, redrawing the charts each time, and each chart it
-   moves says which value it shows ("Day of month = 15") in its top right
+   moves says which value it shows ("Day of month = 15") in its top left
    corner. While Auto plays, a chart's PNG download and its copy become a GIF
    of the whole loop, one frame per value.
 
@@ -42,7 +42,7 @@
   function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-  /* "Day of month = 15" in the top right of every chart Auto moves. Drawn on
+  /* "Day of month = 15" in the top left of every chart Auto moves. Drawn on
      the canvas, so the PNG, the copy and each GIF frame carry it too. It is a
      plugin registered with Chart.js, never one a chart lists, so a shared
      chart's snapshot does not name it. */
@@ -58,7 +58,7 @@
       g.save();
       g.font = '700 12px "DM Sans", sans-serif';
       var padX = 9, h = 24, w = Math.min(g.measureText(text).width + padX * 2, Math.max(80, a.right - a.left - 16));
-      var x = a.right - 8 - w, y = a.top + 8;
+      var x = a.left + 8, y = a.top + 8;
       g.globalAlpha = 0.9;
       g.fillStyle = cssVar('--panel') || '#11172a';
       g.strokeStyle = cssVar('--border') || 'rgba(148,163,184,.35)';
