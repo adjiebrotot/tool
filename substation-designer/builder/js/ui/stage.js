@@ -30,6 +30,7 @@ import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
 import { yardSpot } from '../edit.js';
 import * as NET from '../net.js';
+import * as OL from '../outline.js';
 
 const SNAP_EL = 0.05, SNAP_IT = 0.5;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -295,6 +296,13 @@ export function createStage(app, host) {
       drawRoute();
       return;
     }
+    const oc = e.button === 0 && e.target.closest && e.target.closest('[data-oc],[data-om]');
+    if (oc && app.sel === 'site') {
+      const [which, k] = (oc.getAttribute('data-oc') || oc.getAttribute('data-om')).split(':');
+      gest = { kind: 'outline', which, i: +k, insert: oc.hasAttribute('data-om'), sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const gg = e.button === 0 && e.target.closest && e.target.closest('[data-gg]');
     const G0 = gg && gateNow();
     if (G0) {
@@ -342,6 +350,16 @@ export function createStage(app, host) {
       if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 4) return;
       gest.moved = true;
       handleMove(gest, e);
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'outline') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      const m = toModel(e.clientX, e.clientY);
+      gest.res = (gest.insert ? OL.cornerInsert : OL.cornerMove)(app.d.site, gest.which, gest.i, m, e.altKey);
+      ghost(gest.res ? outlineGhost(gest.res) + tipAt(e, gest.res.label) : '');
       status();
       return;
     }
@@ -439,6 +457,12 @@ export function createStage(app, host) {
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'outline') {
+      ghost('');
+      if (e.type !== 'pointercancel' && G.moved && G.res && !G.res.bad) app.setOutline(G.which, G.res.pg);
+      else { if (G.res && G.res.bad) app.toast(G.res.bad + ': the outline is as it was.'); drawHandles(); }
+      return;
+    }
     if (G.kind === 'gatew') {
       ghost('');
       for (const n of idx.get('gate') || []) n.classList.remove('is-ghosted');
@@ -485,6 +509,14 @@ export function createStage(app, host) {
     if (route) return;
     // The pointer is captured by the stage, so the event's target is the stage: look under it
     const under = document.elementFromPoint(e.clientX, e.clientY);
+    // Double-click a corner of the selected land or fence: it is taken out
+    const oc = under && under.closest && host.contains(under) ? under.closest('[data-oc]') : null;
+    if (oc && app.sel === 'site') {
+      const [which, k] = oc.getAttribute('data-oc').split(':');
+      const r = OL.cornerDelete(app.d.site, which, +k);
+      if (r) app.setOutline(which, r.pg, r.label); else app.toast('An outline keeps three corners at least, and its sides cannot cross.');
+      return;
+    }
     const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
     if (!t) { fit(); return; }
     // Double-click a switch (breaker, disconnector, earthing switch) in any drawing: it opens or
@@ -638,6 +670,7 @@ export function createStage(app, host) {
     handles = null;
     drawGrips();
     drawGate();
+    drawOutline();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -655,7 +688,7 @@ export function createStage(app, host) {
     const g = app.S.site && app.S.site.gate;
     if (!g || !(app.d.site.gateW > 0)) return null;
     const gw = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
-    return gw > 0.1 ? { side: g.side, a: g.a, b: g.b, gw } : null;
+    return gw > 0.1 ? { side: g.side, edge: g.edge, a: g.a, b: g.b, gw } : null;
   }
   function drawGate() {
     const old = svg.querySelector('.sd-gate-ui');
@@ -674,6 +707,37 @@ export function createStage(app, host) {
     el.setAttribute('class', 'sd-grips sd-gate-ui');
     el.innerHTML = g;
     svg.appendChild(el);
+  }
+
+  /* ---- The land and the fence, when the site is selected: a square at each corner of the land,
+     a dot at each corner of the fence (drag to move it, double-click to take it out), and a
+     smaller dot in the middle of each side to pull a new corner out of (outline.js) ---- */
+  function drawOutline() {
+    const old = svg.querySelector('.sd-outline-ui');
+    if (old) old.remove();
+    if (!(app.sel === 'site' && map && map.kind === 'plan' && !route && cam && app.S.site)) return;
+    const st = app.S.site, P = q => map.toPaper(q[0], q[1]), sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, r = (COARSE ? 8 : 4.5) / cam.z;
+    let g = '';
+    const sides = (pg, which) => {
+      for (let i = 0; i < pg.length; i++) {
+        const a = pg[i], b = pg[(i + 1) % pg.length];
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) * map.k * cam.z < 40) continue;   // too short on the screen
+        const m = P([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+        g += '<circle class="sd-grip sd-om" data-om="' + which + ':' + i + '" cx="' + m[0].toFixed(2) + '" cy="' + m[1].toFixed(2) + '" r="' + (r * 0.7).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to add a corner to the ' + which + ' here</title></circle>';
+      }
+    };
+    sides(st.boundary, 'land'); sides(st.fence, 'fence');
+    st.boundary.forEach((q, i) => { const p = P(q); g += '<rect class="sd-grip sd-oc is-land" data-oc="land:' + i + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Land corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out</title></rect>'; });
+    st.fence.forEach((q, i) => { const p = P(q); g += '<circle class="sd-grip sd-oc" data-oc="fence:' + i + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Fence corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out</title></circle>'; });
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-outline-ui');
+    el.innerHTML = g;
+    svg.appendChild(el);
+  }
+  // The outline where a drag would leave it
+  function outlineGhost(res) {
+    const P = q => map.toPaper(q[0], q[1]).map(v => v.toFixed(2)).join(',');
+    return '<polygon class="sd-ghost' + (res.bad ? ' sd-ghost-bad' : '') + '" points="' + res.pg.map(P).join(' ') + '" style="stroke-width:' + (1.6 / cam.z).toFixed(3) + 'px"/>';
   }
 
   /* ---- Plant handles (grips.js) ---- */

@@ -8,6 +8,8 @@
    rating (the rest returns by earthwires and cable sheaths), with no decrement factor. A concept
    figure only: the design itself takes measured soil, the real fault split and a full study. */
 
+import { offset, area, bbox, perimeter, clipSeg, sdist, edgeNear } from './plot.js';
+
 const RHO_S = 3000, HS = 0.15, TS = 0.5, DIA = 0.0124;
 
 // The fault current into the grid, A
@@ -17,8 +19,10 @@ export function gridCurrent(d, S) {
   return 0.6 * (ik || 25) * 1000;
 }
 
-// The grid's geometry for a mesh: conductors along x and y over the yard, the ring outside the fence
-export function gridGeom(f, W, D, mesh) {
+// The grid's geometry for a mesh: conductors along x and y over the yard, the ring outside the fence.
+// P, when the site is an outline: { fence, land } as polygons (plot.js).
+export function gridGeom(f, W, D, mesh, P) {
+  if (P) return polyGrid(P, mesh);
   const x0 = f + 0.5, x1 = W - f - 0.5, y0 = f + 0.5, y1 = D - f - 0.5;
   if (x1 - x0 < 2 || y1 - y0 < 2) return null;
   const ro = Math.min(1.0, f - 0.2), ring = ro > 0.3;
@@ -32,12 +36,48 @@ export function gridGeom(f, W, D, mesh) {
   return { x0, x1, y0, y1, X0, X1, Y0, Y1, ring, nx, ny, len, rods, rodL: 3.0, mesh, Lx: X1 - X0, Ly: Y1 - Y0, A: (X1 - X0) * (Y1 - Y0), depth: 0.6, D: Math.max((x1 - x0) / nx, (y1 - y0) / ny) };
 }
 
+/* The same over a fence of any shape. The mesh lines keep to the plan's x and y, at the spacing a
+   rectangle round the yard would give them, cut where they meet the ring (or, with no room for a
+   ring, the perimeter conductor 0.5 m inside the fence, which an outline needs drawn as its own
+   conductor). The ring sits ro outside the fence, where the land leaves room for it. */
+function polyGrid(P, mesh) {
+  const inner = offset(P.fence, -0.5).pg;
+  if (!inner || Math.abs(area(inner)) < 4) return null;
+  const b = bbox(inner), x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1;
+  if (x1 - x0 < 2 || y1 - y0 < 2) return null;
+  let room = Infinity;
+  for (const p of P.fence) room = Math.min(room, sdist(p, P.land));
+  for (const p of P.land) room = Math.min(room, edgeNear(p, P.fence).d);
+  const ro = Math.min(1.0, room - 0.2), outer = ro > 0.3 ? offset(P.fence, ro).pg : null, ring = !!outer;
+  const edge = ring ? outer : inner, B = bbox(edge);
+  const nx = Math.max(1, Math.round((x1 - x0) / mesh)), ny = Math.max(1, Math.round((y1 - y0) / mesh));
+  const segs = [];
+  let len = 0;
+  const put = (a, c) => { for (const [p, q] of clipSeg(a, c, edge)) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > 0.05) { segs.push([p, q]); len += L; } } };
+  for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx; put([x, B.y0 - 1], [x, B.y1 + 1]); }
+  for (let j = 0; j <= ny; j++) { const y = y0 + (y1 - y0) * j / ny; put([B.x0 - 1, y], [B.x1 + 1, y]); }
+  len += perimeter(inner);                       // the perimeter conductor inside the fence
+  let rods = 0;
+  if (ring) {
+    len += perimeter(outer);
+    for (let i = 0; i < outer.length; i++) { const p = outer[i], q = outer[(i + 1) % outer.length]; rods += Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 20)); }
+  }
+  // IEEE 80's shape factors for a grid that is not a rectangle: nc from its area against the
+  // rectangle round it, nd from its longest span against that rectangle's diagonal
+  const A = Math.abs(area(edge)), Lx = B.x1 - B.x0, Ly = B.y1 - B.y0;
+  let Dm = 0;
+  for (const p of edge) for (const q of edge) Dm = Math.max(Dm, Math.hypot(q[0] - p[0], q[1] - p[1]));
+  const nc = Math.pow(Lx * Ly / A, 0.7 * A / (Lx * Ly)), nd = Math.min(1, Dm / Math.hypot(Lx, Ly));
+  return { x0, x1, y0, y1, X0: B.x0, X1: B.x1, Y0: B.y0, Y1: B.y1, ring, nx, ny, len, rods, rodL: 3.0, mesh, Lx, Ly, A, depth: 0.6, D: Math.max((x1 - x0) / nx, (y1 - y0) / ny),
+    poly: true, segs, inner, outer, Lp: perimeter(edge), nc, nd };
+}
+
 // IEEE 80 for a grid g in soil rho with Ig into it
 export function gridCalc(g, rho, Ig) {
-  const h = g.depth, D = g.D, Lc = g.len, LR = g.rods * g.rodL, Lr = g.rodL, A = g.A, Lp = 2 * (g.Lx + g.Ly);
+  const h = g.depth, D = g.D, Lc = g.len, LR = g.rods * g.rodL, Lr = g.rodL, A = g.A, Lp = g.Lp || 2 * (g.Lx + g.Ly);
   const LT = Lc + LR;
   const Rg = rho * (1 / LT + 1 / Math.sqrt(20 * A) * (1 + 1 / (1 + h * Math.sqrt(20 / A))));
-  const na = 2 * Lc / Lp, nb = Math.sqrt(Lp / (4 * Math.sqrt(A))), n = na * nb;
+  const na = 2 * Lc / Lp, nb = Math.sqrt(Lp / (4 * Math.sqrt(A))), n = na * nb * (g.nc || 1) * (g.nd || 1);
   const Kii = 1, Kh = Math.sqrt(1 + h / 1);
   const Km = (1 / (2 * Math.PI)) * (Math.log(D * D / (16 * h * DIA) + (D + 2 * h) ** 2 / (8 * D * DIA) - h / (4 * DIA)) + Kii / Kh * Math.log(8 / (Math.PI * (2 * n - 1))));
   const Ki = 0.644 + 0.148 * n;
@@ -51,11 +91,11 @@ export function gridCalc(g, rho, Ig) {
 }
 
 /* The mesh to draw: the reader's, or with none set (0) the widest of 7 to 3 m that passes. */
-export function pickMesh(d, S, f, W, D) {
+export function pickMesh(d, S, f, W, D, P) {
   const s = d.site || {}, rho = s.rho || 100, Ig = gridCurrent(d, S);
   if (s.mesh > 0) return s.mesh;
   for (const m of [7, 6, 5, 4, 3]) {
-    const g = gridGeom(f, W, D, m);
+    const g = gridGeom(f, W, D, m, P);
     if (!g) return 6;
     if (gridCalc(g, rho, Ig).ok) return m;
   }

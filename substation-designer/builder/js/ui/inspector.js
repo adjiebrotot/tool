@@ -13,6 +13,9 @@ import { h, num, text, select, toggle, group, two, iconBtn, icon } from './field
 import { endsOf, paramsOf } from '../net.js';
 import { REVIEW, terminals } from '../interfaces.js';
 import { glyph, catOf } from './icons.js';
+import { isPoly, area as plotArea } from '../plot.js';
+import { fenceEdges, sideWords } from '../grips.js';
+import { outlineWords } from '../outline.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
@@ -97,7 +100,7 @@ export function createInspector(app, host) {
     const wrap = h('div');
     const nYards = d.yards.length, nBays = d.yards.reduce((a, y) => a + y.bays.length, 0);
     wrap.appendChild(head('design', 'site', m.title || 'Substation', 'The design',
-      nYards ? nYards + (nYards > 1 ? ' switchyards, ' : ' switchyard, ') + nBays + (nBays === 1 ? ' bay, ' : ' bays, ') + d.items.length + ' plant items and site works on ' + s.W + ' × ' + s.D + ' m of land.' : 'Empty. Add a switchyard from the Components panel, or start from Quick start.'));
+      nYards ? nYards + (nYards > 1 ? ' switchyards, ' : ' switchyard, ') + nBays + (nBays === 1 ? ' bay, ' : ' bays, ') + d.items.length + ' plant items and site works on ' + (app.S.site && app.S.site.poly ? Math.round(Math.abs(plotArea(app.S.site.boundary))).toLocaleString('en') + ' m²' : s.W + ' × ' + s.D + ' m') + ' of land.' : 'Empty. Add a switchyard from the Components panel, or start from Quick start.'));
     // A title block entry changes the sheets, not this panel, so the panel (and the field just
     // left) stays as it is; only the heading follows a new title.
     const meta = (k, label, o = {}) => text(Object.assign({ label, value: m[k], onChange: v => {
@@ -113,12 +116,25 @@ export function createInspector(app, host) {
       two(meta('checked', 'Checked'), meta('approved', 'Approved')),
       meta('date', 'Date', { type: 'date' }),
       meta('status', 'Status')));
-    const site = group(h('div', { class: 'group-title', 'data-sec': 'site' }, 'Site'),
+    // A rectangle is sized by its width and depth; land of any shape by its corners, on the plan,
+    // in 3D or on the map, and its fence set in from it unless the fence has corners of its own
+    const poly = isPoly(s), st = app.S.site;
+    const fenceH = num({ label: 'Fence height', unit: 'm', value: s.fenceH, min: 1, max: 6, step: 0.1, tip: 'Of the mesh, on its plinth. IEC 61936-1 asks for at least 1.8 m, AS 2067 for 2.5 m. Barbed wire on the outriggers adds about 0.4 m.', onChange: v => edit('Change the fence height', d => { d.site.fenceH = v == null ? 2.5 : v; }) });
+    const inset = num({ label: 'Fence inset', unit: 'm', value: s.fence, min: 0, max: 50, step: 0.5, tip: 'From the land boundary to the security fence.', onChange: v => edit('Move the fence', d => { d.site.fence = v == null ? 3 : v; }) });
+    const shape = poly ? [
+      h('p', { class: 'field-sub', text: 'Land: ' + outlineWords(st.boundary) + ', ' + s.W + ' × ' + s.D + ' m across. ' + (s.fenceLine ? 'Fence: corners of its own, ' + outlineWords(st.fence) + '.' : 'The fence follows it ' + s.fence + ' m inside.') + ' Select the site on the plan or in 3D to drag a corner, pull a new one from the middle of a side, or double-click one to take it out.' }),
+      s.fenceLine ? two(fenceH) : two(inset, fenceH),
+    ] : [
       two(num({ label: 'Land width', unit: 'm', value: s.W, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land width', d => { d.site.W = v == null ? 120 : v; }) }),
         num({ label: 'Land depth', unit: 'm', value: s.D, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land depth', d => { d.site.D = v == null ? 90 : v; }) })),
-      two(num({ label: 'Fence inset', unit: 'm', value: s.fence, min: 0, max: 50, step: 0.5, tip: 'From the land boundary to the security fence.', onChange: v => edit('Move the fence', d => { d.site.fence = v == null ? 3 : v; }) }),
-        num({ label: 'Fence height', unit: 'm', value: s.fenceH, min: 1, max: 6, step: 0.1, tip: 'Of the mesh, on its plinth. IEC 61936-1 asks for at least 1.8 m, AS 2067 for 2.5 m. Barbed wire on the outriggers adds about 0.4 m.', onChange: v => edit('Change the fence height', d => { d.site.fenceH = v == null ? 2.5 : v; }) })),
-      two(select({ label: 'Gate on the', value: s.gateSide, tip: 'Or drag the gate on the plan or in 3D: it slides along the fence and onto another side where you take it.', opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) }),
+      two(inset, fenceH),
+    ];
+    const gateSel = poly
+      ? select({ label: 'Gate on', value: String(st.gate && st.gate.edge != null ? st.gate.edge : 0), tip: 'Or drag the gate on the plan or in 3D: it slides along the fence and onto another side where you take it.', opts: fenceEdges(s).map(e => [String(e.i), 'Side ' + sideWords(s, e).name.replace(/^side \d+ of the fence /, (e.i + 1) + ' ')]), onChange: v => edit('Move the gate', d => { d.site.gateEdge = +v; }) })
+      : select({ label: 'Gate on the', value: s.gateSide, tip: 'Or drag the gate on the plan or in 3D: it slides along the fence and onto another side where you take it.', opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) });
+    const site = group(h('div', { class: 'group-title', 'data-sec': 'site' }, 'Site'),
+      ...shape,
+      two(gateSel,
         num({ label: 'Gate along it', unit: '%', value: Math.round(s.gatePos * 100), min: 0, max: 100, step: 1, onChange: v => edit('Move the gate', d => { d.site.gatePos = v == null ? 0.5 : v / 100; }) })),
       two(num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) }),
         num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls it over the masts and earthwires. 24 m is Western Power and TransGrid practice; IEEE 998 gives about 20 m at 132 kV.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) })),
@@ -126,7 +142,8 @@ export function createInspector(app, host) {
         num({ label: 'Earth grid mesh', unit: 'm', value: s.mesh || 0, min: 0, max: 20, step: 0.5, tip: 'Spacing of the copper grid, 0.6 m deep; a closer mesh lowers the touch voltage. 0 takes the widest from 7 to 3 m that passes the touch and step check.', onChange: v => edit('Change the earth grid mesh', d => { d.site.mesh = v > 0 ? Math.max(2, v) : 0; }) })),
       num({ label: 'Earth fault current into the grid', unit: 'kA', value: s.If || 0, min: 0, max: 100, step: 0.5, tip: 'The part of the worst earth fault current that returns through the soil. 0 takes 60% of the highest switchgear short-circuit rating.', onChange: v => edit('Change the earth fault current', d => { if (v) d.site.If = v; else delete d.site.If; }) }),
       toggle({ label: 'Earthwire peaks with the masts', value: s.peaks === true, tip: 'Keeps the earthwire peaks and shield wires on the busbar and span portals when the site has lightning masts, for busbars the masts cannot reach.', onChange: v => edit('Earthwire peaks ' + (v ? 'on' : 'off'), d => { if (v) d.site.peaks = true; else delete d.site.peaks; }) }),
-      actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true))));
+      poly ? actions(btn('Draw the land on a map', () => app.drawPlot()), s.fenceLine ? btn('Set the fence back from the land', () => app.siteShape('setback')) : null, btn('Make it a rectangle', () => app.siteShape('rect')))
+        : actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true)), btn('Draw the land on a map', () => app.drawPlot())));
     wrap.appendChild(site);
     const scales = [['0', 'Auto, the largest that fits']].concat(SCALES.map(v => [String(v), '1:' + v]));
     // The drawing options, grouped by the sheets they change, so each says where to look.

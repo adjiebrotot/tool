@@ -8,11 +8,15 @@
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
-   item   { id, type, x, y, rot, desig, name?, P{}, yard? }                                     */
+   item   { id, type, x, y, rot, desig, name?, P{}, yard? }
+   site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, ..., land?, fenceLine?, gateEdge?, geo? }
+          land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
+          the fence is set in from it by fence, as before they existed                        */
 
 import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
+import { cleanPg, settleLand } from './plot.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -94,6 +98,12 @@ export function normalise(src) {
     d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
     d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
     if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));
+    // An outline of any shape for the land or the fence (plot.js); a bad one is left out
+    const land = cleanPg(s.land), fl = cleanPg(s.fenceLine);
+    if (land) d.site.land = land;
+    if (fl) d.site.fenceLine = fl;
+    if (isFinite(+s.gateEdge) && s.gateEdge !== null && s.gateEdge !== '' && +s.gateEdge >= 0) d.site.gateEdge = Math.round(+s.gateEdge);
+    if (s.geo && isFinite(+s.geo.lat) && isFinite(+s.geo.lon) && Math.abs(+s.geo.lat) <= 90 && Math.abs(+s.geo.lon) <= 360) d.site.geo = { lat: +s.geo.lat, lon: +s.geo.lon, a: num(s.geo.a, 0) };
   }
   if (src.draw) {
     const w = src.draw;
@@ -156,6 +166,7 @@ export function normalise(src) {
   }
   d.seq = Math.max(num(src.seq, 1), maxId + 1);
   migrateBends(d, bends);
+  settleLand(d);
   return d;
 }
 

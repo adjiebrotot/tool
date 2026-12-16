@@ -513,6 +513,9 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb .toggle-row { padding: 7px 0; }
 .sdb-qb-sum { margin: 10px 0 0; padding: 9px 12px; border-radius: var(--radius-md); background: var(--info-bg); color: var(--info-text); font-size: .8rem; line-height: 1.5; }
 .sdb-qb-go { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sdb-qb-plot { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.sdb-qb-plot .btn-secondary { padding: 6px 12px; font-size: .84rem; }
+.sdb-qb .sdb-qb-plot-sum { margin: 0 0 8px; line-height: 1.5; }
 .sdb-qb-go .btn-primary { padding: 9px 18px; }
 .sdb-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sdb-tpl { display: flex; flex-direction: column; gap: 5px; padding: 6px 6px 9px; border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--motion-fast); min-width: 0; }
@@ -616,6 +619,11 @@ body.sdb-modal-open { overflow: hidden; }
 @media (pointer: coarse) { .sdb-g3-dot { width: 28px; height: 28px; margin: -14px 0 0 -14px; } .sdb-g3-dot.is-z { width: 28px; height: 40px; margin: -34px 0 0 -14px; } }
 /* The live preview of a road or trench: its surface tinted, its kerbs and walls outlined */
 .sd-svg .sd-overlay .sd-gh.sd-rsf { stroke: none; fill: color-mix(in srgb, var(--sd-sel) 18%, var(--sd-paper)); }
+/* The land's and the fence's corners when the site is selected (stage.js drawOutline): squares on
+   the land, dots on the fence, a smaller tinted dot in the middle of each side to add a corner */
+.sd-grips .sd-oc { cursor: move; }
+.sd-grips .sd-oc.is-land { stroke: var(--sd-ink); }
+.sd-grips .sd-om { cursor: copy; fill: color-mix(in srgb, var(--sd-sel) 30%, var(--sd-paper)); }
 /* The gate: a wide band across its opening to pick it up by (stage.js drawGate) */
 .sd-gate-ui .sd-gate-hit { stroke: transparent; stroke-linecap: butt; pointer-events: stroke; cursor: grab; }
 .sd-gate-ui .sd-gate-hit:hover { stroke: color-mix(in srgb, var(--sd-sel) 18%, transparent); }
@@ -625,3 +633,34 @@ body.sdb-modal-open { overflow: hidden; }
 /* Hairlines only between parts, not between every row in one */
 .sdb-insp .field-group > .sdb-part > .field-row, .sdb-insp .field-group > .sdb-part > .toggle-row, .sdb-insp .field-group > .sdb-part > .slider-block { border-top: 0; }
 .sdb-insp .sdb-part + .sdb-part { border-top: 1px solid var(--border); margin-top: 8px; }
+
+/* The plot on a map (plotmap.js): search and tools over the map, what to do and the plot's
+   figures under it. Leaflet's own panes sit at z-index 400 to 1000, so the suggestions go over them. */
+.sdb-pm-ov { z-index: 9100; }
+.sdb-pm { width: min(1180px, 100%); height: min(840px, calc(100vh - 82px)); height: min(840px, calc(100dvh - 82px)); }
+.sdb-pm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.sdb-pm-search { position: relative; flex: 1 1 260px; min-width: 200px; }
+.sdb-pm-q { width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-subtle); color: var(--text); font: inherit; font-size: .88rem; }
+.sdb-pm-q:focus { outline: 2px solid color-mix(in srgb, var(--accent2) 55%, transparent); outline-offset: 1px; }
+.sdb-pm-list { position: absolute; z-index: 1200; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; background: var(--panel-raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.sdb-pm-opt { display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: .86rem; }
+.sdb-pm-opt span { font-size: .76rem; color: var(--muted); }
+.sdb-pm-opt:hover, .sdb-pm-opt.is-at { background: color-mix(in srgb, var(--accent2) 13%, transparent); }
+.sdb-pm-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.sdb-pm-tools button { padding: 6px 10px; font-size: .82rem; }
+.sdb-pm-tools button.is-on { border-color: var(--accent2); color: var(--accent2); background: color-mix(in srgb, var(--accent2) 11%, transparent); }
+.sdb-pm-map { flex: 1 1 auto; min-height: 300px; background: var(--bg-subtle); }
+.sdb-pm-map.leaflet-container { cursor: crosshair; font: inherit; }
+.sdb-pm-map .leaflet-marker-icon { cursor: move; }
+.sdb-pm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.sdb-pm-say { flex: 1 1 320px; min-width: 0; margin-right: auto; }
+.sdb-pm-msg { margin: 0; font-size: .86rem; line-height: 1.4; }
+.sdb-pm-msg.is-bad { color: var(--negative); }
+.sdb-pm-fig { display: block; margin-top: 2px; font-size: .78rem; color: var(--muted); }
+.sdb-pm-map .sdb-pm-shape { stroke: var(--accent2); fill: var(--accent2); fill-opacity: .16; }
+.sdb-pm-map .sdb-pm-road { stroke: var(--gold); stroke-opacity: .95; stroke-linecap: round; }
+.sdb-pm-corner { box-sizing: border-box; background: #fff; border: 2px solid var(--accent2); border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.sdb-pm-corner.is-first { background: var(--accent2); }
+.sdb-pm-mid { box-sizing: border-box; background: color-mix(in srgb, var(--accent2) 40%, #fff); border: 1.5px solid var(--accent2); border-radius: 50%; opacity: .9; }
+.sdb-pm-map .leaflet-marker-icon.sdb-pm-mid { cursor: copy; }
+@media (pointer: coarse) { .sdb-pm-corner { transform-origin: center; scale: 1.5; } .sdb-pm-mid { scale: 1.6; } }

@@ -19,6 +19,7 @@
    design and keep the pieces joined: an end dragged moves every end it meets.               */
 
 import { DEFS, resolveParams } from './library.js';
+import { sdist } from './plot.js';
 
 export const ROUTE_TYPES = ['road', 'trench'];
 export const TOL = 0.3;                 // ends this close meet
@@ -86,7 +87,10 @@ export function analyse(d) {
         const e = G[0], h = hostOf(segs, e);
         if (h) { tee(e, h.s, null); link(e.s, h.s, 'branch'); link(h.s, e.s, 'side'); continue; }
         const p = e.p, edge = 1.5;
-        E(e).kind = type === 'road' && (p[0] < edge || p[1] < edge || p[0] > site.W - edge || p[1] > site.D - edge) ? 'open' : 'dead';
+        // A road that ends at the boundary runs on out of the site (on an outline, its end within 1.5 m
+        // of it or past it: the nearer kerb corner, as a road meeting a slanting side stops short)
+        const n = perp(e.s.u), atLand = () => Math.min(...[0, 1, -1].map(k => sdist(addv(p, n, k * e.s.hw), site.land))) < edge;
+        E(e).kind = type === 'road' && (site.land ? atLand() : p[0] < edge || p[1] < edge || p[0] > site.W - edge || p[1] > site.D - edge) ? 'open' : 'dead';
         continue;
       }
       const N = G.reduce((a, e) => [a[0] + e.p[0] / G.length, a[1] + e.p[1] / G.length], [0, 0]);

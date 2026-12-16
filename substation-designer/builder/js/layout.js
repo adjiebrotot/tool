@@ -35,6 +35,7 @@ import { cvtDims } from './parts/instr.js';
 import { onPhase } from './parts/line.js';
 import { riser } from './parts/common.js';
 import { pickMesh, gridGeom } from './earth.js';
+import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid, segNear, pip, area as pgArea } from './plot.js';
 
 const D2R = Math.PI / 180;
 
@@ -851,11 +852,14 @@ function worldToBay(F) {
    the grading ring, so a person touching the fence stands on it; a thin line on the plan marks it. */
 function buildSite(S, d) {
   const s = d.site, f = s.fence, W = s.W, D = s.D, g = new Geo(), H = s.fenceH;
-  const boundary = [[0, 0], [W, 0], [W, D], [0, D]];
-  const fence = [[f, f], [W - f, f], [W - f, D - f], [f, D - f]];
+  // A rectangle W by D with the fence f inside it, or the land and fence as outlines of any shape
+  // (plot.js); either way the fence runs anticlockwise, side 0 first (s, e, n, w on a rectangle).
+  const poly = isPoly(s);
+  const boundary = poly ? landOf(s) : [[0, 0], [W, 0], [W, D], [0, D]];
+  const fence = poly ? fenceOf(s).pg : [[f, f], [W - f, f], [W - f, D - f], [f, D - f]];
+  const nf = fence.length, ge = gateEdgeOf(s, nf);
   // The gate: a gap in one side of the fence.
-  const sides = { s: [fence[0], fence[1]], e: [fence[1], fence[2]], n: [fence[2], fence[3]], w: [fence[3], fence[0]] };
-  const [ga, gb] = sides[s.gateSide] || sides.s;
+  const ga = fence[ge], gb = fence[(ge + 1) % nf];
   const glen = Math.hypot(gb[0] - ga[0], gb[1] - ga[1]);
   const gw = Math.max(0, Math.min(s.gateW, glen - 1)), gc = Math.max(gw / 2 + 0.5, Math.min(glen - gw / 2 - 0.5, s.gatePos * glen));
   const ux = (gb[0] - ga[0]) / glen, uy = (gb[1] - ga[1]) / glen;
@@ -866,10 +870,9 @@ function buildSite(S, d) {
   const room1 = glen - (gc + gw / 2), room0 = gc - gw / 2, pdir = room1 >= room0 ? 1 : -1, proom = Math.max(room0, room1);
   const ped = gw > 0 && proom >= PW + 1.5 ? { e: pdir > 0 ? g1 : g0, p: pdir > 0 ? at1(gc + gw / 2 + PW) : at1(gc - gw / 2 - PW), dir: pdir } : null;
   const runs = [];
-  const sideKeys = ['s', 'e', 'n', 'w'];
-  for (let i = 0; i < 4; i++) {
-    const a = fence[i], b = fence[(i + 1) % 4];
-    if (sideKeys[i] === s.gateSide && gw > 0) {
+  for (let i = 0; i < nf; i++) {
+    const a = fence[i], b = fence[(i + 1) % nf];
+    if (i === ge && gw > 0) {
       runs.push([a, ped && ped.dir < 0 ? ped.p : g0]); runs.push([ped && ped.dir > 0 ? ped.p : g1, b]);
     } else runs.push([a, b]);
   }
@@ -954,30 +957,76 @@ function buildSite(S, d) {
   }
   for (let i = gate0; i < g.p.length; i++) if (g.p[i]) g.p[i].gate = true;
   // The edge of the crushed rock, 1.5 m outside the fence, a thin line on the plan
-  const rw = Math.min(1.5, f - 0.1);
-  if (rw >= 1.0) {
+  // On an outline, the room between the fence and the land is the least distance between them
+  const room = poly ? landRoom(fence, boundary) : f;
+  const rw = Math.min(1.5, room - 0.1);
+  let rock = null;
+  if (rw >= 1.0 && !poly) {
     const r = [[f - rw, f - rw], [W - f + rw, f - rw], [W - f + rw, D - f + rw], [f - rw, D - f + rw], [f - rw, f - rw]].map(p => [p[0], p[1], 0.004]);
     g.tube(r, 0.01, 'sym').planOnly = true;
     // In 3D: a strip of rock 100 mm thick outside the fence, between the grass and the yard surface
     for (const [cx, cy, dx, dy] of [[W / 2, f - rw / 2, W - 2 * f + 2 * rw, rw], [W / 2, D - f + rw / 2, W - 2 * f + 2 * rw, rw], [f - rw / 2, D / 2, rw, D - 2 * f], [W - f + rw / 2, D / 2, rw, D - 2 * f]])
       only3d(g.box(cx, cy, -0.06, dx, dy, 0.1, 'gravel'));
+  } else if (rw >= 1.0) {
+    // The same strip round a fence of any shape: the fence grown by rw, a quad of rock on each side
+    const O = offset(fence, rw);
+    if (O.pg) {
+      rock = O.pg;
+      g.tube(rock.concat([rock[0]]).map(p => [p[0], p[1], 0.004]), 0.01, 'sym').planOnly = true;
+      const whole = O.src.length === nf && O.src.every((k, i) => k === i);
+      for (let i = 0; i < nf; i++) {
+        const a = fence[i], b = fence[(i + 1) % nf];
+        if (whole) only3d(g.slab([a, b, rock[(i + 1) % nf], rock[i]], -0.06, 0.1, 'gravel'));
+        else {
+          const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue;
+          const nx = (b[1] - a[1]) / L * rw, ny = -(b[0] - a[0]) / L * rw;
+          only3d(g.slab([a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]], -0.06, 0.1, 'gravel'));
+        }
+      }
+    }
   }
-  const grid = earthGrid(g, d, S, f, W, D);
-  const works = siteWorks(S, d, g, { f, W, D, gate: gw > 0 ? [g0, g1] : null, ped, ux, uy });
+  const grid = earthGrid(g, d, S, f, W, D, poly ? { fence, land: boundary } : null);
+  const works = siteWorks(S, d, g, { f, W, D, fence: poly ? fence : null, gate: gw > 0 ? [g0, g1] : null, ped, ux, uy });
   for (const p of g.p) { p.o = p.gate ? 'gate' : 'site'; delete p.gate; p.L = 'site'; S.prims.push(p); }
   S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits, grid, gridShown: !(d.draw && d.draw.egrid === false), rockW: rw >= 1.0 ? rw : 0, cctv: works.cctv };
+  if (poly) Object.assign(S.site, { poly: true, rock, gate: { a: g0, b: g1, side: null, edge: ge } });
+}
+// The least distance from the fence to the land round it: at the fence's corners and the land's
+function landRoom(fence, land) {
+  let m = Infinity;
+  for (const p of fence) m = Math.min(m, sdist(p, land));
+  for (const p of land) m = Math.min(m, edgeNear(p, fence).d);
+  return m;
 }
 
 /* The earth grid (IEEE 80, AS 2067 Section 8): bare copper (40 x 4 mm strip, or 120 mm2) 0.6 m
    deep, a mesh at d.site.mesh spacing over the fenced yard, a perimeter conductor just inside the
    fence and a grading ring 1 m outside it, joined at every mesh line; driven rods at the ring's
    corners and about every 20 m along it. On the plan only (chain-dotted), with the risers in 3D. */
-function earthGrid(g, d, S, f, W, D) {
-  const m = pickMesh(d, S, f, W, D), G = gridGeom(f, W, D, m), z = -0.6, plan = p => { if (p) p.planOnly = true; return p; };
+function earthGrid(g, d, S, f, W, D, P) {
+  const m = pickMesh(d, S, f, W, D, P), G = gridGeom(f, W, D, m, P), z = -0.6, plan = p => { if (p) p.planOnly = true; return p; };
   if (!G) return null;
   // Turned off for the drawings (Drawing, Earth grid): still sized and checked, only not drawn
   if (d.draw && d.draw.egrid === false) return G;
   const line = (p, q) => plan(g.tube([[p[0], p[1], z], [q[0], q[1], z]], 0.01, 'egrid'));
+  if (G.poly) {
+    for (const [p, q] of G.segs) line(p, q);
+    const loop = pg => { for (let i = 0; i < pg.length; i++) line(pg[i], pg[(i + 1) % pg.length]); };
+    loop(G.inner);
+    if (G.ring) {
+      const ring = G.outer;
+      loop(ring);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 20));
+        for (let k = 0; k < n; k++) {
+          const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+          plan(g.cyl(x, y, z - 0.01, 0.35, 0.01, 'egrid'));
+          const q = g.cyl(x, y, -3.6, 0.008, 3.0, 'cu'); if (q) q.only3d = true;
+        }
+      }
+    }
+    return G;
+  }
   for (let i = 0; i <= G.nx; i++) { const x = G.x0 + (G.x1 - G.x0) * i / G.nx; line([x, G.Y0], [x, G.Y1]); }
   for (let j = 0; j <= G.ny; j++) { const y = G.y0 + (G.y1 - G.y0) * j / G.ny; line([G.X0, y], [G.X1, y]); }
   if (G.ring) {
@@ -1016,6 +1065,8 @@ function earthGrid(g, d, S, f, W, D) {
    has a draw pit at each end.                                                                      */
 function siteWorks(S, d, g, o) {
   const { f, W, D } = o, R = { lights: [], drain: null, pits: [], cctv: [] };
+  // o.fence: the fence as an outline when the site is not a rectangle; C the middle of the yard
+  const FP = o.fence, C = FP ? centroid(FP) : [W / 2, D / 2];
   const only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => { if (p) p.noPlan = true; return p; }, plan = p => { if (p) p.planOnly = true; return p; };
   // Rough ground footprints (circles) of everything the items drew, to keep new things clear
   const busy = [];
@@ -1063,7 +1114,7 @@ function siteWorks(S, d, g, o) {
     || corners.some(q => Math.hypot(x - q[0], y - q[1]) < q[2] + m);
 
   const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
-  const inside = (x, y, m) => x > f + m && x < W - f - m && y > f + m && y < D - f - m;
+  const inside = FP ? (x, y, m) => sdist([x, y], FP) > m : (x, y, m) => x > f + m && x < W - f - m && y > f + m && y < D - f - m;
   // Floodlight masts
   for (const r of rects) {
     if (r.it.type !== 'road' || r.it.P.cl === 'off' || r.b - r.a < 12) continue;
@@ -1082,9 +1133,9 @@ function siteWorks(S, d, g, o) {
   }
   // Perimeter lighting: 4 m poles 3 m inside the fence, a floodlight on each aimed into the yard
   const free = (x, y, m) => inside(x, y, 2.9) && clear(x, y, m) && !rects.some(q => inRect(q, x, y, 0.8)) && !onBend(x, y, 1.0);
-  const fr = [[f + 3, f + 3], [W - f - 3, f + 3], [W - f - 3, D - f - 3], [f + 3, D - f - 3]];
-  for (let i = 0; i < 4; i++) {
-    const a = fr[i], b = fr[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const fr = FP ? (offset(FP, -3).pg || []) : [[f + 3, f + 3], [W - f - 3, f + 3], [W - f - 3, D - f - 3], [f + 3, D - f - 3]];
+  for (let i = 0; i < fr.length; i++) {
+    const a = fr[i], b = fr[(i + 1) % fr.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 8) continue;
     const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, n = Math.max(1, Math.round(L / 25)), inx = -ty, iny = tx;
     for (let k = 0; k <= n; k++) {
@@ -1099,7 +1150,8 @@ function siteWorks(S, d, g, o) {
     }
   }
   // CCTV: a pole inside each corner and one by the gate, and the gate's card reader
-  const spots = fr.map(p => [p[0], p[1], 'corner']);
+  // (on an outline, only the corners the fence really turns at, 30 degrees or more, 15 m apart)
+  const spots = (FP ? realCorners(fr, 30, 15) : fr).map(p => [p[0], p[1], 'corner']);
   if (o.gate) {
     const gm = [(o.gate[0][0] + o.gate[1][0]) / 2, (o.gate[0][1] + o.gate[1][1]) / 2], gw = Math.hypot(o.gate[1][0] - o.gate[0][0], o.gate[1][1] - o.gate[0][1]);
     const ix = -o.uy, iy = o.ux;
@@ -1115,26 +1167,45 @@ function siteWorks(S, d, g, o) {
     if (kind === 'gate' && gateCam) continue;
     let at = null;
     for (const dd of [0, 1.5, -1.5, 3, -3]) for (const ee of [0, 1.5, 3]) {
-      const x = x0 + dd, y = y0 + (kind === 'corner' ? ee * Math.sign(D / 2 - y0) : 0);
+      const x = x0 + dd, y = y0 + (kind === 'corner' ? ee * Math.sign(C[1] - y0) : 0);
       if (!at && free(x, y, 0.6) && !R.lights.some(l => Math.hypot(l[0] - x, l[1] - y) < 2)) at = [x, y];
     }
     if (!at) continue;
     if (kind === 'gate') gateCam = true;
-    cctv(g, at[0], at[1], Math.atan2(D / 2 - at[1], W / 2 - at[0]), only3d, plan);
+    cctv(g, at[0], at[1], Math.atan2(C[1] - at[1], C[0] - at[0]), only3d, plan);
     R.cctv.push([at[0], at[1], 'camera']);
   }
   // Perimeter drain: dashes 1.2 m inside the fence, broken at the gate, the roads and the plant
-  const di = f + 1.2, ring = [[di, di], [W - di, di], [W - di, D - di], [di, D - di], [di, di]];
+  const di = f + 1.2, DR = FP ? offset(FP, -1.2).pg : null;
+  const ring = FP ? (DR ? DR.concat([DR[0]]) : null) : [[di, di], [W - di, di], [W - di, D - di], [di, D - di], [di, di]];
   const gt = o.gate ? [(o.gate[0][0] + o.gate[1][0]) / 2, (o.gate[0][1] + o.gate[1][1]) / 2] : null, gwid = o.gate ? Math.hypot(o.gate[1][0] - o.gate[0][0], o.gate[1][1] - o.gate[0][1]) : 0;
   const open = (x, y) => (gt && Math.hypot(gt[0] - x, gt[1] - y) < gwid / 2 + 3.5) || rects.some(r => r.it.type === 'road' && inRect(r, x, y, 0.3)) || !clear(x, y, 0.6);
-  if (W - 2 * di > 12 && D - 2 * di > 12) {
-    // The soakaway, in the corner farthest from the gate
-    const corners = [[di, di], [W - di, di], [W - di, D - di], [di, D - di]];
-    const far = gt ? corners.reduce((a, c) => Math.hypot(c[0] - gt[0], c[1] - gt[1]) > Math.hypot(a[0] - gt[0], a[1] - gt[1]) ? c : a) : corners[2];
-    const sx = far[0] + (far[0] < W / 2 ? 3.4 : -3.4), sy = far[1] + (far[1] < D / 2 ? 3 : -3);
-    const dash = [];
-    let pitAt = 0;
-    for (let i = 0; i < 4; i++) {
+  const roomy = FP ? !!DR && Math.abs(pgArea(DR)) > 400 && Math.min(...[0, 1].map(k => Math.max(...DR.map(p => p[k])) - Math.min(...DR.map(p => p[k])))) > 12 : W - 2 * di > 12 && D - 2 * di > 12;
+  if (roomy) {
+    // The soakaway, in the corner farthest from the gate (on an outline, the farthest it fits in)
+    const corners = FP ? DR : [[di, di], [W - di, di], [W - di, D - di], [di, D - di]];
+    const sw = 4, sh = 2.4;
+    let far, sx, sy;
+    if (!FP) {
+      far = gt ? corners.reduce((a, c) => Math.hypot(c[0] - gt[0], c[1] - gt[1]) > Math.hypot(a[0] - gt[0], a[1] - gt[1]) ? c : a) : corners[2];
+      sx = far[0] + (far[0] < W / 2 ? 3.4 : -3.4); sy = far[1] + (far[1] < D / 2 ? 3 : -3);
+    } else {
+      const ref = gt || C, byFar = corners.slice().sort((a, c) => Math.hypot(c[0] - ref[0], c[1] - ref[1]) - Math.hypot(a[0] - ref[0], a[1] - ref[1]));
+      const fits = (x, y) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([u, v]) => sdist([x + u * sw / 2, y + v * sh / 2], FP) > 1.5)
+        && [[-1, 1], [1, 1]].every(([u, v]) => sdist([x + u * 1.5, y + Math.sign(C[1] - y) * (sh / 2 + 2.2) + v * 0.8], FP) > 1.5);
+      for (const c of byFar) {
+        const ux = C[0] - c[0], uy = C[1] - c[1], L = Math.hypot(ux, uy) || 1;
+        for (let t = 3; t < Math.min(40, L); t += 1) {
+          const x = c[0] + ux / L * t, y = c[1] + uy / L * t;
+          if (fits(x, y)) { far = c; sx = x; sy = y; break; }
+        }
+        if (far) break;
+      }
+      if (!far) { far = byFar[0]; sx = C[0]; sy = C[1]; }
+    }
+    // (on an outline the separator goes toward the middle of the yard, as it does on a rectangle)
+    const sgn = FP ? (C[1] >= sy ? 1 : -1) : (far[1] < D / 2 ? 1 : -1);
+    for (let i = 0; i < ring.length - 1; i++) {
       const a = ring[i], b = ring[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
       for (let t = 0; t < L; t += 6.5) {
         const t1 = Math.min(L, t + 5), mx = a[0] + tx * (t + t1) / 2, my = a[1] + ty * (t + t1) / 2;
@@ -1148,16 +1219,15 @@ function siteWorks(S, d, g, o) {
       }
     }
     // Soakaway: a crate or gravel-filled pit, hatched, with its inspection cover and the drain arrowed in
-    const sw = 4, sh = 2.4;
     plan(g.tube([[sx - sw / 2, sy - sh / 2, 0.006], [sx + sw / 2, sy - sh / 2, 0.006], [sx + sw / 2, sy + sh / 2, 0.006], [sx - sw / 2, sy + sh / 2, 0.006], [sx - sw / 2, sy - sh / 2, 0.006]], 0.014, 'sym'));
     for (let k = -3; k <= 3; k++) plan(g.tube([[sx + k * 0.55, sy - sh / 2, 0.006], [sx + k * 0.55, sy + sh / 2, 0.006]], 0.008, 'sym'));
     only3d(g.box(sx, sy, -0.04, sw, sh, 0.045, 'stone'));
     pit(g, sx, sy, 0.7, 0, 'round', only3d, plan, noPlan);
     // The oil separator on the drain just before the soakaway: a precast chamber with two covers
-    const oy = sy + (far[1] < D / 2 ? 1 : -1) * (sh / 2 + 2.2), ow = 3.0, oh = 1.6, osx = sx;
+    const oy = sy + sgn * (sh / 2 + 2.2), ow = 3.0, oh = 1.6, osx = sx;
     g.box(osx, oy, -1.8, ow, oh, 1.85, 'conc');
     for (const k of [-1, 1]) g.box(osx + k * ow / 4, oy, 0.05, 0.6, 0.6, 0.012, 'galv');
-    plan(g.tube([[osx, oy, 0.006], [osx, sy + (far[1] < D / 2 ? 1 : -1) * sh / 2, 0.006]], 0.012, 'sym'));
+    plan(g.tube([[osx, oy, 0.006], [osx, sy + sgn * sh / 2, 0.006]], 0.012, 'sym'));
     R.drain = { ring, soakaway: [sx, sy, sw, sh], separator: [osx, oy, ow, oh] };
     S.labels.push({ o: 'site', text: 'SA1', sub: 'Soakaway', at: [sx, sy, 0], kind: 'item' });
     S.labels.push({ o: 'site', text: 'OS1', sub: 'Oil separator', at: [osx, oy, 0], kind: 'item' });
@@ -1166,7 +1236,7 @@ function siteWorks(S, d, g, o) {
       const Ri = S.items[it.id];
       if (!Ri || !Ri.out || !Ri.out.bund || !(it.type === 'tx' || it.type === 'reactor')) continue;
       const B = Ri.out.bund, p = Ri.toWorld([-(B.bx + 0.25 + 0.7), -B.by + 0.5, 0]);
-      const opts = [[di, p[1]], [W - di, p[1]], [p[0], di], [p[0], D - di]].filter(q => q[0] >= di - 0.01 && q[0] <= W - di + 0.01 && q[1] >= di - 0.01 && q[1] <= D - di + 0.01);
+      const opts = FP ? [edgeNear(p, DR).q] : [[di, p[1]], [W - di, p[1]], [p[0], di], [p[0], D - di]].filter(q => q[0] >= di - 0.01 && q[0] <= W - di + 0.01 && q[1] >= di - 0.01 && q[1] <= D - di + 0.01);
       const q = opts.sort((u, v) => Math.hypot(u[0] - p[0], u[1] - p[1]) - Math.hypot(v[0] - p[0], v[1] - p[1]))[0];
       if (!q) continue;
       const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.floor(L / 2));
@@ -1202,6 +1272,17 @@ function siteWorks(S, d, g, o) {
     done.push([e.x, e.y]); R.pits.push([e.x, e.y, duct ? 'draw' : joint ? 'joint' : 'end']);
   }
   return R;
+}
+// The corners of an outline that it really turns at (by deg or more), no two within gap of each other
+function realCorners(pg, deg, gap) {
+  const out = [], n = pg.length;
+  for (let i = 0; i < n; i++) {
+    const a = pg[(i + n - 1) % n], b = pg[i], c = pg[(i + 1) % n];
+    const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), t2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    let tr = Math.abs(t2 - t1); if (tr > Math.PI) tr = 2 * Math.PI - tr;
+    if (tr * 180 / Math.PI >= deg && !out.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < gap)) out.push(b);
+  }
+  return out;
 }
 // A pit cover flush with the ground: a precast frame and a heavy lid (square, or round for a catch pit)
 function pit(g, x, y, sz, yaw, shape, only3d, plan, noPlan) {

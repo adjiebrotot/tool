@@ -4,6 +4,15 @@
 Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
 orthographic projections, mechanisms, connections and published dimensions without a browser.
 
+Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
+site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
+(`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no
+findings, the yard square to the plot; every fit must have its gate where the entrance road crosses the
+fence and the road open through the boundary, and the land must land back on the drawn outline through
+the map reference. `--sides` marks each side of each plot in turn as the road side, and
+`--all-templates` puts all nine templates into every plot (most of them too big, which must be reported
+and not throw).
+
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).
 

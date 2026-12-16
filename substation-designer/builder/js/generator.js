@@ -14,7 +14,10 @@
    yard's equipment pitch. Everything here is a starting point: every figure stays a parameter.  */
 
 import { knit } from './net.js';
-import { blankDesign, newYard, newEl, figs, today } from './model.js';
+import { fitPlot } from './plotfit.js';
+import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
+import { runChecks } from './checks.js';
+import { ruleIssues } from './rules.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout as buildLayout } from './layout.js';
@@ -64,7 +67,28 @@ export function generate(input) {
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
   placeSecondary(ctx);
   fitSite(ctx);
+  lastFit = ctx.fit || null;
+  if (lastFit && !lastFit.ok) {
+    // Short of the room the fit keeps round the plant: what the checks say stands outside
+    lastFit.off = offPlot(d);
+    if (!lastFit.off) lastFit.ok = true;
+    // A drawn plot too small for the ring road: the same plant without the roads, if that goes in
+    // better (small plots are often reached by one track to the transformers, drawn in afterwards)
+    else if (o.roads && !o.noRing) {
+      const keep = lastFit, d2 = generate(Object.assign({}, o, { roads: false, noRing: true })), off = lastFit && !lastFit.ok ? lastFit.off : 0;
+      if (lastFit && (off < keep.off || (off === keep.off && lastFit.short < keep.short - 0.5))) { lastFit = Object.assign({}, lastFit, { noRoads: true }); return d2; }
+      lastFit = keep;
+    }
+  }
   return d;
+}
+// How the last design went into a plot drawn on the map: { ok, short, missAccess, noRoads, off }, or null
+export let lastFit = null;
+// How many things the checks find outside the fence or off the land (or too near the fence)
+const OFF = /outside the fence|runs off the land|too close to the fence|outside the land/;
+function offPlot(d) {
+  const dn = normalise(JSON.parse(JSON.stringify(d))), S = buildLayout(dn);
+  return runChecks(S, dn, ruleIssues(dn, S)).filter(c => c.sev !== 'info' && OFF.test(c.title)).length;
 }
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
@@ -1108,6 +1132,14 @@ function fitSite(ctx) {
     if (fill(false) > 0 && fill(true) > 0) { d.site.peaks = true; fill(true); }
   }
 
+  // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)
+  const plot = o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
+  if (plot) {
+    ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence });
+    if (plot.name && !d.meta.site) d.meta.site = String(plot.name).slice(0, 80);
+    if (o.trenches) knit(d, 'trench');
+    return;
+  }
   // The land: E from live parts to the fence and room to walk round; room round the civil works
   const finalPlant = layoutPlant(d);
   const bbL = extent(d, finalPlant), sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;

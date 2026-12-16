@@ -1,10 +1,12 @@
 /* The start dialog: the Quick Builder (a short form that lays out a whole substation), the
    templates, and a blank site. Opened on a first visit and from Quick start. */
 
-import { QB_DEFAULTS, TEMPLATES, generate } from '../generator.js';
+import { QB_DEFAULTS, TEMPLATES, generate, lastFit } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { CLASSES } from '../classes.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
+import { llToXY } from '../plot.js';
+import { outlineWords } from '../outline.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 
@@ -29,8 +31,11 @@ export function createStart(app, overlay, body) {
       .catch(() => {})
       .finally(() => { pending = false; });
   }
+  // A plot drawn on the map: { ll: [[lat, lon], ...] anticlockwise, access: road side or -1, name }
+  const plotOf = o => o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
   function designFor(input) {
     const options = { ...QB_DEFAULTS, ...input };
+    if (options.siteMode !== 'fixed' || !plotOf(options)) delete options.plot;
     if (presets) for (const t of TEMPLATES) {
       const row = presets[t.id];
       if (row?.design && row.options && Object.keys(options).every(k => k === 'title' || options[k] === row.options[k])) {
@@ -107,7 +112,18 @@ export function createStart(app, overlay, body) {
     }
     const site = group('Site',
       select({ label: 'Land', value: qb.siteMode, opts: [['auto', 'Sized to fit the design'], ['fixed', 'A plot I have']], onChange: v => set('siteMode', v) }));
-    if (qb.siteMode === 'fixed') site.appendChild(two(num({ label: 'Width, east to west', unit: 'm', value: qb.W, min: 30, max: 1500, step: 5, onChange: v => set('W', v || 140) }), num({ label: 'Depth, north to south', unit: 'm', value: qb.D, min: 30, max: 1500, step: 5, onChange: v => set('D', v || 110) })));
+    const plot = plotOf(qb);
+    if (qb.siteMode === 'fixed' && plot) {
+      const f = outlineWords(llToXY(plot.ll, { lat: plot.ll[0][0], lon: plot.ll[0][1], a: 0 }));
+      site.appendChild(h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides and turned until it fits.' }));
+      site.appendChild(h('div', { class: 'sdb-qb-plot' },
+        h('button', { type: 'button', class: 'btn-secondary', text: 'Redraw on the map', onclick: drawPlot }),
+        h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; app.qb = Object.assign({}, qb); render(true); } })));
+    } else if (qb.siteMode === 'fixed') {
+      site.appendChild(two(num({ label: 'Width, east to west', unit: 'm', value: qb.W, min: 30, max: 1500, step: 5, onChange: v => set('W', v || 140) }), num({ label: 'Depth, north to south', unit: 'm', value: qb.D, min: 30, max: 1500, step: 5, onChange: v => set('D', v || 110) })));
+      site.appendChild(h('div', { class: 'sdb-qb-plot' },
+        h('button', { type: 'button', class: 'btn-secondary', text: 'Draw it on a map instead', title: 'Trace the plot\'s real outline on OpenStreetMap', onclick: drawPlot })));
+    }
     site.appendChild(toggle({ label: 'Control building', value: qb.building, onChange: v => set('building', v) }));
     site.appendChild(toggle({ label: 'Lightning masts', value: qb.masts, onChange: v => set('masts', v) }));
     site.appendChild(toggle({ label: 'Roads', value: qb.roads, onChange: v => set('roads', v) }));
@@ -116,7 +132,7 @@ export function createStart(app, overlay, body) {
     const n = qb.lines + qb.cables + qb.txs + qb.spares;
     left.appendChild(h('p', { class: 'sdb-qb-sum', text: summary(qb, n) }));
     left.appendChild(h('div', { class: 'sdb-qb-go' },
-      h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: () => { app.load(designFor(qb), 'Quick Builder: ' + qb.title, { qb }); close(); } }),
+      h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: build }),
       h('button', { type: 'button', class: 'btn-secondary', text: '↺ Restore defaults', title: 'The form back to its defaults', onclick: () => { qb = Object.assign({}, QB_DEFAULTS); app.qb = null; render(true); } })));
 
     // Only the form changes. Keep the thumbnail elements (and decoded images)
@@ -126,6 +142,37 @@ export function createStart(app, overlay, body) {
     else body.appendChild(h('div', { class: 'sdb-start' }, left, templates()));
     body.scrollTop = sc;
     if (active) { const el = document.getElementById(active); if (el) el.focus(); }
+  }
+
+  // Opens the map over the form; the plot it gives back replaces the width and depth
+  let drawing = false;
+  function drawPlot() {
+    if (drawing) return;
+    drawing = true;
+    const was = plotOf(qb);
+    import('./plotmap.js').then(m => m.openPlotMap({ ll: was ? was.ll : null, access: was ? was.access : -1, name: was ? was.name : '', askAccess: true, title: 'Draw your plot on the map', okText: 'Use this plot' }))
+      .then(r => {
+        if (!r) return;
+        qb.plot = { ll: r.ll, access: r.access, name: (r.name || '').slice(0, 80) };
+        qb.siteMode = 'fixed';
+        app.qb = Object.assign({}, qb);
+        render(true);
+      })
+      .catch(e => { console.error(e); app.toast('The map could not open: ' + (e && e.message ? e.message : 'no connection') + '. Width and depth still work offline.', 'warn'); })
+      .finally(() => { drawing = false; dlg.focus(); });
+  }
+  // How the design went into a drawn plot, told after it loads
+  function build() {
+    const design = designFor(qb), fit = qb.siteMode === 'fixed' && plotOf(qb) ? lastFit : null;
+    app.load(design, 'Quick Builder: ' + qb.title, { qb });
+    close();
+    if (!fit) return;
+    const say = [];
+    if (fit.noRoads) say.push('The ring road did not fit the plot, so the design has no roads: draw a track to the transformers where there is room.');
+    if (!fit.ok) say.push('The plant is about ' + Math.max(1, Math.round(fit.short)) + ' m too big for this plot, so ' + (fit.off > 1 ? fit.off + ' things stand' : 'one thing stands') + ' outside the fence (see Checks). Drop a bay, pick a smaller scheme or move a corner of the land.');
+    else if (fit.missAccess) say.push('The entrance could not reach the road side you marked, so it comes in from another side.');
+    if (fit.looseGate && !fit.noRoads) say.push('The entrance road meets the fence too near a corner for a full gate: select the gate to slide it, or move the road.');
+    if (say.length) app.toast(say.join(' '), fit.ok ? 'ok' : 'warn');
   }
 
   function templates() {

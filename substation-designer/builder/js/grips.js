@@ -15,6 +15,7 @@
    middle), steps by the parameter's own step, and turns by 15° (Alt: 1°). */
 
 import { DEFS } from './library.js';
+import { isPoly, fenceOf, GATE_SIDES, compass } from './plot.js';
 
 export const ROT_STEP = 15;
 const r2 = v => Math.round(v * 100) / 100;
@@ -161,22 +162,36 @@ export function gripChanged(F, res) {
 }
 
 /* ---- The gate: anywhere on the fence ----
-   The fence's four sides run anticlockwise from the south-west corner, as the site lays them
-   out (layout.js): south west to east, east south to north, north east to west, west north to
-   south. A point is taken to the side nearest it and to the gate's place along that side,
-   kept where the whole gate fits between the corners. */
-export const GATE_SIDES = ['s', 'e', 'n', 'w'];
+   The fence's sides run anticlockwise. On a rectangle they are its four sides from the
+   south-west corner, as the site lays them out (layout.js): south west to east, east south to
+   north, north east to west, west north to south. On an outline (plot.js) they are its sides in
+   order, numbered from 1 for the reader. A point is taken to the side nearest it and to the
+   gate's place along that side, kept where the whole gate fits between the corners. */
+export { GATE_SIDES };
 const SIDE_WORD = { s: ['south', 'west'], e: ['east', 'south'], n: ['north', 'east'], w: ['west', 'north'] };
 export function fenceSides(site) {
   const f = site.fence, W = site.W, D = site.D;
   const c = [[f, f], [W - f, f], [W - f, D - f], [f, D - f]];
   return { s: [c[0], c[1]], e: [c[1], c[2]], n: [c[2], c[3]], w: [c[3], c[0]] };
 }
+// Every side of the fence: { key ('s', 'e', 'n', 'w' on a rectangle, else null), i, a, b }
+export function fenceEdges(site) {
+  if (!isPoly(site)) { const S = fenceSides(site); return GATE_SIDES.map((k, i) => ({ key: k, i, a: S[k][0], b: S[k][1] })); }
+  const pg = fenceOf(site).pg;
+  return pg.map((a, i) => ({ key: null, i, a, b: pg[(i + 1) % pg.length] }));
+}
+// How a side is named to the reader: "the south fence", or on an outline "side 3 of the fence (north-east)"
+export function sideWords(site, e) {
+  if (e.key) return { name: 'the ' + SIDE_WORD[e.key][0] + ' fence', from: 'its ' + SIDE_WORD[e.key][1] + ' end' };
+  const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1];
+  return { name: 'side ' + (e.i + 1) + ' of the fence (' + compass(dy, -dx, site.north || 0) + ')', from: 'its corner ' + (e.i + 1) };
+}
+const edgeOfGate = (site, g) => { const E = fenceEdges(site); return E[g.edge != null ? Math.min(E.length - 1, g.edge) : Math.max(0, GATE_SIDES.indexOf(g.side))]; };
 /* The gate stretched from one end: the end `keep` ('a' or 'b') stays where it is and the other
    follows m along the same fence side. Width snaps to 0.5 m, at least 3 m (or the width it has, if
    less) and at most 20 m, and the opening stays 0.5 m clear of the corners, as gateAt keeps it. */
 export function gateSpan(site, g, keep, m) {
-  const sides = fenceSides(site), [a, b] = sides[g.side], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const E = edgeOfGate(site, g), a = E.a, b = E.b, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 4) return null;
   const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, along = q => (q[0] - a[0]) * ux + (q[1] - a[1]) * uy;
   const tf = along(keep === 'a' ? g.a : g.b), dir = keep === 'a' ? 1 : -1;
@@ -185,22 +200,21 @@ export function gateSpan(site, g, keep, m) {
   let gw = Math.round(dir * (along(m) - tf) * 2) / 2;
   gw = Math.max(lo, Math.min(hi, gw));
   if (!(gw > 0)) return null;
-  const t = tf + dir * gw / 2, at = s => [a[0] + ux * s, a[1] + uy * s], w = SIDE_WORD[g.side];
+  const t = tf + dir * gw / 2, at = s => [a[0] + ux * s, a[1] + uy * s], w = sideWords(site, E);
   return {
-    side: g.side, pos: Math.round(t / L * 1e6) / 1e6, a: at(t - gw / 2), b: at(t + gw / 2), in: [-uy, ux], gw,
-    label: 'Gate ' + gw.toFixed(1) + ' m wide on the ' + w[0] + ' fence',
+    side: E.key, edge: E.i, pos: Math.round(t / L * 1e6) / 1e6, a: at(t - gw / 2), b: at(t + gw / 2), in: [-uy, ux], gw,
+    label: 'Gate ' + gw.toFixed(1) + ' m wide on ' + w.name,
   };
 }
 export function gateAt(site, m) {
-  const sides = fenceSides(site);
   let best = null;
-  for (const k of GATE_SIDES) {
-    const [a, b] = sides[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const E of fenceEdges(site)) {
+    const a = E.a, b = E.b, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 1) continue;
     const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
     const t = Math.max(0, Math.min(L, (m[0] - a[0]) * ux + (m[1] - a[1]) * uy));
     const dist = Math.hypot(m[0] - (a[0] + ux * t), m[1] - (a[1] + uy * t));
-    if (!best || dist < best.dist) best = { side: k, a, ux, uy, L, t, dist };
+    if (!best || dist < best.dist) best = { E, a, ux, uy, L, t, dist };
   }
   if (!best) return null;
   const gw = Math.max(0, Math.min(site.gateW, best.L - 1));
@@ -208,9 +222,9 @@ export function gateAt(site, m) {
   let t = Math.round(best.t * 2) / 2;
   t = hi >= lo ? Math.max(lo, Math.min(hi, t)) : best.L / 2;
   const at = s => [best.a[0] + best.ux * s, best.a[1] + best.uy * s];
-  const w = SIDE_WORD[best.side];
+  const w = sideWords(site, best.E);
   return {
-    side: best.side, pos: Math.round(t / best.L * 10000) / 10000, a: at(t - gw / 2), b: at(t + gw / 2), in: [-best.uy, best.ux], gw,
-    label: 'Gate on the ' + w[0] + ' fence, ' + t.toFixed(1) + ' m from its ' + w[1] + ' end',
+    side: best.E.key, edge: best.E.i, pos: Math.round(t / best.L * 10000) / 10000, a: at(t - gw / 2), b: at(t + gw / 2), in: [-best.uy, best.ux], gw,
+    label: 'Gate on ' + w.name + ', ' + t.toFixed(1) + ' m from ' + w.from,
   };
 }

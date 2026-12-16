@@ -253,7 +253,8 @@ export function yardSpot(y, x, yy) {
    walk round, moving the design over if it hangs off the west or south edge. */
 export function fitLand(d, S, extent, shrink) {
   const b = extent;
-  if (!isFinite(b.x0)) return false;
+  // Land drawn to its own outline (a plot on the map) is what it is: it never grows or shrinks
+  if (!isFinite(b.x0) || d.site.land || d.site.fenceLine) return false;
   const E = Math.max(3, ...S.yards.map(y => y.sf.E / 1000));
   const pad = d.site.fence + E + 3;
   const dx = b.x0 < pad || shrink ? pad - b.x0 : 0, dy = b.y0 < pad || shrink ? pad - b.y0 : 0;

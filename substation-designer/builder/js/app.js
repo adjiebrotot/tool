@@ -16,6 +16,7 @@ import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as NET from './net.js';
 import { applyGrip, gateAt } from './grips.js';
+import * as OL from './outline.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
@@ -345,14 +346,37 @@ app.grip = function (id, res) {
 // The gate to a new place on the fence (gateAt in grips.js)
 app.moveGate = function (g, opts = {}) {
   if (!g) return;
-  if (g.side === app.d.site.gateSide && Math.abs(g.pos - app.d.site.gatePos) < 1e-4) return;
-  app.commit('Move the gate', d => { d.site.gateSide = g.side; d.site.gatePos = g.pos; }, opts);
+  const s = app.d.site, same = g.side ? g.side === s.gateSide : g.edge === s.gateEdge;
+  if (same && Math.abs(g.pos - s.gatePos) < 1e-4) return;
+  app.commit('Move the gate', d => { setGate(d.site, g); }, opts);
+};
+// A rectangle's gate is on a named side, an outline's on a numbered one
+function setGate(site, g) {
+  if (g.side) site.gateSide = g.side; else site.gateEdge = g.edge;
+  site.gatePos = g.pos;
+}
+// The land or the fence made a new outline (outline.js), the design moving with the land
+app.setOutline = function (which, pg, what) {
+  app.commit(what || (which === 'land' ? 'Change the land' : 'Change the fence'), d => { OL.setOutline(d, which, pg); });
+};
+// The land drawn on OpenStreetMap (ui/plotmap.js, loaded when first asked for)
+app.drawPlot = async function () {
+  const { openPlotMap } = await import('./ui/plotmap.js');
+  const s = app.d.site;
+  const r = await openPlotMap({ ll: OL.landLL(s), askAccess: false, title: 'Draw the land on the map', okText: 'Use this land', name: app.d.meta.site || '' });
+  if (!r) return;
+  let ok = true;
+  app.commit('Draw the land on the map', d => { ok = OL.placeLand(d, r.ll); if (ok && r.name && !d.meta.site) d.meta.site = r.name; }, { fit: true });
+  if (!ok) toast('That outline could not be used: its sides cross, or it is too small.');
+};
+app.siteShape = function (how) {
+  app.commit(how === 'rect' ? 'Make the land a rectangle' : 'Set the fence back from the land', d => { if (how === 'rect') OL.rectAgain(d); else OL.setBackAgain(d); });
 };
 // The gate stretched from one end (gateSpan in grips.js): its width and its new middle
 app.sizeGate = function (g) {
   const s = app.d.site;
-  if (!g || (g.side === s.gateSide && Math.abs(g.pos - s.gatePos) < 1e-4 && Math.abs(g.gw - s.gateW) < 1e-6)) return false;
-  app.commit('Size the gate', d => { d.site.gateSide = g.side; d.site.gatePos = g.pos; d.site.gateW = g.gw; });
+  if (!g || ((g.side ? g.side === s.gateSide : g.edge === s.gateEdge) && Math.abs(g.pos - s.gatePos) < 1e-4 && Math.abs(g.gw - s.gateW) < 1e-6)) return false;
+  app.commit('Size the gate', d => { setGate(d.site, g); d.site.gateW = g.gw; });
   return true;
 };
 // Bend a piece: split it at p, and move the new joint to `to`
