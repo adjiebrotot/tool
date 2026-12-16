@@ -86,7 +86,12 @@ const res = await page.evaluate(async () => {
   site('transformer on a transformer', 'zone132', d => [{ id: 'x1', type: 'tx', x: tx0(d).x + 1, y: tx0(d).y, rot: tx0(d).rot, desig: 'TR9', P: {} }], 'stands-on', 'block');
   site('building on a bay', 'zone132', d => { const b = d.yards[0].bays[1]; return [{ id: 'x1', type: 'bld', x: d.yards[0].x + (b.col + 0.5) * 20, y: d.yards[0].y + 20, rot: 0, desig: 'B9', P: {} }]; }, 'in-bay', 'block');
   site('road into a transformer', 'zone132', d => [{ id: 'x1', type: 'road', x: tx0(d).x, y: tx0(d).y, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }], 'road-over', 'block');
-  site('trench across a road with no duct', 'zone132', d => [{ id: 'x1', type: 'road', x: 5, y: -60, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }, { id: 'x2', type: 'trench', x: 5, y: -60, rot: 90, desig: 'W9', P: { L: 12, W: 0.9 } }], 'trench-road', 'warn');
+  {
+    const d = gen('zone132');
+    d.items.push({ id: 'x1', type: 'road', x: 5, y: -60, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }, { id: 'x2', type: 'trench', x: 5, y: -60, rot: 90, desig: 'W9', P: { L: 12, W: 0.9 } });
+    const S = layout(d);
+    ok('trench across a road gets buried ducts', S.items.x2.out.prims.some(q => q.m === 'duct') && !find(d, 'trench-road').length, 'missing automatic crossing');
+  }
   { const d = gen('zone132'); d.items.push({ id: 'x1', type: 'road', x: 5, y: -60, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }, { id: 'x2', type: 'trench', x: 5, y: -60, rot: 90, desig: 'W9', P: { L: 12, W: 0.9 } }, { id: 'x3', type: 'duct', x: 5, y: -60, rot: 90, desig: 'DC9', P: { L: 8 } }); ok('trench across a road in a duct crossing is fine', !find(d, 'trench-road').length, 'still flagged'); }
   site('fire wall by nothing', 'zone132', () => [{ id: 'x1', type: 'fw', x: 5, y: -80, rot: 0, desig: 'FW9', P: {} }], 'alone', 'warn');
   T('building taller than the busbar under it', 'zone132', d => { const y = d.yards[0]; d.items.push({ id: 'x1', type: 'bld', x: y.x + 10, y: y.y, rot: 0, desig: 'B9', P: { L: 6, W: 6, H: 30 } }); }, 'under-wire', 'warn');

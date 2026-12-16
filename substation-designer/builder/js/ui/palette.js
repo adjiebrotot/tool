@@ -72,7 +72,7 @@ function dragCard(e, g) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
   return card;
 }
 
@@ -112,7 +112,7 @@ export function createPalette(app, list, search) {
     b.type = 'button'; b.className = 'sdb-pal-item'; b.draggable = true;
     b.dataset.part = e.key;
     b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-title"></span>';
-    b.querySelector('.sdb-pal-title').textContent = e.name;
+    b.querySelector('.sdb-pal-title').textContent = DEFS[e.key]?.route ? 'Draw ' + e.name.toLowerCase() : e.name;
     const where = e.part.kind === 'eq' ? fitsWhere(e.key) : null;
     const tip = [(DESC[e.key] || [''])[0], where ? 'Goes in ' + where + '.' : ''].filter(Boolean).join(' ');
     if (tip) { b.dataset.tip = tip; b.setAttribute('aria-label', e.name + '. ' + tip); }

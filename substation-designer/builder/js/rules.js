@@ -335,6 +335,9 @@ function siteRules(d, S, add) {
     // A trench or duct bank meets a road only through a duct crossing
     if ((ta === 'trench' && tb === 'road') || (ta === 'road' && tb === 'trench')) {
       const T = ta === 'trench' ? A : B, Rd = ta === 'road' ? A : B;
+      // The route analysis uses the actual paving, including curved returns.
+      // Fall back to rectangular footprints only for layouts without that analysis.
+      if (S.net?.[T.item.id]?.ducts) continue;
       if (overlapArea(foot(T), foot(Rd)) > 0.05 && !items.some(Q => Q.item.type === 'duct' && overlapArea(foot(Q), foot(T)) > 0.02 && overlapArea(foot(Q), foot(Rd)) > 0.02))
         add('warn', 'trench-road', [T.item.id, Rd.item.id], nm(T) + ' crosses ' + nm(Rd) + ' with no duct crossing', 'Cables cross a road in a duct bank (a duct crossing under the road), not in an open trench a vehicle would break.');
       continue;

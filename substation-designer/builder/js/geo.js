@@ -267,3 +267,21 @@ export function movePrim(q, mv, from, to) {
   } else if (q.p) n.p = F(q.p);
   return n;
 }
+
+// Round a cable or conduit at its waypoints, keeping both gland positions fixed.
+// Limit the take-up on each leg so adjacent bends cannot overlap.
+export function roundedRun(points, radius = 0.12) {
+  const length = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const pts = points.filter((p, i) => !i || length(p, points[i - 1]) > 1e-6);
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], inset = q => lerp(p, q, Math.min(0.45, radius / length(p, q)));
+    const a = inset(pts[i - 1]), b = inset(pts[i + 1]);
+    for (let j = 0; j <= 5; j++) {
+      const t = j / 5;
+      out.push(lerp(lerp(a, p, t), lerp(p, b, t), t));
+    }
+  }
+  out.push(pts.at(-1));
+  return out;
+}

@@ -56,10 +56,37 @@ function itemCtx(d, it) {
   const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0];
   return y ? figs(y) : Object.assign({ kv: 132, Um: 145, spanZ: 11.5 }, ratingsOf(145));
 }
+// Use the original trench coordinates for every exposed section so that
+// side-wall openings and corner trims stay registered with adjoining routes.
+function crossedTrench(P, net) {
+  const prims = [], half = P.L / 2;
+  const bank = resolveParams(DEFS.duct, { n: P.W >= 1.1 ? 6 : 4 }, {});
+  let run = 0, start = -half;
+  function section(stop) {
+    if (stop - start < 0.05) return;
+    const ends = [
+      start === -half ? net.ends[0] : { kind: 'duct', trim: start + half },
+      stop === half ? net.ends[1] : { kind: 'duct', trim: half - stop },
+    ];
+    const part = DEFS.trench.build(P, { net: { ends, gaps: net.gaps } });
+    prims.push(...part.prims);
+    run += part.run;
+  }
+  for (const [a, b] of net.ducts) {
+    section(a);
+    const duct = DEFS.duct.build({ ...bank, L: b - a });
+    prims.push(...place(duct.prims, [(a + b) / 2, 0, 0], 0));
+    start = b;
+  }
+  section(half);
+  return { prims, term: {}, nolabel: !run || P.tag === 'off', run };
+}
+
 function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
   const P = resolveParams(defn, it.P, c);
-  const out = defn.build(P, { c, net: S.net && S.net[it.id] });
+  const net = S.net && S.net[it.id];
+  const out = net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net });
   if (S.drawingOnly) out.prims = out.prims.filter(q => !q.only3d);
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
   const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
@@ -1014,14 +1041,14 @@ function siteWorks(S, d, g, o) {
     if (!['road', 'trench', 'duct'].includes(it.type) || !S.items[it.id]) continue;
     const P = S.items[it.id].P, yaw = (it.rot || 0) * D2R, L = P.L, Wd = it.type === 'duct' ? (S.items[it.id].out.foot ? S.items[it.id].out.foot.y * 2 : 1) : P.W;
     // a, b: where its straight run starts and ends (a road stops short of a bend it turns at)
-    const N = S.net && S.net[it.id], a = N ? -L / 2 + Math.max(0, N.ends[0].trim) : -L / 2, b = N ? L / 2 - Math.max(0, N.ends[1].trim) : L / 2;
+    const N = S.net && S.net[it.id], a = N?.ends ? -L / 2 + Math.max(0, N.ends[0].trim) : -L / 2, b = N?.ends ? L / 2 - Math.max(0, N.ends[1].trim) : L / 2;
     rects.push({ it, x: it.x, y: it.y, c: Math.cos(yaw), s: Math.sin(yaw), hl: L / 2, hw: Wd / 2 + (it.type === 'road' ? 0.15 : 0), yaw, a, b });
   }
   // The bends of the roads, as rings round their centres (in site coordinates)
   const bends = [];
   for (const it of d.items) {
     const N = S.net && S.net[it.id], R = S.items[it.id];
-    if (N && R) for (const A of N.arcs) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.ri, A.ro]); }
+    if (N && R) for (const A of N.arcs || []) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.ri, A.ro]); }
   }
   // ...and the corners a branch turns in on, as discs round the corner of the two kerb lines
   const corners = [];
@@ -1153,15 +1180,23 @@ function siteWorks(S, d, g, o) {
   const ends = [];
   for (const r of rects) {
     if (r.it.type === 'road') continue;
-    for (const sg of [-1, 1]) ends.push({ r, x: r.x + sg * r.hl * r.c, y: r.y + sg * r.hl * r.s, w: r.hw * 2 });
+    const N = S.net[r.it.id], buried = N.ducts || N.blocked || [];
+    const add = (t, draw) => ends.push({ r, draw, x: r.x + t * r.c, y: r.y + t * r.s, w: r.hw * 2 });
+    for (const t of [-r.hl, r.hl]) {
+      if (!buried.some(([a, b]) => a <= t && t <= b)) add(t, r.it.type === 'duct');
+    }
+    if (N.ducts) for (const [a, b] of buried) {
+      if (a > -r.hl) add(a, true);
+      if (b < r.hl) add(b, true);
+    }
   }
+  // Prefer the draw pit if a junction or an old explicit duct ends beside it.
+  ends.sort((a, b) => Number(b.draw) - Number(a.draw) || b.w - a.w);
   const done = [];
   for (const e of ends) {
     if (done.some(q => Math.hypot(q[0] - e.x, q[1] - e.y) < 1.4)) continue;
-    const duct = ends.some(q => q !== e && q.r.it.type === 'duct' && Math.hypot(q.x - e.x, q.y - e.y) < 1.4) || e.r.it.type === 'duct';
-    const joint = rects.some(q => q.it.type === 'trench' && q !== e.r && inRect(q, e.x, e.y, -0.05));
-    const nb = ends.filter(q => q !== e && Math.hypot(q.x - e.x, q.y - e.y) < 1.4).length;
-    if (!duct && !joint && !nb && e.r.it.type !== 'trench') continue;
+    const duct = e.draw;
+    const joint = rects.some(q => q.it.type === 'trench' && q !== e.r && inRect(q, e.x, e.y, 0.01));
     const sz = Math.max(1.2, e.w + 0.3);
     pit(g, e.x, e.y, sz, e.r.yaw, 'sq', only3d, plan, noPlan);
     done.push([e.x, e.y]); R.pits.push([e.x, e.y, duct ? 'draw' : joint ? 'joint' : 'end']);

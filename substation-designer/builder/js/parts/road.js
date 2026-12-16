@@ -17,13 +17,13 @@ def({
     { k: 'tag', label: 'Label on the plan', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' }],
   build(P, ctx) {
     const g = new Geo(), L = P.L, W = P.W, w = W / 2, N = (ctx && ctx.net) || ALONE(), [E0, E1] = N.ends, PI = Math.PI;
-    const x0 = -L / 2 + E0.trim, x1 = L / 2 - E1.trim, kerbs = P.kerb !== 'none';
-    const kerbOn = sd => !(P.kerb === 'none' || (P.kerb === 'l' && sd < 0) || (P.kerb === 'r' && sd > 0));
+    const x0 = -L / 2 + E0.trim, x1 = L / 2 - E1.trim, kerbs = !ctx?.outlineOnly && P.kerb !== 'none';
+    const kerbOn = sd => kerbs && !((P.kerb === 'l' && sd < 0) || (P.kerb === 'r' && sd > 0));
     const st = (E, sd) => E.st ? E.st[sd] : E.trim;
     let area = 0;
     // A dead end has radiused corners, as a hammerhead or turning head is built (rk the radius)
     const ends = Number(E0.kind === 'dead') + Number(E1.kind === 'dead');
-    const rk = Math.min(2, W * 0.3, Math.max(0, x1 - x0) / Math.max(1, ends)), kd = kerbs && rk >= 0.5;
+    const rk = Math.min(2, W * 0.3, Math.max(0, x1 - x0) / Math.max(1, ends)), kd = P.kerb !== 'none' && rk >= 0.5;
     const r0 = kd && E0.kind === 'dead' ? rk : 0, r1 = kd && E1.kind === 'dead' ? rk : 0;
     // The surface: one outline from end to end, square across where it meets another piece, its
     // edges run on to the kerb line of a road it branches off, rounded at a dead end
@@ -82,7 +82,7 @@ def({
     for (const q of N.pads) area += surface(g, arcPts(q.x, q.y, q.r, 0, 2 * PI, 0.4)) / 2;
     const c0 = -L / 2 + E0.ct, c1 = L / 2 - E1.ct;
     if (c1 - c0 > 0.5) cls.unshift([[c0, 0], [c1, 0]]);
-    if (P.cl !== 'off' && L > 3) for (const pts of cls) centreLine(g, pts);
+    if (!ctx?.outlineOnly && P.cl !== 'off' && L > 3) for (const pts of cls) centreLine(g, pts);
     return { prims: g.p, term: {}, nolabel: P.tag === 'off', area, run: Math.max(0, x1 - x0) };
   },
 });

@@ -268,8 +268,61 @@ export function analyse(d) {
       };
     }
   }
+  // Keep the drawn line intact. Derive buried lengths again after every edit,
+  // including a change to the radius or width of a neighbouring road.
+  const trenches = segsOf(d, 'trench');
+  if (trenches.length || d.items.some(i => i.type === 'duct')) {
+    const paving = segsOf(d, 'road').flatMap(r => {
+      const { prims } = DEFS.road.build(r.P, { net: out[r.id], outlineOnly: true });
+      const origin = [r.it.x, r.it.y], normal = perp(r.u);
+      return prims.filter(q => q.m === 'asph' && q.k === 'slab')
+        .map(q => q.pg.map(([x, y]) => addv(addv(origin, r.u, x), normal, y)));
+    });
+    for (const t of trenches) out[t.id].ducts = buriedIntervals(t.it, t.P, paving);
+    for (const it of d.items) if (it.type === 'duct') {
+      const P = paramsOf(it);
+      out[it.id] = { blocked: buriedIntervals(it, { L: P.L, W: 0.9 }, paving) };
+    }
+  }
   return out;
 }
+// Project the part of each paved polygon within a pit-width strip onto
+// the trench axis. Edge projections plus the filled centre-line intervals
+// also handle concave bends that enter the strip more than once.
+function buriedIntervals(it, P, paving) {
+  const yaw = (it.rot || 0) * D2R, u = [Math.cos(yaw), Math.sin(yaw)];
+  const half = P.L / 2, margin = Math.max(0.6, P.W / 2 + 0.15) + KERB + 0.15;
+  const spans = [];
+  function include(x, y) {
+    const a = Math.min(x, y) - margin, b = Math.max(x, y) + margin;
+    if (a < half && b > -half) spans.push([Math.max(-half, a), Math.min(half, b)]);
+  }
+  for (const pg of paving) {
+    const local = pg.map(p => {
+      const v = sub(p, [it.x, it.y]);
+      return [dot(v, u), crs(u, v)];
+    });
+    const hits = [];
+    for (let i = 0; i < local.length; i++) {
+      const [x, y] = local[i], [X, Y] = local[(i + 1) % local.length];
+      if (Math.min(y, Y) > margin || Math.max(y, Y) < -margin) continue;
+      const at = h => x + (X - x) * (h - y) / (Y - y);
+      if ((y > 0) !== (Y > 0)) hits.push(at(0));
+      include(Math.abs(y) <= margin ? x : at(Math.sign(y) * margin),
+        Math.abs(Y) <= margin ? X : at(Math.sign(Y) * margin));
+    }
+    hits.sort((a, b) => a - b);
+    for (let i = 1; i < hits.length; i += 2) include(hits[i - 1], hits[i]);
+  }
+  const merged = [];
+  for (const [a, b] of spans.sort((p, q) => p[0] - q[0])) {
+    const prev = merged.at(-1);
+    if (prev && a - prev[1] < 2 * margin) prev[1] = Math.max(prev[1], b);
+    else merged.push([a, b]);
+  }
+  return merged;
+}
+
 // A trench's wall thickness (as cable-trench.js builds it)
 export const wallT = W => Math.min(0.1, Math.max(0.06, W * 0.1));
 function norm2(v) { const L = Math.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; }
@@ -354,47 +407,12 @@ export function addRoute(d, type, a, b, opts = {}) {
     d.items.push(it); ids.push(it.id);
   }
   knit(d, type, ids);
-  ductCrossings(d, ids);
   return ids;
 }
 function nearestYard(d, x, y) {
   let best = null, bd = Infinity;
   for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd.id; } }
   return best;
-}
-
-/* Where a trench crosses a road, the trench stops either side and a duct crossing takes the
-   cables under: for the pieces named in ids (new or moved), at any angle. */
-export function ductCrossings(d, ids) {
-  const touch = new Set(ids);
-  for (let guard = 0; guard < 100; guard++) {
-    let changed = false;
-    const roads = segsOf(d, 'road'), trenches = segsOf(d, 'trench'), ducts = d.items.filter(i => i.type === 'duct');
-    outer: for (const T of trenches) for (const Rd of roads) {
-      if (!touch.has(T.id) && !touch.has(Rd.id)) continue;
-      const x = crossing(T.a, T.b, Rd.a, Rd.b);
-      if (!x || x.sin < 0.3) continue;
-      if (ducts.some(q => Math.hypot(q.x - x.p[0], q.y - x.p[1]) < 1.5)) continue;
-      // clear of the kerb by its draw pit (a square of the trench's width and a bit, 1.2 m at least) and 0.3 m
-      const ph = Math.max(0.6, T.W / 2 + 0.15), hs = (Rd.W / 2 + KERB + ph) / x.sin + 0.3, c0 = Math.max(0, x.t - hs), c1 = Math.min(T.L, x.t + hs);
-      const keep = [[0, c0], [c1, T.L]].filter(([p, q]) => q - p >= 0.5);
-      const idx = d.items.indexOf(T.it);
-      d.items.splice(idx, 1);
-      keep.forEach(([p, q], i) => {
-        const it = JSON.parse(JSON.stringify(T.it));
-        if (i) { it.id = nextId(d, 'i'); it.P.tag = 'off'; }
-        setEnds(it, addv(T.a, T.u, p), addv(T.a, T.u, q));
-        d.items.push(it); touch.add(it.id);
-      });
-      const dc = { id: nextId(d, 'i'), type: 'duct', x: 0, y: 0, rot: 0, desig: nextDesig(d, 'DC'), P: { n: T.W >= 1.1 ? 6 : 4 } };
-      setEnds(dc, addv(T.a, T.u, c0), addv(T.a, T.u, c1));
-      if (T.it.yard) dc.yard = T.it.yard;
-      d.items.push(dc);
-      changed = true;
-      break outer;
-    }
-    if (!changed) break;
-  }
 }
 
 // The ends of pieces of this type at point p
@@ -404,7 +422,7 @@ function endsAt(d, type, p) {
   return out;
 }
 // Pieces too short to keep go, so a node dragged onto the far end of its piece merges them
-function dropShort(d, type) { d.items = d.items.filter(i => i.type !== type || paramsOf(i).L >= minLen(type) - 0.01); }
+function dropShort(d, type) { d.items = d.items.filter(i => i.type !== type || i.P?.L == null || i.P.L >= (type === 'road' ? 2 : 0.5)); }
 
 /* Move the node at `from` (every end of this type there) to `to`. */
 export function moveNode(d, type, from, to) {
@@ -413,7 +431,6 @@ export function moveNode(d, type, from, to) {
   dropShort(d, type);
   const ids = hit.map(h => h.it.id).filter(id => d.items.some(i => i.id === id));
   knit(d, type, ids);
-  ductCrossings(d, ids);
   return hit.length;
 }
 
@@ -451,7 +468,7 @@ export function knit(d, type, ids) {
       }
       // s and h crossing
       const x = crossing(s.a, s.b, h.a, h.b);
-      if (x) { did = cut(s, x.p); const hh = segsOf(d, type).find(q => q.id === h.id); if (hh) cut(hh, x.p); did = true; break outer; }
+      if (x) { did = cut(s, x.p); did = cut(h, x.p) || did; if (did) break outer; }
     }
     if (!did) break;
   }
@@ -490,5 +507,4 @@ export function moveRoute(d, id, dx, dy) {
   dropShort(d, it.type);
   const ids = [id, ...move.map(m => m[0].id)].filter(q => d.items.some(i => i.id === q));
   knit(d, it.type, ids);
-  ductCrossings(d, ids);
 }

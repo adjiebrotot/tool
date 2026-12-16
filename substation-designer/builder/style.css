@@ -194,6 +194,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-overlay { pointer-events: none; }
 /* Drawing roads and trenches: the piece to come, the snap point, and the selected piece's handles */
 .sdb-stage.is-route { cursor: crosshair; }
+.sdb-stage.is-route ~ .sdb-canvas-msg { display: none; }
 .sdb-route-bar { position: absolute; z-index: 25; top: calc(var(--sdb-dock-top, 72px) + 4px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(620px, calc(100% - 2 * var(--sdb-side-w) - 40px)); padding: 6px 6px 6px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--sd-sel, var(--accent2)); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .82rem; line-height: 1.4; }
 .sdb-route-bar[hidden] { display: none; }
 .sd-overlay .sd-rt-band { stroke: var(--sd-sel); stroke-opacity: .28; stroke-linecap: butt; fill: none; }

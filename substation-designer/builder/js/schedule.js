@@ -110,10 +110,11 @@ export function schedule(S, d) {
   const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
   if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
-  let road = 0, trench = 0, wall = 0, bund = 0, paved = 0;
+  let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0;
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
+    for (const [a, b] of S.net?.[R.item.id]?.ducts || []) ducts += b - a;
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
@@ -124,6 +125,7 @@ export function schedule(S, d) {
   const fw = f[1][0] - f[0][0], fd = f[2][1] - f[1][1], rw = st.rockW || 0;
   rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: '150 mm crushed rock, inside the fence and ' + rw + ' m outside it, roads and buildings excluded', unit: 'm²', qty: r1(Math.max(0, fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw - road - paved)) });
   if (road) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery', unit: 'm²', qty: r1(road) });
+  if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });

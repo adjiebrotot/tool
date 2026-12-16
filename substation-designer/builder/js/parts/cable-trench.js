@@ -6,7 +6,7 @@ import { ALONE, only3d, noPlan } from './civil.js';
 
 def({
   type: 'trench', name: 'Cable trench', short: 'Cable trench', group: 'site', desig: 'W1', kind: 'item', route: true,
-  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 400, step: 0.5, def: () => 20, hide: true },
+  params: [{ k: 'L', label: 'Length', unit: 'm', min: 0.5, max: 400, step: 0.5, def: () => 20, hide: true },
     { k: 'W', label: 'Width', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.9, tip: 'Outside width of the precast section.' },
     { k: 'D', label: 'Depth', unit: 'm', min: 0.3, max: 2.5, step: 0.05, def: (c, P) => r2(Math.max(0.6, Math.min(1.5, 0.3 + 0.7 * P.W))), tip: 'Finished ground level to the underside of the base.' },
     { k: 'coverT', label: 'Cover thickness', unit: 'm', min: 0.05, max: 0.18, step: 0.01, def: () => 0.08 },

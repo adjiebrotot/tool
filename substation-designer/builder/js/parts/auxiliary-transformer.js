@@ -1,6 +1,7 @@
 /* Auxiliary transformer (aux): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { roundedRun } from '../geo.js';
 import { Detail, hatch, bolt, dial, gland } from './detail.js';
 import { def, Geo, classOf, r2 } from './common.js';
 import { bushing } from './power.js';
@@ -55,7 +56,7 @@ def({
       }
       g.box(xa - 0.12, 0, zbu - 0.32, 0.04, 0.7, 0.04, 'cu');               // earth bar
       g.tube([[xa - 0.12, -0.35, zbu - 0.3], [0.35 + w + 0.02, -0.4, zt - 0.2], [0.2, -0.3, zt - 0.4], [0.2, -0.3, -0.5]], 0.008, 'cu');
-      g.tube([[0.35 + w * 0.2, 0, zt], [0.2, 0, zt - 0.5], [0.2, 0, -0.6]], 0.03, 'cable');
+      g.tube(roundedRun([[0.35 + w * 0.2, 0, zt], [0.2, 0, zt - 0.5], [0.2, 0, -0.6]], 0.24), 0.03, 'cable');
       return { prims: g.p, term: { hv }, foot: { x: 0.75 + w, y: 1.3 } };
     }
     // On a plinth: hermetic corrugated tank, HV bushings on one side, an LV cable box on the other
@@ -78,7 +79,7 @@ def({
       hvCable = [-1, 0, 1].map(i => [xb, i * wy * 0.3, z0]);
       g.box(xb, 0, z0 - 0.015, 0.36, wy - 0.04, 0.015, 'steel');
       for (const t of hvCable) g.cyl(t[0], t[1], z0 - 0.08, 0.035, 0.065, 'brass', 0.055);
-      for (const t of hvCable) g.tube([[t[0], t[1], z0], [t[0], t[1], 0.3], [t[0] + 0.3, t[1], -0.6]], 0.025, 'cable');
+      for (const t of hvCable) g.tube(roundedRun([[t[0], t[1], z0], [t[0], t[1], 0.3], [t[0] + 0.3, t[1], -0.6]], 0.24), 0.025, 'cable');
     }
     const d = new Detail(g);
     for (const i of [-1, 0, 1, 2]) {
@@ -92,7 +93,7 @@ def({
     gland(g, -0.95 * s, 0, 0.4 + 0.5 * s, 0.03);
     if (P.kva >= 630) dial(g, [-0.2 * s, 0, zc + 0.5], [-1, 0, 0], 0.07);
     g.box(-0.95 * s, 0, 0.4 + 0.5 * s, 0.35, 0.8 * s, 0.7 * s, 'cab');
-    g.tube([[-0.95 * s, 0, 0.4 + 0.5 * s], [-0.95 * s, 0, 0.3], [-0.95 * s - 0.3, 0, -0.6]], 0.03, 'cable');
+    g.tube(roundedRun([[-0.95 * s, 0, 0.4 + 0.5 * s], [-0.95 * s, 0, 0.3], [-0.95 * s - 0.3, 0, -0.6]], 0.24), 0.03, 'cable');
     const term = { hv, lv: [[-0.95 * s, 0, 0.4 + 0.85 * s]] };
     if (hvCable) term.hvCable = hvCable;
     return { prims: g.p, term, foot: { x: 1.2 * s + 0.1, y: 1.0 * s } };

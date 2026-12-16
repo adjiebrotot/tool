@@ -1,6 +1,7 @@
 /* Power transformer (tx): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { roundedRun } from '../geo.js';
 import { boltCircle, hatch, dial } from './detail.js';
 import { def, r2, Geo, classOf } from './common.js';
 import { txVector, hasTert, COOLING, txDefaults, bushGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, oilUnit, marshallingBox, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT } from './power.js';
@@ -61,7 +62,7 @@ def({
         for (let j = 0; j < nc; j++) {
           const yc = i * P.lvS + (j - (nc - 1) / 2) * 0.13;
           g.cyl(xc, yc, z0 - 0.16, 0.041, 0.08, 'brass', 0.056);
-          g.tube([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [xc - 0.25, yc, ZP - 0.1], [xc - 0.25, yc, -0.9]], 0.035, 'cable');
+          g.tube(roundedRun([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [xc - 0.25, yc, ZP - 0.1], [xc - 0.25, yc, -0.9]], 0.24), 0.035, 'cable');
         }
         lvc.push([xc - 0.25, i * P.lvS, -0.9]);
       });

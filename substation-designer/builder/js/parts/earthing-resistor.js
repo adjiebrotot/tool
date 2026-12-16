@@ -1,6 +1,7 @@
 /* Neutral earthing resistor (ner): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { roundedRun } from '../geo.js';
 import { Detail, hatch, gland, bolt, placard } from './detail.js';
 import { def, Geo, anchors } from './common.js';
 import { nerCable, bushing } from './power.js';
@@ -60,7 +61,7 @@ def({
       hatch(g, [xb + 0.2, 0, zb + 0.03], [1, 0, 0], 0.44, 0.54);
       gland(g, xb, 0, zb - 0.04, 0.03);
       g.box(xb, 0, zb - 0.04, 0.36, 0.46, 0.04, 'steel');               // gland plate
-      g.tube([[xb, 0, zb - 0.04], [xb, 0, 0.3], [xb + 0.3, 0, -0.2], [xb + 0.3, 0, -0.9]], 0.03, 'cable');
+      g.tube(roundedRun([[xb, 0, zb - 0.04], [xb, 0, 0.3], [xb + 0.3, 0, -0.2], [xb + 0.3, 0, -0.9]], 0.24), 0.03, 'cable');
       g.cyl(xb, 0, zb - 0.45, 0.1, 0.25, 'tank');                       // slip-over CT on the cable
       g.box(xb + 0.3, 0, -0.9, 0.5, 0.5, 0.75, 'trench');               // duct entry
       t = [xb, 0, zb + 0.3];

@@ -560,6 +560,8 @@ export function createStage(app, host) {
       const gone = d0.items.filter(i => kinds.includes(i.type) && !nd.items.some(j => j.id === i.id)).map(i => i.id);
       const net = NET.analyse(nd), old = (app.S && app.S.net) || {}, build = new Set(changed);
       for (const id of [...changed, ...gone]) for (const N of [net[id], old[id]]) if (N) for (const l of N.links || []) build.add(l.id);
+      for (const it of nd.items) if (it.type === 'trench' &&
+        JSON.stringify(net[it.id]?.ducts) !== JSON.stringify(old[it.id]?.ducts)) build.add(it.id);
       const ids = [...build].filter(id => nd.items.some(i => i.id === id));
       g = ghostSvg(layoutRoutes(nd, ids, net), map, ids);
       for (const id of [...ids, ...gone]) if (was.has(id)) for (const n of idx.get(id) || []) { n.classList.add('is-ghosted'); dim.push(n); }
