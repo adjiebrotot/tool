@@ -402,20 +402,42 @@ function mergeAll(list) {
   return m;
 }
 
-// Merge geometries that are kept for the next build (view3d's gCache): read, never changed or
-// disposed. Each goes in as a light copy holding only what every piece shares.
-function mergeKept(list) {
+// The screen meshes use the same triangle order as the primitives for picking.
+// Write straight into the final buffers, indexing even a mix of slabs and boxes.
+// Cached pieces view their range of the merged vertex buffers instead of keeping
+// a second copy. Their local indices still work when an edit moves that range.
+function mergeKept(list, textured, cache = true) {
   if (!list.length) return null;
-  const uv = list.every(g => g.attributes.uv), idx = list.every(g => g.index);
-  const use = list.map(g => {
-    const w = new T.BufferGeometry();
-    w.setAttribute('position', g.attributes.position);
-    if (g.attributes.normal) w.setAttribute('normal', g.attributes.normal);
-    if (uv) w.setAttribute('uv', g.attributes.uv);
-    if (g.index) w.setIndex(g.index);
-    return idx || !w.index ? w : w.toNonIndexed();
-  });
-  return BGU.mergeGeometries(use, false);
+  let vertices = 0, count = 0;
+  for (const g of list) {
+    vertices += g.attributes.position.count;
+    count += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const merged = new T.BufferGeometry();
+  const indices = vertices >= 65535 ? new Uint32Array(count) : new Uint16Array(count);
+  let vertex = 0, offset = 0;
+  for (const g of list) {
+    const n = g.attributes.position.count;
+    if (g.index) {
+      for (const i of g.index.array) indices[offset++] = vertex + i;
+    } else {
+      for (let i = 0; i < n; i++) indices[offset++] = vertex + i;
+    }
+    vertex += n;
+  }
+  merged.setIndex(new T.BufferAttribute(indices, 1));
+  for (const name of textured ? ['position', 'normal', 'uv'] : ['position', 'normal']) {
+    const size = name === 'uv' ? 2 : 3, data = new Float32Array(vertices * size);
+    let start = 0;
+    for (const g of list) {
+      const attr = g.attributes[name], end = start + attr.array.length;
+      data.set(attr.array, start);
+      if (cache) attr.array = data.subarray(start, end);
+      start = end;
+    }
+    merged.setAttribute(name, new T.BufferAttribute(data, size));
+  }
+  return merged;
 }
 
 /* ---- The view ---- */
@@ -508,8 +530,7 @@ export function createView3d(app, host, msg) {
   function hide() { shown = false; host.hidden = true; msg.hidden = true; }
 
   function init() {
-    renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;   // the sun and the model only change on a rebuild
@@ -528,13 +549,8 @@ export function createView3d(app, host, msg) {
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.minDistance = 0.5;
     controls.addEventListener('change', requestRender);
-    // While the camera moves, a screen of more than one pixel per CSS pixel draws at one: a
-    // quarter of the pixels to shade (soft shadows, reflections) on a high-density screen, so
-    // an orbit keeps pace; when it stops, the next frame is drawn sharp again
-    const fullRatio = () => Math.min(window.devicePixelRatio || 1, 2);
-    let moving = 0;
-    controls.addEventListener('start', () => { clearTimeout(moving); moving = 0; if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); } });
-    controls.addEventListener('end', () => { clearTimeout(moving); moving = setTimeout(() => { moving = 0; if (renderer.getPixelRatio() !== fullRatio()) { renderer.setPixelRatio(fullRatio()); resize(); } }, 150); });
+    // Changing the drawing buffer on each wheel event stalls rendering and
+    // shows a softer image. Keep its resolution stable throughout navigation.
     env = makeEnv();
     scene.environment = env;
     scene.environmentIntensity = 0.75;
@@ -548,6 +564,7 @@ export function createView3d(app, host, msg) {
     sun.shadow.radius = 2.5;
     scene.add(sun); scene.add(sun.target);
     ro = new ResizeObserver(resize); ro.observe(host);
+    window.addEventListener('resize', resize);   // includes display-density changes
     // A click (no drag) picks
     let down = null;
     renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -574,7 +591,11 @@ export function createView3d(app, host, msg) {
   function resize() {
     if (!renderer || !shown) return;
     const w = host.clientWidth || 1, hh = host.clientHeight || 1;
-    renderer.setSize(w, hh, false);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = renderer.domElement;
+    if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(hh * ratio)) {
+      renderer.setDrawingBufferSize(w, hh, ratio);
+    }
     for (const lm of lineMats) lm.resolution.set(w, hh);
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
@@ -595,7 +616,8 @@ export function createView3d(app, host, msg) {
     const first = !built;
     built = key;
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
-    if (ground) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
+    const st = app.S.site, sk = [st.W, st.D, st.f].join(',');
+    if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
     model = new T.Group();
@@ -604,26 +626,38 @@ export function createView3d(app, host, msg) {
     // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
     // so thin tubes go in a mesh of their own that casts none
     const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
-    for (const q of app.S.prims) if (!swinging(q)) (byMat[keyOf(q)] = byMat[keyOf(q)] || []).push(q);
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q)) (byMat[keyOf(q)] ||= []).push(q);
     const used = new Set();
     let changed = false;
     const geomsOf = q => {
       const k = JSON.stringify(q);
       used.add(k);
       let l = gCache.get(k);
-      if (!l) { l = []; primGeoms(q, l); l = l.filter(Boolean); gCache.set(k, l); }
-      return { k, l };
+      if (!l) {
+        l = [];
+        primGeoms(q, l);
+        l = l.filter(Boolean);
+        if (!MAT[matOf(q)]?.t) for (const g of l) g.deleteAttribute('uv');
+        gCache.set(k, l);
+      }
+      return l;
     };
     for (const key of Object.keys(byMat)) {
       const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
-      const items = byMat[key].map(q => Object.assign(geomsOf(q), { o: q.o }));
-      const sig = items.map(i => i.k).join('\u0001'), old = mCache.get(key);
-      if (old && old.sig === sig) { model.add(old.mesh); picks.push(old.pick); old.live = built; continue; }
+      const items = byMat[key], sig = items.map(geomsOf), old = mCache.get(key);
+      if (old && old.sig.length === sig.length && sig.every((l, i) => old.sig[i] === l)) { model.add(old.mesh); picks.push(old.pick); old.live = built; continue; }
       changed = true;
       if (old) { old.mesh.geometry.dispose(); mCache.delete(key); }
-      const geoms = [], owners = [];
-      for (const it of items) for (const g of it.l) { geoms.push(g); owners.push([it.o, g.index ? g.index.count / 3 : g.attributes.position.count / 3]); }
-      const g = mergeKept(geoms);
+      const geoms = [], cum = [];
+      let triangles = 0;
+      for (let i = 0; i < items.length; i++) {
+        for (const g of sig[i]) {
+          geoms.push(g);
+          triangles += (g.index || g.attributes.position).count / 3;
+        }
+        if (sig[i].length) cum.push([triangles, items[i].o]);
+      }
+      const g = mergeKept(geoms, MAT[m]?.t);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
       mesh.castShadow = !NO_SHADOW.has(m) && m === key;
@@ -632,8 +666,6 @@ export function createView3d(app, host, msg) {
       mesh.userData.cached = true;
       model.add(mesh);
       // Cumulative triangle counts to owners, for picking
-      const cum = []; let n = 0;
-      for (const [o, t] of owners) { n += t; cum.push([n, o]); }
       const pick = { mesh, cum };
       picks.push(pick);
       mCache.set(key, { sig, mesh, pick, live: built });
@@ -658,23 +690,25 @@ export function createView3d(app, host, msg) {
     }
     scene.add(model);
     // Ground: grass to the horizon, crushed rock inside the fence
-    const st = app.S.site, rr = Math.hypot(st.W, st.D) / 2, far = Math.max(600, rr * 16);
-    const sk = [st.W, st.D, st.f].join(',');
-    if (sk !== siteKey) { siteKey = sk; changed = true; }
-    const gg = new T.Group();
-    // The two ground planes and everything laid flat on them (roads, trenches, slabs) sit
-    // centimetres apart, too close for the depth buffer from a few hundred metres away: the
-    // planes are pushed back in depth, the grass furthest, so what lies on them always wins
-    const gmat = (kind, tile, w, d, push) => { const t = texture(kind).clone(); t.needsUpdate = true; t.repeat.set(w / tile, d / tile); return new T.MeshStandardMaterial({ map: t, roughness: 1, polygonOffset: true, polygonOffsetFactor: push, polygonOffsetUnits: push * 2 }); };
-    const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far, 6));
-    grass.position.set(st.W / 2, st.D / 2, -0.06); grass.receiveShadow = true;
-    const fw = st.W - 2 * st.f, fd = st.D - 2 * st.f;
-    const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd), 3));
-    yard.position.set(st.W / 2, st.D / 2, -0.01); yard.receiveShadow = true;
-    scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
-    gg.add(grass); gg.add(yard);
-    scene.add(gg);
-    ground = { g: gg, grass, yard };
+    if (sk !== siteKey) {
+      siteKey = sk;
+      changed = true;
+      const rr = Math.hypot(st.W, st.D) / 2, far = Math.max(600, rr * 16);
+      const gg = new T.Group();
+      // The two ground planes and everything laid flat on them (roads, trenches, slabs) sit
+      // centimetres apart, too close for the depth buffer from a few hundred metres away: the
+      // planes are pushed back in depth, the grass furthest, so what lies on them always wins
+      const gmat = (kind, tile, w, d, push) => { const t = texture(kind).clone(); t.needsUpdate = true; t.repeat.set(w / tile, d / tile); return new T.MeshStandardMaterial({ map: t, roughness: 1, polygonOffset: true, polygonOffsetFactor: push, polygonOffsetUnits: push * 2 }); };
+      const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far, 6));
+      grass.position.set(st.W / 2, st.D / 2, -0.06); grass.receiveShadow = true;
+      const fw = st.W - 2 * st.f, fd = st.D - 2 * st.f;
+      const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd), 3));
+      yard.position.set(st.W / 2, st.D / 2, -0.01); yard.receiveShadow = true;
+      scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
+      gg.add(grass); gg.add(yard);
+      scene.add(gg);
+      ground = { g: gg, grass, yard };
+    }
     theme();
     // The sun over the site, shadows covering it
     const R = Math.max(st.W, st.D) * 0.75 + 20;
@@ -853,8 +887,12 @@ export function createView3d(app, host, msg) {
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
-    for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) primGeoms(q, list);
-    const g = mergeAll(list);
+    for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) {
+      const cached = gCache.get(JSON.stringify(q));
+      if (cached) list.push(...cached);
+      else primGeoms(q, list);   // a switch that just finished moving
+    }
+    const g = mergeKept(list.filter(Boolean), false, false);
     if (!g) { requestRender(); return; }
     hi = new T.Mesh(g, new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.55, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     hi.renderOrder = 2;

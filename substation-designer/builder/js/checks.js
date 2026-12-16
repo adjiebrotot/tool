@@ -23,7 +23,7 @@ import { gridCalc, gridCurrent } from './earth.js';
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
 
-export function runChecks(S, d) {
+export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const out = [];
   const add = (sev, o, title, text, ref) => out.push({ sev, o, title, text, ref: ref || '' });
 
@@ -129,7 +129,7 @@ export function runChecks(S, d) {
     }
   }
   // ---- What may connect to what, and what may stand where (rules.js)
-  for (const f of ruleIssues(d, S)) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
+  for (const f of rules) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
 
   // ---- Ratings: what is connected has to carry what the yard can deliver (a figure a part does not carry yet is skipped)
   const num = (...v) => { for (const x of v) if (x != null && isFinite(+x) && +x > 0) return +x; return null; };

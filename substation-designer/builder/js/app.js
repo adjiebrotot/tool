@@ -40,11 +40,16 @@ app.commit = function (label, fn, opts = {}) {
   let res;
   try { res = fn(app.d); }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
-  if (JSON.stringify(app.d) === before) { refresh({ quiet: true, keepPanel: opts.keepPanel }); return res; }
+  if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
+  let scene, rules;
   if (!opts.force) {
     let nb = [];
-    try { nb = newBlocks(app.rules || [], ruleIssues(app.d, layout(app.d))); } catch (e) { console.error(e); }
+    try {
+      scene = layout(app.d);
+      rules = ruleIssues(app.d, scene);
+      nb = newBlocks(app.rules || [], rules);
+    } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
   const now = Date.now();
@@ -52,7 +57,7 @@ app.commit = function (label, fn, opts = {}) {
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
   app.last = { key: opts.merge || null, t: now };
   app.redo = [];
-  refresh(opts);
+  refresh(opts, scene, rules);
   save();
   return res;
 };
@@ -70,25 +75,27 @@ app.doRedo = () => { const e = app.redo.pop(); if (!e) return; restoreTo(e, app.
 // A whole new design (Quick Builder, a template, a file, Clear): one undo step.
 app.load = function (design, label, opts = {}) {
   const had = app.d.yards.length || app.d.items.length;
-  app.commit(label, () => { app.d = normalise(design); }, { force: true });
-  app.sel = null;
-  if (opts.qb) app.qb = opts.qb;
-  setView('plan');
-  refresh({ fit: true });
+  app.commit(label, () => {
+    app.d = normalise(design);
+    app.sel = null;
+    if (opts.qb) app.qb = opts.qb;
+  }, { force: true, view: 'plan', fit: true });
   if (had) toast(label, 'ok', true); else toast(label);
 };
 app.blank = function () { app.load(blankDesign(), 'A blank site'); };
 
 /* ---- Layout, checks, redraw ---- */
 let schedDirty = true;
-function refresh(opts = {}) {
-  try { app.S = layout(app.d); }
+// A successful edit already laid out this exact revision to check it.
+function refresh(opts = {}, scene, rules) {
+  try { app.S = scene || layout(app.d); }
   catch (e) { console.error(e); showAlert('The design could not be laid out: ' + (e && e.message ? e.message : e)); return; }
   showAlert('');
-  try { app.checks = runChecks(app.S, app.d); } catch (e) { console.error(e); app.checks = []; }
-  try { app.rules = ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
+  try { app.rules = rules || ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
+  try { app.checks = runChecks(app.S, app.d, app.rules); } catch (e) { console.error(e); app.checks = []; }
   app.rev++;
   if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
+  if (opts.view) setView(opts.view, true);
   sections();
   if (app.view === '3d') view3d.rebuild(); else stage.render({ fit: opts.fit });
   if (!opts.keepPanel) inspector.render();
@@ -218,12 +225,13 @@ function setView(v, quiet) {
   if (v === '3d') { delete $('sdbCanvasMsg').dataset.empty; view3d.show(); }
   else {
     view3d.hide();
-    if (was !== v || quiet === undefined) { stage.render({ fit: was === '3d' ? false : true }); }
+    // During refresh the caller draws once, after updating the list of sections.
+    if (!quiet) stage.render({ fit: was !== '3d' });
     emptyMsg();
   }
   save();
 }
-app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); stage.render({ fit: true }); };
+app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); };
 
 /* ---- Adding, from the palette or Properties ---- */
 function selYard() {
@@ -246,7 +254,7 @@ function nextKv() {
 function growLand(d) {
   const before = d.site.W + 'x' + d.site.D;
   const S = layout(d);
-  E.fitLand(d, S, extent(d), false);
+  E.fitLand(d, S, extent(d, S), false);
   return before !== d.site.W + 'x' + d.site.D ? d.site.W + ' × ' + d.site.D + ' m' : '';
 }
 function ensureYard(d) {
@@ -476,8 +484,7 @@ app.moveBay = function (bayId, col, side) {
   if (!ok) toast('That column holds a bus section.', 'warn');
 };
 app.fitLand = function (shrink) {
-  app.commit(shrink ? 'Shrink the land to fit' : 'Fit the land', d => { E.fitLand(d, layout(d), extent(d), shrink); });
-  stage.render({ fit: true });
+  app.commit(shrink ? 'Shrink the land to fit' : 'Fit the land', d => { E.fitLand(d, app.S, extent(d, app.S), shrink); }, { fit: true });
   toast('The land is ' + app.d.site.W + ' × ' + app.d.site.D + ' m.');
 };
 app.toast = (m, s) => toast(m, s);
@@ -543,15 +550,6 @@ const stage = createStage(app, $('sdbStage'));
 app.stage = stage;   // for the tests
 // The 3D view frames the model in the same free area between the panels as the drawings
 app.insets = ref => stage.insets(ref);
-stage.centre = function () {
-  const st = $('sdbStage').getBoundingClientRect();
-  const m = this.map;
-  if (!m) return null;
-  const svg = $('sdbStage').firstElementChild;
-  const vb = svg.getAttribute('viewBox').split(' ').map(Number);
-  const p = m.toModel(vb[0] + vb[2] / 2, vb[1] + vb[3] / 2);
-  return st.width ? p : null;
-};
 const view3d = createView3d(app, $('sdbThree'), $('sdbCanvasMsg'));
 app.view3d = view3d;
 // What a drag from the Components panel carries, for a drop on the 3D view
@@ -714,9 +712,7 @@ if (restored && restored.d && typeof restored.d === 'object') {
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
   first = !app.d.yards.length && !app.d.items.length;
 }
-app.S = layout(app.d);
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
-refresh({ fit: true });
-setView(v0 === '3d' ? 'plan' : v0, true);
+refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
 if (first) start.open();
 if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);

@@ -38,12 +38,10 @@ const snap = (v, s) => Math.round(v / s) * s;
 
 export function createStage(app, host) {
   let svg = null, map = null, idx = new Map(), cam = null, sheetKey = '', lastSvg = '';
-  // vb: the camera the sheet was last drawn at (its viewBox). While a pan or zoom goes on, the
-  // drawn sheet is only moved and scaled as a picture (a CSS transform the graphics card does);
-  // once the camera rests, the viewBox takes the new camera and the sheet is drawn sharp again.
-  // Redrawing thousands of shapes for every wheel step or pointer move is what made it lag.
-  let vb = null, camT = 0;
-  let hov = null;
+  // Input updates the paper camera immediately. Paint the latest viewBox once per
+  // frame, so even the last wheel step gets a native-resolution vector drawing.
+  let camFrame = 0, drawnZoom = 0;
+  let hov = null, drawnRev = -1, drawnView = '';
 
   /* ---- Camera: a centre on the paper (mm) and a zoom (screen px per paper mm) ---- */
   // The canvas edges the panels cover, in px from each side of `ref` (the drawing, or the 3D view)
@@ -58,48 +56,45 @@ export function createStage(app, host) {
     } else if (side && !side.classList.contains('is-folded')) out.b = r.bottom - side.getBoundingClientRect().top + 8;
     return out;
   }
-  function fit() {
-    if (!map) return;
+  function fit(rendering = false) {
+    if (!map || host.hidden) return;
     const r = host.getBoundingClientRect(), i = insets();
     const w = Math.max(80, r.width - i.l - i.r), h = Math.max(80, r.height - i.t - i.b);
     const z = Math.min(w / map.SW, h / map.SH) * 0.96;
     // The centre of the free area, as a paper point
     const fx = i.l + w / 2, fy = i.t + h / 2;
     cam = { z, cx: map.SW / 2 - (fx - r.width / 2) / z, cy: map.SH / 2 - (fy - r.height / 2) / z, fitZ: z };
-    applyCam(true);
+    commitCam(rendering, r);
   }
-  function applyCam(now) {
-    if (!svg || !cam) return;
-    status();
-    if (now || !vb) { commitCam(); return; }
-    const k = cam.z / vb.z, tx = (vb.cx - cam.cx) * cam.z, ty = (vb.cy - cam.cy) * cam.z;
-    svg.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
-    clearTimeout(camT);
-    camT = setTimeout(commitCam, 180);
+  function applyCam() {
+    if (!camFrame) camFrame = requestAnimationFrame(() => commitCam());
   }
-  function commitCam() {
-    clearTimeout(camT);
-    if (!svg || !cam) return;
-    const r = host.getBoundingClientRect();
+  function commitCam(rendering = false, r = host.getBoundingClientRect()) {
+    if (camFrame) cancelAnimationFrame(camFrame);
+    camFrame = 0;
+    if (!svg || !cam || !r.width || !r.height) return;
     const w = r.width / cam.z, h = r.height / cam.z;
-    svg.setAttribute('viewBox', (cam.cx - w / 2) + ' ' + (cam.cy - h / 2) + ' ' + w + ' ' + h);
-    svg.style.transform = '';
-    vb = { cx: cam.cx, cy: cam.cy, z: cam.z };
-    drawHandles();
-    if (route) drawRoute();
+    const box = [cam.cx - w / 2, cam.cy - h / 2, w, h].join(' ');
+    if (svg.getAttribute('viewBox') !== box) svg.setAttribute('viewBox', box);
+    status();
+    // A pan moves the handles with the sheet. Only zoom changes their paper size.
+    if (!rendering && drawnZoom !== cam.z) {
+      if (app.sel) drawHandles();
+      if (route) drawRoute();
+    }
+    drawnZoom = cam.z;
   }
   function zoomAt(f, sx, sy) {
     if (!cam) return;
     const r = host.getBoundingClientRect();
     if (sx == null) { const i = insets(); sx = r.left + (i.l + r.width - i.r) / 2; sy = r.top + (i.t + r.height - i.b) / 2; }
-    const before = toPaper(sx, sy);
+    const before = toPaper(sx, sy, r);
     cam.z = Math.max(cam.fitZ / 5, Math.min(cam.fitZ * 80, cam.z * f));
-    const after = toPaper(sx, sy);
+    const after = toPaper(sx, sy, r);
     cam.cx += before[0] - after[0]; cam.cy += before[1] - after[1];
     applyCam();
   }
-  function toPaper(sx, sy) {
-    const r = host.getBoundingClientRect();
+  function toPaper(sx, sy, r = host.getBoundingClientRect()) {
     return [cam.cx + (sx - r.left - r.width / 2) / cam.z, cam.cy + (sy - r.top - r.height / 2) / cam.z];
   }
   function toModel(sx, sy) { const p = toPaper(sx, sy); return map.toModel(p[0], p[1]); }
@@ -108,7 +103,17 @@ export function createStage(app, host) {
   function viewId() { return app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan'; }
   function render(opts = {}) {
     const v = viewId();
+    // Returning from 3D often needs only the new selection and camera.
+    const reuse = drawnRev === app.rev && drawnView === v && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
+    if (reuse) {
+      if (opts.fit) fit(true); else commitCam(true);
+      mark();
+      if (route) drawRoute();
+      return;
+    }
     const out = draw(app.S, app.d, v, { secBay: app.sec });
+    drawnView = v;
+    drawnRev = app.rev;
     const prevKind = map ? map.kind : '';
     map = out.map;
     // An edit that leaves this sheet as it was (a figure on another sheet, a name not drawn here)
@@ -118,7 +123,6 @@ export function createStage(app, host) {
       host.innerHTML = out.svg;
       svg = host.firstElementChild;
       svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      vb = null;
       idx = new Map();
       for (const n of svg.querySelectorAll('[data-o]')) {
         const o = n.getAttribute('data-o');
@@ -127,8 +131,8 @@ export function createStage(app, host) {
       }
     }
     const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
-    if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(); }
-    else { sheetKey = key; applyCam(true); }
+    if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(true); }
+    else { sheetKey = key; commitCam(true); }
     if (route && map.kind !== 'plan') stopRoute();
     mark();
     if (route) drawRoute();
@@ -166,7 +170,7 @@ export function createStage(app, host) {
       const m = map.toModel(lastPt[0], lastPt[1]);
       s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
     }
-    el.textContent = s;
+    if (el.textContent !== s) el.textContent = s;
   }
 
   /* ---- What a drag does with the thing under the pointer ---- */
@@ -460,7 +464,12 @@ export function createStage(app, host) {
       app.select(G.o || null);
       return;
     }
-    if (G.D && G.r) { ghost(''); commitDrag(G.D, G.r); render(); }
+    if (G.D && G.r) {
+      ghost('');
+      const rev = app.rev;
+      commitDrag(G.D, G.r);
+      if (app.rev === rev) render();   // no commit to clear the drag preview
+    }
   }
   host.addEventListener('pointerup', endPointer);
   host.addEventListener('pointercancel', endPointer);
@@ -653,7 +662,7 @@ export function createStage(app, host) {
     if (!G) return;
     const P = q => map.toPaper(q[0], q[1]), pa = P(G.a), pb = P(G.b);
     const ln = (cls, w, extra) => '<line class="' + cls + '" x1="' + pa[0].toFixed(2) + '" y1="' + pa[1].toFixed(2) + '" x2="' + pb[0].toFixed(2) + '" y2="' + pb[1].toFixed(2) + '" style="stroke-width:' + w + 'px"' + (extra || '') + '/>';
-    let g = ln('sd-gate-hit', (12 / cam.z).toFixed(3), ' data-o="gate"><title>Gate: drag to move it along the fence</title></line') ;
+    let g = ln('sd-gate-hit', 12, ' data-o="gate"><title>Gate: drag to move it along the fence</title></line') ;
     if (app.sel === 'gate') {
       const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, cur = resizeCursor(pb[0] - pa[0], pb[1] - pa[1]);
       g += ln('sd-grip-box', sw, ' stroke-dasharray="' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"');
@@ -828,10 +837,11 @@ export function createStage(app, host) {
     app.dropPart(part, dropSpot(e.clientX, e.clientY));
   });
 
-  window.addEventListener('resize', () => { if (cam) applyCam(true); });
+  new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, fit, mark, insets, startRoute, stopRoute, routeEsc,
+    render, fit: () => fit(), mark, insets, startRoute, stopRoute, routeEsc,
+    centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,
     get drawing() { return route ? route.type : null; },
     zoom: f => zoomAt(f),
     get map() { return map; },

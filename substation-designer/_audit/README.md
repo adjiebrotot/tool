@@ -21,3 +21,11 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   same primitives as the tool, plus two 3D close-ups from the app (`SDB.view3d.look`).
 
 Output goes to `_audit/out/` (ignored by git) unless `--out` names another folder.
+
+- `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
+  one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
+  on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium.
+
+After changing Quick Builder generation, refresh the ready-to-open designs with
+`node substation-designer/_build/template-designs.mjs`. Pass `--check` to verify that the designs
+still match the generator. The open date is supplied by the builder.

@@ -16,13 +16,46 @@ export function createStart(app, overlay, body) {
   // theme: drawing nine whole substations here made the dialog slow to open
   const IMG = new URL('../../img/tpl/', import.meta.url).href;
   const thumbSrc = id => IMG + id + '-' + (document.body.classList.contains('light') ? 'light' : 'dark') + '.webp';
-  new MutationObserver(() => { for (const im of body.querySelectorAll('img[data-tpl]')) im.src = thumbSrc(im.dataset.tpl); })
+  // One small compressed request for the worked designs, only when Quick
+  // start is opened. Never wait on the network: custom designs, offline opens
+  // and early clicks can all use the local generator.
+  let presets = null, pending = false;
+  function loadTemplates() {
+    if (presets || pending) return;
+    pending = true;
+    fetch(new URL('../../templates.json', import.meta.url))
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { presets = data; })
+      .catch(() => {})
+      .finally(() => { pending = false; });
+  }
+  function designFor(input) {
+    const options = { ...QB_DEFAULTS, ...input };
+    if (presets) for (const t of TEMPLATES) {
+      const row = presets[t.id];
+      if (row?.design && row.options && Object.keys(options).every(k => k === 'title' || options[k] === row.options[k])) {
+        // app.load normalises into a fresh design. Leave the preset reusable.
+        return { ...row.design, meta: { ...row.design.meta, title: options.title } };
+      }
+    }
+    return generate(options);
+  }
+  function syncThumbs() {
+    if (overlay.hidden) return;
+    for (const im of body.querySelectorAll('img[data-tpl]')) {
+      const src = thumbSrc(im.dataset.tpl);
+      if (im.src !== src) im.src = src;
+    }
+  }
+  new MutationObserver(syncThumbs)
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   function open() {
     lastFocus = document.activeElement;
-    render();
+    loadTemplates();
     overlay.hidden = false;
+    render();
+    syncThumbs();
     document.body.classList.add('sdb-modal-open');
     dlg.focus();
   }
@@ -48,7 +81,6 @@ export function createStart(app, overlay, body) {
   function render(keep) {
     const sc = keep ? body.scrollTop : 0;
     const active = keep && document.activeElement && document.activeElement.id;
-    body.innerHTML = '';
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
     left.appendChild(h('h3', { html: '<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg>Quick Builder' }));
     left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the voltage, the scheme and the bays. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
@@ -84,9 +116,19 @@ export function createStart(app, overlay, body) {
     const n = qb.lines + qb.cables + qb.txs + qb.spares;
     left.appendChild(h('p', { class: 'sdb-qb-sum', text: summary(qb, n) }));
     left.appendChild(h('div', { class: 'sdb-qb-go' },
-      h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: () => { app.load(generate(qb), 'Quick Builder: ' + qb.title, { qb }); close(); } }),
+      h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: () => { app.load(designFor(qb), 'Quick Builder: ' + qb.title, { qb }); close(); } }),
       h('button', { type: 'button', class: 'btn-secondary', text: '↺ Restore defaults', title: 'The form back to its defaults', onclick: () => { qb = Object.assign({}, QB_DEFAULTS); app.qb = null; render(true); } })));
 
+    // Only the form changes. Keep the thumbnail elements (and decoded images)
+    // mounted through input changes and when reopening the dialog.
+    const form = body.querySelector('.sdb-start-left');
+    if (form) form.replaceWith(left);
+    else body.appendChild(h('div', { class: 'sdb-start' }, left, templates()));
+    body.scrollTop = sc;
+    if (active) { const el = document.getElementById(active); if (el) el.focus(); }
+  }
+
+  function templates() {
     const right = h('div', { class: 'sdb-start-right' });
     right.appendChild(h('h3', { text: 'Templates' }));
     right.appendChild(h('p', { class: 'sdb-start-lede', text: 'Worked layouts in the common schemes, each one checked clean. Open one and change it.' }));
@@ -95,17 +137,15 @@ export function createStart(app, overlay, body) {
       const th = h('span', { class: 'sdb-tpl-thumb', 'aria-hidden': 'true' });
       const im = document.createElement('img');
       im.alt = ''; im.width = 400; im.height = 250; im.decoding = 'async'; im.dataset.tpl = t.id;
-      im.src = thumbSrc(t.id);
+      im.loading = 'lazy';
       th.appendChild(im);
-      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { app.load(generate(t.o), 'Template: ' + t.name); close(); } },
+      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { app.load(designFor(t.o), 'Template: ' + t.name); close(); } },
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
     right.appendChild(grid);
     right.appendChild(h('div', { class: 'sdb-blank' }, h('p', { text: 'Or start from an empty site and drag in a switchyard, bays and plant yourself.' }),
       h('button', { type: 'button', class: 'btn-secondary', text: 'Blank site', onclick: () => { app.blank(); close(); } })));
-    body.appendChild(h('div', { class: 'sdb-start' }, left, right));
-    body.scrollTop = sc;
-    if (active) { const el = document.getElementById(active); if (el) el.focus(); }
+    return right;
   }
 
   function summary(o, n) {

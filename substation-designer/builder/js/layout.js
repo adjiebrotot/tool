@@ -39,13 +39,13 @@ import { pickMesh, gridGeom } from './earth.js';
 const D2R = Math.PI / 180;
 
 // During automatic placement only the arrangement geometry is needed.
-export function layout(d, { drawingOnly = false } = {}) {
+export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
   const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
-  buildSite(S, d);
+  if (includeSite) buildSite(S, d);
   return S;
 }
 
