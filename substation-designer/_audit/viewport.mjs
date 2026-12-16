@@ -10,7 +10,11 @@ try {
   for (const density of [1, 2]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: density, serviceWorkers: 'block' });
     page.on('pageerror', e => errors.push(e.message));
-    await page.route(/^https:/, route => route.fulfill({ body: '', contentType: 'application/javascript' }));
+    const check3d = density === 2 && process.argv.includes('--3d');
+    await page.route(/^https:/, route => {
+      if (check3d && route.request().url().startsWith('https://cdn.jsdelivr.net/npm/three@')) return route.fallback();
+      return route.fulfill({ body: '', contentType: 'application/javascript' });
+    });
     // Verify both the shipped design and the offline generator fallback.
     if (density === 2) await page.route('**/templates.json', route => route.abort());
     await page.goto(`http://127.0.0.1:${process.env.PORT || 8765}/substation-designer/builder/`);
@@ -57,6 +61,30 @@ try {
       return load;
     });
     console.log(`DPR ${density} passed, template click ${result} ms`);
+    if (check3d) {
+      await page.setViewportSize({ width: 1024, height: 700 });
+      await page.click('#sdbViews [data-view="3d"]');
+      await page.waitForSelector('#sdbThree canvas', { timeout: 60000 });
+      await page.evaluate(async () => {
+        const canvas = document.querySelector('#sdbThree canvas');
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        const width = canvas.clientWidth * devicePixelRatio;
+        for (let i = 0; i < 3; i++) {
+          canvas.dispatchEvent(new WheelEvent('wheel', { clientX: 480, clientY: 310, deltaY: -120, cancelable: true }));
+          if (canvas.width !== width) throw Error('3D resolution dropped during zoom');
+          await frame();
+        }
+        // Exercise the merged meshes after a partial rebuild and a restore.
+        const id = SDB.d.items.find(it => it.type === 'tx').id;
+        SDB.select(id);
+        SDB.commit('Move transformer', d => { d.items.find(it => it.id === id).x += 1; }, { force: true });
+        await frame();
+        SDB.doUndo();
+        await frame();
+        if (!SDB.view3d.snapshot().startsWith('data:image/png')) throw Error('3D snapshot failed');
+      });
+      console.log('3D zoom, edit, undo and PNG passed');
+    }
     await page.close();
   }
   assert.deepEqual(errors, []);
