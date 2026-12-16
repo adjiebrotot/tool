@@ -24,7 +24,7 @@
 .gd .gd-open-top { height: 36px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
 
 /* ---- Hero --------------------------------------------------------------------------------- */
-.gd-hero { padding: 28px 0 28px; max-width: 46rem; }
+.gd-hero { padding: 28px 0 28px; }
 .gd-hero h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
 .gd-hero h1 .tool-glyph { vertical-align: -.12em; margin-right: .22em; }
 .gd-lead { margin: 0 0 22px; font-size: clamp(1.02rem, 1.5vw, 1.2rem); line-height: 1.5; color: var(--text); }
@@ -147,35 +147,29 @@
 .gd-part { margin: 34px 0 18px; padding: 20px 2px 0; border-top: 3px solid var(--accent); scroll-margin-top: 16px; }
 .gd-part-k { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-strong); }
 .gd-part h2 { margin: 0 0 8px; font-size: clamp(1.45rem, 2.4vw, 1.85rem); line-height: 1.2; font-weight: 700; }
-.gd-part p { margin: 0; max-width: 46rem; font-size: 1rem; line-height: 1.6; color: var(--text); }
+.gd-part p { margin: 0; font-size: 1rem; line-height: 1.6; color: var(--text); }
 
 /* A formula: <div class="gd-eq"> holds an optional name (.gd-eq-l), the formula in LaTeX between
-   \[ and \] (guide-tex.js draws it with KaTeX) and an optional note (<small>). Formulas that follow
-   each other sit in one <div class="gd-eqs">, which lines up their names, formulas and notes in
-   three columns. Inline maths (a note, a name, the .gd-where list naming every symbol under the
-   formula) goes between \( and \). <var> stays for a symbol in running prose. */
+   \[ and \] (guide-tex.js draws it with KaTeX) and an optional note (<small>). It reads in two
+   rows: the name with its note on top, the formula under them across the whole card, so a long
+   formula has the card's full width and never scrolls sideways. Formulas that follow each other
+   sit in one <div class="gd-eqs">. Inline maths (a note, a name, the .gd-where list naming every
+   symbol under the formula) goes between \( and \). <var> stays for a symbol in running prose. */
 .gd var { font-family: KaTeX_Math, Georgia, 'Times New Roman', serif; font-style: italic; font-size: 1.06em; color: var(--text); }
-.gd-eqs, .gd-eq { display: grid; grid-template-columns: max-content max-content minmax(auto, 1fr); align-items: center; }
-.gd-eqs { margin: 14px 0 0; row-gap: 8px; overflow-x: auto; }
-.gd-eq { margin: 14px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text); font-size: 1.04rem; line-height: 1.6; overflow-x: auto; }
-.gd-eqs > .gd-eq { grid-column: 1 / -1; grid-template-columns: subgrid; margin: 0; overflow: visible; }
-.gd-eq-l { grid-column: 1; padding-right: 1.5em; font-weight: 700; white-space: nowrap; }
-.gd-eq-m { grid-column: 2; white-space: nowrap; }
+.gd-eqs { display: grid; gap: 8px; margin: 14px 0 0; }
+.gd-eq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 14px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text); font-size: 1.04rem; line-height: 1.6; min-width: 0; }
+.gd-eqs > .gd-eq { margin: 0; }
+.gd-eq-l { order: 1; font-weight: 700; }
+.gd-eq small { order: 2; font-size: .78rem; font-weight: 600; line-height: 1.45; color: var(--muted); }
+.gd-eq-m { order: 3; flex: 1 0 100%; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.gd-eq-m .katex-display { margin: 0; }
 .gd-eq-m .katex { font-size: 1.12em; }
-.gd-eq small { grid-column: 3; min-width: 12em; padding-left: 2.5em; font-size: .78rem; font-weight: 600; line-height: 1.45; color: var(--muted); }
 .gd-eq small .katex, .gd-eq-l .katex { font-size: 1.1em; font-weight: 400; }
-@media (max-width: 640px) {
-  .gd-eqs, .gd-eq { display: block; }
-  .gd-eqs > .gd-eq + .gd-eq { margin-top: 8px; }
-  .gd-eq-l, .gd-eq small { display: block; padding: 0; }
-  .gd-eq-m { display: block; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
-  .gd-eq small { margin-top: 4px; }
-}
 .gd-frac { display: inline-flex; flex-direction: column; vertical-align: middle; margin: 0 .2em; text-align: center; font-size: .94em; line-height: 1.45; }
 .gd-frac > span:first-child { padding: 0 .35em .1em; border-bottom: 1px solid currentColor; }
 .gd-frac > span + span { padding: .1em .35em 0; }
 .gd-sum { font-size: 1.3em; vertical-align: -.1em; }
-.gd-where { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; font-size: .86rem; line-height: 1.55; color: var(--muted); }
+.gd-where { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 4px; font-size: .86rem; line-height: 1.55; color: var(--muted); }
 .gd-where .katex { font-size: 1.08em; color: var(--text); }
 .gd-where .gd-sym { margin-right: .45em; }
 .gd-m { display: inline-block; }
@@ -193,8 +187,7 @@
 .gd-table td p { margin: 0; }
 .gd-table td p + p { margin-top: 6px; }
 .gd-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-.gd-table .gd-eq { display: block; margin: 6px 0 0; padding: 6px 10px; font-size: .9rem; line-height: 1.8; }
-.gd-table .gd-eq-l, .gd-table .gd-eq small { display: block; padding: 0; }
+.gd-table .gd-eq { margin: 6px 0 0; padding: 6px 10px; font-size: .9rem; line-height: 1.8; }
 
 /* What raising a field does: a chip with an arrow. pos and neg are the data colours a gain and
    a loss take on the tools' charts, read from the reader's side; the plain chip says neither. */

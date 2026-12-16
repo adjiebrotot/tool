@@ -2,7 +2,6 @@
    Built on guide-shared.css, as the Global Income Tax Calculator's country pages are; only what a
    reading page with diagrams adds. The diagrams are drawn by the tool's own code
    (_learn/diagrams.cjs) in the theme's colours. */
-.lx .gd-hero { max-width: 52rem; }
 .lx-lede { margin: 0 0 20px; font-size: 1.05rem; line-height: 1.65; color: var(--text); }
 .lx-lede p { margin: 0 0 10px; }
 .lx-toc { margin: 0 0 18px; padding-top: 0; border-top: 0; }

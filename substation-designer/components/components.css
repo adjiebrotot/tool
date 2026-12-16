@@ -6,7 +6,7 @@
 
 .cmp { max-width: 1120px; }
 .cmp a:not(.btn-theme):not(.btn-primary) { color: var(--accent-strong); text-decoration: none; }
-.cmp-hero { padding-bottom: 18px; max-width: 52rem; }
+.cmp-hero { padding-bottom: 18px; }
 .cmp-hero .gd-lead { margin-bottom: 0; }
 
 /* ---- The picture and the download panel, side by side, the outline drawing under them ----- */

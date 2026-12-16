@@ -16,8 +16,9 @@
 //       as named.
 //   Q4. KATEX DRAWS IT. Loaded in headless Chromium (KaTeX from its CDN), no formula is left as a
 //       KaTeX error or as raw LaTeX.
-//   Q5. THE COLUMNS LINE UP. At 1280 px, in each .gd-eqs every formula starts at the same x, and
-//       every note too, at least 1.5em clear of the widest formula.
+//   Q5. NO SIDEWAYS SCROLL. A formula sits under its name and note across the whole card; at
+//       1280 px no formula is wider than its card (a long one is split over lines with aligned).
+//       At 390 px a phone may scroll one that cannot fit; those are listed, not failed.
 //
 // Run: node _ref/eq-check.mjs [tool ...]   (no tool: every page with a .gd-eq)
 //      STATIC=1 skips Q4 and Q5 (no browser, no network)
@@ -160,21 +161,17 @@ if (!process.env.STATIC && list.length) {
       const res = { katex: !!window.katex, errors: [], raw: [], misaligned: [] };
       document.querySelectorAll('.gd-eq .katex-error, .gd-where .katex-error').forEach(e => res.errors.push(e.getAttribute('title') || e.textContent));
       document.querySelectorAll('.gd-eq, .gd-where').forEach(e => { if (/\\\[|\\\(/.test(e.textContent)) res.raw.push(e.textContent.trim().slice(0, 60)); });
-      document.querySelectorAll('.gd-eqs').forEach(g => {
-        if (!g.offsetParent) return;
-        const m = [...g.querySelectorAll(':scope > .gd-eq > .gd-eq-m')].map(e => e.getBoundingClientRect());
-        const s = [...g.querySelectorAll(':scope > .gd-eq > small')].map(e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft));
-        const mx = new Set(m.map(b => Math.round(b.left))), sx = new Set(s.map(Math.round));
-        const right = Math.max(...m.map(b => b.right));
-        const em = parseFloat(getComputedStyle(g.querySelector('.gd-eq')).fontSize);
-        if (mx.size > 1 || sx.size > 1 || (s.length && Math.min(...s) - right < 1.5 * em))
-          res.misaligned.push(g.textContent.trim().slice(0, 50));
+      document.querySelectorAll('.gd-eq-m').forEach(m => {
+        if (m.offsetParent && m.scrollWidth > m.clientWidth + 1) res.misaligned.push(m.textContent.trim().slice(0, 50));
       });
       return res;
     });
     check(rel, 'Q4 KaTeX loaded', r.katex, 'no window.katex (offline?)');
     check(rel, 'Q4 every formula drawn without a KaTeX error', !r.errors.length && !r.raw.length, [...r.errors, ...r.raw].slice(0, 3).join(' | '));
-    check(rel, 'Q5 formulas and notes line up in each .gd-eqs', !r.misaligned.length, r.misaligned.slice(0, 3).join(' | '));
+    check(rel, 'Q5 no formula wider than its card at 1280 px', !r.misaligned.length, r.misaligned.slice(0, 3).join(' | '));
+    await p.setViewportSize({ width: 390, height: 844 });
+    const narrow = await p.evaluate(() => [...document.querySelectorAll('.gd-eq-m')].filter(m => m.offsetParent && m.scrollWidth > m.clientWidth + 1).length);
+    if (narrow) out.push(`  note  ${rel}: ${narrow} formula(s) scroll at 390 px`);
     await p.close();
   }
   await browser.close();
