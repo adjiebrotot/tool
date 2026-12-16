@@ -498,7 +498,9 @@ function shapesSvg(shapes, P, C, k, sw, print) {
         bx = [x0, y0, x1, y1];
       }
     }
-    if (head && (head.key !== key || head.fill !== fill || d.length >= 200 ||
+    // Keep long dashed grid lines separate on screen. A single compound path
+    // forces the browser to tessellate every off-screen dash at high zoom.
+    if (head && (head.key !== key || head.fill !== fill || d.length >= 200 || (!print && s.cls === 'egrid' && !fill) ||
       (fill && boxes.some(b => bx[0] < b[2] + 0.05 && bx[2] > b[0] - 0.05 && bx[1] < b[3] + 0.05 && bx[3] > b[1] - 0.05)))) flush();
     if (!head) head = { key, fill, cls, o, sw: w };
     d.push(pd);

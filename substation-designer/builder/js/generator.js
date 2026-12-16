@@ -41,7 +41,8 @@ export const TEMPLATES = [
 
 // The generator repeatedly fits the same equipment before the final
 // design goes to the builder. Omit close-up details in these trial layouts.
-const layout = d => buildLayout(d, { drawingOnly: true });
+// Include the fence for shielding. The other trials only need yards and items.
+const layoutPlant = d => buildLayout(d, { drawingOnly: true, includeSite: false });
 const R2 = v => Math.round(v * 100) / 100;
 
 export function generate(input) {
@@ -466,7 +467,7 @@ function buildLV(ctx) {
 function placeSecondary(ctx) {
   const { d } = ctx;
   if (ctx.o.kiosks === false) return;
-  const S = layout(d);
+  const S = layoutPlant(d);
   const KL = 1.2, KW = 0.6, hx = KL / 2 + 0.2, hy = KW / 2 + 0.2, gap = 0.5;
   // Ground already taken, as world polygons: low plant (bottom under 3.2 m) and live envelopes
   const lowZ = q => q.k === 'box' ? q.c[2] - q.s[2] / 2 : q.k === 'cyl' || q.k === 'ins' ? Math.min(q.p[2], q.p[2] + q.a[2] * q.len) - q.r : q.k === 'lat' ? Math.min(q.p[2], q.q[2]) : q.k === 'sph' || q.k === 'ring' ? q.c[2] - (q.r || 0) : 0;
@@ -520,8 +521,6 @@ function placeSecondary(ctx) {
       boxes.push([a, b, c, e]);
     }
     const tbox = trenches.map(P => { const q = P.map(inv); return [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]; });
-    const free = (x, y) => !boxes.some(q => x - hy - gap < q[2] && x + hy + gap > q[0] && y - hx - gap < q[3] && y + hx + gap > q[1])
-      && !tbox.some(q => x - hy < q[2] - 0.01 && x + hy > q[0] + 0.01 && y - hx < q[3] - 0.01 && y + hx > q[1] + 0.01);
     const tx = trenchX[B.yardId + ':' + bay.side];
     // Against the trench where it runs past this breaker (a breaker and a half diameter has three)
     const xt = tx != null && Math.abs(cb.el.x + 1.6 - tx) < 0.6 ? tx : cb.el.x + 1.6;
@@ -535,7 +534,18 @@ function placeSecondary(ctx) {
     const inside = y => Math.abs(y) + hx <= F.W / 2;
     const order = [...ys.filter(inside), ...ys.filter(inside).map(y => -y), ...ys.filter(y => !inside(y)), ...ys.filter(y => !inside(y)).map(y => -y)];
     let at = null;
-    for (const [x, f] of xs) { for (const y of order) if (free(x, y)) { at = [x, y, f]; break; } if (at) break; }
+    for (const [x, f] of xs) {
+      // Hundreds of candidate offsets share the same x. Test only boxes
+      // crossing this strip, preserving the original order of candidates.
+      const near = boxes.filter(q => x - hy - gap < q[2] && x + hy + gap > q[0]);
+      const cuts = tbox.filter(q => x - hy < q[2] - 0.01 && x + hy > q[0] + 0.01);
+      for (const y of order) {
+        if (near.some(q => y - hx - gap < q[3] && y + hx + gap > q[1])) continue;
+        if (cuts.some(q => y - hx < q[3] - 0.01 && y + hx > q[1] + 0.01)) continue;
+        at = [x, y, f]; break;
+      }
+      if (at) break;
+    }
     if (!at) { unplaced.push(B); continue; }
     const w = F.toWorld([at[0], at[1], 0]);
     const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
@@ -605,7 +615,8 @@ function primRect(p) {
 /* What the civil works keep clear of, from the design as it stands: the bays' strips, the
    lines leaving line bays, the plant and buildings, and every foundation on the ground. */
 function siteScene(d) {
-  const S = layout(d);
+  const S = layoutPlant(d);
+  const bounds = itemBounds(S);
   const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
   const exits = [];
   for (const b of S.bays) {
@@ -621,8 +632,7 @@ function siteScene(d) {
   const items = {};
   for (const R of Object.values(S.items)) {
     if (['road', 'trench', 'duct'].includes(R.item.type)) continue;
-    const sh = project(S.prims.filter(p => p.o === R.item.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
-    const b = bboxOf(sh);
+    const b = bounds.get(R.item.id);
     if (!isFinite(b.x0)) continue;
     const f = R.out.foot ? ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => R.toWorld([a * R.out.foot.x, e * R.out.foot.y, 0]))) : b;
     items[R.item.id] = { box: b, foot: f, type: R.item.type, P: R.P };
@@ -698,7 +708,7 @@ function fitSite(ctx) {
      beside it, outside the ring.                                                                */
   let bld = null, main = null, spur = null;
   const aprons = [];
-  const bb0 = extent(d);
+  const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
   for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
@@ -1014,7 +1024,7 @@ function fitSite(ctx) {
      point with none is left out. Then the sphere is rolled over what is laid out, and a mast goes
      on the clear ground nearest each point it still reaches, until it reaches none.            */
   if (o.masts) {
-    const S = layout(d), sc2 = siteScene(d);
+    const S = layoutPlant(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
     const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
@@ -1033,7 +1043,7 @@ function fitSite(ctx) {
       }
     }
     for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(Object.assign(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1), { bus: true })); }
-    const boxes = itemBoxes(d, true).concat(civil.map(q => [q.r.x0, q.r.y0, q.r.x1, q.r.y1]));
+    const boxes = itemBoxes(S, true).concat(civil.map(q => [q.r.x0, q.r.y0, q.r.x1, q.r.y1]));
     const rg = ctx.ring, hf = ROAD.W / 2 + ROAD.K + 1.5;
     // The live points themselves (conductors, terminals, busbars), bucketed by 2 m cells: the
     // mast's pier keeps N clear of every one
@@ -1048,7 +1058,7 @@ function fitSite(ctx) {
     };
     const free = (x, y2) => !nearLive(x, y2) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
       && !live.some(r => x > r.x0 - (r.bus ? Nm : Nb) && x < r.x1 + (r.bus ? Nm : Nb) && y2 > r.y0 - (r.bus ? Nm : Nb) && y2 < r.y1 + (r.bus ? Nm : Nb))
-      && !sc2.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
+      && !sc.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
     const gx0 = e.x0 - 2.5, gx1 = e.x1 + 2.5, gy0 = e.y0 - 2.5, gy1 = e.y1 + 2.5;
     const nx = Math.max(1, Math.ceil((gx1 - gx0) / sMax)), ny = Math.max(1, Math.ceil((gy1 - gy0) / sMax));
     let n = 1;
@@ -1067,7 +1077,7 @@ function fitSite(ctx) {
     // point it still reaches; where masts alone leave something open, the portals keep their
     // earthwire peaks too, and the gaps are filled again
     const fill = fallback => {
-      const S2 = layout(d), segs = earthed(S2);
+      const S2 = buildLayout(d, { drawingOnly: true }), segs = earthed(S2);
       let pk = packSegs(segs), todo = livePoints(S2).filter(P => exposedAt(P, Rs, pk)), left = 0;
       for (let it = 0; todo.length && it < 80; it++) {
         // Free ground round the first open point, nearest first: the nearest that closes some of
@@ -1098,10 +1108,11 @@ function fitSite(ctx) {
   }
 
   // The land: E from live parts to the fence and room to walk round; room round the civil works
-  const bbL = extent(d), sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;
+  const finalPlant = layoutPlant(d);
+  const bbL = extent(d, finalPlant), sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;
   const padL = f + E + 3, padS = f + 2.5;
   let X0 = bbL.x0 - padL, Y0 = bbL.y0 - padL, X1 = bbL.x1 + padL, Y1 = bbL.y1 + padL;
-  for (const b of itemBoxes(d)) { X0 = Math.min(X0, b[0] - padS); Y0 = Math.min(Y0, b[1] - padS); X1 = Math.max(X1, b[2] + padS); Y1 = Math.max(Y1, b[3] + padS); }
+  for (const b of itemBoxes(finalPlant)) { X0 = Math.min(X0, b[0] - padS); Y0 = Math.min(Y0, b[1] - padS); X1 = Math.max(X1, b[2] + padS); Y1 = Math.max(Y1, b[3] + padS); }
   let W = Math.ceil((X1 - X0) / 5) * 5, D = Math.ceil((Y1 - Y0) / 5) * 5;
   if (o.siteMode === 'fixed') { W = Math.max(20, +o.W || W); D = Math.max(20, +o.D || D); }
   const dx = (W - (X1 - X0)) / 2 - X0, dy = (D - (Y1 - Y0)) / 2 - Y0;
@@ -1150,21 +1161,27 @@ function ductCrossings(d) {
   }
 }
 
-// Plan boxes of the items placed so far (axis-aligned, for keeping masts clear of them).
-function itemBoxes(d, noRoads) {
-  const S = layout(d), out = [];
-  for (const it of d.items) {
-    if (noRoads && it.type === 'road') continue;
-    const sh = project(S.prims.filter(p => p.o === it.id && p.m !== 'stone' && !p.only2d), { mode: 'plan' });
-    const b = bboxOf(sh);
-    if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1, it.type]);
+// Group primitives in one pass instead of scanning the entire yard per item.
+function itemBounds(S) {
+  const groups = new Map(Object.keys(S.items).map(id => [id, []]));
+  for (const p of S.prims) if (p.m !== 'stone' && !p.only2d) groups.get(p.o)?.push(p);
+  const bounds = new Map();
+  for (const [id, group] of groups) bounds.set(id, bboxOf(project(group, { mode: 'plan' })));
+  return bounds;
+}
+
+function itemBoxes(S, noRoads) {
+  const out = [];
+  for (const [id, b] of itemBounds(S)) {
+    const type = S.items[id].item.type;
+    if (noRoads && type === 'road') continue;
+    if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1, type]);
   }
   return out;
 }
 
 // Plan extent of the design (equipment, busbars, items), without the line stubs past the gantries.
-export function extent(d) {
-  const S = layout(d);
+export function extent(d, S = layoutPlant(d)) {
   const shapes = project(S.prims.filter(p => p.L !== 'site' && !p.only2d && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
   const b = bboxOf(shapes);
   if (!isFinite(b.x0)) return { x0: 0, y0: 0, x1: 10, y1: 10 };

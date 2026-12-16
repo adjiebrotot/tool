@@ -19,5 +19,13 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
 - `part.mjs <type> [--kv 132] [--P '{"variant":"double"}'] [--out dir] [--no3d]` — one component
   on its own as a maker's outline drawing (plan, front and side elevation at 1:50) drawn from the
   same primitives as the tool, plus two 3D close-ups from the app (`SDB.view3d.look`).
+- `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
+  one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
+  on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium. Pass `--3d` to also exercise
+  WebGL zoom, geometry reuse during an edit and undo, and PNG capture. Requires Three.js for that mode.
 
 Output goes to `_audit/out/` (ignored by git) unless `--out` names another folder.
+
+After changing Quick Builder generation, refresh the ready-to-open designs with
+`node substation-designer/_build/template-designs.mjs`. Pass `--check` to verify that the designs
+still match the generator. The open date is supplied by the builder.
