@@ -24,6 +24,7 @@
    Each component is in a file of its own (disconnector.js, earthing-switch.js); this file
    holds the pieces they share. */
 
+import { Detail, bolt, flangeDetail } from './detail.js';
 import { movePrim } from '../geo.js';
 import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
@@ -54,7 +55,11 @@ export const colR = (h, c) => Math.max(legR(h), 0.1 + 0.00028 * c.Um);
 export function column(g, x, y, z0, h, ri, mat) {
   const n = h > 3.9 ? 3 : h > 1.95 ? 2 : 1, u = h / n, rf = ri.rc * 1.7 + 0.03;
   for (let i = 0; i < n; i++) g.ins(x, y, z0 + i * u + 0.04, u - 0.08, ri.r, ri.rc, mat);
-  for (let i = 0; i <= n; i++) g.cyl(x, y, z0 + i * u - (i === 0 ? 0 : 0.04), rf, i === 0 || i === n ? 0.04 : 0.08, 'galv');
+  for (let i = 0; i <= n; i++) {
+    const z = z0 + i * u - (i === 0 ? 0 : 0.04), h = i === 0 || i === n ? 0.04 : 0.08;
+    g.cyl(x, y, z, rf, h, 'galv');
+    flangeDetail(g, x, y, z, rf, h);
+  }
 }
 // Points on an arc of radius r about (cx, cy) at height z, from angle a0 to a1 (radians).
 export function arc(cx, cy, z, r, a0, a1, n = 9) {
@@ -102,13 +107,24 @@ export function earthBlade(g, o) {
   g.cylAx([xh, yc - 0.09, zr], [xh, yc + 0.09, zr], 0.05, 'alu');                                                 // pivot
   g.box(xh - s * (Lb + 0.02), yc, zf1 + 0.03, 0.06, 0.1, 0.14, 'galv');                        // rest clamp
   g.tube([[xh, yc - sy * 0.03, zr - 0.05], [xh, y, zf1 + 0.02]], 0.014, 'cu');                // earth braid to the frame
+  const d = new Detail(g);
+  for (const side of [-1, 1]) {
+    bolt(g, [xh, yc + side * 0.09, zr], [0, side, 0], 0.024);
+    bolt(g, [xh, yc + side * 0.046, zc + 0.02], [0, side, 0], 0.012);
+    d.cylAx([xh, yc + side * 0.036, zc - 0.06], [xh, yc + side * 0.059, zc - 0.094], 0.009, 'cu');
+  }
   // The fixed contact: a bracket from the live part and a jaw the blade tip enters
   if (Math.abs(xh - xs) > 0.05) g.box((xh + xs) / 2, y, zt - 0.1, Math.abs(xh - xs) + 0.1, 0.1, 0.06, 'alu');
   g.box(xh, (y + yc) / 2, zt - 0.1, 0.12, Math.abs(yc - y) + 0.1, 0.06, 'alu');
   g.box(xh, yc, zc + 0.04, 0.1, 0.1, Math.max(0.04, zt - 0.10 - zc), 'alu');
   for (const dy of [-0.036, 0.036]) g.box(xh, yc + dy, zc - 0.065, 0.09, 0.02, 0.115, 'cu');
   // The blade, folded along the frame (open) or standing in the jaw (closed), and the path the tip sweeps
-  moving(g, !closed, { k: 'rot', p: [xh, yc, zr], a: [0, -s, 0], ang: QUARTER }, q => q.tube([[xh, yc, zr], [xh, yc, zc]], 0.026, 'alu'), !!o.tag);
+  moving(g, !closed, { k: 'rot', p: [xh, yc, zr], a: [0, -s, 0], ang: QUARTER }, q => {
+    q.tube([[xh, yc, zr], [xh, yc, zc]], 0.026, 'alu');
+    const blade = new Detail(q);
+    blade.cyl(xh, yc, zr, 0.039, 0.12, 'galv');
+    blade.cyl(xh, yc, zc - 0.12, 0.028, 0.12, 'cu');
+  }, !!o.tag);
   const pts = [];
   for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; pts.push([xh - s * Lb * Math.cos(a), yc, zr + Lb * Math.sin(a)]); }
   sweep(g, pts);

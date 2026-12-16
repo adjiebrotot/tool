@@ -1,6 +1,7 @@
 /* Cable sealing end (cse): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
+import { Detail, hatch, boltCircle, gland, stays } from './detail.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, insR, clearanceN, support, pad } from './common.js';
 import { cableText } from './line.js';
 
@@ -48,6 +49,14 @@ def({
     g.box(lb[0], lb[1], 0.15, 0.08, 0.08, 0.35, 'steel');
     g.box(lb[0], lb[1], 0.5, 0.3, 0.6, 0.45, 'cab');
     // Mesh guard on the four sides, below the live terminations
+    hatch(g, [lb[0] + 0.15, lb[1], 0.52], [1, 0, 0], 0.56, 0.4);
+    const d = new Detail(g);
+    for (const [ya, yb] of strips) {
+      // Toe boards, intermediate rail standards and bearing bars.
+      d.box(hx, (ya + yb) / 2, zp + 0.04, 0.015, yb - ya, 0.13, 'galv');
+      for (let y = ya + 1.3; y < yb - 0.15; y += 1.3) d.box(hx, y, zp, 0.042, 0.042, 1, 'steel');
+      for (let x = -hx + 0.03; x < hx; x += 0.052) d.box(x, (ya + yb) / 2, zp + 0.04, 0.009, yb - ya, 0.009, 'galv');
+    }
     if (P.guard === 'mesh') {
       const gh = Math.min(2.4, z0 - 0.3), xa = -(hx + 0.4), xb = lb[0] + 0.55, ya = yLo - 1.1, yb = yHi + 1.1;
       g.box((xa + xb) / 2, ya, 0, xb - xa, 0.03, gh, 'fence');
@@ -72,10 +81,13 @@ def({
       g.cyl(0, y, z0 - 0.39, rCab * 1.3, 0.06, 'alu');
       // Termination: the insulator, the top fitting, the conductor stem and its pad, turned to
       // the bay conductor (towards the busbar, -x)
+      gland(g, 0, y, z0 - 0.39, rCab);
+      boltCircle(g, [0, y, z0], Rf * 1.04, 6, [0, 0, 1], 0.009);
       g.ins(0, y, z0, P.insH, ri.r * 1.15, ri.rc * 1.6, P.mat);
       const zt = z0 + P.insH;
       g.cyl(0, y, zt, Rf, 0.1, 'alu', Rf * 0.7);
       g.cyl(0, y, zt + 0.1, 0.045, 0.16, 'alu');
+      if (c.Um >= 245) stays(g, 0, y, zt + 0.08, zt - 0.15, 0.3 + 0.0004 * c.Um);
       if (c.Um >= 245) g.ring(0, y, zt - 0.15, 0.3 + 0.0004 * c.Um, 0.035);
       const zs = zt + 0.2;
       g.box(-0.13, y, zs - 0.015, 0.2, 0.12, 0.03, 'alu');

@@ -23,6 +23,9 @@ renderer.setSize(W, H);
 renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+// Keep the complete underground routes in CAD. Photograph the installed
+// equipment at finished grade, with the shadow meeting the plinth.
+renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.001)];
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -47,10 +50,16 @@ window.showGLB = async (url) => {
   model = g.scene;
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(model);
-  const box = new T.Box3().setFromObject(model), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+  const box = new T.Box3().setFromObject(model);
+  // Oil bund stone is recessed 50 mm inside its kerb.
+  let grade = 0;
+  model.traverse(o => { if (o.material?.name === 'stone') grade = -0.05; });
+  renderer.clippingPlanes[0].constant = 0.001 - grade;
+  box.min.y = grade;
+  const size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
   const R = size.length() / 2;
   floor.scale.set(R * 8, R * 8, 1);
-  floor.position.set(c.x, box.min.y, c.z);
+  floor.position.set(c.x, grade - 0.002, c.z);
   // From the front left, a little above: the angle a maker's catalogue picture takes
   const dir = new T.Vector3(-0.95, 0.5, 1.15).normalize();
   const dist = R / Math.sin(T.MathUtils.degToRad(camera.fov / 2)) * 0.92;

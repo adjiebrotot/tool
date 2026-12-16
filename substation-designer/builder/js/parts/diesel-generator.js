@@ -1,6 +1,7 @@
 /* Standby diesel generator (dg): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other buildings is in buildings.js. */
 
+import { Detail, face, boltCircle, placard } from './detail.js';
 import { def, r2, Geo, riser } from './common.js';
 import { clamp, swing, circle, louvres } from './buildings.js';
 
@@ -33,9 +34,21 @@ def({
     g.box(0, 0, 0.2 + H, L + 0.06, W + 0.06, 0.04, 'cab').noPlan = 1;   // canopy roof overhang
     g.box(L / 2 + 0.01, 0, 0.9, 0.02, W * 0.8, H - 0.8, 'door').noPlan = 1;   // radiator louvres
     louvres(g, 'y', 0, L / 2 + 0.03, 0.9, W * 0.8, H - 0.8);
+    const detail = new Detail(g);
+    // Intake grille and recessed controller on the service end.
+    const { panel } = face(g, [-L / 2, 0, 0.2], [-1, 0, 0]);
+    const h = H - ht;
+    panel(0, ht + h * 0.1, W * 0.8, h * 0.47, 0, 0.022, 'steelw');
+    for (let i = 0; i < 9; i++) panel(0, ht + (0.12 + 0.05 * i) * h, W * 0.78, h * 0.023, 0.022, 0.032, 'galv');
+    panel(0, ht + h * 0.65, W * 0.56, h * 0.25, 0, 0.035, 'door');
+    panel(0.075 * W, ht + h * 0.695, W * 0.29, h * 0.16, 0.035, 0.011, 'glass');
+    panel(-0.15 * W, ht + h * 0.73, W * 0.08, h * 0.08, 0.035, 0.035, 'warn');
     const dn = Math.max(1, Math.round(L / 1.6));
     for (let i = 0; i < dn; i++) {
       const u = -L / 2 + (i + 0.5) * L / dn, dw = Math.min(1.0, L / dn - 0.2);
+      for (const f of [0.2, 0.73]) detail.cyl(u - dw * 0.46, -W / 2 - 0.022, 0.75 + f * (H - 0.7), 0.019, (H - 0.7) * 0.1, 'galv');
+      placard(g, [u, -W / 2 - 0.031, 0.7825 + (H - 0.7) * 0.8], [0, -1, 0], dw * 0.38, 0.065, 'accessSign');
+      detail.box(u, -W / 2 - 0.024, 0.75 + (H - 0.7) * 0.8, dw * 0.38, 0.012, 0.065, 'sign');
       g.box(u, -W / 2 - 0.01, 0.75, dw, 0.02, H - 0.7, 'door').noPlan = 1;   // doors, -y side
       g.box(u, W / 2 + 0.01, 0.9, dw, 0.02, H - 0.9, 'door').noPlan = 1;   // louvres, +y side
       louvres(g, 'x', u, W / 2 + 0.03, 0.9, dw, H - 0.9);
@@ -47,6 +60,13 @@ def({
     const zr = 0.2 + H + 0.04, xs0 = -0.1 * L, xs1 = xs0 + Math.min(1.4, L * 0.3);
     g.cylAx([xs0, 0, zr + 0.16], [xs1, 0, zr + 0.16], 0.16, 'steel');
     g.cyl(xs0, 0, zr, 0.04, 0.16, 'steel');
+    for (const f of [0.16, 0.84]) {
+      const x = xs0 + f * (xs1 - xs0);
+      detail.cylAx([x - 0.025, 0, zr + 0.16], [x + 0.025, 0, zr + 0.16], 0.17, 'steelw');
+      detail.box(x, 0, zr, 0.08, 0.35, 0.055, 'galv');
+    }
+    detail.cyl(xs1, 0, zr + 0.34, 0.09, 0.032, 'galv');
+    boltCircle(g, [xs1, 0, zr + 0.372], 0.071, 4, [0, 0, 1], 0.009);
     g.cyl(xs1, 0, zr + 0.16, 0.05, 0.9, 'steel');
     g.cyl(xs1, 0, zr + 1.06, 0.1, 0.03, 'steel');   // rain cap
     circle(g, L / 2 - 0.45, 0, H + 0.74, 0.4);   // radiator fan

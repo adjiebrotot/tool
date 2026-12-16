@@ -1,6 +1,7 @@
 /* Fire wall (fw): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { Detail } from './detail.js';
 import { def, Geo } from './common.js';
 
 /* ---- Fire wall (free standing) --------------------------------------------------------------- */
@@ -21,8 +22,19 @@ def({
     g.box(0, 0, -0.9, P.L + 0.8, P.T + 0.8, 0.3, 'conc');
     g.box(0, 0, -0.6, P.L + 0.4, P.T + 0.4, 0.45, 'conc');
     const n = Math.max(1, Math.ceil((P.L - 0.4) / P.panelSpan)), pw = (P.L - 0.4) / n;
+    const detail = new Detail(g);
     for (let i = 0; i < n; i++) {
       const x = -P.L / 2 + 0.2 + (i + 0.5) * pw;
+      // Sealed horizontal joints and recessed shutter tie plugs on both faces.
+      const courses = Math.ceil(P.H / 1.5);
+      for (const s of [-1, 1]) for (let j = 0; j < courses; j++) {
+        const z = j * P.H / courses, y = s * P.T / 2;
+        if (j) detail.box(x, y, z - 0.01, pw - 0.54, 0.006, 0.02, 'steelw');
+        if (pw > 1) for (const end of [-1, 1]) {
+          const u = x + end * (pw / 2 - 0.46);
+          detail.cylAx([u, y, z + 0.23], [u, y + s * 0.004, z + 0.23], 0.037, 'trench');
+        }
+      }
       g.box(x, 0, -0.15, pw - 0.54, P.T, P.H, 'wall');
       for (const s of [-1, 1]) g.box(x + s * (pw / 2 - 0.26), 0, -0.15, 0.02, P.T - 0.02, P.H, 'conc');
     }

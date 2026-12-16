@@ -1,8 +1,9 @@
 /* Power transformer (tx): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { boltCircle, hatch, dial } from './detail.js';
 import { def, r2, Geo, classOf } from './common.js';
-import { txVector, hasTert, COOLING, txDefaults, bushGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, oilUnit, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT } from './power.js';
+import { txVector, hasTert, COOLING, txDefaults, bushGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, oilUnit, marshallingBox, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT } from './power.js';
 
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
@@ -53,6 +54,7 @@ def({
       term.lv = [-1, 0, 1].map(i => [-W / 2 - 0.45, i * P.lvS, r2(z0 + hb * 0.62)]);
       // Single-core cables, enough per phase for the rated current
       const I = P.mva * 1000 / (Math.sqrt(3) * Math.max(0.4, P.lv)), nc = Math.max(1, Math.min(4, Math.ceil(I / 700)));
+      for (const i of [-1, 0, 1]) hatch(g, [-W / 2 - d, i * wy / 3, z0 + 0.04], [-1, 0, 0], wy / 3 - 0.038, hb - 0.08);
       const xc = -W / 2 - 0.45;
       lvc = [];
       [-1, 0, 1].forEach(i => {
@@ -88,6 +90,8 @@ def({
          vertical shaft down the +x wall to the motor drive cabinet (its bottom about 1.2 m up),
          and its own pipe with the protective relay to the conservator's tap changer compartment. */
       const hx = W / 2 - 1.5, hy = P.hvS / 2;
+      boltCircle(g, [hx, hy, zc + 0.18], 0.277, 12);
+      dial(g, [W / 2 + 0.543, hy, G.zb + 1.2], [1, 0, 0], 0.156);
       g.cyl(hx, hy, zc, 0.32, 0.18, 'tank');
       g.cyl(hx, hy, zc + 0.18, 0.22, 0.12, 'tank');
       g.cylAx([hx + 0.3, hy, zc + 0.12], [W / 2 + 0.06, hy, zc + 0.12], 0.025, 'steel');
@@ -101,7 +105,7 @@ def({
       g.box(hx, hy, zc + 0.42, 0.2, 0.2, 0.18, 'cab');                       // its protective relay
     }
     // Marshalling (control) cabinet on the -x wall
-    g.box(-W / 2 - 0.3, -(L / 2 - 0.6), G.zb + 0.5, 0.45, 0.9, 1.45, 'cab');
+    marshallingBox(g, W, L, G.zb + 0.5);
     const tops = term.hv.concat(term.lv).map(t => t[2]);
     return {
       prims: g.p, term, lowZ: Math.min(...tops) - 0.3,

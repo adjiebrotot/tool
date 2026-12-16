@@ -19,12 +19,14 @@ def({
     const surround = 0.075;
     const bw = (per - 1) * pitch + d + 2 * surround, bh = (rows - 1) * pitch + d + 2 * surround;
     const zt = -P.c + surround;
-    g.box(0, 0, zt - bh, L, bw, bh, 'trench');
+    const bank = g.box(0, 0, zt - bh, L, bw, bh, 'trench');
+    bank.bores = [];
     let k = 0;
     for (let i = 0; i < rows; i++) for (let j = 0; j < per && k < n; j++, k++) {
       const count = Math.min(per, n - i * per);
       const y = (j - (count - 1) / 2) * pitch, z = -P.c - r - pitch * i;
-      g.cylAx([-L / 2, y, z], [L / 2, y, z], r, 'duct');
+      g.cylAx([-L / 2, y, z], [L / 2, y, z], r, 'duct').bore = r * 0.9;
+      bank.bores.push([y, z - bank.c[2], r]);
     }
     // On the plan: the duct bank as hidden lines over whatever crosses it
     const m = g.box(0, 0, KERB_UP + 0.01, L, bw, 0.001, 'hid'); m.only2d = true;

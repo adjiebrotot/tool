@@ -19,6 +19,7 @@
    Each component is in a file of its own (line-gantry.js, lightning-mast.js); this file
    holds the pieces they share. */
 
+import { Detail, bolt, boltCircle } from './detail.js';
 import { Geo, clearanceN, def, r2, riser, anchors } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
@@ -49,6 +50,16 @@ export function strainLen(Um) {
    -y face, from z0 to z1. */
 export function climbing(g, x, y, wx, wy, z0, z1) {
   const ys = y - wy / 2 - 0.02;
+  const d = new Detail(g);
+  // A back rail for the step irons with stand-offs to the steelwork.
+  if (z1 > 2.8) {
+    d.box(x - 0.1, ys, 2.6, 0.045, 0.05, z1 - 2.6, 'galv');
+    for (let z = 2.7; z < z1; z += 1.6) {
+      d.box(x, ys, z, 0.26, 0.08, 0.055, 'steel');
+      d.box(x, (ys + y) / 2, z, 0.04, y - ys, 0.05, 'steel');
+    }
+    for (const s of [-1, 1]) d.box(x, y + s * (wy / 2 + 0.25), 2.32, wx + 0.5, 0.035, 0.05, 'steel');
+  }
   for (let z = Math.max(z0, 2.7); z < z1 - 0.2; z += 0.4) g.cylAx([x - 0.1, ys, z], [x - 0.1, ys - 0.16, z], 0.009, 'galv');
   g.box(x + 0.08, ys - 0.04, Math.max(z0, 2.6), 0.03, 0.03, Math.max(0.5, z1 - Math.max(z0, 2.6)), 'steel');
   if (z1 > 3) g.box(x, y, 2.3, wx + 0.5, wy + 0.5, 0.3, 'fence');
@@ -128,6 +139,12 @@ export function strainString(g, a, b, Um, mat = 'glass', dbl = false) {
   if (L < 0.3) return;
   const e = d.map(v => v / L), at = (p, k) => [p[0] + e[0] * k, p[1] + e[1] * k, p[2] + e[2] * k];
   const fs = Math.min(0.2, L * 0.1), fl = Math.min(0.32, L * 0.15);   // fittings at the steel and line ends
+  const detail = new Detail(g);
+  // Pinned clevis on the beam and compression sleeves on the line end.
+  const pin = at(a, fs * 0.45);
+  detail.cylAx([pin[0], pin[1], pin[2] - 0.065], [pin[0], pin[1], pin[2] + 0.065], 0.04, 'galv');
+  bolt(g, [pin[0], pin[1], pin[2] + 0.065], [0, 0, 1], 0.023);
+  for (const t of [-0.12, -0.055, 0.065]) detail.cylAx(at(b, t), at(b, t + 0.04), 0.047, 'steel');
   if (Um >= 300 || dbl) {
     const hl = Math.hypot(e[0], e[1]) || 1, n = [-e[1] / hl * 0.225, e[0] / hl * 0.225], yaw = Math.atan2(e[1], e[0]);
     const ya = at(a, fs * 0.6), yb = at(b, -fl * 0.6);
@@ -170,6 +187,12 @@ export function portalFrame(g, x, ya, yb, o) {
   for (const y of [ya, yb]) {
     const z0 = pier(g, x, y, wb + 0.45, cw + 0.45);
     latColumn(g, x, y, z0, zTop, wb, cw, cw, o.colBr || 'z');
+    const d = new Detail(g);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const X = x + sx * cw / 2, Y = y + sy * cw / 2;
+      d.box(X, Y, zTop - 0.25, 0.075, 0.23, 0.25, 'galv');
+      for (const z of [zTop - 0.06, zTop - 0.19]) bolt(g, [X + sx * 0.038, Y, z], [sx, 0, 0], 0.021);
+    }
     if (o.peak > 0) tips.push(earthPeak(g, x, y, zTop, o.peak, cw, cw));
     if (y === ya && o.climb !== false) climbing(g, x, y, wb, cw, z0, zTop);
   }
@@ -185,6 +208,9 @@ export function tubeFrame(g, x, ya, yb, o) {
   for (const y of [ya, yb]) {
     const z0 = pier(g, x, y, 2 * rb + 0.6, 2 * rb + 0.6);
     g.box(x, y, z0, 2 * rb + 0.25, 2 * rb + 0.25, 0.04, 'steel');
+    const d = new Detail(g);
+    d.cyl(x, y, zTop - 0.06, rt + 0.08, 0.06, 'steel');
+    boltCircle(g, [x, y, zTop], rt + 0.045, 8, [0, 0, 1], 0.02);
     g.cyl(x, y, z0 + 0.04, rb, zTop - z0 - 0.04, 'steel', rt);
     if (y === ya && o.climb !== false) climbing(g, x, y, 2 * rb, 2 * rb, z0, zTop);
     if (o.peak > 0) {

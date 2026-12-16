@@ -11,6 +11,9 @@
    tube  { pts, r }                                                     a conductor or a pipe
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
                                                                         (a road surface), z0 its underside
+   A box can carry bores ([local y, local z, radius] along local x).
+   A cylinder may have a bore (inside radius) or a hex head. These are
+   mesh details. The drawings still use the external envelope.
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
 export class Geo {

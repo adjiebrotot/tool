@@ -1,6 +1,7 @@
 /* Surge arrester (sa): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
+import { Detail, dial, gland, stays } from './detail.js';
 import { def, SUPH, r2, interp, SUPPORT, Geo, support, pad } from './common.js';
 import { saUr, SA_H, base, tri, flange, tpad } from './line.js';
 
@@ -57,6 +58,12 @@ def({
       }
       g.box(xc, y, zc, 0.12, 0.2, 0.22, 'cab');
       g.box(xc + 0.065, y, zc + 0.06, 0.012, 0.13, 0.1, 'glass');
+      const d = new Detail(g);
+      dial(g, [xc + 0.072, y, zc + 0.11], [1, 0, 0], 0.057);
+      gland(g, xc, y, zc, 0.012);
+      // Seat all three little isolators under a common spreader plate.
+      d.cyl(0, y, z0 + 0.14, 0.16, 0.017, 'galv');
+      if (c.Um >= 362 && n >= 3) stays(g, 0, y, z - uh - joint / 2, z - uh - 0.1, Rg * 0.8);
       g.tube([[Rf * 1.25, y, z0 + 0.16], [xc, y, z0 + 0.1], [xc, y, zc + 0.22]], 0.012, 'cu');
       g.tube([[xc, y, zc], [xc, y, 0.15], [xc + 0.1, y, 0], [xc + 0.1, y, -0.4]], 0.012, 'cu');
       term.push({ t: [0, y, z + 0.17] });

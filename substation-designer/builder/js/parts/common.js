@@ -1,6 +1,7 @@
 /* Shared pieces of the component library: the registry every part file adds to, the
    interpolation tables, structures and parameter helpers more than one component uses. */
 
+import { Detail, hatch, bolt } from './detail.js';
 import { Geo, insR, span, sheds } from '../geo.js';
 import { classOf, clearanceN } from '../classes.js';
 export { Geo, insR, span, classOf, clearanceN };
@@ -50,7 +51,7 @@ export function palm(g, x0, y, z, dx, w = 0.12) {
   g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
   for (const f of [0.42, 0.82]) for (const side of [-1, 1]) {
     const px = x0 + dx * f, py = y + side * w * 0.29;
-    g.cyl(px, py, z + 0.0125, 0.014, 0.014, 'steel').only3d = true;
+    bolt(g, [px, py, z + 0.0125]);
     g.cyl(px, py, z - 0.03, 0.013, 0.0175, 'galv').only3d = true;
   }
 }
@@ -61,8 +62,19 @@ export function anchors(g, x, y, z, w, d = w) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     const X = x + sx * (w / 2 - 0.045), Y = y + sy * (d / 2 - 0.045);
     g.cyl(X, Y, z, 0.028, 0.005, 'galv').only3d = true;
-    g.cyl(X, Y, z + 0.005, 0.021, 0.024, 'steel').only3d = true;
+    Object.assign(g.cyl(X, Y, z + 0.005, 0.021, 0.024, 'steel'), { only3d: true, hex: true });
     g.cyl(X, Y, z + 0.029, 0.012, 0.018, 'galv').only3d = true;
+  }
+}
+// Tapered ribs between the tubular leg and the welded base plate.
+function gussets(g, x, y, r) {
+  const d = new Detail(g), z = PLINTH + 0.03;
+  for (const s of [-1, 1]) {
+    for (const axis of [0, 1]) {
+      const at = (offset, height) => [x + (axis ? 0 : s * offset), y + (axis ? s * offset : 0), z + height];
+      d.cylAx(at(r + 0.085, 0.012), at(r - 0.01, 0.18), 0.018, 'galv');
+      d.box(...at(r + 0.018, 0), axis ? 0.02 : 0.065, axis ? 0.065 : 0.02, 0.07, 'galv');
+    }
   }
 }
 /* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
@@ -82,6 +94,7 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
   pad(g, x, y, Math.max(0.7, rr * 2 + 0.45), PLINTH);
   g.box(x, y, PLINTH, rr * 2 + 0.22, rr * 2 + 0.22, 0.03, 'steel');
   anchors(g, x, y, PLINTH + 0.03, rr * 2 + 0.22);
+  gussets(g, x, y, rr);
   g.cyl(x, y, PLINTH + 0.03, rr, h - PLINTH - 0.06, 'steel', rr * 0.82);
   g.box(x, y, h - 0.03, rr * 2 + 0.12, rr * 2 + 0.12, 0.03, 'steel');
   riser(g, x + rr + 0.01, y, PLINTH + 0.35);
@@ -114,6 +127,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
         pad(g, x, y, w + 0.45, PLINTH);
         g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
         anchors(g, x, y, PLINTH + 0.03, w + 0.22);
+        gussets(g, x, y, w / 2);
         g.cyl(x, y, PLINTH + 0.03, w / 2, zl - PLINTH - 0.03, 'steel', w * 0.41);
       }
       riser(g, x + w / 2 + 0.01, y, PLINTH + 0.35);   // each leg bonded to the grid
@@ -121,7 +135,12 @@ export function support(g, ctx, P, xs, h, dx, r) {
       const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
       g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');
     }
-    g.box(x, (y0 + y1) / 2, zl, Math.max(0.2, w * 0.7), y1 - y0 + w + 0.1, bd, 'steel');
+    const Y = (y0 + y1) / 2, width = Math.max(0.2, w * 0.7), length = y1 - y0 + w + 0.1;
+    g.box(x, Y, zl, width, length, bd, 'steel').only2d = true;
+    const d = new Detail(g);
+    for (const z of [zl, h - 0.018]) d.box(x, Y, z, width, length, 0.018, 'steel');
+    d.box(x, Y, zl + 0.018, 0.014, length, bd - 0.036, 'galv');
+    for (const y of [y0, ...ph, y1]) d.box(x, y, zl + 0.018, width * 0.94, 0.014, bd - 0.036, 'steel');
   }
   if (xs.length > 1) {
     const xa = Math.min(...xs), xb = Math.max(...xs), zt = zl - Math.min(0.9, zl * 0.3);
@@ -131,8 +150,10 @@ export function support(g, ctx, P, xs, h, dx, r) {
 }
 /* An outdoor control or operating mechanism cabinet: a steel box (w along x, d along y, h high,
    from z up) with a rain hood over it. */
-export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1) {
+export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1, door = true) {
   g.box(x, y, z, w, d, h, 'cab');
+  if (door) hatch(g, [x, y - d / 2, z + h * 0.04], [0, -1, 0], w * 0.93, h * 0.9);
+  new Detail(g).box(x, y, z + h - 0.015, w + 0.04, d + 0.04, 0.015, 'steelw');
   g.box(x, y, z + h, w + 0.06, d + 0.06, 0.04, 'cab');
 }
 
@@ -184,8 +205,25 @@ export function def(o) {
     const build = o.build;
     o.build = function (P, ctx) {
       const out = build.call(this, P, ctx);
-      if (P.shedPitch) for (const q of out.prims) {
-        if (q.k === 'ins' && q.len >= 0.2 && (string || q.m !== 'glass')) q.n = sheds(q.len, P.shedPitch);
+      const d = new Detail({ p: out.prims });
+      for (const q of out.prims) {
+        if (q.k !== 'ins' || q.len < 0.2) continue;
+        if (P.shedPitch && (string || q.m !== 'glass')) q.n = sheds(q.len, P.shedPitch);
+        // Metal ferrules follow the actual axis, including V bushings and
+        // horizontal interrupters. Separate cap-and-pin links on glass strings.
+        const at = s => q.p.map((x, i) => x + q.a[i] * s);
+        const h = Math.min(0.06, q.len * 0.06);
+        if (q.m === 'glass') {
+          const pitch = (q.len - 2 * h) / q.n;
+          for (let i = 0; i <= q.n; i++) {
+            const z = h + i * pitch;
+            d.cylAx(at(z - pitch * 0.18), at(z + pitch * 0.18), q.rc * 1.55, 'galv', q.rc * 1.15);
+          }
+        } else {
+          const r = Math.min(q.r, q.rc * 1.29);
+          d.cylAx(at(0), at(h), r, 'galv');
+          d.cylAx(at(q.len - h), at(q.len), r, 'galv');
+        }
       }
       return out;
     };

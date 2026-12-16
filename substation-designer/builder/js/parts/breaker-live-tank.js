@@ -1,6 +1,7 @@
 /* Circuit breaker (live tank) (cb): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other circuit breakers is in breakers.js. */
 
+import { boltCircle, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, SUPPORT, SUPSTYLE, MAT, Geo, insR, support, legW } from './common.js';
 import { LT1, tee, lt, vacuum, palmW, colR, baseHousing, fl, nb, palm, mechCab, earthPad, rod } from './breakers.js';
 
@@ -63,6 +64,7 @@ def({
           // One interrupter unit, or two in line (four breaks a pole), each with its grading capacitor
           for (let i = 0; i < n; i++) {
             const xa = 0.4 + i * (P.intH + 0.14), xb = xa + P.intH;
+            boltCircle(g, [s * (xb - 0.02), y, zh], Rc * 0.83, 8, [-s, 0, 0]);
             g.insAx([s * xa, y, zh], [s * xb, y, zh], Rc, rr.rc * 1.9, P.mat);
             g.cylAx([s * (xb - 0.02), y, zh], [s * (xb + 0.02), y, zh], Rc * 0.95, 'alu');
             if (i < n - 1) {
@@ -100,6 +102,8 @@ def({
         palm(g, -0.17, y, z4 + 0.08, -0.3, pw);
         // Corona rings belong on the EHV multi-chamber poles: a single break pole has none up to 300 kV
         const ring = c.Um >= 362 ? 0.3 + 0.0002 * c.Um : 0;
+        boltCircle(g, [0, y, z4 + 0.14], 0.128);
+        if (ring) stays(g, 0, y, z4 + 0.12, z4 + 0.04, ring);
         if (ring) g.ring(0, y, z4 + 0.04, ring, 0.035);
         term.push({ a: [-0.47, y, z4 + 0.08], b: [0.47, y, z2 + 0.03] });
         ctx.live.push({ k, lowZ: z2, insBase: z1, halfW: Math.max(0.2, Rc * 1.02, ring ? ring + 0.04 : 0) });

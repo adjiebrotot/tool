@@ -1,6 +1,7 @@
 /* Post insulator support (pi): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
+import { Detail, bolt, stays } from './detail.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, insR, support } from './common.js';
 import { flange } from './line.js';
 
@@ -21,7 +22,7 @@ def({
     support(g, ctx, P, [0], z0);
     ctx.ph.forEach((y, k) => {
       // Station post: cast base flange with its bolt heads, the post units, the cap, a clamp fitting
-      flange(g, y, z0, Rb, 'steel');
+      g.cyl(0, y, z0, Rb, 0.05, 'steel');
       for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * pcd / 2, y + Math.sin(a) * pcd / 2, z0 + 0.05, 0.015, 0.02, 'steel'); }
       let z = z0 + 0.05;
       for (let i = 0; i < n; i++) {
@@ -35,7 +36,16 @@ def({
       g.box(0, y, zt + 0.13, 0.3, 0.18, 0.05, 'alu');
       g.cylAx([-0.15, y, zt + 0.25], [0.15, y, zt + 0.25], 0.065, 'alu');
       g.box(0, y, zt + 0.3, 0.3, 0.12, 0.04, 'alu');
+      const d = new Detail(g);
+      for (const x of [-0.096, 0.096]) {
+        d.box(x, y, zt + 0.34, 0.05, 0.2, 0.018, 'galv');
+        for (const side of [-1, 1]) {
+          d.cyl(x, y + side * 0.077, zt + 0.13, 0.011, 0.228, 'steel');
+          bolt(g, [x, y + side * 0.077, zt + 0.358]);
+        }
+      }
       const big = c.Um >= 245, Rr = 0.28 + 0.0004 * c.Um;
+      if (big) stays(g, 0, y, zt + 0.1, zt + 0.08, Rr);
       if (big) g.ring(0, y, zt + 0.08, Rr, 0.02);
       const t = [0, y, zt + 0.25];
       term.push({ a: t, b: t, t });

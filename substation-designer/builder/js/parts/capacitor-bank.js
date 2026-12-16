@@ -1,6 +1,7 @@
 /* Capacitor bank (capbank): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { Detail, boltCircle, placard } from './detail.js';
 import { def, r2, classOf, clearanceN, Geo, pad, insR, pedestal } from './common.js';
 import { capPlan, capRw, tierIns } from './power.js';
 
@@ -32,11 +33,14 @@ def({
     for (const s of [-1, 1]) g.box(0, s * (Wt / 2 + 0.1), 0.15, L + 0.2, 0.14, 0.2, 'steel');
     for (const x of [-L / 2, L / 2]) g.box(x, 0, 0.15, 0.14, Wt + 0.3, 0.2, 'steel');
     for (const y of ys) g.box(0, y, 0.15, L + 0.2, 0.14, 0.2, 'steel');
+    const d = new Detail(g);
     const nk = Math.max(1, Math.round(L / 2.5)), rp = insR(hi);
     for (const y of ys) for (let i = 0; i <= nk; i++) {
       const x = -L / 2 + 0.2 + i * (L - 0.4) / nk;
       g.cyl(x, y, 0.35, 0.12, 0.25, 'steel');
       g.ins(x, y, 0.6, hi, rp.r, rp.rc);
+      d.cyl(x, y, z0 - 0.1, rp.r, 0.035, 'galv');
+      d.box(x, y, z0 - 0.065, 0.12, rw * 0.96, 0.065, 'steel');
     }
     const half = Math.max(1, Math.min(14, Math.floor((L / 2 - 0.55) / 0.42) + 1, plan.np / 2));   // cans in each half of a row
     const rt = insR(hti), top = z0 + n * th + 0.08;
@@ -45,7 +49,15 @@ def({
         const z = z0 + t * th;
         for (const sy of [-1, 1]) g.box(0, y + sy * rw * 0.45, z, L, 0.08, 0.08, 'steel');
         for (const sx of [-1, 0, 1]) g.box(sx * (L / 2 - 0.04), y, z, 0.08, rw * 0.98, 0.08, 'steel');
-        if (t < n) for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.ins(sx * (L / 2 - 0.1), y + sy * rw * 0.45, z + 0.08, hti, rt.r * 0.8, rt.rc);
+        if (t < n) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+          const x = sx * (L / 2 - 0.1), edge = y + sy * rw * 0.45;
+          g.ins(x, edge, z + 0.08, hti, rt.r * 0.8, rt.rc);
+          // Corner angles span the can height above each tier insulator.
+          const seat = z + 0.08 + hti, rise = z + th - seat;
+          d.box(x, edge, seat, 0.108, 0.108, 0.025, 'galv');
+          d.box(x, edge, seat, 0.075, 0.012, rise, 'steel');
+          d.box(x + sx * 0.031, edge, seat, 0.012, 0.075, rise, 'steel');
+        }
       }
       // Series groups: two rows a tier, the cans of each row in two halves either side of x = 0
       for (let r = 0; r < Math.min(plan.ns, 2 * n); r++) {
@@ -54,7 +66,12 @@ def({
         for (const sx of [-1, 1]) for (let i = 0; i < half; i++) {
           const x = sx * (0.35 + i * 0.42);
           g.box(x, yy, z, 0.34, 0.15, 0.55, 'tank');
-          g.cyl(x, yy, z + 0.55, 0.035, 0.14, 'porc');
+          g.cyl(x, yy, z + 0.55, 0.035, 0.14, 'porc').only2d = true;
+          d.box(x, yy, z + 0.53, 0.354, 0.164, 0.02, 'galv');
+          d.ins(x, yy, z + 0.55, 0.12, 0.044, 0.021);
+          d.cyl(x, yy, z + 0.67, 0.014, 0.047, 'brass');
+          d.box(x, yy + Math.sign(yy - y) * 0.078, z + 0.35, 0.17, 0.008, 0.095, 'sign');
+          if (P.fuse === 'ext') d.cylAx([x, yy, z + 0.707], [x + 0.036, yy, z + 0.72], 0.016, 'cu');
           if (P.fuse === 'ext') g.cylAx([x + 0.02, yy, z + 0.72], [x + 0.2, yy + Math.sign(yy - y) * 0.12, z + 0.6], 0.012, 'porc');   // expulsion fuse tube
         }
       }
@@ -72,7 +89,10 @@ def({
       pedestal(g, xr, y, 1.8);
       g.ins(xr, y, 1.8, cl.ins, ri.r, ri.rc);
       const zr = 1.8 + cl.ins;
-      g.cyl(xr, y, zr, 0.45, 0.55, 'coil');
+      g.cyl(xr, y, zr, 0.45, 0.55, 'coil').bore = 0.355;
+      for (let i = 1; i < 15; i++) d.cyl(xr, y, zr + i * 0.036, 0.453, 0.007, 'steelw').bore = 0.444;
+      for (const z of [zr, zr + 0.51]) for (let i = 0; i < 3; i++) d.box(xr, y, z, 0.9, 0.047, 0.04, 'galv', i * Math.PI / 3);
+      boltCircle(g, [xr, y, zr + 0.55], 0.405, 6);
       g.cyl(xr, y, zr + 0.55, 0.1, 0.12, 'alu');
       g.tube([[xr, y, zr], [L / 2, y, top], [-L / 2 + 0.1, y, top]], 0.02, 'cond');
       term.hv.push([xr, y, zr + 0.67]);
@@ -100,7 +120,18 @@ def({
       for (let i = 0; i <= k; i++) g.cyl(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, 0, 0.04, fh, 'steel');
       g.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.05, Math.abs(b[0] - a[0]) || 0.03, Math.abs(b[1] - a[1]) || 0.03, fh - 0.1, 'fence');
     }
-    for (const s of [-1, 1]) g.box(fx0 - 0.02, s * gw / 4, 0.1, 0.05, gw / 2 - 0.08, fh - 0.2, 'gate');
+    for (const s of [-1, 1]) {
+      const x = fx0 - 0.02, y = s * gw / 4, w = gw / 2 - 0.08;
+      g.box(x, y, 0.1, 0.05, w, fh - 0.2, 'gate').only2d = true;
+      d.box(x, y, 0.1, 0.018, w, fh - 0.2, 'fence');
+      for (const z of [0.1, fh / 2, fh - 0.15]) d.box(x, y, z, 0.06, w, 0.05, 'gate');
+      for (const side of [-1, 1]) d.box(x, y + side * (w / 2 - 0.022), 0.1, 0.06, 0.044, fh - 0.2, 'gate');
+      d.cylAx([x, y + s * w / 2, 0.15], [x, y - s * w / 2, fh - 0.15], 0.019, 'gate');
+      for (const h of [0.32, fh - 0.45]) d.cyl(x, s * (gw / 2 - 0.03), h, 0.044, 0.12, 'steelw');
+    }
+    d.box(fx0 - 0.06, 0, 1.16, 0.036, 0.27, 0.09, 'steelw');
+    d.box(fx0 - 0.058, gw / 4, 1.22, 0.38, 0.01, 0.28, 'sign', Math.PI / 2);
+    placard(g, [fx0 - 0.065, gw / 4, 1.36], [-1, 0, 0], 0.38, 0.28, 'voltageSign');
     return { prims: g.p, term, foot: { x: Math.max(-fx0, fx1), y: fy }, gate: { x: fx0, w: gw }, plan: { series: plan.ns, parallel: plan.np, cans: 3 * plan.ns * plan.np, kvar: Math.round(P.mvar * 1000 / (3 * plan.ns * plan.np)) } };
   },
 });

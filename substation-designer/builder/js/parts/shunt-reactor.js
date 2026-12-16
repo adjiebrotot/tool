@@ -2,7 +2,7 @@
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
 import { def, Geo } from './common.js';
-import { reactorOil, BUNDM, FILL, WATER, bundDepth, reDims, FW, FWTO, fwHParam, oilGeom, oilUnit, bund, reS, bushing, bundOut, massOf, WT } from './power.js';
+import { reactorOil, BUNDM, FILL, WATER, bundDepth, reDims, FW, FWTO, fwHParam, oilGeom, oilUnit, marshallingBox, bund, reS, bushing, bundOut, massOf, WT } from './power.js';
 
 def({
   type: 'reactor', name: 'Shunt reactor', short: 'Shunt reactor', group: 'tx', desig: 'R1', kind: 'item',
@@ -25,7 +25,7 @@ def({
     const s = reS(P, D);
     const hv = [-1, 0, 1].map(i => bushing(g, W / 2 - 0.55, i * s, zc, P.hv, { mul: 1.12, dir: [1, 0] }));
     const n = bushing(g, W / 2 - 0.5, -Math.min(L / 2 - 0.35, s + 0.8), zc, Math.min(P.hv * 0.3, 72.5), { mul: 0.7, dir: [1, 0] });
-    g.box(-W / 2 - 0.3, -(L / 2 - 0.6), G.zb + 0.5, 0.45, 0.9, 1.45, 'cab');
+    marshallingBox(g, W, L, G.zb + 0.5);
     return {
       prims: g.p, term: { hv, n }, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: L / 2 + G.radD + 0.5 },
       bund: bundOut(D, G), mass: massOf(P.oil, true), consTop: G.consTop,

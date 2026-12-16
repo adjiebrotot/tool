@@ -66,6 +66,21 @@ try {
   assert.ok(closed > mid && mid > open, JSON.stringify(cad.poses));
   assert.equal(cad.magic, 'glTF');
   assert.ok(cad.faces);
+  // The exported duct bank must be hollow through the concrete as well
+  // as through the PVC. Cast along its axis and then through the surround.
+  const hits = await page.evaluate(async () => {
+    const { model } = await import('../components/cad.js');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { Raycaster, Vector3 } = await import('three');
+    const buf = await model('duct', 132, { n: 1, d: 0.15, c: 0.75, L: 8 });
+    const { scene } = await new GLTFLoader().parseAsync(buf, '');
+    scene.updateMatrixWorld(true);
+    return [0, 0.071, 0.105].map(offset => {
+      const ray = new Raycaster(new Vector3(-5, -0.825, offset), new Vector3(1, 0, 0));
+      return ray.intersectObject(scene, true)[0]?.object.material.name || null;
+    });
+  });
+  assert.deepEqual(hits, [null, 'duct', 'trench']);
   assert.deepEqual(errors, []);
   console.log('Pantograph travel, GLB and 3D DXF passed.');
 } finally {

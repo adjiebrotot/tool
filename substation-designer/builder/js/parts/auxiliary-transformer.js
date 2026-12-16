@@ -1,6 +1,7 @@
 /* Auxiliary transformer (aux): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
+import { Detail, hatch, bolt, dial, gland } from './detail.js';
 import { def, Geo, classOf, r2 } from './common.js';
 import { bushing } from './power.js';
 
@@ -21,10 +22,22 @@ def({
       g.box(0, 0, -1.5, 0.9, 0.9, 1.5, 'conc');
       g.cyl(0, 0, 0, 0.17, hp, 'conc', 0.11);
       g.box(0, 0, za, 0.12, 2.4, 0.12, 'steel');
+      const d = new Detail(g);
+      // Braced platform with clamping bands around the pole.
+      for (const sy of [-1, 1]) {
+        d.cylAx([0, sy * 0.08, zt - 0.65], [0.35 + w * 0.8, sy * 0.08, zt - 0.1], 0.035, 'steel');
+        d.box(0.14, sy * 0.08, zt - 0.1, 0.5, 0.06, 0.1, 'galv');
+      }
+      for (const h of [zt - 0.69, zt - 0.1, za]) d.cyl(0, 0, h, 0.162, 0.08, 'steelw');
+      d.box(0.35 + w / 2, 0, zt + s, w + 0.06, 0.9 * s + 0.06, 0.024, 'galv');
       const hv = [], xbu = 0.35 + w * 0.7, zbu = zt + s, xa = 0.35 + w + 0.2;
       for (const y of [-0.9, 0, 0.9]) {
         g.ins(0, y, za + 0.12, 0.35, 0.07, 0.035);
         hv.push([0, y, za + 0.6]);
+        d.cyl(0, y, za + 0.47, 0.023, 0.13, 'alu');
+        d.box(0, y, za + 0.56, 0.105, 0.064, 0.04, 'galv');
+        d.insAx([0, y, za], [0.15, y, za - 0.1], 0.053, 0.024);
+        d.tube([[0, y, za + 0.57], [0.2, y, za + 0.38], [0.15, y, za - 0.1]], 0.012, 'cu');
         g.cylAx([0.15, y, za - 0.1], [0.3, y, za - 0.7], 0.03, 'porc');      // drop-out fuse
         g.box(0.3, y, za - 0.78, 0.08, 0.08, 0.1, 'steel');                  // its lower contact
       }
@@ -59,6 +72,7 @@ def({
       // Dead-front HV cable box on the +x side: the cables come up from a duct into its gland plate
       const xb = 0.8 * s + 0.2, z0 = 0.45, hb = Math.max(0.7, 1.2 * s), wy = Math.max(0.9, 1.0 * s);
       g.box(xb, 0, z0, 0.4, wy, hb, 'cab');
+      hatch(g, [xb + 0.2, 0, z0 + 0.04], [1, 0, 0], wy - 0.08, hb - 0.08);
       g.box(xb, 0, z0 + hb, 0.46, wy + 0.06, 0.04, 'cab');
       hv = [-1, 0, 1].map(i => [xb, i * wy * 0.3, r2(z0 + hb * 0.7)]);
       hvCable = [-1, 0, 1].map(i => [xb, i * wy * 0.3, z0]);
@@ -66,7 +80,17 @@ def({
       for (const t of hvCable) g.cyl(t[0], t[1], z0 - 0.08, 0.035, 0.065, 'brass', 0.055);
       for (const t of hvCable) g.tube([[t[0], t[1], z0], [t[0], t[1], 0.3], [t[0] + 0.3, t[1], -0.6]], 0.025, 'cable');
     }
-    for (const i of [-1, 0, 1, 2]) g.cyl(-0.5 * s, (i - 0.5) * 0.18, zc, 0.04, 0.22, 'porc');
+    const d = new Detail(g);
+    for (const i of [-1, 0, 1, 2]) {
+      const y = (i - 0.5) * 0.18;
+      g.cyl(-0.5 * s, y, zc, 0.04, 0.22, 'porc').only2d = true;
+      d.ins(-0.5 * s, y, zc, 0.18, 0.054, 0.03);
+      d.cyl(-0.5 * s, y, zc + 0.18, 0.019, 0.04, 'brass');
+    }
+    for (const sx of [-1, 1]) for (let i = -3; i <= 3; i++) bolt(g, [i * 0.25 * s, sx * 0.565 * s, zc]);
+    hatch(g, [-0.95 * s - 0.175, 0, 0.4 + 0.54 * s], [-1, 0, 0], 0.72 * s, 0.62 * s);
+    gland(g, -0.95 * s, 0, 0.4 + 0.5 * s, 0.03);
+    if (P.kva >= 630) dial(g, [-0.2 * s, 0, zc + 0.5], [-1, 0, 0], 0.07);
     g.box(-0.95 * s, 0, 0.4 + 0.5 * s, 0.35, 0.8 * s, 0.7 * s, 'cab');
     g.tube([[-0.95 * s, 0, 0.4 + 0.5 * s], [-0.95 * s, 0, 0.3], [-0.95 * s - 0.3, 0, -0.6]], 0.03, 'cable');
     const term = { hv, lv: [[-0.95 * s, 0, 0.4 + 0.85 * s]] };
