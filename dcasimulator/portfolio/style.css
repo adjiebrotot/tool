@@ -86,16 +86,6 @@
 /* Sized by its own content inside the export cluster (see the DCA simulator). */
 .pf-view-select{font-size:.8rem;padding:5px 10px;min-width:130px;max-width:200px;width:auto;flex:0 0 auto}
 
-/* Detailed Breakdown subsections (Security Prices / Composition / Breakdown Table)
-   share one card and one portfolio selector; a divider separates each block. */
-.detail-subsection{margin-top:26px;padding-top:22px;border-top:1px solid var(--border)}
-.detail-subsection:first-of-type{margin-top:10px;padding-top:0;border-top:none}
-.detail-subsection .section-title{margin-bottom:10px}
-/* A subsection whose header row sits directly above its content (the Breakdown
-   Table) needs the same breathing room the .section-title rows get. */
-.detail-subsection>.detail-head{margin-bottom:12px}
-.detail-subtitle{margin:0;font-size:1rem;font-weight:700;color:var(--text);text-transform:none;letter-spacing:normal}
-.detail-subtitle .muted-note{color:var(--muted);font-size:.85rem;font-weight:400}
 
 /* Sub-tabs for editing the selected portfolio (Assets / Top-Ups / Rebalancing) */
 .sub-tabs{display:flex;gap:4px;margin-bottom:12px;background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:3px}
@@ -207,3 +197,7 @@ input.color-dot::-webkit-color-swatch{border:none;border-radius:50%}
 input.color-dot::-moz-color-swatch{border:none;border-radius:50%}
 input.color-dot:hover{transform:scale(1.2)}
 input.color-dot:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Security Prices' own copy of the portfolio chooser (and, in Optimise mode,
+   of the tested-setting pickers), at the start of its controls row. */
+.pf-view{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}

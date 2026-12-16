@@ -165,11 +165,11 @@
       <p class="gd-sub">Inputs on the left, the answer and the charts beside them, the detail under the charts. Point at a part in the list to see where it is.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1960" role="img" aria-label="The DCA Scenario Explorer with the Monthly vs Weekly example: the inputs on the left, the answer and the Final Summary on the right, the two charts under them, and the Detailed Breakdown and What this assumes at the bottom.">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1960" role="img" aria-label="The DCA Scenario Explorer with the Monthly vs Weekly example: the inputs on the left, the answer and the Final Summary on the right, Security Prices under them, and the Detailed Breakdown and What this assumes at the bottom.">
             <span class="gd-box" data-b="1" style="--x:1.9%;--y:11%;--w:29.7%;--h:30%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:33%;--y:11%;--w:65%;--h:15%"><b>2</b></span>
-            <span class="gd-box" data-b="3" style="--x:33%;--y:27%;--w:65%;--h:52%"><b>3</b></span>
-            <span class="gd-box" data-b="4" style="--x:33%;--y:81%;--w:65%;--h:17%"><b>4</b></span>
+            <span class="gd-box" data-b="3" style="--x:33%;--y:27%;--w:65%;--h:25%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:33%;--y:56%;--w:65%;--h:42%"><b>4</b></span>
           </div>
         </figure>
         <ol class="gd-key">
@@ -182,19 +182,19 @@
             <p>One sentence: which scenario did best, and by how much. Under it, the Final Summary: a tile per scenario, and Advanced metrics.</p>
           </li>
           <li data-b="3">
-            <h3>Charts</h3>
-            <p>Security Prices, with each buy marked if you like, and Portfolio Value Over Time against the money put in. Each has Share and ⟳.</p>
+            <h3>Security Prices</h3>
+            <p>The price of each scenario's asset, with each buy marked if you like. Share and ⟳ sit above it.</p>
           </li>
           <li data-b="4">
             <h3>Details</h3>
-            <p>The Detailed Breakdown, every buy of one scenario, and What this assumes, both opening from their chevrons.</p>
+            <p>The Detailed Breakdown: Portfolio Value Over Time against the money put in, then the Breakdown Table of every buy of one scenario. What this assumes sits under it. The table and What this assumes open from their chevrons.</p>
           </li>
         </ol>
       </div>
       <p class="gd-sub"><a href="../portfolio/">Portfolio mode</a>, linked above the inputs as the Portfolio DCA Simulator, runs whole portfolios: several assets at target weights, rebalanced, with fees and a cash account.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="pf-layout" data-w="1280" data-h="1500" role="img" aria-label="The Portfolio DCA Simulator with the 80/20 vs 60/40 example: the inputs on the left, the answer and the Final Summary, the Portfolio Value Over Time chart, and the Detailed Breakdown under it.">
+          <div class="gd-shot-frame" data-shot="pf-layout" data-w="1280" data-h="1500" role="img" aria-label="The Portfolio DCA Simulator with the 80/20 vs 60/40 example: the inputs on the left, the answer and the Final Summary, the Portfolio Value Over Time and Security Prices charts, and the Detailed Breakdown under them.">
             <span class="gd-box" data-b="1" style="--x:1.9%;--y:14%;--w:29.7%;--h:40%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:33%;--y:14%;--w:65%;--h:22%"><b>2</b></span>
             <span class="gd-box" data-b="3" style="--x:33%;--y:38%;--w:65%;--h:35%"><b>3</b></span>
@@ -211,12 +211,12 @@
             <p>Which portfolio ended highest, then a tile per portfolio: value, net gain, ROI, top-ups and the share left in cash.</p>
           </li>
           <li data-b="3">
-            <h3>Portfolio Value Over Time</h3>
-            <p>A line per portfolio against the money topped up. In Optimise mode it becomes the sweep.</p>
+            <h3>Charts</h3>
+            <p>Portfolio Value Over Time, a line per portfolio against the money topped up, which becomes the sweep in Optimise mode. Then Security Prices, the assets of the portfolio its menu picks.</p>
           </li>
           <li data-b="4">
             <h3>Detailed Breakdown</h3>
-            <p>One portfolio at a time: its assets' prices, its Composition Over Time, and the Breakdown Table of every event.</p>
+            <p>One portfolio at a time: its Composition Over Time and the Breakdown Table of every event.</p>
           </li>
         </ol>
       </div>
@@ -347,8 +347,8 @@
       <div class="gd-demo" data-demo="details" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Every buy, then what the run rests on</span></figure>
         <ol class="gd-steps">
-          <li><h3>Detailed Breakdown</h3><p>Opens from its chevron: a row per buy with the day it filled, the day it was Decided, the price, the units, the running totals and the return so far.</p></li>
-          <li><h3>Pick a scenario</h3><p>The menu picks whose buys show. ⬇ CSV saves them.</p></li>
+          <li><h3>Breakdown Table</h3><p>At the foot of the Detailed Breakdown, under Portfolio Value Over Time. It opens from its chevron: a row per buy with the day it filled, the day it was Decided, the price, the units, the running totals and the return so far.</p></li>
+          <li><h3>Pick a scenario</h3><p>The menu beside ⬇ CSV picks whose buys show. ⬇ CSV saves them.</p></li>
           <li><h3>What this assumes</h3><p>The figures and rules this run used, from your own inputs: the price source, the dates, the fills, the top-ups.</p></li>
         </ol>
       </div>
@@ -365,7 +365,8 @@
           <li><h3>Set the range</h3><p>Start value, End value and Steps, or a pick from a list. The line under it counts the runs.</p></li>
           <li><h3>Optimise</h3><p>The button reads ▶ Optimise and Cancel sits beside it. Only this scenario runs, so its tabs stay locked until you cancel.</p></li>
           <li><h3>Read the sweep</h3><p>The answer names the best value and the setting that gives it; the tiles show Best, Your current setting and Worst. Two settings draw a surface.</p></li>
-          <li><h3>Show a run below</h3><p><strong>Shown in the charts below</strong> picks the tested value the charts and the breakdown show. A click on the chart does the same.</p></li>
+          <li><h3>Show a run below</h3><p><strong>Shown in the charts below</strong> picks the tested value the charts and the breakdown show. A click on the chart does the same, and the Detailed Breakdown has the same picker.</p></li>
+          <li><h3>Play them all</h3><p>Auto, first in a picker's list, shows each tested value in turn on the charts, and names it in their top right corner. With two settings, the other picker holds still while one plays. Download as GIF and Copy to clipboard then take the whole loop.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -514,7 +515,7 @@
         <ol class="gd-steps">
           <li><h3>Final Summary</h3><p>A tile per portfolio. Advanced metrics shows that 60/40 earned less but scored the higher Sharpe: less return, a smoother ride.</p></li>
           <li><h3>Portfolio Value</h3><p>A line per portfolio over the dashed top-ups. Show Top-Ups hides them.</p></li>
-          <li><h3>One portfolio in detail</h3><p>Portfolio picks whose prices, composition and events show below.</p></li>
+          <li><h3>One portfolio in detail</h3><p>Portfolio picks whose composition and events show below. Security Prices, above, has the same menu.</p></li>
           <li><h3>Composition</h3><p>Cash and each asset stacked to the total, in $ Value or % of Portfolio.</p></li>
           <li><h3>Breakdown Table</h3><p>The start, every top-up, rebalance and trigger, and the end, with cash, interest and fees so far. ⬇ CSV (full daily) saves every day.</p></li>
         </ol>
@@ -736,7 +737,7 @@
             <tr><th scope="row">The gauge</th><td data-l="What it is">Beside every setting that changes nothing else on the form.</td><td data-l="In the maths">The amount, its increase, the day, the weekday, a threshold, Frequency, the end-of-period buy and every indicator setting. Not the asset, the style, Trade at, the seed, the dates or the risk-free rate.</td><td data-l="Raise it"><span class="gd-eff">up to two at once</span></td></tr>
             <tr><th scope="row">Start value, End value, Steps</th><td data-l="What it is">The range, and how many values in it, ends included.</td><td data-l="In the maths">As above. A list (a weekday, a type) runs the options you pick.</td><td data-l="Raise it"><span class="gd-eff">more steps: ▲ runs</span></td></tr>
             <tr><th scope="row">Show</th><td data-l="What it is">What the sweep is ranked and drawn by.</td><td data-l="In the maths">Best and Worst are its highest and lowest; a tie, within rounding, goes to the first tested.</td><td data-l="Raise it"><span class="gd-eff">ranking only</span></td></tr>
-            <tr><th scope="row">Shown in the charts below</th><td data-l="What it is">The tested value the charts and the breakdown show.</td><td data-l="In the maths">That run again, in full.</td><td data-l="Raise it"><span class="gd-eff">reading only</span></td></tr>
+            <tr><th scope="row">Shown in the charts below</th><td data-l="What it is">The tested value the charts and the breakdown show, or Auto to play each in turn.</td><td data-l="In the maths">That run again, in full.</td><td data-l="Raise it"><span class="gd-eff">reading only</span></td></tr>
           </tbody>
         </table>
       </div>

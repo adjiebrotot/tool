@@ -397,3 +397,19 @@ body.opt-modal-open{overflow:hidden}
 .opt-pick-row .opt-pick-lead{font-weight:700}
 .opt-pick .pf-view-select{min-width:90px}
 .opt-note{color:var(--muted);font-size:.85rem;font-weight:400}
+
+/* Auto: one picker plays each of its tested values in turn while the others
+   hold still. The picker on Auto is lit, so the moving charts have a cause. */
+.opt-pick select.is-auto{border-color:var(--accent);color:var(--accent);font-weight:700}
+.opt-pick select:disabled{opacity:.5;cursor:not-allowed}
+
+/* Detailed Breakdown subsections (a chart, then the Breakdown Table) share one
+   card and the chooser in its header; a divider separates each block. */
+.detail-subsection{margin-top:26px;padding-top:22px;border-top:1px solid var(--border)}
+.detail-subsection:first-of-type{margin-top:10px;padding-top:0;border-top:none}
+.detail-subsection .section-title{margin-bottom:10px}
+/* A subsection whose header row sits directly above its content (the Breakdown
+   Table) needs the same breathing room the .section-title rows get. */
+.detail-subsection>.detail-head{margin-bottom:12px}
+.detail-subtitle{margin:0;font-size:1rem;font-weight:700;color:var(--text);text-transform:none;letter-spacing:normal}
+.detail-subtitle .muted-note{color:var(--muted);font-size:.85rem;font-weight:400}

@@ -604,58 +604,68 @@
 
 
 
-  <!-- DETAILED BREAKDOWN (one selected portfolio: prices, composition & events) -->
+  <!-- SECURITY PRICES: the assets of one portfolio (or one tested setting) -->
+  <section class="chart-card card" id="priceCard" data-share-view="#detailPfSelect">
+    <div class="section-title">
+      <div><h2>Security Prices <span class="muted-note" id="pricePfSubtitle" style="color:var(--muted);font-size:.85rem;font-weight:400">(actual price)</span></h2></div>
+      <div class="chart-actions">
+        <div class="pf-view">
+          <select class="sel-input pf-view-select" id="pricePfSelect" data-no-persist title="Choose which portfolio to view"></select>
+          <span class="opt-pick" id="optPickWrapPrice" hidden data-no-persist></span>
+        </div>
+        <div class="chart-toggles">
+        <label class="toggle-row" id="priceCandleToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Show each visible asset as OHLC candlesticks (actual prices) instead of a line">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Candlesticks</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="priceCandleToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        <label class="toggle-row" id="priceBuyDateToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Mark each buy date with a small ▲ below the asset's price line">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Buy Date</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="priceBuyDateToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        <label class="toggle-row" id="priceTechToggleWrap" style="gap:8px;cursor:pointer;padding:0;display:none" title="Overlay the technical indicators behind each asset's rule-based trigger">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Indicators</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="priceTechToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        </div>
+        <div class="btn-cluster">
+          <button class="btn-secondary btn-sm" id="priceSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+          <button class="btn-secondary btn-sm" id="pricePngBtn" title="Download this chart as PNG">⬇ PNG</button>
+          <button class="btn-secondary btn-sm btn-icon" id="priceCopyBtn" title="Copy PNG to clipboard">⧉</button>
+          <button class="btn-secondary btn-sm btn-icon" id="priceResetZoom" title="Reset zoom">⟳</button>
+        </div>
+      </div>
+    </div>
+    <div class="legend" id="priceLegend"></div>
+    <div class="canvas-wrap" id="priceCanvasWrap"><canvas id="priceCanvas"></canvas></div>
+    <div class="hover-box" id="priceHoverBox">Run a simulation to view the prices of this portfolio's assets.</div>
+  </section>
+
+  <!-- Display ad (Display 2): between result cards, a screen of results on each side (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4447514374" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <!-- DETAILED BREAKDOWN (one selected portfolio: composition & events) -->
   <section class="detail-section card">
     <div class="detail-header">
       <div class="detail-head">
-        <h2>Detailed Breakdown <span id="detailNote" style="color:var(--muted);font-size:.85rem;font-weight:400">(one portfolio: prices, composition &amp; events)</span></h2>
+        <h2>Detailed Breakdown <span id="detailNote" style="color:var(--muted);font-size:.85rem;font-weight:400">(one portfolio: composition &amp; events)</span></h2>
         <div class="btn-cluster">
           <span id="detailPfLabel" style="font-size:.82rem;font-weight:600;color:var(--muted)">Portfolio</span>
           <select class="sel-input pf-view-select" id="detailPfSelect" data-embed-mode title="Choose which portfolio to view"></select>
           <span class="opt-pick" id="optPickWrap" hidden data-no-persist></span>
         </div>
       </div>
-    </div>
-
-    <!-- SECURITY PRICES SUBSECTION -->
-    <div class="detail-subsection" data-share-view="#detailPfSelect">
-      <div class="section-title">
-        <div><h3 class="detail-subtitle">Security Prices <span class="muted-note" id="pricePfSubtitle">(actual price)</span></h3></div>
-        <div class="chart-actions">
-          <div class="chart-toggles">
-          <label class="toggle-row" id="priceCandleToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Show each visible asset as OHLC candlesticks (actual prices) instead of a line">
-            <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Candlesticks</span>
-            <div class="toggle-switch">
-              <input type="checkbox" id="priceCandleToggle" data-embed-mode/>
-              <div class="toggle-track"><div class="toggle-knob"></div></div>
-            </div>
-          </label>
-          <label class="toggle-row" id="priceBuyDateToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Mark each buy date with a small ▲ below the asset's price line">
-            <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Buy Date</span>
-            <div class="toggle-switch">
-              <input type="checkbox" id="priceBuyDateToggle" data-embed-mode/>
-              <div class="toggle-track"><div class="toggle-knob"></div></div>
-            </div>
-          </label>
-          <label class="toggle-row" id="priceTechToggleWrap" style="gap:8px;cursor:pointer;padding:0;display:none" title="Overlay the technical indicators behind each asset's rule-based trigger">
-            <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Indicators</span>
-            <div class="toggle-switch">
-              <input type="checkbox" id="priceTechToggle" data-embed-mode/>
-              <div class="toggle-track"><div class="toggle-knob"></div></div>
-            </div>
-          </label>
-          </div>
-          <div class="btn-cluster">
-            <button class="btn-secondary btn-sm" id="priceSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
-            <button class="btn-secondary btn-sm" id="pricePngBtn" title="Download this chart as PNG">⬇ PNG</button>
-            <button class="btn-secondary btn-sm btn-icon" id="priceCopyBtn" title="Copy PNG to clipboard">⧉</button>
-            <button class="btn-secondary btn-sm btn-icon" id="priceResetZoom" title="Reset zoom">⟳</button>
-          </div>
-        </div>
-      </div>
-      <div class="legend" id="priceLegend"></div>
-      <div class="canvas-wrap" id="priceCanvasWrap"><canvas id="priceCanvas"></canvas></div>
-      <div class="hover-box" id="priceHoverBox">Run a simulation to view the prices of this portfolio's assets.</div>
     </div>
 
     <!-- COMPOSITION SUBSECTION -->
@@ -818,6 +828,7 @@
 <script src="../../shared.js?v=20261204"></script>
 <script src="../abbr.js"></script>
 <script src="../ticker/names.js"></script>
+<script src="../opt-auto.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../../tour-shared.js"></script>
