@@ -39,6 +39,7 @@ export function loadThree() {
 const MAT = {
   conc: { c: 0xbab7ae, r: 0.92, t: 'conc', tile: 2.5 }, steel: { c: 0x9ca3a8, r: 0.55, m: 0.5 }, galv: { c: 0xa3a8a9, r: 0.6, m: 0.45 },
   alu: { c: 0xd2d5d8, r: 0.3, m: 0.85 }, cab: { c: 0xc4c9c6, r: 0.55, m: 0.2 }, tank: { c: 0x8c949b, r: 0.5, m: 0.3 },
+  fan: { c: 0x39434c, r: 0.42, m: 0.4 },
   rad: { c: 0x848c93, r: 0.6, m: 0.3 }, coil: { c: 0x6a6f74, r: 0.6, m: 0.2 },
   porc: { c: 0x6b3220, r: 0.1 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
   glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
@@ -53,6 +54,9 @@ const MAT = {
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
   // The maker's plate on a downloaded component (components/cad.js): its own picture, not a tiled grain
+  voltageSign: { c: 0xffffff, r: 0.58, t: 'voltageSign' },
+  kioskSign: { c: 0xffffff, r: 0.58, t: 'kioskSign' },
+  accessSign: { c: 0xffffff, r: 0.58, t: 'accessSign' },
   brand: { c: 0xffffff, r: 0.42, m: 0.3, t: 'brand' },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
@@ -118,6 +122,32 @@ function texture(kind) {
       for (let i = 0; i < 9000; i++) { const k = rnd(); c.fillStyle = k < 0.5 ? 'rgba(40,70,25,0.35)' : k < 0.85 ? 'rgba(140,165,80,0.35)' : 'rgba(150,130,70,0.3)'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 2 + rnd() * 5); }
       for (let i = 0; i < 20; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(20,40,10,0.07)' : 'rgba(180,190,100,0.07)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 30 + rnd() * 80, 0, 6.3); c.fill(); }
     });
+  } else if (kind === 'voltageSign' || kind === 'accessSign' || kind === 'kioskSign') {
+    // The plate's UVs use the middle half of the square texture.
+    t = canvasTex(512, c => {
+      const hazard = kind === 'voltageSign';
+      c.fillStyle = hazard ? '#ffce32' : '#ecf0f3';
+      c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = c.fillStyle = '#16212b';
+      c.lineWidth = 9;
+      c.strokeRect(9, 137, 494, 238);
+      if (hazard) {
+        c.lineJoin = 'round';
+        c.stroke(new Path2D('M 126 163 L 38 346 H 214 Z'));
+        c.fill(new Path2D('M 136 205 L 88 279 H 122 L 110 326 L 163 254 H 128 L 157 205 Z'));
+      }
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = 'bold 58px Arial, sans-serif';
+      if (hazard) {
+        c.fillText('HIGH', 354, 221);
+        c.fillText('VOLTAGE', 354, 295, 244);
+      } else {
+        c.font = 'bold 112px Arial, sans-serif';
+        c.fillText(kind === 'accessSign' ? 'SERVICE ACCESS' : 'MARSHALLING', 256, 256, 442);
+      }
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
   } else if (kind === 'brand') {  // a brushed nameplate: the circled A and the name, engraved
     t = canvasTex(512, (c, n) => {
       const h = n / 2, y0 = (n - h) / 2;
@@ -165,7 +195,7 @@ function orient(g, p, a, len) {
   g.translate(p[0] + a[0] * len / 2, p[1] + a[1] * len / 2, p[2] + a[2] * len / 2);
   return g;
 }
-function seg(r) { return r > 0.4 ? 20 : r > 0.12 ? 14 : r > 0.05 ? 10 : 6; }
+function seg(r) { return r > 0.4 ? 36 : r > 0.12 ? 24 : r > 0.05 ? 16 : r > 0.02 ? 10 : 8; }
 function beam(a, b, r, sides = 4) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
   if (L < 1e-4) return null;
@@ -177,7 +207,7 @@ function insulator(q) {
   // Close both end faces for CAD mesh exports.
   pts.unshift(new T.Vector2(0, 0));
   pts.push(new T.Vector2(0, q.len));
-  const g = new T.LatheGeometry(pts, 12);
+  const g = new T.LatheGeometry(pts, 16);
   return orient(g, q.p, q.a, 0);   // the lathe runs 0..len along +y, so its base lands on p
 }
 
@@ -206,7 +236,7 @@ function projUV(g, tile, q) {
   const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), fence = q.m === 'fence' && q.k === 'box';
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (fence) { uv[i * 2] = (x * c + y * s) * k; uv[i * 2 + 1] = z * k; continue; }
+    if (fence) { uv[i * 2] = (q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
     if (az >= ax && az >= ay) { uv[i * 2] = x * k; uv[i * 2 + 1] = y * k; }
     else if (ay >= ax) { uv[i * 2] = x * k; uv[i * 2 + 1] = z * k; }
@@ -219,11 +249,65 @@ function primGeoms(q, out) {
   primGeoms0(q, out);
   if (m && m.t && !q.plate) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
 }
+// A short bevel catches light at the folded edges of enclosures and castings.
+// Keep the flat panels planar and the original overall dimensions.
+function housing(size) {
+  const radius = Math.min(0.024, Math.min(...size) * 0.09);
+  const g = new T.BoxGeometry(...size, 3, 3, 3);
+  const { position, normal } = g.attributes;
+  const n = new T.Vector3(), p = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i);
+    for (let j = 0; j < 3; j++) {
+      const v = p.getComponent(j), half = size[j] / 2;
+      n.setComponent(j, Math.abs(v) > half * 0.8 ? Math.sign(v) : 0);
+      p.setComponent(j, Math.sign(v) * (half - radius));
+    }
+    n.normalize();
+    p.addScaledVector(n, radius);
+    position.setXYZ(i, p.x, p.y, p.z);
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
+// Reuse the flat-shaded, indexed unit nut across all the bolt circles.
+let nut;
+function hexHead() {
+  if (!nut) {
+    const g = new T.CylinderGeometry(1, 1, 1, 6).toNonIndexed();
+    g.computeVertexNormals();
+    nut = BGU.mergeVertices(g);
+  }
+  return nut.clone();
+}
+// A thin-walled duct or fan shroud, with open ends and a return lip.
+function sleeve(q) {
+  const h = q.len / 2, r = q.r, b = q.bore;
+  const profile = [[r, -h], [r, h], [b, h], [b, -h], [r, -h]];
+  return new T.LatheGeometry(profile.map(p => new T.Vector2(...p)), 36);
+}
+// Cast the concrete around the sleeves. Local section coordinates are y,z.
+function ductBank(q) {
+  const [length, w, h] = q.s;
+  const face = new T.Shape();
+  face.moveTo(-w / 2, -h / 2);
+  face.lineTo(w / 2, -h / 2);
+  face.lineTo(w / 2, h / 2);
+  face.lineTo(-w / 2, h / 2);
+  face.closePath();
+  for (const [y, z, r] of q.bores) {
+    const hole = new T.Path();
+    hole.absarc(y, z, r, 0, Math.PI * 2, true);
+    face.holes.push(hole);
+  }
+  const g = new T.ExtrudeGeometry(face, { depth: length, bevelEnabled: false, curveSegments: 18 });
+  return g.translate(0, 0, -length / 2).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+}
 function primGeoms0(q, out) {
   if (q.planOnly || q.only2d) return;   // a plan symbol only (a door swing, a road centre line)
   if (q.plate) {
     // A nameplate: one face, its picture the middle band of the square texture, facing the way
-    // yaw turns -y (geo-less: only components/cad.js adds one)
+    // yaw turns -y, shared by the equipment labels and the maker's plate
     const g = new T.PlaneGeometry(q.s[0], q.s[2]), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 0.25 + 0.5 * uv.getY(i));
     g.rotateX(Math.PI / 2);
@@ -231,17 +315,20 @@ function primGeoms0(q, out) {
     g.translate(q.c[0], q.c[1], q.c[2]);
     out.push(g);
   } else if (q.k === 'box') {
-    const g = new T.BoxGeometry(Math.max(q.s[0], 0.005), Math.max(q.s[1], 0.005), Math.max(q.s[2], 0.005));
+    const bevel = ['cab', 'tank', 'paint', 'alu', 'batt'].includes(q.m) && Math.min(...q.s) >= 0.075;
+    const g = q.bores ? ductBank(q) : bevel ? housing(q.s) : new T.BoxGeometry(...q.s);
     if (q.yaw) g.rotateZ(q.yaw);
     g.translate(q.c[0], q.c[1], q.c[2]);
     out.push(g);
   } else if (q.k === 'cyl') {
     const r2 = q.r2 == null ? q.r : q.r2;
-    out.push(orient(new T.CylinderGeometry(r2, q.r, q.len, seg(Math.max(q.r, r2)), 1, false), q.p, q.a, q.len));
+    const g = q.bore ? sleeve(q) : q.hex ? hexHead().scale(q.r, q.len, q.r)
+      : new T.CylinderGeometry(r2, q.r, q.len, seg(Math.max(q.r, r2)), 1, false);
+    out.push(orient(g, q.p, q.a, q.len));
   } else if (q.k === 'ins') {
     out.push(insulator(q));
   } else if (q.k === 'ring') {
-    const g = new T.TorusGeometry(q.R, Math.max(q.r, 0.01), 8, 28);
+    const g = new T.TorusGeometry(q.R, q.r, 8, 36);
     g.translate(q.c[0], q.c[1], q.c[2]);
     out.push(g);
   } else if (q.k === 'sph') {
@@ -1147,9 +1234,10 @@ export function createView3d(app, host, msg) {
     const mats = {};
     // The same materials as the view (their canvas textures go into the file too); the fence
     // panel is cut out with a mask, which every glTF viewer draws
-    // plain leaves the textures out: each material its average colour, and no uv (a small file)
-    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: m === 'brand' ? texture('brand') : null }); M.name = m; return M; };
-    const matFor = m => mats[m] || (mats[m] = opts.plain ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
+    // Keep cutouts and printed faces even in a compact component GLB.
+    const textured = m => m === 'fence' || m === 'brand' || MAT[m]?.t?.endsWith('Sign');
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: textured(m) ? texture(MAT[m].t) : null }); M.name = m; return M; };
+    const matFor = m => mats[m] || (mats[m] = opts.plain && m !== 'fence' ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);
@@ -1159,7 +1247,7 @@ export function createView3d(app, host, msg) {
         let g = mergeAll(list);
         if (!g) continue;
         if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);   // that point of the plan at 0, 0
-        if (opts.plain && m !== 'brand') { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
+        if (opts.plain && !textured(m)) { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
         const mesh = new T.Mesh(g, matFor(m));
         mesh.name = node.name + ' ' + m;
         node.add(mesh);

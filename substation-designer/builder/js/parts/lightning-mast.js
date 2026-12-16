@@ -1,6 +1,7 @@
 /* Lightning mast (mast): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other structures is in structures.js. */
 
+import { Detail, bolt, boltCircle } from './detail.js';
 import { def, Geo, r2, riser } from './common.js';
 import { tubularAt, climbing } from './structures.js';
 
@@ -21,7 +22,7 @@ def({
      angle or rolling sphere is struck from. */
   build(P) {
     const g = new Geo(), h = P.h;
-    const fin = P.finial;
+    const fin = P.finial, detail = new Detail(g);
     g.box(0, 0, 0, 2.2, 2.2, 0.3, 'conc');
     const zb = 0.3, zt = Math.max(zb + 1, h - fin);
     if (P.style === 'tubular') {
@@ -31,6 +32,14 @@ def({
       for (let i = 0; i < nb; i++) { const a = (i + 0.5) * 2 * Math.PI / nb; g.cyl(Math.cos(a) * Rf, Math.sin(a) * Rf, zb + 0.05, 0.022, 0.08, 'galv'); }
       g.cyl(0, 0, zb + 0.05, rb, zm - zb - 0.05, 'galv', rm);
       g.cyl(0, 0, zm, rm * 1.04, zt - zm, 'galv', Math.max(0.07, rb * 0.3));
+      for (const z of [zm - 0.04, zm + 0.01]) detail.cyl(0, 0, z, rm + 0.1, 0.05, 'steel');
+      boltCircle(g, [0, 0, zm + 0.06], rm + 0.055, nb, [0, 0, 1], 0.023);
+      boltCircle(g, [0, 0, zb + 0.05], Rf, nb, [0, 0, 1], 0.036);
+      for (let i = 0; i < nb; i++) {
+        const a = 2 * Math.PI * i / nb;
+        detail.cylAx([(rb + 0.15) * Math.cos(a), (rb + 0.15) * Math.sin(a), zb + 0.065],
+          [(rb - 0.01) * Math.cos(a), (rb - 0.01) * Math.sin(a), zb + 0.35], 0.026, 'galv');
+      }
       climbing(g, 0, 0, 2 * rb, 2 * rb, zb, zt);
     } else {
       const wb = r2(Math.min(2.0, Math.max(1.0, h / 12))), wt = 0.4;
@@ -38,12 +47,22 @@ def({
       g.lat([0, 0, zb + 0.04], [0, 0, zt], wb, 'galv', { w2: wt, br: 'k' });
       g.box(0, 0, zt, wt + 0.1, wt + 0.1, 0.04, 'steel');
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const d of [-0.07, 0.07]) g.cyl(sx * wb / 2 + d, sy * wb / 2, zb + 0.04, 0.018, 0.07, 'galv');
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        // Splice plates follow the taper of each leg.
+        for (let z = zb + 4; z < zt - 0.5; z += 4) {
+          const w = wb + (wt - wb) * (z - zb - 0.04) / (zt - zb - 0.04);
+          detail.box(sx * w / 2, sy * w / 2, z - 0.18, 0.125, 0.085, 0.36, 'steel');
+          for (const dz of [-0.11, 0.11]) bolt(g, [sx * w / 2, sy * (w / 2 + 0.043), z + dz], [0, sy, 0], 0.02);
+        }
+      }
       climbing(g, 0, 0, wb, wb, zb, zt);
     }
     for (const s of [-1, 1]) {
       riser(g, s * 1.11, 0, zb + 0.1, s);
       g.tube([[s * 1.11, 0, zb + 0.07], [s, 0, zb + 0.025], [s * 0.25, 0, zb + 0.025]], 0.012, 'cu');
     }
+    detail.cyl(0, 0, zt, 0.075, 0.075, 'steel');
+    detail.cyl(0, 0, zt + 0.075, 0.056, 0.055, 'brass').hex = true;
     g.cyl(0, 0, zt, 0.05, h - zt - 0.04, 'galv', 0.012);
     g.sph(0, 0, h - 0.035, 0.035, 'galv');
     return { prims: g.p, term: {}, mast: h };

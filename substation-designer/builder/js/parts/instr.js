@@ -18,16 +18,24 @@
    Each component is in a file of its own (current-transformer.js, voltage-transformer.js, capacitor-voltage-transformer.js); this file
    holds the pieces they share. */
 
+import { Detail, hatch, gland, bolt, flangeDetail, stays, dial } from './detail.js';
 import { Geo, insR, def, r2, interp, pad, pedestal, support, cabinet, SUPPORT, SUPH, MAT } from './common.js';
 
 /* ---- Shared details ---------------------------------------------------------------------- */
 // A metal flange, a thin disc.
-export const flange = (g, y, z, r, m = 'alu') => g.cyl(0, y, z, r, 0.05, m);
-// A flat terminal pad centred at x, at height z.
-export const tpad = (g, x, y, z, m = 'alu') => g.box(x, y, z - 0.015, 0.16, 0.12, 0.03, m);
+export function flange(g, y, z, r, m = 'alu', h = 0.05) {
+  g.cyl(0, y, z, r, h, m);
+  flangeDetail(g, 0, y, z, r, h);
+}
+export function tpad(g, x, y, z, m = 'alu') {
+  g.box(x, y, z - 0.015, 0.16, 0.12, 0.03, m);
+  for (const u of [-0.05, 0.05]) for (const v of [-0.036, 0.036]) bolt(g, [x + u, y + v, z + 0.015]);
+}
 // Secondary terminal box, with the cable gland plate under it.
 export function tbox(g, x, y, z, w = 0.28, d = 0.42, h = 0.42) {
   g.box(x, y, z, w, d, h, 'cab');
+  hatch(g, [x + w / 2, y, z + 0.015], [1, 0, 0], d - 0.03, h - 0.03);
+  gland(g, x, y, z - 0.04, 0.022);
   g.box(x, y, z - 0.04, w * 0.8, d * 0.6, 0.04, 'steel');
 }
 // A metal-bellows oil expansion housing with its dome, from z, radius r. Gives back its top.
@@ -35,6 +43,10 @@ export function bellows(g, y, z, r, h) {
   g.cyl(0, y, z, r, h, 'alu');
   for (let i = 1; i < 3; i++) g.ring(0, y, z + h * i / 3, r, 0.012);
   g.cyl(0, y, z + h, r, r * 0.45, 'alu', r * 0.35);
+  const d = new Detail(g);
+  d.cyl(0, y, z, r + 0.012, 0.014, 'steelw');
+  d.cyl(0, y, z + h, r + 0.018, 0.018, 'galv');
+  d.cyl(0, y, z + h + r * 0.38, r * 0.39, r * 0.07, 'steel');
   return z + h + r * 0.45;
 }
 // A steel base plate the equipment bolts to on its support, from z.
@@ -71,6 +83,8 @@ export function itBase(g, y, z0, R, xb, hb = 0.4) {
   for (const s of [-1, 1]) g.box(0, y + s * R, z0 + hb * 0.85, 0.1, 0.03, 0.1, 'steel');
   g.box(-R - 0.01, y, z0 + 0.12, 0.04, 0.1, 0.14, 'steel');
   // Secondary box on the tank flank, gland plate under it
+  dial(g, [-R - 0.034, y, z0 + 0.19], [-1, 0, 0], 0.062);
+  for (const side of [-1, 1]) bolt(g, [0, y + side * (R + 0.015), z0 + hb * 0.85 + 0.05], [0, side, 0]);
   tbox(g, xb, y, z0 + 0.1, 0.26, 0.4, Math.min(0.42, hb));
 }
 /* The marshalling box and the secondary conduits. Each phase's conduit leaves its terminal box
@@ -93,7 +107,11 @@ export function marshal(g, sup, ctx, xb, zg, z0) {
   g.tube([[xm, ym, zmb], [xm, ym, 0.12], [xm + 0.15, ym, -0.1], [xm + 0.9, ym, -0.35]], 0.03, 'steel');
 }
 // A ring either side of the primary head or top fitting, for the higher systems
-export const topRing = (g, y, z, c, R) => c.Um >= 362 && g.ring(0, y, z, R, 0.04);
+export function topRing(g, y, z, c, R) {
+  if (c.Um < 362) return;
+  stays(g, 0, y, z + 0.06, z, R);
+  g.ring(0, y, z, R, 0.04);
+}
 // Primary terminal: a stem and a flat four-hole pad each side of the head, P1 and P2
 export function p12(g, y, zm, Rh) {
   g.cylAx([-(Rh + 0.14), y, zm], [Rh + 0.14, y, zm], 0.05, 'alu');
@@ -102,6 +120,9 @@ export function p12(g, y, zm, Rh) {
     tpad(g, s * (Rh + 0.2), y, zm);
     // Compression barrel bridges the palm to the P1/P2 connection point.
     g.cylAx([s * (Rh + 0.24), y, zm], [s * (Rh + 0.33), y, zm], 0.04, 'alu', 0.03);
+    const d = new Detail(g);
+    d.cylAx([s * (Rh + 0.04), y, zm], [s * (Rh + 0.07), y, zm], 0.084, 'steel');
+    for (const v of [-0.037, 0.037]) d.cyl(s * (Rh + 0.2), y + v, zm - 0.058, 0.012, 0.045, 'steel');
     g.box(s * (Rh + 0.2), y, zm - 0.07, 0.16, 0.12, 0.012, 'steel');
   }
 }

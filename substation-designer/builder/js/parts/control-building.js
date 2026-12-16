@@ -1,6 +1,7 @@
 /* Control building (bld): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other buildings is in buildings.js. */
 
+import { Detail } from './detail.js';
 import { def, Geo, riser } from './common.js';
 import { clamp, louvres, wallRun, panel, cabRow, circle } from './buildings.js';
 
@@ -97,6 +98,29 @@ def({
     for (const u of [-L / 2 + 0.2, L / 2 - 0.2]) for (const s of [-1, 1]) g.cyl(u, s * (W / 2 + 0.08), 0.1, 0.05, H - 0.1, 'steelw').noPlan = 1;
     if (col('bat') && Wi >= 4) louvres(g, 'y', yi0 + 1, -L / 2 + t * 0.2, F + 0.25, 0.8, 0.5);
     // A step up to the floor at each outside door
+    const detail = new Detail(g);
+    // Parapet flashing, rainwater heads, pipe straps and outlet shoes.
+    for (const s of [-1, 1]) {
+      detail.box(0, s * (W / 2 - t / 2), Hp - 0.03, L, t + 0.08, 0.035, 'roof');
+      for (const x of [-L / 2 + 0.2, L / 2 - 0.2]) {
+        const y = s * (W / 2 + 0.08);
+        detail.box(x, y, H - 0.14, 0.24, 0.22, 0.25, 'steelw');
+        detail.cylAx([x, y, 0.24], [x, y + s * 0.17, 0.16], 0.054, 'steelw');
+        for (let z = 0.45; z < H - 0.2; z += 1.45) {
+          detail.cyl(x, y, z, 0.062, 0.043, 'galv');
+          detail.box(x, y - s * 0.056, z, 0.15, 0.08, 0.043, 'galv');
+        }
+      }
+    }
+    for (const o of front) {
+      const x = (o.a + o.b) / 2, width = o.b - o.a;
+      detail.box(x, -W / 2 - 0.29, o.head + 0.14, width + 0.3, 0.59, 0.06, 'roof');
+      for (const s of [-1, 1]) {
+        const u = x + s * (width / 2 + 0.075);
+        detail.cylAx([u, -W / 2, o.head - 0.22], [u, -W / 2 - 0.43, o.head + 0.15], 0.018, 'steel');
+      }
+      detail.box(x, -W / 2 - 0.07, o.head + 0.045, 0.34, 0.14, 0.09, 'sign');
+    }
     for (const o of front) g.box((o.a + o.b) / 2, -W / 2 - 0.5, 0.1, o.b - o.a + 0.4, 1.0, 0.1, 'conc');
 
     // Fit-out
@@ -198,7 +222,10 @@ def({
     }
     // Air conditioning condensers on the ground behind the main room
     const ac = col('relay') || col('swgr') || cols[0];
-    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab'); circle(g, u, W / 2 + 0.55, 0.92, 0.18); }
+    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab'); circle(g, u, W / 2 + 0.55, 0.92, 0.18);
+      detail.cyl(u, W / 2 + 0.55, 0.9, 0.19, 0.01, 'steelw');
+      for (const r of [0.065, 0.12, 0.18]) detail.ring(u, W / 2 + 0.55, 0.916, r, 0.006, 'galv');
+      for (let i = 0; i < 4; i++) detail.box(u, W / 2 + 0.55, 0.918, 0.37, 0.009, 0.01, 'steel', i * Math.PI / 4); }
     return { prims: g.p, term: {}, foot: { x: L / 2, y: W / 2 }, labels: P.rooms === 'off' ? [] : labels };
   },
 });

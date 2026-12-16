@@ -16,7 +16,7 @@
 import { blankDesign, newYard, newEl, figs, today } from './model.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
-import { layout } from './layout.js';
+import { layout as buildLayout } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable } from './parts/power.js';
@@ -39,6 +39,9 @@ export const TEMPLATES = [
   { id: 'ren132', name: 'Renewable connection 132/33 kV', text: 'One line out, two 100 MVA transformers for a wind or solar farm', o: { title: 'Renewable connection substation', kv: 132, scheme: 'sbb', lines: 1, txs: 2, mva: 100, lv: 33, lvMode: 'indoor', spares: 1 } },
 ];
 
+// The generator repeatedly fits the same equipment before the final
+// design goes to the builder. Omit close-up details in these trial layouts.
+const layout = d => buildLayout(d, { drawingOnly: true });
 const R2 = v => Math.round(v * 100) / 100;
 
 export function generate(input) {

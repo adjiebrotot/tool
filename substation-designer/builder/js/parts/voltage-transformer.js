@@ -1,6 +1,7 @@
 /* Voltage transformer (inductive) (vt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other instrument transformers is in instr.js. */
 
+import { Detail, bolt } from './detail.js';
 import { def, SUPH, SUPPORT, MAT, Geo, insR, support, interp } from './common.js';
 import { CREEP, vtInsH, vtTank, VT_AB, base, itBase, flange, tpad, bellows, topRing, marshal } from './instr.js';
 
@@ -24,6 +25,11 @@ def({
       g.cyl(0, y, z0 + 0.04 + Ht * 0.89, Rt * 0.7, Ht * 0.11, 'tank', ri.rc * 2);
       g.cylAx([Rt * 0.92, y - 0.12, z0 + 0.14], [Rt * 0.92 + 0.1, y - 0.12, z0 + 0.14], 0.025, 'steel');
       itBase(g, y, z0 + 0.04, Rt * 0.92, Rt * 0.92 + 0.13, Ht * 0.85);
+      const d = new Detail(g);
+      for (const s of [-1, 1]) {
+        for (const x of [-0.85, 0, 0.85]) bolt(g, [x * Rt, y + s * 0.88 * Rt, z0 + 0.08 + Ht * 0.85]);
+        for (const x of [-0.65, -0.4, 0.4, 0.65]) d.box(x * Rt, y + s * 0.93 * Rt, z0 + 0.04, 0.018, 0.045, Ht * 0.85, 'tank');
+      }
       const zb = z0 + 0.04 + Ht;
       flange(g, y, zb, ri.rc * 1.7);
       g.ins(0, y, zb + 0.05, P.insH, ri.r, ri.rc, P.mat);

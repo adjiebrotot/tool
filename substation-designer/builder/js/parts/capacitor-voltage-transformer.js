@@ -1,6 +1,7 @@
 /* Capacitor voltage transformer (cvt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other instrument transformers is in instr.js. */
 
+import { Detail, bolt, dial } from './detail.js';
 import { def, SUPH, SUPPORT, MAT, Geo, support, insR } from './common.js';
 import { CREEP, cvtStack, cvtC, cvtDims, base, tbox, flange, marshal } from './instr.js';
 
@@ -30,6 +31,8 @@ def({
       for (const s of [-1, 1]) g.box(0, y + s * 0.33, z0 + D.He - 0.1, 0.1, 0.03, 0.1, 'steel');
       g.box(-0.36, y, z0 + 0.14, 0.04, 0.1, 0.14, 'steel');
       g.box(0, y + 0.32, z0 + D.He * 0.5, 0.06, 0.03, 0.16, 'glass');
+      dial(g, [-0.38, y, z0 + 0.21], [-1, 0, 0], 0.065);
+      for (const x of [-0.32, 0.32]) for (const dy of [-0.28, 0, 0.28]) bolt(g, [x, y + dy, D.zb]);
       const xb = 0.35 + 0.13, hb = Math.min(0.5, D.He - 0.12);
       const hf = P.hf !== 'no' && (P.hf === 'yes' || String(P.hf).includes('L' + (k + 1)));
       tbox(g, xb, y, z0 + 0.1, hf ? 0.3 : 0.26, hf ? 0.56 : 0.46, hb);
@@ -48,6 +51,8 @@ def({
       for (let i = 0; i < n; i++) {
         g.ins(0, y, z, uh - 0.06, ri.r, ri.rc * 1.4, P.mat);
         flange(g, y, z + uh - 0.06, Rc);
+        // The 60 mm allowance includes a 10 mm gasket under the next section.
+        new Detail(g).cyl(0, y, z + uh - 0.01, Rc * 0.89, 0.01, 'steelw');
         z += uh;
       }
       g.cyl(0, y, z, Rc, D.cap * 0.75, 'alu', Rc * 0.8);

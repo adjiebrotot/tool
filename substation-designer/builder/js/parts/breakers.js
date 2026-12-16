@@ -13,17 +13,20 @@
    Each component is in a file of its own (breaker-live-tank.js, breaker-dead-tank.js); this file
    holds the pieces they share. */
 
+import { Detail, dial, face as facePanel, flangeDetail, boltCircle, bolt, gland } from './detail.js';
 import { Geo, insR, def, r2, interp, clearanceN, legR, legW, pad, palm, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
 // A gas density monitor: a dial on a short stem, on the face pointing along dir (+1 or -1 in x).
-export function gdm(g, x, y, z, dir = -1) {
-  g.cylAx([x, y, z], [x + dir * 0.08, y, z], 0.02, 'alu');
-  g.cylAx([x + dir * 0.08, y, z], [x + dir * 0.13, y, z], 0.065, 'alu');
+export function gdm(g, x, y, z, dir = -1, outline = false) {
+  if (!outline) dial(g, [x + dir * 0.13, y, z], [dir, 0, 0], 0.067);
+  const stem = g.cylAx([x, y, z], [x + dir * 0.08, y, z], 0.02, 'alu');
+  const caseBody = g.cylAx([x + dir * 0.08, y, z], [x + dir * 0.13, y, z], 0.065, 'alu');
+  if (outline) stem.only2d = caseBody.only2d = true;
 }
 export { palm };
 // A horizontal flange disc (a ring of cast metal) round a vertical column at z.
-export function fl(g, x, y, z, r, h = 0.035) { g.cyl(x, y, z, r, h, 'alu'); }
+export function fl(g, x, y, z, r, h = 0.035) { g.cyl(x, y, z, r, h, 'alu'); flangeDetail(g, x, y, z, r, h); }
 // An earthing pad: a small bolted plate with a hole, on a frame or housing (drawn in 3D only).
 export function earthPad(g, x, y, z) { g.box(x, y, z, 0.05, 0.08, 0.1, 'alu').only3d = 1; }
 // A horizontal or vertical operating rod (an interpole coupling, a drive link, a shaft).
@@ -40,7 +43,14 @@ export const palmW = Ir => Ir <= 1250 ? 0.1 : Ir <= 2500 ? 0.12 : 0.15;
    the plan and the sections mark an open one N.O. by its tag. */
 export function mechCab(g, x, y, z, w, d, h, face, st) {
   const [fx, fy] = face, dw = (fx ? d : w) * 0.88, t = 0.024;
-  cabinet(g, x, y, z, w, d, h);
+  cabinet(g, x, y, z, w, d, h, false);
+  const { panel } = facePanel(g, [x + fx * w / 2, y + fy * d / 2, z], face);
+  panel(0, h * 0.06, dw + 0.02, h * 0.88, 0, 0.009, 'steelw');
+  for (let i = 0; i < 5; i++) {
+    panel(0, h * 0.16 + i * 0.028, dw * 0.55, 0.015, t, 0.005, 'steelw');
+    panel(0, h * 0.16 + i * 0.028 + 0.01, dw * 0.57, 0.009, t, 0.019, 'galv');
+  }
+  for (const offset of [-0.1, 0, 0.1]) gland(g, x - fy * offset, y + fx * offset, z, 0.021);
   const cx = x + fx * (w / 2 + t / 2), cy = y + fy * (d / 2 + t / 2);
   g.box(cx, cy, z + h * 0.07, fx ? t : dw, fx ? dw : t, h * 0.86, 'paint');   // door, same RAL 7035 grey as the cabinet
   const hx = x + fx * (w / 2 + t + 0.008), hy = y + fy * (d / 2 + t + 0.008);
@@ -70,6 +80,11 @@ export function baseHousing(g, y, zf, hh, hw, hd, monitor = true) {
   g.box(0, y, zf, hw + 0.08, hd + 0.08, 0.03, 'steel');
   g.box(0, y, zf + 0.03, hw, hd, hh - 0.03, 'alu');
   g.box(0, y, zf + hh - 0.03, hw + 0.06, hd + 0.06, 0.03, 'alu');          // cover plate
+  const d = new Detail(g);
+  for (const s of [-1, 1]) {
+    for (const f of [-1, 0, 1]) bolt(g, [f * hw * 0.46, y + s * hd * 0.46, zf + hh]);
+    for (const x of [-0.32, 0, 0.32]) d.box(hw * x, y + s * hd / 2, zf + 0.03, 0.028, 0.034, hh - 0.06, 'galv');
+  }
   if (monitor) {
     gdm(g, -hw / 2, y, zf + hh * 0.5, -1);
     g.box(-hw / 2 - 0.03, y + hd * 0.28, zf + hh * 0.5, 0.06, 0.07, 0.08, 'brass');   // gas fill valve
@@ -128,6 +143,7 @@ export function vacuum(P, ctx) {
   g.box(0, 0, zt, 2 * xa + 0.1, 2 * ya + 0.1, 0.05, 'steel');                    // the pole plate across the frame
   const ri = insR(P.colH), rv = insR(P.intH);
   ph.forEach((y, k) => {
+    boltCircle(g, [0, y, z0], 0.112, 4);
     g.ins(0, y, z0, P.colH, ri.r * 0.9, ri.rc * 1.1, P.mat);
     const z2 = z0 + P.colH;
     g.cyl(0, y, z2, Math.max(0.12, rv.rc * 1.9), 0.08, 'alu');                    // lower terminal casting

@@ -20,6 +20,7 @@
    Each component is in a file of its own (road.js, cable-trench.js, duct-crossing.js); this file
    holds the pieces they share. */
 
+import { Detail } from './detail.js';
 import { Geo, def, r2 } from './common.js';
 
 export const KERB = 0.15;                               // precast kerb width
@@ -53,6 +54,18 @@ export function kerbRun(g, face, sb) {
   face = dedupe(face);
   if (face.length < 2) return;
   const back = offsetLine(face, sb * KERB);
+  // Precast block joints spaced by distance around the return, including bends.
+  const d = new Detail(g);
+  let next = 0.9;
+  for (let i = 1; i < face.length; i++) {
+    const a = face[i - 1], b = face[i], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (; next < length; next += 0.9) {
+      const at = pts => pts[i - 1].map((x, k) => x + (pts[i][k] - x) * next / length);
+      const p = at(face), q = at(back);
+      d.tube([[...p, 0.005], [...p, KERB_UP], [...q, KERB_UP], [...q, 0.005]], 0.005, 'rubber');
+    }
+    next -= length;
+  }
   noPlan(g.slab(face.concat(back.slice().reverse()), -KERB_D, KERB_D + KERB_UP, 'kerb'));
   for (const pts of [face, back]) { const t = g.tube(pts.map(p => [p[0], p[1], KERB_UP]), 0.01, 'kerb'); t.planOnly = true; t.only2d = true; t.dc = 'kerb'; }
 }

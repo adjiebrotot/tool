@@ -37,6 +37,8 @@ for (const [type, d] of Object.entries(DEFS)) {
     assert.ok(part.prims.length && finite(part), label);
     if (d.kind === 'bay') assert.equal(part.term.length, 3, label);
     for (const q of part.prims) {
+      if (q.bore != null) assert.ok(q.bore > 0 && q.bore < q.r, label + ' bore');
+      if (q.hex) assert.ok(q.only3d && q.k === 'cyl' && q.r === q.r2, label + ' hex fitting');
       if (q.s) assert.ok(q.s.every(n => n > 0), label + ' box');
       if (q.len != null) assert.ok(q.len > 0 && q.r > 0, label + ' axial part');
       if (q.k === 'ins') assert.ok(q.rc < q.r && q.n >= 3, label + ' insulation');
@@ -52,6 +54,29 @@ for (const [type, d] of Object.entries(DEFS)) {
   }
 }
 console.log(Object.keys(DEFS).length, 'types,', builds, 'builds,', views, 'orthographic views');
+
+// Alternate 3D representations must leave their arrangement outlines intact.
+const trap = make('lt', { phases: 'L2', bird: 'yes' });
+const coil = trap.prims.find(q => q.k === 'tube' && q.m === 'coil');
+assert.ok(coil.only3d && coil.pts.length > 32);
+assert.ok(trap.prims.some(q => q.m === 'coil' && q.k === 'cyl' && q.only2d));
+near(Math.max(...coil.pts.map(p => Math.hypot(p[0], p[1]))) + coil.r, trap.P.coilD / 2);
+near(coil.pts.at(-1)[2] - coil.pts[0][2] + 2 * coil.r, trap.P.coilH);
+for (const cooling of ['ONAF', 'OFAF']) {
+  const fans = make('tx', { cooling }).prims;
+  const shrouds = fans.filter(q => q.m === 'cab' && q.bore);
+  assert.ok(shrouds.length);
+  assert.equal(fans.filter(q => q.m === 'fan').length, shrouds.length * 6);
+}
+for (const variant of ['cb', 'db', 'vb', 'pg']) {
+  const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv);
+  assert.ok(q, variant + ' moving fittings');
+  const [fitting] = place([q], [2, -1, 3], 0.83);
+  const open = movePrim(fitting, fitting.mv, 0, 1);
+  assert.ok(distance(open.p, fitting.p) > 0.01, variant);
+  near(distance(movePrim(open, fitting.mv, 1, 0).p, fitting.p), 0);
+}
+console.log('Winding envelope, cooling fans and moving hardware passed.');
 
 // Every link keeps its length throughout the stroke in either direction,
 // including on a rotated yard with unequal phase landing heights.
@@ -84,6 +109,13 @@ for (const n of [1, 3, 4, 5, 24]) {
   const bank = make('duct', { n, c: 0.82, d: 0.16, gap: 0.12 });
   const ducts = bank.prims.filter(q => q.m === 'duct');
   assert.equal(ducts.length, n);
+  const surround = bank.prims.find(q => q.bores);
+  assert.equal(surround.bores.length, n);
+  surround.bores.forEach(([y, z, r], i) => {
+    near(y, ducts[i].p[1]);
+    near(z + surround.c[2], ducts[i].p[2]);
+    near(r, ducts[i].r);
+  });
   near(Math.max(...ducts.map(q => q.p[2] + q.r)), -0.82);
   near(ducts.reduce((a, q) => a + q.p[1], 0), 0);
 }

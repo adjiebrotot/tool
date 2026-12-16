@@ -1,6 +1,7 @@
 /* Current transformer (ct): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other instrument transformers is in instr.js. */
 
+import { bolt, stays } from './detail.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, insR, support } from './common.js';
 import { CREEP, ctInsH, ctTank, base, itBase, flange, bellows, ctHead, p12, marshal } from './instr.js';
 
@@ -71,6 +72,8 @@ def({
         ztop = bellows(g, y, zc + 0.15 + Hh, Rh * 0.55, 0.16 + 0.0004 * c.Um);
       }
       p12(g, y, zm, Rh);
+      for (const u of [-0.09, 0.09]) for (const v of [0.03, 0.09])
+        bolt(g, [u, y - Rh - 0.106, zm + v], [0, -1, 0], 0.011);
       // Primary reconnection (series/parallel) housing on the head flank, its two link plates
       // bolted on the face
       g.box(0, y - Rh - 0.04, zm, 0.34, 0.1, 0.2, 'cab');
@@ -78,6 +81,7 @@ def({
       // A ring on the head where the maker fits one: from 245 kV on the hairpin (small head,
       // field concentrates), from 362 kV on the top-core head
       const ringR = (P.variant === 'tank' ? c.Um >= 245 : c.Um >= 362) ? Rh * 0.85 : 0;
+      if (ringR) stays(g, 0, y, ztop - 0.08, ztop - 0.1, ringR);
       if (ringR) g.ring(0, y, ztop - 0.1, ringR, 0.04);
       term.push({ a: [-(Rh + 0.33), y, zm], b: [Rh + 0.33, y, zm] });
       ctx.live.push({ k, lowZ: zc, insBase: zb, halfW: Math.max(Rh + 0.14, ringR ? ringR + 0.04 : 0) });

@@ -55,6 +55,12 @@ The references below identify what to review for each equipment family. They do 
 | Cable trench | Added adjustable cover thickness and lifting sockets. Carried the cover setting through the connected trench layout. | IEC 61936-1, IEC 60287 |
 | Duct crossing | Measured cover to the top duct, exposed clear spacing and centred incomplete rows inside the concrete. | IEC 61936-1, IEC 60287 |
 
+## Close-up geometry
+
+The builder, component viewer and 3D exports share the fittings in `builder/js/parts/detail.js`. A `Detail` writes into its parent geometry with `only3d` set. Use the moving assembly as its parent when adding a fitting to a switch blade. The fitting then follows the blade through rotation and travel. A simple outline marked `only2d` can represent a complex assembly on arrangement drawings. The line trap uses this approach for the winding and bird screen.
+
+The catalogue renders show installed equipment at finished grade, including the recessed stone surface in an oil bund. The downloaded model retains foundations and buried connections. The number of visible turns, fastener patterns, instrument pointers and plate markings illustrate construction. Use the selected manufacturer's drawings for fabrication dimensions and equipment data.
+
 ## Reproducing the checks
 
 Run `node substation-designer/_audit/components.mjs` from the repository root. It varies one parameter at a time at each of the ten voltage classes. The sweep covers default values, numerical endpoints and enumerated options. It checks geometry, three orthographic views of each default, linkage lengths, interlocks, carrier mounting, phase counts, duct cover, DXF layers and dimensions across the catalogue. It compares the published default SVG files with the current generator. Testing a parameter at an extreme checks the software's handling of that input. Only an engineering review can establish whether an equipment combination is suitable for service.

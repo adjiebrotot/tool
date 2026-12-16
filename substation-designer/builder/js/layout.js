@@ -38,8 +38,9 @@ import { pickMesh, gridGeom } from './earth.js';
 
 const D2R = Math.PI / 180;
 
-export function layout(d) {
-  const S = { prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
+// During automatic placement only the arrangement geometry is needed.
+export function layout(d, { drawingOnly = false } = {}) {
+  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
   for (const it of d.items) buildItem(S, d, it);
@@ -59,6 +60,7 @@ function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
   const P = resolveParams(defn, it.P, c);
   const out = defn.build(P, { c, net: S.net && S.net[it.id] });
+  if (S.drawingOnly) out.prims = out.prims.filter(q => !q.only3d);
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
   const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
   for (const p of place(out.prims, [it.x, it.y, 0], yaw, it.id, layer)) S.prims.push(p);
@@ -384,7 +386,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     }
     const toBay = v => [el.x + v[0] * sg, v[1] * sg, v[2]];
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
-    let out = defn.build(P, ctx), term = termsOf(out), local = place(out.prims, [el.x, 0, 0], rot), stag = null;
+    let out = defn.build(P, ctx), term = termsOf(out), stag = null;
     // A bus disconnector under its busbar goes on the diagonal: one pole under each busbar phase.
     if (bus && !reaches && !F.inline && !el.link && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
       const bxs = F.ph.map((y, k) => inv(nearestOnBus(bus, k, W([el.x, y, 0])))[0]);
@@ -401,15 +403,23 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       if (room && el.x > lo - reach - 0.5 && el.x < hi + reach + 0.5) {
         ctx = mk(dir);
         out = defn.build(P.support === 'common' ? Object.assign({}, P, { support: 'individual' }) : P, ctx);
-        term = termsOf(out); local = place(out.prims, [el.x, 0, 0], rot);
+        term = termsOf(out);
         const dx = term.map((t, k) => bxs[k] - (dir > 0 ? Math.min(t.a[0], t.b[0]) : Math.max(t.a[0], t.b[0])));
-        const phaseOf = y => F.ph.reduce((b, v, k) => Math.abs(v - y) < Math.abs(F.ph[b] - y) ? k : b, 0);
-        for (const p of local) shiftX(p, dx[phaseOf(primY(p))]);
         term = term.map((t, k) => { const o = {}; for (const key of Object.keys(t)) o[key] = [t[key][0] + dx[k], t[key][1], t[key][2]]; return o; });
         stag = { dir, dx };
       }
     }
-    for (const p of place(local, F.origin, F.yaw, el.id, 'eq')) S.prims.push(p);
+    // Only staggered poles need the intermediate bay frame. Compose
+    // the two rigid transforms for everything else, including the fittings.
+    const prims = S.drawingOnly ? out.prims.filter(q => !q.only3d) : out.prims;
+    if (stag) {
+      const local = place(prims, [el.x, 0, 0], rot);
+      const phaseOf = y => F.ph.reduce((b, v, k) => Math.abs(v - y) < Math.abs(F.ph[b] - y) ? k : b, 0);
+      for (const p of local) shiftX(p, stag.dx[phaseOf(primY(p))]);
+      for (const p of place(local, F.origin, F.yaw, el.id, 'eq')) S.prims.push(p);
+    } else {
+      for (const p of place(prims, W([el.x, 0, 0]), F.yaw + rot, el.id, 'eq')) S.prims.push(p);
+    }
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     placed.push(rec); byId[el.id] = rec; S.els[el.id] = rec;
     const mid = term[1] || term[0];
@@ -983,7 +993,7 @@ function siteWorks(S, d, g, o) {
   // Rough ground footprints (circles) of everything the items drew, to keep new things clear
   const busy = [];
   for (const q of S.prims) {
-    if (q.L === 'site' || q.m === 'cond' || q.m === 'steelw' || q.m === 'cable') continue;
+    if (q.only3d || q.L === 'site' || q.m === 'cond' || q.m === 'steelw' || q.m === 'cable') continue;
     if (q.k === 'box' && q.c[2] - q.s[2] / 2 < 3) busy.push([q.c[0], q.c[1], Math.hypot(q.s[0], q.s[1]) / 2]);
     else if ((q.k === 'cyl' || q.k === 'ins') && q.p[2] < 3) busy.push([q.p[0], q.p[1], Math.max(q.r, q.r2 || 0)]);
   }

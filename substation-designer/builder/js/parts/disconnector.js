@@ -1,6 +1,7 @@
 /* Disconnector (ds): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other disconnectors and earthing switches is in disconnectors.js. */
 
+import { Detail, bolt, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, DS_CB, DS_DB, SUPPORT, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
 import { PG_REACH, colR, column, palm, moving, mechBox, rod, ES_G, UP, QUARTER, sweep, arc, earthBlade } from './disconnectors.js';
 
@@ -75,7 +76,10 @@ def({
         const joint = (side, jointId, draw) => moving(g, open, {
           k: 'scissor', ax: [[1, 0, 0]], height, width, folded: 0.25, side, joint: jointId
         }, draw);
-        const pin = (q, X, Z) => q.cylAx([X, y - 0.12, Z], [X, y + 0.12, Z], 0.045, 'alu');
+        const pin = (q, X, Z) => {
+          q.cylAx([X, y - 0.12, Z], [X, y + 0.12, Z], 0.045, 'alu');
+          for (const s of [-1, 1]) bolt(q, [X, y + s * 0.12, Z], [0, s, 0], 0.027);
+        };
         pin(g, x, z0);
         for (const s of [-1, 1]) joint(s, 1, q => {
           for (const sy of [-0.07, 0.07])
@@ -124,6 +128,9 @@ def({
         g.cyl(x, y, zf1, turns ? 0.16 : 0.13, bh, 'galv');                                      // bearing housing
         column(g, x, y, zi, C, ri, P.mat);
         g.cyl(x, y, zt, 0.13, 0.12, 'alu');                                                      // head casting
+        const d = new Detail(g);
+        d.cyl(x, y, zf1 + bh * 0.3, turns ? 0.164 : 0.134, 0.018, 'steelw');
+        if (big) stays(g, x, y, zt + 0.07, zb, 0.3);
         if (big) g.ring(x, y, zb, 0.3, 0.035);
       }
       let reach = A / 2 + 0.1;
@@ -132,6 +139,7 @@ def({
         // The centre column turns the blade and its head a quarter, across the bay, to open
         const Lr = A / 2 - 0.1;
         moving(g, open, { k: 'rot', p: [0, y, zb], a: UP, ang: QUARTER }, q => {
+          for (const s of [-1, 1]) new Detail(q).cylAx([s * Lr, y, zb], [s * (Lr - 0.13), y, zb], rb * 1.1, 'cu');
           q.box(0, y, zh, 0.36, 0.2, 0.12, 'alu');
           q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.1, y, zb]], rb, 'alu');
         });
@@ -150,8 +158,14 @@ def({
         column(g, xo, y, zi, C, ri, P.mat);
         rod(g, [xo, y, zi + C], [-A / 2, y, zh + 0.1], 0.03);
         g.box(-A / 2 - 0.05, y, zh - 0.05, 0.42, 0.28, 0.3, 'alu');                 // hinge gearbox
+        const d = new Detail(g);
+        d.cylAx([-A / 2 + 0.1, y - 0.16, zb], [-A / 2 + 0.1, y + 0.16, zb], 0.066, 'steel');
+        for (const s of [-1, 1]) bolt(g, [-A / 2 + 0.1, y + s * 0.16, zb], [0, s, 0], 0.03);
         // The blade lifts on its hinge to stand upright when open
-        moving(g, open, { k: 'rot', p: [-A / 2 + 0.1, y, zb], a: [0, -1, 0], ang: QUARTER }, q => q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu'));
+        moving(g, open, { k: 'rot', p: [-A / 2 + 0.1, y, zb], a: [0, -1, 0], ang: QUARTER }, q => {
+          q.tube([[-A / 2 + 0.1, y, zb], [A / 2 - 0.02, y, zb]], rb, 'alu');
+          new Detail(q).cylAx([A / 2 - 0.18, y, zb], [A / 2 - 0.02, y, zb], rb * 1.08, 'cu');
+        });
         g.box(A / 2, y, zh, 0.24, 0.24, 0.12 + rb * 2, 'alu');                        // jaw
         g.cylAx([-A / 2 + 0.1, y + 0.1, zh - 0.1], [-A / 2 + A * 0.3, y + 0.1, zb - 0.05], 0.035, 'galv');   // balance spring
         g.cylAx([-A / 2 - 0.3, y, zb], [-A / 2 - 0.3, y, zb - 0.35], 0.07, 'galv');  // counterweight
@@ -172,6 +186,9 @@ def({
           moving(g, open, { k: 'rot', p: [s * A / 2, y, zb], a: UP, ang: -s * QUARTER }, q => {
             q.box(s * A / 2, y, zh, 0.3, 0.18, 0.1, 'alu');
             q.tube([[s * A / 2, y, zb], [s * 0.09, y, zb]], rb, 'alu');
+            const d = new Detail(q);
+            for (const f of [0.19, 0.24]) d.cylAx([s * f, y, zb], [s * (f + 0.025), y, zb], rb * 1.24, 'steel');
+            for (const side of [-1, 1]) bolt(q, [s * A / 2, y + side * 0.061, zh + 0.1]);
             if (s < 0) q.cylAx([-0.09, y, zb], [0.12, y, zb], rb * 0.55, 'cu');
             else {
               q.cylAx([0.2, y, zb], [0.14, y, zb], rb * 1.6, 'alu');

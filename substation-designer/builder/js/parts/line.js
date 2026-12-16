@@ -16,12 +16,7 @@
 import { Geo, insR, def, r2, interp, clearanceN, pad, pedestal, support, SUPPORT, SUPH, MAT } from './common.js';
 import { cvtDims, cvtStack } from './instr.js';
 
-// A metal flange, a thin disc, at height z.
-export const flange = (g, y, z, r, m = 'alu', h = 0.05) => g.cyl(0, y, z, r, h, m);
-// A flat terminal pad centred at x, at height z.
-export const tpad = (g, x, y, z, m = 'alu') => g.box(x, y, z - 0.015, 0.16, 0.12, 0.03, m);
-// A steel base plate the equipment bolts to on its support, from z.
-export const base = (g, y, z, s = 0.6) => g.box(0, y, z, s, s, 0.04, 'steel');
+export { flange, tpad, base } from './instr.js';
 // A flat terminal pad standing on edge (vertical), its face across x, centred at height z.
 export const vpad = (g, x, y, z, m = 'alu') => g.box(x, y, z - 0.08, 0.03, 0.12, 0.16, m);
 // Which phases (k 0, 1, 2 as L1, L2, L3) a phase selection takes

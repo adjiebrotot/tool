@@ -1,6 +1,7 @@
 /* Line trap (lt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
+import { Detail, bolt } from './detail.js';
 import { def, SUPH, r2, interp, MAT, Geo, insR, clearanceN, pad, pedestal } from './common.js';
 import { LT_MOUNT, PHASE_SEL, LT_D, vpad, onPhase, tri } from './line.js';
 import { cvtDims, cvtStack } from './instr.js';
@@ -38,9 +39,34 @@ def({
         g.cyl(0, y, zz, 0.12, 0.06, 'alu');
         for (let i = 0; i < 3; i++) g.box(0, y, zz, 2 * R * 0.98, 0.07, 0.06, 'alu', i * Math.PI / 3);
       }
-      g.cyl(0, y, zc + 0.06, R, P.coilH, 'coil');
+      g.cyl(0, y, zc + 0.06, R, P.coilH, 'coil').only2d = true;
+      const d = new Detail(g), bottom = zc + 0.06;
+      // Open winding on six longitudinal spacers. Leave the tuning unit visible
+      // through the bore and the gaps between turns.
+      const n = Math.min(48, Math.ceil(P.coilH / 0.035)), pitch = P.coilH / n;
+      const wire = pitch * 0.44, turns = [];
+      for (let i = 0; i <= n * 32; i++) {
+        const a = Math.PI * i / 16;
+        turns.push([(R - wire) * Math.cos(a), y + (R - wire) * Math.sin(a), bottom + wire + (P.coilH - 2 * wire) * i / (n * 32)]);
+      }
+      d.tube(turns, wire, 'coil');
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * i / 3, x = (R - 0.028) * Math.cos(a), dy = (R - 0.028) * Math.sin(a);
+        d.box(x, y + dy, bottom, 0.052, 0.045, P.coilH, 'paint', a);
+        bolt(g, [x, y + dy, zt + 0.06]);
+      }
+      d.cyl(0, y, bottom, 0.044, P.coilH, 'galv');
+      d.cyl(0, y, bottom + P.coilH * 0.14, 0.103, P.coilH * 0.72, 'cab');
       for (const f of [1 / 3, 2 / 3]) g.ring(0, y, zc + 0.06 + P.coilH * f, R, 0.012);
-      if (P.bird === 'yes') g.cyl(0, y, zt + 0.06, R * 0.97, 0.02, 'fence');
+      if (P.bird === 'yes') {
+        g.cyl(0, y, zt + 0.06, R * 0.97, 0.02, 'fence').only2d = true;
+        for (let offset = 0.05 - R; offset < R; offset += 0.075) {
+          const half = Math.sqrt(R ** 2 - offset ** 2);
+          d.box(offset, y, zt + 0.06, 0.01, 2 * half, 0.01, 'galv');
+          d.box(0, y + offset, zt + 0.07, 2 * half, 0.01, 0.01, 'galv');
+        }
+        d.ring(0, y, zt + 0.07, R, 0.011, 'steel');
+      }
       if (big) { g.ring(0, y, zt + 0.03, R + 0.06, 0.04); g.ring(0, y, zc + 0.03, R + 0.06, 0.04); }
       return [-1, 1].map(s => {
         const lower = P.mount === 'cvt' ? (ctx.lineSide || 1) : -1;
@@ -92,6 +118,12 @@ def({
         g.cyl(0, y, z0, R * 0.62, 0.04, 'steel');
         for (const [dx, dy] of tri(R * 0.55)) g.ins(dx, y + dy, z0 + 0.04, P.insH, ri.r * 0.8, ri.rc * 0.8, P.mat);
         zc = z0 + 0.04 + P.insH;
+        // The three post centres fall between the six winding spacers.
+        const d = new Detail(g);
+        for (const [dx, dy] of tri(R * 0.55)) {
+          d.cyl(dx, y + dy, zc, ri.rc * 1.2, 0.052, 'steel');
+          d.box(dx / 2, y + dy / 2, zc, R * 0.55, 0.085, 0.05, 'alu', Math.atan2(dy, dx));
+        }
         insBase = z0;
       }
       const [a, b] = coil(y, zc);

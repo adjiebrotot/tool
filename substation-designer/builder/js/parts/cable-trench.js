@@ -40,7 +40,12 @@ def({
       const x = c0 + cl * (i + 0.5);
       g.box(x, 0, up - ct, cl - 0.01, W, ct, 'tcov');
       // Flush lifting sockets, a pair on each removable cover
-      if (cl > 0.2) for (const side of [-1, 1]) only3d(g.cyl(x, side * W * 0.31, up, 0.019, 0.002, 'steel'));
+      if (cl > 0.2) for (const side of [-1, 1]) {
+        const y = side * W * 0.31;
+        only3d(g.cyl(x, y, up, 0.027, 0.002, 'steelw'));
+        only3d(g.cyl(x, y, up + 0.002, 0.02, 0.004, 'galv')).bore = 0.013;
+        only3d(g.box(x, side * (W / 2 - 0.013), up, cl - 0.01, 0.024, 0.003, 'galv'));
+      }
     }
     // A galvanised angle along each top edge, which the covers bed on and which takes the traffic's knocks
     if (W >= 0.5) for (const sd of [1, -1]) only3d(g.box(xm, sd * (W / 2 - 0.025), up - ct - 0.005, L, 0.05, 0.005, 'galv'));

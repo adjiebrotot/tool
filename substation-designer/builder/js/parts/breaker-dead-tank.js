@@ -1,7 +1,8 @@
 /* Circuit breaker (dead tank) (cbdt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other circuit breakers is in breakers.js. */
 
-import { def, STATE, r2, interp, MAT, Geo, insR, PLINTH, pad } from './common.js';
+import { Detail, boltCircle, stays } from './detail.js';
+import { def, STATE, r2, interp, MAT, Geo, insR, PLINTH, pad, anchors } from './common.js';
 import { DT_PP, DT_BUSH, dt, palmW, earthPad, mechCab, gdm, palm } from './breakers.js';
 
 def({
@@ -38,6 +39,7 @@ def({
       for (const x of [-xl, xl]) {
         for (const y of [ya, yb]) {
           pad(g, x, y, 0.6, PLINTH);
+          anchors(g, x, y, PLINTH + 0.025, 0.36);
           g.box(x, y, PLINTH, 0.36, 0.36, 0.025, 'steel');
           g.box(x, y, PLINTH + 0.025, 0.2, 0.2, zb - 0.25 - PLINTH - 0.025, 'steel');
         }
@@ -74,6 +76,14 @@ def({
     }
     ph.forEach((y, k) => {
       for (const x of [-xl, xl]) if (zt - zb - rt * 0.6 > 0.02) g.box(x, y, zb, 0.25, 0.5, zt - zb - rt * 0.6, 'steel');
+      const detail = new Detail(g);
+      boltCircle(g, [0, y, zt + rt + 0.05], 0.168, 8);
+      for (const s of [-1, 1]) {
+        boltCircle(g, [s * (Lt / 2 + 0.05), y, zt], rt + 0.024, 16, [s, 0, 0], 0.017);
+        detail.cylAx([s * Lt / 2, y, zt], [s * (Lt / 2 + 0.01), y, zt], rt + 0.053, 'steelw');
+        // Two saddles wrap the shell at the support beams.
+        detail.cylAx([s * xl - 0.063, y, zt], [s * xl + 0.063, y, zt], rt + 0.018, 'steel');
+      }
       g.cylAx([-Lt / 2, y, zt], [Lt / 2, y, zt], rt, 'tank');
       for (const s of [-1, 1]) {
         g.cylAx([s * (Lt / 2 - 0.04), y, zt], [s * (Lt / 2 + 0.05), y, zt], rt + 0.05, 'tank');      // end flange
@@ -81,7 +91,10 @@ def({
       }
       g.cyl(0, y, zt + rt - 0.03, 0.2, 0.08, 'tank');          // manhole cover
       g.cylAx([0, y, zb - 0.05], [0, y, zt - rt + 0.05], 0.1, 'tank');
-      gdm(g, 0.25, y, zt - rt * 0.55, 1);
+      gdm(g, 0.25, y, zt - rt * 0.55, 1, true);
+      // Bring the instrument out past the curved wall.
+      detail.cylAx([0.25, y, zt - rt * 0.55], [0.25, y - rt, zt - rt * 0.55], 0.022, 'brass');
+      gdm(detail, 0.25, y - rt, zt - rt * 0.55, -1);
       g.box(0.25, y - rt - 0.02, zt - 0.1, 0.1, 0.03, 0.14, 'sign').only3d = 1;   // nameplate on the tank
       const ends = [], sy = Math.sign(y), cl = Math.cos(lean);
       for (const s of [-1, 1]) {
@@ -93,12 +106,16 @@ def({
         g.cylAx(b, p0, 0.22, 'tank');                       // turret
         const p1 = at(p0, Lct);
         g.cylAx(p0, p1, Rct, 'tank');                        // bushing CT housing
+        detail.cylAx(p0, at(p0, 0.04), Rct + 0.018, 'steel');
+        detail.cylAx(at(p1, -0.04), p1, Rct + 0.018, 'steel');
+        boltCircle(g, p1, Rct * 0.92, 10, d);
         const pb = at(p1, 0.06);
         g.cylAx(p1, pb, Rct * 0.75, 'tank');                 // bushing flange
         const p2 = at(pb, P.bushL);
         g.insAx(pb, p2, ri.r * 1.05, ri.rc * 1.6, P.mat);
         const p3 = at(p2, 0.18);
         g.cylAx(p2, p3, 0.12, 'alu');
+        if (c.Um >= 245) stays(g, p2[0], p2[1], p2[2] + 0.05, p2[2] - 0.05, 0.2 + 0.0004 * c.Um);
         if (c.Um >= 245) g.ring(p2[0], p2[1], p2[2] - 0.05, 0.2 + 0.0004 * c.Um, 0.035);
         palm(g, p3[0], p3[1], p3[2], s * 0.24, pw);
         ends.push([p3[0] + s * 0.12, p3[1], p3[2]]);

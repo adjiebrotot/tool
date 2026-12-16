@@ -17,6 +17,7 @@
    Each component is in a file of its own (control-building.js, marshalling-kiosk.js, diesel-generator.js); this file
    holds the pieces they share. */
 
+import { Detail, face } from './detail.js';
 import { Geo, def, r2, riser } from './common.js';
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -35,7 +36,18 @@ export function wallRun(g, ax, c, a, b, t, z0, z1, ops = [], zf = 0.3) {
   let u = a;
   for (const o of ops.slice().sort((p, q) => p.a - q.a)) {
     bx(u, o.a, z0, z1, 'bld');
+    const d = new Detail(g), side = o.side || 1;
+    const trim = (u, z, w, h, off, depth, m) =>
+      d.box(...XY(ax, u, c + side * off), z, ...XY(ax, w, depth), h, m);
+    const start = o.type === 'win' ? o.sill : zf;
+    for (const x of [o.a, o.b]) trim(x, start, 0.06, o.head - start, 0, t + 0.02, 'roof');
+    trim((o.a + o.b) / 2, o.head - 0.04, o.b - o.a, 0.06, 0, t + 0.02, 'roof');
     if (o.type === 'win') {
+      trim((o.a + o.b) / 2, o.sill, o.b - o.a, 0.05, 0, 0.12, 'roof');
+      if (!o.m) {
+        trim((o.a + o.b) / 2, o.sill, 0.05, o.head - o.sill, 0, 0.105, 'roof');
+        trim((o.a + o.b) / 2, o.head - 0.3, o.b - o.a, 0.04, 0, 0.105, 'roof');
+      }
       bx(o.a, o.b, z0, o.sill, 'bld');
       bx(o.a, o.b, o.sill, o.head, o.m || 'glass', o.m ? t * 0.6 : 0.06);
       const hd = bx(o.a, o.b, o.head, z1, 'bld'); if (hd) hd.noPlan = 1;
@@ -44,6 +56,12 @@ export function wallRun(g, ax, c, a, b, t, z0, z1, ops = [], zf = 0.3) {
       const hd = bx(o.a, o.b, o.head, z1, 'bld'); if (hd) hd.noPlan = 1;
       const n = o.leaves || 1, w = (o.b - o.a) / n;
       for (let i = 0; i < n; i++) {
+        const sign = i || o.hinge === 'b' ? -1 : 1, u = o.a + (i + 0.5) * w;
+        const latch = u + sign * (w / 2 - 0.11);
+        trim(latch, zf + 0.91, 0.068, 0.23, 0.035, 0.021, 'steelw');
+        trim(latch - sign * 0.05, zf + 1.06, 0.165, 0.024, 0.067, 0.05, 'alu');
+        trim(u, zf + 0.04, w - 0.08, 0.19, 0.03, 0.012, 'galv');
+        for (const z of [zf + 0.23, o.head - 0.36]) trim(u - sign * (w / 2 - 0.046), z, 0.054, 0.15, 0.04, 0.04, 'galv');
         const lf = bx(o.a + i * w + 0.01, o.a + (i + 1) * w - 0.01, zf, o.head, 'door', 0.05); if (lf) lf.noPlan = 1;
       }
       swing(g, ax, c, t, o, zf);
@@ -89,6 +107,11 @@ export function panel(g, ax, u, v, w, d, h, z, m = 'cab', front = -1) {
   g.box(x, y, z, dx, dy, h, m);
   const [fx, fy] = XY(ax, u, v + front * (d / 2 + 0.005)), [fdx, fdy] = XY(ax, w - 0.08, 0.01);
   g.box(fx, fy, z + 0.1, fdx, fdy, h - 0.25, 'door').noPlan = 1;
+  const { panel: insert } = face(g, [fx, fy, z], XY(ax, 0, front));
+  insert(0, h * 0.62, w * 0.6, 0.32, 0.005, 0.03, 'steelw');
+  insert(0, h * 0.67, w * 0.43, 0.15, 0.035, 0.008, 'glass');
+  insert(0, h * 0.85, w * 0.56, 0.066, 0.005, 0.012, 'sign');
+  for (const s of [-1, 1]) insert(s * 0.055, h * 0.48, 0.045, 0.045, 0.005, 0.023, s < 0 ? 'indC' : 'indO');
   const a = XY(ax, u - w / 2 + 0.03, v + front * d * 0.3), b = XY(ax, u + w / 2 - 0.03, v + front * d * 0.3);
   g.tube([[a[0], a[1], z + h + 0.01], [b[0], b[1], z + h + 0.01]], 0.004, 'sym').planOnly = 1;
 }
