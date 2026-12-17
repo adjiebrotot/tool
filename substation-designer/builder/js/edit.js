@@ -29,10 +29,13 @@ export function freeCol(y, near) {
 }
 
 const KIND_NAME = { line: 'Line', cable: 'Cable', tx: 'Transformer', coupler: 'Bus coupler', spare: 'Future bay' };
-function nextName(y, kind) {
+function nextName(y, kind, preferred) {
   const base = KIND_NAME[kind] || 'Bay';
   if (kind === 'coupler' || kind === 'spare') return base;
-  let n = 1; while (y.bays.some(b => b.name === base + ' ' + n || b.name.indexOf('(' + base + ' ' + n) >= 0 || b.name.indexOf(', ' + base + ' ' + n + ')') >= 0)) n++;
+  const used = name => y.bays.some(b => b.name === name || b.name.includes('(' + name + ',') ||
+    b.name.includes('(' + name + ')') || b.name.includes(', ' + name + ')'));
+  if (preferred && !used(preferred)) return preferred;
+  let n = 1; while (used(base + ' ' + n)) n++;
   return base + ' ' + n;
 }
 
@@ -295,6 +298,33 @@ export function moveBay(d, bayId, col, side) {
   place(bay, col, side);
   if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
   return true;
+}
+
+// A line end keeps its position, orientation, identity and any high-level span link.
+// A breaker-and-a-half diameter has two independent circuits and keeps its bay kind.
+export function retermLine(y, bay, el, type) {
+  if (!['gantry', 'cse'].includes(el.type) || !['gantry', 'cse'].includes(type) || type === el.type) return;
+  const open = type === 'gantry';
+  if (/^[GX]\d+$/.test(el.desig)) el.desig = (open ? 'G' : 'X') + el.desig.slice(1);
+  const previous = el.P;
+  el.type = type;
+  el.P = el.otherEndP || {};
+  if (previous && Object.keys(previous).length) el.otherEndP = previous;
+  else delete el.otherEndP;
+  const kind = open ? 'line' : 'cable';
+  const rename = name => /^(Line|Cable) \d+$/.test(name)
+    ? nextName(y, kind, name.replace(/^\w+/, KIND_NAME[kind])) : name;
+  // Keep user labels. The SLD reads the generated circuit names out of the diameter title.
+  if (y.scheme !== 'bh') {
+    bay.kind = kind;
+    bay.name = rename(bay.name);
+  } else {
+    const title = /^(Diameter \d+) \(([^)]+)\)$/.exec(bay.name);
+    if (!title) return;
+    const names = title[2].split(', '), index = el.rot === 180 ? 0 : names.length - 1;
+    names[index] = rename(names[index]);
+    bay.name = title[1] + ' (' + names.join(', ') + ')';
+  }
 }
 
 /* ---- A transformer's connections ------------------------------------------------------------

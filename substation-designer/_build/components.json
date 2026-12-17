@@ -5221,7 +5221,7 @@
     "k": "a",
     "label": "Crossarm reach",
     "unit": "m",
-    "tip": "From the tower axis to the insulator attachment. The middle arm reaches 10% further.",
+    "tip": "From the tower axis to the insulator attachment. The middle and upper arms reach 15% and 30% further to separate the phases in plan.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5246,14 +5246,14 @@
    },
    {
     "k": "cable",
-    "label": "Cable sealing ends",
+    "label": "Line connections",
     "unit": "",
     "tip": "Three sealing ends and their arresters on the structure, the cable coming up out of the ground to them and jumpered up to the line.",
     "tipOpts": null,
     "opts": [
      [
       "no",
-      "None, an overhead line"
+      "Open-air conductors on both sides"
      ],
      [
       "yes",
@@ -5330,15 +5330,15 @@
      "cable": "no",
      "mat": "poly",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 50
     },
     "dims": {
-     "L": 18.39,
+     "L": 18.18,
      "W": 3,
      "H": 13.7
     },
-    "glb": 312156
+    "glb": 380400
    },
    "transmission-tower-66kv": {
     "variant": "",
@@ -5357,15 +5357,15 @@
      "cable": "no",
      "mat": "poly",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 50
     },
     "dims": {
-     "L": 10.75,
-     "W": 5.32,
+     "L": 18.57,
+     "W": 6.24,
      "H": 24.2
     },
-    "glb": 727352
+    "glb": 871768
    },
    "transmission-tower-132kv": {
     "variant": "",
@@ -5384,15 +5384,15 @@
      "cable": "no",
      "mat": "glass",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 65
     },
     "dims": {
-     "L": 13.93,
-     "W": 9.06,
+     "L": 20.05,
+     "W": 10.66,
      "H": 34.48
     },
-    "glb": 1003220
+    "glb": 1138812
    },
    "transmission-tower-220kv": {
     "variant": "",
@@ -5411,15 +5411,15 @@
      "cable": "no",
      "mat": "glass",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 65
     },
     "dims": {
-     "L": 15.81,
-     "W": 12.36,
+     "L": 22.23,
+     "W": 15.62,
      "H": 40.08
     },
-    "glb": 1468728
+    "glb": 1649460
    },
    "transmission-tower-400kv": {
     "variant": "",
@@ -5438,15 +5438,15 @@
      "cable": "no",
      "mat": "glass",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 65
     },
     "dims": {
-     "L": 19.61,
-     "W": 17.21,
+     "L": 27.16,
+     "W": 21.3,
      "H": 52.18
     },
-    "glb": 5480932
+    "glb": 5730736
    },
    "transmission-tower-500kv": {
     "variant": "",
@@ -5465,15 +5465,15 @@
      "cable": "no",
      "mat": "glass",
      "span": 8,
-     "back": 0,
+     "back": 8,
      "shedPitch": 65
     },
     "dims": {
-     "L": 21.55,
-     "W": 23.2,
+     "L": 30.46,
+     "W": 24.63,
      "H": 38.03
     },
-    "glb": 2905876
+    "glb": 3070560
    }
   }
  }

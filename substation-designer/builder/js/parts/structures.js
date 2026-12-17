@@ -235,7 +235,8 @@ export function bundleSag(p, q, ratio = 0.015) {
    k of that), so near the gantry it falls away on a curve. dy draws it in towards the tower's
    narrower crossarm. */
 export function lineStub(p, len, k, dy) {
-  const Ls = 120, d = 0.04 * Ls * k, n = Math.max(6, Math.round(len / 1.5)), out = [];
+  // A user can show a full span up to 200 m. Never extrapolate up past its far support.
+  const Ls = Math.max(120, len), d = 0.04 * Ls * k, n = Math.max(6, Math.round(len / 1.5)), out = [];
   for (let i = 0; i <= n; i++) {
     const x = len * i / n, u = x / Ls;
     out.push([p[0] + x, p[1] + dy * i / n, p[2] - 4 * d * u * (1 - u)]);

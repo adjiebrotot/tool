@@ -16,7 +16,7 @@ import { glyph, catOf } from './icons.js';
 import { isPoly, area as plotArea } from '../plot.js';
 import { fenceEdges, sideWords } from '../grips.js';
 import { outlineWords } from '../outline.js';
-import { txCabled, retermTx } from '../edit.js';
+import { txCabled, retermTx, retermLine } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
@@ -280,6 +280,17 @@ export function createInspector(app, host) {
     return wrap;
   }
 
+  function lineConnection(bay, e) {
+    if (!['line', 'cable'].includes(bay.kind) || !app.S.els[e.id]?.exit) return null;
+    return select({ label: 'Line connection (' + e.desig + ')', value: e.type,
+      opts: [['gantry', 'Open-air conductor'], ['cse', 'Cable sealing end']],
+      tip: 'An open span runs between the entry gantry and the tower. A cable runs underground to a transition structure.',
+      onChange: v => edit('Change line connection', d => {
+        const f = findAny(d, e.id);
+        if (f) retermLine(f.yard, f.bay, f.el, v);
+      }) });
+  }
+
   /* ---- A bay ---- */
   function bayPanel(y, bay) {
     const set = (label, fn) => edit(label, d => { const f = findAny(d, bay.id); if (f) fn(f.bay, f.yard, d); });
@@ -291,6 +302,10 @@ export function createInspector(app, host) {
     if (!bay.inline) {
       g.appendChild(two(num({ label: 'Column', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the west end of the busbars (or the start, turned).', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }),
         select({ label: 'Side', value: bay.side, opts: [[1, 'Front'], [-1, 'Back']], onChange: v => app.moveBay(bay.id, bay.col, +v) })));
+    }
+    for (const e of bay.eq) {
+      const connection = lineConnection(bay, e);
+      if (connection) g.appendChild(connection);
     }
     const fed = app.d.items.filter(i => i.type === 'tx' || i.type === 'reactor' || i.type === 'capbank' || i.type === 'aux');
     if (fed.length || bay.feeds) {
@@ -368,6 +383,7 @@ export function createInspector(app, host) {
     const spanOk = !EQ_RULES[e.type] || EQ_RULES[e.type].link || e.link;
     const others = spanOk ? bay.eq.filter(x => x.id !== e.id).sort((a, b) => a.x - b.x) : [];
     wrap.appendChild(group('Placement',
+      lineConnection(bay, e),
       two(text({ label: 'Designation', value: e.desig, tip: 'IEC 81346 letter code: Q0 breaker, Q1/Q2 bus disconnectors, Q9 line disconnector, Q8 earthing, T1 CT, T5 VT, F1 arrester.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
         num({ label: 'Along the bay', unit: 'm', value: e.x, min: -200, max: 400, step: 0.05, tip: 'From the bay origin on the busbar axis, outwards.', onChange: v => set('Move ' + (e.desig || 'it'), el => { el.x = v || 0; }) })),
       two(select({ label: 'Faces', value: e.rot === 180 ? 180 : 0, opts: [[0, 'Outwards'], [180, 'Turned round']], onChange: v => set('Turn ' + (e.desig || 'it'), el => { el.rot = +v; }) }),

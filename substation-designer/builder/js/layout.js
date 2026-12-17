@@ -49,7 +49,7 @@ export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
   if (includeSite) buildSite(S, d);
-  if (S.tl) buildLines(S, d);
+  if (S.tl) buildLines(S);
   return S;
 }
 
@@ -410,7 +410,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const mk = (dir = bx != null && bx > el.x + 0.5 ? -1 : 1) =>
       ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null, lineSide: dir * sg });
     let ctx = mk();
-    if (S.tl && (el.type === 'gantry' || el.type === 'cse') && exits(el)) ctx.noStub = true;
+    const exit = (el.type === 'gantry' || el.type === 'cse') && exits(el);
+    if (S.tl && exit) ctx.noStub = true;
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
       const dx = [], zs = [];
@@ -460,7 +461,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     // A gantry's line-side dead ends and earthwire clamps, in the bay's frame
     if (out.ends) { rec.ends = out.ends.map(toBay); rec.tips = (out.tips || []).map(toBay); }
-    if (ctx.noStub) rec.exit = true;
+    if (out.pins?.length) { rec.pins = out.pins.map(toBay); rec.toBay = inv; }
+    if (exit) rec.exit = true;
     placed.push(rec); byId[el.id] = rec; S.els[el.id] = rec;
     const mid = term[1] || term[0];
     const tz = mid ? Math.max(...Object.values(mid).map(v => v[2])) : 3;

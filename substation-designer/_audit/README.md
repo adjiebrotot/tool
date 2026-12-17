@@ -18,6 +18,9 @@ transformers or the bays in another order; a gate squeezed into a corner passes 
 and the 400 kV breaker-and-a-half yard is not expected in the L, whose arms are narrower than its
 diameters. Each fit must take under 15 seconds.
 
+Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
+wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
+
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).
 

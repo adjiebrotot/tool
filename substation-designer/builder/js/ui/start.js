@@ -111,6 +111,8 @@ export function createStart(app, overlay, body) {
           select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, onChange: v => set('lv', +v) })),
         two(select({ label: 'Lower voltage side', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']], onChange: v => set('lvMode', v) }),
           qb.lvMode === 'outdoor' ? num({ label: 'Its feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) }) : h('div')),
+        qb.lvMode === 'outdoor' && qb.lvFeeders > 0 ? select({ label: 'Outgoing feeder connection', value: qb.feederConn,
+          opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) }) : null,
         two(select({ label: 'HV connection', value: qb.hvConn, opts: [['bush', 'Open bushings'], ['cable', 'Cable']], tip: '', tipOpts: {
           bush: 'a strung connection from the bay\'s arresters to bushings on the tank cover.',
           cable: 'sealing ends at the end of the bay and a cable to an oil-filled cable box on the tank (EN 50299), for a tight site or a GIS.' }, onChange: v => set('hvConn', v) }),

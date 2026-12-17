@@ -622,7 +622,7 @@ function textAt(x, y, s, cls = 'sd-t', anchor = 'middle', rot = 0, size) {
 /* A linear dimension between paper points a and b, its line offset by off (mm) to the left of
    a→b, value in metres. The value stands over the line, read from the bottom or the right
    (ISO 129-1), and goes outside the extension lines when it would not fit between them. */
-function dim(a, b, off, value, sw, label, T) {
+function dim(a, b, off, value, sw, label, T, lettering = text) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   if (L < 0.5) return '';
   const fs = T ? T.note : 3.57, ah = T ? Math.max(2.5, T.h.note) : 2.5;
@@ -646,7 +646,7 @@ function dim(a, b, off, value, sw, label, T) {
     const sx = Math.sign(upx) || -1;
     return ext(a, A) + ext(b, B) + '<line class="sd-dim" x1="' + f2(A[0]) + '" y1="' + f2(A[1]) + '" x2="' + f2(B[0]) + '" y2="' + f2(B[1]) + '"/>' +
       (inside ? ar(A, 1) + ar(B, -1) : ar(A, -1) + ar(B, 1)) +
-      text(mx + sx * (gap + 0.6), my + hc / 2, tx, 'sd-dt', sx < 0 ? 'end' : 'start', 0, fs);
+      lettering(mx + sx * (gap + 0.6), my + hc / 2, tx, 'sd-dt', sx < 0 ? 'end' : 'start', 0, fs);
   }
   if (w + 2 > L) {   // too long to sit between: beside the end the text reads towards
     const e = ux * Math.cos(r) + uy * Math.sin(r) >= 0 ? B : A, dir = e === B ? 1 : -1;
@@ -654,7 +654,7 @@ function dim(a, b, off, value, sw, label, T) {
   }
   return ext(a, A) + ext(b, B) + '<line class="sd-dim" x1="' + f2(A[0]) + '" y1="' + f2(A[1]) + '" x2="' + f2(B[0]) + '" y2="' + f2(B[1]) + '"/>' +
     (inside ? ar(A, 1) + ar(B, -1) : ar(A, -1) + ar(B, 1)) +
-    text(mx + upx * gap, my + upy * gap, tx, 'sd-dt', 'middle', ang, fs);
+    lettering(mx + upx * gap, my + upy * gap, tx, 'sd-dt', 'middle', ang, fs);
 }
 
 /* ---- Plan annotation ----------------------------------------------------------------------- */
@@ -919,7 +919,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   }
   if (d.draw.dims !== false) {
     // Site: overall width and depth outside the boundary, the fence setback
-    const B = site.boundary;
+    const B = site.boundary, dimText = S.tl ? haloed : text;
     // Offset to the side away from the site's centre, whichever way the boundary runs
     const cen = xy([site.W / 2, site.D / 2]);
     // and past any grid bubbles or marks that stand outside the boundary there
@@ -943,12 +943,12 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         if (L < 4) continue;
         const pa = PB[i], pb = PB[(i + 1) % n], dx = pb[0] - pa[0], dy = pb[1] - pa[1], l = Math.hypot(dx, dy) || 1;
         const out = !pip([(pa[0] + pb[0]) / 2 + dy / l * 0.5, (pa[1] + pb[1]) / 2 - dx / l * 0.5], PB);
-        o.push(dim(pa, pb, outOff(pa, pb, 10, out ? 1 : -1), Math.round(L * 10) / 10, sw, null, T));
+        o.push(dim(pa, pb, outOff(pa, pb, 10, out ? 1 : -1), Math.round(L * 10) / 10, sw, null, T, dimText));
       }
     } else {
-      o.push(dim(xy(B[0]), xy(B[1]), outOff(xy(B[0]), xy(B[1]), 14), site.W, sw, null, T));
-      o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T));
-      if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T));
+      o.push(dim(xy(B[0]), xy(B[1]), outOff(xy(B[0]), xy(B[1]), 14), site.W, sw, null, T, dimText));
+      o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T, dimText));
+      if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T, dimText));
     }
     // Each yard: the bay chain along its busbars, the bay length
     for (const yi of S.yards) {
@@ -1042,7 +1042,14 @@ function yardGeom(S, yi, d, k, T, xy) {
     const sE = edge(sg), w = 40 / k, B = box([U(c0 * c.W, sE), U((c1 + 1) * c.W, sE), U(c0 * c.W, sE + sg * w), U((c1 + 1) * c.W, sE + sg * w)]);
     return others.filter(q => B[0] < q[2] && B[2] > q[0] && B[1] < q[3] && B[3] > q[1]).length;
   };
-  const sg = hits(1) > hits(-1) ? -1 : 1, sMax = edge(sg);
+  const sg = hits(1) > hits(-1) ? -1 : 1;
+  let sMax = edge(sg);
+  for (const line of S.lines || []) {
+    if (line.set[0].yard !== y.id) continue;
+    const [x, yEnd] = line.end;
+    const along = (yEnd - y.y) * cs - (x - y.x) * sn;
+    if (sg * along > sg * sMax) sMax = along + sg * 2 / k;
+  }
   return { U, sMax, sg, c0, c1, c, bays };
 }
 /* A section mark for bay b on the plan: { svg, box } in paper mm */
@@ -1060,7 +1067,7 @@ function secMark(S, b, xy, T, at, dir, small) {
   const svg = '<line class="sd-secm" x1="' + f2(e0[0]) + '" y1="' + f2(e0[1]) + '" x2="' + f2(p1[0]) + '" y2="' + f2(p1[1]) + '"/>' +
     '<line class="sd-dim" x1="' + f2(p1[0]) + '" y1="' + f2(p1[1]) + '" x2="' + f2(t[0] - vx * 1.6) + '" y2="' + f2(t[1] - vy * 1.6) + '" style="stroke-width:0.35"/>' +
     '<path class="sd-arrow" d="M' + f2(t[0]) + ' ' + f2(t[1]) + 'L' + f2(t[0] - vx * 2.2 - vy * aw) + ' ' + f2(t[1] - vy * 2.2 + vx * aw) + 'L' + f2(t[0] - vx * 2.2 + vy * aw) + ' ' + f2(t[1] - vy * 2.2 - vx * aw) + 'Z"/>' +
-    text(lc[0], lc[1] + T.h.sec / 2, L, 'sd-sec', 'middle', 0, T.sec);
+    (S.tl ? haloed : text)(lc[0], lc[1] + T.h.sec / 2, L, 'sd-sec', 'middle', 0, T.sec);
   const xs = [e0[0], p1[0], t[0], lc[0] - T.h.sec, lc[0] + T.h.sec], ys = [e0[1], p1[1], t[1], lc[1] - T.h.sec * 0.7, lc[1] + T.h.sec * 0.7];
   return { svg, box: [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5, Math.max(...xs) + 0.5, Math.max(...ys) + 0.5] };
 }
