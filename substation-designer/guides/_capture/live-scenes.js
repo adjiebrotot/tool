@@ -47,18 +47,23 @@ export const SCENES = [
     },
   },
   {
-    // A first visit: the start dialog, the Quick Builder and the templates.
+    // A first visit: the start dialog, the Quick Builder beside its sketches, then the templates.
     name: 'start',
     async run(S) {
       S.begin();
       S.mark('The Quick Builder');
-      await S.focus('.sdb-qb', { pad: 30 });
-      await S.moveTo({ text: 'Busbar scheme', in: '.sdb-qb' }, { ms: 700 });
-      await S.wait(1400);
+      await S.focus('#sdbStart .sdb-dlg', { pad: 16 });
+      await S.click('#sdbStartMode [data-val="qb"]', { after: 900 });
+      // A third line: the plan and the single line diagram redraw with it
+      await S.fill('[data-k="lines"] input', '3', { after: 900 });
+      await S.moveTo('.sdb-pv-plan', { ms: 700 });
+      await S.wait(1200);
+      await S.moveTo('.sdb-pv-sld', { ms: 600 });
+      await S.wait(1000);
       await S.moveTo('.sdb-qb-sum', { ms: 600 });
       await S.wait(1400);
       S.mark('Or a template');
-      await S.focus('.sdb-start-right', { pad: 30 });
+      await S.click('#sdbStartMode [data-val="tpl"]', { after: 900 });
       await S.moveTo('.sdb-tpl:nth-child(7)', { ms: 700 });
       await S.wait(1200);
       await S.click('.sdb-tpl:nth-child(1)', { after: 1200 });

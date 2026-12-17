@@ -18,18 +18,18 @@ try {
     // Verify both the shipped design and the offline generator fallback.
     if (density === 2) await page.route('**/templates.json', route => route.abort());
     await page.goto(`http://127.0.0.1:${process.env.PORT || 8765}/substation-designer/builder/`);
-    await page.waitForSelector('img[data-tpl="dist66"]', { state: 'attached' });
+    await page.waitForSelector('.sdb-tpl-thumb[data-tpl="dist66"]', { state: 'attached' });
     const result = await page.evaluate(async () => {
       const { generate, TEMPLATES } = await import('./js/generator.js');
       const { normalise } = await import('./js/model.js');
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-      const img = document.querySelector('img[data-tpl="dist66"]');
+      const card = document.querySelector('.sdb-tpl-thumb[data-tpl="dist66"]');
       const name = document.querySelector('.sdb-qb input');
       name.value = 'Custom';
       name.dispatchEvent(new Event('change'));
-      if (!img.isConnected) throw Error('Editing the form discarded template images');
+      if (!card.isConnected) throw Error('Editing the form discarded the template cards');
       const rev = SDB.rev, start = performance.now();
-      img.closest('button').click();
+      card.closest('button').click();
       const load = Math.round(performance.now() - start);
       if (SDB.rev !== rev + 1) throw Error('Expected a single layout revision');
       const template = TEMPLATES.find(t => t.id === 'dist66');

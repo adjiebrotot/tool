@@ -496,11 +496,20 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-dlg-close { min-width: 34px; height: 34px; }
 .sdb-dlg-close .ico { width: 18px; height: 18px; }
 .sdb-dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.sdb-start { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 0; }
-.sdb-start-left { padding: 16px 20px 18px; border-right: 1px solid var(--border); min-width: 0; }
-.sdb-start-right { padding: 16px 20px 18px; background: var(--bg-subtle); min-width: 0; }
+/* The start dialog: Template or Quick Builder, one at a time (ui/start.js) */
+#sdbStart .sdb-dlg-head { flex-wrap: wrap; row-gap: 8px; }
+#sdbStart .sdb-dlg-head h2 { margin: 0; }
+#sdbStart .sdb-dlg-close { margin-left: auto; }
+.sdb-start-mode { margin-left: 14px; }
+.sdb-start-mode .seg-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; }
+.sdb-start-mode .tico { width: 14px; height: 14px; flex-shrink: 0; }
+.sdb-start { min-height: 0; }
+.sdb-qbpane { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); background: var(--bg-subtle); }
+.sdb-qbpane[hidden], .sdb-tplpane[hidden] { display: none; }
+.sdb-start-left { padding: 14px 20px 18px; border-right: 1px solid var(--border); min-width: 0; background: var(--panel); }
+.sdb-start-right { padding: 14px 18px 16px; min-width: 0; }
+.sdb-tplpane { padding: 14px 20px 18px; background: var(--bg-subtle); }
 .sdb-start h3 { margin: 0 0 4px; font-size: .95rem; display: flex; align-items: center; gap: 7px; }
-.sdb-start h3 .tico { width: 16px; height: 16px; color: var(--gold); }
 .sdb-start-lede { margin: 0 0 10px; color: var(--muted); font-size: .84rem; line-height: 1.5; }
 .sdb-qb .field-group { margin-top: 10px; }
 .sdb-qb .field-row { padding: 6px 0 8px; gap: 5px; }
@@ -518,19 +527,67 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb-plot .btn-secondary { padding: 6px 12px; font-size: .84rem; }
 .sdb-qb .sdb-qb-plot-sum { margin: 0 0 8px; line-height: 1.5; }
 .sdb-qb-go .btn-primary { padding: 9px 18px; }
-.sdb-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sdb-tpls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sdb-tpl { display: flex; flex-direction: column; gap: 5px; padding: 6px 6px 9px; border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--motion-fast); min-width: 0; }
 .sdb-tpl:hover { border-color: var(--accent); }
 .sdb-tpl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sdb-tpl-thumb { display: block; line-height: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--sd-paper); aspect-ratio: 16 / 10; }
-.sdb-tpl-thumb svg, .sdb-tpl-thumb img { width: 100%; height: 100%; }
-.sdb-tpl-thumb img { display: block; object-fit: cover; }
-.sdb-tpl-thumb .sd-paper { filter: none; stroke: none; }
+/* A template's two sketches side by side, the plan and the single line diagram */
+.sdb-tpl-thumb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--sd-paper); }
+.sdb-tpl-view { position: relative; display: block; padding-top: 15px; line-height: 0; min-height: 96px; }
+.sdb-tpl-view + .sdb-tpl-view { border-left: 1px solid var(--border); }
+.sdb-tpl-view::before { content: attr(data-cap); position: absolute; left: 6px; top: 5px; font-size: .6rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); line-height: 1; }
+.sdb-tpl-view svg { display: block; width: 100%; height: auto; }
 .sdb-tpl-name { padding: 0 3px; font-size: .8rem; font-weight: 700; line-height: 1.3; }
 .sdb-tpl-text { padding: 0 3px; font-size: .72rem; color: var(--muted); line-height: 1.35; }
 .sdb-blank { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border: 1.5px dashed var(--border); border-radius: var(--radius-md); }
 .sdb-blank p { margin: 0; flex: 1 1 auto; font-size: .8rem; color: var(--muted); line-height: 1.45; }
 .sdb-blank .btn-secondary { flex-shrink: 0; padding: 7px 14px; font-size: .84rem; }
+
+/* The Quick Builder's sketches beside the form, kept in view while the form scrolls (ui/preview.js) */
+.sdb-pv-pane { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 9px; }
+.sdb-pv-fig { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sdb-pv-fig figcaption { display: flex; align-items: baseline; gap: 10px; font-size: .76rem; font-weight: 700; color: var(--text); }
+.sdb-pv-note { margin-left: auto; font-weight: 500; font-size: .72rem; color: var(--muted); text-align: right; }
+.sdb-pv-box { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; overflow: hidden; }
+.sdb-pv-box svg { display: block; width: 100%; height: auto; }
+.sdb-pv-pane .sdb-qb-sum { margin: 1px 0 0; }
+.sdb-pv-pane .sdb-qb-go { margin-top: 0; }
+.sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+.sdb-qb-plotrow .sdb-qb-plot-sum { margin-top: 6px; }
+
+/* The sketches: the sheet's colours, strokes that keep their width at any scale */
+.sdb-pv { font-family: inherit; overflow: visible; }
+.sdb-pv * { vector-effect: non-scaling-stroke; }
+.sdb-pv .pv-c { stroke: var(--sd-cond); stroke-width: 1; fill: none; }
+.sdb-pv .pv-out { stroke-dasharray: 2.5 2; }
+.sdb-pv .pv-bus { stroke: var(--sd-cond); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.sdb-pv .pv-eq { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .8; }
+.sdb-pv .pv-eqd { fill: var(--sd-ink); stroke: var(--sd-ink); stroke-width: .5; }
+.sdb-pv .pv-beam { stroke: var(--sd-ink); stroke-width: 1.4; fill: none; }
+.sdb-pv .pv-cse { fill: var(--sd-cable); stroke: none; }
+.sdb-pv .pv-cable { stroke: var(--sd-cable); stroke-width: 1.1; stroke-dasharray: 4 2.5; fill: none; }
+.sdb-pv .pv-bund { fill: var(--sd-bund); stroke: var(--sd-soft); stroke-width: .8; }
+.sdb-pv .pv-tank { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: 1.1; }
+.sdb-pv .pv-spare { fill: none; stroke: var(--sd-soft); stroke-width: .9; stroke-dasharray: 3 2.5; }
+.sdb-pv .pv-road { fill: color-mix(in srgb, var(--sd-ink) 11%, var(--sd-paper)); fill-rule: evenodd; stroke: none; }
+.sdb-pv .pv-trench { stroke: var(--sd-soft); stroke-width: .8; stroke-dasharray: 2 2.5; fill: none; }
+.sdb-pv .pv-mast { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .9; }
+.sdb-pv .pv-bld { fill: color-mix(in srgb, var(--sd-ink) 22%, var(--sd-paper)); stroke: var(--sd-ink); stroke-width: .9; }
+.sdb-pv .pv-fence { fill: none; stroke: var(--sd-ink); stroke-width: 1; stroke-dasharray: 5 3; }
+.sdb-pv .pv-plot { fill: none; stroke: var(--sd-ink); stroke-width: 1.2; stroke-dasharray: 10 3 2 3; }
+.sdb-pv .pv-plotfill { fill: color-mix(in srgb, var(--sd-cable) 7%, var(--sd-paper)); stroke: none; }
+.sdb-pv .pv-gate { fill: var(--sd-cable); stroke: var(--sd-paper); stroke-width: 1; }
+.sdb-pv .pv-t { fill: var(--sd-soft); font-weight: 700; }
+.sdb-pv .pv-s { stroke: var(--sd-ink); stroke-width: 1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sdb-pv .pv-box { fill: var(--sd-paper); }
+.sdb-pv .pv-mask { fill: var(--sd-paper); stroke: none; }
+.sdb-pv .pv-arw, .sdb-pv .pv-jn { fill: var(--sd-cond); stroke: none; }
+.sdb-pv .pv-dash { stroke: var(--sd-soft); stroke-width: .9; stroke-dasharray: 3 2.5; fill: none; }
+.sdb-pv.is-compact .pv-bus { stroke-width: 1.3; }
+.sdb-pv.is-compact .pv-c, .sdb-pv.is-compact .pv-s { stroke-width: .8; }
+/* The field in focus, picked out in both sketches */
+.sdb-pv[data-hl="site"] :is(.k-site, .k-site *), .sdb-pv[data-hl="bus"] :is(.k-bus, .k-bus *), .sdb-pv[data-hl="line"] :is(.k-line, .k-line *), .sdb-pv[data-hl="cable"] :is(.k-cable, .k-cable *), .sdb-pv[data-hl="tx"] :is(.k-tx, .k-tx *), .sdb-pv[data-hl="spare"] :is(.k-spare, .k-spare *), .sdb-pv[data-hl="lv"] :is(.k-lv, .k-lv *), .sdb-pv[data-hl="ds"] :is(.k-ds, .k-ds *), .sdb-pv[data-hl="cb"] :is(.k-cb, .k-cb *), .sdb-pv[data-hl="hvc"] :is(.k-hvc, .k-hvc *), .sdb-pv[data-hl="lvc"] :is(.k-lvc, .k-lvc *), .sdb-pv[data-hl="feeder"] :is(.k-feeder, .k-feeder *), .sdb-pv[data-hl="bld"] :is(.k-bld, .k-bld *), .sdb-pv[data-hl="mast"] :is(.k-mast, .k-mast *), .sdb-pv[data-hl="road"] :is(.k-road, .k-road *), .sdb-pv[data-hl="trench"] :is(.k-trench, .k-trench *) { stroke: var(--sd-sel); }
+.sdb-pv[data-hl="site"] .k-site:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="bus"] .k-bus:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="line"] .k-line:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="cable"] .k-cable:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="tx"] .k-tx:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="spare"] .k-spare:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="lv"] .k-lv:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="ds"] .k-ds:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="cb"] .k-cb:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="hvc"] .k-hvc:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="lvc"] .k-lvc:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="feeder"] .k-feeder:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="bld"] .k-bld:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="mast"] .k-mast:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="road"] .k-road:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill), .sdb-pv[data-hl="trench"] .k-trench:is(.pv-road, .pv-bld, .pv-bund, .pv-eqd, .pv-cse, .pv-jn, .pv-arw, .pv-gate, .pv-plotfill) { fill: var(--sd-sel); }
 
 /* ---- Narrower screens -------------------------------------------------------------------------- */
 @media (max-width: 1400px) {
@@ -554,8 +611,16 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-status { display: none; }
 }
 @media (max-width: 860px) {
-  .sdb-start { grid-template-columns: minmax(0, 1fr); }
+  .sdb-qbpane { grid-template-columns: minmax(0, 1fr); }
   .sdb-start-left { border-right: 0; border-bottom: 1px solid var(--border); }
+  .sdb-pv-pane { position: static; }
+  .sdb-tpls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .sdb-start-mode { order: 3; margin-left: 0; flex: 1 1 100%; }
+  .sdb-start-mode .seg-btn { flex: 1 1 0; justify-content: center; }
+  .sdb-tpls { grid-template-columns: minmax(0, 1fr); }
+  .sdb-qb-works { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .sdb-route-bar { max-width: calc(100% - 24px); width: max-content; font-size: .78rem; }

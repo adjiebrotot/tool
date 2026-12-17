@@ -1,4 +1,5 @@
-// Run after changes to Quick Builder layouts, alongside template-thumbs.mjs.
+// Run after changes to Quick Builder layouts. The start dialog draws each template's
+// sketches itself, from its options (builder/js/ui/preview.js).
 // --check compares the shipped templates against freshly generated designs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { QB_DEFAULTS, TEMPLATES, generate } from '../builder/js/generator.js';

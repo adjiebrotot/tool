@@ -50,7 +50,7 @@
   "image": "https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp",
   "tool": { "@type": "HowToTool", "name": "Substation Designer" },
   "step": [
-    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the voltage, the busbar scheme, the number of lines, cables and transformers and the land, or open one of nine templates." },
+    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the land, the voltages, the number of lines, cables and transformers and the busbar scheme, or open one of nine templates." },
     { "@type": "HowToStep", "name": "Add bays and equipment", "text": "Select a bay and click a piece in the Components panel, or drag it onto the drawing. A whole bay comes with all its equipment." },
     { "@type": "HowToStep", "name": "Size a piece", "text": "Click a piece on any view and change its figures in Properties: the plan, the sections and the 3D model redraw." },
     { "@type": "HowToStep", "name": "Check and export", "text": "Read the Checks tab for clearance, fire separation, rating and placement findings, then export the sheets as SVG, PNG, PDF or DXF and the model as GLB." }
@@ -178,8 +178,8 @@
       <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The Quick Builder and the templates</span></figure>
         <ol class="gd-steps">
-          <li><h3>The Quick Builder</h3><p>Voltage, busbar scheme, the kind of busbars, disconnectors and breakers, the number of lines, cables, transformers and future bays, and the land. The line under the form says what it will build.</p></li>
-          <li><h3>Or a template</h3><p>Nine worked layouts from a 66/11 kV distribution substation to a 400 kV breaker and a half, each with no findings. Click one to open it.</p></li>
+          <li><h3>The Quick Builder</h3><p>Choose Quick Builder at the top of the dialog and fill it in the order you know things: the land, the voltages and the number of bays, then the busbar scheme, the switchgear and the transformers. A simplified plan and single line diagram beside the form follow each change, and the line under them says what it will build.</p></li>
+          <li><h3>Or a template</h3><p>Template lists nine worked layouts, from a 66/11 kV distribution substation to a 400 kV breaker and a half, each with no findings and drawn as a small plan and single line diagram. Click one to open it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -244,7 +244,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>In Quick Builder, choose Open-air conductor or Cable sealing end under Outgoing feeder connection for an outdoor lower voltage yard. To change one circuit, select its bay or end equipment and set Line connection in Properties. A breaker-and-a-half diameter can have an open-air conductor at each end.</li>
+        <li>In Quick Builder, choose Open-air conductor or Cable sealing end under Feeder connection for an outdoor lower voltage yard. To change one circuit, select its bay or end equipment and set Line connection in Properties. A breaker-and-a-half diameter can have an open-air conductor at each end.</li>
         <li>Turn on Transmission lines outside the fence under Drawing in Properties to see the first support in plan and in 3D. A single circuit lands on a pole or a lattice portal. Two adjacent overhead circuits can share a steel monopole or a double-circuit lattice tower. A cable runs underground from its sealing ends to the transition structure.</li>
       </ul>
     </section>
