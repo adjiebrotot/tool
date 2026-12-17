@@ -82,8 +82,8 @@ export const SCENES = [
       return { boxes: {
         inputs: '.layout > .controls',
         answer: ['#verdict', '.summary-row'],
-        charts: '.chart-card:has(#priceCanvas)',
-        details: ['.detail-section', '.assumes-card'],
+        details: '.detail-section',
+        prices: ['.chart-card:has(#priceCanvas)', '.assumes-card'],
       } };
     },
   },
@@ -95,8 +95,8 @@ export const SCENES = [
       return { boxes: {
         inputs: '.layout > .controls',
         answer: ['#verdict', '.summary-row'],
-        value: ['#valueCard', '#priceCard'],
-        details: '.detail-section',
+        value: ['#valueCard', '.detail-section'],
+        prices: '#priceCard',
       } };
     },
   },
@@ -293,6 +293,14 @@ export const SCENES = [
       await S.click(sw('showAdvancedToggle'), { after: 600 });
       await S.moveTo('#summaryGrid .adv-metrics', { ms: 700 });
       await S.wait(2400);
+      S.mark('Portfolio Value');
+      await S.focus();
+      await S.scrollTo(EQUITY, 12, 900);
+      await S.focus(EQUITY, { pad: 10 });
+      const ec = await S.box('#equityCanvas');
+      await S.glide(ec.x + ec.width * 0.4, ec.y + ec.height * 0.5, 700);
+      await S.glide(ec.x + ec.width * 0.9, ec.y + ec.height * 0.4, 1400);
+      await S.wait(600);
       S.mark('Security Prices');
       await S.focus();
       await S.scrollTo('.chart-card:has(#priceCanvas)', 12, 900);
@@ -302,14 +310,6 @@ export const SCENES = [
       const pc = await S.box('#priceCanvas');
       await S.glide(pc.x + pc.width * 0.3, pc.y + pc.height * 0.6, 700);
       await S.glide(pc.x + pc.width * 0.7, pc.y + pc.height * 0.4, 1400);
-      await S.wait(600);
-      S.mark('Portfolio Value');
-      await S.focus();
-      await S.scrollTo(EQUITY, 12, 900);
-      await S.focus(EQUITY, { pad: 10 });
-      const ec = await S.box('#equityCanvas');
-      await S.glide(ec.x + ec.width * 0.4, ec.y + ec.height * 0.5, 700);
-      await S.glide(ec.x + ec.width * 0.9, ec.y + ec.height * 0.4, 1400);
       await S.wait(1600);
       S.mark('Adjust for Inflation');
       await S.focus();
