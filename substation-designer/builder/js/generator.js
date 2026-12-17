@@ -28,7 +28,7 @@ import { oilGeom, lvCable } from './parts/power.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
-  lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, hvConn: 'bush', lvConn: 'auto',
+  lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, feederConn: 'cable', hvConn: 'bush', lvConn: 'auto',
   siteMode: 'auto', W: 140, D: 110, building: true, masts: true, roads: true, trenches: true,
 };
 
@@ -579,9 +579,10 @@ function buildLV(ctx) {
   if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'u1', span: 1, eq: [
     newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.4), { bus: 'u1', desig: 'Q1' }), newEl(d, 'cb', R2(Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(Wl - dsLen(cL) / 2 - 0.4), { bus: 'u2', desig: 'Q2' })] });
   feedCols.forEach((col, i) => {
-    // Line disconnector with its earthing switch, so the breaker can be isolated from the cable
-    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' }]);
-    lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: 'cable', col, side: -inSide, eq });
+    const open = o.feederConn === 'open';
+    const end = open ? { type: 'gantry', desig: 'G1' } : { type: 'cse', desig: 'X1' };
+    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, { type: 'sa', desig: 'F1' }, end]);
+    lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: open ? 'line' : 'cable', col, side: -inSide, eq });
   });
   d.yards.push(lv);
   ctx.lv = { yard: lv, sLV, inLen, side };

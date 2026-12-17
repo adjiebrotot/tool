@@ -185,7 +185,7 @@ export const CONTENT = {
     lead: 'The terminal tower where an overhead line leaves a substation, drawn for the voltage you pick: a concrete pole at 33 kV, a steel monopole at 66 kV, a double circuit lattice tower from 132 to 400 kV and a lattice portal at 500 kV.',
     about: [
       'The slack span from a substation\'s gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.',
-      'In the Substation Designer, the Drawing option Transmission lines outside the fence puts one in front of every line bay and cable bay. Two line bays side by side share a double circuit tower, one circuit a side. A cable bay gets a cable to overhead transition structure, with its sealing ends and arresters, and the cable buried back to the bay.',
+      'In the Substation Designer, the Drawing option Transmission lines outside the fence puts one in front of every line bay and cable bay. A single circuit lands on a pole or portal with the phases side by side. Two neighbouring line bays can share a double-circuit tower. Choose Open-air conductor in the bay properties to run the span from the gantry, or Cable sealing end to bury the cable up to the transition structure.',
     ],
     variants: {},
     keys: ['form', 'hb', 'v', 'a'],

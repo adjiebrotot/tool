@@ -147,6 +147,7 @@ export function normalise(src) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
         const el = { id: seen(str(e.id, 'e' + (++maxId))), type: e.type, x: num(e.x, 0), rot: +e.rot === 180 ? 180 : 0, desig: str(e.desig, DEFS[e.type].desig), P: cleanP(e.type, e.P) };
         if (v1 && e.type === 'lt' && !('phases' in el.P)) el.P.phases = 'all';
+        if (e.otherEndP && (e.type === 'gantry' || e.type === 'cse')) el.otherEndP = cleanP(e.type === 'gantry' ? 'cse' : 'gantry', e.otherEndP);
         if (e.bus) el.bus = String(e.bus);
         if (e.link && e.link.from) el.link = { from: String(e.link.from) };
         bay.eq.push(el);

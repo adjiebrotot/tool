@@ -81,7 +81,7 @@ export const EQ_RULES = {
 const KIND_WORD = { line: 'an overhead line bay', cable: 'a cable bay', tx: 'a transformer bay', coupler: 'a bus coupler', spare: 'a future bay' };
 const KIND_PLURAL = { line: 'line bays', cable: 'cable bays', tx: 'transformer bays', coupler: 'bus couplers' };
 const WHERE_GOES = {
-  lt: 'A line trap carries the carrier signal of an overhead line, so it only goes in a line bay.',
+  lt: 'A line trap couples the carrier signal in a line bay. For a cable transition, check that the carrier reaches the overhead line.',
   cse: 'A sealing end is where a cable leaves the yard, so it goes in a cable bay (or a transformer bay fed by cable).',
   gantry: 'A line entry gantry takes an overhead line or a strung connection to a transformer, so it goes in a line or transformer bay.',
   cvt: 'A capacitor voltage transformer measures an overhead line (and couples its carrier signal), so it goes in a line bay or on a busbar.',
@@ -216,7 +216,12 @@ function bayRules(d, y, bay, bh, add, S) {
     if (!r) continue;
     // A breaker-and-a-half diameter feeding a cabled winding ends its transformer circuit in sealing ends
     const cabledFeed = e.type === 'cse' && bay.feeds && S?.items?.[bay.feeds.item]?.term?.[bay.feeds.w + 'Cable'];
-    if (known(bay.kind) && bay.kind !== 'spare' && !r.bays.includes(bay.kind) && !cabledFeed) {
+    const cableTap = bh && e.type === 'cse' && e.link;
+    // A short underground transition can retain the overhead circuit's carrier equipment.
+    // Flag the coupling for review, without discarding a fitted trap or its CVT on conversion.
+    const transitionTrap = e.type === 'lt' && bay.kind === 'cable' && eq.some(q => q.type === 'cse') && eq.some(q => q.type === 'cvt');
+    if (transitionTrap) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', WHERE_GOES.lt);
+    else if (known(bay.kind) && bay.kind !== 'spare' && !r.bays.includes(bay.kind) && !cabledFeed && !cableTap) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('block', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
