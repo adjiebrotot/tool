@@ -34,6 +34,13 @@
         "Sharpe measures return above the portfolio's own Risk-free rate per unit of daily swing, so a smoother portfolio can score higher while earning less. In the DHHF.AX and AAA.AX example, 80/20 ended at $78,915 against $75,604 for 60/40 on $60,000 put in, with CAGR (TWR) 8.42% against 7.19%.",
         "Yet 60/40 had the higher Sharpe, 1.08 against 0.96. The portfolio's swing is measured from its own daily values, so the cash-heavy mix pays better per unit of risk even though it ends lower."
       ]
+    },
+    {
+      "q": "Where do the exchange rates and the inflation figures come from?",
+      "a": [
+        "Exchange rates come from Frankfurter, which republishes the European Central Bank's daily reference rates, with other central banks' rates for the currencies the ECB does not quote. Consumer prices come from the IMF's monthly consumer price index, and from Eurostat's harmonised index for the euro area. Each is downloaded once and kept in this browser.",
+        "If a source cannot be reached, the page uses what it kept from an earlier visit, then the monthly rates and indexes bundled with it, and What this assumes says which one the run used."
+      ]
     }
   ]
 }

@@ -34,6 +34,13 @@
         "TWR grades the asset and MWR grades your own money. TWR chains the daily returns with each top-up taken out, while MWR is the internal rate of return on the dates you actually paid in. A monthly plan holds little in year one and the most at the end, so MWR leans on the later years.",
         "For SPY at $520 a month, TWR was 14.21% and MWR 18.06%: the 2022 fall hit only the first few thousand dollars, and most of the money was invested in the strong years after."
       ]
+    },
+    {
+      "q": "Where do the exchange rates and the inflation figures come from?",
+      "a": [
+        "Exchange rates come from Frankfurter, which republishes the European Central Bank's daily reference rates, with other central banks' rates for the currencies the ECB does not quote. Consumer prices come from the IMF's monthly consumer price index, and from Eurostat's harmonised index for the euro area. Each is downloaded once and kept in this browser.",
+        "If a source cannot be reached, the page uses what it kept from an earlier visit, then the monthly rates and indexes bundled with it, and What this assumes says which one the run used."
+      ]
     }
   ]
 }

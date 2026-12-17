@@ -90,14 +90,22 @@ FIELDS (key: label on the page)
 Most important: p1, p2, topupAmount, startDate, endDate, rebalMethod.
 
 [Data]
-currencySymbol: Currency Symbol
-  One of: $ Dollar, € Euro, £ Pound, ¥ Yen / Yuan, ₹ Rupee (India), Rs Rupee (Pakistan, Sri Lanka),
-  Rp Rupiah, RM Ringgit, ₱ Peso (Philippines), ฿ Baht, ₫ Dong, ₩ Won, CHF Swiss Franc, Dh Dirham
-  (UAE), kr Krona / Krone, zł Złoty, ₺ Lira, ₽ Ruble, ₪ Shekel, R Rand, R$ Real, ₦ Naira, ₿ Bitcoin,
-  (blank) (None (no symbol)). Default $.
-  The symbol amounts are shown in. It only relabels the figures and never converts them, so give
-  topupAmount in the currency of the tickers.
-  Tip on the page: The symbol money is shown in. Nothing is converted between currencies.
+baseCurrency: Base Currency
+  One of: USD US dollar, EUR Euro, GBP British pound, JPY Japanese yen, AUD Australian dollar, CAD
+  Canadian dollar, CHF Swiss franc, CNY Chinese yuan, HKD Hong Kong dollar, SGD Singapore dollar,
+  NZD New Zealand dollar, IDR Indonesian rupiah, MYR Malaysian ringgit, THB Thai baht, PHP
+  Philippine peso, VND Vietnamese dong, INR Indian rupee, PKR Pakistani rupee, LKR Sri Lankan rupee,
+  NPR Nepalese rupee, KRW South Korean won, SEK Swedish krona, NOK Norwegian krone, DKK Danish
+  krone, ISK Icelandic króna, PLN Polish złoty, CZK Czech koruna, HUF Hungarian forint, TRY Turkish
+  lira, RUB Russian ruble, ILS Israeli shekel, ZAR South African rand, BRL Brazilian real, MXN
+  Mexican peso, NGN Nigerian naira, AED UAE dirham. Default USD.
+  The currency the user invests in, as its code (USD, EUR, GBP, AUD, IDR and others). topupAmount is
+  in it, and every ticker's prices are converted into it at each day's exchange rate, so someone in
+  Indonesia holding VOO and BND sends baseCurrency=IDR and topupAmount in rupiah. Left out in a link
+  with portfolios, the base is the first ticker's own currency (USD for VOO, AUD for AAA.AX) and
+  nothing is converted.
+  Tip on the page: The currency you invest in. Every amount you enter is in it, and every price is
+  converted into it at that day's exchange rate.
 
 [Data: Data Download]
 startDate: Start date  (most important)
@@ -115,9 +123,9 @@ endDate: End date  (most important)
 [Portfolios: Contribution]
 topupAmount: Amount per top-up  (most important)
   Amount ($ before it). 0 to 100,000,000,000. Default 5000.
-  The money added at each top-up, in the currency, once for every topupPeriod, so a monthly top-up
-  of 1,000 is 1000 with topupPeriod monthly. The page's own start is 5,000, so always send the
-  user's figure. Applies to every portfolio, unless a portfolio's list names its own.
+  The money added at each top-up, in the base currency, once for every topupPeriod, so a monthly
+  top-up of 1,000 is 1000 with topupPeriod monthly. The page's own start is 5,000, so always send
+  the user's figure. Applies to every portfolio, unless a portfolio's list names its own.
 topupYearlyInc: Yearly increase
   Amount (%/yr after it). 0 to 100. Default 0.
   Raises the top-up once a year, compounding: 10 makes year 2 +10% and year 3 +21%. Only when the
@@ -192,6 +200,31 @@ execTiming: Trade at
   cares about order timing.
   Tip on the page: Every top-up, trigger and rebalance decides on a day's close. This sets when its
   orders fill: that close, or the next trading day's open or close.
+inflationCountry: Inflation
+  One of: auto (Auto (from base currency)), EA (Euro area), ARE (United Arab Emirates), AUS
+  (Australia), AUT (Austria), BEL (Belgium), BRA (Brazil), CAN (Canada), CHE (Switzerland), CHN
+  (China), CZE (Czechia), DEU (Germany), DNK (Denmark), ESP (Spain), FIN (Finland), FRA (France),
+  GBR (United Kingdom), GRC (Greece), HKG (Hong Kong), HUN (Hungary), IDN (Indonesia), IND (India),
+  IRL (Ireland), ISL (Iceland), ISR (Israel), ITA (Italy), JPN (Japan), KOR (South Korea), LKA (Sri
+  Lanka), MEX (Mexico), MYS (Malaysia), NGA (Nigeria), NLD (Netherlands), NOR (Norway), NPL (Nepal),
+  NZL (New Zealand), PAK (Pakistan), PHL (Philippines), POL (Poland), PRT (Portugal), RUS (Russia),
+  SGP (Singapore), SWE (Sweden), THA (Thailand), TUR (Türkiye), USA (United States), VNM (Vietnam),
+  ZAF (South Africa). Default auto.
+  Whose consumer prices adjustInflation uses: auto (the default) follows baseCurrency, the euro area
+  for EUR. Otherwise a country code such as USA, GBR, IDN or AUS, or EA for the euro area. Send it
+  only when the user lives somewhere other than their base currency's country.
+  Tip on the page: Whose consumer prices Adjust for Inflation reads. Auto takes the country of your
+  base currency, and the euro area for the euro.
+
+[Beside the results]
+adjustInflation: Adjust for Inflation
+  Checkbox: true or false. Default false.
+  true shows every amount in the money of the run's first day, after the consumer prices of
+  inflationCountry, with a small inflation chart under the portfolio values. Send it when the user
+  asks about real returns, returns after inflation or purchasing power. The run itself is the same.
+  Left out, off.
+  Tip on the page: The run is the same either way. On: every amount in the money of the first day,
+  after the inflation set in Assumptions. Off: in the money of each day, as the account would read.
 
 COMPACT LISTS
 - `p1=<TICKER>:<weight>,<TICKER>:<weight>,...[,<setting>=<value>...]`
@@ -200,6 +233,7 @@ COMPACT LISTS
 - `p4`
 - `p5`
 - `p6`
+- `quoteCurrency=<TICKER>:<CODE>,<TICKER>:<CODE>,...`
 
 p1 to p6 are the portfolios, in order, each its own key with the same syntax. Items are separated by `,`: a ticker, then `:` and its weight in % (`VOO:60`; 60% or 60.5 work), or a setting as `<setting>=<value>`. A ticker is capital letters, digits and `. ^ = _ -`, up to 24 (VOO, BRK-B, AAA.AX); anything else is refused and named in the banner. At most 10 tickers in a portfolio and 6 portfolios. Give every ticker a weight, or none: with none, the weights split equally. The weights should add to 100. The portfolios in the link replace the Quick Start's whole.
 
@@ -211,6 +245,12 @@ The same mix rebalanced monthly against quarterly:
 `p1=VOO:50,BND:50,name=Monthly,rebalMethod=constant-weight,cwTiming=schedule,rebalPeriod=monthly&p2=VOO:50,BND:50,name=Quarterly,rebalMethod=constant-weight,cwTiming=schedule,rebalPeriod=quarterly&topupAmount=1000`
 Three funds split equally, 500 a week:
 `p1=VOO,QQQ,BND&topupAmount=500&topupPeriod=weekly`
+VOO and BND bought in rupiah, 5,000,000 a month, in the money of the first month:
+`p1=VOO:60,BND:40&baseCurrency=IDR&topupAmount=5000000&adjustInflation=true`
+
+quoteCurrency is the currency each ticker trades in, as `<TICKER>:<CODE>` pairs separated by `,`, for a ticker whose exchange suffix reads it wrong. A code is a three-letter currency code, or GBp, ZAc or ILA for a quote in pence, cents or agorot.
+London's CSPX.L in US dollars, with a gilt fund in pence, bought in pounds:
+`p1=CSPX.L:70,IGLT.L:30&baseCurrency=GBP&quoteCurrency=CSPX.L:USD`
 
 p1: The first portfolio: its tickers and their weights in %, as Yahoo Finance spells the tickers
 (VOO, BND, QQQ, BRK-B, AAA.AX for the ASX). Weights add to 100 for every method but
@@ -220,6 +260,10 @@ almost every link should send p1.
 
 p2: The second portfolio, same syntax as p1. Send p2 to p6 only when the user compares portfolios;
 each is another line on every chart.
+
+quoteCurrency: The currency a ticker trades in, only where its exchange suffix would read it wrong:
+CSPX.L trades in US dollars although .L reads as pence. The tool takes it from the price data, else
+the suffix. Syntax under Compact lists.
 
 QUICK START FIGURES (what each qs sets, as a link would carry them)
 A heading line holds what all the Quick Starts under it share; each Quick Start's own line holds the

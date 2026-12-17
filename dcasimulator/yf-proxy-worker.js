@@ -206,6 +206,7 @@ async function fetchOneTicker(ticker, start, end, ctx) {
         ...(series.opens && series.highs && series.lows
           ? { opens: series.opens, highs: series.highs, lows: series.lows } : {}),
         ...(series.name ? { name: series.name } : {}),
+        ...(series.currency ? { currency: series.currency } : {}),
         source: p.source,
         kind: p.kind,
         // Every date is the exchange's own trading day (see parseYahoo). Clients
@@ -341,7 +342,10 @@ function parseYahoo(text) {
   if (!dates.length) throw new Error('Empty price series');
   // The security's full name, so the simulators can find a ticker by it.
   const name = String(meta.longName || meta.shortName || '').trim();
-  return { dates, prices, opens, highs, lows, ...(name ? { name } : {}) };
+  // The currency the exchange quotes it in (GBp is pence), so the simulators
+  // can convert it into the reader's base currency.
+  const currency = /^[A-Za-z]{3}$/.test(String(meta.currency || '')) ? String(meta.currency) : '';
+  return { dates, prices, opens, highs, lows, ...(name ? { name } : {}), ...(currency ? { currency } : {}) };
 }
 
 function parseStooq(text) {
