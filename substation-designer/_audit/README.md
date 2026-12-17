@@ -11,7 +11,12 @@ findings, the yard square to the plot; every fit must have its gate where the en
 fence and the road open through the boundary, and the land must land back on the drawn outline through
 the map reference. `--sides` marks each side of each plot in turn as the road side, and
 `--all-templates` puts all nine templates into every plot (most of them too big, which must be reported
-and not throw).
+and not throw). `--tight` puts each template into five plot shapes (a trapezoid, an L, a cut corner, a
+pentagon and a skewed quadrilateral, turned 15° off north) of exactly the land its rectangle needs and
+15% more: each must fit with no findings and a road in, whether the ring road, one road along the
+transformers or the bays in another order; a gate squeezed into a corner passes only at the smaller size,
+and the 400 kV breaker-and-a-half yard is not expected in the L, whose arms are narrower than its
+diameters. Each fit must take under 15 seconds.
 
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).

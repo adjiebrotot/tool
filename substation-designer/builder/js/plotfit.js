@@ -22,7 +22,7 @@
 
 import { layout as buildLayout } from './layout.js';
 import { project, bboxOf } from './project.js';
-import { mainDirs, offset, rayHit, llToXY, bbox, settleLand, cleanPg, perimeter, edgeNear } from './plot.js';
+import { mainDirs, offset, rayHit, llToXY, bbox, settleLand, cleanPg, perimeter, edgeNear, sdist } from './plot.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -185,15 +185,22 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6' }) {
   const per = perimeter(en), b0 = bbox(en), step = (b0.x1 - b0.x0) * (b0.y1 - b0.y0) > 90000 ? 2 : 1;
   const dirs = mainDirs(en, 3).map(m => { let a = m.a; if (a > Math.PI / 4) a -= Math.PI / 2; return { a, w: Math.min(1, m.w / per) }; });
   if (!dirs.some(m => Math.abs(m.a) < 1e-3)) dirs.push({ a: 0, w: 0 });
-  const cands = [];
-  for (const m of dirs) {
-    const aDeg = Math.round(m.a / D2R * 100) / 100, a = aDeg * D2R, c = Math.cos(a), s = Math.sin(a);
-    const land = en.map(([x, y]) => [x * c + y * s, -x * s + y * c]);          // turned by -a
-    const fence = f > 0 ? offset(land, -f).pg : land;
-    if (!fence) continue;
-    const F = field(fence, 2, step), accS = acc ? acc.map(([x, y]) => [x * c + y * s, -x * s + y * c]) : null;
-    for (let q = 0; q < 4; q++) cands.push({ aDeg, a, land, fence, F, q, accS, w: m.w, Pc: turned(coarse, q), Pm: turned(mid, q) });
-  }
+  const candsOf = list => {
+    const out = [];
+    for (const m of list) {
+      const aDeg = Math.round(m.a / D2R * 100) / 100, a = aDeg * D2R, c = Math.cos(a), s = Math.sin(a);
+      const land = en.map(([x, y]) => [x * c + y * s, -x * s + y * c]);          // turned by -a
+      const fence = f > 0 ? offset(land, -f).pg : land;
+      if (!fence) continue;
+      // (a turn the works cannot go into whichever way round, by the boxes, is not worth a field)
+      const fb = bbox(fence), pb = boxOf(coarse), fw = fb.x1 - fb.x0, fh = fb.y1 - fb.y0, pw = pb.x1 - pb.x0, ph = pb.y1 - pb.y0;
+      if (m.sweep && (pw > fw + 2 || ph > fh + 2) && (ph > fw + 2 || pw > fh + 2)) continue;
+      const F = field(fence, 2, step), accS = acc ? acc.map(([x, y]) => [x * c + y * s, -x * s + y * c]) : null;
+      for (let q = 0; q < 4; q++) out.push({ aDeg, a, land, fence, F, q, accS, w: m.w, sweep: !!m.sweep, Pc: turned(coarse, q), Pm: turned(mid, q) });
+    }
+    return out;
+  };
+  const cands = candsOf(dirs);
   // The least room left (m) over points P with the works moved by (tx, ty); stops early below `stop`
   const slack = (C, P, tx, ty, stop) => {
     let s = Infinity;
@@ -306,60 +313,81 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6' }) {
     return best;
   };
 
-  // 1. Every place on a coarse grid where the thinned points fit, allowing for the grid
-  const tolC = -(Math.SQRT2 * step / 2 + 0.75 * step), coarseFits = [];
-  for (const C of cands) {
-    const pb = boxOf(C.Pc), fb = C.F.b;
-    const tx0 = fb.x0 - pb.x0, tx1 = fb.x1 - pb.x1, ty0 = fb.y0 - pb.y0, ty1 = fb.y1 - pb.y1;
-    if (tx1 < tx0 - 2 || ty1 < ty0 - 2) continue;
-    for (let tx = tx0; tx <= tx1 + 1e-9; tx += step) for (let ty = ty0; ty <= ty1 + 1e-9; ty += step) {
-      const s = slack(C, C.Pc, tx, ty, tolC);
-      if (s >= tolC) coarseFits.push({ C, tx, ty, s });
-    }
-  }
-  let best = null;
-  if (coarseFits.length) {
-    for (const F of coarseFits) F.score = scoreOf(F);
-    coarseFits.sort((a, b) => a.score - b.score);
-    // 2. The best of them slid to 0.5 m on the finer points, 3. then checked on every point
-    const fine = [], seen = new Set();
-    for (const F of coarseFits.slice(0, 60)) {
-      if (!isFinite(F.score)) break;
-      for (let dx = -step; dx <= step + 1e-9; dx += 0.5) for (let dy = -step; dy <= step + 1e-9; dy += 0.5) {
-        const tx = Math.round((F.tx + dx) * 2) / 2, ty = Math.round((F.ty + dy) * 2) / 2, key = F.C.aDeg + ',' + F.C.q + ',' + tx + ',' + ty;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const s = slack(F.C, F.C.Pm, tx, ty, -0.5);
-        if (s < -0.5) continue;
-        const G = { C: F.C, tx, ty, s };
-        G.score = scoreOf(G);
-        if (isFinite(G.score)) fine.push(G);
+  /* Stages 1 to 4 over a set of turns: the best place that fits with a way in, or null */
+  const search = cs => {
+    // 1. Every place on a coarse grid where the thinned points fit, allowing for the grid
+    const tolC = -(Math.SQRT2 * step / 2 + 0.75 * step), coarseFits = [];
+    for (const C of cs) {
+      const pb = boxOf(C.Pc), fb = C.F.b;
+      const tx0 = fb.x0 - pb.x0, tx1 = fb.x1 - pb.x1, ty0 = fb.y0 - pb.y0, ty1 = fb.y1 - pb.y1;
+      if (tx1 < tx0 - 2 || ty1 < ty0 - 2) continue;
+      for (let tx = tx0; tx <= tx1 + 1e-9; tx += step) for (let ty = ty0; ty <= ty1 + 1e-9; ty += step) {
+        const s = slack(C, C.Pc, tx, ty, tolC);
+        if (s >= tolC) coarseFits.push({ C, tx, ty, s });
       }
     }
-    fine.sort((a, b) => a.score - b.score);
-    for (const G of fine.slice(0, 80)) {
-      const s = exactSlack(G.C, G.tx, G.ty, 0);
-      if (s >= 0) { G.s = s; G.score = scoreOf(G); best = G; break; }
-    }
-  }
-  // 4. The road side out of the straight road's reach (or no straight way out at all): a dog-leg
-  if (sp0 && coarseFits.length && (!best || (acc && best.gate && best.gate.miss))) {
-    const legs = [];
-    for (const F of coarseFits.slice().sort((a, b) => b.s - a.s).slice(0, 4000)) { const L = legOf(F, F.C.Pc); if (L) legs.push(Object.assign({}, F, L)); }
-    legs.sort((a, b) => a.score - b.score);
-    let got = null;
-    for (const F of legs.slice(0, 30)) {
-      for (let dx = -step; dx <= step + 1e-9 && !got; dx += 0.5) for (let dy = -step; dy <= step + 1e-9 && !got; dy += 0.5) {
-        const tx = Math.round((F.tx + dx) * 2) / 2, ty = Math.round((F.ty + dy) * 2) / 2;
-        if (slack(F.C, F.C.Pm, tx, ty, -0.5) < -0.5) continue;
-        const s = exactSlack(F.C, tx, ty, 0);
-        if (s < 0) continue;
-        const G = { C: F.C, tx, ty, s }, L = legOf(G, F.C.Pm);
-        if (L) got = Object.assign(G, L);
+    let best = null;
+    if (coarseFits.length) {
+      for (const F of coarseFits) F.score = scoreOf(F);
+      coarseFits.sort((a, b) => a.score - b.score);
+      // 2. The best of them slid to 0.5 m on the finer points, 3. then checked on every point
+      const fine = [], seen = new Set();
+      for (const F of coarseFits.slice(0, 60)) {
+        if (!isFinite(F.score)) break;
+        for (let dx = -step; dx <= step + 1e-9; dx += 0.5) for (let dy = -step; dy <= step + 1e-9; dy += 0.5) {
+          const tx = Math.round((F.tx + dx) * 2) / 2, ty = Math.round((F.ty + dy) * 2) / 2, key = F.C.aDeg + ',' + F.C.q + ',' + tx + ',' + ty;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const s = slack(F.C, F.C.Pm, tx, ty, -0.5);
+          if (s < -0.5) continue;
+          const G = { C: F.C, tx, ty, s };
+          G.score = scoreOf(G);
+          if (isFinite(G.score)) fine.push(G);
+        }
       }
-      if (got) break;
+      fine.sort((a, b) => a.score - b.score);
+      for (const G of fine.slice(0, 80)) {
+        const s = exactSlack(G.C, G.tx, G.ty, 0);
+        if (s >= 0) { G.s = s; G.score = scoreOf(G); best = G; break; }
+      }
     }
-    if (got) best = got;
+    // 4. The road side out of the straight road's reach (or no straight way out at all): a dog-leg
+    if (sp0 && coarseFits.length && (!best || (acc && best.gate && best.gate.miss))) {
+      const legs = [];
+      for (const F of coarseFits.slice().sort((a, b) => b.s - a.s).slice(0, 4000)) { const L = legOf(F, F.C.Pc); if (L) legs.push(Object.assign({}, F, L)); }
+      legs.sort((a, b) => a.score - b.score);
+      let got = null;
+      for (const F of legs.slice(0, 30)) {
+        for (let dx = -step; dx <= step + 1e-9 && !got; dx += 0.5) for (let dy = -step; dy <= step + 1e-9 && !got; dy += 0.5) {
+          const tx = Math.round((F.tx + dx) * 2) / 2, ty = Math.round((F.ty + dy) * 2) / 2;
+          if (slack(F.C, F.C.Pm, tx, ty, -0.5) < -0.5) continue;
+          const s = exactSlack(F.C, tx, ty, 0);
+          if (s < 0) continue;
+          const G = { C: F.C, tx, ty, s }, L = legOf(G, F.C.Pm);
+          if (L) got = Object.assign(G, L);
+        }
+        if (got) break;
+      }
+      if (got) best = got;
+    }
+    return best;
+  };
+  let best = search(cands);
+  /* 6. Nothing fits square to the plot's own sides: the works turned to any angle, every 5° and then
+     a degree either side of the best (the way nesting tools try each part at many turns). A plot
+     often has the most room on its diagonal.                                                  */
+  if (!best) {
+    const tried = cands.map(C => C.aDeg), sweep = [];
+    for (let k = -8; k <= 9; k++) { const a = k * 5; if (!tried.some(t => Math.abs(t - a) < 2)) sweep.push({ a: a * D2R, w: 0, sweep: true }); }
+    const more = candsOf(sweep);
+    best = search(more);
+    if (best) {
+      const a0 = best.C.aDeg, near = [];
+      for (const da of [-3, -2, -1, 1, 2, 3]) if (!tried.some(t => Math.abs(t - a0 - da) < 0.5)) near.push({ a: (a0 + da) * D2R, w: 0, sweep: true });
+      const b2 = search(candsOf(near));
+      if (b2 && b2.score < best.score) best = b2;
+    }
+    cands.push(...more);
   }
   // A way in for place F: the straight road, else a dog-leg or a branch (to meet the road side)
   const wayIn = (F, P) => {
@@ -403,10 +431,10 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6' }) {
     best = got || Object.assign(pick, { score: scoreOf(pick, true) });
     short = Math.max(0, -best.s);
   }
-  apply(d, best, en, { lat0, lon0, Wr, f, spurId, acc });
+  const map = apply(d, best, en, { lat0, lon0, Wr, f, spurId, acc });
   // No clean way in: the road meets the fence where its gate will not fit, or it never reaches it
   const g = best.gate, looseGate = !!sp0 && (!g || (!g.leg && !g.branch && !isFinite(scoreOf(Object.assign({}, best)))));
-  return { ok: !short, short: R2(short), angle: best.C.aDeg, turns: best.C.q, missAccess: !!(g && g.miss), looseGate };
+  return { ok: !short, short: R2(short), room: R2(best.s), angle: best.C.aDeg, turns: best.C.q, free: !!best.C.sweep, missAccess: !!(g && g.miss), looseGate, map };
 }
 
 /* The design turned q quarters and moved by (tx, ty), the land the plot turned by -a, the entrance
@@ -424,11 +452,21 @@ function apply(d, F, en, { lat0, lon0, Wr, f, spurId, acc }) {
   s.geo = { lat: lat0, lon: lon0, a: C.aDeg };
   const spur = d.items.find(i => i.id === spurId);
   let leg2 = null;
+  // A road from S along u for L: shortened until both corners of its end are on the land (where
+  // the boundary jogs near the end, a corner can cross a side the road itself does not meet)
+  const onLand = (S, u, L, min = 1) => {
+    const n = [-u[1], u[0]];
+    for (let k = 0; k < 80 && L > min; k++, L -= 0.25) {
+      const E = [S[0] + u[0] * L, S[1] + u[1] * L];
+      if ([1, -1].every(j => sdist([E[0] + n[0] * j * Wr / 2, E[1] + n[1] * j * Wr / 2], C.land) >= 0.02)) break;
+    }
+    return R2(L);
+  };
   const outPiece = (S, u, g) => {
     // From S to the boundary, short of it by what keeps both its corners on the land on the slant
     const e = C.land[g.hl.i], e2 = C.land[(g.hl.i + 1) % C.land.length], le = Math.hypot(e2[0] - e[0], e2[1] - e[1]) || 1;
     const sinL = Math.max(0.2, Math.abs((e2[0] - e[0]) * u[1] - (e2[1] - e[1]) * u[0]) / le), cosL = Math.sqrt(Math.max(0, 1 - sinL * sinL));
-    const reach = R2((g.hl.p[0] - S[0]) * u[0] + (g.hl.p[1] - S[1]) * u[1] - (Wr / 2) * cosL / sinL - 0.05);
+    const reach = onLand(S, u, (g.hl.p[0] - S[0]) * u[0] + (g.hl.p[1] - S[1]) * u[1] - (Wr / 2) * cosL / sinL - 0.05);
     return { id: 'rd8', type: 'road', x: R2(S[0] + u[0] * reach / 2), y: R2(S[1] + u[1] * reach / 2), rot: ((Math.round(Math.atan2(u[1], u[0]) / D2R) % 360) + 360) % 360, desig: 'RD2', P: { L: reach, W: Wr, cl: 'on', tag: 'off' } };
   };
   if (spur && F.gate && F.gate.branch) {
@@ -454,11 +492,19 @@ function apply(d, F, en, { lat0, lon0, Wr, f, spurId, acc }) {
     const L0 = spur.P.L, inner = [spur.x - u[0] * L0 / 2, spur.y - u[1] * L0 / 2];
     const e = C.land[g.hl.i], e2 = C.land[(g.hl.i + 1) % C.land.length], le = Math.hypot(e2[0] - e[0], e2[1] - e[1]) || 1;
     const sinL = Math.max(0.2, Math.abs((e2[0] - e[0]) * u[1] - (e2[1] - e[1]) * u[0]) / le), cosL = Math.sqrt(Math.max(0, 1 - sinL * sinL));
-    const reach = (g.hl.p[0] - inner[0]) * u[0] + (g.hl.p[1] - inner[1]) * u[1] - (Wr / 2) * cosL / sinL - 0.05;
+    const reach = onLand(inner, u, (g.hl.p[0] - inner[0]) * u[0] + (g.hl.p[1] - inner[1]) * u[1] - (Wr / 2) * cosL / sinL - 0.05);
     const L = R2(Math.max(L0 / 2, reach));
     spur.P.L = L; spur.x = R2(inner[0] + u[0] * L / 2); spur.y = R2(inner[1] + u[1] * L / 2);
     s.gateW = Math.min(20, Math.max(+s.gateW || 0, Math.ceil(g.gw * 2) / 2));
   }
+  // The entrance road ends on the land, short of the car park at most (it may stick out where no
+  // gate fits, or where it reaches the boundary short of the place the gate was meant for)
+  if (spur && !(leg2 && F.gate && F.gate.leg)) {
+    const r = (spur.rot || 0) * D2R, u = [Math.cos(r), Math.sin(r)], L0 = spur.P.L, inner = [spur.x + u[0] * L0 / 2, spur.y + u[1] * L0 / 2];
+    const L = onLand(inner, [-u[0], -u[1]], L0, d.items.some(i => i.id === 'rd7') ? L0 - 3 : 1);
+    if (L < L0 - 0.01) { spur.P.L = L; spur.x = R2(inner[0] - u[0] * L / 2); spur.y = R2(inner[1] - u[1] * L / 2); }
+  }
+  const lb = bbox(s.land), sx = -lb.x0, sy = -lb.y0;
   settleLand(d);
   // With no entrance road, the gate on the fence nearest the road side, else the control building
   if (!(spur && F.gate)) {
@@ -486,4 +532,6 @@ function apply(d, F, en, { lat0, lon0, Wr, f, spurId, acc }) {
   }
   const e = bbox(s.land);
   d.draw.sheet = Math.max(e.x1 - e.x0, e.y1 - e.y0) > 260 ? 'A0' : 'A1';
+  // Where a point of the design as laid out has gone
+  return p => { const r = rot(p, q); return [r[0] + tx + sx, r[1] + ty + sy]; };
 }

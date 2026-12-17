@@ -57,6 +57,8 @@ export function createStart(app, overlay, body) {
 
   function open() {
     lastFocus = document.activeElement;
+    // What the reader last set (a plot drawn on the map too), restored from the mini cache after this was made
+    qb = Object.assign({}, QB_DEFAULTS, app.qb || {});
     loadTemplates();
     overlay.hidden = false;
     render();
@@ -115,7 +117,7 @@ export function createStart(app, overlay, body) {
     const plot = plotOf(qb);
     if (qb.siteMode === 'fixed' && plot) {
       const f = outlineWords(llToXY(plot.ll, { lat: plot.ll[0][0], lon: plot.ll[0][1], a: 0 }));
-      site.appendChild(h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides and turned until it fits.' }));
+      site.appendChild(h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides where it fits that way, and at another angle where it does not.' }));
       site.appendChild(h('div', { class: 'sdb-qb-plot' },
         h('button', { type: 'button', class: 'btn-secondary', text: 'Redraw on the map', onclick: drawPlot }),
         h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; app.qb = Object.assign({}, qb); render(true); } })));
@@ -161,14 +163,33 @@ export function createStart(app, overlay, body) {
       .catch(e => { console.error(e); app.toast('The map could not open: ' + (e && e.message ? e.message : 'no connection') + '. Width and depth still work offline.', 'warn'); })
       .finally(() => { drawing = false; dlg.focus(); });
   }
+  // A tight plot can take some seconds to fit (other road layouts, other orders of the bays): the
+  // button says so, and the page paints it before the fit holds the main thread
+  let fitting = false;
+  function build(e) {
+    if (fitting) return;
+    const btn = e && e.currentTarget;
+    if (!(qb.siteMode === 'fixed' && plotOf(qb)) || !btn) return buildNow();
+    fitting = true;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Fitting it into the plot…';
+    requestAnimationFrame(() => setTimeout(() => {
+      try { buildNow(); } finally {
+        fitting = false;
+        if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Build the substation'; }
+      }
+    }, 0));
+  }
   // How the design went into a drawn plot, told after it loads
-  function build() {
+  function buildNow() {
     const design = designFor(qb), fit = qb.siteMode === 'fixed' && plotOf(qb) ? lastFit : null;
     app.load(design, 'Quick Builder: ' + qb.title, { qb });
     close();
     if (!fit) return;
     const say = [];
-    if (fit.noRoads) say.push('The ring road did not fit the plot, so the design has no roads: draw a track to the transformers where there is room.');
+    if (fit.oneRoad) say.push('The plot has no room for a ring road, so one road comes in from the gate and runs along the transformers.');
+    const orders = { rev: 'the bays in the other order along the busbar', z: 'the lines at one end of the busbar and the transformers at the other', zr: 'the lines at one end of the busbar and the transformers at the other', mid: 'the transformers in the middle of the busbar', ends: 'the transformers at both ends of the busbar' };
+    if (fit.order && orders[fit.order]) say.push('To fit the plot\'s shape, the yard has ' + orders[fit.order] + '.');
+    if (fit.noRoads) say.push('Neither a ring road nor one road along the transformers fits the plot, so the design has no roads: draw a track to the transformers where there is room.');
     if (!fit.ok) say.push('The plant is about ' + Math.max(1, Math.round(fit.short)) + ' m too big for this plot, so ' + (fit.off > 1 ? fit.off + ' things stand' : 'one thing stands') + ' outside the fence (see Checks). Drop a bay, pick a smaller scheme or move a corner of the land.');
     else if (fit.missAccess) say.push('The entrance could not reach the road side you marked, so it comes in from another side.');
     if (fit.looseGate && !fit.noRoads) say.push('The entrance road meets the fence too near a corner for a full gate: select the gate to slide it, or move the road.');

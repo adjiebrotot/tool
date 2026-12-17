@@ -461,7 +461,13 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const conds = [], cables = [], portalsAt = [], g = new Geo();
   const raise = Math.max(1.2, Npp + 0.3);
   // A raised join passes under the busbars: it stays a clearance below the lowest of them
-  const busLow = Math.min(...Object.values(busMap).map(b => b.z - (b.type === 'strung' ? 0.06 * c.W : 0)), 99);
+  let busLow = Math.min(...Object.values(busMap).map(b => b.z - (b.type === 'strung' ? 0.06 * c.W : 0)), 99);
+  // ...and below a strung busbar where it actually sags over this bay: a bay at the middle of a
+  // long span between portals sees it lower than that estimate
+  if (!F.inline) for (const b of Object.values(busMap)) if (b.type === 'strung' && b.phases && b.phases.length) for (const yk of F.ph) {
+    const P = W([busX(b), yk, 0]);
+    for (let j = 0; j < b.phases.length; j++) { const q = nearestOnBus(b, j, P); if (q) busLow = Math.min(busLow, q[2]); }
+  }
   // and N under the beams that carry tubular busbars on their post insulators
   const steelLow = Math.min(...Object.values(busMap).filter(b => b.type === 'tubular').map(b => b.z - c.ins - 0.45), 99);
   const joinZ = (a, b) => { const lo = Math.max(a, b); return Math.max(lo + 0.8, Math.min(lo + raise, busLow - Npp - 0.25, steelLow - N - 0.1)); };
