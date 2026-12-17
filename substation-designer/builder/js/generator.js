@@ -18,10 +18,9 @@ import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
 import { runChecks } from './checks.js';
-import { ruleIssues } from './rules.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
-import { layout as buildLayout } from './layout.js';
+import { layout as buildLayout, layoutItem, selectorOffset } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable } from './parts/power.js';
@@ -50,10 +49,86 @@ export const TEMPLATES = [
 const layoutPlant = d => buildLayout(d, { drawingOnly: true, includeSite: false });
 const R2 = v => Math.round(v * 100) / 100;
 
+// Only validated designs leave Quick Builder. Trial placements stay local,
+// including when a map search has to try several orders of the bays.
+export let lastFit = null;
+
 export function generate(input) {
-  const o = Object.assign({}, QB_DEFAULTS, input || {});
+  const o = { ...QB_DEFAULTS, ...input };
+  lastFit = null;
+  const refuse = (fit, reason) => {
+    const suggestions = [];
+    if (fit.required && (fit.off || fit.looseGate)) suggestions.push('Allow about ' + fit.required.join(' × ') + ' m for this arrangement, or select “Sized to fit the design”.');
+    else if (o.siteMode === 'fixed' && !fit.note && (fit.off || fit.looseGate)) suggestions.push('Enlarge the plot or select “Sized to fit the design”.');
+    if (o.scheme !== 'sbb' && (fit.bad || fit.off || fit.looseGate)) suggestions.push('Try a single busbar if the operating requirements allow it.');
+    if (o.spares && (fit.bad || fit.off)) suggestions.push('Reduce the number of future bays.');
+    if (!suggestions.length && fit.bad) suggestions.push('Try fewer bays or different switchgear.');
+    lastFit = { ...fit, ok: false, message: [reason, ...suggestions].join(' ') };
+    return null;
+  };
   for (const k of ['lines', 'cables', 'txs', 'spares', 'lvFeeders']) o[k] = Math.max(0, Math.min(40, Math.round(+o[k] || 0)));
-  if (o.lines + o.cables + o.txs + o.spares === 0) o.lines = 1;
+  if (!o.lines && !o.cables && !o.txs) return refuse({}, 'Add a line, cable or transformer bay to build a working circuit.');
+  if (o.scheme === 'sbbs' && o.lines + o.cables + o.txs < 2)
+    return refuse({}, 'A sectionalised busbar needs a working bay on each section. Add a circuit or choose a single busbar.');
+  if (o.txs && o.lvMode === 'outdoor' && (+o.lv < 33 || +o.lv >= +o.kv))
+    return refuse({}, 'The lower yard needs a rating of at least 33 kV and less than the primary voltage. Choose indoor switchgear or omit the lower yard.');
+  if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
+    return refuse({}, 'The model has no 33 kV pantograph. Select a centre-break disconnector and a scheme without transfer bypasses.');
+  if (o.siteMode === 'fixed') {
+    if (o.plot && (!Array.isArray(o.plot.ll) || o.plot.ll.length < 3 ||
+        !o.plot.ll.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))))
+      return refuse({}, 'Redraw the plot as a closed outline.');
+    if (!o.plot && (![+o.W,+o.D].every(v => Number.isFinite(v) && v >= 20)))
+      return refuse({}, 'Enter a width and depth of at least 20 m.');
+  } else delete o.plot;
+  const attempt = options => {
+    const { d, fit } = candidate(options);
+    if (fit.note) return { fit };
+    const dn = normalise(d);
+    const findings = runChecks(buildLayout(dn, { drawingOnly: true }), dn);
+    const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
+    fit.off = blocks.filter(f => f.code === 'boundary').length;
+    fit.bad = blocks.length - fit.off;
+    fit.ok = !blocks.length && !fit.looseGate;
+    if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
+      fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
+      blocks[0].title + '. ' + blocks[0].text;
+    return { d, fit };
+  };
+  let best = attempt(o);
+  if (best.fit.note) return refuse(best.fit, best.fit.note);
+  const tryLayout = alt => {
+    const trial = attempt({ ...o, ...alt });
+    if (trial.fit.note) return;
+    if (trial.fit.ok || trial.fit.off + trial.fit.bad < best.fit.off + best.fit.bad) best = trial;
+  };
+  // Preserve the requested access. Try a single transformer road, then
+  // rank alternative bay orders by the room left on an irregular plot.
+  if (!best.fit.ok && o.siteMode === 'fixed' && o.roads && o.ring !== false) tryLayout({ ring: false });
+  if (!best.fit.ok && o.plot && !o.order && best.fit.room > -20) {
+    const orders = o.scheme === 'bh' ? ['rev','mid','ends'] : ['rev','z','zr','mid','ends'];
+    const ranked = [], seen = new Set();
+    for (const order of orders) {
+      const { d, fit } = candidate({ ...o, order, ring: false, masts: false, trenches: false });
+      const sig = d.yards.map(y => y.bays.map(b => b.name + '@' + b.col).join()).join('|');
+      if (!seen.has(sig)) ranked.push({ order, room: fit.room });
+      seen.add(sig);
+    }
+    for (const { order } of ranked.sort((a,b) => b.room-a.room).slice(0,2)) {
+      tryLayout({ order, ring: false });
+      if (best.fit.ok) break;
+    }
+  }
+  if (!best.fit.ok) return refuse(best.fit, best.fit.reason);
+  if (o.siteMode === 'fixed') lastFit = best.fit;
+  return best.d;
+}
+
+// 33 kV switchyard plan and section A–A. Use the drawing's phase centres,
+// bay module and line beam level. A larger item or clearance takes priority.
+const rack33 = { W: 6.45, p: 1.5, bp: 1.5, spanZ: 8, pitch: 2.5 };
+
+function candidate(o) {
   // How the transformers connect: open bushings or a cable on the HV side; on the LV side a cable
   // box to 36 kV and open bushings above (auto), or either one throughout
   o.hvConn = o.hvConn === 'cable' ? 'cable' : 'bush';
@@ -64,96 +139,47 @@ export function generate(input) {
   const c0 = classOf(+o.kv || 132);
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
-  const c = figs(y), sf = safety(y);
+  // Each double-bus feeder has a third row of post insulators beside
+  // the two selector banks. Leave a phase gap to the next lane and an
+  // earth gap to the steel on the column grid.
+  if (c0.kv === 33) Object.assign(y.fig, rack33);
+  const sf = safety(y);
+  if (o.scheme === 'dbb') {
+    const offset = selectorOffset(sf);
+    y.fig.p = Math.max(c0.p, R2(offset + sf.Npp / 1000 + 0.6));
+    y.fig.W = Math.max(c0.W, Math.ceil(2 * (y.fig.p + offset + sf.N / 1000 + 2)));
+  }
+  // Align the LV incomers with the transformer axes. For example two
+  // 6.45 m feeder modules sit across one 12.9 m transformer bay.
+  if (o.txs && o.lvMode === 'outdoor' && +o.lv === 33) {
+    const W = y.fig.W || c0.W;
+    y.fig.W = Math.max(W, R2(Math.round(W / rack33.W) * rack33.W));
+  }
+  // Keep the tubular bus supports on the column grid. Size the tube for
+  // a full bay rather than putting a steel standard in a phase lane.
+  if (y.busType === 'tubular') y.fig.tube = Math.max(c0.tube, Math.ceil((y.fig.W || c0.W) / 85 * 100) / 100);
+  const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
 
   if (o.scheme === 'bh') buildBH(ctx); else buildBays(ctx);
+  for (const bay of y.bays) for (const el of bay.eq) {
+    // On the wider collector pitch, a compact dead tank would pull the
+    // outer jumpers back into the neighbouring phase's collector.
+    if (el.type === 'cbdt' && o.scheme === 'dbb') el.P.frame = 'pole';
+    if (el.type === 'sa') {
+      const h = resolveParams(DEFS.sa, el.P, c).h;
+      const min = sf.N / 1000 + c.cond - 0.30;
+      if (h < min) el.P.h = R2(min);
+    }
+  }
   placeTransformers(ctx);
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
   placeSecondary(ctx);
   fitSite(ctx);
-  lastFit = ctx.fit || null;
-  if (lastFit && !o.probe) {
-    // Short of the room the fit keeps round the plant: what the checks say stands outside, and
-    // what else they find; with the room, only what the masts could not shield
-    if (!lastFit.ok) Object.assign(lastFit, offPlot(d));
-    else Object.assign(lastFit, { off: 0, bad: ctx.unshielded > 0 ? 1 : 0 });
-    if (!lastFit.off) lastFit.ok = true;
-    // A gate squeezed against the fence counts half a warning, as having no roads at all does
-    if (lastFit.looseGate) lastFit.bad += 0.5;
-    /* A drawn plot too small for the ring road: one road in along the transformers instead, the way
-       compact substations are reached, and failing that no roads at all. The first that goes in
-       clean, else the one that leaves the fewest things outside, then the fewest other warnings
-       (roads kept where it is a tie, and a squeezed gate kept over no roads).                    */
-    if ((lastFit.off || lastFit.bad) && o.roads && !o.fallback) {
-      const worse = (a, b) => a.off > b.off || (a.off === b.off && a.bad > b.bad);
-      const ring = lastFit;
-      let best = { d, fit: ring };
-      // In full (masts, trenches, the checks): kept if better than the best so far; true if clean
-      const full = (alt, mark) => {
-        const d2 = generate(Object.assign({}, o, alt, { fallback: true })), f2 = lastFit;
-        if (!f2) return false;
-        const q = { off: f2.off || 0, bad: (f2.bad || 0) + (alt.roads === false ? 0.5 : 0) };
-        if (worse(best.fit, q)) best = { d: d2, fit: Object.assign({}, f2, q, { [mark]: true }, alt.order ? { order: alt.order } : {}) };
-        return !q.off && !q.bad;
-      };
-      // Quickly (the works alone, no masts, no trenches): how much room the fit leaves, short if below 0
-      const quick = (alt, mark) => {
-        const d2 = generate(Object.assign({}, o, alt, { masts: false, trenches: false, fallback: true, probe: true }));
-        const p = { alt, mark, room: lastFit ? lastFit.room : -1e9, sig: d2.yards.map(y => y.bays.map(b => b.name + '@' + b.col).join()).join('|') };
-        tried.push(p);
-        return p;
-      };
-      /* The ring closes round the whole works whatever the order of the bays; one road or none
-         leaves their outline, so the bays may be set out another way along the busbar, the long
-         ones where the plot is deep (buildBays). The orders are ranked once, on the first way in
-         that comes within REACH of fitting (an order can win 15 m in an L), and the best two with
-         more room than the usual order are built. Only what comes within a little of fitting is
-         built in full (FITS: the checks allow more than the margin the fit keeps).            */
-      const FITS = -2, REACH = 20, tried = [];
-      const ORDERS = o.scheme === 'bh' ? ['rev', 'mid', 'ends'] : ['rev', 'z', 'zr', 'mid', 'ends'];   // (bh: its transformers' diameters are already together)
-      const builtOk = p => p.room >= FITS && (p.built = true) && full(p.alt, p.mark);
-      let ranked = null;
-      const done = (() => {
-        for (const [alt, mark] of (o.ring === false ? [] : [[{ ring: false }, 'oneRoad']]).concat([[{ roads: false }, 'noRoads']])) {
-          const base = quick(alt, mark);
-          if (builtOk(base)) return true;
-          if (o.order) continue;
-          if (!ranked) {
-            if (base.room < -REACH) continue;
-            const seen = new Set([base.sig]);
-            ranked = [];
-            for (const ord of ORDERS) {
-              const p = quick(Object.assign({ order: ord }, alt), mark);
-              if (!seen.has(p.sig) && p.room > base.room + 0.5) ranked.push(p);
-              seen.add(p.sig);
-            }
-            ranked = ranked.sort((a, b) => b.room - a.room).slice(0, 2);
-            for (const p of ranked) if (builtOk(p)) return true;
-          } else for (const r of ranked.slice(0, 1)) if (builtOk(quick(Object.assign({ order: r.alt.order }, alt), mark))) return true;
-        }
-        return false;
-      })();
-      // Nothing went in clean: the quick fit with the most room, if it has more than the ring's, in full
-      if (!done) {
-        const p = tried.filter(t => !t.built).sort((a, b) => b.room - a.room)[0];
-        if (p && p.room > ring.room + 0.5) full(p.alt, p.mark);
-      }
-      lastFit = best.fit;
-      return best.d;
-    }
-  }
-  return d;
-}
-// How the last design went into a plot drawn on the map: { ok, short, room, missAccess, oneRoad, noRoads, order, off, bad }, or null
-export let lastFit = null;
-// How many things the checks find outside the fence or off the land (or too near the fence)
-const OFF = /outside the fence|runs off the land|too close to the fence|outside the land/;
-function offPlot(d) {
-  const dn = normalise(JSON.parse(JSON.stringify(d))), S = buildLayout(dn);
-  const ch = runChecks(S, dn, ruleIssues(dn, S)).filter(c => c.sev !== 'info');
-  // (the earth grid is the fence's size whatever goes inside it: not a measure of the layout)
-  return { off: ch.filter(c => OFF.test(c.title)).length, bad: ch.filter(c => !OFF.test(c.title) && !/^Earth grid/.test(c.title)).length };
+  const fit = ctx.fit || {};
+  if (o.roads && o.ring === false) fit.oneRoad = true;
+  if (o.order) fit.order = o.order;
+  return { d, fit };
 }
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
@@ -167,7 +193,8 @@ const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 10
    with the other live. Line side shunt equipment closes up a little. */
 export function gap(c, a, b) {
   const shunt = t => ['cvt', 'vt', 'sa', 'es'].includes(t.type) || t.type === 'gantry' || t.type === 'cse';
-  const base = shunt(a) && shunt(b) ? 0.8 * c.pitch : shunt(a) || shunt(b) ? 0.85 * c.pitch : c.pitch;
+  const base = c.kv === 33 ? ([a,b].some(e => ['cb','cbdt','gantry'].includes(e.type)) ? 2.5 : 2) :
+    shunt(a) && shunt(b) ? 0.8 * c.pitch : shunt(a) || shunt(b) ? 0.85 * c.pitch : c.pitch;
   return Math.max(base, (lenOf(c, a.type, a.P) + lenOf(c, b.type, b.P)) / 2 + Math.max(1.5, Nof(c).N + 0.75));
 }
 /* A bus disconnector stands on the diagonal under its busbar, each pole's busbar side terminal
@@ -257,7 +284,9 @@ function buildBays(ctx) {
      transformers at the other, so the long bays on each side take the deep part of the plot; mid
      and ends, the transformers in the middle or at both ends; rev and zr, alt and z the other way
      round. A sectionalised busbar keeps its transformers on both sections.                     */
-  const ord = o.order || 'alt';
+  // Pair line exits at the outer ends. Put the transformer delivery
+  // row beside the central coupler, keeping the circuit numbers in order.
+  const ord = o.order || (S === 'dbb' ? 'mid' : 'alt');
   const grp = (N, T) => {
     // the bays on their own, then the transformers, step columns apart
     const cols = N.map(b => Object.assign({ side: 1 }, b));
@@ -267,13 +296,20 @@ function buildBays(ctx) {
   const rgrp = (N, T) => { const g = grp(N, T); return g.reverse(); };
   let cols;
   const southSp = south;
+  // Fit the section breaker and both disconnectors before allocating
+  // columns. This also covers a reversed lineup on a mapped plot.
+  const sectionVariant = pg ? 'cb' : o.dsType;
+  const sectionPitch = gap(c, { type: 'ds', P: { variant: sectionVariant } }, { type: cbT });
+  const sectionSpan = Math.ceil((dsLen(c, sectionVariant) + 1.6 + 2 * sectionPitch) / c.W);
   if (S === 'sbbs' || S === 'dbb' || S === 'mtb') {
     const half = a => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
-    const [nA, nB] = half(north), [tA, tB] = half(txs);
-    const mid = S === 'sbbs' ? (c.kv >= 220 ? [{ kind: 'section' }, null] : [{ kind: 'section' }]) : [{ kind: S === 'dbb' ? 'coupler' : 'tcoupler', side: 1 }];
+    const [nA, nB] = half(north);
+    const split = ord === 'mid' || (S === 'sbbs' && txs.length === 1 && !nB.some(b => b.kind !== 'spare')) ? Math.floor(txs.length / 2) : Math.ceil(txs.length / 2);
+    const tA = txs.slice(0, split), tB = txs.slice(split);
+    const mid = S === 'sbbs' ? [{ kind: 'section' }] : [{ kind: S === 'dbb' ? 'coupler' : 'tcoupler', side: 1 }];
     if ((ord === 'z' || ord === 'zr') && S !== 'sbbs') cols = grp(north, []).concat(mid, grp([], txs));
     else if (ord === 'z' || ord === 'zr') cols = grp(nA, tA).concat(mid, grp(nB, tB));
-    else if (ord === 'mid') cols = grp(nA, tA).concat(mid, rgrp(nB, tB));
+    else if (ord === 'mid') cols = grp(nA, tA).concat(mid, grp([], tB), grp(nB, []));
     else if (ord === 'ends') cols = rgrp(nA, tA).concat(mid, grp(nB, tB));
     else cols = arrange(nA, tA).concat(mid, arrange(nB, tB));
   } else if (ord === 'z' || ord === 'zr') cols = grp(north, txs);
@@ -286,9 +322,13 @@ function buildBays(ctx) {
   while (cols.length && cols[0] === null) cols.shift();
   if (ord === 'rev' || ord === 'zr') cols.reverse();
 
+  if (S === 'sbbs') {
+    const k = cols.findIndex(v => v?.kind === 'section');
+    cols.splice(k + 1, 0, ...Array(sectionSpan - 1).fill(null));
+  }
   // Busbars, now the columns are known
   if (S === 'sbbs') {
-    const k = cols.findIndex(v => v && v.kind === 'section'), span = cols[k + 1] === null && c.kv >= 220 ? 2 : 1;
+    const k = cols.findIndex(v => v && v.kind === 'section'), span = sectionSpan;
     y.buses.push({ id: 'u1', name: 'Bus section 1', s: 0, to: k - 1 }, { id: 'u2', name: 'Bus section 2', s: 0, from: k + span });
   } else if (S === 'dbb') y.buses.push({ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: S2 });
   else if (S === 'mtb') y.buses.push({ id: 'u1', name: 'Main bus', s: 0 }, { id: 'u2', name: 'Transfer bus', s: -S2 });
@@ -299,7 +339,7 @@ function buildBays(ctx) {
   cols.forEach((b, col) => {
     if (!b) return;
     if (b.kind === 'section') {
-      const span = cols[col + 1] === null && c.kv >= 220 ? 2 : 1, L = span * c.W, ql = dsLen(c, o.dsType === 'pg' ? 'cb' : o.dsType);
+      const span = sectionSpan, L = span * c.W, ql = dsLen(c, sectionVariant);
       const eq = [
         newEl(d, 'ds', R2(ql / 2 + 0.8), { bus: 'u1', desig: 'Q1', P: o.dsType === 'pg' ? { variant: 'cb' } : {} }),
         newEl(d, cbT, R2(L / 2), { desig: 'Q0' }),
@@ -328,11 +368,15 @@ function buildBays(ctx) {
       if (side > 0) { eq.push(busDs('u1', half, 'Q1')); eq.push(busDs('u2', S2 + half, 'Q2')); front = S2; }
       else { eq.push(busDs('u2', -S2 + half, 'Q2')); eq.push(busDs('u1', half, 'Q1')); front = 0; }
     } else eq.push(busDs(S === 'sbbs' ? busOf(col) : 'u1', half, 'Q1'));
+    // A feeder selects one bus. Closing both would parallel the buses
+    // through every feeder, bypassing the coupler breaker.
+    if (S === 'dbb') eq.find(e => e.bus === (col % 2 ? 'u1' : 'u2')).P.state = 'open';
     // The feeder's run outward
-    const list = [{ type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []);
+    const list = [{ type: cbT, desig: 'Q0' }].concat(
+      b.kind === 'tx' && c.kv === 33 ? [lineVT(c)] : [], withCT ? [{ type: 'ct', desig: 'T1' }] : []);
     // A line trap from 220 kV on the two coupled phases, the CVTs there carrying the carrier
     // accessories; CVTs are made from 72.5 kV, an inductive VT below
-    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'hang', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'post', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
     else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' }, ...(o.hvConn === 'cable' ? [{ type: 'cse', desig: 'X1' }] : []));
     const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
@@ -342,7 +386,7 @@ function buildBays(ctx) {
       // Bypass from the transfer busbar to the line side, by a span over the main busbar: a
       // pantograph under the transfer busbar, the span's downleads on its side terminals
       const src = out.find(e => e.desig === 'Q9') || out.find(e => e.type === 'ct') || out.find(e => e.type === cbT);
-      eq.push(newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: 'pg' } }));
+      eq.push(newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: 'pg', state: 'open' } }));
     }
     if (b.kind === 'tx') { bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; }
     y.bays.push(bay);
@@ -364,7 +408,7 @@ function buildBays(ctx) {
    over its portals, with the sag of a span of length L. */
 export function raiseSpan(y, c, sf, L) {
   const strung = y.busType !== 'tubular';
-  const need = Math.max(c.busZ + sf.Npp / 1000, (strung ? c.busZ + 1.9 + 0.3 : c.busZ + 0.2) + sf.N / 1000) + 0.02 * L + 0.55 + 0.3;
+  const need = Math.max(c.busZ + sf.Npp / 1000, (strung ? c.busZ + 1.9 + 0.3 : c.busZ + 0.2) + sf.N / 1000) + 0.03 * L + 0.55 + 0.5;
   if (need > c.spanZ) { y.fig.spanZ = Math.ceil(need * 2) / 2; c.spanZ = y.fig.spanZ; }
 }
 
@@ -405,7 +449,7 @@ export function diameterEq(d, c, G, A, B, Ld) {
   if (B) {
     const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig.Q22.id } });
     if (B.kind === 'tx') {
-      g.P = { stub: 0, peak: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' }));
+      g.P = { stub: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' }));
       // A transformer with its HV side cabled: the cable's sealing ends past the arresters
       if (B.cable) eq.push(newEl(d, 'cse', R2(Ld + out1 + 4 * sh), { desig: 'X2' }));
       feeds = { item: null, w: 'hv' }; names.push('Transformer ' + B.n);
@@ -465,7 +509,7 @@ function buildBH(ctx) {
    earthing transformer, which the Quick Builder does not draw); a higher LV is solidly earthed. */
 export function vectorOf(o, kv) {
   const lv = +o.lv || 33;
-  if (kv >= 220) return { vector: 'YNa0d11', earth: null };
+  if (kv >= 220 && lv >= 66) return { vector: 'YNa0d11', earth: null };
   if (lv > 36) return { vector: 'YNyn0', earth: null };
   return kv <= 66 ? { vector: 'Dyn11', earth: 'ner' } : { vector: 'YNyn0', earth: 'ner' };
 }
@@ -536,16 +580,18 @@ function buildLV(ctx) {
   const cl = classOf(+o.lv || 33);
   if (cl.kv >= c.kv) return;
   const side = tx.list[0].bay.side;                 // the side the transformers are on
-  const m = Math.max(1, Math.floor(c.W / cl.W)), Wl = R2(c.W / m);
+  const m = Math.max(1, Math.floor((c.W + 1e-6) / (cl.kv === 33 ? rack33.W : cl.W))), Wl = R2(c.W / m);
   const lv = newYard(d, cl.kv, { scheme: tx.list.length > 1 ? 'sbbs' : 'sbb', busType: 'tubular', dsType: 'cb', name: cl.kv + ' kV switchyard' });
+  if (cl.kv === 33) Object.assign(lv.fig, rack33);
   lv.fig.W = Wl;
+  lv.fig.tube = Math.max(cl.tube, Math.ceil(Wl / 85 * 100) / 100);
   const cL = figs(lv), sfL = safety(lv);
   // Incomers point back at the transformers; feeders the other way
   const inSide = -side;
   // An incomer starts, at the transformer end, at the sealing ends of the cables from the
   // transformer's LV cable box (whose arresters stand on the tank, by the box), or, to open LV
   // bushings, at its own arresters and a landing gantry: a slack span from it over the road
-  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1', P: { stub: 0, peak: 0 } }]);
+  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, ...(cl.kv === 33 ? [lineVT(cL)] : []), { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1', P: { stub: 0, peak: 0 } }]);
   const incomer = () => run(d, cL, 0, inList);
   const proto = incomer();
   const inLen = proto[proto.length - 1].x;
@@ -561,27 +607,31 @@ function buildLV(ctx) {
   lv.x = R2(y.x + u0 * Math.cos(yaw0) - sWorld * Math.sin(yaw0));
   lv.y = R2(y.y + u0 * Math.sin(yaw0) + sWorld * Math.cos(yaw0));
   const inCols = tx.list.map(t => Math.round((t.u - u0) / Wl - 0.5));
-  const maxIn = Math.max(...inCols);
-  let k = 0;
   const secCol = tx.list.length > 1 ? Math.round((inCols[0] + inCols[1]) / 2) : -1;
-  const useSec = secCol > inCols[0] && secCol < inCols[1];
-  const taken = new Set(inCols.concat(useSec ? [secCol] : []));
+  // Two opposing diagonal selectors in the same column share the middle
+  // phase footing. Reserve entire incomer columns and allow enough columns
+  // for both section switches and the breaker with working gaps.
+  const ds = { type: 'ds' }, cb = { type: 'cb' };
+  const secSpan = Math.ceil((dsLen(cL) + 1.6 + 2 * gap(cL, ds, cb)) / Wl);
+  const useSec = secCol > inCols[0] && secCol + secSpan <= inCols[1];
+  const taken = new Set(inCols);
+  if (useSec) for (let j = 0; j < secSpan; j++) taken.add(secCol + j);
   const feedCols = [];
-  for (let col = 0; feedCols.length < o.lvFeeders && col < 80; col++) if (!taken.has(col) || true) { if (col !== secCol || !useSec) feedCols.push(col); }
-  const busFor = col => (useSec && col > secCol) ? 'u2' : 'u1';
-  if (useSec) lv.buses.push({ id: 'u1', name: 'Bus section 1', s: 0, to: secCol - 1 }, { id: 'u2', name: 'Bus section 2', s: 0, from: secCol + 1 });
-  else { lv.scheme = 'sbb'; lv.buses.push({ id: 'u1', name: cl.kv + ' kV bus', s: 0 }); }
+  for (let col = 0; feedCols.length < o.lvFeeders; col++) if (!taken.has(col)) feedCols.push(col);
+  const busFor = col => (useSec && col > secCol) ? 'lu2' : 'lu1';
+  if (useSec) lv.buses.push({ id: 'lu1', name: 'Bus section 1', s: 0, to: secCol - 1 }, { id: 'lu2', name: 'Bus section 2', s: 0, from: secCol + secSpan });
+  else { lv.scheme = 'sbb'; lv.buses.push({ id: 'lu1', name: cl.kv + ' kV bus', s: 0 }); }
   tx.list.forEach((t, i) => {
     const eq = incomer();
     eq[0].bus = busFor(inCols[i]);
     lv.bays.push({ id: 'lb' + i, name: 'Incomer ' + (i + 1), kind: 'tx', col: inCols[i], side: inSide, eq, feeds: { item: t.it.id, w: 'lv' } });
   });
-  if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'u1', span: 1, eq: [
-    newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.4), { bus: 'u1', desig: 'Q1' }), newEl(d, 'cb', R2(Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(Wl - dsLen(cL) / 2 - 0.4), { bus: 'u2', desig: 'Q2' })] });
+  if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'lu1', span: secSpan, eq: [
+    newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.8), { bus: 'lu1', desig: 'Q1' }), newEl(d, 'cb', R2(secSpan * Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(secSpan * Wl - dsLen(cL) / 2 - 0.8), { bus: 'lu2', desig: 'Q2' })] });
   feedCols.forEach((col, i) => {
     const open = o.feederConn === 'open';
     const end = open ? { type: 'gantry', desig: 'G1' } : { type: 'cse', desig: 'X1' };
-    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, { type: 'sa', desig: 'F1' }, end]);
+    const eq = run(d, cL, 0, [{ type: 'ds', bus: busFor(col), desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, ...(open && cl.kv === 33 ? [lineVT(cL)] : []), { type: 'sa', desig: 'F1' }, end]);
     lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: open ? 'line' : 'cable', col, side: -inSide, eq });
   });
   d.yards.push(lv);
@@ -997,9 +1047,17 @@ function fitSite(ctx) {
      tertiary system and, at transmission voltage, a standby generator. Each takes the nearest
      free ground to where it belongs, off the roads, the bays and the transformer bunds.     */
   const occ = [];
+  // Only the auxiliary units change between searches. Project each new
+  // footprint once instead of rebuilding every bay for every probe.
+  sc = siteScene(d);
+  let indexed = d.items.length;
   const spot = (ax, ay, hx, hy, probe) => {
-    sc = siteScene(d);
-    const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 0.8]));
+    while (indexed < d.items.length) {
+      const it = d.items[indexed++];
+      const box = itemBounds(layoutItem(d,it)).get(it.id);
+      if (box) occ.push(box);
+    }
+    const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 1.2]));
     if (lvb) blocks.push([lvb.r, 1.2]);
     for (let r = 0; r <= 40; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 8)); k++) {
       const t = r ? 2 * Math.PI * k / Math.round(r * 8) : 0, x = ax + r * Math.cos(t), y2 = ay + r * Math.sin(t), q = rc(x - hx, y2 - hy, x + hx, y2 + hy);
@@ -1013,7 +1071,8 @@ function fitSite(ctx) {
       // The nearer of the two ends of the unit along the row, towards its LV side
       const r = T.t.it.rot * Math.PI / 180, ex = Math.cos(r), ey = Math.sin(r), by = ctx.tx.by + hy + 1.2;
       const ps = [1, -1].map(sg => spot(ref ? ref[0] - sg * ey * (hx + 2.2) : T.t.it.x - ex * (ctx.tx.bx - 1.5) - sg * ey * by, ref ? ref[1] + sg * ex * (hx + 2.2) : T.t.it.y - ey * (ctx.tx.bx - 1.5) + sg * ex * by, hx, hy, true)).filter(Boolean);
-      const best = ps.sort((a, b) => Math.hypot(a[0] - T.t.it.x, a[1] - T.t.it.y) - Math.hypot(b[0] - T.t.it.x, b[1] - T.t.it.y))[0] || null;
+      const [x,y] = ref || sc.S.items[T.id].term.ln || [T.t.it.x,T.t.it.y];
+      const best = ps.sort((a,b) => Math.hypot(a[0]-x,a[1]-y) - Math.hypot(b[0]-x,b[1]-y))[0] || null;
       if (best) occ.push(rc(best[0] - hx, best[1] - hy, best[0] + hx, best[1] + hy));
       return best;
     };
@@ -1024,7 +1083,8 @@ function fitSite(ctx) {
         if (at) d.items.push({ id: 'et' + (i + 1), type: 'aux', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), P: { kva: 300, hv: Math.min(66, lvkv), mount: 'pad' } });
       }
       const p = near(T, 1.5, 1.3, at);
-      if (p) d.items.push({ id: 'ner' + (i + 1), type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: { ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) } });
+      T.t.it.ner = 'ner' + (i + 1);
+      if (p) d.items.push({ id: T.t.it.ner, type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: { entry: 'cable', ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) } });
     });
   }
   const sstn = [];
@@ -1204,7 +1264,7 @@ function fitSite(ctx) {
      works need; the ring's ground and the roads move with the works.                          */
   const placeMasts = post => {
     if (post) sc = siteScene(d);
-    const S = layoutPlant(d);
+    const S = post ? sc.S : layoutPlant(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
     const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
@@ -1237,8 +1297,8 @@ function fitSite(ctx) {
     // mast's pier keeps N clear of every one
     const Nq = ctx.sf.N / 1000 + 0.1, cell = new Map(), key = (i, j) => i + ',' + j;
     const addLp = p => { const k = key(Math.floor(p[0] / 2), Math.floor(p[1] / 2)); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(p); };
-    for (const B of S.bays) { for (const cn of B.conds) if (cn.kind !== 'cable') cn.pts.forEach(addLp); for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v)); }
-    for (const yi of S.yards) for (const bus of yi.buses) for (const ph of bus.phases) for (let i = 0; i < ph.length - 1; i++) { const a = ph[i], b2 = ph[i + 1], L = Math.hypot(b2[0] - a[0], b2[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let j = 0; j <= n; j++) addLp([a[0] + (b2[0] - a[0]) * j / n, a[1] + (b2[1] - a[1]) * j / n, a[2]]); }
+    for (const p of livePoints(S, 1)) addLp(p);
+    for (const B of S.bays) for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v));
     const nearLive = (x, y2) => {
       const r = Math.ceil((Nq + 1.45) / 2), i0 = Math.floor(x / 2), j0 = Math.floor(y2 / 2);
       for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) for (const p of cell.get(key(i, j)) || []) if (Math.hypot(Math.max(0, Math.abs(p[0] - x) - 1.45), Math.max(0, Math.abs(p[1] - y2) - 1.45)) < Nq) return true;
@@ -1318,7 +1378,16 @@ function fitSite(ctx) {
   let X0 = bbL.x0 - padL, Y0 = bbL.y0 - padL, X1 = bbL.x1 + padL, Y1 = bbL.y1 + padL;
   for (const b of itemBoxes(finalPlant)) { X0 = Math.min(X0, b[0] - padS); Y0 = Math.min(Y0, b[1] - padS); X1 = Math.max(X1, b[2] + padS); Y1 = Math.max(Y1, b[3] + padS); }
   let W = Math.ceil((X1 - X0) / 5) * 5, D = Math.ceil((Y1 - Y0) / 5) * 5;
-  if (o.siteMode === 'fixed') { W = Math.max(20, +o.W || W); D = Math.max(20, +o.D || D); }
+  let turn = false;
+  if (o.siteMode === 'fixed') {
+    const room = (w, h) => Math.min(w - (X1-X0), h - (Y1-Y0));
+    turn = room(+o.W, +o.D) < 0 && room(+o.D, +o.W) > room(+o.W, +o.D);
+    ctx.fit = { required: turn ? [D,W] : [W,D], angle: turn ? 90 : 0 };
+    W = +(turn ? o.D : o.W);
+    D = +(turn ? o.W : o.D);
+    ctx.fit.room = room(W,D);
+    ctx.fit.short = Math.max(0, -ctx.fit.room);
+  }
   const dx = (W - (X1 - X0)) / 2 - X0, dy = (D - (Y1 - Y0)) / 2 - Y0;
   for (const yd of d.yards) { yd.x = R2(yd.x + dx); yd.y = R2(yd.y + dy); }
   for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); }
@@ -1326,12 +1395,19 @@ function fitSite(ctx) {
   if (spur) {
     // The entrance road runs out through the gate in the west fence to the boundary
     const sp = spur.it, x1 = sp.x + sp.P.L / 2;
-    sp.P.L = R2(x1); sp.x = R2(x1 / 2);
+    if (x1 > 0) { sp.P.L = R2(x1); sp.x = R2(x1 / 2); }
     d.site.gateSide = 'w';
     d.site.gateW = Math.max(+d.site.gateW || 0, Wr + 1);
     d.site.gatePos = R2(Math.min(0.95, Math.max(0.05, (D - f - sp.y) / Math.max(1, D - 2 * f))) * 1000) / 1000;
   } else if (bld) { d.site.gateSide = 'w'; d.site.gatePos = 0.5; }
   if (o.trenches) knit(d, 'trench');
+  if (turn) {
+    for (const part of [...d.yards, ...d.items]) {
+      [part.x, part.y] = [R2(D - part.y), part.x];
+      part.rot = ((part.rot || 0) + 90) % 360;
+    }
+    Object.assign(d.site, { W: D, D: W, gateSide: 's' });
+  }
   d.draw.sheet = Math.max(W, D) > 260 ? 'A0' : 'A1';
 }
 

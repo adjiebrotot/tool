@@ -50,7 +50,7 @@ def({
     // Earthing studs at two opposite corners, copper leads to the grid
     for (const [sx, sy] of [[1, 1], [-1, -1]]) {
       g.box(sx * 0.92, sy * 0.6, z0 - 0.05, 0.06, 0.06, 0.08, 'brass');
-      g.tube([[sx * 0.95, sy * 0.6, z0 - 0.01], [sx * 0.95, sy * 0.6, 0.2], [sx * 1.15, sy * 0.85, -0.4]], 0.01, 'cu');
+      g.tube([[sx * 0.95, sy * 0.6, z0 - 0.01], [sx * 0.95, sy * 0.6, 0.2], [sx * 1.15, sy * 0.85, -0.4]], 0.01, 'cu').earthTail = true;
     }
     let t;
     if (cable) {
@@ -74,10 +74,10 @@ def({
     g.tube([[-0.6, 0.67, z0 + 0.5], [-0.95, 0.67, z0 + 0.5], [-0.95, 0.67, 0.45]], 0.015, 'cu');
     g.cyl(-0.95, 0.67, 0.85, 0.12, 0.3, 'tank');                      // window CT round the bar
     g.box(-0.97, 0.67, 0.3, 0.14, 0.04, 0.14, 'brass');               // earth terminal
-    g.tube([[-0.95, 0.67, 0.45], [-0.95, 1.0, 0.2], [-0.95, 1.0, -0.4]], 0.012, 'cu');
+    g.tube([[-0.95, 0.67, 0.45], [-0.95, 1.0, 0.2], [-0.95, 1.0, -0.4]], 0.012, 'cu').earthTail = true;
     g.box(0, -0.69, z0 + 1.0, 0.3, 0.03, 0.2, 'sign').only2d = true;
     d.box(0, -0.72, z0 + 1, 0.3, 0.02, 0.2, 'sign');
     placard(g, [0, -0.731, z0 + 1.1], [0, -1, 0], 0.3, 0.2, 'voltageSign');
-    return { prims: g.p, term: { n: t }, foot: { x: cable ? 1.5 : 1.2, y: 1.1 } };
+    return { prims: g.p, term: { n: t }, entry: cable ? [1.4, 0, -0.9] : t, foot: { x: cable ? 1.5 : 1.2, y: 1.1 } };
   },
 });

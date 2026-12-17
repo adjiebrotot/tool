@@ -44,7 +44,7 @@ const want = args.filter(a => !a.startsWith('--'));
 const FX = JSON.parse(readFileSync(here + 'plots.json', 'utf8')).plots;
 // The template a plot of this size would usually hold
 const forArea = A => A < 30000 ? 'dist66' : A < 70000 ? 'zone132' : A < 120000 ? 'dbb150' : 'bh400';
-// Plots too small for their template: allowed to fall back (no roads) and to keep a warning
+// Tight sites may be refused or retain a non-geometric warning.
 const TIGHT = new Set(['Datteln']);
 const OFF = /outside the fence|runs off the land|too close to the fence|outside the land/;
 
@@ -60,13 +60,17 @@ function run(k, tid, access, v = FX[k]) {
   try { d = G.generate(Object.assign({}, t.o, { siteMode: 'fixed', plot: { ll: v.ll, access, name: v.name } })); }
   catch (e) { fail(tag, 'threw: ' + e.message); return null; }
   const ms = Date.now() - t0, fit = G.lastFit;
+  if (!d) {
+    if (!fit || fit.ok || !fit.message) fail(tag, 'refusal without a reason');
+    return { tag, ms, fit, ch: [], off: [] };
+  }
   const dn = normalise(JSON.parse(JSON.stringify(d))), S = layout(dn);
   const ch = runChecks(S, dn, ruleIssues(dn, S)).filter(c => c.sev !== 'info');
   const off = ch.filter(c => OFF.test(c.title));
   const r = { tag, ms, fit, ch, off, d: dn, S };
   if (!fit) { fail(tag, 'no fit reported'); return r; }
   if (fit.ok && off.length) fail(tag, 'called a fit, but ' + off.map(c => c.title).join('; '));
-  if (!fit.ok && !off.length) fail(tag, 'called short, yet nothing is outside the fence');
+  if (!fit.ok) fail(tag, 'returned a rejected design');
   // The land is the drawn outline, back on the map through site.geo
   const s = dn.site, back = P.llToXY(v.ll, s.geo);
   const miss = Math.max(...s.land.map(p => Math.min(...back.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))));

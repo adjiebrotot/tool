@@ -190,15 +190,20 @@ export function cableConn(g, P, G, s, kv, S, arr) {
     if (arr) {
       // Surge arresters on a bracket by the box, leads into it, earth leads down the tank
       const ha = 0.25 + classOf(kv).ins * 0.9, ya0 = S + 0.8;
-      g.box(X(0.3), ya0 + 0.32, z0 - 0.05, 0.6, 1.0, 0.08, 'steel');
+      // Separate insulated entries into the side of the box. Keep the
+      // arrester phases on distinct tracks all the way to their glands.
+      const pitch = kv > 20 ? 0.5 : 0.35;
+      g.box(X(0.36), ya0 + pitch, z0 - 0.05, 0.72, 2*pitch + 0.34, 0.08, 'steel');
       for (let i = 0; i < 3; i++) {
-        const ya = ya0 + i * 0.32;
-        g.ins(X(0.4), ya, z0 + 0.03, ha, 0.07, 0.045, 'poly');
-        g.tube([[X(0.4), ya, z0 + 0.03 + ha], [X(0.4), S + 0.5, z0 + hb * 0.7]], 0.01, 'cond');
+        const ya = ya0 + i*pitch, x = X(0.16 + 0.25*i), z = z0 + 0.03 + ha;
+        g.ins(x, ya, z0 + 0.03, ha, 0.07, 0.045, 'poly');
+        const port = [x, S + 0.5, z0 + hb * 0.7];
+        g.cylAx(port, [x, port[1]+0.08, port[2]], 0.05, 'poly');
+        g.tube(roundedRun([[x,ya,z], [x,ya,z+0.12], port], 0.06), 0.015, 'cable');
       }
-      g.tube([[X(0.1), ya0, z0 - 0.05], [X(0.1), ya0, ZP]], 0.01, 'cu');
+      g.tube([[X(0.1), ya0, z0 - 0.05], [X(0.1), ya0, ZP]], 0.01, 'cu').earthTail = true;
     }
-    return { term, entry: term, box: S + 0.5, ext: d + 0.15, lvc, air: true };
+    return { term, entry: lvc, box: S + 0.5, ext: d + 0.15, lvc, air: true };
   }
   /* One enclosure per phase: an oil-filled cylinder standing off the wall on a flanged adapter
      duct near the cover (the winding's lead comes out through it), on a cantilever bracket, its
@@ -343,7 +348,7 @@ export function oilUnit(g, D, G) {
   g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     g.box(sx * (W / 2 + 0.03), sy * (L / 2 - 0.12), zb + 0.05, 0.06, 0.1, 0.16, 'steel');
-    g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu');
+    g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu').earthTail = true;
   }
   // Radiators at both ends: each a stack of panels on top and bottom headers, in banks
   if (D.radN > 0) {

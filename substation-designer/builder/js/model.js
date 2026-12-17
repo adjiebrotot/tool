@@ -141,7 +141,7 @@ export function normalise(src) {
     for (const b of Array.isArray(y.bays) ? y.bays : []) {
       if (!b) continue;
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
-      if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); }
+      if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
       if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
       for (const e of Array.isArray(b.eq) ? b.eq : []) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
@@ -161,6 +161,7 @@ export function normalise(src) {
     if (!it || !DEFS[it.type] || DEFS[it.type].kind !== 'item') continue;
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
     if (typeof it.name === 'string') item.name = it.name;
+    if (it.type === 'tx' && typeof it.ner === 'string') item.ner = it.ner;
     if (it.yard) item.yard = String(it.yard);
     if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);

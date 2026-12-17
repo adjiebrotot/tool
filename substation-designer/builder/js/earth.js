@@ -8,7 +8,8 @@
    rating (the rest returns by earthwires and cable sheaths), with no decrement factor. A concept
    figure only: the design itself takes measured soil, the real fault split and a full study. */
 
-import { offset, area, bbox, perimeter, clipSeg, sdist, edgeNear } from './plot.js';
+import { roundedRun } from './geo.js';
+import { segNear, offset, area, bbox, perimeter, clipSeg, sdist, edgeNear } from './plot.js';
 
 const RHO_S = 3000, HS = 0.15, TS = 0.5, DIA = 0.0124;
 
@@ -100,4 +101,85 @@ export function pickMesh(d, S, f, W, D, P) {
     if (gridCalc(g, rho, Ig).ok) return m;
   }
   return 3;
+}
+
+// Resolve one resistor per star neutral. Generated designs keep the explicit
+// association across reordering and movement. For older drawings, match the
+// nearest unused resistor of the right winding voltage, as on the SLD.
+export function connectEarth(S) {
+  const G = S.site.grid, items = Object.values(S.items);
+  const tx = items.filter(R => R.item.type === 'tx');
+  const resistors = items.filter(R => R.item.type === 'ner');
+  const assigned = new Set(tx.map(R => R.item.ner).filter(Boolean));
+  const used = new Set();
+  S.nerOf = new Map();
+  S.earthIssues = [];
+  S.connections = [];
+  const grids = [];
+  if (G?.poly) {
+    grids.push(...G.segs);
+    G.inner.forEach((a,i) => grids.push([a,G.inner[(i+1)%G.inner.length]]));
+  } else if (G) {
+    for (let i = 0; i <= G.nx; i++) {
+      const x = G.x0 + (G.x1-G.x0)*i/G.nx;
+      grids.push([[x,G.Y0],[x,G.Y1]]);
+    }
+    for (let i = 0; i <= G.ny; i++) {
+      const y = G.y0 + (G.y1-G.y0)*i/G.ny;
+      grids.push([[G.X0,y],[G.X1,y]]);
+    }
+  }
+  const wire = (o, pts, kind, only3d = false) => {
+    const earth = kind === 'earth';
+    S.connections.push({ o, pts, kind });
+    if ((earth && !S.site.gridShown) || (only3d && S.drawingOnly)) return;
+    S.prims.push({ k: 'tube', pts, o, L: earth ? 'site' : 'cond', ck: kind,
+      m: earth ? 'cu' : 'cable', r: earth ? 0.008 : 0.025, only3d, hid: earth });
+  };
+  const bond = (o, p, only3d) => {
+    let best;
+    for (const [a,b] of grids) {
+      const hit = segNear(p,a,b);
+      if (!best || hit.d < best.d) best = hit;
+    }
+    if (!best) return;
+    const pts = [p];
+    if (Math.abs(p[2]+0.6) > 1e-5) pts.push([p[0],p[1],-0.6]);
+    if (best.d > 1e-5) pts.push([...best.q,-0.6]);
+    if (pts.length > 1) wire(o, pts, 'earth', only3d);
+  };
+  for (const p of S.prims) if (p.earthTail) {
+    bond(p.o, p.pts ? p.pts.at(-1) : [p.c[0],p.c[1],-0.6], p.only3d);
+  }
+  for (const R of tx) {
+    const { item, term, P } = R;
+    const distance = n => Math.hypot(item.x-n.item.x,item.y-n.item.y);
+    const match = n => !used.has(n.item.id) && Math.abs(n.P.un-P.lv) <= 0.15*P.lv;
+    const ner = term.ln && resistors.filter(n => match(n) &&
+      (item.ner ? item.ner === n.item.id : !assigned.has(n.item.id) && distance(n) <= 20))
+      .sort((a,b) => distance(a)-distance(b))[0];
+    if (ner) {
+      used.add(ner.item.id);
+      S.nerOf.set(item.id, ner.item);
+    } else if (item.ner) S.earthIssues.push(item);
+    for (const key of ['n','ln']) {
+      const start = term[key], lv = key === 'ln';
+      // Never substitute a direct bond for a missing specified resistor.
+      if (!start || (lv && item.ner && !ner)) continue;
+      const target = lv && ner ? ner.toWorld(ner.out.entry) : null;
+      const side = lv ? -1 : 1, local = R.out.term[key];
+      const x = side * (P.W/2 + (term[lv ? 'lvCable' : 'hvCable'] ? 1.2 : 0.45));
+      const at = z => R.toWorld([x,local[1],z]);
+      const path = [start, at(start[2]), at(target ? -0.9 : -0.6)];
+      if (target) {
+        if (target[2] > 0) {
+          // A roof bushing takes a lead up beside the enclosure.
+          path.push(ner.toWorld([1.45,0,-0.9]),ner.toWorld([1.45,0,target[2]]));
+        }
+        path.push(target);
+      }
+      wire(item.id, roundedRun(path,0.3), lv ? 'lvNeutral' : 'hvNeutral');
+      if (!target) bond(item.id,path.at(-1));
+    }
+  }
 }

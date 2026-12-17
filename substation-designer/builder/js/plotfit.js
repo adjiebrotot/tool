@@ -17,8 +17,8 @@
    the side the road comes in from (when the reader marked one) and crossing the fence near
    square, a short way to the boundary, and the most room left round the yard. The land is then
    the plot turned the same way: the plan is drawn square to the yard and its north arrow turned
-   to true north. When nothing fits, the place that leaves the least outside, and the checks say
-   what is.                                                                                    */
+   to true north. The closest trial is returned for diagnosis. The generator validates the
+   geometry and gate before it can load the design.                                             */
 
 import { layout as buildLayout } from './layout.js';
 import { project, bboxOf } from './project.js';

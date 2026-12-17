@@ -42,6 +42,7 @@ export function pad(g, x, y, w = 0.8, h = 0.15) { g.box(x, y, 0, w, w, h, 'conc'
    it at zTop. (dx, dy) is the side of the leg it runs up. 3D only: on a plan it is a dot. */
 export function riser(g, x, y, zTop, dx = 1, dy = 0) {
   const a = g.box(x, y, -0.6, Math.abs(dx) ? 0.008 : 0.04, Math.abs(dx) ? 0.04 : 0.008, zTop + 0.6, 'cu');
+  a.earthTail = true;
   const b = g.box(x - dx * 0.02, y - dy * 0.02, zTop - 0.06, 0.05, 0.05, 0.06, 'brass');
   for (const q of [a, b]) if (q) q.only3d = true;
 }

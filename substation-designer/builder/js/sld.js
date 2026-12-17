@@ -168,7 +168,9 @@ function txSym(sc, x, y, dir, P, w0, o, s = 1, opt = {}) {
       if (!/n$/i.test(w)) return;
       const ex = c[0] - r - 2.4 * s;
       sc.pl([[c[0] - r * 0.8, c[1] - 0.2 * s], [ex, c[1] - 0.2 * s]], C_EQ, o);
-      if (isLv && opt.ner) {
+      if (isLv && opt.missingNer) {
+        sc.txt(ex - 1, c[1], 'NER missing', FS.el, 'sd-s', 'end', o);
+      } else if (isLv && opt.ner) {
         const n = opt.ner;
         sc.pl([[ex, c[1] - 0.2 * s], [ex, c[1] + 1.5]], C_EQ, n.it.id);
         sc.pl([[ex - 0.9, c[1] + 1.5], [ex + 0.9, c[1] + 1.5], [ex + 0.9, c[1] + 5.5], [ex - 0.9, c[1] + 5.5], [ex - 0.9, c[1] + 1.5]], C_EQ, n.it.id);
@@ -423,15 +425,7 @@ export function sldScene(S, d) {
   const sc = scene();
   // What every drawing routine reads: the design, its tags, the protection switch, and the points
   // a bay's CTs and VTs sit at (for the secondary leaders)
-  sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: new Map(), nerUsed: new Set() };
-  // A neutral earthing resistor belongs to the transformer whose LV voltage it matches
-  for (const it of d.items) {
-    if (it.type !== 'tx') continue;
-    const R = S.items[it.id];
-    if (!R || !/n$/i.test((vector(R.P.vector) || {}).lv || '')) continue;
-    const ner = d.items.find(n => n.type === 'ner' && !sc.X.nerUsed.has(n.id) && S.items[n.id] && Math.abs(S.items[n.id].P.un - R.P.lv) <= 0.15 * R.P.lv);
-    if (ner) { sc.X.nerOf.set(it.id, ner); sc.X.nerUsed.add(ner.id); }
-  }
+  sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map() };
   const yards = S.yards.slice().sort((a, b) => (b.yard.kv || 0) - (a.yard.kv || 0));
   const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0));
   const allB = bands.flatMap(b => b.bays);
@@ -1032,7 +1026,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   if (it.type === 'tx') {
     sc.used.add('tx');
     const pl = txPlate(sc, p);
-    yEnd = txSym(sc, x, y, dir, P, w0 || 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc });
+    yEnd = txSym(sc, x, y, dir, P, w0 || 'hv', o, 1, { ner: pl.ner, missingNer: it.ner && !pl.ner, oltc: pl.oltc });
     lab = [pl.tag, pl.lines];
     // The winding not met first: a stub out to where it goes
     if (!loose) {
@@ -1094,7 +1088,7 @@ function drawZoneTx(sc, band, p, d, S) {
   const it = p.it, P = p.R.P, o = it.id;
   sc.used.add('tx');
   const pl = txPlate(sc, p);
-  const yb = txSym(sc, x, zt, 1, P, 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc });
+  const yb = txSym(sc, x, zt, 1, P, 'hv', o, 1, { ner: pl.ner, missingNer: it.ner && !pl.ner, oltc: pl.oltc });
   sc.pick(x - 5, zt, x + 5, yb, o);
   plateText(sc, x + 6.2, zt + 2.6, pl.tag, pl.lines, o);
   itemBox(sc, x + 6.2 + 42, zt, 'tx', o);
