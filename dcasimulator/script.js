@@ -79,7 +79,19 @@ let showAdvanced = false;       // Final Summary: reveal Sharpe/Sortino/CAGR row
 let showCandles = false;
 let priceHidden = new Set();   // price-chart series indices currently hidden
 let priceSeriesCount = -1;     // last series count → reset "first only" default on change
-let currentCurrencySymbol = '$';
+let currentCurrencySymbol = '$';   // how an amount is written: the base currency's prefix
+// Base currency (money.js): what every amount is in, and every price is
+// converted into. A ticker's own currency comes from the price data, its
+// exchange suffix, or the reader's pick in the loaded assets (quoteOverrides).
+const DEFAULT_BASE = 'USD';
+let baseCurrency = DEFAULT_BASE;
+let quoteOverrides = {};
+// Adjust for Inflation: every figure in the money of the run's first day, by
+// the CPI of inflationArea ('auto' follows the base). The runs themselves are
+// simulated in nominal money (simRaw); simResults is what the board reads.
+let showReal = false;
+let inflationArea = 'auto';
+let simRaw = [];
 let secIdCounter = 0;
 let activeSecurityId = null;   // the scenario currently being edited in the sidebar
 let runDebounceTimer = null;
@@ -284,9 +296,12 @@ function computeMetrics(res){
     const prev=held[k-1].equity, flow=held[k].totalDeposited-held[k-1].totalDeposited;
     rets.push(prev>0 ? (held[k].equity-flow)/prev-1 : 0);
   }
-  // Daily risk-free rate derived from the annual rate set in Settings.
+  // Daily risk-free rate derived from the annual rate set in Settings. In the
+  // first day's money (Adjust for Inflation) it loses each day's inflation too,
+  // as the returns it is set against do.
   const rf=Math.pow(1+currentRiskFreeRate/100, 1/TRADING_DAYS)-1;
-  const exc=rets.map(r=>r-rf);
+  const D=res.defl;
+  const exc=rets.map((r,k)=>r-(D ? (1+rf)*D[start+k+1]/D[start+k]-1 : rf));
   const sd=statStdev(rets), dd=downsideDev(exc,0);
   const sharpe = sd>MIN_DEV ? statMean(exc)/sd*Math.sqrt(TRADING_DAYS) : null;
   const sortino= dd>MIN_DEV ? statMean(exc)/dd*Math.sqrt(TRADING_DAYS) : null;
@@ -389,8 +404,17 @@ async function fetchYahooFinance(ticker, startDate, endDate){
 /* ─── SECURITY MANAGEMENT ─── */
 function getActiveSec(){ return securities.find(s=>s.id===activeSecurityId) || null; }
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-// " ($)" after an axis or a note, or nothing when the currency is set to None.
-function symInBrackets(){ return currentCurrencySymbol ? ' ('+currentCurrencySymbol+')' : ''; }
+// " (USD)" after an axis or a note; in today's-money view, the money it is in.
+function symInBrackets(){ return ' ('+moneyUnit()+')'; }
+function moneyUnit(){
+  const d=simResults.length && simResults[0].real ? simResults[0].dailyRows[0]?.date : '';
+  return d ? baseCurrency+' at '+monthLabel(d)+' prices' : baseCurrency;
+}
+// The money a run starting on firstDate is read in, as it would be drawn now.
+function moneyUnitAt(firstDate){
+  return showReal && firstDate && DcaMoney.hasCpi(inflationAreaNow()) ? baseCurrency+' at '+monthLabel(firstDate)+' prices' : baseCurrency;
+}
+function monthLabel(iso){ const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return m[+iso.slice(5,7)-1]+' '+iso.slice(0,4); }
 
 // Wire a standardised number/money input (the shared affix-input design):
 // live thousands-grouping while typing, re-format on blur, and push the parsed
@@ -993,6 +1017,8 @@ function storeBatchResult(tk, r, fetchStart, fetchEnd){
   // OHLC is carried through only when the Worker returns it (newer deployments).
   let opens = r.opens, highs = r.highs, lows = r.lows;
   const name = r.name || (priceCache[tk] && priceCache[tk].name) || '';
+  // The currency the series is quoted in (newer Worker deployments), kept across refreshes.
+  const currency = DcaMoney.cleanQuote(r.currency) || (priceCache[tk] && priceCache[tk].currency) || '';
   if(prev && prev.dates && prev.dates.length && window.SharedYF && SharedYF.mergeSeries){
     const m = SharedYF.mergeSeries(
       {dates:prev.dates, prices:prev.prices, opens:prev.opens, highs:prev.highs, lows:prev.lows},
@@ -1007,7 +1033,8 @@ function storeBatchResult(tk, r, fetchStart, fetchEnd){
     coverageEnd: prev ? maxIso(prev.coverageEnd, fetchEnd) : fetchEnd,
     source: r.source, kind: r.kind, basis: r.basis,
     // The security's full name (newer Worker deployments), kept across refreshes.
-    ...(name ? {name} : {})
+    ...(name ? {name} : {}),
+    ...(currency ? {currency} : {})
   };
   return true;
 }
@@ -1033,7 +1060,8 @@ function renderPoolChips(){
     const warn=(e && e.kind==='stock' && e.source==='stooq');
     const nm=tickerName(tk);
     const range=(e && e.dates && e.dates.length)?e.dates[0]+' to '+e.dates[e.dates.length-1]:'';
-    return `<li class="pool-row${warn?' pool-row-warn':''}"${warn?' title="Loaded from Stooq (unadjusted for splits/dividends)"':''} data-q="${escapeHtml((tk+' '+nm).toLowerCase())}"><span class="pool-tk">${tk}${warn?' ⚠️':''}</span><span class="pool-info"><span class="pool-nm">${escapeHtml(nm||tk)}</span><span class="pool-range">${range}</span></span>${SharedIcon.button('trash', 'Remove '+tk, 'sm pool-chip-del', `data-tk="${tk}"`)}</li>`;
+    const q=quoteOf(tk);
+    return `<li class="pool-row${warn?' pool-row-warn':''}"${warn?' title="Loaded from Stooq (unadjusted for splits/dividends)"':''} data-q="${escapeHtml((tk+' '+nm).toLowerCase())}"><span class="pool-tk">${tk}${warn?' ⚠️':''}</span><span class="pool-info"><span class="pool-nm">${escapeHtml(nm||tk)}</span><span class="pool-range">${range}</span></span><select class="pool-ccy" data-tk="${tk}" data-no-persist aria-label="Currency ${tk} trades in" title="The currency ${tk} trades in. Its prices are converted from it into your base currency.">${DcaMoney.quoteOptions(q)}</select>${SharedIcon.button('trash', 'Remove '+tk, 'sm pool-chip-del', `data-tk="${tk}"`)}</li>`;
   }).join('');
   html+=simPool.map(s=>{
     const nm=escapeHtml(s.name);
@@ -1041,6 +1069,12 @@ function renderPoolChips(){
   }).join('');
   box.innerHTML=html;
   box.querySelectorAll('.pool-chip-del[data-tk]').forEach(b=>b.addEventListener('click', ()=>removeFromPool(b.dataset.tk)));
+  // A currency picked here travels with the plan (quoteCurrency) and changes the run.
+  box.querySelectorAll('.pool-ccy').forEach(sel=>sel.addEventListener('change', ()=>{
+    setQuoteOverride(sel.dataset.tk, sel.value);
+    if(persist) persist.schedule();
+    renderAssumptions();
+  }));
   box.querySelectorAll('.pool-chip-del[data-sim]').forEach(b=>b.addEventListener('click', ()=>{ removeSimAsset(b.dataset.sim); renderPoolChips(); refreshTickerSelect(); }));
   const n=tks.length+simPool.length;
   const cnt=$('poolCount'); if(cnt) cnt.textContent='('+n+')';
@@ -1259,13 +1293,64 @@ document.querySelectorAll('#dataModeToggle .seg-btn').forEach(b=>{
   refreshTickerSelect();
 }); }
 
-/* ─── CURRENCY CHANGE ─── */
-$('currencySymbol').addEventListener('change',e=>{
-  currentCurrencySymbol=e.target.value;
-  const pfx=$('cfgAmountPrefix'); if(pfx) pfx.textContent=currentCurrencySymbol||'$';
-  if(simResults.length){ updateTables(); updateEquityChart(); updatePriceChart(); }
-  if(optResult){ updateOptChart(); renderOptPickers(); }
-  syncOptUi();   // the gate's note names money in the new symbol
+/* ─── BASE CURRENCY ─── */
+// Sets the base and everything that writes money in it. Converting prices is a
+// new run, so the board goes out of date (the panel's listener sees the
+// change); the old symbol's handle follows, for whatever still reads it.
+function setBase(code){
+  baseCurrency = DcaMoney.isBase(code) ? code : DEFAULT_BASE;
+  currentCurrencySymbol = DcaMoney.prefix(baseCurrency);
+  $('baseCurrency').value = baseCurrency;
+  $('currencySymbol').value = DcaMoney.legacySymbol(baseCurrency);
+  const pfx=$('cfgAmountPrefix'); if(pfx) pfx.textContent=currentCurrencySymbol;
+}
+DcaMoney.fillBaseSelect($('baseCurrency'));
+DcaMoney.fillAreaSelect($('inflationCountry'));
+$('baseCurrency').addEventListener('change',e=>{
+  setBase(e.target.value);
+  syncOptUi();   // the gate's note names money in the new currency
+  renderPoolChips();
+  renderAssumptions();
+});
+// The currency a ticker is quoted in: the reader's pick, else what the price
+// data says (newer Worker deployments), else its exchange suffix.
+function quoteOf(tk){
+  tk=String(tk||'').trim().toUpperCase();
+  return quoteOverrides[tk] || DcaMoney.cleanQuote(priceCache[tk] && priceCache[tk].currency) || DcaMoney.inferQuote(tk);
+}
+function setQuoteOverride(tk, code){
+  tk=String(tk||'').trim().toUpperCase();
+  const q=DcaMoney.cleanQuote(code);
+  delete quoteOverrides[tk];
+  if(q && q!==quoteOf(tk)) quoteOverrides[tk]=q;
+}
+
+/* ─── ADJUST FOR INFLATION ───
+   A way of reading the run, like the advanced metrics: nothing is simulated
+   again, the board is redrawn in the first day's money. A sweep keeps only
+   each run's figures, so it takes a fresh run to rank them the other way. */
+function inflationAreaNow(){ return DcaMoney.areaFor(inflationArea, baseCurrency); }
+async function ensureCpiNow(){
+  if(!showReal) return true;
+  const area=inflationAreaNow();
+  try { await DcaMoney.ensureCpi(area); return true; }
+  catch(e){ showWarning('Consumer prices for '+DcaMoney.areaName(area)+' could not be loaded, so figures stay in the money of each day.'); return false; }
+}
+async function redrawMoneyView(){
+  if(optResult){ markStale(); renderAssumptions(); return; }
+  if(!simRaw.length){ renderAssumptions(); return; }
+  await ensureCpiNow();
+  setResults(simRaw);
+  updatePriceChart(); updateEquityChart(); updateTables();
+}
+$('adjustInflation').addEventListener('change',e=>{
+  showReal=!!e.target.checked;
+  if(persist) persist.schedule();
+  redrawMoneyView();
+});
+$('inflationCountry').addEventListener('change',e=>{
+  inflationArea = DcaMoney.isArea(e.target.value) ? e.target.value : 'auto';
+  if(showReal) redrawMoneyView(); else renderAssumptions();
 });
 $('randomSeed').addEventListener('input',e=>{
   currentRandomSeed = sanitizeSeed(e.target.value);
@@ -1485,6 +1570,53 @@ function simulateSecurity(sec, exec){
   return { investRows, dailyRows, finalEquity: totalUnits*endPx, totalDeposited, exec:plan.mode, openProxied, unfilled };
 }
 
+/* ─── TODAY'S MONEY ───
+   A run in the money of its first day (Adjust for Inflation). D[i] is what a
+   unit of money on day i buys in first-day money, CPI(first) / CPI(day i).
+   What is held is worth D[i] of itself on each day; what goes in (a deposit) is
+   counted at the D of its own day and summed, so the money a buy took is never
+   revalued afterwards. Units do not change. Pure on (res, D), so the audit
+   harness can lift it off the page. */
+function realRun(res, D){
+  const days=res.dailyRows;
+  if(!D || D.length!==days.length) return res;
+  const at=new Map(days.map((r,i)=>[r.date,i]));
+  const dOf=date=>{ const i=at.get(date); return i==null ? 1 : D[i]; };
+  let dep=0;
+  const depOn=new Map();
+  const investRows=res.investRows.map(r=>{
+    const d=dOf(r.date), amt=r.amountInvested*d, equity=r.equity*d;
+    dep+=amt; depOn.set(r.date, dep);
+    return Object.assign({}, r, { price:r.price*d, amountInvested:amt, totalDeposited:dep, equity,
+      returnPct: dep>0 ? (equity-dep)/dep*100 : 0 });
+  });
+  let held=0;
+  const dailyRows=days.map((r,i)=>{
+    if(depOn.has(r.date)) held=depOn.get(r.date);
+    return Object.assign({}, r, { price:r.price*D[i], totalDeposited:held, equity:r.equity*D[i] });
+  });
+  const pd=res.sec && res.sec.priceData;
+  const sec=pd && pd.dates && pd.dates.length===D.length ? Object.assign({}, res.sec, { priceData: Object.assign({}, pd,
+    ...['prices','opens','highs','lows'].filter(k=>Array.isArray(pd[k])).map(k=>({ [k]: pd[k].map((v,i)=>v==null?v:v*D[i]) }))) }) : res.sec;
+  return Object.assign({}, res, { sec, investRows, dailyRows, finalEquity:res.finalEquity*D[D.length-1],
+    totalDeposited:dep, raw:res, defl:D, real:true });
+}
+// One set of deflators per axis and CPI series: every run on a board shares them.
+let deflKept={ key:'', D:null };
+function deflatorsFor(dates){
+  if(!dates.length) return null;
+  const area=inflationAreaNow(), info=DcaMoney.cpiInfo(area)||{};
+  const key=[area, info.src, info.last, dates[0], dates[dates.length-1], dates.length].join('|');
+  if(deflKept.key!==key) deflKept={ key, D:DcaMoney.deflators(area, dates) };
+  return deflKept.D;
+}
+// What the board reads: each run as simulated, or in the first day's money.
+function moneyView(res){
+  if(!showReal || !DcaMoney.hasCpi(inflationAreaNow())) return res;
+  return realRun(res, deflatorsFor(res.dailyRows.map(r=>r.date)));
+}
+function setResults(list){ simRaw=list; simResults=list.map(moneyView); }
+
 // Reduce price series to the dates present in all of them (OHLC carried along).
 // Pure, so the audit harness can lift it off the page.
 function alignToCommonDates(series){
@@ -1689,6 +1821,7 @@ function optVariant(sec, vars, vals){
 }
 // The figures one run is read by: the summary tile's and the advanced metrics.
 function optMetricsOf(res){
+  res=moneyView(res);
   const fin=res.finalEquity, dep=res.totalDeposited, net=fin-dep;
   const m=computeMetrics(res);
   return { final:fin, net, roi:dep>0 ? net/dep : 0, dep, trades:res.investRows.length,
@@ -1982,7 +2115,8 @@ async function runOptimisation(){
         lastPaint=performance.now();
       }
     }
-    optResult={ sid:S0.id, name:S0.name, S0, vars, specs, values, grid, base, baseVals:specs.map(s=>s.get(S0)), exec };
+    optResult={ sid:S0.id, name:S0.name, S0, vars, specs, values, grid, base, baseVals:specs.map(s=>s.get(S0)), exec,
+      money:moneyUnitAt(baseRes.dailyRows[0] && baseRes.dailyRows[0].date) };
     // The charts below open on the best run, or on the run a saved file pointed at.
     const want=optPickWanted; optPickWanted=null;
     const best=optBestIdx(optResult, optMetricKey());
@@ -2019,7 +2153,8 @@ const OPT_METRICS = {
   mwr:    {label:'CAGR (MWR)',  axis:'CAGR, MWR (%/yr)',     kind:'pct'}
 };
 function optMetricKey(){ const s=$('optMetric'); return s && OPT_METRICS[s.value] ? s.value : 'roi'; }
-function optAxisTitle(k){ const m=OPT_METRICS[k]; return m.kind==='money' ? m.axis+symInBrackets() : m.axis; }
+// A sweep's money figures are in the money it was run in (optResult.money).
+function optAxisTitle(k){ const m=OPT_METRICS[k]; return m.kind==='money' ? m.axis+' ('+((optResult && optResult.money) || moneyUnit())+')' : m.axis; }
 function optMetricFmt(k, v){
   if(v==null || !isFinite(v)) return ' - ';
   const kind=OPT_METRICS[k].kind;
@@ -2100,7 +2235,7 @@ function showOptDetail(o){
     run={ v, what, res:simulateSecurity(v, R.exec) };
     if(R.runs.size<400) R.runs.set(key, run);
   }
-  simResults=[{ sec:Object.assign({}, run.v, {name:R.name+' · '+run.what}), ...run.res }];
+  setResults([{ sec:Object.assign({}, run.v, {name:R.name+' · '+run.what}), ...run.res }]);
   activeDetailSec=0;
   updatePriceChart(); updateEquityChart();
   if(!o.gif) updateTables();
@@ -2110,8 +2245,9 @@ function showOptDetail(o){
 const OPT_SURFACE_EXPORT_SIZE = { width:940, height:520 };
 let optChart=null, surfaceDrawn=false, surfaceClickWired=false;
 function purgeSurface(){ if(surfaceDrawn && window.Plotly){ try{ Plotly.purge('optSurface'); }catch(_){} } surfaceDrawn=false; surfaceClickWired=false; }
+// A swept setting is an amount the reader types, so it is in the base currency.
 function optUnitBracket(s){
-  if(s.unit==='money') return symInBrackets();
+  if(s.unit==='money') return ' ('+baseCurrency+')';
   return s.unit ? ' ('+s.unit+')' : '';
 }
 function updateOptChart(){
@@ -2330,7 +2466,8 @@ function renderOptVerdict(){
   const lessMoney=mk!=='final' && mk!=='net' && !optIsBase(R, bestVals) && Math.abs(bdep-cdep)>Math.max(1, Math.abs(cdep)*0.005);
   // Your setting and the lowest are the tiles under it.
   const body=(lessMoney ? 'The best run topped up '+num(fmt.currency(bdep))+' against '+num(fmt.currency(cdep))+' at your setting, so Final value or Net under Show compares the money itself. ' : '')+
-    'Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.'+skipNote;
+    'Tested '+ran+' '+(ran===1?what:what+'s')+' on '+nm(R.name)+'.'+skipNote+
+    (/ prices$/.test(R.money||'') ? ' Every amount is in '+escapeHtml(R.money.replace(/^\S+ at | prices$/g,''))+' money.' : '');
   SharedVerdict.set(el, { tone:'', title, body });
 }
 function updateOptSummary(){
@@ -2444,9 +2581,19 @@ async function prepareRun(secs, startDate, endDate){
     }
   }
 
+  // Every price is counted in the base currency, so the rates each ticker needs
+  // are loaded first (money.js: kept in this browser, fetched where missing).
+  const fxNeeded = uniqueTickers.filter(t => DcaMoney.needsConversion(quoteOf(t), baseCurrency));
+  let fxFailed = [];
+  if(fxNeeded.length){
+    showStatus($('fetchStatus'),'Loading exchange rates…','loading');
+    fxFailed = await DcaMoney.ensureFx(fxNeeded.map(quoteOf).concat([baseCurrency]), startDate, endDate);
+  }
+  await ensureCpiNow();
+
   // Prepare price data for every security.
   // Custom: regenerate GBM for the requested range (cheap, deterministic).
-  // Ticker: assign cached slice for the selected range.
+  // Ticker: assign cached slice for the selected range, in the base currency.
   for(const sec of secs){
     if(sec.type==='custom'){
       // Seed on the asset's identity only (its pool name + return + volatility)
@@ -2463,7 +2610,12 @@ async function prepareRun(secs, startDate, endDate){
       const statusEl = $(`secLoadStatus${sec.id}`);
       const slice = getCachedPriceSlice(sec.ticker, startDate, endDate);
       if(!slice){ showWarning('No data in selected range for '+sec.ticker+'.'); continue; }
-      sec.priceData = slice;
+      const q = quoteOf(sec.ticker), qCode = DcaMoney.unitOf(q).code;
+      if(DcaMoney.needsConversion(q, baseCurrency) && (fxFailed.includes(qCode) || fxFailed.includes(baseCurrency))){
+        showWarning('Exchange rates from '+qCode+' to '+baseCurrency+' could not be loaded, so '+sec.ticker+' was left out. Try again in a moment.');
+        continue;
+      }
+      sec.priceData = DcaMoney.convert(slice, slice.dates, q, baseCurrency);
       sec.loaded = true;
       if(statusEl){ statusEl.className='status-bar status-ok'; statusEl.textContent='✓ Loaded'; }
     }
@@ -2509,15 +2661,16 @@ async function runSimulation(){
   showStatus($('dateRangeStatus'),`Date range: ${axis[0]} → ${axis[axis.length-1]} (${axis.length} days)`,'ok');
 
   // Run simulations
-  simResults=[];
+  const runs=[];
   for(const sec of loadedSecs){
     try {
       const res=simulateSecurity(sec, currentExecTiming);
-      simResults.push({sec, ...res});
+      runs.push({sec, ...res});
     } catch(e){
       console.error('Sim error for '+sec.name, e);
     }
   }
+  setResults(runs);
 
   if(!simResults.length){ showWarning('Simulation produced no results.'); return; }
   optResult=null; setBoardMode();   // the board is a comparison again
@@ -2663,9 +2816,8 @@ function updatePriceChart(){
       // Skip hidden series so a hidden indicator strategy doesn't reserve an
       // empty oscillator panel (the chart rebuilds when visibility changes).
       if(priceHidden.has(idx)) return;
-      const seriesPrices=res.dailyRows.map(r=>r.price);
       const base100=res.dailyRows[0]?.price||1;
-      const ts=res._techSeries || (res._techSeries=buildTech(seriesPrices,res.sec.style,res.sec.tech||{}));
+      const ts=res._techSeries || (res._techSeries=techOf(res));
       const base=getSecColor(res.sec);
       const secLabel=res.sec.name;
       const hidden=false;
@@ -2788,6 +2940,19 @@ function updatePriceChart(){
   }
 }
 
+// A scenario's indicator lines, from the prices its rule read. In the first
+// day's money the lines drawn on the price grid are deflated with the price,
+// so every crossing stays on the day the rule saw it; the oscillators below
+// (RSI, MACD, ADX) are drawn as the rule read them.
+function techOf(res){
+  const src=res.raw||res;
+  const ts=buildTech(src.dailyRows.map(r=>r.price), res.sec.style, res.sec.tech||{});
+  const D=res.defl;
+  if(!D) return ts;
+  return Object.assign({}, ts, { lines: ts.lines.map(ln=> ln.axis==='osc' ? ln :
+    Object.assign({}, ln, { values: ln.values.map((v,i)=> v==null ? v : v*D[i]) })) });
+}
+
 /* ─── EQUITY CHART ─── */
 function updateEquityChart(){
   if(!simResults.length) return;
@@ -2830,42 +2995,66 @@ function updateEquityChart(){
     legendEl.appendChild(note);
   }
 
-  const yCallback=val=>fmt.currency(val,true);
+  // In the first day's money a small pane under the values shows the
+  // inflation they were taken through: prices since the first day, in percent.
+  const D=simResults[0].real ? simResults[0].defl : null;
+  const inflColor=cssVar('--muted')||'#8A93A6';   // no scenario's colour
+  if(D){
+    const label='Inflation since '+monthLabel(allDates[0])+' ('+DcaMoney.areaName(inflationAreaNow())+')';
+    datasets.push({ label, data:D.map(d=>(1/d-1)*100), yAxisID:'yInfl',
+      borderColor:inflColor, backgroundColor:'transparent', borderWidth:1.8, pointRadius:0, pointHoverRadius:4,
+      tension:0.2, fill:false, _type:'infl' });
+    const note=document.createElement('div');
+    note.className='legend-item';
+    note.style.cursor='default';
+    SharedLegend.attach(note, {color:inflColor, width:1.8}, label);
+    legendEl.appendChild(note);
+  }
+  const wrap=$('equityCanvasWrap'); if(wrap) wrap.classList.toggle('has-infl', !!D);
 
-  function buildEquityOpts(){ return {
+  const yCallback=val=>fmt.currency(val,true);
+  const pointText=i=> i.dataset._type==='infl' ? `${i.dataset.label}: ${fmt.num(i.parsed.y,1)}%` : `${i.dataset.label}: ${fmt.currency(i.parsed.y,true)}`;
+
+  function buildEquityOpts(){
+    // Drop the tick sitting exactly at the seam between the two panes.
+    const dropEdgeTick=(edge)=>scale=>{ scale.ticks=scale.ticks.filter(t=>t.value!==scale[edge]); };
+    const scales={ x:{title:{display:true,text:'Date',color:mutedColor,font:{family:'inherit',size:11}},ticks:{color:mutedColor,maxTicksLimit:12,font:{family:'inherit',size:11},callback:v=>allDates[Number(v)]?.slice(0,7)||''},grid:{color:gridColor}},
+      y:{stack:D?'eqstack':undefined,stackWeight:D?3:undefined,weight:D?2:undefined,position:'left',
+        title:{display:true,text:'Portfolio Value'+symInBrackets(),color:mutedColor,font:{family:'inherit',size:11}},ticks:{color:mutedColor,font:{family:'inherit',size:11},callback:yCallback},grid:{color:gridColor},
+        afterBuildTicks:D?dropEdgeTick('min'):undefined} };
+    if(D) scales.yInfl={ stack:'eqstack', stackWeight:1, weight:1, position:'left',
+      title:{display:true,text:'Inflation (%)',color:mutedColor,font:{family:'inherit',size:11}},
+      ticks:{color:mutedColor,font:{family:'inherit',size:11},callback:v=>fmt.num(v,0)+'%'},grid:{color:gridColor},
+      afterBuildTicks:dropEdgeTick('max') };
+    return {
     responsive:true, maintainAspectRatio:false, animation:{duration:300}, interaction:{mode:'index',intersect:false},
     plugins:{ legend:{display:false}, tooltip:SharedChartTip.options({
       filter:item=>equityChartInstance?equityChartInstance.isDatasetVisible(item.datasetIndex):true,
-      callbacks:{ title:ctx=>ctx[0]?.label||'', label:ctx=>`  ${ctx.dataset.label}: ${fmt.currency(ctx.parsed.y,true)}`,
-        afterBody(items){ if(items.length) $('equityHoverBox').textContent=`${items[0].label}  -  `+items.map(i=>`${i.dataset.label}: ${fmt.currency(i.parsed.y,true)}`).join('  |  '); }},
+      callbacks:{ title:ctx=>ctx[0]?.label||'', label:ctx=>'  '+pointText(ctx),
+        afterBody(items){ if(items.length) $('equityHoverBox').textContent=`${items[0].label}  -  `+items.map(pointText).join('  |  '); }},
       backgroundColor:cssVar('--panel')||'#11172a', titleColor:textColor, bodyColor:mutedColor, borderColor:gridColor, borderWidth:1, padding:10}),
       zoom:SharedZoom.options({min:0,max:Math.max(0,allDates.length-1),points:allDates.length}),
       // The y axis follows the x window, so a zoom into the early months
       // shows the shape there rather than a flat line under a scale built for
       // the final balance (SharedZoom, shared.js).
-      sharedYFit:{auto:{axes:['y']}}},
-    scales:{ x:{title:{display:true,text:'Date',color:mutedColor,font:{family:'inherit',size:11}},ticks:{color:mutedColor,maxTicksLimit:12,font:{family:'inherit',size:11},callback:v=>allDates[Number(v)]?.slice(0,7)||''},grid:{color:gridColor}},
-              y:{title:{display:true,text:'Portfolio Value'+symInBrackets(),color:mutedColor,font:{family:'inherit',size:11}},ticks:{color:mutedColor,font:{family:'inherit',size:11},callback:yCallback},grid:{color:gridColor}}}
+      sharedYFit:{auto:{axes:D?['y','yInfl']:['y']}}},
+    scales
   };}
 
   if(equityChartInstance){
     // New data means a new view: a window left by a pan or a pinch is dropped.
     SharedZoom.resetView(equityChartInstance);
     equityChartInstance.data.labels=allDates; equityChartInstance.data.datasets=datasets;
-    equityChartInstance.options.scales.x.ticks.color=mutedColor; equityChartInstance.options.scales.x.grid.color=gridColor;
-    equityChartInstance.options.scales.x.ticks.callback=v=>allDates[Number(v)]?.slice(0,7)||'';
-    equityChartInstance.options.scales.x.title.color=mutedColor;
-    equityChartInstance.options.scales.y.ticks.color=mutedColor; equityChartInstance.options.scales.y.grid.color=gridColor;
-    equityChartInstance.options.scales.y.ticks.callback=yCallback;
-    equityChartInstance.options.scales.y.title.color=mutedColor;
-    equityChartInstance.options.scales.y.title.text='Portfolio Value ('+currentCurrencySymbol+')';
-    equityChartInstance.options.plugins.zoom=SharedZoom.options({min:0,max:Math.max(0,allDates.length-1),points:allDates.length});
+    // Rebuilt options carry the limits for the dates now plotted, and the
+    // inflation pane when it shows.
+    equityChartInstance.options=buildEquityOpts();
     equityChartInstance.update('none');
     // re-apply deposited visibility
     datasets.forEach((ds,i)=>{ if(ds._type==='deposit') equityChartInstance.setDatasetVisibility(i,showDeposited); });
     equityChartInstance.update();
   } else {
-    equityChartInstance=new Chart($('equityCanvas'),{type:'line',data:{labels:allDates,datasets},options:buildEquityOpts(),plugins:[SharedZoom.plugin]});
+    // SharedPane (shared.js) keeps each stacked pane's axis text inside its pane.
+    equityChartInstance=new Chart($('equityCanvas'),{type:'line',data:{labels:allDates,datasets},options:buildEquityOpts(),plugins:[SharedZoom.plugin,SharedPane.plugin]});
     datasets.forEach((ds,i)=>{ if(ds._type==='deposit') equityChartInstance.setDatasetVisibility(i,showDeposited); });
     equityChartInstance.update();
   }
@@ -2971,6 +3160,15 @@ function updateTables(){
    which ended highest, and by how much. When they put different amounts in,
    more money in is not a better strategy, so it compares the return on what
    went in instead. */
+// Under the verdict, in the first day's money: which money that is, and how
+// far prices rose on the way.
+function realNote(){
+  const r=simResults[0];
+  if(!r || !r.real) return '';
+  const D=r.defl, rise=1/D[D.length-1]-1;
+  return 'Every figure is in '+escapeHtml(monthLabel(r.dailyRows[0].date))+' money. Consumer prices in '+
+    escapeHtml(DcaMoney.areaIn(inflationAreaNow()))+' rose '+fmt.pct(rise,1)+' over the run.';
+}
 function renderVerdict(){
   const el=$('verdict'); if(!el || !window.SharedVerdict) return;
   if(optResult) return renderOptVerdict();
@@ -2981,7 +3179,7 @@ function renderVerdict(){
     roi: res.totalDeposited>0 ? (res.finalEquity-res.totalDeposited)/res.totalDeposited : 0 }));
   if(rows.length===1){
     const r=rows[0];
-    SharedVerdict.set(el, { tone:'', title: nm(r.name)+' turned '+num(fmt.currency(r.dep))+' of top-ups into '+num(fmt.currency(r.fin))+'.', body:'' });
+    SharedVerdict.set(el, { tone:'', title: nm(r.name)+' turned '+num(fmt.currency(r.dep))+' of top-ups into '+num(fmt.currency(r.fin))+'.', body:realNote() });
     return;
   }
   const deps=rows.map(r=>r.dep), hi=Math.max(...deps), lo=Math.min(...deps);
@@ -2994,13 +3192,13 @@ function renderVerdict(){
       title: gap<0.5
         ? nm(a.name)+' and '+nm(b.name)+' ended level at '+num(fmt.currency(a.fin))+'.'
         : nm(a.name)+' ended highest'+others+' at '+num(fmt.currency(a.fin))+', '+num(fmt.currency(gap))+' more than '+nm(b.name)+'.',
-      body:'' });
+      body:realNote() });
     return;
   }
   const sorted=rows.slice().sort((a,b)=>b.roi-a.roi), a=sorted[0], b=sorted[1];
   SharedVerdict.set(el, { tone:'',
     title: nm(a.name)+' earned the most on what went in: a return on investment (ROI) of '+num(fmt.pct(a.roi))+', against '+num(fmt.pct(b.roi))+' for '+nm(b.name)+'.',
-    body:'' });
+    body:realNote() });
 }
 
 /* ─── WHAT THIS ASSUMES ───
@@ -3025,8 +3223,7 @@ function renderAssumptions(){
     const adj=tickers.filter(t=>!stooq.includes(t));
     if(adj.length) items.push('<strong>'+list(adj.map(nm))+(adj.length===1?' uses':' use')+' Yahoo Finance\'s adjusted close,</strong> so dividends and splits are folded into the price.');
     if(stooq.length) items.push('<strong>'+list(stooq.map(nm))+(stooq.length===1?' is':' are')+' from Stooq and unadjusted,</strong> so dividends are left out of the return.');
-    if(currentCurrencySymbol!=='$' || tickers.some(t=>t.includes('.')))
-      items.push('<strong>'+escapeHtml(currentCurrencySymbol||'The currency')+' is a label.</strong> Nothing is converted, so each ticker is read in the currency it is quoted in.');
+    items.push(...currencyLines(tickers, nm, list));
   }
   const sims=runs.filter(s=>s.type==='custom');
   if(sims.length){
@@ -3067,8 +3264,45 @@ function renderAssumptions(){
     'The buy day is picked with prices from later in the period, so it is a benchmark, not a plan anyone could follow.');
 
   if(showAdvanced) items.push('<strong>The '+pc(currentRiskFreeRate)+' risk-free rate only feeds Sharpe and Sortino.</strong> It changes no money anywhere on the page.');
+  const infl=inflationLine();
+  if(infl) items.push(infl);
 
   el.innerHTML=items.map(t=>'<li>'+t+'</li>').join('');
+}
+// The base currency and what each ticker is converted from, for What this
+// assumes. Shared in shape with the portfolio tool's.
+function currencyLines(tickers, nm, list){
+  const out=[], conv=tickers.filter(t=>DcaMoney.needsConversion(quoteOf(t), baseCurrency));
+  if(!conv.length){
+    // Said only where a reader could wonder: another base, or a ticker abroad.
+    if(baseCurrency!=='USD' || tickers.some(t=>/[.]/.test(t)))
+      out.push('<strong>Every amount is in '+escapeHtml(baseCurrency)+',</strong> the currency '+list(tickers.map(nm))+(tickers.length===1?' trades':' trade')+' in, so nothing is converted.');
+    return out;
+  }
+  const by={};
+  conv.forEach(t=>{ const q=quoteOf(t); (by[q]=by[q]||[]).push(t); });
+  const from=Object.keys(by).map(q=>list(by[q].map(nm))+' from '+escapeHtml(DcaMoney.quoteLabel(q)));
+  const notes=Object.keys(by).map(q=>DcaMoney.fxInfo(q)||{}).concat([DcaMoney.fxInfo(baseCurrency)||{}]);
+  const src=notes.some(n=>n.note==='bundled') ? ' Live rates could not be reached, so the monthly rates bundled with this page stand in.' :
+    notes.some(n=>n.note==='stale') ? ' Live rates could not be reached, so the rates kept from an earlier visit are used.' : '';
+  out.push('<strong>Prices are converted into '+escapeHtml(baseCurrency)+' at each day\'s exchange rate</strong> (central bank reference rates): '+from.join('; ')+
+    ', so each result carries the currency\'s moves and every rule reads the converted price.'+src);
+  const guessed=conv.filter(t=>!quoteOverrides[t] && !(priceCache[t] && DcaMoney.cleanQuote(priceCache[t].currency)));
+  if(guessed.length) out.push('<strong>'+(guessed.length===1 ? nm(guessed[0])+'\'s currency is read from its exchange suffix.' : 'The currencies of '+list(guessed.map(nm))+' are read from their exchange suffixes.')+
+    '</strong> If one is wrong, change it under Loaded assets on the Data tab.');
+  return out;
+}
+// Adjust for Inflation: whose prices, from where, and up to when.
+function inflationLine(){
+  const r=simResults[0];
+  if(!r || !r.real) return '';
+  const area=inflationAreaNow(), info=DcaMoney.cpiInfo(area)||{};
+  const who=info.src==='Eurostat' ? 'Eurostat\'s harmonised index' : info.src==='bundled' ? 'the index bundled with this page' : 'the IMF\'s index';
+  const last=info.last ? monthLabel(info.last+'-01') : '';
+  const days=r.dailyRows, past=info.last && days[days.length-1].date.slice(0,7)>info.last;
+  return '<strong>Figures are in '+escapeHtml(monthLabel(days[0].date))+' money,</strong> deflated by consumer prices in '+escapeHtml(DcaMoney.areaIn(area))+' ('+who+
+    (last ? ', published to '+escapeHtml(last) : '')+')'+(past ? ', rising at the pace of its last 12 months after that.' : '.')+
+    (info.note==='stale' ? ' The live source could not be reached, so the index kept from an earlier visit is used.' : '');
 }
 
 // Render one labelled endpoint row (start-of-simulation / end-of-simulation) from
@@ -3134,7 +3368,7 @@ $('simBtn').addEventListener('click', runSimulation);
 /* Every control in the sidebar feeds the engine, so any edit sends the results
    out of date - including the fields the scenario editor mints on the fly.
    The exceptions carry data-no-stale: they change how an existing run is READ
-   (currency symbol, the risk-free rate behind the advanced metrics) or what it
+   (whose inflation it is shown after, the risk-free rate behind the advanced metrics) or what it
    is CALLED, and are re-rendered in place instead. Capture phase, so a field
    that stops its own event from bubbling is still counted. */
 {
@@ -3156,12 +3390,14 @@ $('simBtn').addEventListener('click', runSimulation);
    scenario does not set itself, back to their defaults. The price cache is
    deliberately left alone, so switching examples costs no re-download. */
 function resetWorkspace(){
-  securities=[]; simResults=[]; latestRows=[];
+  securities=[]; simResults=[]; simRaw=[]; latestRows=[];
   optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null; optAutoWanted=-1;
   closeOptModal(); $('optMetric').value='roi'; setBoardMode(); syncOptUi();
   markFresh();   // nothing on the board to be out of date
   secIdCounter=0; activeSecurityId=null;
-  currentCurrencySymbol='$';
+  setBase(DEFAULT_BASE);
+  showReal=false; $('adjustInflation').checked=false;
+  inflationArea='auto'; $('inflationCountry').value='auto';
   currentRandomSeed=DEFAULT_RANDOM_SEED;
   currentRiskFreeRate=DEFAULT_RISK_FREE_RATE;
   // Reset price-chart view state (candles off, "first only" default restored).
@@ -3177,7 +3413,6 @@ function resetWorkspace(){
   $('priceLegend').innerHTML=''; $('equityLegend').innerHTML='';
   $('priceHoverBox').textContent='Add securities and run to view price data.';
   $('equityHoverBox').textContent='Add securities and run to view equity data.';
-  $('currencySymbol').value='$';
   $('randomSeed').value=DEFAULT_RANDOM_SEED;
   $('riskFreeRate').value=DEFAULT_RISK_FREE_RATE;
   $('execTiming').value=DEFAULT_EXEC_TIMING; currentExecTiming=DEFAULT_EXEC_TIMING;
@@ -3210,6 +3445,8 @@ async function applyQuickStart(key){
   // A clean workspace first, so an example never inherits the currency, seed or
   // chart view the last one was read under, then the preset over the top.
   resetWorkspace();
+  // Counted in the currency its tickers trade in, so nothing is converted.
+  setBase(DcaMoney.baseFromSymbol('', quoteOf(defs[0].ticker)));
   defs.forEach(d=> addSecurity(d));
   const secTabBtn=document.querySelector('.ctrl-tab[data-tab="securities"]');
   if(secTabBtn && !secTabBtn.classList.contains('active')) secTabBtn.click();
@@ -3498,7 +3735,7 @@ $('downloadBtn').addEventListener('click',()=>{
     r.unitsAdded.toFixed(6),r.totalUnits.toFixed(6),r.totalDeposited.toFixed(2),r.equity.toFixed(2),r.returnPct.toFixed(2)].join(','));
   if(first && (!buys.length || first.date!==buys[0].date)) lines.unshift(endRow(first,'start'));
   if(last && (!buys.length || last.date!==buys[buys.length-1].date)) lines.push(endRow(last,'final'));
-  const csv='# Made using tool.adjiebrotots.com/dcasimulator\n'+[headers.join(','),...lines].join('\n');
+  const csv='# Made using tool.adjiebrotots.com/dcasimulator\n# Amounts in '+moneyUnit()+'\n'+[headers.join(','),...lines].join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
   a.download=`dca_${res.sec.name.replace(/[^a-z0-9]/gi,'_')}.csv`;
@@ -3518,7 +3755,13 @@ function buildSettingsObj(){
   return {
     app:'dca-single', version:1, savedAt:new Date().toISOString(),
     global:{
-      currencySymbol: currentCurrencySymbol,
+      baseCurrency: baseCurrency,
+      // The symbol the base was drawn with before it converted, for anything
+      // that still reads it; baseCurrency wins wherever both are read.
+      currencySymbol: DcaMoney.legacySymbol(baseCurrency),
+      adjustInflation: showReal,
+      inflationCountry: inflationArea,
+      ...(Object.keys(quoteOverrides).length ? { quoteCurrency: Object.assign({}, quoteOverrides) } : {}),
       randomSeed: currentRandomSeed,
       riskFreeRate: currentRiskFreeRate,
       execTiming: currentExecTiming,
@@ -3556,7 +3799,7 @@ function importSettings(obj){
     showWarning('That file is not a DCA Simulator settings file.'); return;
   }
   const g = obj.global || {};
-  if(g.currencySymbol){ $('currencySymbol').value=g.currencySymbol; currentCurrencySymbol=g.currencySymbol; const pfx=$('cfgAmountPrefix'); if(pfx) pfx.textContent=currentCurrencySymbol||'$'; }
+  readMoneySettings(g, obj.securities);
   if(g.randomSeed!=null){ $('randomSeed').value=g.randomSeed; currentRandomSeed=sanitizeSeed(g.randomSeed); }
   if(g.riskFreeRate!=null){ $('riskFreeRate').value=g.riskFreeRate; const n=parseFloat(g.riskFreeRate); currentRiskFreeRate=Number.isFinite(n)?Math.max(0,n):0; }
   // A file saved before Trade at existed filled at the close, which is what it
@@ -3569,7 +3812,7 @@ function importSettings(obj){
   if(Array.isArray(g.simPool)){ simPool=g.simPool.filter(x=>x&&x.name).map(x=>({name:x.name, returnPct:Number(x.returnPct)||0, stdPct:Math.max(0,Number(x.stdPct)||0)})); persistSimPool(); renderPoolChips(); }
   // Rebuild the scenario list from the file (prices re-fetch on run; the cache
   // makes that free for tickers already loaded).
-  securities=[]; simResults=[]; latestRows=[]; secIdCounter=0; activeSecurityId=null;
+  securities=[]; simResults=[]; simRaw=[]; latestRows=[]; secIdCounter=0; activeSecurityId=null;
   // Cleared before the scenarios go back in, so nothing is pruned against a
   // half-built list; the sweep is read once its scenario is active.
   optVars=[]; optResult=null; setBoardMode(); closeOptModal();
@@ -3591,6 +3834,34 @@ function importSettings(obj){
   // Returned, so an embedded chart (SharedShare) waits for the prices.
   return runSimulation();
 }
+// The money a file or link describes. A file from before the base currency
+// existed names only the symbol its figures were drawn with: that symbol says
+// which base it meant (money.js, baseFromSymbol), so '$' over DHHF.AX opens in
+// Australian dollars and nothing is converted that was not before. With no
+// symbol either, the first ticker's own currency is the base. Inflation stays
+// off and follows the base unless the file says otherwise.
+function readMoneySettings(g, secs){
+  quoteOverrides={};
+  const qc=g.quoteCurrency;
+  if(qc && typeof qc==='object') Object.keys(qc).slice(0,200).forEach(k=>{
+    const tk=String(k).trim().toUpperCase(), q=DcaMoney.cleanQuote(qc[k]);
+    if(AGENT_TICKER_RE.test(tk) && q) quoteOverrides[tk]=q;
+  });
+  const first=(Array.isArray(secs) ? secs : []).find(x=>x && x.type==='ticker' && x.ticker);
+  const fq=first ? quoteOf(first.ticker) : '';
+  let base=String(g.baseCurrency==null ? '' : g.baseCurrency).trim().toUpperCase();
+  if(!DcaMoney.isBase(base)){
+    const sym=g.currencySymbol==null ? '' : String(g.currencySymbol).trim();
+    base = DcaMoney.isBase(sym.toUpperCase()) ? sym.toUpperCase()
+      : DcaMoney.baseFromSymbol(window.SharedCurrency ? SharedCurrency.toSymbol(sym, sym) : sym, fq);
+  }
+  setBase(base);
+  const on=g.adjustInflation;
+  showReal = on===true || on===1 || /^(true|1|on|yes)$/i.test(String(on==null?'':on));
+  $('adjustInflation').checked=showReal;
+  inflationArea = DcaMoney.isArea(g.inflationCountry) ? g.inflationCountry : 'auto';
+  $('inflationCountry').value=inflationArea;
+}
 // The file keeps its own 'dca-single' format, so files saved before the
 // buttons moved to the Quick Start row still open.
 SharedScenario.mount('.quick-start-row', {
@@ -3600,10 +3871,32 @@ SharedScenario.mount('.quick-start-row', {
 });
 // An embedded chart never calls the Worker (shared.js), so the prices the
 // scenario draws ride in its link and go into the frame's cache first.
+// The money rides beside them (m): each ticker's currency where the data named
+// it, and the exchange rates and consumer prices the run was counted at, so
+// the frame converts and deflates exactly as the reader's page did. A link
+// with nothing to convert and inflation off carries none of it, as before.
 SharedShare.data({
-  save: ()=>SharedYF.snapCache(priceCache,
-    securities.filter(s=>s.type==='ticker').map(s=>s.ticker), $('startDate').value, $('endDate').value),
-  load: d=>{ SharedYF.restoreCache(priceCache, d); }
+  save: ()=>{
+    const tks=securities.filter(s=>s.type==='ticker').map(s=>String(s.ticker||'').toUpperCase()).filter(Boolean);
+    const start=$('startDate').value, end=$('endDate').value;
+    const d=SharedYF.snapCache(priceCache, tks, start, end);
+    const conv=tks.filter(t=>DcaMoney.needsConversion(quoteOf(t), baseCurrency));
+    const q={};
+    tks.forEach(t=>{ const c=priceCache[t] && DcaMoney.cleanQuote(priceCache[t].currency); if(c) q[t]=c; });
+    const m=DcaMoney.snap(conv.length ? conv.map(quoteOf).concat([baseCurrency]) : [], showReal ? [inflationAreaNow()] : [], start, end);
+    if(m || Object.keys(q).length) d.m=Object.assign({}, m||{}, Object.keys(q).length ? { q } : {});
+    return d;
+  },
+  load: d=>{
+    SharedYF.restoreCache(priceCache, d);
+    const m=d && d.m;
+    if(!m || typeof m!=='object') return;
+    DcaMoney.restore(m);
+    if(m.q && typeof m.q==='object') Object.keys(m.q).forEach(t=>{
+      const c=DcaMoney.cleanQuote(m.q[t]);
+      if(c && priceCache[t]) priceCache[t].currency=c;
+    });
+  }
 });
 
 /* ─── WARNINGS ─── */
@@ -3681,12 +3974,12 @@ window.__DCA_TOUR = {
    digits and . ^ = _ -, up to 24, in capitals. agent-notes.md documents it. */
 const AGENT_MAX_SCENARIOS = 6;                       // the palette has six slots
 const AGENT_TICKER_RE = /^[A-Z0-9.^=_-]{1,24}$/;
-const AGENT_GLOBALS = ['currencySymbol','randomSeed','riskFreeRate','execTiming'];
+const AGENT_GLOBALS = ['baseCurrency','currencySymbol','adjustInflation','inflationCountry','randomSeed','riskFreeRate','execTiming'];
 const AGENT_ITEM_KEYS = ['amount','yearlyIncrease','style','dayOrDate','period','momentumPct','name'];
 const AGENT_PLAN_KEYS = ['amount','yearlyIncrease','style','dayOrDate','period','momentumPct'];
-const AGENT_LABELS = { tickers:'Tickers', amount:'Amount per top-up', yearlyIncrease:'Yearly increase', style:'Investment style',
+const AGENT_LABELS = { tickers:'Tickers', quoteCurrency:'Ticker currency', amount:'Amount per top-up', yearlyIncrease:'Yearly increase', style:'Investment style',
   dayOrDate:'Day of month or week', period:'Frequency', momentumPct:'Rise or dip threshold' };
-const agentSet = { qs:'', tickers:null, plan:{} };
+const agentSet = { qs:'', tickers:null, plan:{}, quote:null };
 function agentPreset(key){
   const low = String(key).toLowerCase();
   const hit = Object.keys(QUICK_START_PRESETS).find(k=>k.toLowerCase()===low);
@@ -3804,6 +4097,14 @@ function agentPatch(extra, api){
   }
   if(agentSet.tickers) secs = agentScenarios(agentSet.tickers, agentSet.plan);
   else if(!preset) secs.forEach(s=>Object.assign(s, agentSet.plan));
+  // The money: a base the link names wins (AGENT_GLOBALS copied it); else the
+  // old symbol it names, which readMoneySettings maps to a base; else, with
+  // tickers of its own, their currency, as a Quick Start does.
+  if(!api.given('baseCurrency')){
+    if(api.given('currencySymbol')) delete g.baseCurrency;
+    else if(preset || agentSet.tickers){ delete g.baseCurrency; g.currencySymbol=''; }
+  }
+  if(agentSet.quote) g.quoteCurrency=Object.assign({}, g.quoteCurrency||{}, agentSet.quote);
   // A weekday is 1 to 7; the editor holds a day of the month otherwise.
   secs.forEach(s=>{ if(s.style==='weekly-day' && s.dayOrDate > 7){ api.clamp('dayOrDate', String(s.dayOrDate), '7'); s.dayOrDate = 7; } });
   extra.securities = secs;
@@ -3811,8 +4112,21 @@ function agentPatch(extra, api){
 function agentDescribe(key){
   return AGENT_LABELS[key] ? { label: AGENT_LABELS[key], el: $('scenarioTabs') } : null;
 }
+// quoteCurrency=VUSA.L:GBP,HSBA.L:GBp: the currency a ticker trades in, where
+// its exchange suffix would read it wrong (the Loaded assets list's picker).
+function agentQuote(raw, extra, api){
+  const out={}, shown=[];
+  api.items(raw).forEach(parts=>{
+    const tk=String(parts[0]||'').trim().toUpperCase(), q=DcaMoney.cleanQuote(parts[1]);
+    if(!AGENT_TICKER_RE.test(tk) || !q){ api.error('quoteCurrency "'+String(parts.join(':')).slice(0,40)+'" is not TICKER:CODE'); return; }
+    out[tk]=q; shown.push(tk+' '+q);
+  });
+  if(!shown.length) return false;
+  agentSet.quote=out;
+  return { value: shown.join(', ') };
+}
 if(window.SharedAgent){
-  const compact = { tickers: agentTickers };
+  const compact = { tickers: agentTickers, quoteCurrency: agentQuote };
   AGENT_PLAN_KEYS.forEach(k=>{ compact[k] = agentPlanKey(k); });
   SharedAgent.register({ tool:'dcasimulator', preset:agentPreset, compact, patch:agentPatch, describe:agentDescribe });
 }

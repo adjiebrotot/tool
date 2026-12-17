@@ -23,6 +23,8 @@ function loadShared(){
   window.document = document;
   window.addEventListener = noop;
   window.navigator = { clipboard:{} };
+  // SharedDate reads the input element's own value property at load.
+  window.HTMLInputElement = function(){};
   // shared.js finds its sibling files from the page address at load.
   window.location = { href:'file:///shared.js', hash:'', search:'' };
   window.getComputedStyle = ()=>({ getPropertyValue:()=>'' });

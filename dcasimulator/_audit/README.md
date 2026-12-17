@@ -46,6 +46,20 @@ Run: `node run.js` and `node metrics.js`.
   - **Display and data.** Percentages above 100%, the shared date axis the main
     tool's charts index by, the split-safe cache merge, and the Worker's exchange-day
     dating.
+  - **Money.** `../money.js` is loaded offline, with every live source refused, so the
+    bundled `money-data.json` stands in, and it says so. Conversion: a ticker in the base
+    currency is untouched, pence are a hundredth of a pound, cross rates meet through
+    the same day's dollar rate, a round trip is the identity, a day takes the last rate
+    on or before it, and a code with nothing to fall back on is reported, never priced
+    at 1. Consumer prices: a deflator is CPI(first day) / CPI(day) read off the
+    published months, the index runs on at its last 12 months' pace past the last
+    month, a quarterly series becomes a monthly run, and a source that is down falls
+    back to the index kept from an earlier visit. A Share link's own rates and index
+    convert and deflate as the page did. Today's money (Adjust for Inflation), with
+    `realRun` lifted off both pages: nothing moves when prices do not, each held value
+    is the nominal one times its day's deflator, each deposit, top-up and fee is
+    counted at its own day's, and the two tools still agree day by day and on all four
+    metrics.
 
   `node integrity.js --ui` also opens one scenario file in both real pages, headless,
   and compares what is on screen: final value, ROI, total topped up, the four metrics,

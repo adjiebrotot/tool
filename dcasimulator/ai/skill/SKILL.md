@@ -91,7 +91,7 @@ https://tool.adjiebrotots.com/dcasimulator/#load&v=1&qs=<quick start>&<key>=<val
 2. Schedule: 500 invested on the 1st of every month, the tool's default day, since the user gave no day.
 3. Start date: 2015-01-01, the first day of 2015.
 4. End date: left out, so the tool uses today, which is what "to now" means.
-5. Currency: the default $, since both funds trade in US dollars.
+5. Currency: US dollars, the currency both funds trade in, so nothing is converted.
 
 [Open DCA Scenario Explorer on this scenario](https://tool.adjiebrotots.com/dcasimulator/#load&v=1&tickers=VOO,QQQ&why.tickers=The%20two%20funds%20the%20user%20named,%20each%20as%20its%20own%20scenario%20so%20they%20can%20be%20compared&amount=500&why.amount=The%20user%27s%20$500,%20invested%20once%20a%20month&startDate=2015-01-01&why.startDate=The%20user%20said%20from%202015,%20so%20the%20first%20day%20of%20that%20year&note=VOO%20and%20QQQ,%20monthly%20from%202015%20to%20now)
 

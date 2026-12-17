@@ -232,7 +232,7 @@
     <!-- Quick Start -->
     <section class="gd-sec card" id="quickstart" aria-labelledby="quickstart-h">
       <h2 id="quickstart-h">Quick Start</h2>
-      <p class="gd-sub">Three worked comparisons on real prices: Monthly vs Weekly ($520 a month against $120 a week into SPY), Equity vs Money Market ($500 a month into DHHF.AX against AAA.AX) and Stock vs ETF ($500 a month into AAPL against SPY). A Quick Start replaces the scenarios and runs them.</p>
+      <p class="gd-sub">Three worked comparisons on real prices: Monthly vs Weekly ($520 a month against $120 a week into SPY), Equity vs Money Market (A$500 a month into DHHF.AX against AAA.AX) and Stock vs ETF ($500 a month into AAPL against SPY). A Quick Start replaces the scenarios and runs them.</p>
       <p class="gd-sub gd-phone-hint">On a phone, press Full screen under a demo and turn the phone sideways to read it.</p>
       <div class="gd-demo" data-demo="quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Open the inputs, pick Monthly vs Weekly</span></figure>
@@ -255,7 +255,7 @@
       <div class="gd-demo" data-demo="data" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The loaded assets, a simulated asset, the dates</span></figure>
         <ol class="gd-steps">
-          <li><h3>Currency</h3><p>Currency Symbol is the label money wears. Nothing is converted.</p></li>
+          <li><h3>Currency</h3><p>Base Currency is the money you invest in. Every price is converted into it at that day's exchange rate, from the currency each ticker trades in, which Loaded assets shows beside it.</p></li>
           <li><h3>Loaded assets</h3><p>Folded to one line. Open it to see each ticker's name and dates, remove one, Refresh to today or Clear all.</p></li>
           <li><h3>Real or Simulated</h3><p>Real: list Tickers and press ⤓ Load tickers. Simulated: an Asset name, a Return and a Standard deviation, then + Add Simulated Asset.</p></li>
           <li><h3>Date Range</h3><p>Start and End. The run uses the trading days every scenario's asset shares.</p></li>
@@ -309,13 +309,14 @@
     <!-- Assumptions -->
     <section class="gd-sec card" id="assumptions" aria-labelledby="assumptions-h">
       <h2 id="assumptions-h">The Assumptions tab</h2>
-      <p class="gd-sub">Three settings every scenario shares.</p>
+      <p class="gd-sub">Four settings every scenario shares.</p>
       <div class="gd-demo" data-demo="assumptions" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Monthly vs Weekly, filled at the same day's close</span></figure>
         <ol class="gd-steps">
           <li><h3>Trade at</h3><p>Every rule decides on a day's close. The order fills at Same day's close, Next day's open (the default: decide in the evening, buy next morning) or Next day's close.</p></li>
           <li><h3>Risk-Free Rate</h3><p>What money earns without risk, a year. It only feeds Sharpe and Sortino and moves no money.</p></li>
           <li><h3>Simulation Seed</h3><p>Fixes the random path of a simulated asset, so one seed always gives the same prices.</p></li>
+          <li><h3>Inflation</h3><p>Whose consumer prices Adjust for Inflation reads. Auto takes the country of the base currency, and the euro area for the euro.</p></li>
           <li><h3>Simulate</h3><p>A fill at the close here moves the result by about $24 on $48,884: when you buy within a day hardly matters.</p></li>
         </ol>
       </div>
@@ -332,6 +333,7 @@
           <li><h3>Final Summary</h3><p>Each tile: the final value, ROI, Topped up and Trades. Advanced metrics adds Sharpe, Sortino, CAGR (TWR) and CAGR (MWR).</p></li>
           <li><h3>Security Prices</h3><p>The price of the first scenario's asset; click a legend entry to add another, scaled to 100 so they compare. Candlesticks shows each day's open, high, low and close.</p></li>
           <li><h3>Portfolio Value</h3><p>What each scenario holds, day by day, over the dashed Total deposited. The gap between them is the gain.</p></li>
+          <li><h3>Adjust for Inflation</h3><p>The switch above the answer. On, every figure is in the money of the first day, and a small chart under Portfolio Value shows how far prices rose. The run itself is the same.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -432,7 +434,7 @@
         <table class="gd-table">
           <thead><tr><th>DCA Scenario Explorer</th><th>Portfolio DCA Simulator</th><th>What differs</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Currency Symbol, Tickers, Simulated, Date Range</th><td data-l="Portfolio DCA Simulator">The same Data tab</td><td data-l="What differs">Nothing: both pages share the loaded prices and the simulated assets.</td></tr>
+            <tr><th scope="row">Base Currency, Tickers, Simulated, Date Range</th><td data-l="Portfolio DCA Simulator">The same Data tab</td><td data-l="What differs">Nothing: both pages share the loaded prices and the simulated assets.</td></tr>
             <tr><th scope="row">Scenario tabs</th><td data-l="Portfolio DCA Simulator">Portfolio tabs</td><td data-l="What differs">A portfolio holds several assets; a scenario holds one.</td></tr>
             <tr><th scope="row">Amount per top-up, Yearly increase</th><td data-l="Portfolio DCA Simulator">Amount per top-up, Yearly increase (Top-Ups)</td><td data-l="What differs">None.</td></tr>
             <tr><th scope="row">Investment Style: Monthly (Fixed Date), Weekly (Fixed Day)</th><td data-l="Portfolio DCA Simulator">Top-up period, Schedule</td><td data-l="What differs">Weekly, fortnightly, monthly, quarterly or yearly, on one or several days.</td></tr>
@@ -455,12 +457,12 @@
     <!-- Portfolio mode -->
     <section class="gd-sec card" id="portfolio" aria-labelledby="portfolio-h">
       <h2 id="portfolio-h">Portfolio mode: Quick Start</h2>
-      <p class="gd-sub">Three Quick Starts: 80/20 vs 60/40 (DHHF.AX shares and AAA.AX cash), Rebal Monthly vs Quarterly and Rebal vs Constant Alloc (both 50/50 SPY and GOVT bonds). Each tops up $1,000 a month.</p>
+      <p class="gd-sub">Three Quick Starts: 80/20 vs 60/40 (DHHF.AX shares and AAA.AX cash), Rebal Monthly vs Quarterly and Rebal vs Constant Alloc (both 50/50 SPY and GOVT bonds). Each tops up 1,000 a month, in Australian dollars for the first and US dollars for the other two.</p>
       <div class="gd-demo" data-demo="pf-quickstart" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Portfolio mode: 80/20 against 60/40</span></figure>
         <ol class="gd-steps">
           <li><h3>Pick a comparison</h3><p>Hover a button to read what it compares; a click loads it and runs it.</p></li>
-          <li><h3>Read the answer</h3><p>The same $60,000 went in, so the final values compare: 80/20 ends $3,311 ahead, and the ★ marks it.</p></li>
+          <li><h3>Read the answer</h3><p>The same A$60,000 went in, so the final values compare: 80/20 ends A$3,311 ahead, and the ★ marks it.</p></li>
         </ol>
       </div>
     </section>
@@ -580,7 +582,7 @@
         <table class="gd-table">
           <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Currency Symbol</th><td data-l="What it is">The symbol every amount wears.</td><td data-l="In the maths">A label only. A ticker is read in the currency it is quoted in, so DHHF.AX is in Australian dollars and SPY in US dollars, whatever the symbol.</td><td data-l="Raise it"><span class="gd-eff">no effect</span></td></tr>
+            <tr><th scope="row">Base Currency</th><td data-l="What it is">The money you invest in, and every amount is in.</td><td data-l="In the maths">Each day's price times that day's exchange rate from the ticker's own currency, so DHHF.AX comes in from Australian dollars and SPY from US dollars. Every rule and every buy reads the converted price. A Quick Start opens in its tickers' own currency, so nothing is converted.</td><td data-l="Raise it"><span class="gd-eff">adds the currency's moves</span></td></tr>
             <tr><th scope="row">Tickers</th><td data-l="What it is">The assets to load, by their Yahoo Finance codes.</td><td data-l="In the maths">Their daily adjusted closes, and opens, highs and lows scaled to match, from 1990 on.</td><td data-l="Raise it"><span class="gd-eff">more to choose from</span></td></tr>
             <tr><th scope="row">Asset name</th><td data-l="What it is">A simulated asset's name.</td><td data-l="In the maths">Part of the random seed: the same name, return and volatility give the same path in every scenario and every portfolio, whatever the scenario is called.</td><td data-l="Raise it"><span class="gd-eff">a label and a seed</span></td></tr>
             <tr><th scope="row">Return</th><td data-l="What it is">The yearly growth the simulated path is built around.</td><td data-l="In the maths"><var>μ</var>. One path is one draw: its own growth lands above or below <var>μ</var>.</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▲ final value</span></td></tr>
@@ -658,7 +660,7 @@
     </section>
 
     <section class="gd-sec card" id="m-assume" aria-labelledby="m-assume-h">
-      <h2 id="m-assume-h">Assumptions: the fill, the seed and the risk-free rate</h2>
+      <h2 id="m-assume-h">Assumptions: the fill, the seed, the risk-free rate and inflation</h2>
       <p class="gd-sub">Every rule decides on a day's close, using only prices up to that close (Forward styles aside). Trade at sets where the order fills.</p>
       <div class="gd-eq"><span class="gd-eq-l">Fill price</span> \[ p \in \{\, C_d,\ O_{d+1},\ C_{d+1} \,\} \] <small>by Trade at: same day's close, next day's open, next day's close</small></div>
       <ul class="gd-where">
@@ -672,6 +674,7 @@
             <tr><th scope="row">Trade at</th><td data-l="What it is">When an order fills.</td><td data-l="In the maths">The fill price above. A missing open fills at the last close, and the run says so; a decision on the last day with a next-day fill never fills.</td><td data-l="Raise it"><span class="gd-eff">barely moves it</span></td></tr>
             <tr><th scope="row">Simulation Seed</th><td data-l="What it is">The starting point of the random numbers.</td><td data-l="In the maths">Each simulated asset's path is seeded by this and its name, return and volatility. A new seed is a new path, the same spread of outcomes.</td><td data-l="Raise it"><span class="gd-eff">another path</span></td></tr>
             <tr><th scope="row">Risk-Free Rate</th><td data-l="What it is">What money earns with no risk, a year.</td><td data-l="In the maths"><var>R</var><sub><var>f</var></sub> in Sharpe and Sortino only. No money earns it on this page.</td><td data-l="Raise it"><span class="gd-eff">▼ Sharpe and Sortino</span><span class="gd-eff">no money moves</span></td></tr>
+            <tr><th scope="row">Inflation, Adjust for Inflation</th><td data-l="What it is">Whose consumer price index (CPI) the switch above the answer reads.</td><td data-l="In the maths">Money on day <var>t</var> is worth CPI<sub>0</sub> ÷ CPI<sub><var>t</var></sub> of the first day's. A holding is scaled by it on each day, a top-up on the day it went in, and the risk-free rate loses the same inflation. The monthly index comes from the IMF (Eurostat for the euro area), read evenly between months and carried on at its last 12 months' pace past the last one published.</td><td data-l="Raise it"><span class="gd-eff">▼ every amount</span><span class="gd-eff">the run is the same</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -782,7 +785,7 @@
       </div>
       <ul class="gd-facts">
         <li>How return and risk combine. On a day with no trades, the portfolio's return is its holdings' returns weighted by their value: <var>r</var><sub>p</sub> = <span class="gd-sum">Σ</span> <var>w</var><sub><var>k</var></sub><var>r</var><sub><var>k</var></sub>, cash at its rate. Its swing is less than the weighted swings whenever the assets do not move together. The tool measures that from the portfolio's own daily values, so the benefit shows up in its Sharpe.</li>
-        <li>80/20 against 60/40. More in shares earned more: $78,915 against $75,604 on $60,000, CAGR (TWR) 8.42% against 7.19%. But 60/40 had the higher Sharpe, 1.08 against 0.96: per unit of swing, the cash-heavy mix paid better.</li>
+        <li>80/20 against 60/40. More in shares earned more: A$78,915 against A$75,604 on A$60,000, CAGR (TWR) 8.42% against 7.19%. But 60/40 had the higher Sharpe, 1.08 against 0.96: per unit of swing, the cash-heavy mix paid better.</li>
         <li>Rebalancing costs and helps. Over these five years, splitting each top-up 50/50 and never rebalancing ended $1,720 ahead of keeping SPY and GOVT at 50/50: shares beat bonds, and the unrebalanced mix let the winner grow.</li>
       </ul>
       <p class="gd-note gd-note-warn">Waiting cash earns nothing unless you set a rate. The Risk-free rate starts at 0%. A quarterly rebalance or a rare trigger can leave real money idle; the tile's Cash share and the table's Interest show how much.</p>

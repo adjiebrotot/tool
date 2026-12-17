@@ -135,8 +135,8 @@ export const SCENES = [
       S.begin();
       await tab(S, 'data');
       S.mark('Currency');
-      await S.focus([row('#currencySymbol'), '#poolChipsWrap'], { pad: 30 });
-      await S.moveTo(row('#currencySymbol'), { ms: 600 });
+      await S.focus([row('#baseCurrency'), '#poolChipsWrap'], { pad: 30 });
+      await S.moveTo(row('#baseCurrency'), { ms: 600 });
       await S.wait(900);
       S.mark('Loaded assets');
       await S.click('#poolToggle', { after: 600 });
@@ -266,6 +266,9 @@ export const SCENES = [
       S.mark('Simulation Seed');
       await S.moveTo('#randomSeed', { ms: 600 });
       await S.wait(1500);
+      S.mark('Inflation');
+      await S.moveTo('#inflationCountry', { ms: 600 });
+      await S.wait(1400);
       S.mark('Simulate');
       await S.focus();
       await simulate(S, '$520');
@@ -308,6 +311,18 @@ export const SCENES = [
       await S.glide(ec.x + ec.width * 0.4, ec.y + ec.height * 0.5, 700);
       await S.glide(ec.x + ec.width * 0.9, ec.y + ec.height * 0.4, 1400);
       await S.wait(1600);
+      S.mark('Adjust for Inflation');
+      await S.focus();
+      await S.scrollTo('.money-bar', 16, 900);
+      await S.focus('.money-bar', { pad: 16 });
+      await S.click('.money-bar .toggle-switch', { after: 400 });
+      // The consumer prices load once (money.js), then the board redraws.
+      await S.until((w) => w.document.getElementById('equityCanvasWrap').classList.contains('has-infl'), 30000, 'the inflation chart');
+      await S.wait(800);
+      await S.focus();
+      await S.scrollTo(EQUITY, 12, 900);
+      await S.focus(EQUITY, { pad: 10 });
+      await S.wait(2400);
     },
   },
   {

@@ -46,6 +46,8 @@ function loadShared(){
     location: { href: 'file:///shared.js', hash: '', search: '' },
     getComputedStyle: () => ({ getPropertyValue: () => '' }) };
   window.window = window;
+  // SharedDate reads the input element's own value property at load.
+  window.HTMLInputElement = function(){};
   new Function('window', 'document', 'global', 'requestAnimationFrame', code)(window, document, window, f => f());
   return window;
 }
@@ -492,6 +494,160 @@ console.log('E. shared price cache');
   ok(parseYahoo(body).dates.join() === '2024-01-02,2024-01-03,2024-01-08', '[worker] ASX bars in daylight saving keep their own trading day (Tue 2 Jan, not Mon 1 Jan)', parseYahoo(body).dates.join());
 }
 
+/* ═══ G. MONEY: BASE CURRENCY AND TODAY'S MONEY ═════════════════════════════ */
+// money.js in a bare window. fetch answers from a table keyed on a piece of
+// the address; money-data.json comes from disk unless `bundled: false`, and
+// anything else is refused, as a source that is down would be.
+const MONEY_SRC = fs.readFileSync(path.join(__dirname, '..', 'money.js'), 'utf8');
+const MONEY_DATA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'money-data.json'), 'utf8'));
+function moneyModule(answers = {}, store = {}){
+  const fetch = url => {
+    const hit = url.endsWith('money-data.json') ? (answers.bundled === false ? null : MONEY_DATA)
+      : Object.keys(answers).filter(k => k !== 'bundled' && url.includes(k)).map(k => answers[k])[0];
+    return hit ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(hit))) }) : Promise.reject(new Error('offline'));
+  };
+  const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const window = {};
+  const document = { currentScript: { src: 'file:///dcasimulator/money.js' }, querySelector: () => null };
+  new Function('window', 'document', 'fetch', 'localStorage', MONEY_SRC)(window, document, fetch, localStorage);
+  return window.DcaMoney;
+}
+const realMain = new Function(lift(MAIN_SRC, ['realRun'], 'script.js') + '\nreturn realRun;')();
+const realPf = new Function(lift(PF_SRC, ['realRun'], 'portfolio/script.js') + '\nreturn realRun;')();
+// Month index into a bundled run that starts at `s` (YYYY-MM).
+const monthIdx = (s, iso) => (+iso.slice(0, 4) - +s.slice(0, 4)) * 12 + (+iso.slice(5, 7) - +s.slice(5, 7));
+const relClose = (a, b, tol) => Math.abs(a - b) <= tol * Math.abs(b);
+
+async function moneyChecks(){
+  console.log('G. money (base currency, today\'s money)');
+  const X = moneyModule();
+  const dates = EQ.dates;
+  const failedFx = await X.ensureFx(['IDR', 'GBP', 'EUR', 'AUD'], dates[0], dates[dates.length - 1]);
+  ok(!failedFx.length && X.fxInfo('IDR').src === 'bundled' && X.fxInfo('IDR').note === 'bundled',
+    '[money] with every live source down and nothing kept, the rates bundled with the page stand in and say so', JSON.stringify(failedFx));
+
+  { // conversion
+    const s = { prices: EQ.prices.slice(), opens: EQ.opens.slice(), dates };
+    ok(X.convert(s, dates, 'USD', 'USD') === s, '[money] a ticker already in the base currency is left untouched');
+    const g = X.convert(s, dates, 'GBp', 'GBP');
+    ok(g.prices.every((v, i) => v === s.prices[i] * 0.01) && g.opens.every((v, i) => v === s.opens[i] * 0.01) && g.dates === dates,
+      '[money] a London price in pence is a hundredth of a pound, opens with it, other keys carried');
+    const fG = X.factors('GBp', 'USD', dates), fP = X.factors('GBP', 'USD', dates);
+    ok(fG.every((v, i) => relClose(v, fP[i] * 0.01, 1e-12)), '[money] pence into dollars is a hundredth of pounds into dollars');
+    const eurIdr = X.factors('EUR', 'IDR', dates), eurUsd = X.factors('EUR', 'USD', dates), usdIdr = X.factors('USD', 'IDR', dates), idrUsd = X.factors('IDR', 'USD', dates);
+    ok(eurIdr.every((v, i) => relClose(v, eurUsd[i] * usdIdr[i], 1e-12)), '[money] euro into rupiah goes through the same day\'s dollar rates (no triangle gap)');
+    ok(usdIdr.every((v, i) => relClose(v * idrUsd[i], 1, 1e-12)), '[money] there and back again is the identity on every day');
+    const R = MONEY_DATA.fx.rates.IDR, s0 = MONEY_DATA.fx.from;
+    const [mar, feb] = [R[monthIdx(s0, '2020-03')], R[monthIdx(s0, '2020-02')]];
+    const [on20, on10] = X.factors('USD', 'IDR', ['2020-03-20', '2020-03-10']);
+    ok(on20 === mar && on10 === feb, '[money] a day takes the last rate published on or before it (a month\'s bundled figure from its 15th)', `${on20}/${mar}, ${on10}/${feb}`);
+    const withGap = X.convert({ prices: [1, null, 3] }, ['2020-03-20', '2020-03-23', '2020-03-24'], 'USD', 'IDR');
+    ok(withGap.prices[1] === null && withGap.prices[0] === mar, '[money] a missing price stays missing after conversion');
+    ok(X.unitOf('GBp').code === 'GBP' && X.unitOf('GBp').scale === 0.01 && X.unitOf('ZAc').code === 'ZAR' && X.unitOf('CNH').code === 'CNY',
+      '[money] pence, cents and offshore yuan resolve to their currency and scale');
+    ok(X.inferQuote('BBCA.JK') === 'IDR' && X.inferQuote('CSPX.L') === 'GBp' && X.inferQuote('VAS.AX') === 'AUD' && X.inferQuote('SPY') === 'USD',
+      '[money] a ticker\'s exchange suffix gives its currency when the Worker does not');
+  }
+  { // nothing to fall back on: the run is told which codes failed
+    const Y = moneyModule({ bundled: false });
+    const f = await Y.ensureFx(['IDR'], '2020-01-01', '2020-12-31');
+    ok(f.join() === 'IDR' && !Y.hasFx('IDR'), '[money] with no source and no bundled file, the code is reported as unpriced (the page warns), never priced at 1', f.join());
+  }
+
+  // consumer prices
+  await X.ensureCpi('USA');
+  const C = MONEY_DATA.cpi.USA, cv = iso => C.v[monthIdx(C.s, iso)];
+  ok(X.cpiInfo('USA').src === 'bundled' && X.cpiInfo('USA').last === C.last, '[cpi] the bundled index stands in and says the month it reaches', JSON.stringify(X.cpiInfo('USA')));
+  { // the 16th of a 31-day month is that month's middle, where the line passes through the month's own figure
+    const D = X.deflators('USA', ['2015-01-16', '2020-01-16', '2022-07-16']);
+    ok(D[0] === 1 && relClose(D[1], cv('2015-01') / cv('2020-01'), 1e-12) && relClose(D[2], cv('2015-01') / cv('2022-07'), 1e-12),
+      '[cpi] a deflator is CPI(first day) / CPI(day), read off the published months', D.join());
+    const mid = X.cpiAt('USA', '2020-02-01'), lo = cv('2020-01'), hi = cv('2020-02');
+    ok(mid > Math.min(lo, hi) && mid < Math.max(lo, hi), '[cpi] a day between two months sits between their figures');
+    // Past the last published month: on at the pace of its last 12 months.
+    let k = 12, y = +C.last.slice(0, 4), m = +C.last.slice(5, 7), tgt;
+    for(;; k++){ const t = new Date(Date.UTC(y, m - 1 + k, 1)); if(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate() === 31){ tgt = t.toISOString().slice(0, 7); break; } }
+    const n = C.v.length, vL = C.v[n - 1], v12 = C.v[n - 13];
+    ok(relClose(X.cpiAt('USA', tgt + '-16'), vL * Math.pow(vL / v12, k / 12), 1e-9), `[cpi] ${k} months past the last figure, the index runs on at its last 12 months' pace`);
+    ok(relClose(X.cpiAt('USA', '1960-05-16'), C.v[0], 1e-12), '[cpi] before the first figure the index stays at it');
+  }
+  { // a quarterly series (Australia, New Zealand) becomes a monthly run
+    const q = { data: { structures: [{ dimensions: { series: [{ id: 'FREQUENCY', values: [{ id: 'Q' }] }],
+      observation: [{ values: ['2020-Q1', '2020-Q2', '2020-Q3'].map(value => ({ value })) }] } }],
+      dataSets: [{ series: { '0': { observations: { '0': ['100'], '1': ['102'], '2': ['105'] } } } }] } };
+    const store = {};
+    const Q = moneyModule({ 'CPI/+/NZL': q }, store);
+    await Q.ensureCpi('NZL');
+    const r = Q.cpiSeries('NZL');
+    ok(r.src === 'IMF' && r.s === '2020-01' && r.last === '2020-08' && r.v[1] === 100 && r.v[4] === 102 && r.v[7] === 105
+      && relClose(r.v[2], 100 * Math.pow(1.02, 1 / 3), 1e-6) && r.v.length === 9,
+      '[cpi] each quarter lands on its middle month and the months between follow the line in logs', JSON.stringify(r));
+    // Kept from that visit, then the source goes down after it has aged: the kept index is used and says so.
+    const kept = JSON.parse(store.dca_cpi_v1); kept.NZL.t = 0; store.dca_cpi_v1 = JSON.stringify(kept);
+    const Q2 = moneyModule({}, store);
+    await Q2.ensureCpi('NZL');
+    ok(Q2.cpiInfo('NZL').note === 'stale' && Q2.cpiSeries('NZL').v.join() === r.v.join(), '[cpi] a source that is down falls back to the index kept from an earlier visit, however old');
+  }
+  { // a Share link carries the rates and the index for its own window, so an embed needs nothing else
+    const a = '2015-03-02', b = '2024-06-28', win = dates.filter(d => d >= a && d <= b);
+    await X.ensureCpi('IDN');
+    const m = JSON.parse(JSON.stringify(X.snap(['IDR', 'GBp', 'USD'], ['USA', 'IDN'], a, b)));
+    const Z = moneyModule({ bundled: false });
+    Z.restore(m);
+    const fx0 = X.factors('GBp', 'IDR', win), fx1 = Z.factors('GBp', 'IDR', win);
+    ok(fx1.every((v, i) => relClose(v, fx0[i], 2e-7)), '[link] a link\'s own rates convert as the page did (7 significant digits)');
+    const d0 = X.deflators('IDN', win), d1 = Z.deflators('IDN', win);
+    ok(d1 && d1.every((v, i) => relClose(v, d0[i], 2e-7)), '[link] a link\'s own index deflates as the page did');
+    const J = moneyModule({ bundled: false });
+    J.restore('junk'); J.restore({ f: { IDR: { s: 1.5, g: [0], r: [1] }, usd: { s: 1, g: [0], r: [1] } }, c: { XXX: { m: 1, v: [1] }, USA: { m: 1, v: [-1] } } });
+    ok(!J.hasFx('IDR') && !J.hasCpi('USA'), '[link] a malformed or hand-edited money part is dropped, never thrown on');
+  }
+
+  // the real view (Adjust for Inflation), lifted off both pages
+  const D = X.deflators('USA', dates);
+  ok(D[0] === 1 && D.length === dates.length && D[D.length - 1] < 1, '[real] deflators start at 1 and fall as prices rise');
+  const ones = dates.map(() => 1);
+  for(const exec of EXECS){
+    const tag = `[real ${exec}]`;
+    const m = M.simulateSecurity(secOf('monthly-date', EQ, { amount: 500, yearlyIncrease: 6, dayOrDate: 15 }), exec);
+    const same = realMain(m, ones);
+    ok(same.dailyRows.every((r, i) => r.equity === m.dailyRows[i].equity && r.totalDeposited === m.dailyRows[i].totalDeposited) && same.finalEquity === m.finalEquity,
+      `${tag} main: with no inflation, nothing moves`);
+    const R = realMain(m, D);
+    let dep = 0, bi = 0, good = true, first = '';
+    for(let i = 0; i < dates.length; i++){
+      while(bi < m.investRows.length && m.investRows[bi].date === dates[i]){ dep += m.investRows[bi].amountInvested * D[i]; bi++; }
+      const r = R.dailyRows[i], n = m.dailyRows[i];
+      if(!close(r.equity, n.equity * D[i], 1e-12) || !close(r.totalDeposited, dep, 1e-12) || r.totalUnits !== n.totalUnits){ good = false; first = dates[i]; break; }
+    }
+    ok(good && close(R.finalEquity, m.finalEquity * D[D.length - 1], 1e-12) && close(R.totalDeposited, dep, 1e-12),
+      `${tag} main: value is the nominal value times that day's deflator, deposits are each deposit at its own day's deflator, units unchanged`, first);
+    // the same plan as a 100% portfolio
+    const p = zeroFee('constant-allocation', { period: 'monthly', daysOfMonth: [15] }, 4);
+    const assets = [{ id: 1, weight: 100, px: EQ.prices.slice(), ohlc: { o: EQ.opens.slice() } }];
+    const rows = P.simulatePortfolio(p, assets, dates, null, exec);
+    const res = { rows, rfPx: null, rfRate: 4, assets };
+    const pSame = realPf(res, ones);
+    ok(pSame.rows.every((r, i) => r.total === rows[i].total && r.cumTopup === rows[i].cumTopup), `${tag} portfolio: with no inflation, nothing moves`);
+    const PR = realPf(res, D);
+    let top = 0, fee = 0, pGood = true, pFirst = '';
+    for(let i = 0; i < rows.length; i++){
+      const r = PR.rows[i], n = rows[i], pr = rows[i - 1];
+      top += (n.cumTopup - (pr ? pr.cumTopup : 0)) * D[i]; fee += (n.fees - (pr ? pr.fees : 0)) * D[i];
+      if(!close(r.total, n.total * D[i], 1e-12) || !close(r.cash + r.invested, r.total, 1e-9) || !close(r.cumTopup, top, 1e-12) || !close(r.fees, fee, 1e-12)
+        || !close(r.assetVals[1], n.assetVals[1] * D[i], 1e-12)){ pGood = false; pFirst = n.date; break; }
+    }
+    ok(pGood, `${tag} portfolio: holdings scale by the day's deflator, top-ups and fees by their own day's, cash plus invested still the total`, pFirst);
+    ok(PR.assets[0].px.every((v, i) => close(v, EQ.prices[i] * D[i], 1e-12)) && PR.assets[0].pxRaw === assets[0].px, `${tag} portfolio: prices are deflated, the raw ones kept for the indicators`);
+    // parity, in today's money
+    ok(R.dailyRows.every((d, i) => close(d.equity, PR.rows[i].total, 1e-9) && close(d.totalDeposited, PR.rows[i].cumTopup, 1e-9)),
+      `${tag} parity: both tools show the same real value and real deposits on every day`);
+    metricsSame(`${tag} parity:`, M.computeMetrics(R), P.computeMetrics(PR));
+    const nom = M.computeMetrics(m), rl = M.computeMetrics(R);
+    ok(rl.cagrMwr < nom.cagrMwr && rl.cagrTwr < nom.cagrTwr, `${tag} real growth is below nominal while prices rise`, `${rl.cagrMwr} vs ${nom.cagrMwr}`);
+  }
+}
+
 /* ═══ F. THE REAL PAGES (optional) ══════════════════════════════════════════ */
 async function uiChecks(){
   console.log('F. real pages, headless');
@@ -605,6 +761,8 @@ async function uiChecks(){
 }
 
 (async () => {
+  try { await moneyChecks(); }
+  catch(e){ failed++; console.log('  FAIL  [money] ' + (e && e.stack || e)); }
   if(process.argv.includes('--ui')){
     try { await uiChecks(); }
     catch(e){ failed++; console.log('  FAIL  [ui] could not drive the pages: ' + e.message); }

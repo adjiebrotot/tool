@@ -753,7 +753,8 @@ export function dcaProbe() {
   return {
     securities: ((body && body.securities) || []).map(s => ({ type: s.type, ticker: s.ticker, name: s.name, amount: s.amount,
       yearlyIncrease: s.yearlyIncrease, style: s.style, dayOrDate: s.dayOrDate, period: s.period, momentumPct: s.momentumPct })),
-    global: { currencySymbol: g.currencySymbol, randomSeed: g.randomSeed, riskFreeRate: g.riskFreeRate, execTiming: g.execTiming,
+    global: { baseCurrency: g.baseCurrency, currencySymbol: g.currencySymbol, adjustInflation: g.adjustInflation, inflationCountry: g.inflationCountry,
+      quoteCurrency: g.quoteCurrency, randomSeed: g.randomSeed, riskFreeRate: g.riskFreeRate, execTiming: g.execTiming,
       startDate: g.startDate, endDate: g.endDate },
     shown: { scenarios: document.querySelectorAll('#scenarioTabs .sc-tab').length }
   };
@@ -807,7 +808,8 @@ export function pfProbe() {
       topupAmount: p.topup && p.topup.amount, topupYearlyInc: p.topup && p.topup.yearlyIncrease, topupPeriod: p.topupSched && p.topupSched.period,
       rfRate: p.rf && p.rf.rate, rebalMethod: p.rebal && p.rebal.method, cwTiming: p.rebal && p.rebal.cwTiming,
       rebalPeriod: p.rebalSched && p.rebalSched.period, buyFee: p.rebal && p.rebal.buyFee, sellFee: p.rebal && p.rebal.sellFee })),
-    global: { currencySymbol: g.currencySymbol, randomSeed: g.randomSeed, execTiming: g.execTiming, startDate: g.startDate, endDate: g.endDate },
+    global: { baseCurrency: g.baseCurrency, currencySymbol: g.currencySymbol, adjustInflation: g.adjustInflation, inflationCountry: g.inflationCountry,
+      quoteCurrency: g.quoteCurrency, randomSeed: g.randomSeed, execTiming: g.execTiming, startDate: g.startDate, endDate: g.endDate },
     shown: { portfolios: document.querySelectorAll('#portfolioTabs .pf-tab').length }
   };
 }

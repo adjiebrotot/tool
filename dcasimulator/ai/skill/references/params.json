@@ -22,109 +22,157 @@
    ],
    "fields": [
     {
-     "key": "currencySymbol",
-     "label": "Currency Symbol",
+     "key": "baseCurrency",
+     "label": "Base Currency",
      "group": "Data",
      "kind": "choice",
      "options": [
       {
-       "value": "$",
-       "label": "$ Dollar"
+       "value": "USD",
+       "label": "USD US dollar"
       },
       {
-       "value": "€",
-       "label": "€ Euro"
+       "value": "EUR",
+       "label": "EUR Euro"
       },
       {
-       "value": "£",
-       "label": "£ Pound"
+       "value": "GBP",
+       "label": "GBP British pound"
       },
       {
-       "value": "¥",
-       "label": "¥ Yen / Yuan"
+       "value": "JPY",
+       "label": "JPY Japanese yen"
       },
       {
-       "value": "₹",
-       "label": "₹ Rupee (India)"
+       "value": "AUD",
+       "label": "AUD Australian dollar"
       },
       {
-       "value": "Rs",
-       "label": "Rs Rupee (Pakistan, Sri Lanka)"
-      },
-      {
-       "value": "Rp",
-       "label": "Rp Rupiah"
-      },
-      {
-       "value": "RM",
-       "label": "RM Ringgit"
-      },
-      {
-       "value": "₱",
-       "label": "₱ Peso (Philippines)"
-      },
-      {
-       "value": "฿",
-       "label": "฿ Baht"
-      },
-      {
-       "value": "₫",
-       "label": "₫ Dong"
-      },
-      {
-       "value": "₩",
-       "label": "₩ Won"
+       "value": "CAD",
+       "label": "CAD Canadian dollar"
       },
       {
        "value": "CHF",
-       "label": "CHF Swiss Franc"
+       "label": "CHF Swiss franc"
       },
       {
-       "value": "Dh",
-       "label": "Dh Dirham (UAE)"
+       "value": "CNY",
+       "label": "CNY Chinese yuan"
       },
       {
-       "value": "kr",
-       "label": "kr Krona / Krone"
+       "value": "HKD",
+       "label": "HKD Hong Kong dollar"
       },
       {
-       "value": "zł",
-       "label": "zł Złoty"
+       "value": "SGD",
+       "label": "SGD Singapore dollar"
       },
       {
-       "value": "₺",
-       "label": "₺ Lira"
+       "value": "NZD",
+       "label": "NZD New Zealand dollar"
       },
       {
-       "value": "₽",
-       "label": "₽ Ruble"
+       "value": "IDR",
+       "label": "IDR Indonesian rupiah"
       },
       {
-       "value": "₪",
-       "label": "₪ Shekel"
+       "value": "MYR",
+       "label": "MYR Malaysian ringgit"
       },
       {
-       "value": "R",
-       "label": "R Rand"
+       "value": "THB",
+       "label": "THB Thai baht"
       },
       {
-       "value": "R$",
-       "label": "R$ Real"
+       "value": "PHP",
+       "label": "PHP Philippine peso"
       },
       {
-       "value": "₦",
-       "label": "₦ Naira"
+       "value": "VND",
+       "label": "VND Vietnamese dong"
       },
       {
-       "value": "₿",
-       "label": "₿ Bitcoin"
+       "value": "INR",
+       "label": "INR Indian rupee"
       },
       {
-       "value": "",
-       "label": "None (no symbol)"
+       "value": "PKR",
+       "label": "PKR Pakistani rupee"
+      },
+      {
+       "value": "LKR",
+       "label": "LKR Sri Lankan rupee"
+      },
+      {
+       "value": "NPR",
+       "label": "NPR Nepalese rupee"
+      },
+      {
+       "value": "KRW",
+       "label": "KRW South Korean won"
+      },
+      {
+       "value": "SEK",
+       "label": "SEK Swedish krona"
+      },
+      {
+       "value": "NOK",
+       "label": "NOK Norwegian krone"
+      },
+      {
+       "value": "DKK",
+       "label": "DKK Danish krone"
+      },
+      {
+       "value": "ISK",
+       "label": "ISK Icelandic króna"
+      },
+      {
+       "value": "PLN",
+       "label": "PLN Polish złoty"
+      },
+      {
+       "value": "CZK",
+       "label": "CZK Czech koruna"
+      },
+      {
+       "value": "HUF",
+       "label": "HUF Hungarian forint"
+      },
+      {
+       "value": "TRY",
+       "label": "TRY Turkish lira"
+      },
+      {
+       "value": "RUB",
+       "label": "RUB Russian ruble"
+      },
+      {
+       "value": "ILS",
+       "label": "ILS Israeli shekel"
+      },
+      {
+       "value": "ZAR",
+       "label": "ZAR South African rand"
+      },
+      {
+       "value": "BRL",
+       "label": "BRL Brazilian real"
+      },
+      {
+       "value": "MXN",
+       "label": "MXN Mexican peso"
+      },
+      {
+       "value": "NGN",
+       "label": "NGN Nigerian naira"
+      },
+      {
+       "value": "AED",
+       "label": "AED UAE dirham"
       }
      ],
-     "default": "$"
+     "default": "USD"
     },
     {
      "key": "startDate",
@@ -182,6 +230,214 @@
      "min": 0,
      "max": 30,
      "default": "4"
+    },
+    {
+     "key": "inflationCountry",
+     "label": "Inflation",
+     "group": "Assumptions: Simulation and metrics",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "auto",
+       "label": "Auto (from base currency)"
+      },
+      {
+       "value": "EA",
+       "label": "Euro area"
+      },
+      {
+       "value": "ARE",
+       "label": "United Arab Emirates"
+      },
+      {
+       "value": "AUS",
+       "label": "Australia"
+      },
+      {
+       "value": "AUT",
+       "label": "Austria"
+      },
+      {
+       "value": "BEL",
+       "label": "Belgium"
+      },
+      {
+       "value": "BRA",
+       "label": "Brazil"
+      },
+      {
+       "value": "CAN",
+       "label": "Canada"
+      },
+      {
+       "value": "CHE",
+       "label": "Switzerland"
+      },
+      {
+       "value": "CHN",
+       "label": "China"
+      },
+      {
+       "value": "CZE",
+       "label": "Czechia"
+      },
+      {
+       "value": "DEU",
+       "label": "Germany"
+      },
+      {
+       "value": "DNK",
+       "label": "Denmark"
+      },
+      {
+       "value": "ESP",
+       "label": "Spain"
+      },
+      {
+       "value": "FIN",
+       "label": "Finland"
+      },
+      {
+       "value": "FRA",
+       "label": "France"
+      },
+      {
+       "value": "GBR",
+       "label": "United Kingdom"
+      },
+      {
+       "value": "GRC",
+       "label": "Greece"
+      },
+      {
+       "value": "HKG",
+       "label": "Hong Kong"
+      },
+      {
+       "value": "HUN",
+       "label": "Hungary"
+      },
+      {
+       "value": "IDN",
+       "label": "Indonesia"
+      },
+      {
+       "value": "IND",
+       "label": "India"
+      },
+      {
+       "value": "IRL",
+       "label": "Ireland"
+      },
+      {
+       "value": "ISL",
+       "label": "Iceland"
+      },
+      {
+       "value": "ISR",
+       "label": "Israel"
+      },
+      {
+       "value": "ITA",
+       "label": "Italy"
+      },
+      {
+       "value": "JPN",
+       "label": "Japan"
+      },
+      {
+       "value": "KOR",
+       "label": "South Korea"
+      },
+      {
+       "value": "LKA",
+       "label": "Sri Lanka"
+      },
+      {
+       "value": "MEX",
+       "label": "Mexico"
+      },
+      {
+       "value": "MYS",
+       "label": "Malaysia"
+      },
+      {
+       "value": "NGA",
+       "label": "Nigeria"
+      },
+      {
+       "value": "NLD",
+       "label": "Netherlands"
+      },
+      {
+       "value": "NOR",
+       "label": "Norway"
+      },
+      {
+       "value": "NPL",
+       "label": "Nepal"
+      },
+      {
+       "value": "NZL",
+       "label": "New Zealand"
+      },
+      {
+       "value": "PAK",
+       "label": "Pakistan"
+      },
+      {
+       "value": "PHL",
+       "label": "Philippines"
+      },
+      {
+       "value": "POL",
+       "label": "Poland"
+      },
+      {
+       "value": "PRT",
+       "label": "Portugal"
+      },
+      {
+       "value": "RUS",
+       "label": "Russia"
+      },
+      {
+       "value": "SGP",
+       "label": "Singapore"
+      },
+      {
+       "value": "SWE",
+       "label": "Sweden"
+      },
+      {
+       "value": "THA",
+       "label": "Thailand"
+      },
+      {
+       "value": "TUR",
+       "label": "Türkiye"
+      },
+      {
+       "value": "USA",
+       "label": "United States"
+      },
+      {
+       "value": "VNM",
+       "label": "Vietnam"
+      },
+      {
+       "value": "ZAF",
+       "label": "South Africa"
+      }
+     ],
+     "default": "auto"
+    },
+    {
+     "key": "adjustInflation",
+     "label": "Adjust for Inflation",
+     "group": "Beside the results",
+     "kind": "checkbox",
+     "default": false
     }
    ],
    "lists": [
@@ -191,7 +447,8 @@
     "style",
     "dayOrDate",
     "period",
-    "momentumPct"
+    "momentumPct",
+    "quoteCurrency"
    ],
    "families": [],
    "json": false,
@@ -229,109 +486,157 @@
    ],
    "fields": [
     {
-     "key": "currencySymbol",
-     "label": "Currency Symbol",
+     "key": "baseCurrency",
+     "label": "Base Currency",
      "group": "Data",
      "kind": "choice",
      "options": [
       {
-       "value": "$",
-       "label": "$ Dollar"
+       "value": "USD",
+       "label": "USD US dollar"
       },
       {
-       "value": "€",
-       "label": "€ Euro"
+       "value": "EUR",
+       "label": "EUR Euro"
       },
       {
-       "value": "£",
-       "label": "£ Pound"
+       "value": "GBP",
+       "label": "GBP British pound"
       },
       {
-       "value": "¥",
-       "label": "¥ Yen / Yuan"
+       "value": "JPY",
+       "label": "JPY Japanese yen"
       },
       {
-       "value": "₹",
-       "label": "₹ Rupee (India)"
+       "value": "AUD",
+       "label": "AUD Australian dollar"
       },
       {
-       "value": "Rs",
-       "label": "Rs Rupee (Pakistan, Sri Lanka)"
-      },
-      {
-       "value": "Rp",
-       "label": "Rp Rupiah"
-      },
-      {
-       "value": "RM",
-       "label": "RM Ringgit"
-      },
-      {
-       "value": "₱",
-       "label": "₱ Peso (Philippines)"
-      },
-      {
-       "value": "฿",
-       "label": "฿ Baht"
-      },
-      {
-       "value": "₫",
-       "label": "₫ Dong"
-      },
-      {
-       "value": "₩",
-       "label": "₩ Won"
+       "value": "CAD",
+       "label": "CAD Canadian dollar"
       },
       {
        "value": "CHF",
-       "label": "CHF Swiss Franc"
+       "label": "CHF Swiss franc"
       },
       {
-       "value": "Dh",
-       "label": "Dh Dirham (UAE)"
+       "value": "CNY",
+       "label": "CNY Chinese yuan"
       },
       {
-       "value": "kr",
-       "label": "kr Krona / Krone"
+       "value": "HKD",
+       "label": "HKD Hong Kong dollar"
       },
       {
-       "value": "zł",
-       "label": "zł Złoty"
+       "value": "SGD",
+       "label": "SGD Singapore dollar"
       },
       {
-       "value": "₺",
-       "label": "₺ Lira"
+       "value": "NZD",
+       "label": "NZD New Zealand dollar"
       },
       {
-       "value": "₽",
-       "label": "₽ Ruble"
+       "value": "IDR",
+       "label": "IDR Indonesian rupiah"
       },
       {
-       "value": "₪",
-       "label": "₪ Shekel"
+       "value": "MYR",
+       "label": "MYR Malaysian ringgit"
       },
       {
-       "value": "R",
-       "label": "R Rand"
+       "value": "THB",
+       "label": "THB Thai baht"
       },
       {
-       "value": "R$",
-       "label": "R$ Real"
+       "value": "PHP",
+       "label": "PHP Philippine peso"
       },
       {
-       "value": "₦",
-       "label": "₦ Naira"
+       "value": "VND",
+       "label": "VND Vietnamese dong"
       },
       {
-       "value": "₿",
-       "label": "₿ Bitcoin"
+       "value": "INR",
+       "label": "INR Indian rupee"
       },
       {
-       "value": "",
-       "label": "None (no symbol)"
+       "value": "PKR",
+       "label": "PKR Pakistani rupee"
+      },
+      {
+       "value": "LKR",
+       "label": "LKR Sri Lankan rupee"
+      },
+      {
+       "value": "NPR",
+       "label": "NPR Nepalese rupee"
+      },
+      {
+       "value": "KRW",
+       "label": "KRW South Korean won"
+      },
+      {
+       "value": "SEK",
+       "label": "SEK Swedish krona"
+      },
+      {
+       "value": "NOK",
+       "label": "NOK Norwegian krone"
+      },
+      {
+       "value": "DKK",
+       "label": "DKK Danish krone"
+      },
+      {
+       "value": "ISK",
+       "label": "ISK Icelandic króna"
+      },
+      {
+       "value": "PLN",
+       "label": "PLN Polish złoty"
+      },
+      {
+       "value": "CZK",
+       "label": "CZK Czech koruna"
+      },
+      {
+       "value": "HUF",
+       "label": "HUF Hungarian forint"
+      },
+      {
+       "value": "TRY",
+       "label": "TRY Turkish lira"
+      },
+      {
+       "value": "RUB",
+       "label": "RUB Russian ruble"
+      },
+      {
+       "value": "ILS",
+       "label": "ILS Israeli shekel"
+      },
+      {
+       "value": "ZAR",
+       "label": "ZAR South African rand"
+      },
+      {
+       "value": "BRL",
+       "label": "BRL Brazilian real"
+      },
+      {
+       "value": "MXN",
+       "label": "MXN Mexican peso"
+      },
+      {
+       "value": "NGN",
+       "label": "NGN Nigerian naira"
+      },
+      {
+       "value": "AED",
+       "label": "AED UAE dirham"
       }
      ],
-     "default": "$"
+     "default": "USD"
     },
     {
      "key": "startDate",
@@ -560,6 +865,214 @@
       }
      ],
      "default": "next-open"
+    },
+    {
+     "key": "inflationCountry",
+     "label": "Inflation",
+     "group": "Assumptions: Simulation",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "auto",
+       "label": "Auto (from base currency)"
+      },
+      {
+       "value": "EA",
+       "label": "Euro area"
+      },
+      {
+       "value": "ARE",
+       "label": "United Arab Emirates"
+      },
+      {
+       "value": "AUS",
+       "label": "Australia"
+      },
+      {
+       "value": "AUT",
+       "label": "Austria"
+      },
+      {
+       "value": "BEL",
+       "label": "Belgium"
+      },
+      {
+       "value": "BRA",
+       "label": "Brazil"
+      },
+      {
+       "value": "CAN",
+       "label": "Canada"
+      },
+      {
+       "value": "CHE",
+       "label": "Switzerland"
+      },
+      {
+       "value": "CHN",
+       "label": "China"
+      },
+      {
+       "value": "CZE",
+       "label": "Czechia"
+      },
+      {
+       "value": "DEU",
+       "label": "Germany"
+      },
+      {
+       "value": "DNK",
+       "label": "Denmark"
+      },
+      {
+       "value": "ESP",
+       "label": "Spain"
+      },
+      {
+       "value": "FIN",
+       "label": "Finland"
+      },
+      {
+       "value": "FRA",
+       "label": "France"
+      },
+      {
+       "value": "GBR",
+       "label": "United Kingdom"
+      },
+      {
+       "value": "GRC",
+       "label": "Greece"
+      },
+      {
+       "value": "HKG",
+       "label": "Hong Kong"
+      },
+      {
+       "value": "HUN",
+       "label": "Hungary"
+      },
+      {
+       "value": "IDN",
+       "label": "Indonesia"
+      },
+      {
+       "value": "IND",
+       "label": "India"
+      },
+      {
+       "value": "IRL",
+       "label": "Ireland"
+      },
+      {
+       "value": "ISL",
+       "label": "Iceland"
+      },
+      {
+       "value": "ISR",
+       "label": "Israel"
+      },
+      {
+       "value": "ITA",
+       "label": "Italy"
+      },
+      {
+       "value": "JPN",
+       "label": "Japan"
+      },
+      {
+       "value": "KOR",
+       "label": "South Korea"
+      },
+      {
+       "value": "LKA",
+       "label": "Sri Lanka"
+      },
+      {
+       "value": "MEX",
+       "label": "Mexico"
+      },
+      {
+       "value": "MYS",
+       "label": "Malaysia"
+      },
+      {
+       "value": "NGA",
+       "label": "Nigeria"
+      },
+      {
+       "value": "NLD",
+       "label": "Netherlands"
+      },
+      {
+       "value": "NOR",
+       "label": "Norway"
+      },
+      {
+       "value": "NPL",
+       "label": "Nepal"
+      },
+      {
+       "value": "NZL",
+       "label": "New Zealand"
+      },
+      {
+       "value": "PAK",
+       "label": "Pakistan"
+      },
+      {
+       "value": "PHL",
+       "label": "Philippines"
+      },
+      {
+       "value": "POL",
+       "label": "Poland"
+      },
+      {
+       "value": "PRT",
+       "label": "Portugal"
+      },
+      {
+       "value": "RUS",
+       "label": "Russia"
+      },
+      {
+       "value": "SGP",
+       "label": "Singapore"
+      },
+      {
+       "value": "SWE",
+       "label": "Sweden"
+      },
+      {
+       "value": "THA",
+       "label": "Thailand"
+      },
+      {
+       "value": "TUR",
+       "label": "Türkiye"
+      },
+      {
+       "value": "USA",
+       "label": "United States"
+      },
+      {
+       "value": "VNM",
+       "label": "Vietnam"
+      },
+      {
+       "value": "ZAF",
+       "label": "South Africa"
+      }
+     ],
+     "default": "auto"
+    },
+    {
+     "key": "adjustInflation",
+     "label": "Adjust for Inflation",
+     "group": "Beside the results",
+     "kind": "checkbox",
+     "default": false
     }
    ],
    "lists": [
@@ -568,7 +1081,8 @@
     "p3",
     "p4",
     "p5",
-    "p6"
+    "p6",
+    "quoteCurrency"
    ],
    "families": [],
    "json": false,
