@@ -73,6 +73,12 @@ const res = await page.evaluate(async () => {
   T('a bay feeding a building', 'zone132', d => { bay(d, 'tx').feeds = { item: d.items.find(i => i.type === 'bld').id, w: 'hv' }; }, 'feed-type', 'block');
   T('HV winding fed by nothing', 'zone132', d => { delete bay(d, 'tx').feeds; }, 'winding-unfed', 'warn');
   T('LV cable box with nowhere to go', 'dist66', d => { d.items = d.items.filter(i => !(i.type === 'bld' && /switchgear/i.test(i.P.label || ''))); }, 'winding-unfed', 'warn');
+  // The end of a transformer's bay against its winding's connection, HV and LV (zone132: HV open
+  // bushings, LV cable box at 33 kV, the incomers ending at sealing ends)
+  const lvInc = d => d.yards.flatMap(y => y.bays).find(b => b.feeds && b.feeds.w === 'lv');
+  T('LV incomer at sealing ends, LV bushings open', 'zone132', d => { d.items.filter(i => i.type === 'tx').forEach(i => { i.P.lvTerm = 'bush'; }); }, 'end-mismatch', 'warn');
+  T('LV incomer at a gantry, LV cabled', 'zone132', d => { const b = lvInc(d), x = el(b, 'cse'); x.type = 'gantry'; x.desig = 'G1'; }, 'end-mismatch', 'warn');
+  T('HV bay at sealing ends, HV bushings open', 'zone132', d => { const b = bay(d, 'tx'); addEl(d, b, 'cse', el(b, 'sa').x + 2.5); }, 'end-mismatch', 'warn');
   const ner = (vector, x) => d => { const t = d.items.find(i => i.type === 'tx'); t.P.vector = vector; d.items.push({ id: 'n1', type: 'ner', x: t.x + x, y: t.y + 12, rot: 0, desig: 'NER1', P: { un: t.P.hv || 132 } }); };
   T('earthing resistor on a Dd transformer', 'zone132', ner('Dd0', 0), 'ner-no-neutral', 'block');
   T('earthing resistor far from any transformer', 'zone132', ner('YNd1', 120), 'ner-alone', 'warn');
@@ -105,6 +111,24 @@ const res = await page.evaluate(async () => {
     ok('a hand built yard (line, cable, coupler) breaks no rule', !f.length, f.map(x => x.rule + ' ' + x.title).join('; ')); }
   { const d = M.blankDesign(); const yid = E.addYard(d, 132, [20, 40]); E.addBay(d, yid, 'tx');
     const f = R.ruleIssues(d, layout(d)).filter(f => !['winding-unfed', 'no-kiosk'].includes(f.rule)); ok('a hand built transformer bay breaks no rule (LV not drawn is a choice)', !f.length, f.map(x => x.rule + ' ' + x.title).join('; ')); }
+
+  // ---- A transformer's connections: the Quick Builder's other choices come out clean, and a
+  // connection changed in Properties (edit.js retermTx) takes its bays with it, there and back
+  for (const [id, o] of [['zone132', { lvConn: 'bush' }], ['zone132', { hvConn: 'cable', lvConn: 'cable' }], ['sec132', { hvConn: 'cable' }], ['bh400', { hvConn: 'cable' }], ['mtb220', { lvConn: 'cable' }]]) {
+    const d = G.generate({ ...G.TEMPLATES.find(t => t.id === id).o, ...o }), f = R.ruleIssues(d, layout(d)).filter(f => f.level !== 'info' && f.rule !== 'cut-off');
+    ok(id + ' built with ' + JSON.stringify(o) + ' breaks no rule', !f.length, f.map(x => x.rule + ' ' + x.title).join('; '));
+  }
+  for (const [id, k, v] of [['zone132', 'lvTerm', 'bush'], ['zone132', 'hvTerm', 'cable'], ['bh400', 'hvTerm', 'cable']]) {
+    const d = gen(id), before = JSON.stringify(d.yards);
+    const flip = val => { for (const it of d.items.filter(i => i.type === 'tx')) { const was = E.txCabled(d, it); it.P = Object.assign({}, it.P); if (val == null) delete it.P[k]; else it.P[k] = val; E.retermTx(d, it, was); } };
+    flip(v);
+    let f = R.ruleIssues(d, layout(d)).filter(f => f.level !== 'info' && f.rule !== 'cut-off');
+    ok(id + ' with ' + k + ' ' + v + ' set in Properties breaks no rule', !f.length, f.map(x => x.rule + ' ' + x.title).join('; '));
+    flip(null);
+    f = R.ruleIssues(d, layout(d)).filter(f => f.level !== 'info' && f.rule !== 'cut-off');
+    ok(id + ' with ' + k + ' put back breaks no rule', !f.length, f.map(x => x.rule + ' ' + x.title).join('; '));
+    if (k === 'lvTerm') ok(id + ' incomers end as they did after ' + k + ' there and back', JSON.stringify(d.yards.map(y => y.bays.map(b => b.eq.map(e => e.type + e.desig)))) === JSON.stringify(JSON.parse(before).map(y => y.bays.map(b => b.eq.map(e => e.type + e.desig)))), 'the bays differ');
+  }
 
   // ---- The questions the palette and a drop ask
   { const d = gen('zone132'), tb = bay(d, 'tx'), y = d.yards[0];

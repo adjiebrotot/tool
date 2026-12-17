@@ -21,7 +21,7 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-14';
+const DATE = '2026-12-17';
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
 const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));
@@ -300,7 +300,7 @@ ${tables}
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
-      <p><strong>Drawing review · ${esc(REVIEW[C.type][0])}</strong> ${esc(REVIEW[C.type][1])} Dimensions are typical. Verify them against the approved outline before construction.</p>
+      <p>Review it against ${esc(REVIEW[C.type][0])}. ${esc(REVIEW[C.type][1])} Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this ${lname} from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown${bay ? ' at 132 kV' : ' for ' + esc(mainZ.label)}.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 ${params}

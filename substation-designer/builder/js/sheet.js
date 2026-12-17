@@ -111,7 +111,7 @@ export function viewShapes(S, view, d) {
     const y = S.yards.find(v => v.id === view.slice(5));
     if (y) {
       const r = y.yard.rot * Math.PI / 180, h = [Math.cos(r), Math.sin(r)];
-      const shapes = project(S.prims.filter(p => p.L !== 'site' || p.m !== 'fence'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
+      const shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
       // The switchyard looked at is drawn full; another switchyard, plant and buildings seen past
       // it thin and grey, so its rows of equipment stay legible
       const own = new Set(y.buses.map(v => v.id).concat(S.bays.filter(b => b.yardId === y.id).map(b => b.id), Object.values(S.els).filter(R => R.yard && R.yard.id === y.id).map(R => R.el.id)));

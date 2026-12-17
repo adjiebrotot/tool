@@ -29,6 +29,7 @@ const DESC = {
   pi: ['Holds a conductor or tube between pieces of equipment.', 'post insulator support'],
   cse: ['Where a cable meets the overhead connection, on its own structure.', 'cable termination pothead'],
   gantry: ['Lattice portal where the line enters the bay.', 'portal tower'],
+  tower: ['The first tower or pole of a line outside the site, sized for its voltage. Drawing, Transmission lines outside the fence draws one for every line and cable bay.', 'pylon pole monopole lattice transmission overhead'],
   tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
   reactor: ['', 'reactor shunt'],
   capbank: ['On a frame inside its own fence.', 'capacitor shunt'],

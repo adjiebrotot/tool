@@ -13,6 +13,7 @@ export const REVIEW = {
   pi: ['IEC 60273 / IEC 62231', 'Check flange bolt circles, cantilever load and conductor clamp size.'],
   cse: ['IEC 60502-4 / IEC 60840 / IEC 62067', 'Use the standard for the cable voltage. Check the entry bend, sheath bond and termination height.'],
   gantry: ['IEC 60826 / IEC 60383', 'Check phase spacing, tension loads and earthwire attachment levels against the line design.'],
+  tower: ['EN 50341-1 / IEC 60826 / IEC 60383', 'A first tower to size the site by. Take the tower family, its body and arm geometry, the ground clearance under the span\'s sag and the terminal loads from the line design.'],
   tx: ['IEC 60076 / IEC 60137', 'Confirm bushing centres, cooler removal space, transport mass, oil volume and bund capacity.'],
   reactor: ['IEC 60076-6', 'Verify the neutral lead, bushing centres, radiator envelope and oil containment.'],
   capbank: ['IEC 60871-1', 'Check rack spacing, series groups, discharge devices and access inside the fence.'],

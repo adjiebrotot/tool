@@ -188,6 +188,7 @@
         <li>On a traced plot the switchyard is set square to the plot's longest straight sides, as most real yards are, and turned a quarter at a time until it fits. Where those sides leave no room it is tried at every angle, and a tight plot often has the most room on its diagonal. Mark the side the public road runs along and the entrance comes in there: straight, round one bend, or off the ring road.</li>
         <li>A plot too small for the ring road gets one road instead, from the gate past the control building and along the transformers, the way compact substations are reached. The bays may then be set out in another order along the busbar, the lines at one end and the transformers at the other for example, so the long bays take the deep part of the plot. The lightning masts go in last, on the ground the fence leaves.</li>
         <li>Only a plot too small for one road gets the plant without roads. The message after Build says which of these it took and what did not fit.</li>
+        <li>A transformer's HV side has open bushings and its LV side a cable box up to 36 kV, open bushings above, unless HV connection or LV connection says otherwise. A cabled side ends its bay at sealing ends; open LV bushings across the road from an outdoor yard take a span from a gantry at the end of the incomer. Change it later in the transformer's Properties and its bays follow.</li>
         <li>Blank site starts with nothing, for a switchyard built bay by bay.</li>
       </ul>
     </section>
@@ -242,6 +243,9 @@
           <li><h3>3D model</h3><p>Orbit with the pointer; the Look buttons give an iso view, the top, the four sides and a walk at eye height.</p></li>
         </ol>
       </div>
+      <ul class="gd-facts">
+        <li>Transmission lines outside the fence, under Drawing in the design's Properties, adds the first tower of every line and cable that leaves the site to the plan and the 3D model: a concrete pole at 33 kV, a steel monopole at 66 kV, a double circuit lattice tower from 110 to 400 kV and a lattice portal at 500 kV, with the slack span, earthwires or buried cable to it. Two line bays side by side share one double circuit tower.</li>
+      </ul>
     </section>
 
     <section class="gd-sec card" id="checks" aria-labelledby="checks-h">

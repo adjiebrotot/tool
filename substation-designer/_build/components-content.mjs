@@ -179,16 +179,32 @@ export const CONTENT = {
       ['How high is a 132 kV substation gantry?', 'The beam is at about 11.5 m and the earth wire peaks another 2.7 m above. The span height has to keep the sagged conductor above the height of live parts, N + 2250 mm in IEC 61936-1.'],
     ],
   },
+  'transmission-tower': {
+    kw: 'Transmission tower CAD model',
+    desc: 'The first tower of an overhead line outside a substation, from a 33 kV concrete pole to a 500 kV lattice portal, with its insulator strings, jumpers and earthwire peaks.',
+    lead: 'The terminal tower where an overhead line leaves a substation, drawn for the voltage you pick: a concrete pole at 33 kV, a steel monopole at 66 kV, a double circuit lattice tower from 132 to 400 kV and a lattice portal at 500 kV.',
+    about: [
+      'The slack span from a substation\'s gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.',
+      'In the Substation Designer, the Drawing option Transmission lines outside the fence puts one in front of every line bay and cable bay. Two line bays side by side share a double circuit tower, one circuit a side. A cable bay gets a cable to overhead transition structure, with its sealing ends and arresters, and the cable buried back to the bay.',
+    ],
+    variants: {},
+    keys: ['form', 'hb', 'v', 'a'],
+    faq: [
+      ['How tall is a 132 kV transmission tower?', 'A 132 kV double circuit lattice tower is usually 30 to 40 m tall. The model has its bottom crossarm at 20 m, the arms 4 m apart, and its earthwire peak at 34.5 m on a 6.5 m square base.'],
+      ['Which structure does a line use at each voltage?', 'Concrete or wood poles carry 33 kV, steel monopoles are common at 66 kV and in towns up to 132 kV, four-legged lattice towers carry most double circuit lines from 110 to 400 kV, and 500 kV single circuit lines often hang their phases flat from a portal. Each is a choice of Structure on the model.'],
+    ],
+  },
   'power-transformer': {
     kw: 'Power transformer CAD model',
     desc: 'An oil-immersed power transformer with radiators, conservator, HV and LV bushings, tap changer and its oil bund, from 20 to 500 MVA.',
     lead: 'An oil-immersed power transformer on its bund, with tank, radiators, conservator, bushings, tap changer and cable box, sized by rating and voltage.',
     about: [
       'The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.',
-      'The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.',
+      'Each winding connects by open bushings or by cable. By default the HV side has open bushings and the LV side a cable box up to 36 kV, open bushings above. Up to 52 kV a cable ends in an air-insulated box on the tank; above that it ends in an oil-filled cable connection enclosure on the tank wall, the arrangement EN 50299 sets out from 72.5 to 550 kV. In a layout the transformer is an item of its own, TR1, with a transformer bay on each side feeding it.',
     ],
     keys: ['L', 'W', 'H', 'oil'],
     faq: [
+      ['Why does a transformer\'s LV side often end in a cable box?', 'Up to 36 kV the LV side usually feeds indoor switchgear, and its current is high: 60 MVA at 33 kV is 1050 A. Cables from a box on the tank take it there under the road, and keep the transformer road clear of live conductors for the crane and for a transformer being rolled out. Above 52 kV the LV side is usually a switchyard of its own, so it takes open bushings and a strung connection.'],
       ['How much space does a 60 MVA 132/33 kV transformer need?', 'The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.'],
       ['What fire separation does IEC 61936-1 ask between transformers?', 'It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.'],
     ],

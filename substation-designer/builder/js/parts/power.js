@@ -143,8 +143,92 @@ function bushLen(kv, mul) { return classOf(kv).ins * mul + 0.25; }
 function turretH(kv) { return kv >= 66 ? 0.45 : 0.15; }
 // Height of a bushing's terminal over the cover it stands on.
 function bushTop(kv, mul) { return turretH(kv) + 0.06 + bushLen(kv, mul) + 0.28; }
-// The LV goes out by cable through a cable box (up to 36 kV unless set otherwise).
+/* How each winding leaves the tank. Open bushings (IEC 60137, EN 50180 up to 52 kV) take a strung
+   or tubular connection in air; a cable connection takes the cables down into a duct. The LV goes
+   out by cable up to 36 kV unless set otherwise (a distribution LV usually runs to switchgear by
+   cable, and a cable leaves the transformer road clear); the HV is open unless set to cable. */
 function lvCable(P) { return P.lvTerm === 'cable' || (P.lvTerm !== 'bush' && P.lv <= 36); }
+export function hvCable(P) { return P.hvTerm === 'cable'; }
+/* A cable connection is an air-insulated cable box up to Um 52 kV (the cables' terminations on
+   EN 50180 bushings inside an earthed box); above that, an oil-immersed cable connection
+   assembly per phase to EN 50299 (Um 72.5 to 550 kV): the cable's termination in an oil-filled
+   (or, EN 50299-2, dry-type plug-in) enclosure flanged to the tank, the cable entering from below. */
+export const boxUpTo = kv => classOf(kv).Um <= 52;
+// Enclosure of an EN 50299 assembly, by Um: about 0.55 m across and 1.4 m tall at 145 kV, 0.8 m
+// and 2.4 m at 420 kV (order of size of the makers' outlines; the standard fixes the interface)
+export function encDims(kv) { const Um = classOf(kv).Um; return { r: r2(0.25 + 0.0006 * Um), h: r2(0.95 + 0.0034 * Um) }; }
+
+/* The cable connection of one winding on one long wall of the tank: s = +1 the HV (+x) wall, -1
+   the LV (-x) wall; kv the winding, S the phase spacing along the tank. arr puts the winding's
+   arresters on a bracket by an air cable box (the LV, whose bay then has none of its own).
+   Gives { term (the terminals inside), entry (where each cable comes in, for the route below
+   ground), box (the half length of what stands on the wall), ext (how far it stands off it),
+   lvc (the cables an air box drops into its own duct) }. */
+export function cableConn(g, P, G, s, kv, S, arr) {
+  const W = P.W, X = v => s * (W / 2 + v);
+  if (boxUpTo(kv)) {
+    const hb = Math.min(G.zt - ZP - 0.52, 1.7, Math.max(1.1, P.H * 0.4)), wy = 2 * S + 1.0, d = 0.85, z1 = G.zt - 0.05, z0 = z1 - hb;
+    g.box(X(d / 2), 0, z0, d, wy, hb, 'cab');
+    g.box(X(d / 2), 0, z1, d + 0.08, wy + 0.08, 0.06, 'cab');
+    g.box(X(d / 2), 0, z0 - 0.08, d - 0.1, wy - 0.1, 0.08, 'steel');        // gland plate
+    const term = [-1, 0, 1].map(i => [X(0.45), i * S, r2(z0 + hb * 0.62)]);
+    // Single-core cables, enough per phase for the rated current
+    const I = P.mva * 1000 / (Math.sqrt(3) * Math.max(0.4, kv)), nc = Math.max(1, Math.min(4, Math.ceil(I / 700)));
+    for (const i of [-1, 0, 1]) hatch(g, [X(d), i * wy / 3, z0 + 0.04], [s, 0, 0], wy / 3 - 0.038, hb - 0.08);
+    const xc = X(0.45), lvc = [];
+    [-1, 0, 1].forEach(i => {
+      for (let j = 0; j < nc; j++) {
+        const yc = i * S + (j - (nc - 1) / 2) * 0.13;
+        g.cyl(xc, yc, z0 - 0.16, 0.041, 0.08, 'brass', 0.056);
+        g.tube(roundedRun([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [X(0.7), yc, ZP - 0.1], [X(0.7), yc, -0.9]], 0.24), 0.035, 'cable');
+      }
+      lvc.push([X(0.7), i * S, -0.9]);
+    });
+    for (const k of [-1, 1]) g.box(X(0.35), k * (S + 0.35), ZP, 0.08, 0.08, z0 - ZP - 0.08, 'steel');
+    for (let zz = (ZP + z0) / 2; zz < z0 - 0.3; zz += 9) g.box(X(0.35), 0, zz, 0.08, 2 * S + 0.78, 0.06, 'steel');
+    g.box(X(0.7), 0, -0.9, 0.5, 2 * S + 0.8, 0.84, 'trench');                 // duct entry
+    if (arr) {
+      // Surge arresters on a bracket by the box, leads into it, earth leads down the tank
+      const ha = 0.25 + classOf(kv).ins * 0.9, ya0 = S + 0.8;
+      g.box(X(0.3), ya0 + 0.32, z0 - 0.05, 0.6, 1.0, 0.08, 'steel');
+      for (let i = 0; i < 3; i++) {
+        const ya = ya0 + i * 0.32;
+        g.ins(X(0.4), ya, z0 + 0.03, ha, 0.07, 0.045, 'poly');
+        g.tube([[X(0.4), ya, z0 + 0.03 + ha], [X(0.4), S + 0.5, z0 + hb * 0.7]], 0.01, 'cond');
+      }
+      g.tube([[X(0.1), ya0, z0 - 0.05], [X(0.1), ya0, ZP]], 0.01, 'cu');
+    }
+    return { term, entry: term, box: S + 0.5, ext: d + 0.15, lvc, air: true };
+  }
+  /* One enclosure per phase: an oil-filled cylinder standing off the wall on a flanged adapter
+     duct near the cover (the winding's lead comes out through it), on a cantilever bracket, its
+     top cover with the filling valve and gauge, the cable entering through the gland and stress
+     cone at its base. The enclosures and the duct are earthed to the tank. */
+  const E = encDims(kv), r = E.r, top = G.zt + 0.15, h = Math.min(E.h, top - ZP - 1.0), bot = top - h, za = top - Math.min(0.45, h * 0.3);
+  const xe = X(0.3 + r), term = [], entry = [], d = new Detail(g);
+  [-1, 0, 1].forEach(i => {
+    const y = i * S;
+    g.cylAx([X(0), y, za], [X(0.3), y, za], 0.22 + 0.15 * r, 'tank');                      // adapter duct
+    for (const v of [0.02, 0.28]) g.cylAx([X(v), y, za], [X(v + 0.04), y, za], 0.3 + 0.15 * r, 'tank');
+    boltCircle(g, [X(0.3), y, za], 0.26 + 0.15 * r, 12, [s, 0, 0], 0.016);
+    g.cyl(xe, y, bot, r, h, 'tank');
+    for (const z of [bot - 0.03, top - 0.06]) g.cyl(xe, y, z, r + 0.05, 0.06, 'tank');   // flanges
+    boltCircle(g, [xe, y, top], r + 0.02, 16, [0, 0, 1], 0.016);
+    g.cyl(xe, y, top, r * 0.9, 0.05, 'tank');                                              // top cover
+    g.cyl(xe + s * r * 0.4, y, top + 0.05, 0.035, 0.12, 'brass');                          // filling valve
+    dial(g, [xe, y + r * 0.95, top - 0.35], [0, 1, 0], 0.07);
+    // The cable's entry: gland plate, stress cone housing and the cable coming up into it
+    g.cyl(xe, y, bot - 0.33, 0.07, 0.3, 'alu', r * 0.55);
+    gland(g, xe, y, bot - 0.36, 0.05);
+    // Cantilever bracket from the tank wall, and the earth bond
+    g.box(X((0.3 + 2 * r + 0.15) / 2), y, bot - 0.15, 0.3 + 2 * r + 0.15, 0.14, 0.12, 'steel');
+    g.cylAx([X(0), y, bot - 0.9], [X(0.3 + r), y, bot - 0.15], 0.03, 'steel');
+    d.tube([[xe, y + r, bot + 0.1], [X(0.05), y + r, bot + 0.1]], 0.008, 'cu');
+    term.push([xe, y, r2(top - 0.3)]);
+    entry.push([xe, y, r2(bot - 0.36)]);
+  });
+  return { term, entry, box: S + r + 0.1, ext: 0.45 + 2 * r, lvc: null, air: false };
+}
 export const hvNeutral = v => /^(YN|ZN)/.test(String(v == null ? 'YN' : v).trim());
 export const lvNeutral = v => /^[yz]n/.test(String(v || '').trim().replace(/^[A-Z]+/, ''));
 
@@ -338,7 +422,7 @@ export function oilUnit(g, D, G) {
   // (clear of the marshalling cabinet, and outboard of an LV cable box and its arresters)
   const yb = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, -(L / 2 - 1.45)));
   for (const yy of D.single ? [yb] : [yb, ce1 - 0.12]) {
-    const xd = D.boxY && Math.abs(yy) < D.boxY + 1.5 ? -W / 2 - 1.05 : Math.min(cx, -W / 2) - 0.25;
+    const xd = D.boxY && Math.abs(yy) < D.boxY + 1.5 ? -W / 2 - (D.boxX || 1.05) : Math.min(cx, -W / 2) - 0.25;
     g.tube([[cx, yy, cz - cr], [xd, yy, cz - cr - 0.3], [xd, yy, 2.0]], 0.025, 'tank');
     for (const z of [1.49, 1.96]) d.cyl(xd, yy, z, 0.108, 0.05, 'galv');
     for (const s of [-1, 1]) d.cyl(xd + s * 0.097, yy, 1.5, 0.009, 0.5, 'steel');
@@ -409,8 +493,8 @@ export function tertRow(P) {
 }
 export function txDims(P) {
   const open = !lvCable(P), t = tertRow(P);
-  return { single: P.oltc === 'detc', hv: P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
-    boxY: open ? 0 : P.lvS + 0.55, yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
+  return { single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
+    boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
     L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });

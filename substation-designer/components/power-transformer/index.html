@@ -54,8 +54,8 @@
   "copyrightHolder": {
     "@id": "https://www.adjiebrotots.com/#person"
   },
-  "datePublished": "2026-12-14",
-  "dateModified": "2026-12-14",
+  "datePublished": "2026-12-17",
+  "dateModified": "2026-12-17",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/power-transformer/img/power-transformer-60mva-132-33kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -116,6 +116,14 @@
   "@type": "FAQPage",
   "inLanguage": "en",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does a transformer's LV side often end in a cable box?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Up to 36 kV the LV side usually feeds indoor switchgear, and its current is high: 60 MVA at 33 kV is 1050 A. Cables from a box on the tank take it there under the road, and keep the transformer road clear of live conductors for the crane and for a transformer being rolled out. Above 52 kV the LV side is usually a switchyard of its own, so it takes open bushings and a strung connection."
+      }
+    },
     {
       "@type": "Question",
       "name": "How much space does a 60 MVA 132/33 kV transformer need?",
@@ -190,7 +198,7 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
-          <p>The LV side takes a cable box up to 36 kV and open bushings above. In a layout it is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
+          <p>Each winding connects by open bushings or by cable. By default the HV side has open bushings and the LV side a cable box up to 36 kV, open bushings above. Up to 52 kV a cable ends in an air-insulated box on the tank; above that it ends in an oil-filled cable connection enclosure on the tank wall, the arrangement EN 50299 sets out from 72.5 to 550 kV. In a layout the transformer is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -243,7 +251,7 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
-      <p><strong>Drawing review · IEC 60076 / IEC 60137</strong> Confirm bushing centres, cooler removal space, transport mass, oil volume and bund capacity. Dimensions are typical. Verify them against the approved outline before construction.</p>
+      <p>Review it against IEC 60076 / IEC 60137. Confirm bushing centres, cooler removal space, transport mass, oil volume and bund capacity. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this power transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 60 MVA 132/33 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">60 MVA</td><td></td></tr>
@@ -257,7 +265,8 @@
 <tr><th scope="row">Tank height</th><td data-l="Default">3.8 m</td><td></td></tr>
 <tr><th scope="row">HV bushing spacing</th><td data-l="Default">1.6 m</td><td>Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.</td></tr>
 <tr><th scope="row">LV bushing spacing</th><td data-l="Default">0.62 m</td><td></td></tr>
-<tr><th scope="row">LV connection</th><td data-l="Default">Cable box up to 36 kV, else bushings</td><td>A cable box takes the LV cables down into a duct. Open bushings take a strung or tubular connection.</td></tr>
+<tr><th scope="row">HV connection</th><td data-l="Default">Open bushings</td><td><dl class="cmp-opts"><div><dt>Open bushings</dt><dd>Outdoor air bushings (IEC 60137) taking a strung or tubular connection from the bay, its arresters beside them.</dd></div><div><dt>Cable connection</dt><dd>The HV cables come up into the tank: a cable box to 52 kV, above that an oil-filled or plug-in cable connection per phase (EN 50299). The bay ends at a cable sealing end.</dd></div></dl></td></tr>
+<tr><th scope="row">LV connection</th><td data-l="Default">Cable up to 36 kV, else open bushings</td><td><dl class="cmp-opts"><div><dt>Cable up to 36 kV, else open bushings</dt><dd>A distribution LV (11 to 33 kV) usually goes to its switchgear by cable, which also keeps the transformer road clear of live conductors; 66 kV and up is open.</dd></div><div><dt>Cable connection</dt><dd>A cable box to 52 kV (EN 50180 bushings inside), its arresters on the tank; above that an oil-filled or plug-in cable connection per phase (EN 50299). The LV bay ends at a sealing end.</dd></div><div><dt>Open bushings</dt><dd>Outdoor air bushings taking a strung connection; the LV bay ends at its arresters and a landing gantry that carries the span over the road.</dd></div></dl></td></tr>
 <tr><th scope="row">Oil volume</th><td data-l="Default">29,900 L</td><td>Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and what the bund must hold.</td></tr>
 <tr><th scope="row">Radiator banks per end</th><td data-l="Default">2</td><td></td></tr>
 <tr><th scope="row">Impedance</th><td data-l="Default">10 %</td><td>Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.</td></tr>
@@ -287,6 +296,7 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
+        <details><summary>Why does a transformer's LV side often end in a cable box?</summary><p>Up to 36 kV the LV side usually feeds indoor switchgear, and its current is high: 60 MVA at 33 kV is 1050 A. Cables from a box on the tank take it there under the road, and keep the transformer road clear of live conductors for the crane and for a transformer being rolled out. Above 52 kV the LV side is usually a switchyard of its own, so it takes open bushings and a strung connection.</p></details>
         <details><summary>How much space does a 60 MVA 132/33 kV transformer need?</summary><p>The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.</p></details>
         <details><summary>What fire separation does IEC 61936-1 ask between transformers?</summary><p>It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
@@ -313,19 +323,20 @@
 <li><a href="../post-insulator/"><img src="../post-insulator/img/post-insulator-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Station post insulator</span></a></li>
 <li><a href="../cable-sealing-end/"><img src="../cable-sealing-end/img/cable-sealing-end-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Cable sealing end</span></a></li>
 <li><a href="../line-entry-gantry/"><img src="../line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line entry gantry</span></a></li>
+<li><a href="../transmission-tower/"><img src="../transmission-tower/img/transmission-tower-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Transmission tower</span></a></li>
 <li><a href="../control-building/"><img src="../control-building/img/control-building-24x10m.webp" alt="" loading="lazy" width="240" height="200"><span>Control building</span></a></li>
 <li><a href="../marshalling-kiosk/"><img src="../marshalling-kiosk/img/marshalling-kiosk-standard.webp" alt="" loading="lazy" width="240" height="200"><span>Marshalling kiosk</span></a></li>
 <li><a href="../fire-wall/"><img src="../fire-wall/img/fire-wall-10x7m.webp" alt="" loading="lazy" width="240" height="200"><span>Transformer fire wall</span></a></li>
 <li><a href="../lightning-mast/"><img src="../lightning-mast/img/lightning-mast-lattice-22m.webp" alt="" loading="lazy" width="240" height="200"><span>Lightning mast</span></a></li>
 <li><a href="../diesel-generator/"><img src="../diesel-generator/img/diesel-generator-200kva.webp" alt="" loading="lazy" width="240" height="200"><span>Standby diesel generator</span></a></li>
       </ul>
-      <p class="cmp-all"><a href="../">All 22 components</a></p>
+      <p class="cmp-all"><a href="../">All 23 components</a></p>
     </section>
   </main>
 
   <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-14">14 December 2026</time></span></p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-17">14 December 2026</time></span></p>
     <div class="gd-made">
       <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
       <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>The tool's code is licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>; the CAD models and drawings under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="license noopener">CC BY-NC 4.0</a>.</span></div>

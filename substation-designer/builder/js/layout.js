@@ -36,6 +36,7 @@ import { onPhase } from './parts/line.js';
 import { riser } from './parts/common.js';
 import { pickMesh, gridGeom } from './earth.js';
 import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid, segNear, pip, area as pgArea } from './plot.js';
+import { buildLines } from './lines.js';
 
 const D2R = Math.PI / 180;
 
@@ -44,9 +45,11 @@ export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
   const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
+  S.tl = includeSite && !!(d.draw && d.draw.tl);  // the lines and cables outside the fence drawn
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
   if (includeSite) buildSite(S, d);
+  if (S.tl) buildLines(S, d);
   return S;
 }
 
@@ -385,6 +388,11 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     if (host) mounts.set(el.id, host);
   }
   const placed = [], byId = {};
+  // A gantry or sealing end where the circuit leaves the site, not one that leads on to the
+  // bay's transformer: with the lines outside the fence drawn (buildLines), its line or cable is
+  // drawn on from there to the first tower
+  const txIt = bay.feeds && S.items[bay.feeds.item], txAt = txIt ? inv([txIt.item.x, txIt.item.y, 0]) : null;
+  const exits = el => !(txAt && (txAt[0] - el.x) * (el.rot === 180 ? -1 : 1) > 0);
   for (const el of els) {
     const defn = DEFS[el.type];
     if (!defn) continue;
@@ -402,6 +410,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const mk = (dir = bx != null && bx > el.x + 0.5 ? -1 : 1) =>
       ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null, lineSide: dir * sg });
     let ctx = mk();
+    if (S.tl && (el.type === 'gantry' || el.type === 'cse') && exits(el)) ctx.noStub = true;
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
       const dx = [], zs = [];
@@ -449,6 +458,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       for (const p of place(prims, W([el.x, 0, 0]), F.yaw + rot, el.id, 'eq')) S.prims.push(p);
     }
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
+    // A gantry's line-side dead ends and earthwire clamps, in the bay's frame
+    if (out.ends) { rec.ends = out.ends.map(toBay); rec.tips = (out.tips || []).map(toBay); }
+    if (ctx.noStub) rec.exit = true;
     placed.push(rec); byId[el.id] = rec; S.els[el.id] = rec;
     const mid = term[1] || term[0];
     const tz = mid ? Math.max(...Object.values(mid).map(v => v[2])) : 3;
@@ -539,7 +551,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
           // A span lands here from a tee in the bay (a breaker-and-a-half circuit); past its
           // source, the circuit goes on from here (to a transformer)
           const src = byId[R.el.link.from];
-          if (src) { spans.push({ to: land, src, R, end: true, k }); if (R.el.x > src.el.x) node = { pt: land }; }
+          if (src) { spans.push({ to: land, src, R, end: true, k }); if (R.el.x > src.el.x) node = { pt: land, end: R }; }
           continue;
         }
         if (node) { if (R.el.type === 'gantry') downlead(node.pt, land, R); else join(node.pt, land); node = null; }
@@ -624,11 +636,20 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         // The bushings of a transformer turned to the bay: phase k to the bushing nearest it.
         const order = F.ph.map((y, i) => i).sort((a, b) => F.ph[a] - F.ph[b]);
         const kk = bush.map((v, i) => [inv(v)[1], i]).sort((a, b) => a[0] - b[0]).map(v => v[1])[order.indexOf(k)];
-        if (w !== 'hv' || it.term[w + 'Cable']) {
+        if (it.term[w + 'Cable']) {
           // By cable: from a sealing end at the bay (the bay's own, or one drawn here)
-          if (node) Pk.cable = { from: node.pt, kk };
+          if (node && node.end && node.end.el.type === 'cse') Pk.cable = { cse: node.end, kk };
+          else if (node) Pk.cable = { from: node.pt, kk };
           else if (lastEnd && lastEnd.el.type === 'cse') Pk.cable = { cse: lastEnd, kk };
-        } else if (node) push([node.pt, inv(bush[kk])], 'run', down);
+        } else if (!node && lastEnd && lastEnd.el.type === 'gantry' && lastEnd.ends && lastEnd.ends[k]) {
+          // Open bushings past a landing gantry: a slack span from the gantry's dead end over the
+          // road, down to the bushing, the jumper loop under the beam on the bay side
+          const a = lastEnd.ends[k], b = inv(bush[kk]);
+          push([a, b], 'span', { zMin, slack: 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t1: 1.0 } : null);
+        } else if (node && w === 'hv') push([node.pt, inv(bush[kk])], 'run', down);
+        // An LV incomer with no landing gantry, to open bushings across the road, is drawn by cable
+        // as it always was (a design made before the gantry keeps its drawing)
+        else if (node) Pk.cable = { from: node.pt, kk };
         node = null;
       }
     }
