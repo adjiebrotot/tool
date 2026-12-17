@@ -15,6 +15,7 @@ const P = {
   pi: '<path d="M12 2v3M9 5h6M8 8h8M9 11h6M8 14h8M9 17h6"/><path d="M10 17v4h4v-4"/>',
   cse: '<path d="M12 2v4M9 6h6l-1.2 9h-3.6z"/><path d="M12 15v2.5c0 2-2.5 2-2.5 4.5"/>',
   gantry: '<path d="M4.5 22V4M19.5 22V4M3 5h18M3 8h18M4.5 8 8 5M19.5 8 16 5M8 8v3M12 8v3M16 8v3"/>',
+  tower: '<path d="M8 22 11 2h2l3 20M11 2 9.5 12M13 2l1.5 10M9 15l6 4M15 15l-6 4M4 7h16M5.5 12h13M4 7v2M20 7v2M5.5 12v2M18.5 12v2"/>',
   tx: '<circle cx="12" cy="8.5" r="5"/><circle cx="12" cy="15.5" r="5"/>',
   reactor: '<path d="M12 2v5M12 12h5M12 17v5"/><path d="M12 7a5 5 0 1 0 5 5"/>',
   bld: '<path d="M4 21V10l8-5.5 8 5.5v11z"/><path d="M10 21v-5h4v5M7 12h2M15 12h2"/>',

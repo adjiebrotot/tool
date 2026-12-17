@@ -28,8 +28,10 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   to come out with no errors and no warnings.
 - `rules.mjs [--verbose]` — the connection and containment rules (`builder/js/rules.js`, `checks.js`): each rule is broken once on a Quick Builder design and its finding (rule id and level) asserted, the untouched design must not show it, and every template must have no block and no warn other than the generator's known `cut-off` cable route gaps. Also covers `eqFits`, `itemFits`, `fitsWhere` and the edit refusals. Fails on any assertion.
 - `roads.mjs [--verbose]` — road bends (`builder/js/net.js`): two pieces meeting at 30° to 150° turns, several widths and corner radii, and every template's bends. Each bend must be one arc about one centre, the corner radius inside and that plus the width outside, tangent to both straights, with the paved surface, both kerb lines and the centre line on their own radius all the way round (constant width). Fails on any assertion.
-- `render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir]` — a template's sheets as
-  they print (SVG and PNG at 2 px per paper mm) and a 3D screenshot, for looking at by eye.
+- `render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir] [--tl] [--qb '{...}']` — a
+  template's sheets as they print (SVG and PNG at 2 px per paper mm) and a 3D screenshot, for looking
+  at by eye. `--tl` draws the lines and towers outside the fence; `--qb` lays Quick Builder options
+  over the template's (`'{"lvConn":"bush"}'`, `'{"hvConn":"cable"}'`).
 - `part.mjs <type> [--kv 132] [--P '{"variant":"double"}'] [--out dir] [--no3d]` — one component
   on its own as a maker's outline drawing (plan, front and side elevation at 1:50) drawn from the
   same primitives as the tool, plus two 3D close-ups from the app (`SDB.view3d.look`).

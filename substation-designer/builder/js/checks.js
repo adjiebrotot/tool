@@ -94,7 +94,8 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     if (it.type === 'tx' || it.type === 'reactor') {
       const hvY = classOf(P.hv), sfH = safety({ Um: hvY.Um, LI: hvY.LI, SI: hvY.SI, clr: {} });
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
-      if (hvTop < sfH.H / 1000) add('error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
+      // (a cable connection is enclosed and earthed, as an LV cable box is)
+      if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv)) add('error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
       // An LV cable box is enclosed and earthed: no live part stands open, so H does not apply
       if (R.term.lv && !(R.out && R.out.cable && R.out.cable.lv)) {
         const lvY = classOf(P.lv), sfL = safety({ Um: lvY.Um, LI: lvY.LI, SI: lvY.SI, clr: {} });

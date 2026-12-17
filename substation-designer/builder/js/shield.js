@@ -42,6 +42,7 @@ export function earthed(S) {
     segs.push([[R.item.x, R.item.y, 0], [R.item.x, R.item.y, R.P.h]]);
   }
   for (const p of S.prims || []) {
+    if (p.L === 'tl') continue;   // the line's towers outside the fence (lines.js) shield the line, not the yard
     if (p.k === 'tube' && p.m === 'steelw' && p.pts) for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i], p.pts[i + 1]]);
     else if (p.k === 'lat' && p.p && p.q && Math.max(p.p[2], p.q[2]) > 4) segs.push([p.p, p.q]);
   }

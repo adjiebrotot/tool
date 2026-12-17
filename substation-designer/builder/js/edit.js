@@ -8,6 +8,7 @@ import { classOf, safety, oilClearance } from './classes.js';
 import { eqFits, itemFits } from './rules.js';
 import { layout } from './layout.js';
 import { gap, run, legOff, lenOf, diameterGeom, diameterEq } from './generator.js';
+import { hvCable, lvCable } from './parts/power.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -294,4 +295,51 @@ export function moveBay(d, bayId, col, side) {
   place(bay, col, side);
   if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
   return true;
+}
+
+/* ---- A transformer's connections ------------------------------------------------------------
+   Which windings of a transformer are cabled (a cable box or cable connection on the tank), from
+   its parameters as resolved for its switchyard. */
+export function txCabled(d, it) {
+  const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0];
+  const P = resolveParams(DEFS.tx, it.P || {}, y ? figs(y) : Object.assign({ kv: 132 }, classOf(132)));
+  return { hv: hvCable(P), lv: lvCable(P) };
+}
+/* After a winding's connection changes between cable and open bushings (was: txCabled before the
+   change), each bay that feeds it ends the way the winding now takes. To a cable: an HV bay's own
+   landing gantry becomes its sealing ends (with none, the layout draws them past its arresters);
+   an LV incomer's gantry comes out and its arresters become the sealing ends. To open
+   bushings: an HV bay's sealing ends come out (its arresters take the strung connection); an LV
+   incomer's sealing ends become its arresters, with a landing gantry past them for the span over
+   the road. Links (a breaker-and-a-half circuit's span) are left as they are. */
+export function retermTx(d, it, was) {
+  const now = txCabled(d, it);
+  for (const w of ['hv', 'lv']) {
+    if (now[w] === was[w]) continue;
+    for (const y of d.yards) for (const bay of y.bays) {
+      if (!bay.feeds || bay.feeds.item !== it.id || bay.feeds.w !== w) continue;
+      const c = figs(y), free = bay.eq.filter(e => !e.bus && !e.link);
+      if (!free.length) continue;
+      const cse = free.find(e => e.type === 'cse'), gan = free.find(e => e.type === 'gantry');
+      if (now[w]) {
+        if (cse) continue;
+        if (w === 'lv') {
+          // LV: the cable box carries its arresters on the tank, so the incomer's landing gantry
+          // comes out and the arresters at its end become the sealing ends
+          if (gan) bay.eq = bay.eq.filter(e => e !== gan);
+          const end = bay.eq.filter(e => !e.bus && !e.link).reduce((m, e) => (!m || e.x > m.x ? e : m), null);
+          if (end && end.type === 'sa') { end.type = 'cse'; end.desig = 'X1'; delete end.P; }
+        } else if (gan) { gan.type = 'cse'; gan.desig = 'X1'; delete gan.P; }
+        // Else the bay ends where it did and the layout draws the sealing ends past it
+      } else if (cse) {
+        if (w === 'hv') { bay.eq = bay.eq.filter(e => e !== cse); continue; }
+        // LV: its arresters where the sealing ends stood (unless it has its own), a gantry past them
+        if (free.some(e => e.type === 'sa')) bay.eq = bay.eq.filter(e => e !== cse);
+        else { cse.type = 'sa'; cse.desig = 'F1'; delete cse.P; }
+        const at = bay.eq.filter(e => !e.bus && !e.link).reduce((m, e) => (!m || e.x > m.x ? e : m), null);
+        const G = { type: 'gantry', P: { stub: 0, peak: 0 } };
+        if (at) bay.eq.push(newEl(d, 'gantry', R2(at.x + gap(c, at, G)), { desig: 'G1', P: G.P }));
+      }
+    }
+  }
 }

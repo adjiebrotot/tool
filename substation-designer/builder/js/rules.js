@@ -29,7 +29,7 @@
                    the winding fed is the yard's own voltage (15%)                        block feed-kv
                    a transformer winding fed by nothing (LV by a bay, an outdoor yard or
                    its LV cable box to a building)                                        warn winding-unfed
-                   gantry on a cable fed transformer, sealing end on an overhead one        warn end-mismatch
+                   gantry on a cabled winding, sealing end on open bushings (HV or LV)    warn end-mismatch
      earthing res. an NER with no transformer within 15 m                                  warn ner-alone
                    its only near transformers have no neutral (Dd, Yd ...)                block ner-no-neutral
                    no near neutral at the NER's voltage                                    warn ner-kv
@@ -214,7 +214,9 @@ function bayRules(d, y, bay, bh, add, S) {
   for (const e of eq) {
     const r = EQ_RULES[e.type];
     if (!r) continue;
-    if (known(bay.kind) && bay.kind !== 'spare' && !r.bays.includes(bay.kind)) {
+    // A breaker-and-a-half diameter feeding a cabled winding ends its transformer circuit in sealing ends
+    const cabledFeed = e.type === 'cse' && bay.feeds && S?.items?.[bay.feeds.item]?.term?.[bay.feeds.w + 'Cable'];
+    if (known(bay.kind) && bay.kind !== 'spare' && !r.bays.includes(bay.kind) && !cabledFeed) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('block', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
@@ -316,10 +318,10 @@ function bayRules(d, y, bay, bh, add, S) {
     }
     // A strung connection takes a gantry, a cable a sealing end
     const R = S && S.items && S.items[bay.feeds.item];
-    if (bay.kind === 'tx' && bay.feeds.w === 'hv' && R && R.term) {
-      const cabled = !!R.term.hvCable, g = eq.find(e => e.type === 'gantry'), c = eq.find(e => e.type === 'cse');
-      if (cabled && g) add('warn', 'end-mismatch', [g.id, bay.id], bay.name + ' ends in a gantry but its transformer is fed by cable', 'A cable connection ends at a sealing end, not a line entry gantry.');
-      else if (!cabled && c) add('warn', 'end-mismatch', [c.id, bay.id], bay.name + ' ends in a sealing end but its transformer is fed overhead', 'A strung connection to the transformer ends at a gantry or the bushings, not a cable sealing end.');
+    if (bay.kind === 'tx' && (bay.feeds.w === 'hv' || bay.feeds.w === 'lv') && R && R.term) {
+      const w = bay.feeds.w, W = w.toUpperCase(), cabled = !!R.term[w + 'Cable'], g = eq.find(e => e.type === 'gantry'), c = eq.find(e => e.type === 'cse');
+      if (cabled && g) add('warn', 'end-mismatch', [g.id, bay.id], bay.name + ' ends in a gantry but its transformer\'s ' + W + ' side is cabled', 'A cable connection ends at a sealing end, not a gantry. Change the transformer\'s ' + W + ' connection to open bushings, or the gantry to a sealing end.');
+      else if (!cabled && c) add('warn', 'end-mismatch', [c.id, bay.id], bay.name + ' ends in a sealing end but its transformer\'s ' + W + ' side has open bushings', 'A strung connection to the transformer ends at a gantry or the bushings, not a cable sealing end. Change the transformer\'s ' + W + ' connection to cable, or take the sealing end out.');
     }
   }
 }

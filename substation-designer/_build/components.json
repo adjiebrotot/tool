@@ -3586,19 +3586,44 @@
     "text": false
    },
    {
-    "k": "lvTerm",
-    "label": "LV connection",
+    "k": "hvTerm",
+    "label": "HV connection",
     "unit": "",
-    "tip": "A cable box takes the LV cables down into a duct. Open bushings take a strung or tubular connection.",
-    "tipOpts": null,
+    "tip": "",
+    "tipOpts": {
+     "bush": "outdoor air bushings (IEC 60137) taking a strung or tubular connection from the bay, its arresters beside them.",
+     "cable": "the HV cables come up into the tank: a cable box to 52 kV, above that an oil-filled or plug-in cable connection per phase (EN 50299). The bay ends at a cable sealing end."
+    },
     "opts": [
      [
-      "auto",
-      "Cable box up to 36 kV, else bushings"
+      "bush",
+      "Open bushings"
      ],
      [
       "cable",
-      "Cable box"
+      "Cable connection"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "lvTerm",
+    "label": "LV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "auto": "a distribution LV (11 to 33 kV) usually goes to its switchgear by cable, which also keeps the transformer road clear of live conductors; 66 kV and up is open.",
+     "cable": "a cable box to 52 kV (EN 50180 bushings inside), its arresters on the tank; above that an oil-filled or plug-in cable connection per phase (EN 50299). The LV bay ends at a sealing end.",
+     "bush": "outdoor air bushings taking a strung connection; the LV bay ends at its arresters and a landing gantry that carries the span over the road."
+    },
+    "opts": [
+     [
+      "auto",
+      "Cable up to 36 kV, else open bushings"
+     ],
+     [
+      "cable",
+      "Cable connection"
      ],
      [
       "bush",
@@ -3797,6 +3822,7 @@
      "H": 3.25,
      "hvS": 0.93,
      "lvS": 0.62,
+     "hvTerm": "bush",
      "lvTerm": "auto",
      "oil": 13800,
      "radN": 2,
@@ -3817,7 +3843,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 1346856
+    "glb": 1374548
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -3835,6 +3861,7 @@
      "H": 3.8,
      "hvS": 1.6,
      "lvS": 0.62,
+     "hvTerm": "bush",
      "lvTerm": "auto",
      "oil": 29900,
      "radN": 2,
@@ -3855,7 +3882,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 1657236
+    "glb": 1684932
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -3873,6 +3900,7 @@
      "H": 4.44,
      "hvS": 2.4,
      "lvS": 0.93,
+     "hvTerm": "bush",
      "lvTerm": "auto",
      "oil": 65200,
      "radN": 3,
@@ -3893,7 +3921,7 @@
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 2212320
+    "glb": 2222732
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -3911,6 +3939,7 @@
      "H": 5.42,
      "hvS": 4.5,
      "lvS": 2.4,
+     "hvTerm": "bush",
      "lvTerm": "auto",
      "oil": 131200,
      "radN": 3,
@@ -3931,7 +3960,7 @@
      "W": 17.68,
      "H": 11.25
     },
-    "glb": 2966144
+    "glb": 2976556
    }
   }
  },
@@ -5079,6 +5108,372 @@
      "H": 3.95
     },
     "glb": 201560
+   }
+  }
+ },
+ "transmission-tower": {
+  "name": "Transmission tower",
+  "desig": "TW1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "kv",
+    "label": "Line voltage",
+    "unit": "kV",
+    "tip": "Sets the clearances, the insulator strings and the default form and sizes.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "form",
+    "label": "Structure",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "pole": "distribution and subtransmission to 52 kV: a spun concrete pole with a crossarm, stayed at a terminal.",
+     "mono": "a tapered steel pole with three arms a side, usual at 66 kV and in towns up to 132 kV.",
+     "dc": "four legs, three crossarms a side, the usual double circuit line from 110 to 400 kV.",
+     "sc": "two legs and a girder carrying one circuit flat: 500 kV lines, and the cable to overhead transition from 66 kV."
+    },
+    "opts": [
+     [
+      "pole",
+      "Concrete pole, one circuit flat"
+     ],
+     [
+      "mono",
+      "Steel monopole, two circuits"
+     ],
+     [
+      "dc",
+      "Lattice tower, two circuits"
+     ],
+     [
+      "sc",
+      "Lattice portal, one circuit flat"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "duty",
+    "label": "Duty",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "term": "the line is strained off on tension strings, the slack span to the substation on the other side, jumpers under the arms.",
+     "susp": "the line passes through on I strings, as at most towers along a route."
+    },
+    "opts": [
+     [
+      "term",
+      "Terminal (dead end)"
+     ],
+     [
+      "susp",
+      "Suspension"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "circ",
+    "label": "Circuits strung",
+    "unit": "",
+    "tip": "Left and right looking along the line, away from the substation. A double circuit tower is often strung one side first.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "2",
+      "Both sides"
+     ],
+     [
+      "l",
+      "Left arms only"
+     ],
+     [
+      "r",
+      "Right arms only"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "hb",
+    "label": "Bottom crossarm height",
+    "unit": "m",
+    "tip": "From ground to the underside of the lowest crossarm (the girder of a portal, the top of a pole). Sets the ground clearance under the span.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "v",
+    "label": "Phase spacing",
+    "unit": "m",
+    "tip": "Between crossarms up the tower, or between phases across a flat one.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "a",
+    "label": "Crossarm reach",
+    "unit": "m",
+    "tip": "From the tower axis to the insulator attachment. The middle arm reaches 10% further.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "ins",
+    "label": "Insulator string length",
+    "unit": "m",
+    "tip": "With its fittings. Doubled strings from 300 kV.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "ew",
+    "label": "Earthwires",
+    "unit": "",
+    "tip": "Overhead shield wires on the peaks. The first kilometre or two out of a substation is shielded even where the rest of the line is not.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cable",
+    "label": "Cable sealing ends",
+    "unit": "",
+    "tip": "Three sealing ends and their arresters on the structure, the cable coming up out of the ground to them and jumpered up to the line.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "no",
+      "None, an overhead line"
+     ],
+     [
+      "yes",
+      "Cable to overhead transition"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulators",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "glass",
+      "Glass cap and pin discs"
+     ],
+     [
+      "porc",
+      "Porcelain discs"
+     ],
+     [
+      "poly",
+      "Composite long rods"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "span",
+    "label": "Line shown beyond",
+    "unit": "m",
+    "tip": "Length of the line drawn on from the tower, towards the next one.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "back",
+    "label": "Line shown behind",
+    "unit": "m",
+    "tip": "On the substation side. A terminal tower near a substation takes the slack span from the gantry there.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "transmission-tower-33kv": {
+    "variant": "",
+    "size": "33kv",
+    "title": "Transmission tower, 33 kV",
+    "P": {
+     "kv": 33,
+     "form": "pole",
+     "duty": "term",
+     "circ": "2",
+     "hb": 12.5,
+     "v": 1.2,
+     "a": 0,
+     "ins": 0.9,
+     "ew": 1,
+     "cable": "no",
+     "mat": "poly",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 18.39,
+     "W": 3,
+     "H": 13.7
+    },
+    "glb": 312156
+   },
+   "transmission-tower-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Transmission tower, 66 kV",
+    "P": {
+     "kv": 66,
+     "form": "mono",
+     "duty": "term",
+     "circ": "2",
+     "hb": 15,
+     "v": 2.8,
+     "a": 2.3,
+     "ins": 1.1,
+     "ew": 1,
+     "cable": "no",
+     "mat": "poly",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 10.75,
+     "W": 5.32,
+     "H": 24.2
+    },
+    "glb": 727352
+   },
+   "transmission-tower-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Transmission tower, 132 kV",
+    "P": {
+     "kv": 132,
+     "form": "dc",
+     "duty": "term",
+     "circ": "2",
+     "hb": 20,
+     "v": 4,
+     "a": 4,
+     "ins": 1.85,
+     "ew": 1,
+     "cable": "no",
+     "mat": "glass",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 13.93,
+     "W": 9.06,
+     "H": 34.48
+    },
+    "glb": 1003220
+   },
+   "transmission-tower-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Transmission tower, 220 kV",
+    "P": {
+     "kv": 220,
+     "form": "dc",
+     "duty": "term",
+     "circ": "2",
+     "hb": 23,
+     "v": 5.5,
+     "a": 5.5,
+     "ins": 2.95,
+     "ew": 2,
+     "cable": "no",
+     "mat": "glass",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 15.81,
+     "W": 12.36,
+     "H": 40.08
+    },
+    "glb": 1468728
+   },
+   "transmission-tower-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Transmission tower, 400 kV",
+    "P": {
+     "kv": 400,
+     "form": "dc",
+     "duty": "term",
+     "circ": "2",
+     "hb": 28,
+     "v": 8.5,
+     "a": 7.5,
+     "ins": 5.45,
+     "ew": 2,
+     "cable": "no",
+     "mat": "glass",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 19.61,
+     "W": 17.21,
+     "H": 52.18
+    },
+    "glb": 5480932
+   },
+   "transmission-tower-500kv": {
+    "variant": "",
+    "size": "500kv",
+    "title": "Transmission tower, 500 kV",
+    "P": {
+     "kv": 500,
+     "form": "sc",
+     "duty": "term",
+     "circ": "2",
+     "hb": 28,
+     "v": 11,
+     "a": 0,
+     "ins": 6.5,
+     "ew": 2,
+     "cable": "no",
+     "mat": "glass",
+     "span": 8,
+     "back": 0,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 21.55,
+     "W": 23.2,
+     "H": 38.03
+    },
+    "glb": 2905876
    }
   }
  }

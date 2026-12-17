@@ -16,6 +16,7 @@ import { glyph, catOf } from './icons.js';
 import { isPoly, area as plotArea } from '../plot.js';
 import { fenceEdges, sideWords } from '../grips.js';
 import { outlineWords } from '../outline.js';
+import { txCabled, retermTx } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
@@ -157,7 +158,8 @@ export function createInspector(app, host) {
         toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
         toggle({ label: 'Earth grid', value: w.egrid !== false, tip: 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.', onChange: v => edit('Earth grid ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.egrid; else d.draw.egrid = false; }) })),
       part('Plan',
-        toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) })),
+        toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
+        toggle({ label: 'Transmission lines outside the fence', value: w.tl === true, tip: 'The first tower or pole of every line and cable that leaves the site, sized for its voltage, with the slack span, earthwires or buried cable to it. On the plan and in 3D; sections and elevations stay inside the land.', onChange: v => edit('Transmission lines ' + (v ? 'on' : 'off'), d => { if (v) d.draw.tl = true; else delete d.draw.tl; }) })),
       part('Sections',
         toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
         toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
@@ -385,7 +387,13 @@ export function createInspector(app, host) {
     if (defn.route) return routePanel(it);
     const y = (it.yard && app.d.yards.find(v => v.id === it.yard)) || app.d.yards[0];
     const c = y ? figs(y) : Object.assign({}, classOf(132));
-    const set = (label, fn) => edit(label, d => { const i = d.items.find(v => v.id === it.id); if (i) fn(i); });
+    // A transformer whose winding goes over between cable and open bushings takes its bays with it
+    const set = (label, fn) => edit(label, d => {
+      const i = d.items.find(v => v.id === it.id); if (!i) return;
+      const was = i.type === 'tx' ? txCabled(d, i) : null;
+      fn(i);
+      if (was) retermTx(d, i, was);
+    });
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
     wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, 'Drag it on the plan to move it' + gripWords(defn.grips) + '. Arrow keys nudge it by 0.5 m, R turns it.'));

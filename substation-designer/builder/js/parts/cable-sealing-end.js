@@ -112,6 +112,7 @@ def({
       term.push({ t, a: t, b: t });
       ctx.live.push({ k, lowZ: zt, insBase: z0, halfW: Math.max(ri.r * 1.2, c.Um >= 245 ? 0.34 + 0.0004 * c.Um : 0) });
     });
-    return { prims: g.p, term };
+    // ends: where each phase's cable runs on below ground, away from the yard
+    return { prims: g.p, term, ends: ph.map(y => [1.6, y, -1.2]) };
   },
 });

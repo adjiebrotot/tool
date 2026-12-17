@@ -32,13 +32,14 @@ def({
     // station side, where nothing pulls)
     const drop = Math.min(1.4, 0.3 * e), h = 2 * (face + e), tf = e / h;
     const D = r2(Math.max(0.3, 0.15 + N + 0.1 - drop) / (4 * tf * (1 - tf)));
-    const nb = bundleN(c.Um), rc = c.cond / 2;
+    const nb = bundleN(c.Um), rc = c.cond / 2, ends = [];
     const put = (pts, tp) => { for (const q of bundleParts(pts, nb, rc, tp)) g.add(q); };
     ctx.ph.forEach((y, k) => {
       // The tension string off the bottom chord towards the line, and the line out of its clamp
       const zc = zBot - 0.1 - drop, b = [face + e, y, zc];
       strainString(g, [face, y, zBot + 0.05], b, c.Um);
-      if (P.stub > 0) put(lineStub(b, P.stub, 1, 0));
+      ends.push(b);
+      if (P.stub > 0 && !ctx.noStub) put(lineStub(b, P.stub, 1, 0));
       // The downlead from the dead-end clamp under the girder, N + 0.1 m below its faces, to
       // the low point under its centre, where the bay's conductor takes over
       const jp = [];
@@ -52,7 +53,9 @@ def({
     // Shield wires from the peaks out to the first tower
     // The earthwire across the gantry from peak to peak, and out to the first tower
     if (P.peak > 0 && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
-    if (P.peak > 0 && P.stub > 0) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw');
-    return { prims: g.p, term };
+    if (P.peak > 0 && P.stub > 0 && !ctx.noStub) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw');
+    // ends: each phase's dead end on the line side, where a span off the gantry starts (a line to
+    // its first tower, or a slack span to a transformer); tips: the earthwire clamps
+    return { prims: g.p, term, ends, tips: P.peak > 0 ? fr.tips : [] };
   },
 });

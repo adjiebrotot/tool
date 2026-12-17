@@ -28,7 +28,7 @@ import { oilGeom, lvCable } from './parts/power.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
-  lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6,
+  lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, hvConn: 'bush', lvConn: 'auto',
   siteMode: 'auto', W: 140, D: 110, building: true, masts: true, roads: true, trenches: true,
 };
 
@@ -54,6 +54,10 @@ export function generate(input) {
   const o = Object.assign({}, QB_DEFAULTS, input || {});
   for (const k of ['lines', 'cables', 'txs', 'spares', 'lvFeeders']) o[k] = Math.max(0, Math.min(40, Math.round(+o[k] || 0)));
   if (o.lines + o.cables + o.txs + o.spares === 0) o.lines = 1;
+  // How the transformers connect: open bushings or a cable on the HV side; on the LV side a cable
+  // box to 36 kV and open bushings above (auto), or either one throughout
+  o.hvConn = o.hvConn === 'cable' ? 'cable' : 'bush';
+  o.lvConn = o.lvConn === 'cable' || o.lvConn === 'bush' ? o.lvConn : 'auto';
   const d = blankDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
@@ -330,7 +334,7 @@ function buildBays(ctx) {
     // accessories; CVTs are made from 72.5 kV, an inductive VT below
     if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'hang', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
     else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
-    else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
+    else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' }, ...(o.hvConn === 'cable' ? [{ type: 'cse', desig: 'X1' }] : []));
     const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
     const out = run(d, c, x0, list);
     eq.push(...out);
@@ -400,7 +404,12 @@ export function diameterEq(d, c, G, A, B, Ld) {
   let feeds = null;
   if (B) {
     const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig.Q22.id } });
-    if (B.kind === 'tx') { g.P = { stub: 0, peak: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' })); feeds = { item: null, w: 'hv' }; names.push('Transformer ' + B.n); }
+    if (B.kind === 'tx') {
+      g.P = { stub: 0, peak: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' }));
+      // A transformer with its HV side cabled: the cable's sealing ends past the arresters
+      if (B.cable) eq.push(newEl(d, 'cse', R2(Ld + out1 + 4 * sh), { desig: 'X2' }));
+      feeds = { item: null, w: 'hv' }; names.push('Transformer ' + B.n);
+    }
     else { eq.push(newEl(d, 'sa', R2(Ld + out1), { desig: 'F1B' })); if (B.kind === 'line') eq.push(newEl(d, 'cvt', R2(Ld + out1 + sh), { desig: 'T5B' })); eq.push(g); names.push((B.kind === 'cable' ? 'Cable ' : 'Line ') + B.n); }
   }
   if (A) {
@@ -417,7 +426,7 @@ function buildBH(ctx) {
   const { d, o, y, c, sf } = ctx;
   const G = diameterGeom(c, sf, o);
   const circuits = [];
-  for (let i = 0; i < o.txs; i++) circuits.push({ kind: 'tx', n: i + 1 });
+  for (let i = 0; i < o.txs; i++) circuits.push({ kind: 'tx', n: i + 1, cable: o.hvConn === 'cable' });
   const lines = [];
   for (let i = 0; i < o.lines; i++) lines.push({ kind: 'line', n: i + 1 });
   for (let i = 0; i < o.cables; i++) lines.push({ kind: 'cable', n: i + 1 });
@@ -461,7 +470,11 @@ export function vectorOf(o, kv) {
   return kv <= 66 ? { vector: 'Dyn11', earth: 'ner' } : { vector: 'YNyn0', earth: 'ner' };
 }
 function txParams(o, c) {
-  return { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33, vector: vectorOf(o, c.kv).vector };
+  const P = { mva: +o.mva || 60, hv: c.kv, lv: +o.lv || 33, vector: vectorOf(o, c.kv).vector };
+  // The connections only where they differ from the transformer's own defaults
+  if (o.hvConn === 'cable') P.hvTerm = 'cable';
+  if (o.lvConn === 'cable' || o.lvConn === 'bush') P.lvTerm = o.lvConn;
+  return P;
 }
 // The outline of the generator's transformer, from the same figures its drawing uses.
 function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
@@ -530,9 +543,9 @@ function buildLV(ctx) {
   // Incomers point back at the transformers; feeders the other way
   const inSide = -side;
   // An incomer starts, at the transformer end, at the sealing ends of the cables from the
-  // transformer's LV cable box (whose arresters stand on the tank, by the box), or takes a strung
-  // connection to open LV bushings past its own arresters
-  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }]);
+  // transformer's LV cable box (whose arresters stand on the tank, by the box), or, to open LV
+  // bushings, at its own arresters and a landing gantry: a slack span from it over the road
+  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1', P: { stub: 0, peak: 0 } }]);
   const incomer = () => run(d, cL, 0, inList);
   const proto = incomer();
   const inLen = proto[proto.length - 1].x;
@@ -1342,7 +1355,7 @@ function itemBoxes(S, noRoads) {
 
 // Plan extent of the design (equipment, busbars, items), without the line stubs past the gantries.
 export function extent(d, S = layoutPlant(d)) {
-  const shapes = project(S.prims.filter(p => p.L !== 'site' && !p.only2d && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
+  const shapes = project(S.prims.filter(p => p.L !== 'site' && p.L !== 'tl' && !p.only2d && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
   const b = bboxOf(shapes);
   if (!isFinite(b.x0)) return { x0: 0, y0: 0, x1: 10, y1: 10 };
   return b;

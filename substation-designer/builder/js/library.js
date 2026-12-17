@@ -34,6 +34,7 @@ import './parts/line-trap.js';
 import './parts/post-insulator.js';
 import './parts/cable-sealing-end.js';
 import './parts/line-gantry.js';
+import './parts/transmission-tower.js';
 import './parts/lightning-mast.js';
 import './parts/power-transformer.js';
 import './parts/shunt-reactor.js';
@@ -56,7 +57,7 @@ export function bayQuantity(R) {
 }
 
 // The palette lists components in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
+const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];

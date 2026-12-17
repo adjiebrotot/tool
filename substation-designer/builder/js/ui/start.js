@@ -110,7 +110,14 @@ export function createStart(app, overlay, body) {
         two(num({ label: 'Rating each', unit: 'MVA', value: qb.mva, min: 5, max: 1500, step: 5, onChange: v => set('mva', v || 60) }),
           select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, onChange: v => set('lv', +v) })),
         two(select({ label: 'Lower voltage side', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']], onChange: v => set('lvMode', v) }),
-          qb.lvMode === 'outdoor' ? num({ label: 'Its feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) }) : h('div'))));
+          qb.lvMode === 'outdoor' ? num({ label: 'Its feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) }) : h('div')),
+        two(select({ label: 'HV connection', value: qb.hvConn, opts: [['bush', 'Open bushings'], ['cable', 'Cable']], tip: '', tipOpts: {
+          bush: 'a strung connection from the bay\'s arresters to bushings on the tank cover.',
+          cable: 'sealing ends at the end of the bay and a cable to an oil-filled cable box on the tank (EN 50299), for a tight site or a GIS.' }, onChange: v => set('hvConn', v) }),
+          select({ label: 'LV connection', value: qb.lvConn, opts: [['auto', 'Cable to 36 kV, else bushings'], ['cable', 'Cable'], ['bush', 'Open bushings']], tip: '', tipOpts: {
+            auto: 'the usual choice: a cable box up to 36 kV, where the LV side goes to switchgear, and open bushings above.',
+            cable: 'a cable box on the tank at any LV voltage, oil-filled above 52 kV.',
+            bush: 'open bushings at any LV voltage; an outdoor LV yard then lands the span on a gantry across the road.' }, onChange: v => set('lvConn', v) }))));
     }
     const site = group('Site',
       select({ label: 'Land', value: qb.siteMode, opts: [['auto', 'Sized to fit the design'], ['fixed', 'A plot I have']], onChange: v => set('siteMode', v) }));

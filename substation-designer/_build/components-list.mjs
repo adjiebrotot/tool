@@ -44,6 +44,9 @@ export const COMPONENTS = [
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
   { slug: 'line-entry-gantry', type: 'gantry', name: 'Line entry gantry', group: 'Structures',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'transmission-tower', type: 'tower', name: 'Transmission tower', group: 'Structures',
+    variants: [{ id: '', P: {} }], main: '132kv',
+    sizes: [33, 66, 132, 220, 400, 500].map(kv => ({ id: kv + 'kv', label: kv + ' kV', P: { kv } })) },
   { slug: 'power-transformer', type: 'tx', name: 'Power transformer', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '60mva-132-33kv',
     sizes: [
