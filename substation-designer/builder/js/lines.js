@@ -155,7 +155,7 @@ function gantryClamp(S, F, k, to) {
     p[2] = t[2] + (b[2] - t[2]) * a * a;
     return p;
   });
-  for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t1: 0.8 })) g.add(q);
+  for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: 0.8 })) g.add({ ...q, phase: k });
   for (const q of g.p) if (!S.drawingOnly || !q.only3d) S.prims.push(Object.assign(q, { o: R.el.id, L: 'eq' }));
   R.ends[k] = R.toBay(b);
   F.ends[k] = b;

@@ -91,15 +91,18 @@ export function createStart(app, overlay, body) {
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
     left.appendChild(h('h3', { html: '<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg>Quick Builder' }));
     left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the voltage, the scheme and the bays. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
-    const kvOpts = CLASSES.filter(c => c.kv >= 66).map(c => [c.kv, c.kv + ' kV']);
+    const kvOpts = CLASSES.map(c => [c.kv, c.kv + ' kV']);
     const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
     if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
+    if (qb.lv < 33 && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
+    // Keep a selected scheme visible after a voltage change. The
+    // generator explains incompatible choices before replacing the drawing.
     left.appendChild(group('Substation',
       text({ label: 'Name', value: qb.title, onChange: v => set('title', v || 'New substation') }),
       two(select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) }),
-        select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) })),
+        select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => qb.kv > 33 || k !== 'mtb' || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) })),
       two(select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) }),
-        select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']], onChange: v => set('dsType', v) })),
+        select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
       select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) })));
     const cnt = (k, label, max) => num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) });
     left.appendChild(group('Bays',
@@ -109,7 +112,7 @@ export function createStart(app, overlay, body) {
       left.appendChild(group('Transformers and the lower voltage',
         two(num({ label: 'Rating each', unit: 'MVA', value: qb.mva, min: 5, max: 1500, step: 5, onChange: v => set('mva', v || 60) }),
           select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, onChange: v => set('lv', +v) })),
-        two(select({ label: 'Lower voltage side', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']], onChange: v => set('lvMode', v) }),
+        two(select({ label: 'Lower voltage side', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']].filter(([k]) => qb.lv >= 33 || k !== 'outdoor'), onChange: v => set('lvMode', v) }),
           qb.lvMode === 'outdoor' ? num({ label: 'Its feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) }) : h('div')),
         qb.lvMode === 'outdoor' && qb.lvFeeders > 0 ? select({ label: 'Outgoing feeder connection', value: qb.feederConn,
           opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) }) : null,
@@ -178,9 +181,9 @@ export function createStart(app, overlay, body) {
   function build(e) {
     if (fitting) return;
     const btn = e && e.currentTarget;
-    if (!(qb.siteMode === 'fixed' && plotOf(qb)) || !btn) return buildNow();
+    if (!btn) return buildNow();
     fitting = true;
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Fitting it into the plot…';
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = qb.siteMode === 'fixed' ? 'Fitting it into the plot…' : 'Checking the layout…';
     requestAnimationFrame(() => setTimeout(() => {
       try { buildNow(); } finally {
         fitting = false;
@@ -190,19 +193,25 @@ export function createStart(app, overlay, body) {
   }
   // How the design went into a drawn plot, told after it loads
   function buildNow() {
-    const design = designFor(qb), fit = qb.siteMode === 'fixed' && plotOf(qb) ? lastFit : null;
+    const design = designFor(qb), fit = qb.siteMode === 'fixed' ? lastFit : null;
+    if (!design) {
+      const summary = body.querySelector('.sdb-qb-sum');
+      summary.classList.add('sdb-qb-failed');
+      summary.setAttribute('role', 'alert');
+      summary.textContent = 'No feasible layout found. ' + lastFit.message;
+      summary.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     app.load(design, 'Quick Builder: ' + qb.title, { qb });
     close();
     if (!fit) return;
     const say = [];
+    if (fit.angle === 90 && !plotOf(qb)) say.push('The switchyard was turned 90° to fit the plot.');
     if (fit.oneRoad) say.push('The plot has no room for a ring road, so one road comes in from the gate and runs along the transformers.');
     const orders = { rev: 'the bays in the other order along the busbar', z: 'the lines at one end of the busbar and the transformers at the other', zr: 'the lines at one end of the busbar and the transformers at the other', mid: 'the transformers in the middle of the busbar', ends: 'the transformers at both ends of the busbar' };
     if (fit.order && orders[fit.order]) say.push('To fit the plot\'s shape, the yard has ' + orders[fit.order] + '.');
-    if (fit.noRoads) say.push('Neither a ring road nor one road along the transformers fits the plot, so the design has no roads: draw a track to the transformers where there is room.');
-    if (!fit.ok) say.push('The plant is about ' + Math.max(1, Math.round(fit.short)) + ' m too big for this plot, so ' + (fit.off > 1 ? fit.off + ' things stand' : 'one thing stands') + ' outside the fence (see Checks). Drop a bay, pick a smaller scheme or move a corner of the land.');
-    else if (fit.missAccess) say.push('The entrance could not reach the road side you marked, so it comes in from another side.');
-    if (fit.looseGate && !fit.noRoads) say.push('The entrance road meets the fence too near a corner for a full gate: select the gate to slide it, or move the road.');
-    if (say.length) app.toast(say.join(' '), fit.ok ? 'ok' : 'warn');
+    if (fit.missAccess) say.push('The entrance could not reach the road side you marked, so it comes in from another side.');
+    if (say.length) app.toast(say.join(' '), 'ok');
   }
 
   function templates() {
@@ -216,7 +225,7 @@ export function createStart(app, overlay, body) {
       im.alt = ''; im.width = 400; im.height = 250; im.decoding = 'async'; im.dataset.tpl = t.id;
       im.loading = 'lazy';
       th.appendChild(im);
-      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { app.load(designFor(t.o), 'Template: ' + t.name); close(); } },
+      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { const design = designFor(t.o); if (!design) return app.toast(lastFit.message, 'warn'); app.load(design, 'Template: ' + t.name); close(); } },
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
     right.appendChild(grid);
@@ -231,7 +240,7 @@ export function createStart(app, overlay, body) {
     if (o.cables) parts.push(o.cables + (o.cables > 1 ? ' cable bays' : ' cable bay'));
     if (o.txs) parts.push(o.txs + ' × ' + o.mva + ' MVA ' + o.kv + '/' + o.lv + ' kV transformer' + (o.txs > 1 ? 's' : ''));
     if (o.spares) parts.push(o.spares + ' future bay' + (o.spares > 1 ? 's' : ''));
-    if (!n) return 'No bays: it will make one line bay so there is something to draw.';
+    if (!n) return 'Add a line, cable or transformer bay.';
     return SCHEMES[o.scheme] + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.';
   }
 

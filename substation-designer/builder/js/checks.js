@@ -19,6 +19,7 @@ import { safety, oilClearance, classOf } from './classes.js';
 import { ruleIssues } from './rules.js';
 import { rollingSphere } from './shield.js';
 import { gridCalc, gridCurrent } from './earth.js';
+import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 
 const mm = v => Math.round(v * 1000);
@@ -26,7 +27,7 @@ const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
 
 export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const out = [];
-  const add = (sev, o, title, text, ref) => out.push({ sev, o, title, text, ref: ref || '' });
+  const add = (sev, o, title, text, ref, code) => out.push({ sev, o, title, text, ref: ref || '', code });
 
   // ---- Per yard: the basis, then each bay
   for (const yi of S.yards) {
@@ -37,8 +38,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     // Bus portal legs
     for (const bus of yi.buses) {
       if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
-      const sag = bus.type === 'strung' ? 0.05 * 2 * c.W : 0;
-      if (bus.z - sag < H) add('error', bus.id, bus.bus.name + ': too low', 'The busbar sags to ' + m2(bus.z - sag) + ' m, under H = ' + m2(H) + ' m.', 'IEC 61936-1 minimum height H');
+      // Height is checked on the actual sagged sub-conductors below.
     }
     // Bays in the same column and side
     const slot = {};
@@ -58,32 +58,6 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (gap < Npp) add('error', b.id, b.bay.name + ' to ' + nb.bay.name, 'Outer phases of neighbouring bays are ' + mm(gap) + ' mm apart, under ' + sf.Npp + ' mm phase to phase. Widen the bay width or close the phase spacing.', sf.ref);
     }
     for (const b of bays) bayChecks(b, yi, S, add);
-  }
-
-  // ---- Conductors of different phases
-  for (const b of S.bays) {
-    const yi = S.yards.find(v => v.id === b.yardId), Npp = yi.sf.Npp / 1000;
-    const KIND = { run: 'a connection', riser: 'a riser to the busbar', span: 'a high-level span', tee: 'a tee', bus: 'the busbar' };
-    const segs = [[], [], []];
-    for (const cnd of b.conds) for (let i = 0; i < cnd.pts.length - 1; i++) segs[cnd.k] && segs[cnd.k].push([cnd.pts[i], cnd.pts[i + 1], cnd.kind]);
-    const busSegs = [[], [], []];
-    for (const bus of yi.buses) bus.phases.forEach((pts, k) => { for (let i = 0; i < pts.length - 1; i++) busSegs[k].push([pts[i], pts[i + 1], 'bus', bus.bus.name]); });
-    let worst = Infinity, wa = null, wb = null;
-    for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) {
-      if (j === k) continue;
-      for (const s of segs[k]) {
-        for (const t of segs[j]) { if (j > k) { const dd = segDist(s[0], s[1], t[0], t[1]); if (dd < worst) { worst = dd; wa = s; wb = t; } } }
-        for (const t of busSegs[j]) { const dd = segDist(s[0], s[1], t[0], t[1]); if (dd < worst) { worst = dd; wa = s; wb = t; } }
-      }
-    }
-    if (worst < Npp - 0.005) {
-      const nm = t => t[2] === 'bus' ? t[3] : KIND[t[2]] || 'a conductor';
-      add('error', b.id, b.bay.name + ': conductors of different phases too close', 'Between ' + nm(wa) + ' and ' + nm(wb) + ', two phases pass within ' + mm(worst) + ' mm of each other (at ' + m2(Math.min(wa[0][2], wa[1][2], wb[0][2], wb[1][2])) + ' m up and above), under ' + yi.sf.Npp + ' mm. Raise the upper one or move the equipment apart.', yi.sf.ref);
-    }
-    // Conductor height
-    let low = Infinity;
-    for (const cnd of b.conds) for (const p of cnd.pts) low = Math.min(low, p[2]);
-    if (low < yi.sf.H / 1000 - 0.005) add('error', b.id, b.bay.name + ': conductor too low', 'A conductor comes down to ' + m2(low) + ' m, under H = ' + m2(yi.sf.H / 1000) + ' m.', 'IEC 61936-1 minimum height H');
   }
 
   // ---- Transformers and other plant
@@ -131,7 +105,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     }
   }
   // ---- What may connect to what, and what may stand where (rules.js)
-  for (const f of rules) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules');
+  for (const f of rules) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules', f.rule);
 
   // ---- Ratings: what is connected has to carry what the yard can deliver (a figure a part does not carry yet is skipped)
   const num = (...v) => { for (const x of v) if (x != null && isFinite(+x) && +x > 0) return +x; return null; };
@@ -149,6 +123,9 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     }
   }
 
+  arrangementChecks(S, add, polyDist);
+  for (const it of S.earthIssues || []) add('error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage.', 'Neutral connection', 'neutral');
+
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
   // How far a point is inside the fence (negative outside), and inside the land
@@ -158,25 +135,25 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     let out = 0;
     for (const p of f) out = Math.min(out, sdist(p, st.boundary));
     for (const p of st.boundary) if (pip(p, f)) out = Math.min(out, -edgeNear(p, f).d);
-    if (out < -0.01) add('warn', 'site', 'Fence outside the land', 'The fence runs up to ' + m2(-out) + ' m outside the boundary of the land. Move its corners inside (select the fence), or set it back from the land again (Properties, Site).');
+    if (out < -0.01) add('error', 'site', 'Fence outside the land', 'The fence runs up to ' + m2(-out) + ' m outside the boundary of the land. Move its corners inside (select the fence), or set it back from the land again (Properties, Site).', '', 'boundary');
   }
   for (const b of S.bays) {
     const E = b.sf.E / 1000, out1 = [], near = [];
     let worst = Infinity;
     for (const R of b.placed) {
-      if (R.el.type === 'gantry') continue;
       let w = Infinity;
-      for (const t of R.term) for (const v of Object.values(t)) w = Math.min(w, inset(R.toWorld(v)));
+      for (const t of R.term) for (const v of Object.values(t)) if (v[2] > 0) w = Math.min(w, inset(R.toWorld(v)));
+      if (R.el.type === 'gantry') for (const v of R.ends) w = Math.min(w, inset(R.toWorld(v)));
       if (w < 0) out1.push(R.el.desig || R.defn.desig); else if (w < E) near.push(R.el.desig || R.defn.desig);
       worst = Math.min(worst, w);
     }
-    if (out1.length) add('error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).');
-    else if (near.length) add('error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
+    if (out1.length) add('error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).', '', 'boundary');
+    else if (near.length) add('error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E', 'boundary');
   }
   for (const yi of S.yards) for (const bus of yi.buses) {
     let worst = Infinity;
-    for (const ph of bus.phases) for (const p of [ph[0], ph[ph.length - 1]]) worst = Math.min(worst, inset(p));
-    if (worst < yi.sf.E / 1000) add('error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E');
+    for (const ph of bus.phases) for (const p of ph) worst = Math.min(worst, inset(p));
+    if (worst < yi.sf.E / 1000) add('error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E', 'boundary');
   }
   // A road bend tighter than its corner radius: the pieces either side are too short for the arc
   for (const R of items) if (R.item.type === 'road' && S.net && S.net[R.item.id]) for (const A of S.net[R.item.id].arcs) {
@@ -184,12 +161,12 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     if (A.rq != null && A.ri < A.rq - 0.05) add(A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m corner radius set: a piece either side, or a road branching off near the corner, leaves no room for the full arc. Lengthen the pieces, move the branch along, or lower the corner radius.');
   }
   for (const R of items) {
-    const pts = foot(R), ins = Math.min(...pts.map(inset));
-    if (R.item.type === 'road' ? Math.min(...pts.map(onLand)) < -0.01 : ins < 0) add('warn', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.');
+    const pts = foot(R), ins = Math.min(...pts.map((a,i) => st.poly ? edgeRoom(a, pts[(i+1)%pts.length], f) : inset(a)));
+    if (R.item.type === 'road' ? Math.min(...pts.map(onLand)) < -0.01 : ins < 0) add('error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '', 'boundary');
     else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
       const yi = S.yards[0], E = yi ? yi.sf.E / 1000 : 3;
       const w = Math.min(...R.term.hv.map(inset));
-      if (w < E) add('error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
+      if (w < E) add('error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E', 'boundary');
     }
   }
 
@@ -238,7 +215,7 @@ function bayChecks(b, yi, S, add) {
     const a = P[i], e = P[i + 1];
     if (a.el.link || e.el.link || a.mountId === e.el.id || e.mountId === a.el.id) continue;
     const gap = e.el.x - a.el.x - (a.len + e.len) / 2;
-    if (gap < 0.2) add('warn', e.el.id, (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.');
+    if (gap < 0.2) add('warn', e.el.id, (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.', 'Layout allowance', 'overlap');
   }
   for (const R of b.placed) {
     const nm = (R.el.desig || R.defn.desig) + ' (' + R.defn.short.toLowerCase() + ')';
@@ -338,26 +315,4 @@ export function polyDist(A, B) {
   for (const p of A) for (let j = 0; j < B.length; j++) dmin = Math.min(dmin, ptSeg2(p, B[j], B[(j + 1) % B.length]));
   for (const p of B) for (let j = 0; j < A.length; j++) dmin = Math.min(dmin, ptSeg2(p, A[j], A[(j + 1) % A.length]));
   return dmin;
-}
-// Shortest distance between two 3D segments.
-function segDist(p1, q1, p2, q2) {
-  const d1 = [q1[0] - p1[0], q1[1] - p1[1], q1[2] - p1[2]], d2 = [q2[0] - p2[0], q2[1] - p2[1], q2[2] - p2[2]], r = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
-  let s, t;
-  if (a < 1e-9 && e < 1e-9) return Math.sqrt(dot(r, r));
-  if (a < 1e-9) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
-  else {
-    const c = dot(d1, r);
-    if (e < 1e-9) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
-    else {
-      const b = dot(d1, d2), den = a * e - b * b;
-      s = den > 1e-12 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0;
-      t = (b * s + f) / e;
-      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
-      else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
-    }
-  }
-  const x = [p1[0] + d1[0] * s - p2[0] - d2[0] * t, p1[1] + d1[1] * s - p2[1] - d2[1] * t, p1[2] + d1[2] * s - p2[2] - d2[2] * t];
-  return Math.sqrt(dot(x, x));
 }

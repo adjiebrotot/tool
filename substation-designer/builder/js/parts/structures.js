@@ -77,6 +77,14 @@ export const BUNDLE_SP = 0.45;
 export function bundleParts(pts, n, r, o = {}) {
   const sp = o.sp || BUNDLE_SP, t0 = o.t0 || 0, t1 = o.t1 || 0, m = o.m || 'cond';
   if (n < 2 || pts.length < 2) return [{ k: 'tube', pts: pts.map(v => v.slice()), r, m }];
+  // A straight drop has only two terminal points. Add shoulders so
+  // tapering at both ends does not collapse the entire bundle.
+  if (pts.length === 2 && (t0 || t1)) {
+    const [a,b] = pts, L = Math.hypot(...a.map((v,i) => b[i]-v));
+    const at = t => a.map((v,i) => v+t*(b[i]-v));
+    if (L > 0.01) pts = [a, at(Math.min(t0/L, 0.45)), at(1-Math.min(t1/L, 0.45)), b]
+      .filter((_,i) => (i !== 1 || t0) && (i !== 2 || t1));
+  }
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
   const tot = cum[cum.length - 1];
@@ -89,9 +97,16 @@ export function bundleParts(pts, n, r, o = {}) {
   const first = nrm.find(v => v) || [0, 1];
   for (let i = 0; i < nrm.length; i++) if (!nrm[i]) nrm[i] = first;
   const offs = n >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : [[1, 0], [-1, 0]];
+  // On a plumb drop both bundle axes are horizontal.
+  const vertical = !last;
+  const offset = (p, nn, q, w) => [
+    p[0] + nn[0]*q[0]*w + (vertical ? q[1]*w : 0),
+    p[1] + nn[1]*q[0]*w,
+    p[2] + (vertical ? 0 : q[1]*w)
+  ];
   const at = (i, q) => {
     const f = Math.min(1, t0 > 0 ? cum[i] / t0 : 1, t1 > 0 ? (tot - cum[i]) / t1 : 1), w = sp / 2 * f;
-    return [pts[i][0] + nrm[i][0] * q[0] * w, pts[i][1] + nrm[i][1] * q[0] * w, pts[i][2] + q[1] * w];
+    return offset(pts[i], nrm[i], q, w);
   };
   const out = offs.map(q => ({ k: 'tube', pts: pts.map((p, i) => at(i, q)), r, m }));
   const spacer = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L > 0.1) out.push({ k: 'cyl', p: a, a: d.map(v => v / L), len: L, r: 0.02, r2: 0.02, m: 'alu' }); };
@@ -100,7 +115,7 @@ export function bundleParts(pts, n, r, o = {}) {
     let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
     const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), P = [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t);
     const w = Math.min(1, t0 > 0 ? d / t0 : 1, t1 > 0 ? (tot - d) / t1 : 1) * sp / 2, nn = nrm[i];
-    const ps = offs.map(q => [P[0] + nn[0] * q[0] * w, P[1] + nn[1] * q[0] * w, P[2] + q[1] * w]);
+    const ps = offs.map(q => offset(P, nn, q, w));
     if (n >= 4) for (let j = 0; j < 4; j++) spacer(ps[j], ps[(j + 1) % 4]); else spacer(ps[0], ps[1]);
   }
   return out;
@@ -185,6 +200,10 @@ export function portalFrame(g, x, ya, yb, o) {
   if (o.tube) return tubeFrame(g, x, ya, yb, o);
   const { zBot, gd, cw, wb } = o, zTop = zBot + gd, tips = [];
   for (const y of [ya, yb]) {
+    if (o.leg && !o.leg(x, y, zTop, 'lattice', o.peak)) {
+      if (o.peak > 0) tips.push([x, y, zTop + o.peak + 0.18]);
+      continue;
+    }
     const z0 = pier(g, x, y, wb + 0.45, cw + 0.45);
     latColumn(g, x, y, z0, zTop, wb, cw, cw, o.colBr || 'z');
     const d = new Detail(g);
@@ -206,6 +225,10 @@ export function tubeFrame(g, x, ya, yb, o) {
   const bd = r2(Math.max(0.45, o.gd * 0.7)), zTop = o.zBot + bd, tips = [];
   const rb = r2(0.17 + 0.006 * zTop), rt = r2(Math.max(0.12, rb * 0.65));
   for (const y of [ya, yb]) {
+    if (o.leg && !o.leg(x, y, zTop, 'tubular', o.peak)) {
+      if (o.peak > 0) tips.push([x, y, zTop + o.peak + 0.14]);
+      continue;
+    }
     const z0 = pier(g, x, y, 2 * rb + 0.6, 2 * rb + 0.6);
     g.box(x, y, z0, 2 * rb + 0.25, 2 * rb + 0.25, 0.04, 'steel');
     const d = new Detail(g);

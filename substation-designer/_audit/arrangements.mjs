@@ -1,0 +1,101 @@
+// node substation-designer/_audit/arrangements.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { generate, lastFit } from '../builder/js/generator.js';
+import { runChecks } from '../builder/js/checks.js';
+import { edgeRoom } from '../builder/js/clearances.js';
+import { layout } from '../builder/js/layout.js';
+import { normalise, figs } from '../builder/js/model.js';
+import { bundleParts } from '../builder/js/parts/structures.js';
+
+const templates = JSON.parse(readFileSync(new URL('../builder/templates.json', import.meta.url)));
+const site = { ...templates.dist66.options, siteMode: 'fixed' };
+assert.equal(generate({ ...site, W: 30, D: 30, scheme: 'dbb' }), null);
+assert.match(lastFit.message, /single busbar/i);
+assert.match(lastFit.message, /×/);
+for (const ll of [
+  [[0,0],[0,0.0003],[0.0003,0.0003],[0.0003,0]],
+  [[0,0],[0.002,0.002],[0.002,0],[0,0.002]]
+]) {
+  assert.equal(generate({ ...site, plot: { ll } }), null);
+  assert.equal(lastFit.ok, false);
+  assert.ok(lastFit.message);
+}
+const notch = [[0,0],[20,0],[20,20],[11,20],[10,9],[9,20],[0,20]];
+assert.ok(edgeRoom([3,15],[17,15],notch) < 0);
+assert.equal(edgeRoom([3,8],[17,8],notch), 1);
+const { W,D } = templates.sec132.design.site;
+const rotated = generate({ ...templates.sec132.options, siteMode: 'fixed', W: D, D: W });
+assert.ok(rotated, lastFit?.message);
+assert.equal(lastFit.angle, 90);
+assert.deepEqual([rotated.site.W,rotated.site.D], [D,W]);
+
+function inspect(raw) {
+  assert.ok(raw, lastFit?.message);
+  const d = normalise(JSON.parse(JSON.stringify(raw)));
+  const S = layout(d);
+  assert.deepEqual(runChecks(S,d).filter(c => c.sev === 'error'), []);
+  return { d, S };
+}
+inspect(rotated);
+assert.equal(generate({ ...templates.dist66.options, kv: 33, scheme: 'mtb' }), null);
+assert.match(lastFit.message, /pantograph/);
+const rack = inspect(generate({ ...templates.dist66.options, kv: 33, mva: 5, txs: 3 }));
+assert.equal(lastFit, null);
+const y = rack.d.yards[0];
+assert.equal(figs(y).p, 1.5);
+assert.equal(figs(y).W, 6.45);
+const tx = y.bays.find(b => b.kind === 'tx'), line = y.bays.find(b => b.kind === 'line');
+assert.equal(tx.side, -line.side);
+assert.deepEqual(tx.eq.map(e => e.type), ['ds','cb','vt','ct','sa']);
+assert.deepEqual(line.eq.map(e => e.type), ['ds','cb','ct','ds','vt','sa','gantry']);
+
+const dbb = inspect(generate({ ...templates.dbb150.options, txs: 3, spares: 0, dsType: 'pg' }));
+assert.deepEqual(dbb.d.yards[0].bays.map(b => b.name),
+  ['Line 1','Line 2','Transformer 1','Bus coupler','Transformer 2','Transformer 3','Line 3','Line 4']);
+for (const b of dbb.S.bays.filter(b => b.bay.kind !== 'coupler')) {
+  const selectors = b.placed.filter(r => r.el.bus);
+  assert.equal(selectors.filter(r => r.P.state === 'open').length, 1);
+  for (const r of selectors) for (const [k,t] of r.term.entries()) {
+    assert.ok(b.conds.some(c => c.k === k && [c.local[0],c.local.at(-1)].some(p =>
+      p.every((v,i) => Math.abs(v-t.b[i]) < 1e-6))), 'collector on phase side terminal');
+  }
+}
+const { d,S } = inspect(templates.zone132.design);
+const incoming = S.bays.find(b => b.bay.kind === 'line');
+for (const r of incoming.placed.filter(r => ['sa','cvt'].includes(r.el.type))) {
+  for (const [k,t] of r.term.entries()) {
+    const tap = incoming.conds.find(c => c.kind === 'tee' && c.k === k &&
+      c.local[0].every((v,i) => Math.abs(v-t.t[i]) < 1e-6));
+    assert.ok(tap && tap.local.at(-1)[2] > t.t[2], 'individual shunt tap');
+    assert.equal(tap.local.at(-1)[0],t.t[0]);
+  }
+}
+const buses = d.yards.flatMap(y => y.buses.map(b => b.id));
+assert.equal(new Set(buses).size, buses.length);
+const units = d.items.filter(t => t.type === 'tx');
+assert.equal(new Set(units.map(t => t.ner)).size, units.length);
+for (const t of units) {
+  const ner = S.items[t.ner];
+  assert.equal(S.nerOf.get(t.id).id,t.ner);
+  const lv = S.connections.find(c => c.kind === 'lvNeutral' && c.o === t.id);
+  assert.deepEqual(lv.pts[0],S.items[t.id].term.ln);
+  assert.deepEqual(lv.pts.at(-1),ner.toWorld(ner.out.entry));
+  assert.ok(S.connections.some(c => c.kind === 'earth' && c.o === t.ner && c.pts.at(-1)[2] === -0.6));
+}
+const missing = structuredClone(d);
+missing.items = missing.items.filter(i => i.id !== units[0].ner);
+const broken = layout(missing);
+assert.ok(runChecks(broken,missing).some(c => c.code === 'neutral'));
+assert.ok(!broken.connections.some(c => c.o === units[0].id && c.kind === 'lvNeutral'));
+
+// Deliberately inject geometry errors, independently of the bay centre lines.
+const lead = S.prims.find(p => p.k === 'tube' && p.phase === 0 && p.L === 'cond');
+const base = S.prims.find(p => p.m === 'conc' && p.k === 'box' && p.L === 'eq');
+S.prims.push({ ...lead, phase: 1 }, { ...base, o: 'other', yaw: 0.5 }, { ...base, c: [-1,1,0] });
+const findings = runChecks(S,d);
+for (const code of ['wire','foundation','boundary']) assert.ok(findings.some(f => f.code === code),code);
+const quad = bundleParts([[0,0,8],[0,0,5]],4,0.02,{t0:0.5,t1:0.5}).filter(p => p.k === 'tube');
+assert.equal(new Set(quad.map(p => p.pts[1].join())).size,4);
+assert.ok(quad.every(p => p.pts[0][2] === 8 && p.pts.at(-1)[2] === 5));
+console.log('Site refusals, rotation, AIS rows, phase contacts, neutral circuits and geometry checks passed.');

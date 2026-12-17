@@ -65,7 +65,7 @@ def({
       d.cyl(0, y, z0 + 0.14, 0.16, 0.017, 'galv');
       if (c.Um >= 362 && n >= 3) stays(g, 0, y, z - uh - joint / 2, z - uh - 0.1, Rg * 0.8);
       g.tube([[Rf * 1.25, y, z0 + 0.16], [xc, y, z0 + 0.1], [xc, y, zc + 0.22]], 0.012, 'cu');
-      g.tube([[xc, y, zc], [xc, y, 0.15], [xc + 0.1, y, 0], [xc + 0.1, y, -0.4]], 0.012, 'cu');
+      g.tube([[xc, y, zc], [xc, y, 0.15], [xc + 0.1, y, 0], [xc + 0.1, y, -0.4]], 0.012, 'cu').earthTail = true;
       term.push({ t: [0, y, z + 0.17] });
       ctx.live.push({ k, lowZ: z, insBase: zb, halfW: big ? Rg + 0.04 : r });
     });
