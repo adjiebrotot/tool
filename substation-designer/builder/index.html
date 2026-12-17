@@ -235,11 +235,15 @@
   </footer>
 </main>
 
-<!-- The start: a blank site, the Quick Builder or a template. Shown on a first visit and from Quick start. -->
+<!-- The start: a template (or a blank site) or the Quick Builder, one at a time. Shown on a first visit and from Quick start. -->
 <div class="sdb-overlay" id="sdbStart" hidden data-no-persist>
   <div class="sdb-dlg" role="dialog" aria-modal="true" aria-labelledby="sdbStartTitle" tabindex="-1">
     <div class="sdb-dlg-head">
       <h2 id="sdbStartTitle">Start a substation</h2>
+      <div class="seg-group sdb-start-mode" id="sdbStartMode" role="group" aria-label="Start from" data-seg-fit="off">
+        <button type="button" class="seg-btn" data-val="tpl" aria-pressed="false"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Template</button>
+        <button type="button" class="seg-btn" data-val="qb" aria-pressed="false"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg>Quick Builder</button>
+      </div>
       <button type="button" class="btn-bare sdb-dlg-close" id="sdbStartClose" data-icon="close" title="Close" aria-label="Close"></button>
     </div>
     <div class="sdb-dlg-body" id="sdbStartBody"></div>

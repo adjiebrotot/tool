@@ -1,5 +1,10 @@
-/* The start dialog: the Quick Builder (a short form that lays out a whole substation), the
-   templates, and a blank site. Opened on a first visit and from Quick start. */
+/* The start dialog: a template (or a blank site), or the Quick Builder, a short form that lays
+   out a whole substation, one at a time by the switch in its head. Opened on a first visit and
+   from Quick start. The Quick Builder's form goes in the order the facts usually arrive (the land,
+   the voltages and bays, the switchgear, the transformers and their lower voltage, the site
+   works), and beside it a sketch of the plan and the single line diagram redraws as it changes
+   (preview.js), with a picture of the plant each choice stands for. The templates' cards are the
+   same sketches, small. */
 
 import { QB_DEFAULTS, TEMPLATES, generate, lastFit } from '../generator.js';
 import { SCHEMES } from '../model.js';
@@ -7,17 +12,20 @@ import { CLASSES } from '../classes.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
 import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
+import { planSketch, sldSketch } from './preview.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 
 export function createStart(app, overlay, body) {
   const dlg = overlay.querySelector('.sdb-dlg');
+  const modeSeg = overlay.querySelector('#sdbStartMode');
   let qb = Object.assign({}, QB_DEFAULTS, app.qb || {});
   let lastFocus = null;
-  // The templates' plans are pictures drawn beforehand (_build/template-thumbs.mjs), one for each
-  // theme: drawing nine whole substations here made the dialog slow to open
-  const IMG = new URL('../../img/tpl/', import.meta.url).href;
-  const thumbSrc = id => IMG + id + '-' + (document.body.classList.contains('light') ? 'light' : 'dark') + '.webp';
+  // Template or Quick Builder: the reader's last pick while the page is open; the first time, the
+  // Quick Builder for one who has used it (the mini cache keeps its form), else the templates
+  let mode = null;
+  // The field last touched, picked out in the sketches and given a picture
+  let focusKey = null;
   // One small compressed request for the worked designs, only when Quick
   // start is opened. Never wait on the network: custom designs, offline opens
   // and early clicks can all use the local generator.
@@ -45,24 +53,15 @@ export function createStart(app, overlay, body) {
     }
     return generate(options);
   }
-  function syncThumbs() {
-    if (overlay.hidden) return;
-    for (const im of body.querySelectorAll('img[data-tpl]')) {
-      const src = thumbSrc(im.dataset.tpl);
-      if (im.src !== src) im.src = src;
-    }
-  }
-  new MutationObserver(syncThumbs)
-    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
   function open() {
     lastFocus = document.activeElement;
     // What the reader last set (a plot drawn on the map too), restored from the mini cache after this was made
     qb = Object.assign({}, QB_DEFAULTS, app.qb || {});
     loadTemplates();
+    if (!mode) mode = app.qb ? 'qb' : 'tpl';
+    focusKey = null;
     overlay.hidden = false;
     render();
-    syncThumbs();
     document.body.classList.add('sdb-modal-open');
     dlg.focus();
   }
@@ -82,81 +81,166 @@ export function createStart(app, overlay, body) {
     else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
   });
   document.getElementById('sdbStartClose').addEventListener('click', close);
+  for (const b of modeSeg.querySelectorAll('.seg-btn')) b.addEventListener('click', () => setMode(b.dataset.val));
 
-  function set(k, v) { qb[k] = v; app.qb = Object.assign({}, qb); render(true); }
+  function setMode(m) {
+    const changed = mode !== m;
+    mode = m;
+    for (const b of modeSeg.querySelectorAll('.seg-btn')) {
+      const on = b.dataset.val === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    const shell = body.querySelector('.sdb-start');
+    if (!shell) return;
+    shell.dataset.mode = mode;
+    shell.querySelector('.sdb-qbpane').hidden = mode !== 'qb';
+    shell.querySelector('.sdb-tplpane').hidden = mode !== 'tpl';
+    if (mode === 'tpl') drawThumbs();
+    else drawPreview();
+    if (changed) body.scrollTop = 0;
+  }
+
+  // The form is rebuilt once the event that changed it is over: a Tab out of a number box has
+  // moved the focus by then, and the new form gives it back to the same field
+  let queued = 0;
+  function set(k, v) {
+    qb[k] = v; focusKey = k; app.qb = Object.assign({}, qb);
+    if (!queued) queued = setTimeout(() => { queued = 0; if (!overlay.hidden) render(true); }, 0);
+  }
+  // A field row, tagged with the option it sets: the sketches follow the field in focus
+  const at = (k, row) => { row.dataset.k = k; return row; };
 
   function render(keep) {
     const sc = keep ? body.scrollTop : 0;
-    const active = keep && document.activeElement && document.activeElement.id;
+    // The field in focus, found again in the new form by the option it sets
+    const ae = document.activeElement, row = keep && ae && body.contains(ae) ? ae.closest('[data-k]') : null;
+    const again = row ? [row.dataset.k, [...row.querySelectorAll('input, select, button')].indexOf(ae)] : null;
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
-    left.appendChild(h('h3', { html: '<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg>Quick Builder' }));
-    left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the voltage, the scheme and the bays. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
+    left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages and the bays, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
     const kvOpts = CLASSES.map(c => [c.kv, c.kv + ' kV']);
     const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
     if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
     if (qb.lv < 33 && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
-    // Keep a selected scheme visible after a voltage change. The
-    // generator explains incompatible choices before replacing the drawing.
-    left.appendChild(group('Substation',
-      text({ label: 'Name', value: qb.title, onChange: v => set('title', v || 'New substation') }),
-      two(select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) }),
-        select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => qb.kv > 33 || k !== 'mtb' || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) })),
-      two(select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) }),
-        select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
-      select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) })));
-    const cnt = (k, label, max) => num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) });
-    left.appendChild(group('Bays',
-      h('div', { class: 'sdb-four-col' }, cnt('lines', 'Lines', 16), cnt('cables', 'Cables', 16), cnt('txs', 'Transformers', 8), cnt('spares', 'Future', 8)),
-      qb.scheme === 'bh' ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
-    if (qb.txs > 0) {
-      left.appendChild(group('Transformers and the lower voltage',
-        two(num({ label: 'Rating each', unit: 'MVA', value: qb.mva, min: 5, max: 1500, step: 5, onChange: v => set('mva', v || 60) }),
-          select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, onChange: v => set('lv', +v) })),
-        two(select({ label: 'Lower voltage side', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']].filter(([k]) => qb.lv >= 33 || k !== 'outdoor'), onChange: v => set('lvMode', v) }),
-          qb.lvMode === 'outdoor' ? num({ label: 'Its feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) }) : h('div')),
-        qb.lvMode === 'outdoor' && qb.lvFeeders > 0 ? select({ label: 'Outgoing feeder connection', value: qb.feederConn,
-          opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) }) : null,
-        two(select({ label: 'HV connection', value: qb.hvConn, opts: [['bush', 'Open bushings'], ['cable', 'Cable']], tip: '', tipOpts: {
-          bush: 'a strung connection from the bay\'s arresters to bushings on the tank cover.',
-          cable: 'sealing ends at the end of the bay and a cable to an oil-filled cable box on the tank (EN 50299), for a tight site or a GIS.' }, onChange: v => set('hvConn', v) }),
-          select({ label: 'LV connection', value: qb.lvConn, opts: [['auto', 'Cable to 36 kV, else bushings'], ['cable', 'Cable'], ['bush', 'Open bushings']], tip: '', tipOpts: {
-            auto: 'the usual choice: a cable box up to 36 kV, where the LV side goes to switchgear, and open bushings above.',
-            cable: 'a cable box on the tank at any LV voltage, oil-filled above 52 kV.',
-            bush: 'open bushings at any LV voltage; an outdoor LV yard then lands the span on a gantry across the road.' }, onChange: v => set('lvConn', v) }))));
-    }
+
+    // 1. The site: what is known first, the name and the land it goes on
     const site = group('Site',
-      select({ label: 'Land', value: qb.siteMode, opts: [['auto', 'Sized to fit the design'], ['fixed', 'A plot I have']], onChange: v => set('siteMode', v) }));
+      two(at('title', text({ label: 'Name', value: qb.title, onChange: v => set('title', v || 'New substation') })),
+        at('siteMode', select({ label: 'Land', value: qb.siteMode, opts: [['auto', 'Sized to fit the design'], ['fixed', 'A plot I have']], onChange: v => set('siteMode', v) }))));
     const plot = plotOf(qb);
     if (qb.siteMode === 'fixed' && plot) {
       const f = outlineWords(llToXY(plot.ll, { lat: plot.ll[0][0], lon: plot.ll[0][1], a: 0 }));
-      site.appendChild(h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides where it fits that way, and at another angle where it does not.' }));
-      site.appendChild(h('div', { class: 'sdb-qb-plot' },
-        h('button', { type: 'button', class: 'btn-secondary', text: 'Redraw on the map', onclick: drawPlot }),
-        h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; app.qb = Object.assign({}, qb); render(true); } })));
+      site.appendChild(at('plot', h('div', { class: 'sdb-qb-plotrow' },
+        h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides where it fits that way, and at another angle where it does not.' }),
+        h('div', { class: 'sdb-qb-plot' },
+          h('button', { type: 'button', class: 'btn-secondary', text: 'Redraw on the map', onclick: drawPlot }),
+          h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; focusKey = 'plot'; app.qb = Object.assign({}, qb); render(true); } })))));
     } else if (qb.siteMode === 'fixed') {
-      site.appendChild(two(num({ label: 'Width, east to west', unit: 'm', value: qb.W, min: 30, max: 1500, step: 5, onChange: v => set('W', v || 140) }), num({ label: 'Depth, north to south', unit: 'm', value: qb.D, min: 30, max: 1500, step: 5, onChange: v => set('D', v || 110) })));
-      site.appendChild(h('div', { class: 'sdb-qb-plot' },
-        h('button', { type: 'button', class: 'btn-secondary', text: 'Draw it on a map instead', title: 'Trace the plot\'s real outline on OpenStreetMap', onclick: drawPlot })));
+      site.appendChild(two(at('W', num({ label: 'Width, east to west', unit: 'm', value: qb.W, min: 30, max: 1500, step: 5, onChange: v => set('W', v || 140) })),
+        at('D', num({ label: 'Depth, north to south', unit: 'm', value: qb.D, min: 30, max: 1500, step: 5, onChange: v => set('D', v || 110) }))));
+      site.appendChild(at('plot', h('div', { class: 'sdb-qb-plot' },
+        h('button', { type: 'button', class: 'btn-secondary', text: 'Draw it on a map instead', title: 'Trace the plot\'s real outline on OpenStreetMap', onclick: drawPlot }))));
     }
-    site.appendChild(toggle({ label: 'Control building', value: qb.building, onChange: v => set('building', v) }));
-    site.appendChild(toggle({ label: 'Lightning masts', value: qb.masts, onChange: v => set('masts', v) }));
-    site.appendChild(toggle({ label: 'Roads', value: qb.roads, onChange: v => set('roads', v) }));
-    site.appendChild(toggle({ label: 'Cable trenches', value: qb.trenches, onChange: v => set('trenches', v) }));
     left.appendChild(site);
-    const n = qb.lines + qb.cables + qb.txs + qb.spares;
-    left.appendChild(h('p', { class: 'sdb-qb-sum', text: summary(qb, n) }));
-    left.appendChild(h('div', { class: 'sdb-qb-go' },
-      h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: build }),
-      h('button', { type: 'button', class: 'btn-secondary', text: '↺ Restore defaults', title: 'The form back to its defaults', onclick: () => { qb = Object.assign({}, QB_DEFAULTS); app.qb = null; render(true); } })));
 
-    // Only the form changes. Keep the thumbnail elements (and decoded images)
-    // mounted through input changes and when reopening the dialog.
+    // 2. The voltages and the circuits the busbar serves, from the network plan
+    const cnt = (k, label, max) => at(k, num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) }));
+    const lvSel = at('lv', select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', +v) }));
+    if (!qb.txs) lvSel.querySelector('select').disabled = true;
+    left.appendChild(group('Voltages and bays',
+      two(at('kv', select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) })), lvSel),
+      h('div', { class: 'sdb-four-col' }, cnt('lines', 'Lines', 16), cnt('cables', 'Cables', 16), cnt('txs', 'Transformers', 8), cnt('spares', 'Future', 8))));
+
+    // 3. How the bays are switched: the scheme for the bays and the security asked of them, then
+    //    the plant. Keep a selected scheme visible after a voltage change: the generator explains
+    //    a choice that does not go with it before replacing the drawing.
+    left.appendChild(group('Busbars and switchgear',
+      two(at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => qb.kv > 33 || k !== 'mtb' || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) })),
+        at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) }))),
+      two(at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
+        at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),
+      qb.scheme === 'bh' ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
+
+    // 4 and 5. The transformers, then the lower voltage side they feed
+    if (qb.txs > 0) {
+      left.appendChild(group('Transformers',
+        two(at('mva', num({ label: 'Rating each', unit: 'MVA', value: qb.mva, min: 5, max: 1500, step: 5, onChange: v => set('mva', v || 60) })),
+          at('hvConn', select({ label: 'HV connection', value: qb.hvConn, opts: [['bush', 'Open bushings'], ['cable', 'Cable']], tip: '', tipOpts: {
+            bush: 'a strung connection from the bay\'s arresters to bushings on the tank cover.',
+            cable: 'sealing ends at the end of the bay and a cable to an oil-filled cable box on the tank (EN 50299), for a tight site or a GIS.' }, onChange: v => set('hvConn', v) })))));
+      const lvSide = group('Lower voltage side',
+        two(at('lvMode', select({ label: 'Switchgear', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']].filter(([k]) => qb.lv >= 33 || k !== 'outdoor'), onChange: v => set('lvMode', v) })),
+          at('lvConn', select({ label: 'LV connection', value: qb.lvConn, opts: [['auto', 'Cable to 36 kV, else bushings'], ['cable', 'Cable'], ['bush', 'Open bushings']], tip: '', tipOpts: {
+            auto: 'the usual choice: a cable box up to 36 kV, where the LV side goes to switchgear, and open bushings above.',
+            cable: 'a cable box on the tank at any LV voltage, oil-filled above 52 kV.',
+            bush: 'open bushings at any LV voltage; an outdoor LV yard then lands the span on a gantry across the road.' }, onChange: v => set('lvConn', v) }))));
+      if (qb.lvMode === 'outdoor') lvSide.appendChild(two(at('lvFeeders', num({ label: 'Feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) })),
+        qb.lvFeeders > 0 ? at('feederConn', select({ label: 'Feeder connection', value: qb.feederConn,
+          opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) })) : h('div')));
+      left.appendChild(lvSide);
+    }
+
+    // 6. The site works round the plant
+    left.appendChild(group('Site works', h('div', { class: 'sdb-qb-works' },
+      at('building', toggle({ label: 'Control building', value: qb.building, onChange: v => set('building', v) })),
+      at('masts', toggle({ label: 'Lightning masts', value: qb.masts, onChange: v => set('masts', v) })),
+      at('roads', toggle({ label: 'Roads', value: qb.roads, onChange: v => set('roads', v) })),
+      at('trenches', toggle({ label: 'Cable trenches', value: qb.trenches, onChange: v => set('trenches', v) })))));
+    left.addEventListener('focusin', e => {
+      const r = e.target.closest('[data-k]');
+      if (r && r.dataset.k !== focusKey) { focusKey = r.dataset.k; drawPreview(); }
+    });
+
+    // Only the form changes. The sketches and the template cards stay mounted.
     const form = body.querySelector('.sdb-start-left');
     if (form) form.replaceWith(left);
-    else body.appendChild(h('div', { class: 'sdb-start' }, left, templates()));
+    else body.appendChild(h('div', { class: 'sdb-start' }, h('div', { class: 'sdb-qbpane' }, left, previewPane()), templates()));
+    setMode(mode);
     body.scrollTop = sc;
-    if (active) { const el = document.getElementById(active); if (el) el.focus(); }
+    if (again) {
+      const el = [...body.querySelectorAll('[data-k="' + again[0] + '"] input, [data-k="' + again[0] + '"] select, [data-k="' + again[0] + '"] button')][Math.max(0, again[1])];
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+    }
   }
+
+  // The Quick Builder's right side: the two sketches, what it will build, and Build
+  function previewPane() {
+    return h('div', { class: 'sdb-start-right sdb-pv-pane' },
+      h('figure', { class: 'sdb-pv-fig sdb-pv-fig-plan' }, h('figcaption', {}, h('span', { text: 'Plan' }), h('span', { class: 'sdb-pv-note' })), h('div', { class: 'sdb-pv-box sdb-pv-plan' })),
+      h('figure', { class: 'sdb-pv-fig' }, h('figcaption', {}, h('span', { text: 'Single line diagram' })), h('div', { class: 'sdb-pv-box sdb-pv-sld' })),
+      h('p', { class: 'sdb-qb-sum', 'aria-live': 'polite' }),
+      h('div', { class: 'sdb-qb-go' },
+        h('button', { type: 'button', class: 'btn-primary', text: 'Build the substation', onclick: build }),
+        h('button', { type: 'button', class: 'btn-secondary', text: '↺ Restore defaults', title: 'The form back to its defaults', onclick: () => { qb = Object.assign({}, QB_DEFAULTS); app.qb = null; focusKey = null; render(true); } })));
+  }
+  /* The sketches fill the pane's width. Beside the form, where the pane stays in view, they share
+     the height the dialog shows, each in proportion to the height it would take; under the form
+     (a narrow screen) each takes its own. */
+  function drawPreview() {
+    const pane = body.querySelector('.sdb-pv-pane');
+    if (!pane || pane.closest('[hidden]')) return;
+    const planBox = pane.querySelector('.sdb-pv-plan'), sldBox = pane.querySelector('.sdb-pv-sld');
+    // The words first: the room left for the sketches is measured with them in place
+    pane.querySelector('.sdb-pv-note').textContent = qb.siteMode === 'fixed' ? 'Your plot to the same scale. Build fits the yard into it.' : 'North up, the site sized to fit';
+    const sum = pane.querySelector('.sdb-qb-sum');
+    sum.classList.remove('sdb-qb-failed');
+    sum.removeAttribute('role');
+    sum.textContent = summary(qb, qb.lines + qb.cables + qb.txs + qb.spares);
+    const W = planBox.clientWidth || 520;
+    const P = planSketch(qb), D = sldSketch(qb);
+    let hp = Math.min(P.heightFor(W), Math.round(W * 1.1)), hs = Math.min(D.heightFor(W), Math.round(W * 0.8));
+    if (getComputedStyle(pane).position === 'sticky') {
+      const room = body.clientHeight - (pane.offsetHeight - planBox.clientHeight - sldBox.clientHeight) - 2;
+      if (hp + hs > room) { const sc = room / (hp + hs); hp = Math.max(180, Math.round(hp * sc)); hs = Math.max(110, room - hp); }
+    }
+    planBox.innerHTML = P.svg(W, hp, focusKey);
+    sldBox.innerHTML = D.svg(W, hs, focusKey);
+  }
+  let resizing = 0;
+  window.addEventListener('resize', () => {
+    if (overlay.hidden || mode !== 'qb' || resizing) return;
+    resizing = requestAnimationFrame(() => { resizing = 0; drawPreview(); });
+  });
 
   // Opens the map over the form; the plot it gives back replaces the width and depth
   let drawing = false;
@@ -214,24 +298,34 @@ export function createStart(app, overlay, body) {
     if (say.length) app.toast(say.join(' '), 'ok');
   }
 
+  // The templates: their sketches are drawn the first time the Template side is shown
   function templates() {
-    const right = h('div', { class: 'sdb-start-right' });
-    right.appendChild(h('h3', { text: 'Templates' }));
-    right.appendChild(h('p', { class: 'sdb-start-lede', text: 'Worked layouts in the common schemes, each one checked clean. Open one and change it.' }));
+    const pane = h('div', { class: 'sdb-tplpane' });
+    pane.appendChild(h('p', { class: 'sdb-start-lede', text: 'Worked layouts in the common schemes, each one checked clean. Open one and change it.' }));
     const grid = h('div', { class: 'sdb-tpls' });
     for (const t of TEMPLATES) {
-      const th = h('span', { class: 'sdb-tpl-thumb', 'aria-hidden': 'true' });
-      const im = document.createElement('img');
-      im.alt = ''; im.width = 400; im.height = 250; im.decoding = 'async'; im.dataset.tpl = t.id;
-      im.loading = 'lazy';
-      th.appendChild(im);
+      const th = h('span', { class: 'sdb-tpl-thumb', 'aria-hidden': 'true', 'data-tpl': t.id },
+        h('span', { class: 'sdb-tpl-view', 'data-cap': 'Plan' }), h('span', { class: 'sdb-tpl-view', 'data-cap': 'SLD' }));
       grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { const design = designFor(t.o); if (!design) return app.toast(lastFit.message, 'warn'); app.load(design, 'Template: ' + t.name); close(); } },
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
-    right.appendChild(grid);
-    right.appendChild(h('div', { class: 'sdb-blank' }, h('p', { text: 'Or start from an empty site and drag in a switchyard, bays and plant yourself.' }),
+    pane.appendChild(grid);
+    pane.appendChild(h('div', { class: 'sdb-blank' }, h('p', { text: 'Or start from an empty site and drag in a switchyard, bays and plant yourself.' }),
       h('button', { type: 'button', class: 'btn-secondary', text: 'Blank site', onclick: () => { app.blank(); close(); } })));
-    return right;
+    return pane;
+  }
+  // Each card's plan and diagram share its width in proportion to their shapes, at one height
+  function drawThumbs() {
+    const TW = 320, TH = 124;
+    for (const th of body.querySelectorAll('.sdb-tpl-thumb[data-tpl]:not([data-drawn])')) {
+      const t = TEMPLATES.find(x => x.id === th.dataset.tpl), o = { ...QB_DEFAULTS, ...t.o };
+      const P = planSketch(o, { compact: true }), D = sldSketch(o, { compact: true });
+      const wp = Math.round(Math.max(0.34, Math.min(0.62, P.aspect / (P.aspect + D.aspect))) * TW), ws = TW - wp;
+      th.style.gridTemplateColumns = 'minmax(0, ' + wp + 'fr) minmax(0, ' + ws + 'fr)';
+      th.children[0].innerHTML = P.svg(wp, TH);
+      th.children[1].innerHTML = D.svg(ws, TH);
+      th.dataset.drawn = '';
+    }
   }
 
   function summary(o, n) {
