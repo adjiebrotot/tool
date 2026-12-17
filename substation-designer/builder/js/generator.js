@@ -14,7 +14,11 @@
    yard's equipment pitch. Everything here is a starting point: every figure stays a parameter.  */
 
 import { knit } from './net.js';
-import { blankDesign, newYard, newEl, figs, today } from './model.js';
+import { fitPlot } from './plotfit.js';
+import { sdist, fenceOf } from './plot.js';
+import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
+import { runChecks } from './checks.js';
+import { ruleIssues } from './rules.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN } from './classes.js';
 import { layout as buildLayout } from './layout.js';
@@ -64,7 +68,88 @@ export function generate(input) {
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
   placeSecondary(ctx);
   fitSite(ctx);
+  lastFit = ctx.fit || null;
+  if (lastFit && !o.probe) {
+    // Short of the room the fit keeps round the plant: what the checks say stands outside, and
+    // what else they find; with the room, only what the masts could not shield
+    if (!lastFit.ok) Object.assign(lastFit, offPlot(d));
+    else Object.assign(lastFit, { off: 0, bad: ctx.unshielded > 0 ? 1 : 0 });
+    if (!lastFit.off) lastFit.ok = true;
+    // A gate squeezed against the fence counts half a warning, as having no roads at all does
+    if (lastFit.looseGate) lastFit.bad += 0.5;
+    /* A drawn plot too small for the ring road: one road in along the transformers instead, the way
+       compact substations are reached, and failing that no roads at all. The first that goes in
+       clean, else the one that leaves the fewest things outside, then the fewest other warnings
+       (roads kept where it is a tie, and a squeezed gate kept over no roads).                    */
+    if ((lastFit.off || lastFit.bad) && o.roads && !o.fallback) {
+      const worse = (a, b) => a.off > b.off || (a.off === b.off && a.bad > b.bad);
+      const ring = lastFit;
+      let best = { d, fit: ring };
+      // In full (masts, trenches, the checks): kept if better than the best so far; true if clean
+      const full = (alt, mark) => {
+        const d2 = generate(Object.assign({}, o, alt, { fallback: true })), f2 = lastFit;
+        if (!f2) return false;
+        const q = { off: f2.off || 0, bad: (f2.bad || 0) + (alt.roads === false ? 0.5 : 0) };
+        if (worse(best.fit, q)) best = { d: d2, fit: Object.assign({}, f2, q, { [mark]: true }, alt.order ? { order: alt.order } : {}) };
+        return !q.off && !q.bad;
+      };
+      // Quickly (the works alone, no masts, no trenches): how much room the fit leaves, short if below 0
+      const quick = (alt, mark) => {
+        const d2 = generate(Object.assign({}, o, alt, { masts: false, trenches: false, fallback: true, probe: true }));
+        const p = { alt, mark, room: lastFit ? lastFit.room : -1e9, sig: d2.yards.map(y => y.bays.map(b => b.name + '@' + b.col).join()).join('|') };
+        tried.push(p);
+        return p;
+      };
+      /* The ring closes round the whole works whatever the order of the bays; one road or none
+         leaves their outline, so the bays may be set out another way along the busbar, the long
+         ones where the plot is deep (buildBays). The orders are ranked once, on the first way in
+         that comes within REACH of fitting (an order can win 15 m in an L), and the best two with
+         more room than the usual order are built. Only what comes within a little of fitting is
+         built in full (FITS: the checks allow more than the margin the fit keeps).            */
+      const FITS = -2, REACH = 20, tried = [];
+      const ORDERS = o.scheme === 'bh' ? ['rev', 'mid', 'ends'] : ['rev', 'z', 'zr', 'mid', 'ends'];   // (bh: its transformers' diameters are already together)
+      const builtOk = p => p.room >= FITS && (p.built = true) && full(p.alt, p.mark);
+      let ranked = null;
+      const done = (() => {
+        for (const [alt, mark] of (o.ring === false ? [] : [[{ ring: false }, 'oneRoad']]).concat([[{ roads: false }, 'noRoads']])) {
+          const base = quick(alt, mark);
+          if (builtOk(base)) return true;
+          if (o.order) continue;
+          if (!ranked) {
+            if (base.room < -REACH) continue;
+            const seen = new Set([base.sig]);
+            ranked = [];
+            for (const ord of ORDERS) {
+              const p = quick(Object.assign({ order: ord }, alt), mark);
+              if (!seen.has(p.sig) && p.room > base.room + 0.5) ranked.push(p);
+              seen.add(p.sig);
+            }
+            ranked = ranked.sort((a, b) => b.room - a.room).slice(0, 2);
+            for (const p of ranked) if (builtOk(p)) return true;
+          } else for (const r of ranked.slice(0, 1)) if (builtOk(quick(Object.assign({ order: r.alt.order }, alt), mark))) return true;
+        }
+        return false;
+      })();
+      // Nothing went in clean: the quick fit with the most room, if it has more than the ring's, in full
+      if (!done) {
+        const p = tried.filter(t => !t.built).sort((a, b) => b.room - a.room)[0];
+        if (p && p.room > ring.room + 0.5) full(p.alt, p.mark);
+      }
+      lastFit = best.fit;
+      return best.d;
+    }
+  }
   return d;
+}
+// How the last design went into a plot drawn on the map: { ok, short, room, missAccess, oneRoad, noRoads, order, off, bad }, or null
+export let lastFit = null;
+// How many things the checks find outside the fence or off the land (or too near the fence)
+const OFF = /outside the fence|runs off the land|too close to the fence|outside the land/;
+function offPlot(d) {
+  const dn = normalise(JSON.parse(JSON.stringify(d))), S = buildLayout(dn);
+  const ch = runChecks(S, dn, ruleIssues(dn, S)).filter(c => c.sev !== 'info');
+  // (the earth grid is the fence's size whatever goes inside it: not a measure of the layout)
+  return { off: ch.filter(c => OFF.test(c.title)).length, bad: ch.filter(c => !OFF.test(c.title) && !/^Earth grid/.test(c.title)).length };
 }
 
 /* ---- Spacing ----------------------------------------------------------------------------- */
@@ -163,17 +248,39 @@ function buildBays(ctx) {
     }
     return cols;
   };
+  /* The order along the busbar (o.order, tried by the Quick Builder when a drawn plot is tight):
+     alt, a transformer between the other bays (the usual); z, the lines at one end and the
+     transformers at the other, so the long bays on each side take the deep part of the plot; mid
+     and ends, the transformers in the middle or at both ends; rev and zr, alt and z the other way
+     round. A sectionalised busbar keeps its transformers on both sections.                     */
+  const ord = o.order || 'alt';
+  const grp = (N, T) => {
+    // the bays on their own, then the transformers, step columns apart
+    const cols = N.map(b => Object.assign({ side: 1 }, b));
+    T.forEach((t, i) => { if (i) for (let g = 1; g < step; g++) cols.push(null); cols.push(Object.assign({ side: txSide }, t)); });
+    return cols;
+  };
+  const rgrp = (N, T) => { const g = grp(N, T); return g.reverse(); };
   let cols;
   const southSp = south;
   if (S === 'sbbs' || S === 'dbb' || S === 'mtb') {
     const half = a => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
     const [nA, nB] = half(north), [tA, tB] = half(txs);
-    const A = arrange(nA, tA), B = arrange(nB, tB);
     const mid = S === 'sbbs' ? (c.kv >= 220 ? [{ kind: 'section' }, null] : [{ kind: 'section' }]) : [{ kind: S === 'dbb' ? 'coupler' : 'tcoupler', side: 1 }];
-    cols = A.concat(mid, B);
+    if ((ord === 'z' || ord === 'zr') && S !== 'sbbs') cols = grp(north, []).concat(mid, grp([], txs));
+    else if (ord === 'z' || ord === 'zr') cols = grp(nA, tA).concat(mid, grp(nB, tB));
+    else if (ord === 'mid') cols = grp(nA, tA).concat(mid, rgrp(nB, tB));
+    else if (ord === 'ends') cols = rgrp(nA, tA).concat(mid, grp(nB, tB));
+    else cols = arrange(nA, tA).concat(mid, arrange(nB, tB));
+  } else if (ord === 'z' || ord === 'zr') cols = grp(north, txs);
+  else if (ord === 'mid' || ord === 'ends') {
+    const half = a => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))], [nA, nB] = half(north);
+    cols = ord === 'mid' ? grp(nA, txs).concat(nB.map(b => Object.assign({ side: 1 }, b))) : rgrp([], txs.slice(0, Math.ceil(txs.length / 2))).concat(north.map(b => Object.assign({ side: 1 }, b)), grp([], txs.slice(Math.ceil(txs.length / 2))));
   } else cols = arrange(north, txs);
   for (const sp of southSp) cols.push(Object.assign({ side: -1 }, sp));
   while (cols.length && cols[cols.length - 1] === null) cols.pop();
+  while (cols.length && cols[0] === null) cols.shift();
+  if (ord === 'rev' || ord === 'zr') cols.reverse();
 
   // Busbars, now the columns are known
   if (S === 'sbbs') {
@@ -320,10 +427,20 @@ function buildBH(ctx) {
   y.buses.push({ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: Ld });
   raiseSpan(y, c, sf, Ld / 2 + G.out1 + 1.7 * c.pitch);
   let li = 0, ti = 0;
+  const dia = [];
   for (let k = 0; k < nD; k++) {
     // Circuit A, past bus 1, is a line; circuit B, past bus 2, a transformer while one is left
     const A = li < lines.length && !(ti < circuits.length && nD - k <= circuits.length - ti && lines.length - li <= 0) ? lines[li++] : null;
     const B = ti < circuits.length ? circuits[ti++] : li < lines.length ? lines[li++] : null;
+    dia.push([A, B]);
+  }
+  // The diameters in the order o.order asks (buildBays): the transformers' first as usual
+  const ord = o.order || 'alt', isT = p => p[1] && p[1].kind === 'tx', tD = dia.filter(isT), lD = dia.filter(p => !isT(p));
+  if (ord === 'rev' || ord === 'zr') dia.reverse();
+  else if (ord === 'mid') dia.splice(0, dia.length, ...lD.slice(0, Math.ceil(lD.length / 2)), ...tD, ...lD.slice(Math.ceil(lD.length / 2)));
+  else if (ord === 'ends') dia.splice(0, dia.length, ...tD.slice(0, Math.ceil(tD.length / 2)), ...lD, ...tD.slice(Math.ceil(tD.length / 2)));
+  for (let k = 0; k < nD; k++) {
+    const [A, B] = dia[k];
     const D = diameterEq(d, c, G, A, B, Ld);
     const bay = { id: 'd' + (k + 1), name: 'Diameter ' + (k + 1) + (D.names.length ? ' (' + D.names.join(', ') + ')' : ''), kind: 'line', col: k, side: 1, eq: D.eq };
     if (D.feeds) { bay.feeds = D.feeds; bay._tx = B.n; }
@@ -714,13 +831,44 @@ function fitSite(ctx) {
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
   for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
-  if (o.roads && Cb) {
-    const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K;
-    const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
+  const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
+  const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
+  const rec = (id, desig, x0, y0, h, L, extra) => {
+    const [dx, dy] = dirOf(h);
+    const it = { id, type: 'road', x: R2(x0 + dx * L / 2), y: R2(y0 + dy * L / 2), rot: h, desig, P: Object.assign({ L: R2(L), W: Wr, cl: 'on', tag: 'off' }, extra) };
+    items.push(it);
+    return { it, s: [x0, y0], dx, dy, L };
+  };
+  const legRect = l => rc(Math.min(l.s[0], l.s[0] + l.dx * l.L) - (l.dx ? 0 : half), Math.min(l.s[1], l.s[1] + l.dy * l.L) - (l.dy ? 0 : half), Math.max(l.s[0], l.s[0] + l.dx * l.L) + (l.dx ? 0 : half), Math.max(l.s[1], l.s[1] + l.dy * l.L) + (l.dy ? 0 : half));
+  // Where the ring would run: the lightning masts keep inside it whether or not it is built
+  const fixedS = txs.length && !hasLVyard && sd < 0, fixedN = txs.length && !hasLVyard && sd > 0;
+  // A short hardstanding to each transformer the bays keep the transformer road away from
+  const apronsTo = () => {
+    for (const T of txs) {
+      const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
+      if (face - K - bundOut <= 2) continue;
+      const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
+      const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
+      items.push(a); aprons.push({ x: T.x, w: Wr, T });
+      civil.push({ r: rc(T.x - Wr / 2 - K, sd * face, T.x + Wr / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
+    }
+  };
+  // The gap between two rectangles in plan
+  const gapOf = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+  // How far west of xE a building of W across x and spanning y0..y1 stands clear of the transformers'
+  // oil (IEC 61936-1's distance to a non-combustible wall, and a little), the bays and the plant
+  const clearWest = (xE, W, y0, y1) => {
+    const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]), lvb ? [[lvb.r, 2]] : []);
+    for (let k = 0; k < 400; k++, xE -= 0.5) {
+      const r = rc(xE - W, y0, xE, y1);
+      if (txs.every(T => gapOf(T.tank, r) >= oilClearance(T.oil).other + 0.6) && !busy.some(([b, m]) => hits(r, b, m))) break;
+    }
+    return xE;
+  };
+  if (o.roads && Cb && o.ring !== false) {
     const busy = allStrips.concat(itemBoxesNow(), lvb ? [lvb.r] : []);
-    const mR = c.kv >= 220 ? 6 : 5;
     const pad = [0, 0, 0, 0];                                  // extra room west, east, south, north
-    const fixedS = txs.length && !hasLVyard && sd < 0, fixedN = txs.length && !hasLVyard && sd > 0, need = 2 * Rc + 2 * (half + 7) + 1;
+    const need = 2 * Rc + 2 * (half + 7) + 1;
     let ring = null;
     for (let tries = 0; tries < 16; tries++) {
       const xL = Cb.x0 - mR - half - pad[0], xR = Cb.x1 + mR + half + pad[1];
@@ -749,20 +897,12 @@ function fitSite(ctx) {
       if (!legsOk) for (let i = 0; i < 4; i++) pad[i] += 1;
     }
     const { xL, xR, yS, yN } = ring;
-    const L1 = xR - xL - 2 * Rc, L2 = yN - yS - 2 * Rc;
-    const rec = (id, desig, x0, y0, h, L, extra) => {
-      const [dx, dy] = dirOf(h);
-      const it = { id, type: 'road', x: R2(x0 + dx * L / 2), y: R2(y0 + dy * L / 2), rot: h, desig, P: Object.assign({ L: R2(L), W: Wr, cl: 'on', tag: 'off' }, extra) };
-      items.push(it);
-      return { it, s: [x0, y0], dx, dy, L };
-    };
     // Four legs meeting at the corners, where they turn on arcs of inside radius R (net.js)
     const S_ = rec('rd1', 'RD1', xL, yS, 0, xR - xL, { tag: 'on', R: Rr });
     const E_ = rec('rd2', 'RD1', xR, yS, 90, yN - yS, { R: Rr });
     const N_ = rec('rd3', 'RD1', xR, yN, 180, xR - xL, { R: Rr });
     const W_ = rec('rd4', 'RD1', xL, yN, 270, yN - yS, { R: Rr });
     main = S_;
-    const legRect = (l, dir) => rc(Math.min(l.s[0], l.s[0] + l.dx * l.L) - (l.dx ? 0 : half), Math.min(l.s[1], l.s[1] + l.dy * l.L) - (l.dy ? 0 : half), Math.max(l.s[0], l.s[0] + l.dx * l.L) + (l.dx ? 0 : half), Math.max(l.s[1], l.s[1] + l.dy * l.L) + (l.dy ? 0 : half));
     civil.push({ r: legRect(S_), dir: 'x' }, { r: legRect(N_), dir: 'x' }, { r: legRect(E_), dir: 'y' }, { r: legRect(W_), dir: 'y' });
     civil.push({ r: rc(xL - half, yS - half, xL + Rc, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yS - half, xR + half, yS + Rc), dir: 'b' }, { r: rc(xR - Rc, yN - Rc, xR + half, yN + half), dir: 'b' }, { r: rc(xL - half, yN - Rc, xL + Rc, yN + half), dir: 'b' });
     // The transformer road: the ring's own leg, or a cross road between the two side legs
@@ -772,15 +912,7 @@ function fitSite(ctx) {
         txRoad = rec('rd5', 'RD1', xL + Wr / 2, roadY, 0, xR - xL - Wr, { tag: 'on' });
         civil.push({ r: legRect(txRoad), dir: 'x' });
       } else txRoad = sd < 0 ? S_ : N_;
-      // A short hardstanding to a transformer the bays keep the road away from
-      for (const T of txs) {
-        const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-        if (face - K - bundOut <= 2) continue;
-        const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
-        const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
-        items.push(a); aprons.push({ x: T.x, w: Wr, T });
-        civil.push({ r: rc(T.x - Wr / 2 - K, sd * face, T.x + Wr / 2 + K, sd * (bundOut + 0.3)), dir: 'y' });
-      }
+      apronsTo();
     }
     // The entrance: from the gate in the west fence to the ring's west leg, level with the
     // transformer road where there is a cross road, else a little way along the leg from the
@@ -808,13 +940,42 @@ function fitSite(ctx) {
     d.items.push(...items);
     ctx.road = { y: yG, x0: 0, x1: xFace, W: Wr };
     ctx.ring = ring;
+  } else if (o.roads && Cb) {
+    /* No room for the ring (a drawn plot too small for it): one road, the way compact substations
+       are reached. It comes in from the gate past the control building and its car park and runs
+       on along the transformers (between them and an outdoor lower voltage yard, where there is
+       one) to just past the last of them; with no transformers, along the yard to its far end.
+       The building stands beside the entrance, on the yard's side of the road, as close to the
+       works as the transformers' oil allows.                                                     */
+    const bs = -sd, Lb = L0, Wb = Wb0, parkW = 5.5;
+    const yb0 = roadY + bs * (Wr / 2 + 3), yb1 = yb0 + bs * Lb;
+    const xbE = o.building ? clearWest(Cb.x0 - mR, Wb, Math.min(yb0, yb1), Math.max(yb0, yb1)) : Cb.x0 - mR;
+    const xPark = xbE - Wb - 1 - parkW / 2, xSp0 = o.building ? xPark - parkW / 2 - 3 : xbE - 8;
+    spur = rec('rd6', 'RD2', xSp0, roadY, 0, xbE - xSp0, { tag: 'on' });
+    civil.push({ r: legRect(spur), dir: 'x' });
+    const xEnd = txs.length ? Math.min(Cb.x1, Math.max(...txs.map(T => T.bund.x1)) + 3) : Cb.x1;
+    if (xEnd - xbE > 1) { main = rec('rd1', 'RD1', xbE, roadY, 0, xEnd - xbE, { tag: 'on', R: Rr }); civil.push({ r: legRect(main), dir: 'x' }); }
+    apronsTo();
+    if (o.building) {
+      bld = { id: 'cb1', type: 'bld', x: R2(xbE - Wb / 2), y: R2((yb0 + yb1) / 2), rot: 90, desig: 'B1', P: { L: Lb, W: Wb, H: 4.5, label: 'Control and relay building' } };
+      bld.r = rc(xbE - Wb, yb0, xbE, yb1);
+      d.items.push(bld);
+      const lenP = Wr / 2 + 3 + Lb + 1, yPs = roadY + bs * Wr / 2, yPm = yPs + bs * lenP / 2;
+      items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, R: 6, cl: 'off', tag: 'off' } });
+      civil.push({ r: rc(xPark - parkW / 2 - K, Math.min(yPs, yPs + bs * lenP), xPark + parkW / 2 + K, Math.max(yPs, yPs + bs * lenP)), dir: 'y' });
+    }
+    d.items.push(...items);
+    ctx.road = { y: roadY, x0: 0, x1: xbE, W: Wr };
   } else if (o.building) {
-    // No roads: the control building on the west of the works, level with the middle of the yard
-    const xb = Math.min(bb0.x0, ...allStrips.map(r => r.x0)) - 8, ym = (bb0.y0 + bb0.y1) / 2;
+    // No roads: the control building on the west of the works, level with the middle of the yard,
+    // as close as the transformers' oil allows
+    const ym = (bb0.y0 + bb0.y1) / 2, xb = clearWest(Math.min(bb0.x0, ...allStrips.map(r => r.x0)) - 8, Wb0, ym - L0 / 2, ym + L0 / 2);
     bld = { id: 'cb1', type: 'bld', x: R2(xb - Wb0 / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L: L0, W: Wb0, H: 4.5, label: 'Control and relay building' } };
     bld.r = rc(xb - Wb0, ym - L0 / 2, xb, ym + L0 / 2);
     d.items.push(bld);
   }
+  // Without the ring, the masts still keep to the ground it would have closed
+  if (!ctx.ring && Cb && (o.ring === false || !o.roads)) ctx.ring = { xL: Cb.x0 - mR - half, xR: Cb.x1 + mR + half, yS: fixedS && o.roads ? roadY : Cb.y0 - mR - half, yN: fixedN && o.roads ? roadY : Cb.y1 + mR + half };
 
   /* Plant that belongs beside the transformers and the control building: the neutral earthing
      resistor of each transformer whose LV winding is star (an earthing transformer with its
@@ -1024,7 +1185,11 @@ function fitSite(ctx) {
      busbars and out of the bays' corridors, so it moves to the nearest clear ground, and a grid
      point with none is left out. Then the sphere is rolled over what is laid out, and a mast goes
      on the clear ground nearest each point it still reaches, until it reaches none.            */
-  if (o.masts) {
+  /* On a drawn plot the masts go in after the works are fitted (post: how a point of the layout
+     moved, and the fence), so they take the room the fence leaves rather than set how much the
+     works need; the ring's ground and the roads move with the works.                          */
+  const placeMasts = post => {
+    if (post) sc = siteScene(d);
     const S = layoutPlant(d);
     const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
@@ -1044,8 +1209,16 @@ function fitSite(ctx) {
       }
     }
     for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(Object.assign(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1), { bus: true })); }
-    const boxes = itemBoxes(S, true).concat(civil.map(q => [q.r.x0, q.r.y0, q.r.x1, q.r.y1]));
-    const rg = ctx.ring, hf = ROAD.W / 2 + ROAD.K + 1.5;
+    // (a rectangle of the layout where the fit has put it; the entrance road as the fit ran it out)
+    const moved = r => { if (!post) return r; const a = post.map([r.x0, r.y0]), b = post.map([r.x1, r.y1]); return rc(a[0], a[1], b[0], b[1]); };
+    const boxes = itemBoxes(S, true).concat(civil.map(q => moved(q.r)), post ? d.items.filter(i => i.id === 'rd6' || i.id === 'rd8').map(i => {
+      const t = (i.rot || 0) * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t), hw = i.P.W / 2 + ROAD.K, hl = i.P.L / 2;
+      const ex = Math.abs(ux) * hl + Math.abs(uy) * hw, ey = Math.abs(uy) * hl + Math.abs(ux) * hw;
+      return rc(i.x - ex, i.y - ey, i.x + ex, i.y + ey);
+    }) : []).map(r => Array.isArray(r) ? r : [r.x0, r.y0, r.x1, r.y1]);
+    let rg = ctx.ring;
+    if (rg && post) { const m = moved(rc(rg.xL, rg.yS, rg.xR, rg.yN)); rg = { xL: m.x0, xR: m.x1, yS: m.y0, yN: m.y1 }; }
+    const hf = ROAD.W / 2 + ROAD.K + 1.5;
     // The live points themselves (conductors, terminals, busbars), bucketed by 2 m cells: the
     // mast's pier keeps N clear of every one
     const Nq = ctx.sf.N / 1000 + 0.1, cell = new Map(), key = (i, j) => i + ',' + j;
@@ -1057,7 +1230,8 @@ function fitSite(ctx) {
       for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) for (const p of cell.get(key(i, j)) || []) if (Math.hypot(Math.max(0, Math.abs(p[0] - x) - 1.45), Math.max(0, Math.abs(p[1] - y2) - 1.45)) < Nq) return true;
       return false;
     };
-    const free = (x, y2) => !nearLive(x, y2) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
+    let fenceRoom = 2.5;
+    const free = (x, y2) => !nearLive(x, y2) && (!post || sdist([x, y2], post.fence) >= fenceRoom) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
       && !live.some(r => x > r.x0 - (r.bus ? Nm : Nb) && x < r.x1 + (r.bus ? Nm : Nb) && y2 > r.y0 - (r.bus ? Nm : Nb) && y2 < r.y1 + (r.bus ? Nm : Nb))
       && !sc.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
     const gx0 = e.x0 - 2.5, gx1 = e.x1 + 2.5, gy0 = e.y0 - 2.5, gy1 = e.y1 + 2.5;
@@ -1105,9 +1279,24 @@ function fitSite(ctx) {
       }
       return left + todo.length;
     };
-    if (fill(false) > 0 && fill(true) > 0) { d.site.peaks = true; fill(true); }
+    let open = fill(false) > 0 ? fill(true) : 0;
+    // In a tight plot, ground nearer the fence and outside where the ring would run, before the
+    // portals take earthwire peaks too
+    if (open > 0 && post) { fenceRoom = 1.3; rg = null; open = fill(true); }
+    if (open > 0) { d.site.peaks = true; open = fill(true); }
+    if (post) ctx.unshielded = open;
+  };
+  // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)
+  const plot = o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
+  if (o.masts && !plot) placeMasts(null);
+  if (plot) {
+    ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence });
+    if (o.masts && ctx.fit.map) placeMasts({ map: ctx.fit.map, fence: fenceOf(d.site).pg });
+    delete ctx.fit.map;
+    if (plot.name && !d.meta.site) d.meta.site = String(plot.name).slice(0, 80);
+    if (o.trenches) knit(d, 'trench');
+    return;
   }
-
   // The land: E from live parts to the fence and room to walk round; room round the civil works
   const finalPlant = layoutPlant(d);
   const bbL = extent(d, finalPlant), sf = ctx.sf, E = sf.E / 1000, f = d.site.fence;

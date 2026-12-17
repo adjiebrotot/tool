@@ -15,6 +15,7 @@ import { footprint } from './checks.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
+import { pip } from './plot.js';
 
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
 // 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section below 1:250
@@ -581,8 +582,8 @@ function sitePlan(S, d, C, sw, print) {
   o.push('<polygon class="sd-boundary" data-o="site" points="' + st.boundary.map(P).join(' ') + '" ' + sw('eq') + '/>');
   // Fence: crosses along it, the drawing symbol for a fence line
   const f = st.fence;
-  for (let i = 0; i < 4; i++) {
-    const a = f[i], b = f[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
+  for (let i = 0; i < f.length; i++) {
+    const a = f[i], b = f[(i + 1) % f.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
     for (let j = 0; j < n; j++) {
       const t = (j + 0.5) / n, [x, y] = C([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
       const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
@@ -922,9 +923,9 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     // Offset to the side away from the site's centre, whichever way the boundary runs
     const cen = xy([site.W / 2, site.D / 2]);
     // and past any grid bubbles or marks that stand outside the boundary there
-    const outOff = (a, b, off) => {
+    const outOff = (a, b, off, side) => {
       const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L;
-      const m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sgn = Math.hypot(m0[0] + nx - cen[0], m0[1] + ny - cen[1]) > Math.hypot(m0[0] - cen[0], m0[1] - cen[1]) ? 1 : -1;
+      const m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sgn = side || (Math.hypot(m0[0] + nx - cen[0], m0[1] + ny - cen[1]) > Math.hypot(m0[0] - cen[0], m0[1] - cen[1]) ? 1 : -1);
       for (let o2 = off; o2 < off + 40; o2 += 2) {
         const e = sgn * o2, h = T.h.note + 1;
         const lo = [a[0] + nx * (e - sgn * 1.5), a[1] + ny * (e - sgn * 1.5)], hi = [b[0] + nx * (e + sgn * h), b[1] + ny * (e + sgn * h)];
@@ -933,9 +934,22 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       }
       return sgn * off;
     };
-    o.push(dim(xy(B[0]), xy(B[1]), outOff(xy(B[0]), xy(B[1]), 14), site.W, sw, null, T));
-    o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T));
-    if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T));
+    if (site.poly) {
+      // Land of any shape: the length of each side of 4 m or more, outside it. The side of the
+      // line a dimension stands on is the one away from the land, tested a step off its middle.
+      const PB = B.map(xy), n = B.length;
+      for (let i = 0; i < n; i++) {
+        const a = B[i], b = B[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 4) continue;
+        const pa = PB[i], pb = PB[(i + 1) % n], dx = pb[0] - pa[0], dy = pb[1] - pa[1], l = Math.hypot(dx, dy) || 1;
+        const out = !pip([(pa[0] + pb[0]) / 2 + dy / l * 0.5, (pa[1] + pb[1]) / 2 - dx / l * 0.5], PB);
+        o.push(dim(pa, pb, outOff(pa, pb, 10, out ? 1 : -1), Math.round(L * 10) / 10, sw, null, T));
+      }
+    } else {
+      o.push(dim(xy(B[0]), xy(B[1]), outOff(xy(B[0]), xy(B[1]), 14), site.W, sw, null, T));
+      o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T));
+      if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T));
+    }
     // Each yard: the bay chain along its busbars, the bay length
     for (const yi of S.yards) {
       const G = yardGeom(S, yi, d, k, T, xy);

@@ -19,6 +19,7 @@ import { safety, oilClearance, classOf } from './classes.js';
 import { ruleIssues } from './rules.js';
 import { rollingSphere } from './shield.js';
 import { gridCalc, gridCurrent } from './earth.js';
+import { sdist, pip, edgeNear } from './plot.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -149,7 +150,15 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
 
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
-  const inset = p => Math.min(p[0] - fx0, fx1 - p[0], p[1] - fy0, fy1 - p[1]);
+  // How far a point is inside the fence (negative outside), and inside the land
+  const inset = st.poly ? p => sdist(p, f) : p => Math.min(p[0] - fx0, fx1 - p[0], p[1] - fy0, fy1 - p[1]);
+  const onLand = st.poly ? p => sdist(p, st.boundary) : p => Math.min(p[0], st.W - p[0], p[1], st.D - p[1]);
+  if (st.poly) {
+    let out = 0;
+    for (const p of f) out = Math.min(out, sdist(p, st.boundary));
+    for (const p of st.boundary) if (pip(p, f)) out = Math.min(out, -edgeNear(p, f).d);
+    if (out < -0.01) add('warn', 'site', 'Fence outside the land', 'The fence runs up to ' + m2(-out) + ' m outside the boundary of the land. Move its corners inside (select the fence), or set it back from the land again (Properties, Site).');
+  }
   for (const b of S.bays) {
     const E = b.sf.E / 1000, out1 = [], near = [];
     let worst = Infinity;
@@ -175,7 +184,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   }
   for (const R of items) {
     const pts = foot(R), ins = Math.min(...pts.map(inset));
-    if (R.item.type === 'road' ? Math.min(...pts.map(p => Math.min(p[0], st.W - p[0], p[1], st.D - p[1]))) < -0.01 : ins < 0) add('warn', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.');
+    if (R.item.type === 'road' ? Math.min(...pts.map(onLand)) < -0.01 : ins < 0) add('warn', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.');
     else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
       const yi = S.yards[0], E = yi ? yi.sf.E / 1000 : 3;
       const w = Math.min(...R.term.hv.map(inset));

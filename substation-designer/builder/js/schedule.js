@@ -5,6 +5,7 @@ import { DEFS, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
+import { area, perimeter } from './plot.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -91,8 +92,9 @@ export function schedule(S, d) {
   for (const e of items.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...items.values());
   // Site works
-  const st = S.site, f = st.fence, fl = 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1])) - (d.site.gateW || 0) - (st.ped ? 1.3 : 0);
-  rows.push({ group: 'Site works', desig: '', item: 'Land', spec: d.site.W + ' × ' + d.site.D + ' m', unit: 'm²', qty: r1(d.site.W * d.site.D) });
+  const st = S.site, f = st.fence, fl = (st.poly ? perimeter(f) : 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1]))) - (d.site.gateW || 0) - (st.ped ? 1.3 : 0);
+  if (st.poly) rows.push({ group: 'Site works', desig: '', item: 'Land', spec: st.boundary.length + ' corners, ' + r1(perimeter(st.boundary)) + ' m round, ' + d.site.W + ' × ' + d.site.D + ' m across', unit: 'm²', qty: r1(Math.abs(area(st.boundary))) });
+  else rows.push({ group: 'Site works', desig: '', item: 'Land', spec: d.site.W + ' × ' + d.site.D + ' m', unit: 'm²', qty: r1(d.site.W * d.site.D) });
   rows.push({ group: 'Site works', desig: '', item: 'Perimeter fence', spec: d.site.fenceH + ' m high, wire mesh on a concrete plinth, five strands of barbed wire', unit: 'm', qty: r1(Math.max(0, fl)) });
   rows.push({ group: 'Site works', desig: '', item: 'Gate', spec: d.site.gateW + ' m wide', unit: 'no.', qty: d.site.gateW > 0 ? 1 : 0 });
   if (st.ped) rows.push({ group: 'Site works', desig: '', item: 'Pedestrian gate', spec: '1.2 m clear, beside the vehicle gate', unit: 'no.', qty: 1 });
@@ -123,7 +125,8 @@ export function schedule(S, d) {
   }
   // Crushed rock: the fenced yard and the strip outside the fence, less roads, buildings and bunds
   const fw = f[1][0] - f[0][0], fd = f[2][1] - f[1][1], rw = st.rockW || 0;
-  rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: '150 mm crushed rock, inside the fence and ' + rw + ' m outside it, roads and buildings excluded', unit: 'm²', qty: r1(Math.max(0, fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw - road - paved)) });
+  const rock = st.poly ? Math.abs(area(st.rock || f)) : fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw;
+  rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: '150 mm crushed rock, inside the fence and ' + rw + ' m outside it, roads and buildings excluded', unit: 'm²', qty: r1(Math.max(0, rock - road - paved)) });
   if (road) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery', unit: 'm²', qty: r1(road) });
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });

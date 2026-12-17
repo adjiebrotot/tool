@@ -13,6 +13,7 @@ import { movePrim, insProfile, latMembers } from './geo.js';
 export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
+import * as OL from './outline.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -616,7 +617,7 @@ export function createView3d(app, host, msg) {
     const first = !built;
     built = key;
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
-    const st = app.S.site, sk = [st.W, st.D, st.f].join(',');
+    const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '');
     if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
@@ -702,8 +703,17 @@ export function createView3d(app, host, msg) {
       const grass = new T.Mesh(new T.PlaneGeometry(far, far), gmat('grass', 4, far, far, 6));
       grass.position.set(st.W / 2, st.D / 2, -0.06); grass.receiveShadow = true;
       const fw = st.W - 2 * st.f, fd = st.D - 2 * st.f;
-      const yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd), 3));
-      yard.position.set(st.W / 2, st.D / 2, -0.01); yard.receiveShadow = true;
+      let yard;
+      if (st.poly) {
+        // A fence of any shape: the rock laid to its outline, the texture in metres (the shape's own x and y)
+        const sh = new T.Shape(st.fence.map(p => new T.Vector2(p[0], p[1])));
+        yard = new T.Mesh(new T.ShapeGeometry(sh), gmat('gravel', 2.5, 1, 1, 3));
+        yard.position.set(0, 0, -0.01);
+      } else {
+        yard = new T.Mesh(new T.PlaneGeometry(Math.max(1, fw), Math.max(1, fd)), gmat('gravel', 2.5, Math.max(1, fw), Math.max(1, fd), 3));
+        yard.position.set(st.W / 2, st.D / 2, -0.01);
+      }
+      yard.receiveShadow = true;
       scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
       gg.add(grass); gg.add(yard);
       scene.add(gg);
@@ -724,7 +734,8 @@ export function createView3d(app, host, msg) {
   function fit() {
     if (!camera) return;
     const st = app.S.site, f = Math.max(0, +app.d.site.fence || 0);
-    const x0 = f, y0 = f, x1 = Math.max(f + 1, st.W - f), y1 = Math.max(f + 1, st.D - f);
+    let x0 = f, y0 = f, x1 = Math.max(f + 1, st.W - f), y1 = Math.max(f + 1, st.D - f);
+    if (st.poly) { const xs = st.fence.map(p => p[0]), ys = st.fence.map(p => p[1]); x0 = Math.min(...xs); x1 = Math.max(...xs); y0 = Math.min(...ys); y1 = Math.max(...ys); }
     // The free part of the canvas, between the panels, in screen units (-1 to 1)
     const w = host.clientWidth || 1, hh = host.clientHeight || 1;
     const ins = app.insets ? app.insets(host) : { l: 0, r: 0, t: 0, b: 0 };
@@ -791,7 +802,7 @@ export function createView3d(app, host, msg) {
       let lo = 0, hi2 = p.cum.length - 1;
       while (lo < hi2) { const mid = (lo + hi2) >> 1; if (p.cum[mid][0] > hit.faceIndex) hi2 = mid; else lo = mid + 1; }
       const o = p.cum[lo][1];
-      if (o && o !== 'site') return o;
+      if (o) return o;
     }
     return null;
   }
@@ -947,8 +958,8 @@ export function createView3d(app, host, msg) {
       grp.add(m);
       return m;
     };
-    gz.sq = pts(k => /^[xy][+-]/.test(k), false);
-    gz.rd = pts(k => k === 'r' || k === 'gate', true);
+    gz.sq = pts(k => /^[xy][+-]/.test(k) || k.startsWith('oc:land'), false);
+    gz.rd = pts(k => k === 'r' || k === 'gate' || k.startsWith('oc:fence') || k.startsWith('om:'), true);
     if (gz.dots.some(d => d.k === 'z')) {
       // An arrow both ways along the upright, one unit long with its foot at the origin, scaled
       // each frame to ARROW_PX on the screen: a slim shaft and a cone at each end
@@ -976,7 +987,7 @@ export function createView3d(app, host, msg) {
   // Put the marks where their dots are now
   function syncMarks() {
     if (!gz || !gz.marks) return;
-    const F = gz.F.gate ? null : (gz.Fv || gz.F);
+    const F = gz.F.gate || gz.F.site ? null : (gz.Fv || gz.F);
     for (const m of [gz.sq, gz.rd]) {
       if (!m) continue;
       const pos = m.geometry.attributes.position;
@@ -993,6 +1004,14 @@ export function createView3d(app, host, msg) {
       const wpp = 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(z.p) / Math.max(1, host.clientHeight);
       gz.arrow.scale.setScalar(ARROW_PX * wpp);
     }
+  }
+  // Line segments round each outline [pg, z]
+  function outlineGeo(list) {
+    const v = [];
+    for (const [pg, z] of list) for (let i = 0; i < pg.length; i++) { const a = pg[i], b = pg[(i + 1) % pg.length]; v.push(a[0], a[1], z, b[0], b[1], z); }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    return g;
   }
   function gripBox(F, res) {
     // The edges of the box F would take after res, and the stem to the turning dot
@@ -1016,6 +1035,17 @@ export function createView3d(app, host, msg) {
   function dotsOf(F) {
     const out = [], W = (q, z) => new T.Vector3(...GR.toWorld(F, q[0], q[1]), z);
     if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Drag the gate along the fence' }];
+    if (F.site) {
+      // The site: a square at each land corner, a dot at each fence corner, a dot mid-side to add one
+      for (const [which, pg] of [['land', F.land], ['fence', F.fence]]) {
+        pg.forEach((q, i) => {
+          const b = pg[(i + 1) % pg.length];
+          out.push({ k: 'oc:' + which + ':' + i, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip: (which === 'land' ? 'Land' : 'Fence') + ' corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out' });
+          if (Math.hypot(b[0] - q[0], b[1] - q[1]) >= 6) out.push({ k: 'om:' + which + ':' + i, p: new T.Vector3((q[0] + b[0]) / 2, (q[1] + b[1]) / 2, 0.05), at: [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2], tip: 'Drag to add a corner to the ' + which + ' here' });
+        });
+      }
+      return out;
+    }
     for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: H.k.length > 2 ? 'Drag to size it from this corner (Alt: about its middle)' : 'Drag to stretch it from this side (Alt: about its middle)' });
     if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Drag to turn it, by 15° (Alt: by 1°)' });
     if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top + 0.05), tip: 'Drag to set its height' });
@@ -1028,6 +1058,9 @@ export function createView3d(app, host, msg) {
     if (app.sel === 'gate') {
       const g = app.S.site && app.S.site.gate;
       if (g) F = { gate: [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2], gateZ: (app.d.site.fenceH || 2.5) + 0.4 };
+    } else if (app.sel === 'site') {
+      const st = app.S.site;
+      if (st) F = { site: true, land: st.boundary, fence: st.fence };
     } else {
       const it = app.d.items.find(i => i.id === app.sel), R = it && GR.gripsOf(it) && app.S.items[it.id];
       F = R ? GR.gripFrame(R) : null;
@@ -1039,7 +1072,12 @@ export function createView3d(app, host, msg) {
       host.appendChild(gLayer);
     }
     gz = { F, dots: [], box: null };
-    if (!F.gate) {
+    if (F.site) {
+      // The two outlines drawn over the scene, the fence at the top of its mesh
+      gz.box = new T.LineSegments(outlineGeo([[F.land, 0.05], [F.fence, 0.05], [F.fence, app.d.site.fenceH || 2.5]]), new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
+      gz.box.renderOrder = 4; gz.box.raycast = () => {};
+      scene.add(gz.box);
+    } else if (!F.gate) {
       const lg = new T.BufferGeometry();
       lg.setAttribute('position', new T.Float32BufferAttribute(gripBox(F), 3));
       gz.box = new T.LineSegments(lg, new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
@@ -1049,10 +1087,15 @@ export function createView3d(app, host, msg) {
     for (const D of dotsOf(F)) {
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'gate' ? ' is-gate' : '');
+      el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'gate' || /^o[cm]:fence/.test(D.k) || /^om:/.test(D.k) ? ' is-gate' : '');
       el.title = D.tip; el.setAttribute('aria-label', D.tip); el.dataset.g = D.k;
       const dot = Object.assign({ el }, D);
       el.addEventListener('pointerdown', e => gripDown(e, dot));
+      if (D.k.startsWith('oc:')) el.addEventListener('dblclick', e => {
+        e.preventDefault(); e.stopPropagation();
+        const [, which, i] = D.k.split(':'), r = OL.cornerDelete(app.d.site, which, +i);
+        if (r) app.setOutline(which, r.pg, r.label); else app.toast('An outline keeps three corners at least, and its sides cannot cross.');
+      });
       gLayer.appendChild(el);
       gz.dots.push(dot);
     }
@@ -1085,7 +1128,7 @@ export function createView3d(app, host, msg) {
   function placeGrips() {
     if (!gz || !camera) return;
     const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
-    const F = gz.F.gate ? null : (gz.Fv || gz.F);
+    const F = gz.F.gate || gz.F.site ? null : (gz.Fv || gz.F);
     let c = null;
     if (F) { v.set(...GR.toWorld(F, (F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2), 0.05).project(camera); c = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }
     for (const D of gz.dots) {
@@ -1120,7 +1163,7 @@ export function createView3d(app, host, msg) {
     el.setPointerCapture(e.pointerId);
     gz.active = D;
     controls.enabled = false;
-    const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
+    const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate || F.site ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
     const move = ev => gripDrag(G, ev);
     const up = ev => {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
@@ -1129,6 +1172,7 @@ export function createView3d(app, host, msg) {
       clearGhost3();
       if (ev.type === 'pointerup' && G.res) {
         if (F.gate) app.moveGate(G.res);
+        else if (F.site) { if (!G.res.bad) app.setOutline(G.res.which, G.res.pg); else app.toast(G.res.bad + ': the outline is as it was.'); }
         else if (GR.gripChanged(F, G.res)) app.grip(F.id, G.res);
       }
       grips3d();
@@ -1148,6 +1192,13 @@ export function createView3d(app, host, msg) {
     if (F.gate) {
       const m = groundPt(e.clientX, e.clientY);
       if (m && G.m0) res = GR.gateAt(app.d.site, [F.gate[0] + m[0] - G.m0[0], F.gate[1] + m[1] - G.m0[1]]);
+    } else if (F.site) {
+      const m = groundPt(e.clientX, e.clientY), [kind, which, i] = k.split(':');
+      if (m && G.m0) {
+        const to = [G.D.at[0] + m[0] - G.m0[0], G.D.at[1] + m[1] - G.m0[1]];
+        res = (kind === 'om' ? OL.cornerInsert : OL.cornerMove)(app.d.site, which, +i, to, e.altKey);
+        if (res) res.which = which;
+      }
     } else if (k === 'z') {
       const z = heightAt(e.clientX, e.clientY, F.c);
       if (z != null && G.z0 != null) res = GR.dragHeight(F, F.P[F.G.z.k], z - G.z0);
@@ -1161,7 +1212,16 @@ export function createView3d(app, host, msg) {
     if (key !== G.key) {
       G.key = key;
       clearGhost3();
-      if (F.gate) {
+      if (F.site) {
+        // The outline where it would go, flat on the ground (red when its sides would cross)
+        const z = res.which === 'fence' ? 0.08 : 0.06;
+        gGhost = new T.Group();
+        const ln = new T.LineSegments(outlineGeo([[res.pg, z]].concat(res.which === 'fence' ? [[res.pg, app.d.site.fenceH || 2.5]] : [])), new T.LineBasicMaterial({ color: res.bad ? cssColor('--negative', '#C0392B') : cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 1 }));
+        ln.renderOrder = 6; ln.raycast = () => {};
+        gGhost.add(ln);
+        const D = G.D, q = res.pg[res.i];
+        if (q) { D.p.set(q[0], q[1], 0.05); syncMarks(); }
+      } else if (F.gate) {
         // The opening where it would go, as a pane the height of the fence
         const H = app.d.site.fenceH || 2.5, L = Math.max(0.5, res.gw), m = [(res.a[0] + res.b[0]) / 2, (res.a[1] + res.b[1]) / 2];
         const mesh = new T.Mesh(new T.BoxGeometry(L, 0.3, H), new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.45, depthWrite: false }));
