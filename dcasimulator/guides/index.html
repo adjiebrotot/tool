@@ -165,7 +165,7 @@
       <p class="gd-sub">Inputs on the left, the answer and the charts beside them, the detail under the charts. Point at a part in the list to see where it is.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1960" role="img" aria-label="The DCA Scenario Explorer with the Monthly vs Weekly example: the inputs on the left, the answer and the Final Summary on the right, Security Prices under them, and the Detailed Breakdown and What this assumes at the bottom.">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="1960" role="img" aria-label="The DCA Scenario Explorer with the Monthly vs Weekly example: the inputs on the left, the answer and the Final Summary on the right, the Detailed Breakdown under them, and Security Prices and What this assumes at the bottom.">
             <span class="gd-box" data-b="1" style="--x:1.9%;--y:11%;--w:29.7%;--h:30%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:33%;--y:11%;--w:65%;--h:15%"><b>2</b></span>
             <span class="gd-box" data-b="3" style="--x:33%;--y:27%;--w:65%;--h:25%"><b>3</b></span>
@@ -182,19 +182,19 @@
             <p>One sentence: which scenario did best, and by how much. Under it, the Final Summary: a tile per scenario, and Advanced metrics.</p>
           </li>
           <li data-b="3">
-            <h3>Security Prices</h3>
-            <p>The price of each scenario's asset, with each buy marked if you like. Share and ⟳ sit above it.</p>
+            <h3>Detailed Breakdown</h3>
+            <p>Portfolio Value Over Time against the money put in, then the Breakdown Table of every buy of one scenario. The table opens from its chevron.</p>
           </li>
           <li data-b="4">
-            <h3>Details</h3>
-            <p>The Detailed Breakdown: Portfolio Value Over Time against the money put in, then the Breakdown Table of every buy of one scenario. What this assumes sits under it. The table and What this assumes open from their chevrons.</p>
+            <h3>Security Prices</h3>
+            <p>The price of each scenario's asset, with each buy marked if you like. What this assumes sits under it and opens from its chevron.</p>
           </li>
         </ol>
       </div>
       <p class="gd-sub"><a href="../portfolio/">Portfolio mode</a>, linked above the inputs as the Portfolio DCA Simulator, runs whole portfolios: several assets at target weights, rebalanced, with fees and a cash account.</p>
       <div class="gd-layout gd-layout-side">
         <figure class="gd-shot">
-          <div class="gd-shot-frame" data-shot="pf-layout" data-w="1280" data-h="1500" role="img" aria-label="The Portfolio DCA Simulator with the 80/20 vs 60/40 example: the inputs on the left, the answer and the Final Summary, the Portfolio Value Over Time and Security Prices charts, and the Detailed Breakdown under them.">
+          <div class="gd-shot-frame" data-shot="pf-layout" data-w="1280" data-h="1500" role="img" aria-label="The Portfolio DCA Simulator with the 80/20 vs 60/40 example: the inputs on the left, the answer and the Final Summary, Portfolio Value Over Time and the Detailed Breakdown, and Security Prices under them.">
             <span class="gd-box" data-b="1" style="--x:1.9%;--y:14%;--w:29.7%;--h:40%"><b>1</b></span>
             <span class="gd-box" data-b="2" style="--x:33%;--y:14%;--w:65%;--h:22%"><b>2</b></span>
             <span class="gd-box" data-b="3" style="--x:33%;--y:38%;--w:65%;--h:35%"><b>3</b></span>
@@ -211,12 +211,12 @@
             <p>Which portfolio ended highest, then a tile per portfolio: value, net gain, ROI, top-ups and the share left in cash.</p>
           </li>
           <li data-b="3">
-            <h3>Charts</h3>
-            <p>Portfolio Value Over Time, a line per portfolio against the money topped up, which becomes the sweep in Optimise mode. Then Security Prices, the assets of the portfolio its menu picks.</p>
+            <h3>Value and breakdown</h3>
+            <p>Portfolio Value Over Time, a line per portfolio against the money topped up, which becomes the sweep in Optimise mode. Then the Detailed Breakdown: one portfolio's Composition Over Time and the Breakdown Table of every event.</p>
           </li>
           <li data-b="4">
-            <h3>Detailed Breakdown</h3>
-            <p>One portfolio at a time: its Composition Over Time and the Breakdown Table of every event.</p>
+            <h3>Security Prices</h3>
+            <p>The assets of the portfolio its menu picks, at the foot of the results.</p>
           </li>
         </ol>
       </div>
@@ -331,8 +331,8 @@
         <ol class="gd-steps">
           <li><h3>The answer</h3><p>The same money in: the highest final value wins. Different money in: the highest return on it does.</p></li>
           <li><h3>Final Summary</h3><p>Each tile: the final value, ROI, Topped up and Trades. Advanced metrics adds Sharpe, Sortino, CAGR (TWR) and CAGR (MWR).</p></li>
-          <li><h3>Security Prices</h3><p>The price of the first scenario's asset; click a legend entry to add another, scaled to 100 so they compare. Candlesticks shows each day's open, high, low and close.</p></li>
           <li><h3>Portfolio Value</h3><p>What each scenario holds, day by day, over the dashed Total deposited. The gap between them is the gain.</p></li>
+          <li><h3>Security Prices</h3><p>The price of the first scenario's asset; click a legend entry to add another, scaled to 100 so they compare. Candlesticks shows each day's open, high, low and close.</p></li>
           <li><h3>Adjust for Inflation</h3><p>The switch above the answer. On, every figure is in the money of the first day, and a small chart under Portfolio Value shows how far prices rose. The run itself is the same.</p></li>
         </ol>
       </div>
@@ -517,7 +517,7 @@
         <ol class="gd-steps">
           <li><h3>Final Summary</h3><p>A tile per portfolio. Advanced metrics shows that 60/40 earned less but scored the higher Sharpe: less return, a smoother ride.</p></li>
           <li><h3>Portfolio Value</h3><p>A line per portfolio over the dashed top-ups. Show Top-Ups hides them.</p></li>
-          <li><h3>One portfolio in detail</h3><p>Portfolio picks whose composition and events show below. Security Prices, above, has the same menu.</p></li>
+          <li><h3>One portfolio in detail</h3><p>Portfolio picks whose composition and events show below. Security Prices, further down, has the same menu.</p></li>
           <li><h3>Composition</h3><p>Cash and each asset stacked to the total, in $ Value or % of Portfolio.</p></li>
           <li><h3>Breakdown Table</h3><p>The start, every top-up, rebalance and trigger, and the end, with cash, interest and fees so far. ⬇ CSV (full daily) saves every day.</p></li>
         </ol>

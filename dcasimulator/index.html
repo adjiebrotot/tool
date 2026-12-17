@@ -406,53 +406,6 @@
     </div>
   </section>
 
-  <!-- PRICE CHART -->
-  <section class="chart-card card">
-    <div class="section-title">
-      <h2>Security Prices <span id="priceChartSubtitle" style="color:var(--muted);font-size:.85rem;font-weight:400">(actual price)</span></h2>
-      <div class="chart-actions">
-        <div class="chart-toggles">
-        <label class="toggle-row" id="candleToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Show each visible security as OHLC candlesticks (actual prices) instead of a line">
-          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Candlesticks</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="showCandleToggle" data-embed-mode/>
-            <div class="toggle-track"><div class="toggle-knob"></div></div>
-          </div>
-        </label>
-        <label class="toggle-row" id="buyDateToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Mark each purchase date with a small ▲ below its security's price line">
-          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Buy Date</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="showBuyDateToggle" data-embed-mode/>
-            <div class="toggle-track"><div class="toggle-knob"></div></div>
-          </div>
-        </label>
-        <label class="toggle-row" id="techToggleWrap" style="gap:8px;cursor:pointer;padding:0;display:none" title="Overlay the technical indicators behind each security's strategy">
-          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Indicators</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="showTechToggle" data-embed-mode/>
-            <div class="toggle-track"><div class="toggle-knob"></div></div>
-          </div>
-        </label>
-        </div>
-        <div class="btn-cluster">
-        <button class="btn-secondary btn-sm" id="priceSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
-        <button class="btn-secondary btn-sm" id="pricePngBtn" title="Download this chart as PNG">⬇ PNG</button>
-        <button class="btn-secondary btn-sm btn-icon" id="priceCopyPngBtn" title="Copy PNG to clipboard">⧉</button>
-        <button class="btn-secondary btn-sm btn-icon" id="priceResetZoom" title="Reset zoom">⟳</button>
-        </div>
-      </div>
-    </div>
-    <div class="legend" id="priceLegend"></div>
-    <div class="canvas-wrap" id="priceCanvasWrap"><canvas id="priceCanvas"></canvas></div>
-    <div class="hover-box" id="priceHoverBox">Add securities and run to view price data.</div>
-  </section>
-
-  <!-- Display ad (Display 2): between result cards, a screen of results on each side (.ad-slot in shared.css) -->
-  <div class="ad-slot">
-    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4447514374" data-ad-format="auto" data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
-
   <!-- DETAILED BREAKDOWN: Portfolio Value Over Time and the Breakdown Table in one
        card. While a sweep is on the board, the picker in its header chooses the
        tested setting both show. -->
@@ -509,6 +462,53 @@
         </table>
       </div>
     </div>
+  </section>
+
+  <!-- Display ad (Display 2): between result cards, a screen of results on each side (.ad-slot in shared.css) -->
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4447514374" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <!-- PRICE CHART -->
+  <section class="chart-card card">
+    <div class="section-title">
+      <h2>Security Prices <span id="priceChartSubtitle" style="color:var(--muted);font-size:.85rem;font-weight:400">(actual price)</span></h2>
+      <div class="chart-actions">
+        <div class="chart-toggles">
+        <label class="toggle-row" id="candleToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Show each visible security as OHLC candlesticks (actual prices) instead of a line">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Candlesticks</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="showCandleToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        <label class="toggle-row" id="buyDateToggleWrap" style="gap:8px;cursor:pointer;padding:0" title="Mark each purchase date with a small ▲ below its security's price line">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Buy Date</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="showBuyDateToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        <label class="toggle-row" id="techToggleWrap" style="gap:8px;cursor:pointer;padding:0;display:none" title="Overlay the technical indicators behind each security's strategy">
+          <span style="font-size:.82rem;font-weight:600;color:var(--muted)">Show Indicators</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="showTechToggle" data-embed-mode/>
+            <div class="toggle-track"><div class="toggle-knob"></div></div>
+          </div>
+        </label>
+        </div>
+        <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="priceSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
+        <button class="btn-secondary btn-sm" id="pricePngBtn" title="Download this chart as PNG">⬇ PNG</button>
+        <button class="btn-secondary btn-sm btn-icon" id="priceCopyPngBtn" title="Copy PNG to clipboard">⧉</button>
+        <button class="btn-secondary btn-sm btn-icon" id="priceResetZoom" title="Reset zoom">⟳</button>
+        </div>
+      </div>
+    </div>
+    <div class="legend" id="priceLegend"></div>
+    <div class="canvas-wrap" id="priceCanvasWrap"><canvas id="priceCanvas"></canvas></div>
+    <div class="hover-box" id="priceHoverBox">Add securities and run to view price data.</div>
   </section>
 
   <!-- Multiplex ad (Multiplex 1): after the results, before What this assumes (.ad-slot in shared.css) -->
