@@ -35,7 +35,9 @@ export function blankDesign() {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
     site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0 },
-    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false },
+    // A new design leaves the earth grid off the drawings (draw.egrid false); a saved one without
+    // the key keeps it on, as it was drawn (normalise)
+    draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false, egrid: false },
     yards: [], items: [], seq: 1,
   };
 }
@@ -95,6 +97,7 @@ export function normalise(src) {
     d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
     d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
     if (s.peaks === true) d.site.peaks = true;
+    if (s.ewLink === true) d.site.ewLink = true;   // earthwires strung between the structures; off unless said
     d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
     d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
     if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));
@@ -105,12 +108,13 @@ export function normalise(src) {
     if (isFinite(+s.gateEdge) && s.gateEdge !== null && s.gateEdge !== '' && +s.gateEdge >= 0) d.site.gateEdge = Math.round(+s.gateEdge);
     if (s.geo && isFinite(+s.geo.lat) && isFinite(+s.geo.lon) && Math.abs(+s.geo.lat) <= 90 && Math.abs(+s.geo.lon) <= 360) d.site.geo = { lat: +s.geo.lat, lon: +s.geo.lon, a: num(s.geo.a, 0) };
   }
+  if (!src.draw) delete d.draw.egrid;
   if (src.draw) {
     const w = src.draw;
     d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
-    if (w.egrid === false) d.draw.egrid = false;   // the earth grid left off the drawings; on unless said
+    if (w.egrid !== false) delete d.draw.egrid;   // the earth grid left off the drawings; on unless said
     if (w.tl === true) d.draw.tl = true;            // the lines outside the fence drawn; off unless said
     if (w.phases === 'RWB' || w.phases === 'RST') d.draw.phases = w.phases;
   }

@@ -200,8 +200,16 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const Rs = (d && d.site && d.site.Rs) || 24, rsp = rollingSphere(S, Rs);
     if (rsp.exposed.length) {
       const p = rsp.exposed.reduce((a, b) => b[2] > a[2] ? b : a);
-      add('warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. Add a mast near them or raise the masts.', 'IEEE 998 rolling sphere');
+      add('warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. ' + (masts ? 'Add a mast near them or raise the masts.' : 'The earthwires on the gantries and portals do not reach them: add lightning masts (Lightning masts in Quick Builder places them), or a gantry or portal with an earthwire peak over them.'), 'IEEE 998 rolling sphere');
     } else add('info', null, 'Lightning shielding checked', 'A ' + Rs + ' m rolling sphere reaches none of the ' + rsp.n + ' points tested on the busbars and overhead conductors. The test samples the sphere\'s positions; confirm it with a shielding study at detailed design.', 'IEEE 998 rolling sphere');
+  }
+
+  // ---- Earthwires: landed on the structures and through them to the earth grid
+  const ew = S.ew;
+  if (ew && ew.n) {
+    const fig = ew.n + ' earthwire span' + (ew.n === 1 ? '' : 's') + ', ' + Math.round(ew.len) + ' m in all, clamped to the peaks of ' + ew.structures + ' structure' + (ew.structures === 1 ? '' : 's') + (ew.nets > 1 ? ' in ' + ew.nets + ' separate runs' : ' as one network') + '. Each clamp is bonded to its peak by a copper jumper, and each column runs down to a pier with a riser to the earth grid.';
+    if (ew.loose) add('warn', null, 'Earthwire not landed on a structure', ew.loose + ' earthwire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
+    else add('info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Earthwires between structures, in the site\'s properties, strings them into one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
   }
 
   const order = { error: 0, warn: 1, info: 2 };
