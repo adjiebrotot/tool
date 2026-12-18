@@ -401,6 +401,7 @@ function bundleClamp(g, p, c, transverse) {
 }
 
 export const selectorOffset = sf => sf.N / 1000 + 0.65;
+export const jumperRadius = c => Math.max(0.04, c.tube * 0.4);
 
 function buildBay(S, d, yard, c, sf, bay, busMap) {
   const F = bayFrame(yard, c, bay, Object.values(busMap).map(b => b.bus)), W = F.toWorld;
@@ -524,7 +525,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   // TransGrid allows on a horizontal conductor (a catenary of slack s sags about sqrt(3s/8) of
   // its span); a dropper or downlead a little more.
   const hung = { zMin, slack: 0.0067, dmax: 0.8 }, slack = { zMin, slack: 0.006, dmax: 0.8 }, raised = { zMin, slack: 0.002, dmax: 0.25 }, down = { zMin, slack: 0.004, dmax: 1.0 };
-  const rigidR = Math.max(0.04, c.tube * 0.4);
+  const rigidR = jumperRadius(c);
   const sL = strainLen(c.Um) + (tubularAt(c.Um) ? 0.2 : portalCw(c.Um) / 2);       // tension string, as the portals draw it
   const landing = (R, k) => R.term[k].t;
   const zAt = (pts, x) => {

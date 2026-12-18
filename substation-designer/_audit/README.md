@@ -22,6 +22,13 @@ transformers or the bays in another order; a gate squeezed into a corner passes 
 and the 400 kV breaker-and-a-half yard is not expected in the L, whose arms are narrower than its
 diameters. Each fit must take under 15 seconds.
 
+Use `node substation-designer/_audit/plot.mjs --irregular` for the 500/132 kV single-bus
+cases. These rotated L and U plots exercise unequal overhead and cable bay lengths, two
+and three transformers, and a wide recess. The tests check the actual positions of the
+exits in both arms, the gate, the original land corners and the electrical clearances.
+Add `--masts` to exercise mast siting near inward corners. Use `--verbose` to see any
+remaining lightning shielding warnings. A successful fit still needs a shielding review.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 

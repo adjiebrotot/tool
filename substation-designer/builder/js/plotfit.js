@@ -9,13 +9,12 @@
    yard leaves are where the building, the car park and the small plant go, and the drawings are
    set out square to the yard with a true north arrow.
 
-   So the design is laid out as for a rectangle (generator.js), then taken whole: turned a
-   quarter at a time and set square to each of the plot's main directions (mainDirs in plot.js),
-   and slid over the plot to every place where the fence, set in from the land, keeps E and 3 m
-   from the switchgear, the transformers and the plant on their own supply, and 3 m from the
-   roads, the buildings and the rest. Of the places that fit, the best: the entrance road reaching
-   the side the road comes in from (when the reader marked one) and crossing the fence near
-   square, a short way to the boundary, and the most room left round the yard. The land is then
+   The generator can reorder bays, space them along the bus or relocate the switchroom.
+   The fitter uses each bay strip and plant footprint separately. It tries quarter turns
+   relative to the plot's main directions (mainDirs in plot.js) and slides each candidate
+   across the plot. It looks for E plus 3 m to the fence for live equipment, and 3 m for
+   roads and buildings. It favours a short entrance road that crosses the fence squarely
+   and reaches the marked access side, with room around the yard. The land is then
    the plot turned the same way: the plan is drawn square to the yard and its north arrow turned
    to true north. The closest trial is returned for diagnosis. The generator validates the
    geometry and gate before it can load the design.                                             */
@@ -41,12 +40,25 @@ function boundsOf(S) {
 
 /* The design as points to keep inside the fence, each with the room it needs: the edge of a
    raster of everything laid out (bays, busbars, items), each cell the most any piece on it asks. */
-function samplesOf(d, E, skip) {
+function samplesOf(d, E, skip, compact) {
   const S = buildLayout(d, { drawingOnly: true, includeSite: false });
   const rects = [];
   const ofPts = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
-  for (const b of S.bays) if (b.strip && b.strip.length) rects.push(ofPts(b.strip).concat([E + 3]));
-  for (const yi of S.yards) for (const bus of yi.buses) { const ph = bus.phases.flat(); if (ph.length) rects.push(ofPts(ph).concat([E + 3])); }
+  for (const b of S.bays) if (b.strip?.length) {
+    const margin = compact ? b.sf.E / 1000 + 3 : E + 3;
+    rects.push(ofPts(b.strip).concat([margin]));
+    // The tension strings project beyond the equipment strip. Keep the
+    // live clamps inside the fence even when each line uses a different arm.
+    if (compact) for (const R of b.placed) if (R.ends?.length)
+      rects.push(ofPts(R.ends.map(v => R.toWorld(v))).concat([margin]));
+  }
+  for (const yi of S.yards) {
+    if (compact && yi.house) rects.push(ofPts(yi.house).concat([3]));
+    for (const bus of yi.buses) {
+      const ph = bus.phases.flat();
+      if (ph.length) rects.push(ofPts(ph).concat([compact ? yi.sf.E / 1000 + 3 : E + 3]));
+    }
+  }
   for (const [id, b] of boundsOf(S)) {
     if (skip.has(id) || !isFinite(b.x0)) continue;
     rects.push([b.x0, b.y0, b.x1, b.y1, LIVE.has(S.items[id].item.type) ? E + 3 : 3]);
@@ -145,7 +157,7 @@ const boxOf = P => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Inf
 
 /* d: the design as the generator laid it out for a rectangle. plot: { ll, access, name }. Gives
    back { ok, short, note } and leaves d fitted to the plot (or the best it could do). */
-export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6', turns = null }) {
+export function fitPlot(d, plot, { E, Wr, f, compact, spurId = 'rd6', turns = null }) {
   const ll = plot.ll.map(p => [+p[0], +p[1]]);
   const lat0 = ll.reduce((a, p) => a + p[0], 0) / ll.length, lon0 = ll.reduce((a, p) => a + p[1], 0) / ll.length;
   const en = cleanPg(llToXY(ll, { lat: lat0, lon: lon0, a: 0 }));
@@ -178,7 +190,7 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6', turns = null }) {
       if (L - 2 * lo > 0) ringLegs.push({ a, u, n, L, lo, hi: L - lo, bans, gapB: Wr + R + 1 });
     }
   }
-  const { coarse, mid, all } = samplesOf(d, E, new Set([spurId]));
+  const { coarse, mid, all } = samplesOf(d, E, new Set([spurId]), compact);
   if (!all.length) return { ok: false, note: 'Nothing to fit.' };
 
   // The plot's main directions (the three strongest, and north up), each within 45° of the plan's x
@@ -306,7 +318,9 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6', turns = null }) {
       if (C.F.sd(K[0], K[1]) < Wr / 2 + 2 || !inFence(C, O, K, Wr / 2 + 1, 0) || !legClear(C, P, F.tx, F.ty, O, K)) break;
       for (const k of [1, -1]) {
         const v = [-u[1] * k, u[0] * k], w = outOf(C, P, F, K, v);
-        if (!w || w.hf.t < BEND) continue;
+        // net.js uses at most 48% of either piece for a quarter bend.
+        // Keep a 9 m inside radius for delivery vehicles on the exit leg.
+        if (!w || w.hf.t * 0.48 < 9 + Wr / 2) continue;
         const sc = -2 * Math.min(F.s, 10) + t1 + w.hf.t + 30 * (1 - w.sinT) + w.da + ALIGN * (1 - C.w) + Math.abs(C.aDeg) * 0.01;
         if (!best || sc < best.score) best = { score: sc, gate: { O, u: v, hf: w.hf, hl: w.hl, sinT: w.sinT, gw: w.gw, miss: false, leg: { t1, K, u } } };
       }
@@ -410,8 +424,11 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6', turns = null }) {
     for (const C of cands) {
       const pb = boxOf(C.Pc), fb = C.F.b;
       const cx = (fb.x0 + fb.x1) / 2 - (pb.x0 + pb.x1) / 2, cy = (fb.y0 + fb.y1) / 2 - (pb.y0 + pb.y1) / 2;
-      const span = Math.max(6, Math.min(60, Math.max(pb.x1 - pb.x0, pb.y1 - pb.y0) / 3, Math.abs(fb.x1 - fb.x0 - pb.x1 + pb.x0) / 2 + 2, Math.abs(fb.y1 - fb.y0 - pb.y1 + pb.y0) / 2 + 2));
-      for (let tx = cx - span; tx <= cx + span; tx += 2) for (let ty = cy - span; ty <= cy + span; ty += 2) {
+      // On an L-shaped plot one axis may have almost no play while
+      // the other needs to slide all the way into the longer arm.
+      const reach = (land, plant) => Math.max(6, Math.min(60, Math.abs(land - plant) / 2 + 2));
+      const sx = reach(fb.x1 - fb.x0, pb.x1 - pb.x0), sy = reach(fb.y1 - fb.y0, pb.y1 - pb.y0);
+      for (let tx = cx - sx; tx <= cx + sx; tx += 2) for (let ty = cy - sy; ty <= cy + sy; ty += 2) {
         const s = slack(C, C.Pc, tx, ty, top - 1);
         if (s >= top - 1) { pool.push({ C, tx, ty, s }); if (s > top) top = s; }
       }

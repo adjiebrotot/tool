@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, lastFit } from '../builder/js/generator.js';
 import { runChecks } from '../builder/js/checks.js';
+import { area, xyToLL } from '../builder/js/plot.js';
 import { edgeRoom } from '../builder/js/clearances.js';
 import { layout } from '../builder/js/layout.js';
-import { normalise, figs } from '../builder/js/model.js';
+import { blankDesign, normalise, figs } from '../builder/js/model.js';
 import { bundleParts } from '../builder/js/parts/structures.js';
 
 const templates = JSON.parse(readFileSync(new URL('../builder/templates.json', import.meta.url)));
@@ -24,6 +25,16 @@ for (const ll of [
 const notch = [[0,0],[20,0],[20,20],[11,20],[10,9],[9,20],[0,20]];
 assert.ok(edgeRoom([3,15],[17,15],notch) < 0);
 assert.equal(edgeRoom([3,8],[17,8],notch), 1);
+// All four corners of this road are on the land, but its kerbs cross
+// the cutout. Moving the same piece below the notch must clear it.
+const bridge = blankDesign();
+bridge.site.land = [[0,0],[100,0],[100,100],[65,100],[65,50],[35,50],[35,100],[0,100]];
+bridge.items.push({ id: 'rd', type: 'road', x: 50, y: 75, rot: 0, P: { W: 5, L: 70 } });
+const roadOutside = d => runChecks(layout(d),d).some(f => f.o === 'rd' && f.code === 'boundary');
+assert.ok(roadOutside(normalise(bridge)));
+bridge.items[0].y = 25;
+assert.ok(!roadOutside(normalise(bridge)));
+
 const { W,D } = templates.sec132.design.site;
 const rotated = generate({ ...templates.sec132.options, siteMode: 'fixed', W: D, D: W });
 assert.ok(rotated, lastFit?.message);
@@ -38,6 +49,38 @@ function inspect(raw) {
   return { d, S };
 }
 inspect(rotated);
+
+// Reconstruct the five-sided 184,657 m² plot. Its spare land cannot
+// separate leads that terminate on opposite sides of a narrow tank.
+const outline = [[0,45],[207,0],[209,242],[166,302],[0,328]];
+const scale = Math.sqrt(184657 / area(outline));
+const ll = xyToLL(outline.map(p => p.map(v => v * scale)), { lat: 0, lon: 100, a: 78 });
+const outdoor = { kv: 500, lv: 132, mva: 15, lines: 2, spares: 0, busType: 'tubular', lvFeeders: 2 };
+for (const txs of [2,3]) {
+  const { d, S } = inspect(generate({ ...outdoor, txs, siteMode: 'fixed', plot: { ll, access: -1 } }));
+  assert.ok(lastFit.ok);
+  assert.equal(d.site.land.length, 5);
+  assert.ok(Math.abs(area(d.site.land) - 184657) < 10);
+  assert.equal(S.yards[0].sf.Npp, 5000);
+  const units = d.items.filter(t => t.type === 'tx');
+  assert.equal(units.length, txs);
+  for (const t of units) {
+    const { P, term } = S.items[t.id];
+    assert.deepEqual([P.hv, P.lv, P.mva], [500,132,15]);
+    assert.ok(!term.hvCable && !term.lvCable);
+    for (const [i,w] of ['hv','lv'].entries())
+      assert.ok(d.yards[i].bays.some(b => b.feeds?.item === t.id && b.feeds.w === w));
+  }
+  // Restoring the narrow cover alone must still fail the cross-yard check.
+  delete units[0].P.W;
+  assert.ok(runChecks(layout(d),d).some(f => f.code === 'wire' && /Incomer/.test(f.title) && /Allow 5000 mm/.test(f.text)));
+}
+// Bundled leads on a taller transformer, a line trap beside the gantry,
+// and a wide lower yard with a large tubular jumper over the arrester.
+inspect(generate({ ...outdoor, kv: 275, mva: 500 }));
+inspect(generate({ ...outdoor, kv: 330 }));
+inspect(generate({ ...outdoor, lv: 220 }));
+
 assert.equal(generate({ ...templates.dist66.options, kv: 33, scheme: 'mtb' }), null);
 assert.match(lastFit.message, /pantograph/);
 const rack = inspect(generate({ ...templates.dist66.options, kv: 33, mva: 5, txs: 3 }));

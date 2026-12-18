@@ -168,8 +168,13 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     if (A.rq != null && A.ri < A.rq - 0.05) add(A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m corner radius set: a piece either side, or a road branching off near the corner, leaves no room for the full arc. Lengthen the pieces, move the branch along, or lower the corner radius.');
   }
   for (const R of items) {
-    const pts = foot(R), ins = Math.min(...pts.map((a,i) => st.poly ? edgeRoom(a, pts[(i+1)%pts.length], f) : inset(a)));
-    if (R.item.type === 'road' ? Math.min(...pts.map(onLand)) < -0.01 : ins < 0) add('error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '', 'boundary');
+    // An entrance road may cross the fence, but neither kerb can cut
+    // across a missing corner of the land between two inside endpoints.
+    const road = R.item.type === 'road', pts = foot(R);
+    const ins = Math.min(...pts.map((a,i) => st.poly
+      ? edgeRoom(a, pts[(i+1)%pts.length], road ? st.boundary : f)
+      : road ? onLand(a) : inset(a)));
+    if (ins < (road ? -0.01 : 0)) add('error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '', 'boundary');
     else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
       const yi = S.yards[0], E = yi ? yi.sf.E / 1000 : 3;
       const w = Math.min(...R.term.hv.map(inset));

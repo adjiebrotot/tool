@@ -30,12 +30,28 @@ voltage circuits in their own rows. The indoor GIS drawing is useful for
 tracing the switching sequence. Its compact module spacings do not apply
 to outdoor AIS.
 
+On a concave plot the builder tries other bay orders even when the first
+layout extends far into a cutout. A single bus can run along the base of
+a U with outgoing bays at both ends and the main cable trench beside the
+bus. The search can insert spare bus spans and shift an indoor switchroom
+toward the control building. It keeps the requested electrical scheme and
+checks each candidate against the original land boundary. A continuous
+bus still needs a clear path, so equal areas need not fit the same yard.
+
 As a second cross-check, see the [220 kV AIS design drawing exports](https://github.com/wzgig/220kv-renewable-energy-substation-design/tree/ead60eac92f4a7797e378509932edde240456d95/drawings/exports).
 The sheets `switchyard_plan_a1.png`, `switchyard_section_a1.png` and
 `switchyard_line_bay_detail_a1.png` show the centre bus, sectionalising bay,
 opposing circuits, bus and line levels, and order of the breaker, CT, line
 disconnector, voltage transformer, arrester and gantry. This is an educational
 example. Use the project's class and clearance settings for design values.
+
+When a transformer bay or incomer fails a wire clearance check, Quick Builder
+retries once before changing the roads or bay order. It allows room along
+the tank for the phase spacing and bundled leads. With two open winding
+rows, it uses the terminal heights to calculate how much wider the tank
+needs to be. The builder refits the whole site and checks the resulting
+conductors, including sag. These concept dimensions can exceed the usual
+transport width. Confirm the supplier's outline and delivery route.
 
 ## What the builder rejects
 
