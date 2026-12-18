@@ -6,7 +6,8 @@
      node substation-designer/_audit/plot.mjs --tight [template ...] [--verbose]
 
    Runs in Node, no browser. For each plot it builds the template that suits its size (every
-   template with --all-templates), then lays the design out, runs the checks and asserts:
+   template with --all-templates), with lightning masts on (they are off by default, but the
+   masts take room the fit has to find), then lays the design out, runs the checks and asserts:
 
      - nothing throws, and a fit the builder calls good has nothing outside the fence or off the land
      - the plots expected to take their template (all but the smallest) fit with no errors and no
@@ -57,7 +58,7 @@ function run(k, tid, access, v = FX[k]) {
   const t = G.TEMPLATES.find(x => x.id === tid), tag = k + ' ' + tid + (access >= 0 ? ' side ' + access : '');
   const t0 = Date.now();
   let d;
-  try { d = G.generate(Object.assign({}, t.o, { siteMode: 'fixed', plot: { ll: v.ll, access, name: v.name } })); }
+  try { d = G.generate(Object.assign({}, t.o, { masts: true, siteMode: 'fixed', plot: { ll: v.ll, access, name: v.name } })); }
   catch (e) { fail(tag, 'threw: ' + e.message); return null; }
   const ms = Date.now() - t0, fit = G.lastFit;
   if (!d) {
@@ -117,7 +118,7 @@ const TOO_SMALL = new Set(['bh400 L']);   // the diameters are wider than either
 if (tight) {
   for (const t of G.TEMPLATES) {
     if (want.length && !want.includes(t.id)) continue;
-    const a = G.generate(t.o), A0 = a.site.W * a.site.D, L = Math.max(a.site.W, a.site.D), Sd = Math.min(a.site.W, a.site.D);
+    const a = G.generate(Object.assign({}, t.o, { masts: true })), A0 = a.site.W * a.site.D, L = Math.max(a.site.W, a.site.D), Sd = Math.min(a.site.W, a.site.D);
     for (const [shape, base] of Object.entries(SHAPES(L, Sd))) for (const k of [1, 1.15]) {
       const q = Math.sqrt(A0 * k / Math.abs(P.area(base))), c = Math.cos(15 * Math.PI / 180), s = Math.sin(15 * Math.PI / 180);
       const pg = base.map(([x, y]) => [(x * c - y * s) * q, (x * s + y * c) * q]);

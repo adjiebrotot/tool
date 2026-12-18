@@ -53,9 +53,20 @@ function checkLines(d) {
   return S;
 }
 
-for (const { design } of Object.values(presets)) {
+// The templates have no lightning masts (Quick Builder's default): the earthwires on the
+// gantries and portals shield what they reach, and the rolling sphere may still find the rest.
+// Laid out again with masts, every template comes out with no finding at all.
+const unshielded = 'Conductors outside the shielded zone';
+for (const [id, { design, options }] of Object.entries(presets)) {
   const d = normalise(design), S = checkLines(d);
-  assert.deepEqual(runChecks(S, d).filter(f => f.sev === 'error' || f.sev === 'warn').map(f => f.title), []);
+  const masts = d.items.some(i => i.type === 'mast');
+  assert.deepEqual(runChecks(S, d).filter(f => (f.sev === 'error' || f.sev === 'warn') && (masts || f.title !== unshielded)).map(f => f.title), [], id);
+  const ew = S.ew;
+  if (ew.n) assert.equal(ew.loose, 0, id + ': an earthwire lands on no structure');
+  if (options.hvMode !== 'indoor') {
+    const dm = normalise(generate({ ...options, masts: true }));
+    assert.deepEqual(runChecks(layout(dm), dm).filter(f => f.sev === 'error' || f.sev === 'warn').map(f => f.title), [], id + ' with masts');
+  }
 }
 
 // A turned yard with two adjacent lines exercises the steel monopole and quad bundles.

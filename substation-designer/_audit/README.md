@@ -32,7 +32,10 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
 - `checks.mjs [template ...] [--verbose]` — every Quick Builder template generated, laid out,
   checked and drawn (plan, SLD, every section and elevation). Prints the errors and warnings the
   checks find and fails on any exception, empty sheet or page error. Every template is expected
-  to come out with no errors and no warnings.
+  to come out with no errors, and with no warning but "Conductors outside the shielded zone":
+  the templates have no lightning masts (Quick Builder's default), and their earthwires do not
+  reach a tubular busbar or a transformer bay with no portal. With masts on (`lines.mjs` lays
+  each template out again that way) there is no warning at all.
 - `rules.mjs [--verbose]` — the connection and containment rules (`builder/js/rules.js`, `checks.js`): each rule is broken once on a Quick Builder design and its finding (rule id and level) asserted, the untouched design must not show it, and every template must have no block and no warn other than the generator's known `cut-off` cable route gaps. Also covers `eqFits`, `itemFits`, `fitsWhere` and the edit refusals. Fails on any assertion.
 - `roads.mjs [--verbose]` — road bends (`builder/js/net.js`): two pieces meeting at 30° to 150° turns, several widths and corner radii, and every template's bends. Each bend must be one arc about one centre, the corner radius inside and that plus the width outside, tangent to both straights, with the paved surface, both kerb lines and the centre line on their own radius all the way round (constant width). Fails on any assertion.
 - `render.mjs [template ...] [--views plan,sec,side,sld,3d] [--out dir] [--tl] [--qb '{...}']` — a

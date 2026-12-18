@@ -29,7 +29,7 @@ import { lineup, houseOf, isIndoor } from './indoor.js';
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
   hvMode: 'outdoor', lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, lvGear: 'auto', feederConn: 'cable', hvConn: 'bush', lvConn: 'auto',
-  siteMode: 'auto', W: 140, D: 110, building: true, masts: true, roads: true, trenches: true,
+  siteMode: 'auto', W: 140, D: 110, building: true, masts: false, roads: true, trenches: true,
 };
 
 export const TEMPLATES = [
@@ -626,7 +626,7 @@ function buildLV(ctx) {
   // An incomer starts, at the transformer end, at the sealing ends of the cables from the
   // transformer's LV cable box (whose arresters stand on the tank, by the box), or, to open LV
   // bushings, at its own arresters and a landing gantry: a slack span from it over the road
-  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, ...(cl.kv === 33 ? [lineVT(cL)] : []), { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1', P: { stub: 0, peak: 0 } }]);
+  const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, ...(cl.kv === 33 ? [lineVT(cL)] : []), { type: 'ct', desig: 'T1' }].concat(tx.cable ? [{ type: 'cse', desig: 'X1' }] : [{ type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1', P: o.masts ? { stub: 0, peak: 0 } : { stub: 0 } }]);
   const incomer = () => run(d, cL, 0, inList);
   const proto = incomer();
   const inLen = proto[proto.length - 1].x;
