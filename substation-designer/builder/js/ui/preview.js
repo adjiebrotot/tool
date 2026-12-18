@@ -16,7 +16,6 @@
 
 import { classOf } from '../classes.js';
 import { QB_DEFAULTS } from '../generator.js';
-import { llToXY } from '../plot.js';
 
 const f = v => Math.round(v * 100) / 100;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -369,36 +368,15 @@ function drawPlan(o, lite, multi) {
   for (const [x, y] of masts) S0.circ(x, y, multi ? 0.9 : 1.3, 'pv-mast', 'mast');
   if (o.roads) S0.fit(R0[0], R0[1]), S0.fit(R0[2], R0[3]), S0.fit(west, inY);
 
-  return { S: S0, rows, ...land(S0, o) };
+  land(S0);
+  return { S: S0, rows };
 }
 
-// The land: the fence round it all, or the reader's own plot, drawn to the same scale
-function land(S0, o) {
-  const ex = S0.box.slice(), cx = (ex[0] + ex[2]) / 2, cy = (ex[1] + ex[3]) / 2;
-  let land, plotPts = null;
-  if (o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3) {
-    const xy = llToXY(o.plot.ll, { lat: o.plot.ll[0][0], lon: o.plot.ll[0][1], a: 0 }).map(([e, n]) => [e, -n]);
-    const mx = xy.reduce((s, q) => s + q[0], 0) / xy.length, my = xy.reduce((s, q) => s + q[1], 0) / xy.length;
-    plotPts = xy.map(([x, y]) => [x - mx + cx, y - my + cy]);
-    land = 'plot';
-  } else if (o.siteMode === 'fixed' && +o.W > 0 && +o.D > 0) {
-    plotPts = [[cx - o.W / 2, cy - o.D / 2], [cx + o.W / 2, cy - o.D / 2], [cx + o.W / 2, cy + o.D / 2], [cx - o.W / 2, cy + o.D / 2]];
-    land = 'wd';
-  }
-  const top = [];
-  if (plotPts) {
-    S0.out.unshift(`<polygon class="pv-plotfill k-site" points="${plotPts.map(q => f(q[0]) + ',' + f(q[1])).join(' ')}"/>`);
-    S0.pl(plotPts, 'pv-plot', 'site', true);
-    if (land === 'plot' && o.plot.access >= 0 && plotPts[o.plot.access]) {
-      const a = plotPts[o.plot.access], b = plotPts[(o.plot.access + 1) % plotPts.length];
-      top.push(`<circle class="pv-gate k-site" cx="${f((a[0] + b[0]) / 2)}" cy="${f((a[1] + b[1]) / 2)}" r="2.2"/>`);
-    }
-  } else {
-    const m = 4;
-    S0.rect(ex[0] - m, ex[1] - m, ex[2] - ex[0] + 2 * m, ex[3] - ex[1] + 2 * m, 'pv-fence', 'site');
-  }
-  for (const s of top) S0.out.push(s);
-  return { yard: ex, plotPts };
+// The land: the fence round it all. A plot the reader drew or sized is not drawn here: the
+// sketch is not fitted to it (Build does that), so the plot would only sit at a guess round it
+function land(S0) {
+  const ex = S0.box.slice(), m = 4;
+  S0.rect(ex[0] - m, ex[1] - m, ex[2] - ex[0] + 2 * m, ex[3] - ex[1] + 2 * m, 'pv-fence', 'site');
 }
 
 /* ---- The plan of an indoor substation -----------------------------------------------------
@@ -494,51 +472,28 @@ function drawIndoor(o, lite) {
   if (o.trenches && !lite && txs.length) S0.line(x0, -1.2, Math.max(x1, x2), -1.2, 'pv-trench', 'trench');
   for (const e of S.out) S0.out.push(e);
   S0.fit(S.box[0], S.box[1]); S0.fit(S.box[2], S.box[3]);
-  return { S: S0, rows, ...land(S0, o) };
-}
-
-// Whether point (x, y) lies inside polygon pts
-function inside(pts, x, y) {
-  let r = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
-  }
-  return r;
+  land(S0);
+  return { S: S0, rows };
 }
 
 export function planSketch(input, opt = {}) {
   const o = norm(input), compact = !!opt.compact;
-  // The yards' voltages go right of the yard: on the reader's plot where it has room there,
-  // else in a gutter right of the site, so no label sits on the drawing
+  // The yards' voltages go in a gutter right of the site, so no label sits on the drawing
   const pad = compact ? 3 : 8, GUT = compact ? 0 : 44;
   const lite = drawPlan(o, compact, false), b = lite.S.box, bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]);
   let full = null;
-  const fit = (r, w, h, gut) => place(r.S.box, pad, pad, w - 2 * pad - gut, h - 2 * pad);
-  // The labels' places for a fit, from x0 down the right of the drawing, pushed apart
-  const labelsAt = (r, pl, x0) => {
+  const fit = (r, w, h) => place(r.S.box, pad, pad, w - 2 * pad - GUT, h - 2 * pad);
+  // The labels' places for a fit, down the right of the drawing, pushed apart
+  const labelsAt = (r, pl) => {
     let last = -Infinity;
+    const x0 = pl.tx + r.S.box[2] * pl.k + 7;
     return r.rows.map(q => ({ ...q, y: pl.ty + q.y * pl.k + 3.5 })).sort((a, c) => a.y - c.y)
-      .map(q => { const y = Math.max(q.y, last + 13); last = y; return { ...q, x: x0, y, w: q.s.length * 5.8 + 2 }; });
+      .map(q => { const y = Math.max(q.y, last + 13); last = y; return { ...q, x: x0, y }; });
   };
-  // On the plot when every label's box lies inside it, clear of the yard
-  const onPlot = (r, pl) => {
-    if (!r.plotPts) return null;
-    const L = labelsAt(r, pl, pl.tx + r.yard[2] * pl.k + 7);
-    const toS = (x, y) => [(x - pl.tx) / pl.k, (y - pl.ty) / pl.k];
-    return L.every(q => [[q.x, q.y - 9], [q.x + q.w, q.y - 9], [q.x, q.y + 3], [q.x + q.w, q.y + 3]].every(([x, y]) => inside(r.plotPts, ...toS(x, y)))) ? L : null;
-  };
-  const lay = (r, w, h) => {
-    if (compact) return { pl: fit(r, w, h, 0), L: [] };
-    let pl = fit(r, w, h, 0), L = onPlot(r, pl);
-    if (!L) { pl = fit(r, w, h, GUT); L = labelsAt(r, pl, pl.tx + r.S.box[2] * pl.k + 7); }
-    return { pl, L };
-  };
-  // The gutter the height is worked out with: none where the labels fit on the plot
-  const gut = compact || onPlot(lite, fit(lite, 560, 4000, 0)) ? 0 : GUT;
+  const lay = (r, w, h) => { const pl = fit(r, w, h); return { pl, L: compact ? [] : labelsAt(r, pl) }; };
   return {
     aspect: bw / bh,
-    heightFor: w => Math.round(bh * (w - 2 * pad - gut) / bw + 2 * pad),
+    heightFor: w => Math.round(bh * (w - 2 * pad - GUT) / bw + 2 * pad),
     svg(w, h, focus) {
       const part = partOf(focus);
       let r = lite, { pl, L } = lay(r, w, h);
