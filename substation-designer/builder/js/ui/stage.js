@@ -43,7 +43,7 @@ export function createStage(app, host) {
   // Input updates the paper camera immediately. Paint the latest viewBox once per
   // frame, so even the last wheel step gets a native-resolution vector drawing.
   let camFrame = 0, drawnZoom = 0;
-  let hov = null, drawnRev = -1, drawnView = '';
+  let hov = null, drawnRev = -1, drawnView = '', drawnRs = false;
 
   /* ---- Camera: a centre on the paper (mm) and a zoom (screen px per paper mm) ---- */
   // The canvas edges the panels cover, in px from each side of `ref` (the drawing, or the 3D view)
@@ -106,15 +106,17 @@ export function createStage(app, host) {
   function render(opts = {}) {
     const v = viewId();
     // Returning from 3D often needs only the new selection and camera.
-    const reuse = drawnRev === app.rev && drawnView === v && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
+    const reuse = drawnRev === app.rev && drawnView === v && drawnRs === !!app.rs && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
       if (opts.fit) fit(true); else commitCam(true);
       mark();
       if (route) drawRoute();
       return;
     }
-    const out = draw(app.S, app.d, v, { secBay: app.sec });
+    // (the rolling sphere over the sheet while its switch is on, never on the single line diagram)
+    const out = draw(app.S, app.d, v, { secBay: app.sec, rs: !!app.rs && v !== 'sld' });
     drawnView = v;
+    drawnRs = !!app.rs;
     drawnRev = app.rev;
     const prevKind = map ? map.kind : '';
     map = out.map;

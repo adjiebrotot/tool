@@ -163,10 +163,23 @@
     <button type="button" role="menuitem" data-export="json">⬇ JSON <span>the design file</span></button>
   </div>
 
-  <!-- The section to draw, when the Section view is on -->
+  <!-- Over the drawing, one bar a view: the Plan's, the section to draw and the 3D camera.
+       Each has the Rolling sphere switch, the one setting in all three. -->
+  <div class="sdb-viewbar sdb-card sdb-planbar" id="sdbPlanbar" hidden>
+    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+      <span>Rolling sphere</span>
+      <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the plan"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+    </label>
+    <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
+  </div>
   <div class="sdb-viewbar sdb-card" id="sdbViewbar" hidden>
     <label class="sdb-viewbar-label" for="sdbSection">Section</label>
     <select id="sdbSection" class="sel-sm" aria-label="Which section to draw"></select>
+    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+      <span>Rolling sphere</span>
+      <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the section"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+    </label>
+    <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
   </div>
   <div class="sdb-viewbar sdb-card" id="sdbCambar" hidden>
     <span class="sdb-viewbar-label">Look</span>
@@ -183,6 +196,11 @@
       <span>Roofs</span>
       <span class="toggle-switch"><input type="checkbox" id="sdbRoofs" checked data-no-persist aria-label="Roofs on the buildings"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
+    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+      <span>Rolling sphere</span>
+      <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the 3D model"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+    </label>
+    <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
   </div>
 
   <div class="warning sdb-alert" id="sdbAlert" role="alert"></div>

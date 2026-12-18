@@ -23,6 +23,7 @@ import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
 import { createView3d } from './view3d.js';
+import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 
 const $ = id => document.getElementById(id);
@@ -99,6 +100,7 @@ function refresh(opts = {}, scene, rules) {
   if (opts.view) setView(opts.view, true);
   sections();
   if (app.view === '3d') view3d.rebuild(); else stage.render({ fit: opts.fit });
+  rsNote();
   if (!opts.keepPanel) inspector.render();
   const n = renderChecks(app, $('sdbChecks'));
   badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
@@ -217,6 +219,7 @@ function setView(v, quiet) {
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  $('sdbPlanbar').hidden = v !== 'plan';
   $('sdbViewbar').hidden = v !== 'sec';
   $('sdbCambar').hidden = v !== '3d';
   $('sdbStage').hidden = v === '3d';
@@ -640,6 +643,32 @@ for (const b of camBtns) b.addEventListener('click', () => view3d.preset(b.datas
 view3d.onCam = markCam;
 markCam(view3d.cam);
 $('sdbRoofs').addEventListener('change', e => view3d.setRoofs(e.currentTarget.checked));
+/* Rolling sphere: one switch in each view's bar (Plan, Section, 3D), all the one setting, off on
+   every load like Roofs. On, each view draws the zone the sphere cannot reach and, in red, what it
+   touches (rolling.js), and the bar says how much it touches. */
+app.rs = false;
+const rsBoxes = [...document.querySelectorAll('[data-rs]')];
+app.setRs = function (on) {
+  app.rs = !!on;
+  for (const b of rsBoxes) b.checked = app.rs;
+  view3d.setRs(app.rs);
+  if (app.view === 'plan' || app.view === 'sec') stage.render({ force: true });
+  rsNote();
+};
+for (const b of rsBoxes) b.addEventListener('change', e => app.setRs(e.currentTarget.checked));
+function rsNote() {
+  let txt = '', cls = '', tip = '';
+  if (app.rs && app.S) {
+    try {
+      const r = rsSummary(app.S, app.d), R = 'A sphere of ' + r.Rs + ' m radius (Properties, Rolling sphere radius)';
+      if (!r.n) { txt = 'Nothing live outdoors'; cls = 'is-none'; tip = 'No busbar or overhead conductor stands in the open for the sphere to reach'; }
+      else if (!r.stretches) { txt = 'All shielded'; tip = R + ' reaches no busbar or conductor'; }
+      else { txt = r.stretches + ' exposed'; cls = 'is-bad'; tip = R + ' reaches ' + r.stretches + (r.stretches === 1 ? ' stretch' : ' stretches') + ' of busbar or conductor, marked red'; }
+    } catch (e) { console.error(e); }
+  }
+  // (looked up here, not held: a refresh may run before this part of the file has)
+  for (const n of document.querySelectorAll('[data-rs-note]')) { n.textContent = txt; n.title = tip; n.className = 'sdb-rs-note' + (cls ? ' ' + cls : ''); n.hidden = !txt; }
+}
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
 $('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });
@@ -686,10 +715,12 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
   menuOpen(false);
   const k = b.dataset.export, v = app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan';
   try {
-    if (k === 'svg') X.exportSVG(app.S, app.d, v);
-    else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v); }
-    else if (k === 'pdf') { X.exportPDF(app.S, app.d, v); toast('Choose Save as PDF in the print dialog. The page size is the sheet’s.'); }
-    else if (k === 'dxf') X.exportDXF(app.S, app.d, v);
+    // (a sheet goes out as it is on screen: with the rolling sphere, if it is on)
+    const o = { rs: app.rs && v !== 'sld' };
+    if (k === 'svg') X.exportSVG(app.S, app.d, v, o);
+    else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v, o); }
+    else if (k === 'pdf') { X.exportPDF(app.S, app.d, v, o); toast('Choose Save as PDF in the print dialog. The page size is the sheet’s.'); }
+    else if (k === 'dxf') X.exportDXF(app.S, app.d, v, o);
     else if (k === 'glb') { toast('Building the 3D model…'); const blob = await view3d.exportGLB(); X.download(blob, X.slug(app.d.meta.title) + '.glb'); }
     else if (k === 'csv') X.exportCSV(app.S, app.d);
     else if (k === 'json') X.exportJSON(app.d);
