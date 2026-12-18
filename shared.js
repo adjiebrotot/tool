@@ -4415,6 +4415,12 @@
         });
         group.appendChild(b);
       });
+      // Counts (0 1 2 3+) take the mono figures; any button with words keeps
+      // the page's own font, as every other seg-group does.
+      var words = Array.prototype.some.call(group.children, function(b){
+        return !/^[\s\d.,+\-–%×]*$/.test(b.textContent);
+      });
+      group.classList.toggle('seg-words', words);
       sync();
     }
     sel.classList.add('seg-source');

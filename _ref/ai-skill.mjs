@@ -575,7 +575,7 @@ ${JSON.stringify(ld, null, 2)}
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261204">
+<link rel="stylesheet" href="${up}shared.css?v=20261218">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="${up}ai-page.css">
 </head>
@@ -598,7 +598,7 @@ function pageEnd(up, lang = 'en') {
   </footer>
 </div>
 <script src="${up}dropdown.js" defer></script>
-<script src="${up}shared.js?v=20261204" defer></script>
+<script src="${up}shared.js?v=20261218" defer></script>
 <script src="${up}ai-page.js" defer></script>
 <!--/email_off-->
 </body>
