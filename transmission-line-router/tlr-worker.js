@@ -192,7 +192,7 @@ function frameSize(g, max) {
 // page paints it in its own colours, so a change of theme repaints it without a run.
 // skip (optional): cells left clear, such as the first pass's sea, which the map shows already.
 function landPicture(g, cst, layers, skip) {
-  var f = frameSize(g, 1400), n = f.w * f.h, types = new Uint8Array(n).fill(255), off = new Uint8Array(n), present = new Array(TLR.LAND.length).fill(0);
+  var f = frameSize(g, 1400), n = f.w * f.h, types = new Uint8Array(n).fill(255), off = new Uint8Array(n), present = new Array(cst.table ? cst.table.length : TLR.LAND.length).fill(0);
   for (var i0 = 0; i0 < g.N; i0++) if (layers.inside[i0] && !(skip && skip[i0])) present[cst.type[i0]]++;
   for (var j = 0; j < n; j++) {
     var i = f.idx[j];
@@ -266,7 +266,7 @@ async function runLong(m) {
     try { parks = await loadParks(g0); parksNote = parks.length; }
     catch (e) { parks = null; stage('coarse', 0.4, 'No answer for the parks: steering round the sea and lakes only'); }
   }
-  var table = TLR.landTable(p.land, p.buildCost, p.row), cellText = g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m';
+  var table = TLR.landTable(p.land, p.buildCost, p.row, p.custom, p.clearance), cellText = g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m';
   var lkey = JSON.stringify([p.start, p.finish, p.buffer]);
   if (longCache.key !== lkey) longCache = { key: lkey, boxes: [], data: { f: [], b: [] }, seen: new Set() };
   var memo = {}, learned = [], best = null, tried = 0, lastLine = null, why = '';

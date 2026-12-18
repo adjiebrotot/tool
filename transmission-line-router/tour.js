@@ -47,7 +47,7 @@ window.__TOUR = {
       title: '④ The land',
       body: '<ul><li>Terrain from the slope of the ground: rolling, hilly and mountainous ground each cost more to build on</li>' +
             '<li>Ground steeper than Too steep is avoided</li>' +
-            '<li>Each land type: a build factor, a land price, or avoid it (crossed only where nothing goes round, drawn red)</li></ul>'
+            '<li>Each land type: a build factor and a land price, or Avoid with a gap kept clear round it (crossed only where nothing goes round, drawn red)</li></ul>'
     },
     {
       target: ['.ctrl-tabs', '#tab-costs'],
