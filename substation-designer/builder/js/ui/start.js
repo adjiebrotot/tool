@@ -438,8 +438,8 @@ export function createStart(app, overlay, body) {
     if (!fit) return;
     const say = [];
     if (fit.angle === 90 && !plotOf(o) && turnOf(o) == null) say.push('The switchyard was turned 90° to fit the plot.');
-    if (fit.oneRoad) say.push('The plot has no room for a ring road, so one road comes in from the gate and runs along the transformers.');
-    const orders = { rev: 'the bays in the other order along the busbar', z: 'the lines at one end of the busbar and the transformers at the other', zr: 'the lines at one end of the busbar and the transformers at the other', mid: 'the transformers in the middle of the busbar', ends: 'the transformers at both ends of the busbar' };
+    if (fit.oneRoad) say.push('One access road runs from the gate along the transformers.');
+    const orders = { rev: 'the bays in the other order along the busbar', z: 'the lines at one end of the busbar and the transformers at the other', zr: 'the lines at one end of the busbar and the transformers at the other', mid: 'the transformers in the middle of the busbar', ends: 'the transformers at both ends of the busbar', arms: 'outgoing bays at opposite ends of the busbar' };
     if (fit.order && orders[fit.order]) say.push('To fit the plot\'s shape, the yard has ' + orders[fit.order] + '.');
     if (fit.missAccess) say.push('The entrance could not reach the road side you marked, so it comes in from another side.');
     if (say.length) app.toast(say.join(' '), 'ok');

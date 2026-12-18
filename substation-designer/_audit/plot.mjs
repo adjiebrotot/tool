@@ -3,6 +3,7 @@
    the map, as "A plot I have" does.
 
      node substation-designer/_audit/plot.mjs [plot ...] [--all-templates] [--sides] [--verbose]
+     node substation-designer/_audit/plot.mjs --irregular [--masts] [--verbose]
      node substation-designer/_audit/plot.mjs --tight [template ...] [--verbose]
 
    Runs in Node, no browser. For each plot it builds the template that suits its size (every
@@ -54,11 +55,11 @@ const fail = (k, msg) => { fails++; console.log('  FAIL', k, msg); };
 const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
 const endsOf = it => { const r = (it.rot || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), L = it.P.L; return [[it.x - c * L / 2, it.y - s * L / 2], [it.x + c * L / 2, it.y + s * L / 2]]; };
 
-function run(k, tid, access, v = FX[k]) {
-  const t = G.TEMPLATES.find(x => x.id === tid), tag = k + ' ' + tid + (access >= 0 ? ' side ' + access : '');
+function run(k, tid, access, v = FX[k], options = G.TEMPLATES.find(x => x.id === tid).o) {
+  const tag = k + ' ' + tid + (access >= 0 ? ' side ' + access : '');
   const t0 = Date.now();
   let d;
-  try { d = G.generate(Object.assign({}, t.o, { masts: true, siteMode: 'fixed', plot: { ll: v.ll, access, name: v.name } })); }
+  try { d = G.generate({ masts: true, ...options, siteMode: 'fixed', plot: { ll: v.ll, access, name: v.name } }); }
   catch (e) { fail(tag, 'threw: ' + e.message); return null; }
   const ms = Date.now() - t0, fit = G.lastFit;
   if (!d) {
@@ -96,13 +97,57 @@ function run(k, tid, access, v = FX[k]) {
     if (!h) fail(tag, 'entrance road never crosses the fence');
     else if (segDist(h.p, g.a, g.b) > 0.05 || Math.min(Math.hypot(h.p[0] - g.a[0], h.p[1] - g.a[1]), Math.hypot(h.p[0] - g.b[0], h.p[1] - g.b[1])) < s.gateW / 2 - 0.6) fail(tag, 'gate not where the entrance road crosses the fence');
     r.outer = P.rayHit(inner, u, land);
-  } else if (!fit.noRoads && t.o.roads !== false) fail(tag, 'no entrance road or no gate');
+  } else if (!fit.noRoads && options.roads !== false) fail(tag, 'no entrance road or no gate');
   // The road side: met where the entrance road's centre line reaches the boundary within 12 m of it
   if (access >= 0 && !fit.missAccess && r.outer) {
     const da = segDist(r.outer.p, back[access], back[(access + 1) % back.length]);
     if (da > 12.05) fail(tag, 'said to meet the road side, but the entrance is ' + da.toFixed(1) + ' m from it');
   }
   return r;
+}
+
+// The same 500/132 kV yard on parcels smaller than its automatic rectangle.
+// The deep recess cuts across the breaker row in the two-transformer U.
+if (args.includes('--irregular')) {
+  const geo = { lat: 0, lon: 100, a: 15 };
+  const cases = [];
+  for (const txs of [2, 3]) {
+    const w = txs === 2 ? 175 : 205;
+    const L = [[0,0],[w,0],[w,240],[w-94,240],[w-94,150],[0,150]];
+    const U = [[0,0],[w,0],[w,240],[w-49,240],[w-49,150],[w-95,150],[w-95,240],[0,240]];
+    cases.push({ name: 'L', txs, pg: L }, { name: 'U', txs, pg: U, both: txs === 2 });
+    if (txs === 2) cases.push({ name: 'Mixed L', txs, pg: L, cables: 1 }, { name: 'Mixed U', txs, pg: U, cables: 1, both: true });
+  }
+  cases.push({ name: 'Wide U', txs: 3, both: true, pg: [[0,0],[260,0],[260,240],[200,240],[200,170],[75,170],[75,240],[0,240]] });
+  for (const { name, txs, pg, cables = 0, both } of cases) {
+    const o = { kv: 500, lv: 132, mva: 15, lines: 2 - cables, cables, txs, spares: 0, busType: 'tubular', lvFeeders: 2, masts: args.includes('--masts') };
+    const r = run(name, txs + ' TX', -1, { name, ll: P.xyToLL(pg, geo) }, o);
+    if (!r) continue;
+    if (!r.d) { fail(r.tag, r.fit.message); continue; }
+    const { d, S, tag } = r, hv = d.yards[0];
+    console.log(tag, P.area(pg), 'm²', r.fit.order, r.ms, 'ms');
+    if (d.site.land.length !== pg.length || !r.outer) fail(tag, 'lost a corner or entrance');
+    if (hv.scheme !== 'sbb' || S.yards[0].sf.Npp !== 5000 || S.yards[0].sf.N !== 4100) fail(tag, 'changed scheme or clearance');
+    for (const kind of ['line', 'cable', 'tx']) if (hv.bays.filter(b => b.kind === kind).length !== o[kind + 's']) fail(tag, 'missing ' + kind);
+    for (const type of ['bld', 'trench', 'road']) if (!d.items.some(i => i.type === type)) fail(tag, 'missing ' + type);
+    if (o.masts && !d.items.some(i => i.type === 'mast')) fail(tag, 'missing lightning masts');
+    for (const c of r.ch) {
+      if (c.sev === 'error' || c.title !== 'Conductors outside the shielded zone') fail(tag, c.title);
+      else if (verbose) console.log('     ', c.title);
+    }
+    const exits = S.bays.filter(b => b.yardId === hv.id && ['line','cable'].includes(b.bay.kind));
+    if (exits.length !== 2) { fail(tag, 'expected two exits'); continue; }
+    if (cables && Math.abs((exits[0].x1 - exits[0].x0) - (exits[1].x1 - exits[1].x0)) < 1) fail(tag, 'expected unequal bay lengths');
+    if (both) {
+      // Map the exit equipment back to the original U and require a bay in each arm.
+      const tips = exits.map(b => b.F.toWorld([b.placed.at(-1).el.x, 0, 0]));
+      const pts = P.llToXY(P.xyToLL(tips, d.site.geo), geo);
+      if (!pts.some(([x,y]) => x < pg[5][0] && y > pg[5][1]) ||
+          !pts.some(([x,y]) => x > pg[4][0] && y > pg[4][1])) fail(tag, 'expected exits in both arms');
+    }
+  }
+  console.log(fails ? fails + ' failed' : 'all passed');
+  process.exit(fails ? 1 : 0);
 }
 
 /* Tight plots: shapes a builder meets, scaled to the template's own auto land (k = 1) and a little
