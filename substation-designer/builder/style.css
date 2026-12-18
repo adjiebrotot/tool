@@ -548,6 +548,14 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-pv-fig { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .sdb-pv-fig figcaption { display: flex; align-items: baseline; gap: 10px; font-size: .76rem; font-weight: 700; color: var(--text); }
 .sdb-pv-note { margin-left: auto; font-weight: 500; font-size: .72rem; color: var(--muted); text-align: right; }
+/* Turning the plot round the yard, for land of the reader's own */
+.sdb-pv-turn { display: inline-flex; gap: 3px; align-self: center; }
+.sdb-pv-turn[hidden] { display: none; }
+.sdb-pv-tb { min-width: 24px; height: 22px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--sd-paper); color: var(--text); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.sdb-pv-tb:hover { border-color: var(--accent2); color: var(--accent2); }
+.sdb-pv-tb:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.sdb-pv-tb.sdb-pv-auto { font-size: .7rem; font-weight: 500; }
+.sdb-pv-tb[hidden] { display: none; }
 .sdb-pv-box { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; overflow: hidden; }
 .sdb-pv-box svg { display: block; width: 100%; height: auto; }
 .sdb-pv-pane .sdb-qb-sum { margin: 1px 0 0; }
@@ -574,6 +582,18 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-pv .pv-mast { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .9; }
 .sdb-pv .pv-bld { fill: color-mix(in srgb, var(--sd-ink) 22%, var(--sd-paper)); stroke: var(--sd-ink); stroke-width: .9; }
 .sdb-pv .pv-fence { fill: none; stroke: var(--sd-ink); stroke-width: 1; stroke-dasharray: 5 3; }
+/* The design in its plot (fittedSketch): the land tinted, its boundary a property line, in the
+   warning colour where the design does not fit; the arrow to north; the last fit dimmed while
+   the next one is made */
+.sdb-pv .pv-plot { fill: color-mix(in srgb, var(--sd-cable) 7%, var(--sd-paper)); stroke: none; }
+.sdb-pv .pv-plotline { fill: none; stroke: var(--sd-ink); stroke-width: 1.2; stroke-dasharray: 10 3 2 3; }
+.sdb-pv .pv-plot.is-short { fill: color-mix(in srgb, var(--sdb-err) 7%, var(--sd-paper)); }
+.sdb-pv .pv-plotline.is-short, .sdb-pv[data-hl] .pv-plotline.is-short { stroke: var(--sdb-err); stroke-width: 1.5; }
+.sdb-pv .pv-nring { fill: var(--sd-paper); stroke: var(--sd-soft); stroke-width: .9; }
+.sdb-pv .pv-narw { fill: var(--sd-ink); stroke: none; }
+.sdb-pv .pv-nt { fill: var(--sd-ink); font-weight: 700; }
+.sdb-pv.is-fitted > g, .sdb-pv.is-fitted > text { transition: opacity .2s; }
+.sdb-pv.is-stale > g:not(.pv-north), .sdb-pv.is-stale > text { opacity: .45; transition: opacity .25s .15s; }
 .sdb-pv .pv-t { fill: var(--sd-soft); font-weight: 700; }
 .sdb-pv .pv-s { stroke: var(--sd-ink); stroke-width: 1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sdb-pv .pv-box { fill: var(--sd-paper); }

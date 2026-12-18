@@ -9,6 +9,14 @@ import { PG_REACH, colR, column, palm, moving, mechBox, rod, ES_G, UP, QUARTER, 
    Each pole: a base frame on the support, the insulator columns on bearings in it, the current
    path on top. A motor mechanism on the support turns the poles through a drive shaft and
    interpole rods. */
+/* How far an open blade swings out across the phases from a pole's centre line, and the half width
+   of a pole's live head, as the phase to phase check reads them (a centre or double break blade
+   turns flat across the bay, a vertical break one stands up). The generator picks a variant by
+   the same figures. */
+export function bladeReach(P, c) {
+  const reach = P.variant === 'vb' ? 0.25 : P.variant === 'db' ? P.A / 2 + 0.05 : P.A / 2 + 0.1;
+  return { reach, halfW: c.Um >= 300 ? 0.34 : 0.15 };
+}
 def({
   type: 'ds', name: 'Disconnector', short: 'Disconnector', group: 'switch', desig: 'Q1', role: 'series', kind: 'bay', reachesBus: P => P.variant === 'pg',
   params: [
@@ -133,7 +141,7 @@ def({
         if (big) stays(g, x, y, zt + 0.07, zb, 0.3);
         if (big) g.ring(x, y, zb, 0.3, 0.035);
       }
-      let reach = A / 2 + 0.1;
+      const reach = bladeReach(P, c).reach;
       if (P.variant === 'db') {
         // The blade on the centre column, its contacts at both ends entering jaws on the outer columns
         // The centre column turns the blade and its head a quarter, across the bay, to open
@@ -149,7 +157,6 @@ def({
         }
         if (hv) g.ring(0, y, zb, 0.28, 0.035);
         for (const s of [-1, 1]) sweep(g, arc(0, y, zb, Lr, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI / 2 : 3 * Math.PI / 2));
-        reach = A / 2 + 0.05;
       } else if (P.variant === 'vb') {
         // Operating insulator beside the hinge column, its crank to the hinge gearbox
         const xo = rotating[0], Lv = A - 0.12;
@@ -172,7 +179,6 @@ def({
         const pts = [];
         for (let i = 0; i <= 9; i++) { const a = Math.PI / 2 * i / 9; pts.push([-A / 2 + 0.1 + Lv * Math.cos(a), y, zb + Lv * Math.sin(a)]); }
         sweep(g, pts);
-        reach = 0.25;
       } else {
         // Crossed coupling rod between the two rotary pedestals' levers, under the frame: it turns
         // the columns opposite ways
@@ -210,7 +216,7 @@ def({
       // Integral earthing switches: one per side, on opposite sides of the frame
       for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + 0.1), Lb, closed: P[s === line ? 'earthB' : 'earthA'] === 'closed' });
       term.push({ a: [-(A / 2 + 0.34), y, zt + 0.04], b: [A / 2 + 0.34, y, zt + 0.04] });
-      ctx.live.push({ k, lowZ: zt, insBase: zi, halfW: big ? 0.34 : 0.15, reach, top: P.variant === 'vb' ? zb + A : zb + (big ? 0.04 : 0) });
+      ctx.live.push({ k, lowZ: zt, insBase: zi, halfW: bladeReach(P, c).halfW, reach, top: P.variant === 'vb' ? zb + A : zb + (big ? 0.04 : 0) });
       // On individual supports each pole has its own mechanisms
       if (indiv) {
         const xm = -A / 2;

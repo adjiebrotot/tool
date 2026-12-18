@@ -1,12 +1,14 @@
-/* The start dialog's two sketches: a simplified plan and a simplified single line diagram, drawn
+/* The start dialog's sketches: a simplified plan and a simplified single line diagram, drawn
    from the Quick Builder's options alone, without the generator or the layout engine, so they
    redraw as fast as the form changes. The plan keeps the proportions the builder works to (bay
    width and equipment pitch of the voltage class, the transformer's bund by its rating, the
-   order of the bays along the busbar) but is not fitted to the land: Build does that. The
-   templates' cards draw the same two sketches, small.
+   order of the bays along the busbar) but is not fitted to the land. The templates' cards draw
+   the same two sketches, small. Once the builder's worker has made the design (qbworker.js), the
+   plan gives way to the design itself in its plot (fittedSketch).
 
      planSketch(options, { compact })   the plan, north up, its yards' voltages to its right
      sldSketch(options, { compact })    the circuit, highest voltage at the top
+     fittedSketch(foot, { short })      the design as built, in its land, with an arrow to north
 
    Each gives heightFor(w), the height at which it fills a width w, its aspect (width over
    height), and svg(w, h, focus), an SVG string w × h CSS pixels with the drawing as large as
@@ -32,7 +34,7 @@ function norm(input) {
 
 /* A field of the form, as the part of the sketches it sets */
 const PART = {
-  siteMode: 'site', W: 'site', D: 'site', plot: 'site', kv: 'bus', hvMode: 'bus', scheme: 'bus', busType: 'bus',
+  siteMode: 'site', W: 'site', D: 'site', plot: 'site', turn: 'site', kv: 'bus', hvMode: 'bus', scheme: 'bus', busType: 'bus',
   lines: 'line', cables: 'cable', txs: 'tx', spares: 'spare', lv: 'lv', dsType: 'ds', cbType: 'cb',
   mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder', lvGear: 'lv',
   building: 'bld', masts: 'mast', roads: 'road', trenches: 'trench',
@@ -110,7 +112,8 @@ const bundOf = mva => { const bw = 6 + 0.75 * Math.sqrt(mva); return { bw, bd: 0
 function sketch(fitText) {
   const out = [], b = [Infinity, Infinity, -Infinity, -Infinity];
   const fit = (x, y) => { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; };
-  const cl = (c, k) => 'class="' + c + (k ? ' k-' + k : '') + '"';
+  // (k: the parts of the form a shape stands for, one or more, space-separated)
+  const cl = (c, k) => 'class="' + c + (k ? ' ' + k.split(' ').map(x => 'k-' + x).join(' ') : '') + '"';
   return {
     out, box: b, fit,
     line(x1, y1, x2, y2, c, k) { fit(x1, y1); fit(x2, y2); out.push(`<line ${cl(c, k)} x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`); },
@@ -502,6 +505,42 @@ export function planSketch(input, opt = {}) {
       const labels = L.map(q => `<text class="pv-t k-${q.k}" x="${f(q.x)}" y="${f(q.y)}" font-size="10">${esc(q.s)}</text>`).join('');
       return `<svg class="sdb-pv${compact ? ' is-compact' : ''}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${part ? ` data-hl="${part}"` : ''} role="img" aria-label="Simplified plan">` +
         `<g transform="translate(${f(pl.tx)} ${f(pl.ty)}) scale(${f(pl.k * 1000) / 1000})">${r.S.svgOf(pl.k)}</g>${labels}</svg>`;
+    },
+  };
+}
+
+/* ---- The design in its plot ----------------------------------------------------------------
+   foot (footprint.js): the land, the fence and the plant as the builder laid them out, turned so
+   the main busbar runs across. short: the design does not fit, the land drawn as a warning. The
+   arrow to north sits at the top of the labels' gutter, clear of the drawing. */
+export function fittedSketch(foot, opt = {}) {
+  const pad = 8, GUT = 44, S = sketch();
+  S.pl(foot.land, 'pv-plot' + (opt.short ? ' is-short' : ''), 'site', true);
+  for (const sh of foot.shapes) {
+    if (sh.t === 'c') S.circ(sh.p[0], sh.p[1], sh.r, sh.c, sh.k);
+    else S.pl(sh.p, sh.c, sh.k, sh.t === 'pg');
+  }
+  S.pl(foot.fence, 'pv-fence', 'site', true);
+  S.pl(foot.land, 'pv-plotline' + (opt.short ? ' is-short' : ''), 'site', true);
+  const b = S.box, bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]);
+  const n = foot.north || [0, -1], deg = Math.round(Math.atan2(n[0], -n[1]) / Math.PI * 1800) / 10;
+  return {
+    aspect: bw / bh,
+    heightFor: w => Math.max(86, Math.round(bh * (w - 2 * pad - GUT) / bw + 2 * pad)),
+    svg(w, h, focus, stale) {
+      const part = partOf(focus);
+      const pl = place(b, pad, pad, w - 2 * pad - GUT, h - 2 * pad);
+      // North: an arrow in a ring, the letter beyond its point, upright
+      const cx = w - pad - 21, cy = pad + 21, a = deg * Math.PI / 180, tx = cx + Math.sin(a) * 19, ty = cy - Math.cos(a) * 19 + 3.5;
+      const compass = `<g class="pv-north" aria-hidden="true"><circle class="pv-nring" cx="${f(cx)}" cy="${f(cy)}" r="10"/>` +
+        `<path class="pv-narw" transform="translate(${f(cx)} ${f(cy)}) rotate(${deg})" d="M0 -8.5L3.6 5L0 2.6L-3.6 5Z"/>` +
+        `<text class="pv-nt" x="${f(tx)}" y="${f(ty)}" font-size="9" text-anchor="middle">N</text></g>`;
+      let last = pad + 46;
+      const x0 = pl.tx + b[2] * pl.k + 7;
+      const labels = foot.rows.map(q => ({ ...q, y: pl.ty + q.y * pl.k + 3.5 })).sort((p, q) => p.y - q.y)
+        .map(q => { const y = Math.max(q.y, last + 13); last = y; return `<text class="pv-t k-${q.k}" x="${f(Math.min(x0, w - 40))}" y="${f(y)}" font-size="10">${esc(q.s)}</text>`; }).join('');
+      return `<svg class="sdb-pv is-fitted${stale ? ' is-stale' : ''}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${part ? ` data-hl="${part}"` : ''} role="img" aria-label="Plan of the design in its plot">` +
+        `<g transform="translate(${f(pl.tx)} ${f(pl.ty)}) scale(${f(pl.k * 1000) / 1000})">${S.svgOf(pl.k)}</g>${labels}${compass}</svg>`;
     },
   };
 }

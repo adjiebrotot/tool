@@ -3544,7 +3544,7 @@
     "k": "L",
     "label": "Tank length",
     "unit": "m",
-    "tip": "",
+    "tip": "Follows the rating, and is never so short that the HV bushings lose their phase to phase spacing.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3843,7 +3843,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 1374548
+    "glb": 1381552
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -3882,7 +3882,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 1684932
+    "glb": 1691944
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -3934,10 +3934,10 @@
      "vector": "YNa0d11",
      "tv": 15.75,
      "cooling": "ONAF",
-     "L": 10.88,
+     "L": 11.25,
      "W": 4.2,
      "H": 5.42,
-     "hvS": 4.5,
+     "hvS": 4.72,
      "lvS": 2.4,
      "hvTerm": "bush",
      "lvTerm": "auto",
@@ -3949,18 +3949,18 @@
      "bundM": 1.5,
      "fill": "grating",
      "water": 12,
-     "bundD": 2.45,
+     "bundD": 2.4,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 8.21,
+     "fwH": 8.19,
      "shedPitch": 65
     },
     "dims": {
      "L": 10.1,
-     "W": 17.68,
+     "W": 18.05,
      "H": 11.25
     },
-    "glb": 2976556
+    "glb": 2990424
    }
   }
  },

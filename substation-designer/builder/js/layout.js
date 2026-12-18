@@ -171,10 +171,13 @@ function buildYard(S, d, yard) {
   for (const bus of yard.buses) {
     let u0 = (bus.from != null ? bus.from : minC) * c.W;
     let u1 = ((bus.to != null ? bus.to : maxC) + 1) * c.W;
-    for (const b of inl) {   // a section bay's ends meet the busbars either side of it
+    // A section bay's ends meet the busbars either side of it: a strung busbar ends at its portal
+    // short of the section, a tube runs into the section's column (tubeEnd)
+    const tEnd = () => tubeEnd(c, sf, busZ(c, bus) - c.tube / 2 - 0.15 - c.ins).end;
+    for (const b of inl) {
       const a = b.col * c.W, e = (b.col + (b.span || 1)) * c.W;
-      if (Math.abs(u1 - a) < c.W) u1 = a + (busType(yard, bus) === 'tubular' ? 0.65 : -0.4);
-      if (Math.abs(u0 - e) < c.W) u0 = e - (busType(yard, bus) === 'tubular' ? 0.65 : -0.4);
+      if (Math.abs(u1 - a) < c.W) u1 = a + (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
+      if (Math.abs(u0 - e) < c.W) u0 = e - (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
     }
     if (u1 - u0 < 2) u1 = u0 + 2;
     yinfo.buses.push(buildBus(S, yard, c, sf, bus, u0, u1));
@@ -197,6 +200,25 @@ function buildYard(S, d, yard) {
 }
 
 const OFF = c => [-c.bp, 0, c.bp];
+
+/* A tubular busbar's supports: a tapered lattice pedestal when the insulator's foot stands above
+   6.5 m, else a steel tube; hw is its half width as the clearance sweep reads it. An end support
+   stands tubeInset in from the tube's end. Where the busbar stops at a bus section the tube runs
+   0.65 m into the section's column, or further where that would bring its end support within N of
+   the last bay's outer phase (the outer conductor of a bundle, from 300 kV), the support with it:
+   tubeEnd gives, from the column's edge, the support (sup, negative back in the bay's column) and
+   the tube's end. The Quick Builder stands the section's disconnectors past both. */
+const tubeSupportW = zs => Math.max(0.9, Math.round(zs / 9 * 20) / 20);
+const tubeInset = (c, sf) => Math.min(0.15 * c.W, sf.N / 1000 + 0.55);
+export function tubeEnd(c, sf, zs = c.busZ - c.tube / 2 - 0.15 - c.ins) {
+  const N = sf.N / 1000, hw = zs > 6.5 ? tubeSupportW(zs) / 2 : 0.09 + 0.012 * zs, inset = tubeInset(c, sf);
+  const bh = bundleN(c.Um) > 1 ? BUNDLE_SP / 2 : 0;
+  const sup = Math.round((c.p + bh - c.W / 2 + N + hw + 0.1) * 1000) / 1000;
+  if (sup <= 0.65 - inset) return { hw, sup: 0.65 - inset, end: 0.65 };
+  // Moved: the tube runs far enough past it that the riser off its end (a bundle too) drops N
+  // clear of the steel
+  return { hw, sup, end: Math.round((sup + Math.max(inset, hw + N + bh + 0.15)) * 1000) / 1000 };
+}
 
 /* A busbar: its conductors and the steel that carries them.
    Strung: lattice portals (A-frame columns on piers, a lattice girder) at both ends and at bay
@@ -229,17 +251,18 @@ function buildBus(S, yard, c, sf, bus, u0, u1) {
     const r = c.tube / 2, hc = 0.15, zs = z - r - hc - c.ins;
     for (const o of off) { const s = bus.s + o; g.tube([[u0, s, z], [u1, s, z]], r, 'alu').phase = phases.length; phases.push([[u0, s, z], [u1, s, z]]); }
     // Keep standards on bay boundaries, outside the diagonal disconnectors.
-    // The tube projects past the end clamps. Long spans need a mechanical check.
-    const endInset = Math.min(0.15 * c.W, N + 0.55);
-    const us = stations(c.W).map((u, i, a) => i === 0 ? u + (bus.from != null ? endInset : 0.15)
-      : i === a.length - 1 ? u - (bus.to != null ? endInset : 0.15) : u);
+    // The tube projects past the end clamps. Long spans need a mechanical check. Beside a bus
+    // section the end support keeps N from the last bay's outer phase (tubeEnd).
+    const endInset = tubeInset(c, sf), te = tubeEnd(c, sf, zs);
+    const us = stations(c.W).map((u, i, a) => i === 0 ? (bus.from != null ? Math.max(u + endInset, bus.from * c.W - te.sup) : u + 0.15)
+      : i === a.length - 1 ? (bus.to != null ? Math.min(u - endInset, (bus.to + 1) * c.W + te.sup) : u - 0.15) : u);
     const ir = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
     const fixedGap = us.length > 1 ? Math.min(...us.slice(1).map((v, i) => Math.abs(v - (u0 + u1) / 2)).concat(Math.abs(us[0] - (u0 + u1) / 2))) + 0.01 : 1e9;
     for (const u of us) for (const o of off) {
       const s = bus.s + o;
       if (zs > 6.5) {
         // A tall support: a tapered lattice pedestal
-        const wb = Math.max(0.9, Math.round(zs / 9 * 20) / 20), z0 = pier(g, u, s, wb + 0.4, wb + 0.4);
+        const wb = tubeSupportW(zs), z0 = pier(g, u, s, wb + 0.4, wb + 0.4);
         latColumn(g, u, s, z0, zs - 0.03, wb, 0.5, wb, 'z');
       } else {
         const rp = 0.09 + 0.012 * zs, z0 = pier(g, u, s, 0.75, 0.75);
