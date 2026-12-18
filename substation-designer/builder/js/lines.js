@@ -52,6 +52,7 @@ function exitsOf(S) {
 }
 
 export function buildLines(S) {
+  S.lines = [];   // (none where no circuit leaves the yard in the open, an indoor substation's)
   if (!S.site || !S.site.boundary) return;
   const land = S.site.boundary, exits = exitsOf(S);
   if (!exits.length) return;

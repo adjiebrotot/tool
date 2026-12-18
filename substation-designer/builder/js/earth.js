@@ -5,8 +5,11 @@
    step voltages and what a 50 kg person tolerates for a fault cleared in ts.
 
    The current into the grid: the reader's figure, or 60% of the highest switchgear short-circuit
-   rating (the rest returns by earthwires and cable sheaths), with no decrement factor. A concept
-   figure only: the design itself takes measured soil, the real fault split and a full study. */
+   rating (the rest returns by earthwires and cable sheaths), with no decrement factor. Where every
+   switchboard is indoors every circuit comes in by cable, its screens bonded to the grid, and they
+   carry most of the fault current back to its source: 30% goes into the soil (the reduction factor
+   of a cable with a copper screen, IEC 60909-3). A concept figure only: the design itself takes
+   measured soil, the real fault split and a full study. */
 
 import { roundedRun } from './geo.js';
 import { segNear, offset, area, bbox, perimeter, clipSeg, sdist, edgeNear } from './plot.js';
@@ -17,7 +20,11 @@ const RHO_S = 3000, HS = 0.15, TS = 0.5, DIA = 0.0124;
 export function gridCurrent(d, S) {
   if (d.site && d.site.If > 0) return d.site.If * 1000;
   const ik = Math.max(0, ...(S.yards || []).map(y => (y.c && y.c.Ik) || 0));
-  return 0.6 * (ik || 25) * 1000;
+  return (cabledIn(S) ? 0.3 : 0.6) * (ik || 25) * 1000;
+}
+// Every circuit in by cable: every bay on the site is a panel or a bay of an indoor board
+export function cabledIn(S) {
+  return !!(S.bays && S.bays.length && S.bays.every(b => b.indoor));
 }
 
 // The grid's geometry for a mesh: conductors along x and y over the yard, the ring outside the fence.
@@ -91,11 +98,12 @@ export function gridCalc(g, rho, Ig) {
   return { Rg, GPR: Ig * Rg, Em, Es, Et, Est, Ig, ok: Ig * Rg <= Et || (Em <= Et && Es <= Est), ts: TS };
 }
 
-/* The mesh to draw: the reader's, or with none set (0) the widest of 7 to 3 m that passes. */
+/* The mesh to draw: the reader's, or with none set (0) the widest of 7 to 2.5 m that passes (a
+   compact site, an indoor substation's, needs the closest), else 3 m. */
 export function pickMesh(d, S, f, W, D, P) {
   const s = d.site || {}, rho = s.rho || 100, Ig = gridCurrent(d, S);
   if (s.mesh > 0) return s.mesh;
-  for (const m of [7, 6, 5, 4, 3]) {
+  for (const m of [7, 6, 5, 4, 3, 2.5]) {
     const g = gridGeom(f, W, D, m, P);
     if (!g) return 6;
     if (gridCalc(g, rho, Ig).ok) return m;

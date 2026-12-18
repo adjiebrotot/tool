@@ -17,8 +17,8 @@
 
 import { safety, oilClearance, classOf } from './classes.js';
 import { ruleIssues } from './rules.js';
-import { rollingSphere } from './shield.js';
-import { gridCalc, gridCurrent } from './earth.js';
+import { rollingSphere, livePoints } from './shield.js';
+import { gridCalc, gridCurrent, cabledIn } from './earth.js';
 import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
@@ -183,7 +183,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   else if (au && fh < 2.5) add('warn', null, 'Fence lower than AS 2067 asks', 'The perimeter fence is ' + m2(fh) + ' m high; on an Australian basis it is at least 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference');
   if (S.site && S.site.grid && S.bays.length) {
     const G = S.site.grid, rho = (d.site && d.site.rho) || 100, E = gridCalc(G, rho, gridCurrent(d, S));
-    const fig = 'A ' + m2(G.mesh) + ' m mesh, ' + Math.round(G.len) + ' m of copper and ' + G.rods + ' rods: grid resistance ' + E.Rg.toFixed(2) + ' Ω, ground potential rise ' + Math.round(E.GPR) + ' V for ' + (E.Ig / 1000).toFixed(1) + ' kA into the grid in ' + rho + ' Ω·m soil. Touch ' + Math.round(E.Em) + ' V against ' + Math.round(E.Et) + ' V allowed, step ' + Math.round(E.Es) + ' V against ' + Math.round(E.Est) + ' V (50 kg, ' + E.ts + ' s, 150 mm of crushed rock).';
+    const fig = 'A ' + m2(G.mesh) + ' m mesh, ' + Math.round(G.len) + ' m of copper and ' + G.rods + ' rods: grid resistance ' + E.Rg.toFixed(2) + ' Ω, ground potential rise ' + Math.round(E.GPR) + ' V for ' + (E.Ig / 1000).toFixed(1) + ' kA into the grid' + (cabledIn(S) && !(d.site && d.site.If > 0) ? ' (30% of the fault: every circuit comes in by cable and its screens carry the rest)' : '') + ' in ' + rho + ' Ω·m soil. Touch ' + Math.round(E.Em) + ' V against ' + Math.round(E.Et) + ' V allowed, step ' + Math.round(E.Es) + ' V against ' + Math.round(E.Est) + ' V (50 kg, ' + E.ts + ' s, 150 mm of crushed rock).';
     if (E.ok) add('info', null, 'Earth grid checked', fig + ' A concept estimate: confirm it with measured soil resistivity and the fault current split at detailed design.', 'IEEE 80, AS 2067 Section 8');
     else add('warn', null, 'Earth grid touch or step voltage too high', fig + ' Close the mesh, add rods, or take a lower fault current into the grid if the earthwires and cable sheaths carry more of it.', 'IEEE 80, AS 2067 Section 8');
   }
@@ -191,7 +191,11 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   // ---- Shielding
   const masts = items.some(R => R.item.type === 'mast');
   const peaks = S.shieldWires || Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
-  if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
+  // (with every switchboard indoors and nothing live in the open, the buildings' own lightning
+  // protection system covers the site, IEC 62305)
+  const enclosed = S.bays.length && S.bays.every(b => b.indoor) && !livePoints(S, 2).length;
+  if (enclosed && !masts && !peaks) add('info', null, 'Nothing live in the open', 'Every switchboard is indoors and the transformers are connected by cable, so no busbar or conductor is exposed to a lightning strike. The buildings take a lightning protection system of their own (IEC 62305): air terminals on the roof and down conductors to the earth grid.', 'IEC 62305');
+  else if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
   else if (S.bays.length) {
     const Rs = (d && d.site && d.site.Rs) || 24, rsp = rollingSphere(S, Rs);
     if (rsp.exposed.length) {
@@ -210,13 +214,13 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
    the room the board stands in: the operating aisle and the clear height. */
 function indoorChecks(yi, S, add) {
   const y = yi.yard, G = yi.indoor, bays = S.bays.filter(b => b.yardId === y.id);
-  add('info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + ' panels in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
+  add('info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + (G.hv ? ' bays' : ' panels') + ' in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
   if (!y.buses.length && bays.length) add('warn', y.id, y.name + ' has no busbar', 'Add a busbar section so the panels have something to connect to.');
   for (const b of bays) {
     const bay = b.bay, role = roleOf(bay);
     if (!b.placed.length) { if (role !== 'spare') add('info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
-    if (['inc', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
-    if ((role === 'inc' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
+    if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
+    if ((role === 'inc' || role === 'txf' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
     if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   }
   const minAisle = G.gear === 'mc' ? Math.round((0.55 * G.D + 1.2) * 10) / 10 : G.hv ? 2.0 : 1.4;

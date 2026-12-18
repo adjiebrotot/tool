@@ -1881,7 +1881,7 @@ function legendRows(S, V, d) {
     const yi = S.yards.find(v => v.id === B.yardId), kv = yi ? yi.yard.kv : '', role = roleOf(B.bay);
     for (const p of B.panels || []) {
       const kind = p.part || role;
-      add((nm.bays[B.id] || B.id) + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''), (ROLE[kind] || 'Switchgear') + ' panel ' + kv + ' kV', kind === 'vt' ? '' : p.Ir + ' A');
+      add((nm.bays[B.id] || B.id) + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''), (ROLE[kind] || 'Switchgear') + (yi && yi.indoor && yi.indoor.hv ? ' bay ' : ' panel ') + kv + ' kV', kind === 'vt' ? '' : p.Ir + ' A');
     }
   }
   // What the plan used to write under an item's tag (a transformer's MVA, a mast's height, a

@@ -6,7 +6,7 @@
 import { DEFS, BAY_KINDS, resolveParams } from '../library.js';
 import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, MV_CLASSES, mvClass, levelsFor, safety, classOf } from '../classes.js';
-import { isIndoor, lineup, GEAR, gearText, partName, gearOf } from '../indoor.js';
+import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
 import { SCHEMES, figs, findAny } from '../model.js';
 import { SHEETS, SCALES } from '../sheet.js';
 import { ratingsOf } from '../classes.js';
@@ -144,7 +144,7 @@ export function createInspector(app, host) {
         num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls it over the masts and earthwires. 24 m is Western Power and TransGrid practice; IEEE 998 gives about 20 m at 132 kV.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) })),
       two(num({ label: 'Soil resistivity', unit: 'Ω·m', value: s.rho == null ? 100 : s.rho, min: 5, max: 10000, step: 5, tip: 'Of the ground under the yard, for the earth grid\'s touch and step voltage check. Take it from a Wenner survey at the site; 100 Ω·m is a moist loam.', onChange: v => edit('Change the soil resistivity', d => { d.site.rho = v == null ? 100 : v; }) }),
         num({ label: 'Earth grid mesh', unit: 'm', value: s.mesh || 0, min: 0, max: 20, step: 0.5, tip: 'Spacing of the copper grid, 0.6 m deep; a closer mesh lowers the touch voltage. 0 takes the widest from 7 to 3 m that passes the touch and step check.', onChange: v => edit('Change the earth grid mesh', d => { d.site.mesh = v > 0 ? Math.max(2, v) : 0; }) })),
-      num({ label: 'Earth fault current into the grid', unit: 'kA', value: s.If || 0, min: 0, max: 100, step: 0.5, tip: 'The part of the worst earth fault current that returns through the soil. 0 takes 60% of the highest switchgear short-circuit rating.', onChange: v => edit('Change the earth fault current', d => { if (v) d.site.If = v; else delete d.site.If; }) }),
+      num({ label: 'Earth fault current into the grid', unit: 'kA', value: s.If || 0, min: 0, max: 100, step: 0.5, tip: 'The part of the worst earth fault current that returns through the soil. 0 takes 60% of the highest switchgear short-circuit rating, or 30% where every switchboard is indoors and every circuit comes in by cable.', onChange: v => edit('Change the earth fault current', d => { if (v) d.site.If = v; else delete d.site.If; }) }),
       toggle({ label: 'Earthwire peaks with the masts', value: s.peaks === true, tip: 'Keeps the earthwire peaks and shield wires on the busbar and span portals when the site has lightning masts, for busbars the masts cannot reach.', onChange: v => edit('Earthwire peaks ' + (v ? 'on' : 'off'), d => { if (v) d.site.peaks = true; else delete d.site.peaks; }) }),
       poly ? actions(btn('Draw the land on a map', () => app.drawPlot()), s.fenceLine ? btn('Set the fence back from the land', () => app.siteShape('setback')) : null, btn('Make it a rectangle', () => app.siteShape('rect')))
         : actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true)), btn('Draw the land on a map', () => app.drawPlot())));
@@ -319,10 +319,13 @@ export function createInspector(app, host) {
     const bays = y.bays.slice().sort((a, b) => a.col - b.col);
     const bayl = h('div', { class: 'sdb-list' });
     const KIND = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare' };
-    for (const b of bays) bayl.appendChild(row(b.id, b.name, (KIND[b.kind] || 'Panel') + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1),
+    const kindOf = b => roleOf(b) === 'txf' ? 'Transformer feeder' : KIND[b.kind] || 'Panel';
+    for (const b of bays) bayl.appendChild(row(b.id, b.name, kindOf(b) + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1),
       [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     const adds = h('div', { class: 'sdb-adds' });
-    for (const [k, label] of [['cable', 'Feeder'], ['tx', 'Incomer'], ['vt', 'Busbar VT'], ['coupler', 'Bus section'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
+    // (on the higher voltage side of an indoor substation the transformers are fed from the board)
+    const feedsTx = !app.d.items.some(i => i.type === 'tx' && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv) && app.d.items.some(i => i.type === 'tx' && i.P && Math.abs(+i.P.hv - y.kv) <= 0.15 * y.kv);
+    for (const [k, label] of [['cable', 'Feeder'], ['tx', feedsTx ? 'Transformer feeder' : 'Incomer'], ['vt', 'Busbar VT'], ['coupler', 'Bus section'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
     wrap.appendChild(group('Panels', bayl, adds));
     wrap.appendChild(actions(delBtn('Delete the switchboard', y.id)));
     return wrap;
@@ -379,7 +382,7 @@ export function createInspector(app, host) {
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name]]));
     const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: 'Bus section', spare: 'Spare panel' };
-    const kindName = board ? PANEL[bay.kind] || 'Panel' : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
+    const kindName = board ? (roleOf(bay) === 'txf' ? 'Transformer feeder' + (y.Um > 40.5 ? ' bay' : ' panel') : PANEL[bay.kind] || 'Panel') : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
     wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, board ? 'Double-click it for its section. Its place in the line-up is set below.' : 'Drag it on the plan to another column. Double-click it for its section.'));
     const g = group('Bay', text({ label: 'Name', value: bay.name, onChange: v => set('Rename the bay', b => { b.name = v || b.name; }) }));
     if (!bay.inline && board) {

@@ -649,8 +649,8 @@ function planBand(sc, S, yi, isTop) {
 function endLen(E) {
   const names = E.title ? wrapName(E.title, 30, FS.bay).length : 1;
   if (E.spare) return 16 + 2 + names * LINE;
-  if (E.mode === 'zone') return 7;
-  if (E.mode === 'lvzone') return 5;
+  if (E.mode === 'zone') return (panelCable(E.S, E) ? 8.5 : 0) + 7;
+  if (E.mode === 'lvzone') return (panelCable(E.S, E) ? 8.5 : 0) + 5;
   if (E.mode === 'closed') return 4 + LINE;
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
   if (E.mode === 'decor') {
@@ -684,7 +684,8 @@ function extents(band) {
   band.up = up; band.down = down;
 }
 
-const busRating = yi => { const f = yi.c || {}, r = CL_RT(yi.yard.Um || f.Um || 145), p = k => pos((yi.yard.fig || {})[k]) || pos(f[k]) || r[k]; return Math.round(p('Ir')) + ' A, ' + num1(p('Ik')) + ' kA ' + p('tk') + ' s'; };
+// (a switchboard's busbars are rated as its line-up works them out, indoor.js)
+const busRating = yi => { const f = yi.c || {}, r = CL_RT(yi.yard.Um || f.Um || 145), p = k => pos((yi.yard.fig || {})[k]) || pos(f[k]) || r[k]; return Math.round(yi.indoor ? yi.indoor.Ibus : p('Ir')) + ' A, ' + num1(p('Ik')) + ' kA ' + p('tk') + ' s'; };
 
 /* ---- Drawing a band ------------------------------------------------------------------------ */
 function drawBand(sc, band) {
@@ -773,7 +774,7 @@ function drawBand(sc, band) {
     const inner = B => {
       const m = B.ends && B.ends[0], st = m ? m.st : [];
       let k = st.length; while (k > 0 && !mine(st[k - 1])) k--;
-      const cab = m && m.endType === 'cable' && m.endEl && m.mode !== 'to' && m.mode !== 'zone' && m.mode !== 'lvzone' ? 3.9 : 1;
+      const cab = m && m.endType === 'cable' && m.endEl && m.mode !== 'to' ? 3.9 : 1;
       return (B.A && B.A.lead.length ? LEG : 0) + lenOf(st.slice(0, k)) + (k === st.length ? cab : 1);
     };
     const up = Math.max(6, ...band.bays.filter(B => B.kind !== 'inline' && B.dir < 0).map(inner));
@@ -987,7 +988,9 @@ function endAt(sc, E, x, y, o) {
   const dir = E.dir;
   E.x = x; E.yEnd = y; E.o = o;
   if (E.mode === 'zone' || E.mode === 'lvzone') {
-    // Joined later to the transformer; the bay's name beside the joining conductor
+    // Joined later to the transformer; the bay's name beside the joining conductor (a panel's
+    // cable terminations and its cable first)
+    if (panelCable(sc.X.S, E)) { y = cableEnd(sc, E, x, y, o); E.yEnd = y; }
     sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
     return;
   }

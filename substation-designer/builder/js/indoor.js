@@ -2,7 +2,9 @@
 
    A yard with indoor set ('mc' or 'gis') is a switchboard, not a switchyard. Each bay is one
    panel of the line-up (IEC 62271-200 calls it a functional unit), in order of col: an incomer
-   from a transformer's LV winding (kind 'tx'), a cable feeder (kind 'cable'), a busbar voltage
+   from a transformer's LV winding (kind 'tx'), a transformer feeder to a transformer's HV
+   winding (kind 'tx', feeding 'hv': the board on the higher voltage side of an indoor
+   substation), a cable feeder (kind 'cable', or 'line' for an overhead line reached by cable), a busbar voltage
    transformer (kind 'vt'), a spare (kind 'spare') and the bus section (the inline coupler bay),
    which takes two panels side by side: the bus tie breaker and the bus riser. A busbar section
    runs through the panels its bays are tied to. The building is sized from the line-up.
@@ -28,7 +30,9 @@
    compartments, an end space each side and room at one end to extend the board; a clear height
    that keeps the gas duct and its exit clear (at least 3 m). The equipment double door is in
    one end wall on the aisle, an exit door in the other (two ways out, IEC 61936-1 7.5), both
-   opening outward. A cable trench runs under the rear of the panels, covered in the corridor;
+   opening outward. An end wall another room of the same building stands against (fig.joinL,
+   fig.joinR: the GIS hall, the switchroom and the control rooms of an indoor substation) has
+   no door: its door moves to the front wall, by that end. A cable trench runs under the rear of the panels, covered in the corridor;
    cables to the transformers leave by sleeves in the back wall, feeder cables by ducts under
    the aisle and the front wall.
 
@@ -65,12 +69,13 @@ const ratingUp = I => IR.find(v => v >= I - 1e-6) || 4000;
 /* What a bay is in the line-up. */
 export function roleOf(bay) {
   if (bay.inline || bay.kind === 'coupler') return 'sec';
+  if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv') return 'txf';
   if (bay.kind === 'tx' || (bay.feeds && bay.feeds.w === 'lv')) return 'inc';
   if (bay.kind === 'vt') return 'vt';
   if (bay.kind === 'spare') return 'spare';
   return 'fdr';
 }
-export const ROLE = { inc: 'Incomer', fdr: 'Feeder', sec: 'Bus section', vt: 'Busbar VT', spare: 'Spare', bt: 'Bus tie', riser: 'Bus riser' };
+export const ROLE = { inc: 'Incomer', txf: 'Transformer feeder', fdr: 'Feeder', sec: 'Bus section', vt: 'Busbar VT', spare: 'Spare', bt: 'Bus tie', riser: 'Bus riser' };
 // What a part is called inside a panel of this gear, for the drawings and the schedule
 export function partName(type, gear, hv) {
   const mc = gear === 'mc';
@@ -104,7 +109,7 @@ function roomFigs(yard, gear, Um, S) {
     : Um <= 40.5 ? { aisle: 1.5, rear: 0.6, end: 1.0, room: Math.max(3.2, Math.ceil((S.Hd + 0.7) * 10) / 10) }
     : Um <= 72.5 ? { aisle: 2.5, rear: 1.2, end: 1.5, room: 6.0 } : { aisle: 3.0, rear: 1.5, end: 1.5, room: Um <= 170 ? 7.5 : 9.0 };
   const pick = (k, lo, hi) => isFinite(f[k]) && f[k] > 0 ? Math.max(lo, Math.min(hi, +f[k])) : def[k];
-  return { aisle: pick('aisle', 1.0, 8), rear: pick('rear', 0.2, 4), end: pick('end', 0.6, 6), room: pick('room', S.Hd + 0.3, 15), ext: isFinite(f.ext) && f.ext > 0 ? Math.min(40, +f.ext) : null };
+  return { aisle: pick('aisle', 1.0, 8), rear: pick('rear', 0.2, 4), end: pick('end', 0.6, 6), room: pick('room', S.Hd + 0.3, 15), ext: isFinite(f.ext) && f.ext > 0 ? Math.min(40, +f.ext) : null, joinL: +f.joinL > 0, joinR: +f.joinR > 0 };
 }
 
 /* The line-up: every panel in order along u, its size and rating, the busbar it hangs on, and
@@ -114,12 +119,15 @@ export function lineup(d, yard) {
   const txA = bay => {
     const it = bay.feeds && items.get(bay.feeds.item);
     if (!it || it.type !== 'tx' || !it.P) return 0;
-    const mva = +it.P.mva, kv = +it.P.lv || c.kv;
+    const mva = +it.P.mva, kv = +(bay.feeds.w === 'hv' ? it.P.hv : it.P.lv) || c.kv;
     return mva > 0 && kv > 0 ? mva * 1000 / (Math.sqrt(3) * kv) : 0;
   };
   const bays = yard.bays.slice().sort((a, b) => a.col - b.col || (a.inline ? 1 : 0) - (b.inline ? 1 : 0));
-  const inA = Math.max(0, ...bays.filter(b => roleOf(b) === 'inc').map(txA));
-  const Ibus = ratingUp(isFinite((yard.fig || {}).Ir) && yard.fig.Ir > 0 ? +yard.fig.Ir : Math.max(1250, inA));
+  // The busbars carry what an incomer brings in, or (on the higher voltage side, fed by its lines)
+  // all the transformers it feeds at once
+  const inA = Math.max(0, ...bays.filter(b => roleOf(b) === 'inc').map(txA), bays.filter(b => roleOf(b) === 'txf').reduce((a, b) => a + txA(b), 0));
+  // (a high-voltage hall's busbars are made for the class's rated current, R10, as an outdoor yard's)
+  const Ibus = ratingUp(isFinite((yard.fig || {}).Ir) && yard.fig.Ir > 0 ? +yard.fig.Ir : Math.max(Um > 40.5 ? c.Ir || 1250 : 1250, inA));
   const Ifdr = Math.min(ratingUp(c.Irf || 1250), Ibus);
   const busIds = yard.buses.map(b => b.id);
   const busOf = b => {
@@ -149,7 +157,7 @@ export function lineup(d, yard) {
     }
     // A panel is as wide as its breaker's rated current: the reader's, else what its circuit needs
     const cb = bay.eq.find(e => e.type === 'cb' || e.type === 'cbdt'), set = cb && cb.P && +cb.P.Ir;
-    const Ir = set > 0 ? ratingUp(set) : role === 'inc' ? ratingUp(txA(bay) || Ibus) : Ifdr;
+    const Ir = set > 0 ? ratingUp(set) : role === 'inc' ? ratingUp(txA(bay) || Ibus) : role === 'txf' ? Math.max(Ifdr, ratingUp(txA(bay))) : Ifdr;
     add(bay, role, null, Ir, busOf(bay));
   }
   const Lp = r2(u);
@@ -164,7 +172,7 @@ export function lineup(d, yard) {
   const trench = { s0: r2(gear === 'mc' ? 0.5 * D : hv ? 0.72 * D : D - 0.62), s1: sb, u0: Math.max(ua + 0.3, -0.3), u1: Math.min(ub - 0.3, Lp + ext + 0.3), z: r2(F - (hv ? 2.0 : 1.2)) };
   const Hr = r2(F + R.room + slab);
   return {
-    c, gear, Um, panels, Lp, D, H, Hd, ext, Ibus, Ifdr, aisle: R.aisle, rear: R.rear, end: R.end, room: R.room, tw, F, slab, Hr, hv,
+    c, gear, Um, panels, Lp, D, H, Hd, ext, Ibus, Ifdr, aisle: R.aisle, rear: R.rear, end: R.end, room: R.room, tw, F, slab, Hr, hv, joinL: R.joinL, joinR: R.joinR,
     inner: { u0: ua, u1: ub, s0: sa, s1: sb },
     outer: { u0: r2(ua - tw), u1: r2(ub + tw), s0: r2(sa - tw), s1: r2(sb + tw) },
     trench,
@@ -268,6 +276,9 @@ function building(g, G, yard) {
   const endR = [{ a: aisleMid - 0.5, b: aisleMid + 0.5, type: 'door', head: F + 2.1, side: 1, hinge: 'a' }];
   const front = [], back = [];
   const Lin = ub - ua;
+  // (an end wall another room stands against: its door in the front wall, by that end)
+  if (G.joinL) { endL.length = 0; front.push({ a: ua + 0.6, b: ua + 0.6 + Math.min(big, Lin / 3), type: 'door', head: bigHead, leaves: 2, side: -1 }); }
+  if (G.joinR) { endR.length = 0; front.push({ a: ub - 1.6, b: ub - 0.6, type: 'door', head: F + 2.1, side: -1, hinge: 'b' }); }
   if (Lin > 24) front.push({ a: (ua + ub) / 2 - 0.5, b: (ua + ub) / 2 + 0.5, type: 'door', head: F + 2.1, side: -1, hinge: 'a' });
   // Ventilation: low louvres in the front wall, high ones in the back (natural, cross flow)
   const nv = Math.max(1, Math.floor(Lin / 6));
@@ -276,8 +287,10 @@ function building(g, G, yard) {
     if (!front.some(q => uc + 0.6 > q.a - 0.3 && uc - 0.6 < q.b + 0.3)) front.push({ a: uc - 0.5, b: uc + 0.5, type: 'win', sill: F + 0.3, head: F + 0.9, side: -1, m: 'door', vent: 1 });
     back.push({ a: uc - 0.5, b: uc + 0.5, type: 'win', sill: F + G.room - 1.1, head: F + G.room - 0.5, side: 1, m: 'door', vent: 1 });
   }
-  // The arc gas duct leaves the room through the right end wall
-  if (G.gear === 'mc') endR.push({ a: r2(0.35 * G.D), b: r2(0.95 * G.D), type: 'win', sill: F + G.H, head: F + G.Hd, side: 1, m: 'paintd' });
+  // The arc gas duct leaves the room through the right end wall (the back wall, where another
+  // room stands against that end)
+  if (G.gear === 'mc' && !G.joinR) endR.push({ a: r2(0.35 * G.D), b: r2(0.95 * G.D), type: 'win', sill: F + G.H, head: F + G.Hd, side: 1, m: 'paintd' });
+  if (G.gear === 'mc' && G.joinR && G.panels.length) back.push({ a: r2(G.Lp - 0.7), b: r2(G.Lp - 0.1), type: 'win', sill: F + G.H, head: F + G.Hd, side: 1, m: 'paintd' });
   wallRun(g, 'x', sa - tw / 2, o.u0, o.u1, tw, F, Hp, front);
   wallRun(g, 'x', sb + tw / 2, o.u0, o.u1, tw, F, Hp, back);
   wallRun(g, 'y', ua - tw / 2, sa, sb, tw, F, Hp, endL);
@@ -394,7 +407,7 @@ function mcPanel(g, p, G, own, bus) {
   if (bus) xs.forEach((x, k) => np(g.box(X(-w / 2 + t), sbk[k], zbb - 0.06, 0.03, 0.06, 0.12, 'poly')));
   // Cable compartment
   const zlug = F + 0.6 * kz, sCab = sc + 0.58 * (D - sc), out = { cables: [] };
-  const lower = p.role === 'inc' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
+  const lower = p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
   if (p.part === 'bt' || p.part === 'riser') {
     // The tie: from the breaker's lower spouts back, down and across into the riser panel
     xs.forEach((x, k) => {
@@ -487,7 +500,7 @@ function gisPanel(g, p, G, own, bus) {
   }
   // The cable compartment under the busbar tank: inner-cone bushings, plugs and cables
   const out = { cables: [] }, nc = p.nc || 1;
-  const lower = p.role === 'inc' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
+  const lower = p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
   if (p.part === 'bt' || p.part === 'riser') {
     xs.forEach((x, k) => { const zr = zT0 - 0.12 - 0.08 * k, dir = p.part === 'bt' ? 1 : -1; np(g.tube([[X(x), sT0 + 0.38 * (sT1 - sT0), zT0 + 0.12], [X(x), sT0 + 0.38 * (sT1 - sT0), zr], [X(dir * (w / 2 + 0.02)), sT0 + 0.38 * (sT1 - sT0), zr]], 0.012, 'cu')); });
   }
@@ -547,7 +560,7 @@ function hvGisBay(g, p, G, own, bus) {
   }
   // Cable end: from the breaker's lower flange back to the sealing end module over the basement
   const out = { cables: [] }, nc = p.nc || 1;
-  const lower = p.role === 'inc' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
+  const lower = p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
   if (lower) {
     np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(0), sCE, F + 0.6 * k], rM * 0.7, 'alu'));
     mk(np(g.cyl(X(0), sCE, F + 0.0, rM * 0.85, 1.05 * k, 'alu')), own('cse'));
@@ -612,21 +625,29 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     yinfo.buses.push(info);
   }
   // The line-up's arc gas duct exit through the right end wall, with its flap (metal-clad)
-  if (gear === 'mc' && G.panels.length) {
+  if (gear === 'mc' && G.panels.length && !G.joinR) {
     const g = new Geo(), u0 = G.Lp, u1 = G.outer.u1 + 0.35;
     g.box((u0 + u1) / 2, 0.65 * D, G.F + G.H, u1 - u0, 0.6 * D, G.Hd - G.H, 'paintd').noPlan = 1;
     g.box(u1 + 0.01, 0.65 * D, G.F + G.H - 0.05, 0.02, 0.6 * D + 0.1, G.Hd - G.H + 0.1, 'steelw').noPlan = 1;
+    put(drop(g), yard.id, 'bld');
+  } else if (gear === 'mc' && G.panels.length) {
+    // (its right end against another room: over the last panel and out through the back wall)
+    const g = new Geo(), s1 = G.outer.s1 + 0.35;
+    g.box(G.Lp - 0.4, (0.35 * D + s1) / 2, G.F + G.H, 0.6, s1 - 0.35 * D, G.Hd - G.H, 'paintd').noPlan = 1;
+    g.box(G.Lp - 0.4, s1 + 0.01, G.F + G.H - 0.05, 0.7, 0.02, G.Hd - G.H + 0.1, 'steelw').noPlan = 1;
     put(drop(g), yard.id, 'bld');
   }
 
   // The panels, bay by bay
   const fence = d.site ? fenceOf(d.site).pg : null;
   const nCab = bay => {
-    if (roleOf(bay) !== 'inc') return 1;
+    const role = roleOf(bay);
+    if (role !== 'inc' && role !== 'txf') return 1;
     const R = S.items[bay.feeds && bay.feeds.item];
     if (!R || !R.P) return 1;
-    const I = R.P.mva * 1000 / (Math.sqrt(3) * (R.P.lv || c.kv));
-    return Math.max(1, Math.min(4, Math.ceil(I / (c.Um <= 24 ? 700 : 600))));
+    const I = R.P.mva * 1000 / (Math.sqrt(3) * ((bay.feeds.w === 'hv' ? R.P.hv : R.P.lv) || c.kv));
+    // (a single-core XLPE cable carries about 700 A at 24 kV, 600 A at 36 kV, 1000 A at 72.5 kV and over)
+    return Math.max(1, Math.min(4, Math.ceil(I / (c.Um <= 24 ? 700 : c.Um <= 40.5 ? 600 : 1000))));
   };
   const reps = new Map();
   for (const bay of yard.bays) {
@@ -667,6 +688,13 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         if (it && it.type === 'aux') {
           const need = Math.max((+(it.P && it.P.kva) || 500) / (Math.sqrt(3) * yard.kv) / 2, (c.Ik || 25) * 1000 / 143);
           P.cable = '1 × ' + ([95, 120, 150, 185, 240, 300, 400].find(a => a >= need) || 400) + ' mm² Cu XLPE';
+        } else if (it && it.type === 'tx' && it.P && +it.P.mva > 0) {
+          // (to a transformer: its full current on that winding, shared by the cables a phase the
+          // panel takes, single-core XLPE laid in trefoil; never under what the fault current asks)
+          const kvW = +(bay.feeds.w === 'hv' ? it.P.hv : it.P.lv) || yard.kv, n = ps[0].nc || 1, per = it.P.mva * 1000 / (Math.sqrt(3) * kvW) / n;
+          const AMP = [[470, 240], [530, 300], [600, 400], [680, 500], [770, 630], [880, 800], [950, 1000], [1050, 1200], [1200, 1600]];
+          const a = Math.max((AMP.find(r => per <= r[0]) || AMP[AMP.length - 1])[1], [95, 120, 150, 185, 240, 300, 400, 500, 630].find(v => v >= (c.Ik || 25) * 1000 / 143) || 630);
+          P.cable = n + ' × ' + a + ' mm² Cu XLPE';
         }
       }
       const R = { el, defn, P, term: [], live: [], len: 0.3, bay, yard, c, sf, F, toWorld: W, indoor: true };

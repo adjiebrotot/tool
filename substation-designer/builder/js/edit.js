@@ -31,7 +31,7 @@ export function freeCol(y, near) {
 
 const KIND_NAME = { line: 'Line', cable: 'Cable', tx: 'Transformer', coupler: 'Bus coupler', spare: 'Future bay' };
 // A switchboard's panels go by what they do
-const PANEL_NAME = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare panel' };
+const PANEL_NAME = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', txf: 'Transformer feeder', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare panel' };
 function nextName(y, kind, preferred) {
   const base = (isIndoor(y) ? PANEL_NAME[kind] : KIND_NAME[kind]) || 'Bay';
   if (kind === 'coupler' || kind === 'spare') return base;
@@ -130,11 +130,14 @@ export function addBay(d, yardId, kind, opts = {}) {
       if (B.from != null && col < B.from) B.from = col;
       if (B.to != null && col > B.to) B.to = col;
     }
-    // An incomer is fed from the LV side of a transformer of its voltage no other bay takes
+    // An incomer is fed from the LV side of a transformer of its voltage no other bay takes; on
+    // the higher voltage side of an indoor substation, the panel feeds a transformer's HV side
     if (kind === 'tx') {
-      const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds && b.feeds.w === 'lv').map(b => b.feeds.item));
-      const it = d.items.find(i => i.type === 'tx' && !taken.has(i.id) && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv);
-      if (it) bay.feeds = { item: it.id, w: 'lv' };
+      const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
+      const free = w => d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':' + w) && i.P && Math.abs(+i.P[w] - y.kv) <= 0.15 * y.kv);
+      const lv = free('lv'), hv = !lv && free('hv');
+      if (lv) bay.feeds = { item: lv.id, w: 'lv' };
+      else if (hv) { bay.feeds = { item: hv.id, w: 'hv' }; bay.name = nextName(y, 'txf'); bay.eq = bay.eq.filter(e => e.type !== 'vt'); }
     }
     return bay.id;
   }

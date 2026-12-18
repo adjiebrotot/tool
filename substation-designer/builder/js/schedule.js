@@ -162,7 +162,7 @@ function boardRows(S, names) {
         const desc = GEAR[gear].label + ', ' + Math.round(p.w * 1000) + ' mm wide' + (holds ? ', ' + holds : '');
         const rating = head + (kind === 'vt' ? '' : ', ' + p.Ir + ' A') + ', busbars ' + G.Ibus + ' A';
         const key = y.id + '|' + kind + '|' + desc + '|' + rating;
-        const e = panels.get(key) || { group: 'Indoor switchgear', desig: '', ds: new Set(), item: (ROLE[kind] || 'Switchgear') + ' panel', desc, rating, spec: desc + ', ' + rating, unit: 'no.', qty: 0, bays: [] };
+        const e = panels.get(key) || { group: 'Indoor switchgear', desig: '', ds: new Set(), item: (ROLE[kind] || 'Switchgear') + (G.hv ? ' bay' : ' panel'), desc, rating, spec: desc + ', ' + rating, unit: 'no.', qty: 0, bays: [] };
         e.qty++; e.bays.push(B.bay.name); e.ds.add(names.bays[B.bay.id] + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''));
         panels.set(key, e);
       }

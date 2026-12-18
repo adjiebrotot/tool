@@ -110,6 +110,8 @@ export function createStart(app, overlay, body) {
   }
   // A field row, tagged with the option it sets: the sketches follow the field in focus
   const at = (k, row) => { row.dataset.k = k; return row; };
+  // A field that has one answer here, shown greyed
+  const off = row => { for (const e of row.querySelectorAll('select, input')) e.disabled = true; return row; };
 
   function render(keep) {
     const sc = keep ? body.scrollTop : 0;
@@ -118,10 +120,13 @@ export function createStart(app, overlay, body) {
     const again = row ? [row.dataset.k, [...row.querySelectorAll('input, select, button')].indexOf(ae)] : null;
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
     left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages and the bays, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
-    const kvOpts = CLASSES.map(c => [c.kv, c.kv + ' kV']);
+    const kvOpts = CLASSES.filter(c => qb.hvMode !== 'indoor' || (c.kv >= 33 && c.kv <= 150) || c.kv === +qb.kv).map(c => [c.kv, c.kv + ' kV']);
     const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
     if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
     if (qb.lv < 33 && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
+    // An indoor substation: gas-insulated switchgear in a hall, its switchroom in the same building
+    const inHV = qb.hvMode === 'indoor';
+    if (inHV && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
 
     // 1. The site: what is known first, the name and the land it goes on
     const site = group('Site',
@@ -155,21 +160,27 @@ export function createStart(app, overlay, body) {
     //    the plant. Keep a selected scheme visible after a voltage change: the generator explains
     //    a choice that does not go with it before replacing the drawing.
     left.appendChild(group('Busbars and switchgear',
-      two(at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => qb.kv > 33 || k !== 'mtb' || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) })),
-        at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) }))),
-      two(at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
+      two(at('hvMode', select({ label: 'Substation', value: qb.hvMode, opts: [['outdoor', 'Outdoor, air-insulated'], ['indoor', 'Indoor, gas-insulated']], tip: '', tipOpts: {
+          outdoor: 'air-insulated busbars, disconnectors and breakers in the open, set out to the clearances of IEC 61936-1.',
+          indoor: 'gas-insulated switchgear (IEC 62271-203) in a hall, with the lower voltage switchroom and the control rooms in the same building and the transformers outside behind it. Lines and cables come in underground. Made here from 33 to 150 kV with a single busbar.' }, onChange: v => set('hvMode', v) })),
+        at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
+      inHV ? h('div', { class: 'field-sub', text: 'Each bay of the hall is a module with its three-position disconnector, breaker, current transformers, earthing switch and cable end.' }) :
+      h('div', { class: 'sdb-three-col' },
+        at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) })),
+        at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
         at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),
-      qb.scheme === 'bh' ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
+      qb.scheme === 'bh' && !inHV ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
 
     // 4 and 5. The transformers, then the lower voltage side they feed
     if (qb.txs > 0) {
       left.appendChild(group('Transformers',
         two(at('mva', num({ label: 'Rating each', unit: 'MVA', value: qb.mva, min: 5, max: 1500, step: 5, onChange: v => set('mva', v || 60) })),
+          inHV ? off(at('hvConn', select({ label: 'HV connection', value: 'cable', opts: [['cable', 'Cable']], sub: 'From the hall, in a trench', onChange: () => {} }))) :
           at('hvConn', select({ label: 'HV connection', value: qb.hvConn, opts: [['bush', 'Open bushings'], ['cable', 'Cable']], tip: '', tipOpts: {
             bush: 'a strung connection from the bay\'s arresters to bushings on the tank cover.',
             cable: 'sealing ends at the end of the bay and a cable to an oil-filled cable box on the tank (EN 50299), for a tight site or a GIS.' }, onChange: v => set('hvConn', v) })))));
       const lvSide = group('Lower voltage side',
-        two(at('lvMode', select({ label: 'Switchgear', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', 'Indoor switchgear building'], ['none', 'Not drawn']].filter(([k]) => qb.lv >= 33 || k !== 'outdoor'), onChange: v => set('lvMode', v) })),
+        two(at('lvMode', select({ label: 'Switchgear', value: qb.lvMode, opts: [['outdoor', 'Outdoor switchyard'], ['indoor', inHV ? 'Switchroom in the same building' : 'Indoor switchgear building'], ['none', 'Not drawn']].filter(([k]) => (qb.lv >= 33 && !inHV) || k !== 'outdoor'), onChange: v => set('lvMode', v) })),
           at('lvConn', select({ label: 'LV connection', value: qb.lvConn, opts: [['auto', 'Cable to 36 kV, else bushings'], ['cable', 'Cable'], ['bush', 'Open bushings']], tip: '', tipOpts: {
             auto: 'the usual choice: a cable box up to 36 kV, where the LV side goes to switchgear, and open bushings above.',
             cable: 'a cable box on the tank at any LV voltage, oil-filled above 52 kV.',
@@ -187,8 +198,8 @@ export function createStart(app, overlay, body) {
 
     // 6. The site works round the plant
     left.appendChild(group('Site works', h('div', { class: 'sdb-qb-works' },
-      at('building', toggle({ label: 'Control building', value: qb.building, onChange: v => set('building', v) })),
-      at('masts', toggle({ label: 'Lightning masts', value: qb.masts, onChange: v => set('masts', v) })),
+      at('building', toggle({ label: inHV ? 'Control and relay rooms' : 'Control building', value: qb.building, onChange: v => set('building', v) })),
+      inHV ? null : at('masts', toggle({ label: 'Lightning masts', value: qb.masts, onChange: v => set('masts', v) })),
       at('roads', toggle({ label: 'Roads', value: qb.roads, onChange: v => set('roads', v) })),
       at('trenches', toggle({ label: 'Cable trenches', value: qb.trenches, onChange: v => set('trenches', v) })))));
     left.addEventListener('focusin', e => {
@@ -341,8 +352,9 @@ export function createStart(app, overlay, body) {
     if (o.spares) parts.push(o.spares + ' future bay' + (o.spares > 1 ? 's' : ''));
     if (!n) return 'Add a line, cable or transformer bay.';
     const nf = Math.max(0, Math.round(+o.lvFeeders || 0));
-    const board = o.txs && o.lvMode === 'indoor' ? ' Indoor ' + o.lv + ' kV switchboard: ' + o.txs + (o.txs > 1 ? ' incomers, ' : ' incomer, ') + nf + (nf === 1 ? ' feeder.' : ' feeders.') : '';
-    return SCHEMES[o.scheme] + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.' + board;
+    const inHV = o.hvMode === 'indoor';
+    const board = o.txs && (o.lvMode === 'indoor' || (inHV && o.lvMode === 'outdoor')) ? (inHV ? ' ' + o.lv + ' kV switchroom in the same building: ' : ' Indoor ' + o.lv + ' kV switchboard: ') + o.txs + (o.txs > 1 ? ' incomers, ' : ' incomer, ') + nf + (nf === 1 ? ' feeder.' : ' feeders.') : '';
+    return (inHV ? 'Indoor gas-insulated switchgear, ' + SCHEMES[o.scheme].toLowerCase() : SCHEMES[o.scheme]) + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.' + board;
   }
 
   return { open, close, get isOpen() { return !overlay.hidden; } };
