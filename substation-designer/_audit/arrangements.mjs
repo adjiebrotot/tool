@@ -53,7 +53,7 @@ assert.deepEqual(line.eq.map(e => e.type), ['ds','cb','ct','ds','vt','sa','gantr
 const dbb = inspect(generate({ ...templates.dbb150.options, txs: 3, spares: 0, dsType: 'pg' }));
 assert.deepEqual(dbb.d.yards[0].bays.map(b => b.name),
   ['Line 1','Line 2','Transformer 1','Bus coupler','Transformer 2','Transformer 3','Line 3','Line 4']);
-for (const b of dbb.S.bays.filter(b => b.bay.kind !== 'coupler')) {
+for (const b of dbb.S.bays.filter(b => b.bay.kind !== 'coupler' && !b.indoor)) {   // (the 20 kV switchboard's panels have no selectors)
   const selectors = b.placed.filter(r => r.el.bus);
   assert.equal(selectors.filter(r => r.P.state === 'open').length, 1);
   for (const r of selectors) for (const [k,t] of r.term.entries()) {

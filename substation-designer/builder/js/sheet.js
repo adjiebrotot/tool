@@ -16,6 +16,7 @@ import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
 import { pip } from './plot.js';
+import { partName, ROLE, roleOf, gearOf } from './indoor.js';
 
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
 // 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section below 1:250
@@ -90,11 +91,14 @@ export function viewShapes(S, view, d) {
   if (view.startsWith('sec:')) {
     const b = S.bays.find(x => x.id === view.slice(4));
     if (b) {
-      const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2;
-      const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: -hw, dmax: hw });
-      const lo = b.x0 - 8, hi = b.x1 + 8;
+      // (a switchgear panel is cut on its middle phase, looking at its far half: secWin)
+      const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2, win = b.F.secWin || [-hw, hw];
+      const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: win[0], dmax: win[1] });
+      // (a switchboard's section shows its room and a metre or two outside it: the cables run on)
+      const far = b.indoor ? 1.5 : 8, lo = b.x0 - far, hi = b.x1 + far;
       let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
       layerSection(b, shapes);
+      if (b.indoor) for (const s of shapes) if (s.pts && s.t !== 'line') s.pts = s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
       // Kiosks and plant seen past the bay's ends say nothing about the bay: leave them out, so
       // they never cost the section its scale. Lines running on out of the bay (the overhead line
       // off the gantry, its earthwires) stop where the section's range ends.
@@ -104,18 +108,30 @@ export function viewShapes(S, view, d) {
       shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
       for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
-      return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id) };
+      return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id), typ: S.bays.filter(x => x.noSec && x.like === b.id).map(x => x.id) };
     }
   }
   if (view.startsWith('side:')) {
     const y = S.yards.find(v => v.id === view.slice(5));
     if (y) {
       const r = y.yard.rot * Math.PI / 180, h = [Math.cos(r), Math.sin(r)];
-      const shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
+      let shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
+      // A switchboard is looked at from its operating aisle: the front wall, its doors and vents and
+      // what stands outside them are left off, so the panels' fronts are seen
+      if (y.indoor) shapes = shapes.filter(s => !(s.dh != null && s.dh < -0.05 && s.L !== 'site'));
       // The switchyard looked at is drawn full; another switchyard, plant and buildings seen past
       // it thin and grey, so its rows of equipment stay legible
       const own = new Set(y.buses.map(v => v.id).concat(S.bays.filter(b => b.yardId === y.id).map(b => b.id), Object.values(S.els).filter(R => R.yard && R.yard.id === y.id).map(R => R.el.id)));
       for (const s of shapes) { s.ly = own.has(s.o) ? 'cut' : 'bey'; if (below(s)) s.hid = 1; }
+      if (y.indoor) {
+        // A switchboard's front view is its room: the panels, the building, the ground, each cut at
+        // a metre and a half past the end walls (the cables run on to the plant they feed)
+        const o = y.indoor.outer, lo = o.u0 - 1.5, hi = o.u1 + 1.5;
+        const inDepth = s => s.dl == null || (s.dl <= o.s1 + 0.5 && s.dh >= o.s0 - 0.5);
+        const keep = shapes.filter(s => { if (!(own.has(s.o) || s.o === y.id || (s.L === 'site' && inDepth(s)))) return false; const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
+        for (const s of keep) if (s.pts) s.pts = s.t === 'line' ? clipX(s.pts, lo, hi) : s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
+        return { kind: 'side', yard: y, shapes: keep, h };
+      }
       // What lies past the switchyard's own ends (other plant, masts, the land and its roads)
       // is left out or stops a few metres past them, so it never costs the elevation its scale
       const ob = bboxOf(shapes.filter(s => s.ly === 'cut'));
@@ -162,8 +178,12 @@ function clipX(pts, lo, hi) {
 /* Each bay's section has its own letter, in the order of the set: A, B, ... (I, O and Q left
    out, as they read as figures), then AA, AB and on. */
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+/* A switchboard's panels of one kind share one section, their first panel's (indoor.js noSec,
+   like): its letter, its sheet. */
+const sectioned = S => S.bays.filter(b => !b.noSec);
+const secOf = (S, bayId) => { const b = S.bays.find(x => x.id === bayId); return b && b.noSec && b.like ? b.like : bayId; };
 export function secLetter(S, bayId) {
-  const i = S.bays.findIndex(b => b.id === bayId);
+  const i = sectioned(S).findIndex(b => b.id === secOf(S, bayId));
   if (i < 0) return 'A';
   return i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length];
 }
@@ -201,7 +221,10 @@ function fitView(want, V, bb, G, canTurn) {
   let scale, rot = 0;
   if (want > 0) { scale = want; if (turn && !fits(scale, 0) && fits(scale, 1)) rot = 1; }
   else {
-    const a = SCALES.find(v => fits(v, 0)), b = turn ? SCALES.find(v => fits(v, 1)) : undefined;
+    // (a switchroom's section and front view are drawn as building drawings are, down to 1:20)
+    const inside = (V.kind === 'sec' && V.bay && V.bay.indoor) || (V.kind === 'side' && V.yard && V.yard.indoor);
+    const list = inside ? [20, 25].concat(SCALES) : SCALES;
+    const a = list.find(v => fits(v, 0)), b = turn ? list.find(v => fits(v, 1)) : undefined;
     scale = a;
     if (b && (!a || b < a)) { scale = b; rot = 1; }
     if (!scale) scale = SCALES[SCALES.length - 1];
@@ -663,6 +686,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   // Bay centre lines
   for (const b of S.bays) {
     const W = b.F.toWorld, a = W([b.x0 - 1, 0, 0]), e = W([b.x1 + 1, 0, 0]);
+    if (b.indoor) continue;   // a switchboard's panels: their section marks say where they are cut
     if (d.draw.cl !== false) { const pa = xy(a), pe = xy(e); o.push('<line class="sd-cl" x1="' + f2(pa[0]) + '" y1="' + f2(pa[1]) + '" x2="' + f2(pe[0]) + '" y2="' + f2(pe[1]) + '"/>'); }
     if (b.bay.kind === 'spare' && !b.placed.length) {
       o.push('<polygon class="sd-future" points="' + b.strip.map(P).join(' ') + '"/>');
@@ -691,7 +715,14 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   // busbar end. The bay the stage shows has its mark in colour.
   const reserved = [];
   if (d.draw.cl !== false) S.bays.forEach((b, bi) => {
-    const others = stripB.filter((q, j) => j !== bi), tries = [];
+    if (b.noSec) return;   // a panel drawn by its like's section
+    const others = stripB.filter((q, j) => j !== bi && !S.bays[j].indoor), tries = [];
+    if (b.indoor) {
+      // A switchboard's panels stand close: their marks take turns behind and in front of the building
+      const nth = S.bays.filter(q => q.indoor && !q.noSec && q.yardId === b.yardId).indexOf(b), back = nth % 2 === 0;
+      for (const a of [1, 2.5, 4, 5.5, 7]) tries.push(back ? [b.x1 + a, 1] : [b.x0 - a, -1]);
+      for (const a of [1, 2.5, 4]) tries.push(back ? [b.x0 - a, -1] : [b.x1 + a, 1]);
+    }
     for (const a of [1, 3, 5, 8, 12, 16, 22]) tries.push([b.x1 + a, 1]);
     for (const a of [1, 3, 5]) tries.push([b.x0 - a, -1]);
     let m = null;
@@ -712,6 +743,17 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     // The tag alone: the bay's name is in the reference drawings, against its section
     const tag = names.bays[b.id] || b.bay.name || '', nm = '', W = b.F.toWorld;
     if (!tag) return;
+    if (b.indoor) {
+      // A panel's tag in its own outline, along its depth, where it fits
+      const p = b.panels[0], yi = S.yards.find(y => y.id === b.yardId), D = yi && yi.indoor ? yi.indoor.D : 1;
+      if (p.w * k < T.h.note + 0.4 || D * k < tw(tag, T.note) + 1) return;
+      const c0 = xy(W([D / 2, 0, 0])), c1 = xy(W([D / 2 + 1, 0, 0]));
+      let ang = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]) * 180 / Math.PI;
+      if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
+      const r = ang * Math.PI / 180;
+      titles.push(haloed(c0[0] - Math.sin(r) * T.h.note / 2, c0[1] + Math.cos(r) * T.h.note / 2, tag, 'sd-t sd-t-bay', 'middle', ang, T.note));
+      return;
+    }
     const w = tw(tag, T.note, true) + 1.6, bh = T.h.note + 1;
     const e0 = xy(W([b.x1, 0, 0])), e1 = xy(W([b.x1 + 1, 0, 0]));
     let ex = e1[0] - e0[0], ey = e1[1] - e0[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
@@ -950,6 +992,15 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       o.push(dim(xy(B[3]), xy(B[0]), outOff(xy(B[3]), xy(B[0]), 14), site.D, sw, null, T, dimText));
       if (site.f > 0) o.push(dim(xy(B[1]), xy([B[1][0], site.f]), -6, site.f, sw, null, T, dimText));
     }
+    // A switchboard's building: its length and width outside it
+    for (const yi of S.yards) if (yi.house) {
+      const H = yi.house.map(xy), cH = [H.reduce((t, q) => t + q[0], 0) / H.length, H.reduce((t, q) => t + q[1], 0) / H.length];
+      for (const [i, j] of [[0, 1], [1, 2]]) {
+        const a = H[i], e = H[j], L = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, n = [(e[1] - a[1]) / L, -(e[0] - a[0]) / L], m = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+        const out = Math.hypot(m[0] + n[0] - cH[0], m[1] + n[1] - cH[1]) > Math.hypot(m[0] - cH[0], m[1] - cH[1]) ? 1 : -1;
+        o.push(dim(a, e, out * 5, Math.hypot(yi.house[j][0] - yi.house[i][0], yi.house[j][1] - yi.house[i][1]), sw, null, T));
+      }
+    }
     // Each yard: the bay chain along its busbars, the bay length
     for (const yi of S.yards) {
       const G = yardGeom(S, yi, d, k, T, xy);
@@ -1024,6 +1075,7 @@ function planObstacles(V, xy) {
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
    the line past the bays' far ends the bay dimensions hang from */
 function yardGeom(S, yi, d, k, T, xy) {
+  if (yi.indoor) return null;   // a switchboard has no bays on a grid: its building is dimensioned
   const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline);
   if (!bays.length) return null;
   const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -1108,6 +1160,7 @@ function busCuts(S, b) {
 }
 
 function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
+  if (V.bay.indoor) return indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T);
   const o = [], b = V.bay, sf = b.sf, c = b.c, fn = T.note, hn = T.h.note;
   const yard = S.yards.find(y => y.id === b.yardId);
   // Level line at the minimum height of live parts
@@ -1196,6 +1249,105 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   }
   return o.join('');
 }
+/* ---- A switchboard's section and front view (indoor.js) ------------------------------------
+   The section is cut on the panel's middle phase, across the room: the operating aisle in front,
+   the panel, the access corridor behind, the trench under the cable compartment. Under it the
+   room's widths; up the right its levels; in the aisle each part named on a leader. */
+function indoorSub(d, V) {
+  const b = V.bay, nm = designations(d).bays, p = b.panels[0], tag = nm[b.id] ? nm[b.id] + ' ' : '';
+  const typ = (V.typ || []).map(id => nm[id]).filter(Boolean);
+  return tag + b.bay.name + (typ.length ? ', typical of ' + typ.join(', ') : '') + '. Panel ' + fm(p.w) + ' m wide, ' + fm(p.sp.D) + ' m deep';
+}
+function levelsAt(L0, k, T, xr, sw) {
+  const o = [], L = [];
+  for (const [v, n] of L0.map(([v, n]) => [Math.round(v * 100) / 100, n]).sort((a, e) => a[0] - e[0])) {
+    if (L.length && Math.abs(v - L[L.length - 1][0]) < 1e-6) { if (!L[L.length - 1][1].split(', ').includes(n)) L[L.length - 1][1] += ', ' + n; continue; }
+    if (!L.length || (v - L[L.length - 1][0]) * k >= T.pitch + 0.5) L.push([v, n]);
+  }
+  return { L, xr };
+}
+function drawLevels(o, L0, Y, k, T, xr, sw) {
+  const { L } = levelsAt(L0, k, T, xr, sw);
+  for (let i = 0; i < L.length - 1; i++) o.push(dim([xr, Y(L[i][0])], [xr, Y(L[i + 1][0])], 0, L[i + 1][0] - L[i][0], sw, null, T));
+  for (const [v, n] of L) o.push(level(xr + 9, Y(v), v, T, '', false, v ? n : ''));
+}
+function roomLevels(G, yi) {
+  const lv = [[0, 'FGL'], [G.F, 'FFL'], [G.F + G.H, 'Top of panels'], [G.F + G.room, 'Ceiling'], [G.Hr, 'Roof'], [G.trench.z, 'Trench floor']];
+  if (G.Hd > G.H + 0.05) lv.push([G.F + G.Hd, 'Arc gas duct']);
+  for (const bus of yi.buses) if (bus.z > 0) lv.push([bus.z, 'Busbars']);
+  return lv;
+}
+function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
+  const o = [], b = V.bay, yi = S.yards.find(y => y.id === b.yardId), G = yi && yi.indoor, fn = T.note, hn = T.h.note;
+  if (!G) return '';
+  const I = G.inner, top = G.Hr + 0.6, gear = G.gear;
+  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  if (d.draw.dims !== false) {
+    // Over the roof: the operating aisle, the panel, the access corridor behind it, and the room
+    const pts = [I.s0, 0, G.D, I.s1];
+    for (let i = 0; i < pts.length - 1; i++) o.push(dim([X(pts[i]), Y(top)], [X(pts[i + 1]), Y(top)], 8, pts[i + 1] - pts[i], sw, null, T));
+    o.push(dim([X(I.s0), Y(top)], [X(I.s1), Y(top)], 16, I.s1 - I.s0, sw, null, T));
+    if (d.draw.levels !== false) drawLevels(o, roomLevels(G, yi), Y, k, T, X(bb.x1) + 8, sw);
+  }
+  if (d.draw.labels !== false) {
+    // The room's parts, written in them
+    const mid = (I.s0 + 0) / 2;
+    if ((0 - I.s0) * k > tw('Operating aisle', fn) + 2) o.push(haloed(X(mid), Y(G.F + 0.12), 'Operating aisle', 'sd-t sd-t-bus', 'middle', 0, fn));
+    const tm = (G.trench.s0 + G.trench.s1) / 2;
+    if ((G.trench.s1 - G.trench.s0) * k > tw('Cable trench', fn) + 1) o.push(haloed(X(tm), Y(G.trench.z + 0.12) - 0.4, 'Cable trench', 'sd-t sd-t-bus', 'middle', 0, fn));
+    // Each part (IEC 81346 designation and what it is) at the panel front on a leader to it
+    const marks = [];
+    for (const R of b.placed) {
+      const own = V.shapes.filter(s => s.o === R.el.id && s.ly === 'cut');
+      if (!own.length) continue;
+      const q = bboxOf(own), cx = Math.max(q.x0, Math.min(q.x1, (q.x0 + q.x1) / 2)), cz = (q.y0 + q.y1) / 2;
+      const nm = partName(R.el.type, gear, G.hv), tg = stateTag(R.el);
+      marks.push({ x: cx, z: cz, s: (R.el.desig || R.defn.desig) + (tg ? ' ' + tg : '') + (nm ? '  ' + nm : '') });
+    }
+    marks.sort((a, e) => e.z - a.z);
+    // A column at the panel front, in the aisle where the words fit there, else outside the front wall
+    const wMax = Math.max(0, ...marks.map(m => tw(m.s, fn))), inAisle = X(-0.08) - 2 - wMax > X(I.s0) + 1;
+    const xa = inAisle ? X(-0.08) : X(G.outer.s0) - 2, seen = [];
+    for (const m of marks) {
+      let y = Y(m.z);
+      while (seen.some(v => Math.abs(v - y) < T.pitch)) y += T.pitch;
+      seen.push(y);
+      const tx = xa - 2 - tw(m.s, fn);
+      o.push('<line class="sd-lead" x1="' + f2(xa - 1.5) + '" y1="' + f2(y - hn / 2 + 0.2) + '" x2="' + f2(X(m.x)) + '" y2="' + f2(Y(m.z)) + '"/>');
+      o.push('<circle class="sd-ldot" cx="' + f2(X(m.x)) + '" cy="' + f2(Y(m.z)) + '" r="0.45"/>');
+      o.push(haloed(tx, y, m.s, 'sd-t sd-t-el', 'start', 0, fn));
+    }
+  }
+  return o.join('');
+}
+/* The front view: the line-up seen from the aisle, each panel's width under it and its tag and
+   name over it, the room's levels up the right. */
+function indoorSideAnnot(S, d, V, X, Y, k, sw, bb, T) {
+  const o = [], yi = V.yard, G = yi.indoor, fn = T.note, names = designations(d).bays;
+  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
+  const ps = G.panels;
+  if (d.draw.dims !== false && ps.length) {
+    // (under the trench, clear of the cables in it)
+    const yb = Y(G.trench.z - 0.3);
+    for (const p of ps) o.push(dim([X(p.u0), yb], [X(p.u1), yb], -4, p.w, sw, null, T));
+    o.push(dim([X(ps[0].u0), yb], [X(ps[ps.length - 1].u1), yb], -12, ps[ps.length - 1].u1 - ps[0].u0, sw, null, T));
+    const ext = [ps[ps.length - 1].u1, ps[ps.length - 1].u1 + G.ext];
+    if (G.ext > 0.1) o.push(dim([X(ext[0]), yb], [X(ext[1]), yb], -4, G.ext, sw, 'Extension ' + fm(G.ext), T));
+    if (d.draw.levels !== false) drawLevels(o, roomLevels(G, yi), Y, k, T, X(bb.x1) + 8 + T.note * 2, sw);
+  }
+  if (d.draw.labels !== false) {
+    const yt = Y(G.F + G.Hd) - 2;
+    for (const p of ps) {
+      const tag = (names[p.bay.id] || '') + (p.part === 'riser' ? '.2' : p.part === 'bt' ? '.1' : '');
+      const nm = p.part ? ROLE[p.part] : p.bay.name, w = p.w * k;
+      if (tag && tw(tag, fn) < w - 0.6) o.push(haloed(X(p.uc), yt, tag, 'sd-t sd-t-bay', 'middle', 0, fn));
+      if (tw(nm, fn) < w - 0.6) o.push(text(X(p.uc), Y(G.F + 0.12), nm, 'sd-t', 'middle', 0, fn));
+      else if (G.F + p.sp.H > 0 && tw(nm, fn) < (p.sp.H - 0.3) * k) o.push(text(X(p.uc) + T.h.note / 2, Y(G.F + 0.15), nm, 'sd-t', 'start', -90, fn));
+    }
+  }
+  return o.join('');
+}
+
 /* A level mark (ISO 129-1, ISO 7519): a filled triangle standing on the level, the figure in
    metres beside it, then what the level is, if named. pre goes before the figure (FGL). */
 function level(x, y, v, T, pre = '', zero = false, name = '') {
@@ -1208,6 +1360,7 @@ function level(x, y, v, T, pre = '', zero = false, name = '') {
 }
 
 function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
+  if (V.yard.indoor) return indoorSideAnnot(S, d, V, X, Y, k, sw, bb, T);
   const o = [];
   o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
@@ -1301,8 +1454,11 @@ function legendItems(S, V) {
   const rows = [['cut', 'Cut or near the plane'], ['bey', 'Beyond the plane']];
   if (!V.shapes.some(s => s.ly === 'bey')) rows.splice(1, 1);
   if (V.shapes.some(s => s.hid)) rows.push(['hid', 'Hidden outline']);
-  if (V.kind === 'sec') rows.push(['buscut', 'Busbar cut, its phase']);
-  rows.push(['safe', 'H, least height of live parts'], ['lvl', 'Level above FGL, m'], ['ground', 'Finished ground level']);
+  const inside = V.kind === 'sec' ? V.bay.indoor : V.yard && V.yard.indoor;
+  if (V.kind === 'sec' && !inside) rows.push(['buscut', 'Busbar cut, its phase']);
+  if (!inside) rows.push(['safe', 'H, least height of live parts']);
+  rows.push(['lvl', 'Level above FGL, m'], ['ground', 'Finished ground level']);
+  if (inside && V.kind === 'side') { rows[0][1] = 'The switchboard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows; }
   if (V.kind === 'side') { rows[0][1] = 'This switchyard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows.filter(r => r[0] !== 'safe'); }
   return rows;
 }
@@ -1312,8 +1468,8 @@ function sheetOf(S, d, v) {
   const base = d.meta.dwg || 'SD-001';
   if (v === 'sld') return { no: base + '-00', name: 'Single line diagram' };
   if (v.startsWith('sec:')) {
-    const i = S.bays.findIndex(b => b.id === v.slice(4));
-    if (i >= 0) { const tg = designations(d).bays[S.bays[i].id]; return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, S.bays[i].id) + '–' + secLetter(S, S.bays[i].id) + ', ' + (tg ? tg + ' ' : '') + S.bays[i].bay.name }; }
+    const L = sectioned(S), i = L.findIndex(b => b.id === secOf(S, v.slice(4)));
+    if (i >= 0) { const tg = designations(d).bays[L[i].id]; return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, L[i].id) + '–' + secLetter(S, L[i].id) + ', ' + (tg ? tg + ' ' : '') + L[i].bay.name + (L[i].indoor ? ' panel' : '') }; }
   }
   if (v.startsWith('side:')) {
     const i = S.yards.findIndex(y => y.id === v.slice(5));
@@ -1326,7 +1482,7 @@ export function sheetFile(S, d, view) {
   return (String(d.meta.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + sheetOf(S, d, view || 'plan').no.toLowerCase();
 }
 // The drawing set in order: the single line diagram, the plan, the sections, the elevations
-const setOf = S => ['sld', 'plan'].concat(S.bays.map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
+const setOf = S => ['sld', 'plan'].concat(sectioned(S).map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
 const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id : V.kind;
 
 /* The view's own title under it, underlined, with its scale and a scale bar: PLAN, SECTION B–B,
@@ -1335,9 +1491,14 @@ const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ?
 let planLow = -Infinity;
 function viewTitle(d, V, X, Y, bb, area, scale, T) {
   const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
-  const sub = V.kind === 'sec' ? (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
+  const sub = V.kind === 'sec' && V.bay.indoor ? indoorSub(d, V)
+    : V.kind === 'sec' ? (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
+    : V.kind === 'side' && V.yard.indoor ? V.yard.yard.name + ', front view of the switchboard from the operating aisle'
     : V.kind === 'side' ? V.yard.yard.name : '';
-  const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + (d.draw.dims !== false ? 24 : 8), planLow + 4) : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
+  const board = V.kind === 'side' && V.yard.indoor;
+  const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + (d.draw.dims !== false ? 24 : 8), planLow + 4)
+    : board ? Math.max(Y(bb.y0), Y(V.yard.indoor.trench.z - 0.3) + (d.draw.dims !== false ? 18 : 6)) + 4
+    : Math.max(Y(bb.y0), Y(0) + (d.draw.dims !== false ? 18 : 6)) + 4 + (V.kind === 'side' && d.draw.labels !== false ? T.pitch : 0);
   const y1 = under + T.h.head + 2, y2 = y1 + T.h.note + 2.4, y3 = y2 + (sub ? T.pitch : 0), ybar = y3 + 2.5;
   if (y2 > area.y1 - 2) return '';
   const x = Math.max(area.x0 + 60, Math.min(area.x1 - 60, X((bb.x0 + bb.x1) / 2)));
@@ -1475,7 +1636,8 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
-  if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
+  if (V.kind === 'sec' && V.bay.indoor) notes.push('Section cut on the middle phase of the panel, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Panel outline and compartments are typical of the gear named; the maker\'s drawings govern.');
+  else if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (V.kind === 'sld') {
@@ -1507,7 +1669,9 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     // Each heading over its unit, so the figures' columns stay narrow on a small sheet
     const cols = [['Switchyard', '', yi => yi.yard.name], ['Um', 'kV', yi => yi.yard.Um], ['LIWV', 'kV', yi => yi.yard.LI]]
       .concat(si ? [['SIWV', 'kV', yi => yi.yard.SI || '–']] : [])
-      .concat([['N ph–e', 'mm', yi => yi.sf.N], ['N ph–ph', 'mm', yi => yi.sf.Npp], ['H', 'mm', yi => yi.sf.H], ['E', 'mm', yi => yi.sf.E]]);
+      .concat([['N ph–e', 'mm', yi => yi.sf.N], ['N ph–ph', 'mm', yi => yi.sf.Npp], ['H', 'mm', yi => yi.sf.H], ['E', 'mm', yi => yi.sf.E]]
+        // (a switchboard's clearances are inside its type-tested panels, IEC 62271-200)
+        .map(([l, u, f]) => [l, u, yi => yi.indoor ? '–' : f(yi)]));
     const nv = cols.length - 1, vMin = Math.max(...cols.slice(1).map(c => tw(c[0], T.lab) + 2 * cp), tw('00000', T.note) + 2 * cp);
     const nW = Math.min(cw - nv * vMin, Math.max(tw('Switchyard', T.lab), ...S.yards.map(yi => tw(yi.yard.name, T.note, true))) + 2 * cp);
     const vW = (cw - nW) / nv, rH2 = 2 * h.lab + 1.2 + 2.8;
@@ -1701,7 +1865,7 @@ function legendRows(S, V, d) {
   const rate = e => { try { return ratingTextOf(S, e).filter(Boolean).join(', '); } catch (err) { return ''; } };
   if (V.kind === 'sec') {
     const nm = designations(d);
-    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
+    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.indoor ? partName(R.el.type, gearOf(R.yard), R.c.Um > 40.5) || R.defn.name : R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
   }
   const groups = new Map();
   const add = (tag, name, rating) => {
@@ -1709,7 +1873,17 @@ function legendRows(S, V, d) {
     if (!groups.has(key)) groups.set(key, { name, rating, tags: new Set(), n: 0 });
     const g = groups.get(key); g.tags.add(tag); g.n++;
   };
-  for (const R of Object.values(S.els)) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
+  for (const R of Object.values(S.els)) if (!R.indoor) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
+  // A switchboard by its panels: one row a kind of panel and rating, tagged by panel
+  const nm = designations(d);
+  for (const B of S.bays) {
+    if (!B.indoor) continue;
+    const yi = S.yards.find(v => v.id === B.yardId), kv = yi ? yi.yard.kv : '', role = roleOf(B.bay);
+    for (const p of B.panels || []) {
+      const kind = p.part || role;
+      add((nm.bays[B.id] || B.id) + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''), (ROLE[kind] || 'Switchgear') + (yi && yi.indoor && yi.indoor.hv ? ' bay ' : ' panel ') + kv + ' kV', kind === 'vt' ? '' : p.Ir + ' A');
+    }
+  }
   // What the plan used to write under an item's tag (a transformer's MVA, a mast's height, a
   // building's use) is its rating here, or a building's name
   const subs = {};
@@ -1723,9 +1897,9 @@ function legendRows(S, V, d) {
   const range = set => {
     const t = [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];
     for (let i = 0; i < t.length;) {
-      const m = /^([A-Za-z]+)(\d+)$/.exec(t[i]);
+      const m = /^(=?[A-Za-z]+)(\d+)$/.exec(t[i]);
       let j = i;
-      while (m && j + 1 < t.length) { const n = /^([A-Za-z]+)(\d+)$/.exec(t[j + 1]); if (n && n[1] === m[1] && +n[2] === +/^[A-Za-z]+(\d+)$/.exec(t[j])[1] + 1) j++; else break; }
+      while (m && j + 1 < t.length) { const n = /^(=?[A-Za-z]+)(\d+)$/.exec(t[j + 1]); if (n && n[1] === m[1] && +n[2] === +/^=?[A-Za-z]+(\d+)$/.exec(t[j])[1] + 1) j++; else break; }
       out.push(j - i >= 2 ? t[i] + '–' + t[j] : t.slice(i, j + 1).join(', '));
       i = j + 1;
     }

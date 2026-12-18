@@ -28,6 +28,7 @@ import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
+import { isIndoor } from '../indoor.js';
 import { yardSpot } from '../edit.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
@@ -183,7 +184,10 @@ export function createStage(app, host) {
     const f = findAny(app.d, o);
     if (!f) return null;
     const kind = map.kind;
-    if (f.kind === 'el') {
+    // A switchboard's panels stand in their line-up: a drag on any of it moves the whole board
+    // (its place in the line-up is a panel's own property)
+    const board = (f.kind === 'el' || f.kind === 'bay') && isIndoor(f.yard);
+    if (f.kind === 'el' && !board) {
       const rec = app.S.els[o];
       if (!rec) return null;
       let ax;
@@ -196,12 +200,12 @@ export function createStage(app, host) {
       if (kind !== 'plan') return null;
       return { f, kind: 'item', ids: [o] };
     }
-    if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
-    if ((f.kind === 'bus' || f.kind === 'yard') && kind === 'plan') {
+    if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline && !board) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
+    if ((f.kind === 'bus' || f.kind === 'yard' || board) && kind === 'plan') {
       const y = f.yard, ids = [y.id, ...y.buses.map(b => b.id)];
       for (const b of y.bays) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
-      for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
-      return { f, kind: 'yard', ids };
+      if (!isIndoor(y)) for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
+      return { f: board ? Object.assign({}, f, { kind: 'yard' }) : f, kind: 'yard', ids };
     }
     return null;
   }
@@ -263,8 +267,8 @@ export function createStage(app, host) {
         const y = d.yards.find(v => v.id === D.f.yard.id);
         if (!y) return;
         y.x = Math.round((y.x + r.tx) * 100) / 100; y.y = Math.round((y.y + r.ty) * 100) / 100;
-        // Its transformers go with it
-        for (const it of d.items) if (it.yard === y.id && feedsOf(y, it.id)) { it.x = Math.round((it.x + r.tx) * 100) / 100; it.y = Math.round((it.y + r.ty) * 100) / 100; }
+        // Its transformers go with it (a switchboard's stay: they stand in the yard they belong to)
+        if (!isIndoor(y)) for (const it of d.items) if (it.yard === y.id && feedsOf(y, it.id)) { it.x = Math.round((it.x + r.tx) * 100) / 100; it.y = Math.round((it.y + r.ty) * 100) / 100; }
       });
     } else if (D.kind === 'gate') {
       app.moveGate(r.g);

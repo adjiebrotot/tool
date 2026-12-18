@@ -25,15 +25,17 @@ function norm(input) {
   const o = Object.assign({}, QB_DEFAULTS, input);
   for (const k of ['lines', 'cables', 'txs', 'spares', 'lvFeeders']) o[k] = Math.max(0, Math.min(40, Math.round(+o[k] || 0)));
   o.kv = +o.kv || 132; o.lv = +o.lv || 33; o.mva = Math.max(1, +o.mva || 60);
+  o.hvMode = o.hvMode === 'indoor' ? 'indoor' : 'outdoor';
   o.lvSide = o.txs ? (['outdoor', 'indoor', 'none'].includes(o.lvMode) ? o.lvMode : 'outdoor') : 'none';
+  if (o.hvMode === 'indoor' && o.lvSide === 'outdoor') o.lvSide = 'indoor';
   return o;
 }
 
 /* A field of the form, as the part of the sketches it sets */
 const PART = {
-  siteMode: 'site', W: 'site', D: 'site', plot: 'site', kv: 'bus', scheme: 'bus', busType: 'bus',
+  siteMode: 'site', W: 'site', D: 'site', plot: 'site', kv: 'bus', hvMode: 'bus', scheme: 'bus', busType: 'bus',
   lines: 'line', cables: 'cable', txs: 'tx', spares: 'spare', lv: 'lv', dsType: 'ds', cbType: 'cb',
-  mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder',
+  mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder', lvGear: 'lv',
   building: 'bld', masts: 'mast', roads: 'road', trenches: 'trench',
 };
 export const partOf = key => PART[key] || null;
@@ -146,6 +148,7 @@ function place(b, x, y, w, h, kMax) {
    card); multi draws the three phases where they are far enough apart to read. Returns the
    sketch and, for each kind of plant, the points a callout can point at. */
 function drawPlan(o, lite, multi) {
+  if (o.hvMode === 'indoor') return drawIndoor(o, lite);
   const c = classOf(o.kv), p = c.pitch, bh = o.scheme === 'bh';
   const W = c.W * (o.scheme === 'dbb' ? 1.5 : 1);
   const { bw, bd } = bundOf(o.mva);
@@ -317,6 +320,9 @@ function drawPlan(o, lite, multi) {
       const xa = Math.min(...xs) - 7, xb = Math.max(Math.max(...xs) + 7, xa + 20), yb = roadY + ts * 9;
       const y = ts > 0 ? yb : yb - 10;
       S.rect(xa, y, xb - xa, 10, 'pv-bld', 'lv', 0.6);
+      // The line-up of panels along the room, the aisle on the side away from the transformers
+      const np = Math.max(2, (+o.lvFeeders || 0) + 3 * Math.max(1, o.txs)), pw = (xb - xa - 3) / np, py = ts > 0 ? y + 1.2 : y + 4.8;
+      for (let i = 0; i < np; i++) S.rect(xa + 1.5 + i * pw, py, pw, 4, 'pv-eq', i < (+o.lvFeeders || 0) ? 'feeder' : 'lv');
       xs.forEach((x, j) => S.pl([[x, txs[j][1] + ts * bd * 0.24], [x, ts > 0 ? y : y + 10]], 'pv-cable', 'lvc'));
       lvBox = [xa, y, xb, y + 10];
       rows.push({ y: y + 5, s: o.lv + ' kV', k: 'lv' });
@@ -363,7 +369,11 @@ function drawPlan(o, lite, multi) {
   for (const [x, y] of masts) S0.circ(x, y, multi ? 0.9 : 1.3, 'pv-mast', 'mast');
   if (o.roads) S0.fit(R0[0], R0[1]), S0.fit(R0[2], R0[3]), S0.fit(west, inY);
 
-  // The land: the fence round it all, or the reader's own plot, drawn to the same scale
+  return { S: S0, rows, ...land(S0, o) };
+}
+
+// The land: the fence round it all, or the reader's own plot, drawn to the same scale
+function land(S0, o) {
   const ex = S0.box.slice(), cx = (ex[0] + ex[2]) / 2, cy = (ex[1] + ex[3]) / 2;
   let land, plotPts = null;
   if (o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3) {
@@ -388,7 +398,103 @@ function drawPlan(o, lite, multi) {
     S0.rect(ex[0] - m, ex[1] - m, ex[2] - ex[0] + 2 * m, ex[3] - ex[1] + 2 * m, 'pv-fence', 'site');
   }
   for (const s of top) S0.out.push(s);
-  return { S: S0, rows, yard: ex, plotPts };
+  return { yard: ex, plotPts };
+}
+
+/* ---- The plan of an indoor substation -----------------------------------------------------
+   One building, as generator.js indoorStation lays it out: from the west the control rooms,
+   the hall of gas-insulated bays and the lower voltage switchroom, their back walls in one line
+   to the north; the transformers outside behind it, cabled to both boards; the lines and cables
+   in underground from the south; the ring road round it all and the way in from the west. */
+// The hall's bays in the generator's order (hvBoard): each section's circuits, its busbar VT and
+// its transformer feeders beside the bus section, the spares at the far end
+function hallBays(o) {
+  const ns = o.scheme === 'sbbs' ? 2 : 1, share = (n, i) => Math.floor(n / ns) + (i < n % ns ? 1 : 0);
+  const out = [];
+  let nL = 0, nC = 0, nT = 0;
+  for (let i = 0; i < ns; i++) {
+    const circ = [], tx = [];
+    for (let k = share(o.lines, i); k > 0; k--) circ.push({ kind: 'line', n: ++nL });
+    for (let k = share(o.cables, i); k > 0; k--) circ.push({ kind: 'cable', n: ++nC });
+    for (let k = share(o.txs, i); k > 0; k--) tx.push({ kind: 'tx', n: ++nT });
+    const sp = i === ns - 1 ? Array.from({ length: o.spares }, (_, k) => ({ kind: 'spare', n: k + 1 })) : [];
+    out.push(...(i === 0 && ns > 1 ? [...circ, { kind: 'vt' }, ...tx] : [...tx, { kind: 'vt' }, ...circ, ...sp]));
+    if (i < ns - 1) out.push({ kind: 'section', span: 2 });
+  }
+  return out;
+}
+
+function drawIndoor(o, lite) {
+  const Um = classOf(o.kv).Um;
+  // The bays (indoor.js panelSpec), the aisle in front of them and the room behind
+  const pw = Um <= 40.5 ? 0.6 : Um <= 72.5 ? 0.8 : 1.2, pd = Um <= 40.5 ? 1.6 : Um <= 72.5 ? 4.15 : 4.8;
+  const aisle = Um <= 40.5 ? 1.5 : Um <= 72.5 ? 2.5 : 3.0, rear = Um <= 40.5 ? 0.6 : Um <= 72.5 ? 1.2 : 1.5, end = Um <= 40.5 ? 1.0 : 1.5, tw = 0.3;
+  const bays = hallBays(o), nU = bays.reduce((a, b) => a + (b.span || 1), 0);
+  const L0 = o.kv >= 132 ? 22 : 18, Wh = 2 * tw + rear + pd + aisle, W0 = Math.max(10, Math.min(14, Wh));
+  const x0 = o.building ? L0 : 0, Lh = 2 * tw + 2 * end + nU * pw, x1 = x0 + Lh;
+  // The switchroom: an incomer, a busbar VT and a bus section or station service a transformer, then the feeders
+  const mv = o.txs && o.lvSide === 'indoor', np = Math.max(2, (+o.lvFeeders || 0) + 3 * Math.max(1, o.txs));
+  const mw = o.lv <= 17.5 ? 0.65 : o.lv <= 24 ? 0.8 : 1.0, md = o.lv <= 24 ? 1.56 : 2.4, ma = o.lv <= 17.5 ? 2.2 : o.lv <= 24 ? 2.5 : 3.2;
+  const Lm = mv ? 2 * tw + 2 + np * mw : 0, Wm = 2 * tw + 1 + md + ma, x2 = x1 + Lm;
+  const S = sketch(), rows = [];
+  // The lines and cables come in from the south, the feeders go out the same way
+  const yF = Wh - tw - aisle, u0 = x0 + tw + end;
+  let u = u0;
+  const at = [];
+  for (const b of bays) { at.push(u + (b.span || 1) * pw / 2); u += (b.span || 1) * pw; }
+  if (!lite) bays.forEach((b, i) => {
+    if (b.kind === 'line' || b.kind === 'cable') S.line(at[i], yF - pd * 0.3, at[i], Wh + 14, 'pv-cable', b.kind);
+  });
+  // The rooms, the bays standing against the hall's back wall, the switchroom's panels against its own
+  if (o.building) S.rect(0, 0, L0, W0, 'pv-bld', 'bld', 0.4);
+  S.rect(x0, 0, Lh, Wh, 'pv-bld', 'bus', 0.4);
+  bays.forEach((b, i) => {
+    if (b.kind === 'spare') { S.rect(at[i] - pw / 2, tw + rear, pw, pd, 'pv-spare', 'spare'); return; }
+    const k = b.kind === 'section' || b.kind === 'vt' ? 'bus' : b.kind;
+    S.rect(at[i] - (b.span || 1) * pw / 2 + 0.05, tw + rear, (b.span || 1) * pw - 0.1, pd, b.kind === 'section' ? 'pv-eqd' : 'pv-eq', k);
+  });
+  rows.push({ y: Wh / 2, s: o.kv + ' kV', k: 'bus' });
+  const txs = [];
+  if (mv) {
+    S.rect(x1, 0, Lm, Wm, 'pv-bld', 'lv', 0.4);
+    const nf = +o.lvFeeders || 0;
+    for (let i = 0; i < np; i++) {
+      const x = x1 + tw + 1 + i * mw;
+      S.rect(x + 0.03, tw + 1, mw - 0.06, md, 'pv-eq', i >= np - nf ? 'feeder' : 'lv');
+      if (!lite && i >= np - nf) S.line(x + mw / 2, tw + 1 + md, x + mw / 2, Wh + 14, 'pv-cable', 'feeder');
+    }
+    rows.push({ y: Wm / 2, s: o.lv + ' kV', k: 'lv' });
+  }
+  // The transformers behind, centred on the hall and switchroom, their oil's distance off the wall
+  if (o.txs) {
+    const { bw, bd } = bundOf(o.mva), pitch = bw + 3.5, xm = (x0 + Math.max(x1, x2)) / 2, ty = -(bd / 2 + 8);
+    for (let n = 0; n < o.txs; n++) {
+      const x = xm + (n - (o.txs - 1) / 2) * pitch;
+      S.rect(x - bw / 2, ty - bd / 2, bw, bd, 'pv-bund', 'tx');
+      S.rect(x - bw * 0.3, ty - bd * 0.24, bw * 0.6, bd * 0.48, 'pv-tank', 'tx');
+      txs.push([x, ty]);
+    }
+    // Cables from each transformer feeder bay to its HV box, and from the LV box to the switchroom
+    const fb = bays.map((b, i) => b.kind === 'tx' ? at[i] : null).filter(v => v != null);
+    txs.forEach(([x, y], n) => {
+      if (fb[n] != null) S.pl([[fb[n], tw + rear], [fb[n], -2], [x - bw * 0.18, -2], [x - bw * 0.18, y + bd * 0.24]], 'pv-cable', 'hvc');
+      if (mv) S.pl([[x + bw * 0.18, y + bd * 0.24], [x + bw * 0.18, -3.2], [x1 + tw + 1 + (n + 0.5) * mw, -3.2], [x1 + tw + 1 + (n + 0.5) * mw, tw + 1]], 'pv-cable', 'lvc');
+    });
+  }
+  // The trench along the back wall, the roads round it all and the way in from the west
+  const S0 = sketch();
+  const all = [0, txs.length ? Math.min(...txs.map(t => t[1])) - bundOf(o.mva).bd / 2 : 0, Math.max(x1, x2, L0), Wh + (lite ? 0 : 14)];
+  const RW = 5, g = 4, R0 = [all[0] - g - RW, all[1] - g - RW, all[2] + g + RW, all[3] + g + RW], inY = W0 / 2, west = R0[0] - 12;
+  if (o.roads) {
+    const rr = (a, b, c2, e, r) => `M${f(a + r)} ${f(b)}H${f(c2 - r)}Q${f(c2)} ${f(b)} ${f(c2)} ${f(b + r)}V${f(e - r)}Q${f(c2)} ${f(e)} ${f(c2 - r)} ${f(e)}H${f(a + r)}Q${f(a)} ${f(e)} ${f(a)} ${f(e - r)}V${f(b + r)}Q${f(a)} ${f(b)} ${f(a + r)} ${f(b)}Z`;
+    S0.path(rr(R0[0], R0[1], R0[2], R0[3], 9) + rr(R0[0] + RW, R0[1] + RW, R0[2] - RW, R0[3] - RW, 4), 'pv-road', 'road');
+    S0.rect(west, inY - RW / 2, R0[0] - west + 0.4, RW, 'pv-road', 'road');
+    S0.fit(R0[0], R0[1]); S0.fit(R0[2], R0[3]); S0.fit(west, inY);
+  }
+  if (o.trenches && !lite && txs.length) S0.line(x0, -1.2, Math.max(x1, x2), -1.2, 'pv-trench', 'trench');
+  for (const e of S.out) S0.out.push(e);
+  S0.fit(S.box[0], S.box[1]); S0.fit(S.box[2], S.box[3]);
+  return { S: S0, rows, ...land(S0, o) };
 }
 
 // Whether point (x, y) lies inside polygon pts
@@ -464,11 +570,13 @@ export function sldSketch(input, opt = {}) {
   const dot = (x, y, k) => S.circ(x, y, 1.3, 'pv-jn', k);
   const sym = (name, x, y, k, rot) => S.sym(x, y, SYM[name], k, rot);
   // A circuit leaving upwards (dir -1) or downwards (+1) from y0, its equipment then its end
+  // (in an indoor substation a line comes in by cable too)
+  const inHV = o.hvMode === 'indoor';
   const outEnd = (x, y, dir, kind, n) => {
-    if (kind === 'cable') {
-      sym('pot', x, y, 'cable', dir < 0 ? 180 : 0);
-      S.line(x, y + dir * 3, x, y + dir * 12, 'pv-cable', 'cable');
-      lab(x, y + dir * 12 + (dir < 0 ? -3 : 10), 'C' + n, 'middle', 'cable');
+    if (kind === 'cable' || inHV) {
+      sym('pot', x, y, kind, dir < 0 ? 180 : 0);
+      S.line(x, y + dir * 3, x, y + dir * 12, 'pv-cable', kind);
+      lab(x, y + dir * 12 + (dir < 0 ? -3 : 10), (kind === 'cable' ? 'C' : 'L') + n, 'middle', kind);
     } else {
       wire([[x, y], [x, y + dir * 8]], 'line');
       sym('arrow', x, y + dir * 8, 'line', dir < 0 ? 0 : 180);
@@ -549,6 +657,11 @@ export function sldSketch(input, opt = {}) {
         txDown(x, y + 20, col.n);
       }
     });
+    // The gas-insulated switchgear, from the bays' cable ends down to the transformer feeders' own
+    if (inHV) {
+      S.rect(-4, -46, X1 + 8, 72, 'pv-dash', 'bus', 3);
+      lab(X1 + 8, -7, 'Gas-insulated switchgear', 'start', 'bus');
+    }
   } else {
     // Breaker-and-a-half: bus 1 at the top, bus 2 below, each diameter between them
     const dia = diameters(o), PB = 1.25 * P, Ld = 84, X1 = dia.length * PB;
@@ -580,7 +693,7 @@ export function sldSketch(input, opt = {}) {
       const yL = ty + 22, PL = 18;
       const inc = txs.map(t => t[0]), feeders = [];
       const mid = txs.length > 1 ? (inc[Math.floor(txs.length / 2) - 1] + inc[Math.floor(txs.length / 2)]) / 2 : null;
-      if (o.lvSide === 'outdoor') {
+      if (o.lvSide === 'outdoor' || o.lvSide === 'indoor') {
         const free = x => inc.every(v => Math.abs(v - x) > 8) && (mid == null || Math.abs(mid - x) > 12);
         for (let x = inc[0] + PL / 2; feeders.length < o.lvFeeders && x < inc[0] + 2000; x += PL) if (free(x)) feeders.push(x);
       }
@@ -593,12 +706,12 @@ export function sldSketch(input, opt = {}) {
         dot(x, yL, 'feeder');
         wire([[x, yL], [x, yL + 16]], 'feeder');
         sym('cb', x, yL + 8, 'cb');
-        if (o.feederConn === 'open') sym('arrow', x, yL + 18, 'feeder', 180);
+        if (o.feederConn === 'open' && o.lvSide !== 'indoor') sym('arrow', x, yL + 18, 'feeder', 180);
         else { sym('pot', x, yL + 18, 'feeder'); S.line(x, yL + 21, x, yL + 28, 'pv-cable', 'feeder'); }
       });
       lab(xa - 5, yL + 3, o.lv + ' kV', 'end', 'lv');
       if (o.lvSide === 'indoor') {
-        S.rect(xa - 4, yL - 16, xb - xa + 8, 24, 'pv-dash', 'lv', 3);
+        S.rect(xa - 4, yL - 16, xb - xa + 8, feeders.length ? 37 : 24, 'pv-dash', 'lv', 3);
         lab(xb + 8, yL + 3, 'Indoor switchgear', 'start', 'lv');
       }
     }

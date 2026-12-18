@@ -50,11 +50,19 @@
                    a kiosk, transformer or switchgear building the cable trench and duct
                    network from the control building does not reach (gap over 0.5 m)       warn cut-off
 
+   INDOOR (a switchboard, indoor.js): a panel takes cb, ds, es, ct, vt, sa, cse; the
+   breaker (withdrawable or behind its three-position switch), a VT and a disconnector tie
+   straight to a busbar section, and the earthing switch is interlocked inside the panel
+   wrong outdoor part in a panel                                                   block wrong-bay
+   ct, sa, cse on a busbar                                                         block bus-tie
+   an incomer whose transformer's side has open bushings                           warn end-mismatch
+
    Each finding is { level: 'block' | 'warn', rule, ids[], o, title, text }.                  */
 
 import { onPhase } from './parts/line.js';
 import { DEFS } from './library.js';
 import { topZ } from './layout.js';
+import { isIndoor, roleOf } from './indoor.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -127,6 +135,13 @@ const known = k => !!KIND_WORD[k];
 export function eqFits(y, bay, type) {
   const r = EQ_RULES[type];
   if (!r || !bay) return null;
+  if (isIndoor(y)) {
+    if (bay.kind === 'spare') return { level: 'block', text: 'A spare panel keeps space only. Change it to a feeder, incomer or bus section first.' };
+    if (!INDOOR_EQ.includes(type)) return { level: 'block', text: cap(r.why) + ' is outdoor plant. A switchboard panel takes a breaker, a disconnector, an earthing switch, CTs, VTs, arresters and cable terminations.' };
+    const n = bay.eq.filter(e => e.type === type || (isCb(type) && isCb(e.type))).length;
+    if (n >= r.max) return { level: 'block', text: bayName(bay) + ' already has ' + (r.max === 1 ? r.why : r.max + ' of ' + plural(type)) + '.' };
+    return null;
+  }
   if (bay.kind === 'spare') return { level: 'block', text: 'A future bay keeps space only. Change it to a line, cable, transformer or coupler bay first.' };
   if (bay.inline && !['cb', 'cbdt', 'ds', 'es', 'ct', 'pi'].includes(type)) return { level: 'block', text: 'A bus section holds a breaker, its disconnectors and CTs only.' };
   if (known(bay.kind) && !r.bays.includes(bay.kind) && !(r.soft || []).includes(bay.kind)) return { level: 'block', text: cap(r.why) + ' does not go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[type] || '') };
@@ -174,7 +189,7 @@ export function ruleIssues(d, S) {
   const add = (level, rule, ids, title, text) => out.push({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text });
   for (const y of d.yards) {
     const bh = y.scheme === 'bh';
-    for (const bay of y.bays) bayRules(d, y, bay, bh, add, S);
+    for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, bh, add, S);
     // One bay per transformer winding
     const fed = {};
     for (const bay of y.bays) if (bay.feeds && bay.feeds.item) {
@@ -203,6 +218,38 @@ export function ruleIssues(d, S) {
   if (S) siteRules(d, S, add);
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+/* A panel of an indoor switchboard. Its clearances, interlocks and the order of its parts are the
+   maker's (a type-tested functional unit, IEC 62271-200); what it holds and how it ties are not. */
+const INDOOR_EQ = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'sa', 'cse'];
+function indoorBayRules(d, y, bay, bh, add, S) {
+  const nm = e => (e.desig || (DEFS[e.type] && DEFS[e.type].desig) || e.type), counts = {};
+  for (const e of bay.eq) {
+    const r = EQ_RULES[e.type];
+    if (!r) continue;
+    if (!INDOOR_EQ.includes(e.type)) add('block', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' is outdoor plant. A switchboard panel takes a breaker, a disconnector, an earthing switch, CTs, VTs, arresters and cable terminations.');
+    if (e.bus && ['ct', 'sa', 'cse'].includes(e.type)) add('block', 'bus-tie', [e.id, bay.id], nm(e) + ' connects straight to a busbar', cap(r.why) + ' never connects straight to a busbar: the panel\'s breaker (or its voltage transformer) is what plugs onto the busbar.');
+    if (e.bus && !y.buses.some(b => b.id === e.bus)) add('warn', 'bus-gone', [e.id, bay.id], nm(e) + ' is tied to a busbar that is gone', 'Pick its busbar again in its properties.');
+    const key = isCb(e.type) ? 'cb' : e.type;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  for (const k of Object.keys(counts)) {
+    const r = EQ_RULES[k];
+    if (counts[k] > r.max) add('block', 'too-many', [bay.id], bay.name + ' has ' + counts[k] + ' of ' + plural(k), 'One panel takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + '. Split them into panels of their own.');
+  }
+  if (bay.kind === 'spare' && bay.eq.length) add('warn', 'spare-holds', [bay.id], bay.name + ' is a spare panel with equipment in it', 'Change its kind to the circuit it now is, so the rules for that circuit apply.');
+  if (roleOf(bay) === 'inc' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
+  if (bay.feeds && bay.feeds.item) {
+    const it = d.items.find(i => i.id === bay.feeds.item);
+    if (it && !['tx', 'reactor', 'capbank', 'aux'].includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A panel feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
+    else if (it && it.P) {
+      const kv = bay.feeds.w === 'lv' ? it.P.lv : it.P.hv;
+      if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('block', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'A panel connects to the winding of its own voltage. Change the transformer\'s ' + (bay.feeds.w === 'lv' ? 'LV' : 'HV') + ' rating or feed it from the ' + kv + ' kV switchgear.');
+    }
+    const R = S && S.items && S.items[bay.feeds.item];
+    if (R && R.term && R.item.type === 'tx' && R.term[bay.feeds.w] && !R.term[bay.feeds.w + 'Cable']) add('warn', 'end-mismatch', [bay.id, R.item.id], bay.name + ' is cabled, but ' + (R.item.desig || 'its transformer') + ' has open ' + bay.feeds.w.toUpperCase() + ' bushings', 'Indoor switchgear takes the transformer by cable. Give the transformer a cable box on that side (its properties, ' + bay.feeds.w.toUpperCase() + ' connection).');
+  }
 }
 
 function bayRules(d, y, bay, bh, add, S) {
@@ -468,7 +515,8 @@ function overheadRules(S, items, foot, nm, add) {
    transformer and switchgear building from the control building. */
 function secondaryRules(S, items, foot, nm, add) {
   const kiosks = items.filter(R => R.item.type === 'kiosk');
-  const bays = (S.bays || []).filter(b => b.placed.length && b.strip && b.placed.some(R => isCb(R.el.type)));
+  // (an indoor switchboard's panels marshal their own wiring in their low-voltage compartments)
+  const bays = (S.bays || []).filter(b => !b.indoor && b.placed.length && b.strip && b.placed.some(R => isCb(R.el.type)));
   if (bays.length && !kiosks.length) add('warn', 'no-kiosk', [bays[0].id], 'No marshalling kiosk serves the bays', 'Each bay with a breaker needs a marshalling kiosk for its CT, VT and breaker wiring (' + bays.length + ' bays have none).');
   else for (const b of bays) {
     const mine = kiosks.filter(K => (K.item.bays || []).includes(b.id));
@@ -486,6 +534,8 @@ function secondaryRules(S, items, foot, nm, add) {
   const reached = polys.filter((_, i) => seen.has(i));
   const cut = items.filter(R => (R.item.type === 'kiosk' || R.item.type === 'tx' || isSw(R)) && !reached.some(p => gapBetween(foot(R), p) < LINK_GAP));
   for (const R of cut) add('warn', 'cut-off', [R.item.id], nm(R) + ' is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join its trench to the network, or the cables cannot be pulled in.');
+  // An indoor switchboard's building, whose relays the control building's cables reach
+  for (const yi of S.yards || []) if (yi.house && !reached.some(p => gapBetween(yi.house, p) < LINK_GAP)) add('warn', 'cut-off', [yi.id], 'The ' + yi.yard.name + ' building is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join a trench to it, or the control cables cannot be pulled in.');
 }
 
 /* ---- What a change newly breaks --------------------------------------------------------------- */

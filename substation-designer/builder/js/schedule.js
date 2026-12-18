@@ -6,6 +6,7 @@ import { footprint } from './checks.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 import { area, perimeter } from './plot.js';
+import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -21,6 +22,8 @@ export function schedule(S, d) {
   const eq = new Map();
   const names = designations(d);
   for (const R of Object.values(S.els)) {
+    // (a switchboard's breakers and transformers are bought as its panels, counted below)
+    if (R.indoor) continue;
     const P = R.P, y = R.yard || {}, kv = R.c.kv;
     const parts = [];
     if (R.el.type === 'ds') {
@@ -49,8 +52,9 @@ export function schedule(S, d) {
   }
   for (const e of eq.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...[...eq.values()].sort((a, b) => a.item.localeCompare(b.item) || a.rating.localeCompare(b.rating, 'en', { numeric: true }) || a.desc.localeCompare(b.desc)));
+  rows.push(...boardRows(S, names));
   // Busbars: length of each phase conductor or tube
-  for (const yi of S.yards) for (const b of yi.buses) {
+  for (const yi of S.yards) for (const b of yi.yard && yi.indoor ? [] : yi.buses) {
     const L = b.u1 - b.u0;
     const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
     rows.push({ group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
@@ -123,6 +127,7 @@ export function schedule(S, d) {
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
+  for (const yi of S.yards) if (yi.house) paved += Math.abs(area(yi.house));
   // Crushed rock: the fenced yard and the strip outside the fence, less roads, buildings and bunds
   const fw = f[1][0] - f[0][0], fd = f[2][1] - f[1][1], rw = st.rockW || 0;
   const rock = st.poly ? Math.abs(area(st.rock || f)) : fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw;
@@ -133,6 +138,48 @@ export function schedule(S, d) {
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; }
+  return rows;
+}
+
+/* A switchboard is bought as panels: one row for each kind of panel at each rating, what it holds
+   in its description, as the gear's makers list them; then its power cables, by size, as far as
+   the site goes (a feeder's beyond the fence is the line's) */
+function boardRows(S, names) {
+  const rows = [], panels = new Map(), cables = new Map();
+  for (const yi of S.yards) {
+    const G = yi.indoor;
+    if (!G) continue;
+    const y = yi.yard, c = yi.c || {}, gear = G.gear;
+    const o = G.outer, inr = G.inner, r2 = v => Math.round(v * 100) / 100;
+    rows.push({ group: 'Indoor switchgear', desig: '', item: 'Switchgear building', desc: r2(o.u1 - o.u0) + ' × ' + r2(o.s1 - o.s0) + ' m, ' + G.Hr + ' m high, room ' + r2(inr.u1 - inr.u0) + ' × ' + r2(inr.s1 - inr.s0) + ' × ' + G.room + ' m, cable trench under the panels', rating: y.name, unit: 'no.', qty: 1 });
+    const head = [y.kv + ' kV, Um ' + y.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : ''), c.Ik ? c.Ik + ' kA ' + (c.tk || 1) + ' s' : ''].filter(Boolean).join(', ');
+    for (const B of S.bays) {
+      if (B.yardId !== y.id || !B.indoor) continue;
+      const role = roleOf(B.bay), types = B.bay.eq.map(e => e.type);
+      for (const p of B.panels || []) {
+        const kind = p.part || role, own = p.part === 'riser' ? types.filter(t => t === 'ds') : p.part === 'bt' ? types.filter(t => t !== 'ds') : types;
+        const holds = [...new Set(own)].map(t => partName(t, gear, G.hv)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
+        const desc = GEAR[gear].label + ', ' + Math.round(p.w * 1000) + ' mm wide' + (holds ? ', ' + holds : '');
+        const rating = head + (kind === 'vt' ? '' : ', ' + p.Ir + ' A') + ', busbars ' + G.Ibus + ' A';
+        const key = y.id + '|' + kind + '|' + desc + '|' + rating;
+        const e = panels.get(key) || { group: 'Indoor switchgear', desig: '', ds: new Set(), item: (ROLE[kind] || 'Switchgear') + (G.hv ? ' bay' : ' panel'), desc, rating, spec: desc + ', ' + rating, unit: 'no.', qty: 0, bays: [] };
+        e.qty++; e.bays.push(B.bay.name); e.ds.add(names.bays[B.bay.id] + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''));
+        panels.set(key, e);
+      }
+      const cse = (B.placed || []).find(R => R.el.type === 'cse'), size = cse && cse.P.cable ? String(cse.P.cable) : 'Cu XLPE';
+      for (const cb of B.cables || []) {
+        let L = 0;
+        for (let i = 0; i < cb.pts.length - 1; i++) L += Math.hypot(cb.pts[i + 1][0] - cb.pts[i][0], cb.pts[i + 1][1] - cb.pts[i][1], cb.pts[i + 1][2] - cb.pts[i][2]);
+        const key = y.kv + '|' + size;
+        const e = cables.get(key) || { group: 'Indoor switchgear', desig: '', item: 'Power cable', desc: 'single core, ' + size + ' per phase, from the panels to the transformers and to the fence', rating: y.kv + ' kV, Um ' + y.Um + ' kV', unit: 'm (each core)', qty: 0 };
+        e.qty += L * (cb.nc || 1);
+        cables.set(key, e);
+      }
+    }
+  }
+  for (const r of rows) r.spec = r.desc + ', ' + r.rating;
+  for (const e of panels.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; rows.push(e); }
+  for (const e of cables.values()) { e.qty = r1(e.qty); e.spec = e.desc + ', ' + e.rating; rows.push(e); }
   return rows;
 }
 

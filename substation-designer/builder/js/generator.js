@@ -19,15 +19,16 @@ import { sdist, fenceOf } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
 import { runChecks } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
-import { classOf, safety, oilClearance, clearanceN } from './classes.js';
+import { classOf, safety, oilClearance, clearanceN, mvClass, levelsFor } from './classes.js';
 import { layout as buildLayout, layoutItem, selectorOffset } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable } from './parts/power.js';
+import { lineup, houseOf, isIndoor } from './indoor.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
-  lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, feederConn: 'cable', hvConn: 'bush', lvConn: 'auto',
+  hvMode: 'outdoor', lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, lvGear: 'auto', feederConn: 'cable', hvConn: 'bush', lvConn: 'auto',
   siteMode: 'auto', W: 140, D: 110, building: true, masts: true, roads: true, trenches: true,
 };
 
@@ -41,6 +42,7 @@ export const TEMPLATES = [
   { id: 'bh400', name: '400 kV breaker and a half', text: 'Three diameters: four lines and two 500 MVA transformers', o: { title: '400/132 kV substation', kv: 400, scheme: 'bh', lines: 4, txs: 2, mva: 500, lv: 132, lvMode: 'none', spares: 1, busType: 'tubular', dsType: 'db' } },
   { id: 'dbb220', name: '220/66 kV double busbar, dead tank', text: 'Four lines, two 160 MVA transformers, dead tank breakers with bushing CTs', o: { title: '220/66 kV substation', kv: 220, scheme: 'dbb', lines: 4, txs: 2, mva: 160, lv: 66, lvMode: 'indoor', spares: 1, cbType: 'cbdt', busType: 'tubular', dsType: 'db' } },
   { id: 'ren132', name: 'Renewable connection 132/33 kV', text: 'One line out, two 100 MVA transformers for a wind or solar farm', o: { title: 'Renewable connection substation', kv: 132, scheme: 'sbb', lines: 1, txs: 2, mva: 100, lv: 33, lvMode: 'indoor', spares: 1 } },
+  { id: 'gis150', name: '150/20 kV indoor GIS substation', text: 'Everything under one roof: a GIS hall, a 20 kV switchroom and control rooms, two 60 MVA transformers behind', o: { title: '150/20 kV indoor substation', kv: 150, hvMode: 'indoor', scheme: 'sbbs', lines: 4, txs: 2, mva: 60, lv: 20, lvMode: 'indoor', lvFeeders: 12, spares: 1 } },
 ];
 
 // The generator repeatedly fits the same equipment before the final
@@ -68,6 +70,14 @@ export function generate(input) {
   };
   for (const k of ['lines', 'cables', 'txs', 'spares', 'lvFeeders']) o[k] = Math.max(0, Math.min(40, Math.round(+o[k] || 0)));
   if (!o.lines && !o.cables && !o.txs) return refuse({}, 'Add a line, cable or transformer bay to build a working circuit.');
+  // An indoor substation: gas-insulated switchgear in a hall, a single busbar (sectionalised or
+  // not), its lower voltage switchroom in the same building or no lower voltage side at all
+  if (o.hvMode === 'indoor') {
+    if (o.lvMode === 'outdoor') o.lvMode = 'indoor';
+    if (!(+o.kv >= 33 && +o.kv <= 150)) return refuse({}, 'An indoor substation is modelled from 33 to 150 kV, with gas-insulated switchgear in a hall. Choose an outdoor switchyard for a higher voltage.');
+    if (o.scheme !== 'sbb' && o.scheme !== 'sbbs') return refuse({}, 'The indoor switchgear is modelled with a single busbar, sectionalised or not. Choose one of the two.');
+    if (o.txs && o.lvMode === 'indoor' && !(+o.lv < +o.kv)) return refuse({}, 'The lower voltage switchroom needs a rating under the higher voltage.');
+  } else o.hvMode = 'outdoor';
   if (o.scheme === 'sbbs' && o.lines + o.cables + o.txs < 2)
     return refuse({}, 'A sectionalised busbar needs a working bay on each section. Add a circuit or choose a single busbar.');
   if (o.txs && o.lvMode === 'outdoor' && (+o.lv < 33 || +o.lv >= +o.kv))
@@ -133,6 +143,7 @@ function candidate(o) {
   // box to 36 kV and open bushings above (auto), or either one throughout
   o.hvConn = o.hvConn === 'cable' ? 'cable' : 'bush';
   o.lvConn = o.lvConn === 'cable' || o.lvConn === 'bush' ? o.lvConn : 'auto';
+  if (o.hvMode === 'indoor') return candidateIndoor(o);
   const d = blankDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
@@ -179,6 +190,28 @@ function candidate(o) {
   const fit = ctx.fit || {};
   if (o.roads && o.ring === false) fit.oneRoad = true;
   if (o.order) fit.order = o.order;
+  return { d, fit };
+}
+
+// An indoor substation (indoorStation): the higher voltage board in its hall, the rest round it
+function candidateIndoor(o) {
+  o.hvConn = 'cable';
+  const d = blankDesign();
+  d.meta.title = o.title || 'New substation';
+  d.meta.date = today();
+  const kv = +o.kv || 150, c0 = kv < 30 ? mvClass(kv) : classOf(kv);
+  const y = newYard(d, c0.kv, { scheme: o.scheme === 'sbbs' ? 'sbbs' : 'sbb', x: 0, y: 0, name: c0.kv + ' kV gas-insulated switchgear' });
+  if (c0.kv !== y.kv) { const top = levelsFor(c0.Um).slice(-1)[0]; Object.assign(y, { kv: c0.kv, Um: c0.Um, LI: top.LI, SI: 0 }); }
+  y.indoor = c0.Um > 24 ? 'gis' : 'mc';
+  if (y.indoor === 'mc') y.name = c0.kv + ' kV indoor switchgear';
+  d.yards.push(y);
+  const c = figs(y), sf = safety(y);
+  const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth, inHV: true };
+  hvBoard(ctx);
+  indoorStation(ctx);
+  fitSite(ctx);
+  const fit = ctx.fit || {};
+  if (o.roads && o.ring === false) fit.oneRoad = true;
   return { d, fit };
 }
 
@@ -518,6 +551,8 @@ function txParams(o, c) {
   // The connections only where they differ from the transformer's own defaults
   if (o.hvConn === 'cable') P.hvTerm = 'cable';
   if (o.lvConn === 'cable' || o.lvConn === 'bush') P.lvTerm = o.lvConn;
+  // Indoor switchgear takes its incomers by cable at any voltage
+  else if (o.lvMode === 'indoor' && P.lv > 36) P.lvTerm = 'cable';
   return P;
 }
 // The outline of the generator's transformer, from the same figures its drawing uses.
@@ -638,6 +673,164 @@ function buildLV(ctx) {
   ctx.lv = { yard: lv, sLV, inLen, side };
 }
 
+/* ---- Indoor switchgear: the lower voltage switchboard ------------------------------------
+   One busbar section per transformer, in the order the transformers stand along the board. On
+   each section its incomer (breaker, CTs, a line VT, the cable earthing switch and the cable
+   terminations), a busbar VT panel and its share of the feeders; the first section's feeders
+   before its incomer, the others' after it, so the incomers stand by the bus sections and the
+   busbars carry least. Between neighbouring sections a bus section: a tie breaker panel and a
+   riser panel with an isolating truck. A station service feeder for each auxiliary transformer
+   at the outer ends. Metal-clad air-insulated to 24 kV, gas-insulated over that, unless the
+   reader chose the gear. The yard is placed (x, y, rot) by fitSite.                          */
+const SS_PREFIX = 'lss';
+function indoorBoard(ctx, order, nAux) {
+  const { d, o } = ctx;
+  const ns = Math.max(1, order.length), kv = +o.lv || 11;
+  const cl = kv < 30 ? mvClass(kv) : classOf(kv);
+  const lv = newYard(d, cl.kv, { scheme: ns > 1 ? 'sbbs' : 'sbb', name: cl.kv + ' kV indoor switchgear' });
+  if (cl.kv !== lv.kv) { const top = levelsFor(cl.Um).slice(-1)[0]; Object.assign(lv, { kv: cl.kv, Um: cl.Um, LI: top.LI, SI: 0 }); }
+  lv.indoor = o.lvGear === 'gis' || o.lvGear === 'mc' ? o.lvGear : (cl.Um > 24 ? 'gis' : 'mc');
+  if (cl.Um > 40.5) lv.indoor = 'gis';
+  const run = list => list.map((e, i) => newEl(d, e.type, R2(0.3 * (i + 1)), Object.assign({ desig: e.desig }, e.bus ? { bus: e.bus } : {})));
+  // A gas-insulated panel's busbar side is a three-position switch (disconnector and earthing,
+  // Q1); a metal-clad panel's breaker is withdrawable and isolates by racking out
+  const gis = lv.indoor === 'gis', head = bus => gis ? [{ type: 'ds', desig: 'Q1', bus }, { type: 'cb', desig: 'Q0' }] : [{ type: 'cb', desig: 'Q0', bus }];
+  const feeder = bus => run([...head(bus), { type: 'ct', desig: 'T1' }, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]);
+  const nf = Math.max(0, +o.lvFeeders || 0), per = i => Math.floor(nf / ns) + (i < nf % ns ? 1 : 0);
+  let col = 0, nF = 0, nV = 0, nS = 0;
+  const bays = [];
+  for (let i = 0; i < ns; i++) {
+    const bus = 'lu' + (i + 1), from = col;
+    const inc = { id: 'lb' + i, name: 'Incomer ' + (i + 1), kind: 'tx', side: 1, eq: run([...head(bus), { type: 'ct', desig: 'T1' }, { type: 'vt', desig: 'T5' }, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]), feeds: { item: order[i] ? order[i].id : '', w: 'lv' } };
+    if (!order[i]) delete inc.feeds;
+    const vt = { id: 'lv' + i, name: 'Busbar VT ' + (i + 1), kind: 'vt', side: 1, eq: run([{ type: 'vt', desig: 'T5', bus }]) };
+    const fdrs = Array.from({ length: per(i) }, () => ({ id: 'lf' + nF, name: 'Feeder ' + (++nF), kind: 'cable', side: 1, eq: feeder(bus) }));
+    const ss = nS < nAux && (i === 0 || i === ns - 1) ? Array.from({ length: i === 0 ? Math.min(nAux, ns > 1 ? 1 : nAux) : nAux - nS }, () => ({ id: SS_PREFIX + nS, name: 'Station service ' + (++nS), kind: 'cable', side: 1, eq: feeder(bus) })) : [];
+    const seq = i === 0 && ns > 1 ? [...ss, ...fdrs, vt, inc] : [inc, vt, ...fdrs, ...ss];
+    for (const b of seq) { b.col = col++; bays.push(b); }
+    lv.buses.push({ id: bus, name: ns > 1 ? 'Bus section ' + (i + 1) : cl.kv + ' kV bus', s: 0, from, to: col - 1 });
+    nV++;
+    if (i < ns - 1) {
+      const next = 'lu' + (i + 2);
+      bays.push({ id: 'ls' + (i + 1), name: ns > 2 ? 'Bus section ' + (i + 1) + '-' + (i + 2) : 'Bus section', kind: 'coupler', col, side: 1, inline: true, bus, span: 2,
+        eq: run([{ type: 'cb', desig: 'Q0', bus }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q2', bus: next }]) });
+      col += 2;
+    }
+  }
+  if (ns === 1) lv.buses[0].name = cl.kv + ' kV bus';
+  lv.bays = bays;
+  return lv;
+}
+
+/* ---- An indoor substation: every switchboard under one roof ---------------------------------
+   The way a substation in a town is built (a 150/20 kV GIS substation, a 132/11 kV indoor
+   substation): one building, from the gate end, of the control and relay rooms, the gas-insulated
+   switchgear hall and the lower voltage switchroom, their back walls in one line; the transformers
+   outside behind it, each in its bund with fire walls to its neighbours, far enough from the
+   building for their oil (IEC 61936-1 Table 3), their HV and LV cable boxes connected by cable
+   in trenches, and the transformer road beyond them for a low loader. Lines and cables come in
+   underground to the hall's cable end modules. Nothing live stands in the open: the building
+   takes a lightning protection system of its own (IEC 62305) and no masts are needed.         */
+
+/* The higher voltage board: per busbar section its lines and cables, its transformer feeders
+   next to the bus section and its busbar VT, the spares at the end the hall is extended from.
+   Each circuit bay: the three-position disconnector (Q1) and breaker on the busbar, CTs, the
+   line VT on a line or cable, the fast-acting earthing switch and the cable end module.       */
+function hvBoard(ctx) {
+  const { d, o, y } = ctx;
+  const gis = y.indoor === 'gis', ns = y.scheme === 'sbbs' ? 2 : 1;
+  const mk = list => list.map((e, i) => newEl(d, e.type, R2(0.3 * (i + 1)), Object.assign({ desig: e.desig }, e.bus ? { bus: e.bus } : {})));
+  const head = bus => gis ? [{ type: 'ds', desig: 'Q1', bus }, { type: 'cb', desig: 'Q0' }] : [{ type: 'cb', desig: 'Q0', bus }];
+  const share = (n, i) => Math.floor(n / ns) + (i < n % ns ? 1 : 0);
+  let col = 0, nL = 0, nC = 0, nT = 0, nS = 0;
+  const bays = [];
+  for (let i = 0; i < ns; i++) {
+    const bus = 'u' + (i + 1), from = col;
+    const circ = [];
+    for (let k = share(o.lines, i); k > 0; k--) circ.push({ kind: 'line', name: 'Line ' + (++nL), eq: mk([...head(bus), { type: 'ct', desig: 'T1' }, { type: 'vt', desig: 'T5' }, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]) });
+    for (let k = share(o.cables, i); k > 0; k--) circ.push({ kind: 'cable', name: 'Cable ' + (++nC), eq: mk([...head(bus), { type: 'ct', desig: 'T1' }, { type: 'vt', desig: 'T5' }, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]) });
+    const txb = [];
+    for (let k = share(o.txs, i); k > 0; k--) { nT++; txb.push({ kind: 'tx', name: 'Transformer ' + nT, eq: mk([...head(bus), { type: 'ct', desig: 'T1' }, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]), feeds: { item: 'tr' + nT, w: 'hv' } }); }
+    const vt = { kind: 'vt', name: 'Busbar VT ' + (i + 1), eq: mk([{ type: 'vt', desig: 'T5', bus }]) };
+    const sp = i === ns - 1 ? Array.from({ length: o.spares }, () => ({ kind: 'spare', name: 'Spare bay ' + (++nS), eq: [] })) : [];
+    const seq = i === 0 && ns > 1 ? [...circ, vt, ...txb] : [...txb, vt, ...circ, ...sp];
+    for (const b of seq) { b.id = 'b' + col; b.col = col++; b.side = 1; bays.push(b); }
+    y.buses.push({ id: bus, name: ns > 1 ? 'Bus section ' + (i + 1) : y.kv + ' kV bus', s: 0, from, to: col - 1 });
+    if (i < ns - 1) {
+      bays.push({ id: 'b' + col, name: 'Bus section', kind: 'coupler', col, side: 1, inline: true, bus, span: 2,
+        eq: mk([{ type: 'cb', desig: 'Q0', bus }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q2', bus: 'u' + (i + 2) }]) });
+      col += 2;
+    }
+  }
+  if (ns === 1) { delete y.buses[0].from; delete y.buses[0].to; }
+  y.bays = bays;
+}
+
+/* The building and the transformers. The higher voltage board's yard frame is the site's (rot
+   0): its panel fronts and aisle to the south, its back wall to the north, where the transformers
+   stand. The switchroom joins the hall's east end, the control rooms its west end; each end wall
+   one of them stands against has its doors moved to the front (indoor.js).                     */
+function indoorStation(ctx) {
+  const { d, o, y, c } = ctx;
+  const Gh = lineup(d, y);
+  // The transformers, first where they will stand across (their size sets the switchroom's incomers)
+  const list = [];
+  let P0 = null, G0 = null;
+  if (o.txs > 0) {
+    P0 = resolveParams(DEFS.tx, txParams(o, c), c); G0 = txOutline(P0);
+    for (let n = 1; n <= o.txs; n++) {
+      const it = { id: 'tr' + n, type: 'tx', x: 0, y: 0, rot: 270, desig: 'TR' + n, P: txParams(o, c), yard: y.id };
+      d.items.push(it);
+      list.push({ it, bay: y.bays.find(b => b.feeds && b.feeds.item === it.id) });
+    }
+  }
+  // The switchroom: one bus section per transformer, as on any indoor board
+  let lvy = null;
+  if (list.length && o.lvMode === 'indoor') {
+    lvy = indoorBoard(ctx, list.map(t => t.it), c.kv >= 132 ? 2 : 1);
+    lvy.rot = 0;
+    lvy.fig.joinL = 1;
+  }
+  const Hh = houseOf(Gh), Hm = lvy ? houseOf(lineup(d, lvy)) : null;
+  const L0 = c.kv >= 132 ? 22 : 18, W0 = Math.max(10, Math.min(14, R2(Hh.W)));
+  // West to east from x = 0: the control rooms, the hall, the switchroom; back walls on yb
+  const yb = 0, bx1 = o.building ? L0 : 0;
+  y.rot = 0; y.x = R2(bx1 - Hh.u0); y.y = R2(yb - Hh.s1);
+  if (o.building) y.fig.joinL = 1;
+  if (lvy) { y.fig.joinR = 1; lvy.x = R2(y.x + Hh.u1 - Hm.u0); lvy.y = R2(yb - Hm.s1); d.yards.push(lvy); }
+  const hallR = rc(bx1, yb - Hh.W, bx1 + Hh.L, yb), mvR = lvy ? rc(hallR.x1, yb - Hm.W, hallR.x1 + Hm.L, yb) : null;
+  if (o.building) {
+    const bld = { id: 'cb1', type: 'bld', x: R2(L0 / 2), y: R2(yb - W0 / 2), rot: 0, desig: 'B1', P: { L: L0, W: W0, H: 4.5, label: 'Control and relay rooms' } };
+    bld.r = rc(0, yb - W0, L0, yb);
+    d.items.push(bld);
+    ctx.bld = bld;
+  }
+  if (lvy) ctx.lvb = { id: lvy.id, x: R2((mvR.x0 + mvR.x1) / 2), y: R2((mvR.y0 + mvR.y1) / 2), yard: lvy, r: mvR, joined: true };
+  ctx.hall = { r: hallR, yb };
+  if (!list.length) return;
+  /* The row behind the building: HV side (+x of the unit) to the building, the LV side and the
+     rails it is rolled out on to the road. Each unit's tank stands its oil's distance G (IEC
+     61936-1, to a non-combustible wall) and a little more from the back wall; neighbours 3.5 m
+     apart between bunds, a fire wall between them where that is under G. */
+  const S1 = layoutItem(d, list[0].it), R0 = S1.items[list[0].it.id], fx = R0.out.foot.x, b0 = itemBounds(S1).get(list[0].it.id);
+  const bundHalf = Math.max(Math.abs(b0.y0), Math.abs(b0.y1)), bundAlong = Math.max(Math.abs(b0.x0), Math.abs(b0.x1));
+  const G = oilClearance(P0.oil).other;
+  const ytx = yb + Math.max(G + 0.6 + fx, 0.3 + TR.power + 0.6 + bundHalf);
+  const pitch = 2 * bundAlong + 3.5, x1 = mvR ? mvR.x1 : hallR.x1, xm = (hallR.x0 + x1) / 2;
+  list.forEach((t, i) => { t.it.x = R2(xm + (i - (list.length - 1) / 2) * pitch); t.it.y = R2(ytx); t.u = t.it.x; t.sx = ytx; });
+  const foot = P0.L + 2 * G0.radD + 1.0;
+  list.forEach((L, i) => {
+    const sides = [];
+    for (const N of [list[i - 1], list[i + 1]]) {
+      if (!N || Math.abs(N.u - L.u) - foot >= G) continue;
+      const r = L.it.rot * Math.PI / 180, ly = -(N.it.x - L.it.x) * Math.sin(r) + (N.it.y - L.it.y) * Math.cos(r);
+      sides.push(ly > 0 ? 'r' : 'l');
+    }
+    if (sides.length) L.it.P.fw = sides.length === 2 ? 'both' : sides[0];
+  });
+  ctx.tx = { list, bx: G0.bx + 0.25, by: G0.by, P0, G: G0, cable: lvCable(P0) };
+}
+
 /* ---- Secondary: a marshalling kiosk for every bay with a breaker -------------------------
    An outdoor IP55 kiosk (1.2 m wide, 0.6 m deep, on a 0.6 m base) marshals the bay's CT, VT,
    breaker and disconnector wiring to the multicore cables back to the relay room. It stands
@@ -673,6 +866,7 @@ function placeSecondary(ctx) {
   // The trench line of each yard side, in bay x, as fitSite lays it
   const trenchX = {};
   for (const yd of d.yards) for (const side of [1, -1]) {
+    if (isIndoor(yd)) continue;
     const cbs = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
     if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
   }
@@ -692,7 +886,7 @@ function placeSecondary(ctx) {
   const unplaced = [];
   for (const B of S.bays) {
     const bay = B.bay, F = B.F;
-    if (bay.kind === 'spare') continue;
+    if (bay.kind === 'spare' || B.indoor) continue;   // (a panel's wiring is in its own low-voltage compartment)
     for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
     const inv = v => { const dx = v[0] - F.origin[0], dy = v[1] - F.origin[1], c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [dx * c + dy * s, -dx * s + dy * c]; };
     // Everything taken, as boxes in this bay's frame
@@ -847,10 +1041,13 @@ function fitSite(ctx) {
   const sd = txs.length ? Math.sign(txs[0].t.bay.side * Math.cos(y.rot * Math.PI / 180)) || -1 : (hvStrips.some(s => s.b.bay.side < 0 && s.b.bay.kind === 'line') ? 1 : -1);
   const out = v => sd * v;                                   // measured outward, toward the road
   const edgeOut = r => sd > 0 ? r.y1 : r.y0, edgeIn = r => sd > 0 ? r.y0 : r.y1;
-  const hasLVyard = d.yards.length > 1;
-  // The transformer road's inner kerb clears the transformer bunds and the bays on its side
+  // (an outdoor lower voltage yard; a switchroom is a room of the building in an indoor substation)
+  const hasLVyard = d.yards.some(q => q !== y && !isIndoor(q));
+  const inHV = !!ctx.inHV;
+  // The transformer road's inner kerb clears the transformer bunds and the bays on its side (and,
+  // in an indoor substation, the LV cable trench along the row between them)
   let inner = -Infinity;
-  for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + 1.0);
+  for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + (inHV ? 1.9 : 1.0));
   for (const s of hvStrips) if (s.b.bay.side === sd) inner = Math.max(inner, out(edgeOut(s.r)) + (c.kv >= 220 ? 3 : 1.5));
   if (!isFinite(inner)) inner = out(y.y) + 6;
   const roadY = sd * (inner + K + Wr / 2);
@@ -858,12 +1055,17 @@ function fitSite(ctx) {
   const civil = [];                                           // rects of the civil works, with their run direction
   const items = [];
 
-  // Indoor switchgear building across the road from the transformers, clear of bays and lines
-  let lvb = null;
-  if (o.txs > 0 && o.lvMode === 'indoor' && txs.length) {
-    const lvkv = +o.lv || 33, pw = lvkv >= 45 ? 1.6 : lvkv >= 25 ? 1.2 : 0.9;
-    const n = txs.length + (+o.lvFeeders || 6) + (txs.length > 1 ? 1 : 0) + 1;
-    const Lb = R2(Math.max(15, n * pw + 8)), Wb = lvkv >= 45 ? 12 : 10;
+  // Indoor switchgear across the road from the transformers, clear of bays and lines: the
+  // switchboard in its building (indoor.js), the panels' backs and cable entries to the
+  // transformers, its doors and feeder cables away from them
+  let lvb = ctx.lvb || null;
+  if (o.txs > 0 && o.lvMode === 'indoor' && txs.length && !lvb) {
+    const rot = sd > 0 ? 180 : 0, ux = rot ? -1 : 1;
+    // Sections in the order the transformers stand along the board's u
+    const order = txs.slice().sort((a, b) => ux * (a.x - b.x)).map(T => T.t.it);
+    const lvy = indoorBoard(ctx, order, c.kv >= 132 ? 2 : 1);
+    lvy.rot = rot;
+    const H = houseOf(lineup(d, lvy)), Lb = H.L, Wb = H.W;
     let face = (o.roads ? roadOut : inner) + ROAD.setback;
     for (const T of txs) face = Math.max(face, out(edgeOut(T.tank)) + oilClearance(T.oil).other + 0.6);
     const yc = sd * (face + Wb / 2), x0 = txs.reduce((a, T) => a + T.x, 0) / txs.length;
@@ -874,10 +1076,12 @@ function fitSite(ctx) {
       if (!busy.some(([b, m]) => hits(r, b, m))) at = x;
     }
     if (at == null) at = x0;
-    // Its back (the wall the panels stand against) to the yard, its doors and cable entry to the road side
-    lvb = { id: 'lvb', type: 'bld', x: R2(at), y: R2(yc), rot: 0, desig: 'B2', P: { L: Lb, W: Wb, H: 5, label: lvkv + ' kV switchgear building' } };
-    d.items.push(lvb);
-    lvb.r = rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2);
+    // The yard's origin from the building's centre: the house's middle in the yard frame, turned
+    const um = (H.u0 + H.u1) / 2, smid = (H.s0 + H.s1) / 2;
+    lvy.x = R2(at - ux * um); lvy.y = R2(yc - ux * smid);
+    d.yards.push(lvy);
+    lvb = { id: lvy.id, x: R2(at), y: R2(yc), yard: lvy, r: rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2) };
+    ctx.lvb = lvb;
   }
 
   /* The ring road. Everything the road must keep clear of (bays, kiosks, transformer bunds, the
@@ -888,7 +1092,7 @@ function fitSite(ctx) {
      the transformers, the transformer road is a cross road between the two legs. One entrance
      road comes in from the gate in the west fence, with the control building and its car park
      beside it, outside the ring.                                                                */
-  let bld = null, main = null, spur = null;
+  let bld = ctx.bld || null, main = null, spur = null;
   const aprons = [];
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
@@ -981,7 +1185,7 @@ function fitSite(ctx) {
     // The entrance: from the gate in the west fence to the ring's west leg, level with the
     // transformer road where there is a cross road, else a little way along the leg from the
     // transformer end; the control building and its car park on the side away from that corner
-    const tn = txs.length ? sd : -1;
+    const tn = txs.length && !inHV ? sd : -1;
     let yG = hasLVyard && txs.length ? roadY : tn < 0 ? yS + Rc + half + 9 : yN - Rc - half - 9;
     yG = Math.max(yS + Rc + half + 6.5, Math.min(yN - Rc - half - 6.5, yG));
     const bs = hasLVyard && txs.length ? -sd : -tn;           // which way from the entrance road the building lies
@@ -992,12 +1196,17 @@ function fitSite(ctx) {
     civil.push({ r: rc(xSp0, yG - half, xFace, yG + half), dir: 'x' });
     // The control building, its front (doors, cable entry) to the yard side
     const yb0 = yG + bs * (Wr / 2 + 3), yb1 = yb0 + bs * Lb, ym = (yb0 + yb1) / 2;
-    if (o.building) {
+    if (o.building && !ctx.bld) {
       bld = { id: 'cb1', type: 'bld', x: R2(xbE - Wb / 2), y: R2(ym), rot: 90, desig: 'B1', P: { L: Lb, W: Wb, H: 4.5, label: 'Control and relay building' } };
       bld.r = rc(xbE - Wb, Math.min(yb0, yb1), xbE, Math.max(yb0, yb1));
       d.items.push(bld);
       // Car park along the building's back, joined to the entrance road
       const lenP = Wr / 2 + 3 + Lb + 1, yPs = yG + bs * Wr / 2, yPm = yPs + bs * lenP / 2;
+      items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, R: 6, cl: 'off', tag: 'off' } });
+      civil.push({ r: rc(xPark - parkW / 2 - K, Math.min(yPs, yPs + bs * lenP), xPark + parkW / 2 + K, Math.max(yPs, yPs + bs * lenP)), dir: 'y' });
+    } else if (ctx.bld) {
+      // (the control rooms are in the building inside the ring: the car park by the entrance road)
+      const lenP = 15, yPs = yG + bs * Wr / 2, yPm = yPs + bs * lenP / 2;
       items.push({ id: 'rd7', type: 'road', x: R2(xPark), y: R2(yPm), rot: bs > 0 ? 90 : 270, desig: 'RD3', P: { L: R2(lenP), W: parkW, R: 6, cl: 'off', tag: 'off' } });
       civil.push({ r: rc(xPark - parkW / 2 - K, Math.min(yPs, yPs + bs * lenP), xPark + parkW / 2 + K, Math.max(yPs, yPs + bs * lenP)), dir: 'y' });
     }
@@ -1013,14 +1222,14 @@ function fitSite(ctx) {
        works as the transformers' oil allows.                                                     */
     const bs = -sd, Lb = L0, Wb = Wb0, parkW = 5.5;
     const yb0 = roadY + bs * (Wr / 2 + 3), yb1 = yb0 + bs * Lb;
-    const xbE = o.building ? clearWest(Cb.x0 - mR, Wb, Math.min(yb0, yb1), Math.max(yb0, yb1)) : Cb.x0 - mR;
-    const xPark = xbE - Wb - 1 - parkW / 2, xSp0 = o.building ? xPark - parkW / 2 - 3 : xbE - 8;
+    const xbE = o.building && !ctx.bld ? clearWest(Cb.x0 - mR, Wb, Math.min(yb0, yb1), Math.max(yb0, yb1)) : Cb.x0 - mR;
+    const xPark = xbE - Wb - 1 - parkW / 2, xSp0 = o.building && !ctx.bld ? xPark - parkW / 2 - 3 : xbE - 8;
     spur = rec('rd6', 'RD2', xSp0, roadY, 0, xbE - xSp0, { tag: 'on' });
     civil.push({ r: legRect(spur), dir: 'x' });
     const xEnd = txs.length ? Math.min(Cb.x1, Math.max(...txs.map(T => T.bund.x1)) + 3) : Cb.x1;
     if (xEnd - xbE > 1) { main = rec('rd1', 'RD1', xbE, roadY, 0, xEnd - xbE, { tag: 'on', R: Rr }); civil.push({ r: legRect(main), dir: 'x' }); }
     apronsTo();
-    if (o.building) {
+    if (o.building && !ctx.bld) {
       bld = { id: 'cb1', type: 'bld', x: R2(xbE - Wb / 2), y: R2((yb0 + yb1) / 2), rot: 90, desig: 'B1', P: { L: Lb, W: Wb, H: 4.5, label: 'Control and relay building' } };
       bld.r = rc(xbE - Wb, yb0, xbE, yb1);
       d.items.push(bld);
@@ -1030,7 +1239,7 @@ function fitSite(ctx) {
     }
     d.items.push(...items);
     ctx.road = { y: roadY, x0: 0, x1: xbE, W: Wr };
-  } else if (o.building) {
+  } else if (o.building && !ctx.bld) {
     // No roads: the control building on the west of the works, level with the middle of the yard,
     // as close as the transformers' oil allows
     const ym = (bb0.y0 + bb0.y1) / 2, xb = clearWest(Math.min(bb0.x0, ...allStrips.map(r => r.x0)) - 8, Wb0, ym - L0 / 2, ym + L0 / 2);
@@ -1051,14 +1260,33 @@ function fitSite(ctx) {
   // footprint once instead of rebuilding every bay for every probe.
   sc = siteScene(d);
   let indexed = d.items.length;
+  /* An indoor substation's power cable routes, kept clear of the plant placed next: a collector
+     along the building's back wall (where the cables leave by their sleeves, indoor.js), a branch
+     to each transformer's HV cable box, and from the LV cable boxes on the road side a trench
+     along the row and back round its end to the collector. */
+  const reserved = [];
+  let cab = null;
+  if (inHV && txs.length && ctx.hall) {
+    const yC = ctx.hall.yb + 0.3 + TR.power / 2, hw = TR.power / 2;
+    const midX = (E, T) => E && E.length ? R2(E.reduce((a, v) => a + v[0], 0) / E.length) : T.x;
+    const hv = txs.map(T => ({ T, x: midX(sc.S.items[T.id].term.hvCable, T) }));
+    const lv = lvb ? txs.map(T => ({ T, x: midX(sc.S.items[T.id].term.lvCable, T) })) : [];
+    const yR = Math.max(...txs.map(T => T.bund.y1)) + 0.3 + hw, xE = Math.max(...txs.map(T => T.bund.x1)) + 0.3 + hw;
+    const xa = Math.min((bld ? bld.r.x0 : ctx.hall.r.x0) + 0.5, ...hv.map(q => q.x - 1)), xb = Math.max((lvb ? lvb.r.x1 : ctx.hall.r.x1) - 0.5, ...hv.map(q => q.x + 1), lv.length ? xE + hw : -Infinity);
+    cab = { yC, yR, xE, hv, lv, xa, xb };
+    reserved.push(rc(xa, yC - hw, xb, yC + hw));
+    for (const q of hv) reserved.push(rc(q.x - hw, yC, q.x + hw, q.T.bund.y0));
+    if (lv.length) reserved.push(rc(Math.min(...lv.map(q => q.x)) - hw, yR - hw, xE + hw, yR + hw), rc(xE - hw, yC, xE + hw, yR));
+  }
   const spot = (ax, ay, hx, hy, probe) => {
     while (indexed < d.items.length) {
       const it = d.items[indexed++];
       const box = itemBounds(layoutItem(d,it)).get(it.id);
       if (box) occ.push(box);
     }
-    const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 1.2]));
+    const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 1.2]), reserved.map(r => [r, 0.5]));
     if (lvb) blocks.push([lvb.r, 1.2]);
+    if (ctx.hall) blocks.push([ctx.hall.r, 1.2]);
     for (let r = 0; r <= 40; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 8)); k++) {
       const t = r ? 2 * Math.PI * k / Math.round(r * 8) : 0, x = ax + r * Math.cos(t), y2 = ay + r * Math.sin(t), q = rc(x - hx, y2 - hy, x + hx, y2 + hy);
       if (!blocks.some(([b, m]) => hits(q, b, m))) { if (!probe) occ.push(q); return [R2(x), R2(y2)]; }
@@ -1089,11 +1317,18 @@ function fitSite(ctx) {
   }
   const sstn = [];
   if (bld && o.txs > 0) {
-    const nAux = c.kv >= 132 ? 2 : 1, ym = bld.y, bsg = Math.sign((bld.r.y0 + bld.r.y1) / 2 - (spur ? spur.s[1] : ym)) || 1;
+    // (behind the control rooms of an indoor substation, by the cable collector along its back wall)
+    const nAux = c.kv >= 132 ? 2 : 1, ym = bld.y, bsg = inHV ? 1 : Math.sign((bld.r.y0 + bld.r.y1) / 2 - (spur ? spur.s[1] : ym)) || 1;
     for (let i = 0; i < nAux; i++) {
       const p = spot(bld.x, bsg > 0 ? bld.r.y1 + 5 + 4 * i : bld.r.y0 - 5 - 4 * i, 1.8, 1.4);
       if (p) { d.items.push({ id: 'at' + (i + 1), type: 'aux', x: p[0], y: p[1], rot: 0, desig: 'AT' + (i + 1), P: { kva: c.kv >= 220 ? 800 : 500, hv: lvkv <= 66 ? lvkv : 33, mount: 'pad' } }); sstn.push({ x: p[0], y: p[1] }); }
     }
+    // The indoor switchboard's station service feeders supply them; one with no unit to feed is a feeder
+    if (lvb) lvb.yard.bays.filter(b => b.id.startsWith(SS_PREFIX)).forEach((b, i) => {
+      const at = d.items.find(it => it.id === 'at' + (i + 1));
+      if (at) b.feeds = { item: at.id, w: 'hv' };
+      else b.name = 'Feeder ' + (lvb.yard.bays.filter(q => /^Feeder /.test(q.name)).length + 1);
+    });
     if (c.kv >= 220) {
       const p = spot(bld.x, bsg > 0 ? bld.r.y1 + 5 + 4 * nAux + 3 : bld.r.y0 - 5 - 4 * nAux - 3, 3.6, 1.9);
       if (p) { d.items.push({ id: 'dg1', type: 'dg', x: p[0], y: p[1], rot: 0, desig: 'DG1', P: { kva: 400 } }); sstn.push({ x: p[0], y: p[1] }); }
@@ -1105,7 +1340,7 @@ function fitSite(ctx) {
     sc = siteScene(d);
     const busyItems = Object.entries(sc.items).map(([id, v]) => ({ id, r: v.box }));
     const roadsX = civil.filter(q => q.dir !== 'y').map(q => q.r), roadsY = civil.filter(q => q.dir !== 'x').map(q => q.r);
-    const clear = (r, along, skip = []) => !sc.plinths.some(b => hits(r, b, 0.2)) && !busyItems.some(q => !skip.includes(q.id) && hits(r, q.r, 0.3)) && !(along === 'x' ? roadsX : roadsY).some(b => hits(r, b, 0.2));
+    const clear = (r, along, skip = []) => !sc.plinths.some(b => hits(r, b, 0.2)) && !busyItems.some(q => !skip.includes(q.id) && hits(r, q.r, 0.3)) && !(along === 'x' ? roadsX : roadsY).some(b => hits(r, b, 0.2)) && !(lvb && !skip.includes('lvb') && hits(r, lvb.r, 0.3));
     const xcol = bld ? bld.r.x1 + 1.5 + TR.power / 2 : null;
     const mains = [];
     let nW = 0;
@@ -1119,6 +1354,7 @@ function fitSite(ctx) {
     };
     // Main trench along each row of bays, in a clear lane just outboard of the breakers
     for (const yd of d.yards) for (const side of [1, -1]) {
+      if (isIndoor(yd)) continue;   // a switchboard's cables are in its own trench, under the panels
       const bays = sc.S.bays.filter(b => b.yardId === yd.id && !b.bay.inline && b.bay.side === side && b.placed.length);
       const cbs = [];
       for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[1]);
@@ -1144,28 +1380,38 @@ function fitSite(ctx) {
       const it = add('wt' + yd.id + side, x0, ys, xe, ys, TR.main, 'W1');
       if (it) mains.push({ it, yd, side, y: ys, x0, x1: xe });
     }
-    // Power cables from the transformers to an indoor switchgear building
+    // Power cables from the transformers to the indoor switchgear: a collector along the
+    // building's back wall, where the cables leave it by their sleeves (indoor.js), and from it a
+    // trench to each transformer's cable box, the road crossed in ducts
     let lvLine = null;
-    if (lvb) {
-      const near = sd > 0 ? lvb.r.y0 : lvb.r.y1, into = near + sd * 0.5;
-      const yL = sd * (roadOut + 1.2);
-      const long = [];
+    if (lvb && !inHV) {
+      const near = sd > 0 ? lvb.r.y0 : lvb.r.y1, yL = near - sd * (0.3 + TR.power / 2);
+      const Sp = layoutPlant(d), xs = [];
       for (const T of txs) {
-        const ap = aprons.find(A => A.T === T);
-        const dirX = lvb.x >= T.x ? 1 : -1;
-        const x = ap ? T.x + dirX * (ap.w / 2 + 3 + 1.2) : T.x;
-        const s0 = edgeOut(T.bund);
-        if (x > lvb.r.x0 + 0.8 && x < lvb.r.x1 - 0.8) add('wlv' + T.id, x, s0, x, into, TR.power, 'W3');
-        else { add('wlv' + T.id, x, s0, x, yL - sd * TR.power / 2, TR.power, 'W3'); long.push(x); }
+        const E = Sp.items[T.id] && Sp.items[T.id].term.lvCable, x = E && E.length ? R2(E.reduce((a, v) => a + v[0], 0) / E.length) : T.x;
+        add('wlv' + T.id, x, edgeOut(T.bund), x, yL - sd * TR.power / 2, TR.power, 'W3');
+        xs.push(x);
       }
-      if (long.length) {
-        const xs = long.concat([lvb.x < Math.min(...long) ? lvb.r.x1 - 0.5 : lvb.r.x0 + 0.5]);
-        add('wlvr', Math.min(...xs) - TR.power / 2, yL, Math.max(...xs) + TR.power / 2, yL, TR.power, 'W3');
-        lvLine = yL;
+      for (const b of Sp.bays) if (b.yardId === lvb.id && b.bay.kind === 'tx') for (const c of b.cables) if (c.pts.length) xs.push(c.pts[0][0]);
+      add('wlvr', Math.min(...xs) - TR.power / 2, yL, Math.max(...xs) + TR.power / 2, yL, TR.power, 'W3');
+      lvLine = yL;
+    }
+    // An indoor substation: the collector along the building and the branches to the plant
+    if (cab) {
+      const hw = TR.power / 2;
+      add('wcol', cab.xa, cab.yC, cab.xb, cab.yC, TR.power, 'W3');
+      // (each branch runs in through the bund wall to its cable box on the tank)
+      for (const q of cab.hv) add('whv' + q.T.id, q.x, q.T.tank.y0 + 0.1, q.x, cab.yC, TR.power, 'W3');
+      if (cab.lv.length) {
+        for (const q of cab.lv) add('wlv' + q.T.id, q.x, q.T.tank.y1 - 0.1, q.x, cab.yR, TR.power, 'W3');
+        add('wlvr', Math.min(...cab.lv.map(q => q.x)) - hw, cab.yR, cab.xE + hw, cab.yR, TR.power, 'W3');
+        add('wlvd', cab.xE, cab.yR, cab.xE, cab.yC, TR.power, 'W3');
       }
+      // (to each station service transformer, from its side facing the collector)
+      sstn.forEach((q, i) => { const sg = q.y > cab.yC ? 1 : -1; add('wss' + i, q.x, q.y - sg * 1.6, q.x, cab.yC, TR.power, 'W3', 'off'); });
     }
     // The collector along the control building, into which every main trench runs, and in
-    if (bld && xcol != null) {
+    if (bld && xcol != null && !inHV) {
       const ys = mains.map(q => q.y).concat([bld.y], sstn.map(q => q.y));
       sstn.forEach((q, i) => { if (q.x + 2 < xcol - TR.power / 2) add('wss' + i, q.x + 1.8, q.y, xcol, q.y, TR.power, 'W3', 'off'); });
       if (lvb) {
@@ -1183,7 +1429,7 @@ function fitSite(ctx) {
        the trench network that already reaches the control building, round plinths, plant and
        roads (a road is crossed in a duct at layout time). Each new branch joins the network
        for the ones after it.                                                                    */
-    if (bld) {
+    if (bld && !inHV) {
       const rectOf = it => it.rot % 180 === 0 ? rc(it.x - it.P.L / 2, it.y - it.P.W / 2, it.x + it.P.L / 2, it.y + it.P.W / 2) : rc(it.x - it.P.W / 2, it.y - it.P.L / 2, it.x + it.P.W / 2, it.y + it.P.L / 2);
       const netNow = () => {
         const all = d.items.filter(i => i.type === 'trench').map(rectOf), seen = new Set(), todo = [];
@@ -1265,7 +1511,9 @@ function fitSite(ctx) {
   const placeMasts = post => {
     if (post) sc = siteScene(d);
     const S = post ? sc.S : layoutPlant(d);
-    const shapes = project(S.prims.filter(p => p.L === 'eq' || p.L === 'bus' || p.L === 'cond'), { mode: 'plan' });
+    // (an indoor switchboard is under its building's roof, which its own air terminals shield)
+    const inside = new Set(S.yards.filter(yi => yi.indoor).map(yi => yi.id));
+    const shapes = project(S.prims.filter(p => (p.L === 'eq' || p.L === 'bus' || p.L === 'cond') && !inside.has(p.yardId)), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
     const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
     // N + 1.2 m from a busbar; between bays, on their boundary line, N + 0.6 m from the outer
@@ -1275,14 +1523,14 @@ function fitSite(ctx) {
     // Each piece of equipment's own reach across the bay, and the bay's conductors along it
     const bayRect = (B, xa, xb, hw) => { const pts = [[xa, Math.min(...B.F.ph) - hw], [xb, Math.max(...B.F.ph) + hw]].map(v => B.F.toWorld([v[0], v[1], 0])); return rc(pts[0][0], pts[0][1], pts[1][0], pts[1][1]); };
     for (const B of S.bays) {
-      if (!B.placed.length) continue;
+      if (!B.placed.length || B.indoor) continue;
       live.push(bayRect(B, B.x0, B.x1, 0.5));
       for (const R of B.placed) {
         const hw = Math.max(0.5, ...(R.live || []).map(l => Math.max(l.halfW || 0, l.reach || 0))) + 0.3;
         live.push(bayRect(B, R.el.x - R.len / 2 - 0.3, R.el.x + R.len / 2 + 0.3, hw));
       }
     }
-    for (const yi of S.yards) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(Object.assign(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1), { bus: true })); }
+    for (const yi of S.yards) if (!yi.indoor) for (const bus of yi.buses) { const q = ofPts(bus.phases.flat()); live.push(Object.assign(rc(q.x0 - 0.5, q.y0, q.x1 + 0.5, q.y1), { bus: true })); }
     // (a rectangle of the layout where the fit has put it; the entrance road as the fit ran it out)
     const moved = r => { if (!post) return r; const a = post.map([r.x0, r.y0]), b = post.map([r.x1, r.y1]); return rc(a[0], a[1], b[0], b[1]); };
     const boxes = itemBoxes(S, true).concat(civil.map(q => moved(q.r)), post ? d.items.filter(i => i.id === 'rd6' || i.id === 'rd8').map(i => {
@@ -1298,7 +1546,7 @@ function fitSite(ctx) {
     const Nq = ctx.sf.N / 1000 + 0.1, cell = new Map(), key = (i, j) => i + ',' + j;
     const addLp = p => { const k = key(Math.floor(p[0] / 2), Math.floor(p[1] / 2)); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(p); };
     for (const p of livePoints(S, 1)) addLp(p);
-    for (const B of S.bays) for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v));
+    for (const B of S.bays) if (!B.indoor) for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v));
     const nearLive = (x, y2) => {
       const r = Math.ceil((Nq + 1.45) / 2), i0 = Math.floor(x / 2), j0 = Math.floor(y2 / 2);
       for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) for (const p of cell.get(key(i, j)) || []) if (Math.hypot(Math.max(0, Math.abs(p[0] - x) - 1.45), Math.max(0, Math.abs(p[1] - y2) - 1.45)) < Nq) return true;
@@ -1362,10 +1610,10 @@ function fitSite(ctx) {
   };
   // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)
   const plot = o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
-  if (o.masts && !plot) placeMasts(null);
+  if (o.masts && !plot && !inHV) placeMasts(null);
   if (plot) {
     ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence });
-    if (o.masts && ctx.fit.map) placeMasts({ map: ctx.fit.map, fence: fenceOf(d.site).pg });
+    if (o.masts && ctx.fit.map && !inHV) placeMasts({ map: ctx.fit.map, fence: fenceOf(d.site).pg });
     delete ctx.fit.map;
     if (plot.name && !d.meta.site) d.meta.site = String(plot.name).slice(0, 80);
     if (o.trenches) knit(d, 'trench');
@@ -1427,12 +1675,17 @@ function itemBoxes(S, noRoads) {
     if (noRoads && type === 'road') continue;
     if (isFinite(b.x0)) out.push([b.x0, b.y0, b.x1, b.y1, type]);
   }
+  // An indoor switchboard's building, which is part of its yard and no item
+  for (const yi of S.yards) if (yi.house) {
+    const xs = yi.house.map(v => v[0]), ys = yi.house.map(v => v[1]);
+    out.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 'bld']);
+  }
   return out;
 }
 
 // Plan extent of the design (equipment, busbars, items), without the line stubs past the gantries.
 export function extent(d, S = layoutPlant(d)) {
-  const shapes = project(S.prims.filter(p => p.L !== 'site' && p.L !== 'tl' && !p.only2d && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
+  const shapes = project(S.prims.filter(p => p.L !== 'site' && p.L !== 'tl' && !p.only2d && !p.out && !(p.L === 'eq' && (p.m === 'cond' || p.m === 'steelw'))), { mode: 'plan' });
   const b = bboxOf(shapes);
   if (!isFinite(b.x0)) return { x0: 0, y0: 0, x1: 10, y1: 10 };
   return b;

@@ -72,7 +72,16 @@ const res = await page.evaluate(async () => {
   T('two bays on one winding', 'zone132', d => { const t = d.yards[0].bays.filter(b => b.kind === 'tx'); t[1].feeds = Object.assign({}, t[0].feeds); }, 'feed-twice', 'block');
   T('a bay feeding a building', 'zone132', d => { bay(d, 'tx').feeds = { item: d.items.find(i => i.type === 'bld').id, w: 'hv' }; }, 'feed-type', 'block');
   T('HV winding fed by nothing', 'zone132', d => { delete bay(d, 'tx').feeds; }, 'winding-unfed', 'warn');
-  T('LV cable box with nowhere to go', 'dist66', d => { d.items = d.items.filter(i => !(i.type === 'bld' && /switchgear/i.test(i.P.label || ''))); }, 'winding-unfed', 'warn');
+  // (the indoor switchboard's incomers take the LV cable boxes: with them cut off, nothing does)
+  T('LV cable box with nowhere to go', 'dist66', d => { for (const b of d.yards.flatMap(y => y.bays)) if (b.feeds && b.feeds.w === 'lv') delete b.feeds; }, 'winding-unfed', 'warn');
+  // An indoor switchboard's panels (dist66, 11 kV metal-clad): outdoor plant refused, CTs off the
+  // busbars, an incomer fed by its transformer at its own voltage
+  const board = d => d.yards.find(y => y.indoor), panel = (d, kind) => board(d).bays.find(b => b.kind === kind && !b.inline);
+  T('outdoor plant in a switchboard panel', 'dist66', d => { addEl(d, panel(d, 'cable'), 'gantry', 2); }, 'wrong-bay', 'block');
+  T('panel CTs tied to the busbar', 'dist66', d => { const b = panel(d, 'cable'); el(b, 'ct').bus = board(d).buses[0].id; }, 'bus-tie', 'block');
+  T('two breakers in one panel', 'dist66', d => { addEl(d, panel(d, 'cable'), 'cb', 2, { desig: 'Q01' }); }, 'too-many', 'block');
+  T('incomer fed by nothing', 'dist66', d => { delete panel(d, 'tx').feeds; }, 'no-feed', 'warn');
+  T('incomer on a winding of another voltage', 'dist66', d => { d.items.find(i => i.id === panel(d, 'tx').feeds.item).P.lv = 33; }, 'feed-kv', 'block');
   // The end of a transformer's bay against its winding's connection, HV and LV (zone132: HV open
   // bushings, LV cable box at 33 kV, the incomers ending at sealing ends)
   const lvInc = d => d.yards.flatMap(y => y.bays).find(b => b.feeds && b.feeds.w === 'lv');

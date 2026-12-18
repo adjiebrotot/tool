@@ -284,7 +284,7 @@ app.addBus = function (yardId) {
 app.addBay = function (kind, yardId, spot) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
   let grown = '';
-  const id = app.commit('Add a ' + BAY_KINDS[kind].short.toLowerCase(), d => {
+  const id = app.commit('Add a ' + (BAY_KINDS[kind] ? BAY_KINDS[kind].short.toLowerCase() : 'panel'), d => {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
     if (!yy.buses.length) E.addBus(d, yy.id);
@@ -634,6 +634,7 @@ $('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stag
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
 for (const b of document.querySelectorAll('#sdbCambar [data-cam]')) b.addEventListener('click', () => view3d.preset(b.dataset.cam));
+$('sdbRoofs').addEventListener('click', e => { const on = !view3d.roofs; view3d.setRoofs(on); e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('active', on); });
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
 $('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });

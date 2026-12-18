@@ -473,6 +473,9 @@ export function createView3d(app, host, msg) {
      the pieces it changed and merges only the materials they are in. */
   const gCache = new Map(), mCache = new Map();
   let siteKey = '';
+  // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
+  let roofs = true;
+  function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
 
   function cssColor(name, fallback) {
     const v = getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -627,7 +630,7 @@ export function createView3d(app, host, msg) {
     // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
     // so thin tubes go in a mesh of their own that casts none
     const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q)) (byMat[keyOf(q)] ||= []).push(q);
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q) && (roofs || !q.lid)) (byMat[keyOf(q)] ||= []).push(q);
     const used = new Set();
     let changed = false;
     const geomsOf = q => {
@@ -1362,7 +1365,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, get shown() { return shown; } };
+  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, get shown() { return shown; } };
   app.view3d = api;
   return api;
 }
