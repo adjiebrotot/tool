@@ -64,9 +64,10 @@ body.light{
 .end-sub.neg{color:var(--negative-em);}
 
 /* The land table: Avoid first, then the land type and what counts for it (Factor and Price, or Gap). */
-.land-head,.land-row{display:grid;grid-template-columns:48px minmax(0,1fr) 46px 64px;gap:5px;align-items:center;}
+.land-head,.land-row{display:grid;grid-template-columns:40px minmax(0,1fr) 56px 92px;gap:5px;align-items:center;}
 .land-head{font-size:.74rem;font-weight:700;color:var(--muted);padding:8px 0 4px;}
-.land-head>span:nth-child(n+3),.land-head>span:first-child{display:flex;text-align:center;justify-content:center;white-space:nowrap;}
+/* A heading and its ? sit as one line of text, a space apart, like the terrain table's: never a flex box, which drops the space. */
+.land-head>span:nth-child(n+3),.land-head>span:first-child{text-align:center;white-space:nowrap;}
 /* Avoided land shows its Gap where Factor and Price stand; land crossed at its cost shows those. */
 .land-row.is-avoided>.land-cost,.land-row:not(.is-avoided)>.land-clr{display:none;}
 .land-row{padding:4px 0;border-top:1px solid var(--border);}
@@ -74,7 +75,8 @@ body.light{
 .land-sw{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
 .land-row input[type=number],.land-row input[type=text]{width:100%;padding:6px 6px;font-size:.84rem;text-align:right;}
 .land-row .affix-wrap .prefix{left:6px;font-size:.78rem;}
-.land-row .affix-wrap .prefix:not([hidden])~.affix-input{padding-left:18px;}
+/* The price keeps its number clear of the currency symbol, however wide: --sym-w is the symbol's width, set by the script. */
+.land-row .affix-wrap .prefix:not([hidden])~.affix-input{padding-left:calc(9px + var(--sym-w,9px));}
 .land-row .affix-wrap .suffix{right:5px;font-size:.78rem;}
 .land-row .land-clr{grid-column:3 / span 2;display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;}
 .land-row .clr-lbl{font-size:.76rem;font-weight:700;color:var(--muted);}
@@ -218,11 +220,10 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .assumptions li{margin:4px 0;}
 
 @media(max-width:600px){
-  .land-head,.land-row{grid-template-columns:44px minmax(0,1fr) 46px 62px;gap:4px;}
+  .land-head,.land-row{grid-template-columns:40px minmax(0,1fr) 52px 92px;gap:4px;}
   .land-row .land-clr .affix-wrap{width:62px;flex-basis:62px;}
   .land-name{gap:6px;font-size:.8rem;}
   .land-head{font-size:.68rem;}
-  .land-head>span{gap:2px;}
   .land-head .tip-icon{margin-left:0;width:13px;height:13px;font-size:.62rem;}
   .metrics{grid-template-columns:1fr;}
   .map-card{padding:14px 12px 12px;}
