@@ -25,7 +25,8 @@
   /* ── Land types ─────────────────────────────────────────────────────────────
      key is what saved state, links and the baked Quick Starts name: never change one.
      rank orders area types where two overlap (the higher wins). line: a linear feature,
-     drawn over areas with its own width. bld: buildings, drawn last with a clearance.
+     drawn over areas with its own width. bld: buildings, drawn last. Any type may keep a
+     clearance (clearZones).
      factor and price are the defaults (price in the currency a square metre).
      Bare rock, scree and sand (the ground: OpenStreetMap's natural=bare_rock, scree, sand)
      rank lowest after open land, so every other area drawn over them wins, as it did when
@@ -408,8 +409,10 @@
   /* ── Rasterise ─────────────────────────────────────────────────────────────
      Three layers of one byte a cell: area (the highest-ranked area type over the cell's
      centre, open land where none), line (the last linear feature drawn over it, 255 for
-     none) and building (1 where a building or its clearance covers the cell). The costs
-     come later (costs()), so a change of price reuses the layers. */
+     none) and building (1 where a building stands on the cell). The costs, and the clearance
+     kept round each land type, come later (costs()), so a change of price or clearance reuses
+     the layers. opts.clearance is read no more: buildings get their clearance as every land
+     type does. */
   function rasterise(g, data, opts, onProgress) {
     opts = opts || {};
     var feats = data.f || [], bpts = data.b || [];
@@ -417,7 +420,6 @@
     var area = new Uint8Array(g.N), line = new Uint8Array(g.N).fill(255), bld = new Uint8Array(g.N);
     var rankOf = new Int16Array(LAND.length); LAND.forEach(function (t) { rankOf[t.id] = t.rank; });
     var areaRank = new Int8Array(g.N);         // the rank painted so far (open land is 0)
-    var clearance = Math.max(0, +opts.clearance || 0);
     // Project once to grid units (cell centres at integer + 0.5).
     function toGrid(r) {
       var out = new Float64Array(r.length);
@@ -451,17 +453,16 @@
           rings.forEach(function (r) { stroke(r, hw, false, function (i) { line[i] = id; }); });
         } else {
           fill(rings, function (i) { bld[i] = 1; });
-          if (clearance > 0) rings.forEach(function (r) { stroke(r, clearance / cell, true, function (i) { bld[i] = 1; }); });
-          else rings.forEach(function (r) { stroke(r, 0.5, true, function (i) { bld[i] = 1; }); });
+          rings.forEach(function (r) { stroke(r, 0.5, true, function (i) { bld[i] = 1; }); });
         }
       }
       if (onProgress && (oi % step === 0)) onProgress(0.8 * oi / total);
     }
-    // Buildings: a disc of the building's radius and the clearance round its middle.
+    // Buildings: a disc of the building's radius round its middle.
     var nb = bpts.length / 3, bstep = Math.max(1, Math.floor(nb / 20));
     for (var bi = 0; bi < nb; bi++) {
       var bp = P.fwd(bpts[3 * bi + 1], bpts[3 * bi]);
-      var bx = (bp[0] - g.x0) / cell, by = (bp[1] - g.y0) / cell, br = Math.max(0.5, (bpts[3 * bi + 2] + clearance) / cell);
+      var bx = (bp[0] - g.x0) / cell, by = (bp[1] - g.y0) / cell, br = Math.max(0.5, bpts[3 * bi + 2] / cell);
       if (bx < -br || by < -br || bx > W + br || by > H + br) continue;
       var bc0 = Math.max(0, Math.floor(bx - br)), bc1 = Math.min(W - 1, Math.floor(bx + br));
       var br0 = Math.max(0, Math.floor(by - br)), br1 = Math.min(H - 1, Math.floor(by + br));
@@ -525,8 +526,9 @@
   /* ── Costs ─────────────────────────────────────────────────────────────────
      land: { key: { factor, price, avoid } } (missing keys take LAND's defaults),
      buildCost: construction a metre of line, row: easement width in metres.
-     A cell's type: a building (and its clearance) over everything; else a line over an area,
+     A cell's type: a building over everything; else a line over an area,
      unless the area is avoided (a road through a town does not open the town); else the area.
+     Then each type's clearance reaches past its edge over cheaper land (clearZones).
      Returns the type of each cell (Uint8), its cost a metre (Float32, Infinity outside the
      corridor) and what it is penalised for (pen: 0 nothing, 1 avoided land, 2 too steep).
 
@@ -541,13 +543,18 @@
   var AVOID_PENALTY = 1e15;
   // custom (optional): the reader's own land types (paintCustom), each a row after LAND's,
   // with its name, its colour (col) and custom: true.
-  function landTable(land, buildCost, row, custom) {
+  // Each row's clear is its clearance in metres (0 to MAX_CLEAR, 0 when left out): land.<key>.clear,
+  // a custom type's clear, and for buildings the run's clearance (bldClear, the field it always had).
+  var MAX_CLEAR = 1000;
+  function clearOf(v) { var x = +v; return isFinite(x) && x > 0 ? Math.min(MAX_CLEAR, x) : 0; }
+  function landTable(land, buildCost, row, custom, bldClear) {
     var one = function (key, u, d) {
       var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : d.factor;
       var price = isFinite(+u.price) ? Math.max(0, +u.price) : d.price;
       var avoid = typeof u.avoid === 'boolean' ? u.avoid : d.avoid;
       var build = buildCost * factor, landM = price * row, open = build + landM, pen = avoid ? AVOID_PENALTY : 0;
-      return { key: key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, pen: pen, perM: open + pen };
+      return { key: key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, pen: pen, perM: open + pen,
+               clear: clearOf(key === 'building' && bldClear != null ? bldClear : u.clear) };
     };
     var out = LAND.map(function (t) { return one(t.key, (land && land[t.key]) || {}, t); });
     (custom || []).slice(0, MAX_CUSTOM).forEach(function (c, j) {
@@ -563,18 +570,23 @@
   // limit) is avoided. Lakes and rivers keep no slope: the line spans them.
   // cust (optional): the reader's own areas (paintCustom), over every other land type, line
   // and building.
-  function costs(layers, table, terr, cust) {
+  // g (optional): the grid ({ W, H, cell }); without it no clearance is kept (see clearZones).
+  function costs(layers, table, terr, cust, g) {
     var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N), pen = new Uint8Array(N);
     var slope = terr && terr.slope, max = slope ? terr.max : 0, cls = slope ? terr.classes : null;
     var mult = slope ? new Float32Array(N) : null, steep = slope ? new Uint8Array(N) : null;
-    var minCost = Infinity;
-    for (var i = 0; i < N; i++) {
+    var minCost = Infinity, i;
+    for (i = 0; i < N; i++) {
       var a = layers.area[i], l = layers.line[i], ty;
       if (cust && cust[i] !== 255) ty = cust[i];
       else if (layers.bld[i]) ty = BLD_ID;
       else if (l !== 255 && !table[a].avoid) ty = l;
       else ty = a;
       type[i] = ty;
+    }
+    if (g) clearZones(g, type, table);
+    for (i = 0; i < N; i++) {
+      var ty = type[i];
       var t = table[ty], c, m = 1;
       if (slope) {
         var sl = NO_SLOPE[ty] ? 0 : slope[i];
@@ -592,6 +604,81 @@
       if (c < minCost) minCost = c;
     }
     return { type: type, cost: cost, pen: pen, minCost: minCost, table: table, mult: mult, steep: steep, slope: slope || null, classes: cls };
+  }
+
+  /* ── Clearance ─────────────────────────────────────────────────────────────
+     A land type with a clearance (table[t].clear, metres) reaches that far past its edge as the
+     map shows it: a cell whose centre is within clear of the edge of that type's cells (as
+     near as the cells can say: see D below) counts as that land. It takes the place only of
+     cheaper land (by table's perM, the penalty of avoided land included), so a clearance never
+     opens avoided land or makes a metre cheaper, and where the zones of two types meet the
+     dearer one holds. Distances are measured from the land as the cell types say before any
+     clearance (type, changed in place), so one zone never grows another. A clearance under half
+     a cell keeps nothing: the first pass of a long line, on its coarse cells, ignores small ones. */
+  function clearZones(g, type, table) {
+    var W = g.W, H = g.H, N = W * H, cell = g.cell, base = null, dist = null;
+    var present = new Uint8Array(table.length), i, k;
+    for (i = 0; i < N; i++) present[type[i]] = 1;
+    var todo = [];
+    for (k = 0; k < table.length; k++) {
+      // The edge of land lies up to a cell past the centres of its outermost cells: half a
+      // cell more errs on the side of the clearance, never short of it.
+      var D = table[k].clear / cell + 0.5;
+      if (present[k] && table[k].clear > 0 && D >= 1) todo.push({ t: k, D: D });
+    }
+    if (!todo.length) return;
+    base = type.slice();
+    todo.forEach(function (z) {
+      var t = z.t, D = z.D, R = Math.ceil(D), perM = table[t].perM;
+      // The box of this type's cells, grown by the clearance: the distances are worked out there only.
+      var c0 = W, c1 = -1, r0 = H, r1 = -1, r, c;
+      for (r = 0; r < H; r++) {
+        var o = r * W;
+        for (c = 0; c < W; c++) if (base[o + c] === t) { if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r; }
+      }
+      c0 = Math.max(0, c0 - R); c1 = Math.min(W - 1, c1 + R); r0 = Math.max(0, r0 - R); r1 = Math.min(H - 1, r1 + R);
+      var bw = c1 - c0 + 1, bh = r1 - r0 + 1, n = bw * bh;
+      if (!dist || dist.length < n) dist = new Float64Array(n);
+      for (r = 0; r < bh; r++) for (c = 0; c < bw; c++) dist[r * bw + c] = base[(r + r0) * W + c + c0] === t ? 0 : 1e20;
+      edt2(dist, bw, bh);
+      var D2 = D * D;
+      for (r = 0; r < bh; r++) for (c = 0; c < bw; c++) {
+        var d2 = dist[r * bw + c];
+        if (d2 === 0 || d2 > D2) continue;
+        var ii = (r + r0) * W + c + c0;
+        if (perM > table[type[ii]].perM) type[ii] = t;
+      }
+    });
+  }
+  // The squared Euclidean distance transform of a w x h block, in place (Felzenszwalb and
+  // Huttenlocher): 0 at the sources, a large number elsewhere, in cells squared.
+  var edtBuf = null;
+  function edt2(f, w, h) {
+    var n = Math.max(w, h);
+    if (!edtBuf || edtBuf.d.length < n) edtBuf = { d: new Float64Array(n), g: new Float64Array(n), v: new Int32Array(n), z: new Float64Array(n + 1) };
+    var B = edtBuf, x, y;
+    for (x = 0; x < w; x++) {
+      for (y = 0; y < h; y++) B.g[y] = f[y * w + x];
+      edt1(B, h);
+      for (y = 0; y < h; y++) f[y * w + x] = B.d[y];
+    }
+    for (y = 0; y < h; y++) {
+      var o = y * w;
+      for (x = 0; x < w; x++) B.g[x] = f[o + x];
+      edt1(B, w);
+      for (x = 0; x < w; x++) f[o + x] = B.d[x];
+    }
+  }
+  function edt1(B, n) {
+    var g = B.g, d = B.d, v = B.v, z = B.z, k = 0, q, s;
+    v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (q = 1; q < n; q++) {
+      s = ((g[q] + q * q) - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) { k--; s = ((g[q] + q * q) - (g[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+      k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + g[v[k]]; }
   }
 
   /* ── The ground: elevation and slope ───────────────────────────────────────
@@ -1165,8 +1252,8 @@
     var g = coarsePlan(p.start, p.finish), P = g.cor.P;
     var simp = function (f) { return [f[0], f[1], f[2].map(function (r) { return simplify(r, g.cell / 3); })]; };
     var feats = (parks || []).map(simp), learned = (hooks.learned || []).map(simp);
-    var layers = rasterise(g, { f: feats.concat(learned), b: [] }, { clearance: 0 }, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
-    var table = landTable(p.land, p.buildCost, p.row, p.custom);
+    var layers = rasterise(g, { f: feats.concat(learned), b: [] }, {}, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
+    var table = landTable(p.land, p.buildCost, p.row, p.custom, p.clearance);
     // The reader's avoided areas stand in the first pass's way as the parks do; the rest of
     // their land types are left to the detailed search, like every other land.
     var cust = paintCustom(g, (p.custom || []).map(function (c) { return c && c.avoid === true ? c : { polys: [] }; }));
@@ -1203,7 +1290,7 @@
       else if (m === MASK_LAKE && layers.area[i] === open) layers.area[i] = water;
     }
     if (hooks.stage) hooks.stage(0.65);
-    var cst = costs(layers, table, null, cust);
+    var cst = costs(layers, table, null, cust, g);
     for (i = 0; i < g.N; i++) if (sea[i]) { cst.cost[i] = Infinity; cst.pen[i] = 0; }
     var sa = g.cor.a, fb = g.cor.b;
     // An end on the coast may fall in a sea cell this coarse: open a few cells round each end.
@@ -1379,7 +1466,8 @@
 
   /* ── One whole run, for the worker and the audit ───────────────────────────
      p: { start:[lat,lon], finish:[lat,lon], buffer (m), cell (m, or 0 for Auto),
-          k (1..3), buildCost (a metre), row (m), clearance (m), land }
+          k (1..3), buildCost (a metre), row (m), clearance (m, round buildings), land
+          ({ key: { factor, price, avoid, clear } }), custom }
      feats: decoded features. hooks: { stage(name, frac), search(explored, reach, done) }. */
   function plan(p) {
     // A section of a long line runs along its planned line (via[0] to via[1]); its own ends
@@ -1394,16 +1482,16 @@
     hooks = hooks || {};
     var t0 = Date.now();
     var g = plan(p), layers;
-    var lkey = JSON.stringify([g.x0, g.y0, g.W, g.H, g.cell, p.clearance, cache && cache.dataKey]);
+    var lkey = JSON.stringify([g.x0, g.y0, g.W, g.H, g.cell, cache && cache.dataKey]);
     if (cache && cache.layersKey === lkey) layers = cache.layers;
     else {
-      layers = rasterise(g, feats, { clearance: p.clearance }, function (f) { if (hooks.stage) hooks.stage('raster', f); });
+      layers = rasterise(g, feats, {}, function (f) { if (hooks.stage) hooks.stage('raster', f); });
       if (cache) { cache.layersKey = lkey; cache.layers = layers; }
     }
     if (layers.nInside == null) { var ni = 0; for (var q = 0; q < g.N; q++) if (layers.inside[q]) ni++; layers.nInside = ni; }
     var t1 = Date.now();
     if (hooks.mask && !layers.sea) { paintSea(g, layers, hooks.mask); layers.sea = true; }
-    var table = landTable(p.land, p.buildCost, p.row, p.custom);
+    var table = landTable(p.land, p.buildCost, p.row, p.custom, p.clearance);
     // The reader's own areas, over the map's land: painted afresh each run (they are cheap),
     // and kept in the cache while they and the grid stay the same.
     var cust = null;
@@ -1424,7 +1512,7 @@
       }
       terr = { slope: sl, classes: topts.classes, max: topts.max };
     }
-    var cst = costs(layers, table, terr, cust);
+    var cst = costs(layers, table, terr, cust, g);
     var sa = p.via ? g.cor.P.fwd(p.start[0], p.start[1]) : g.cor.a, fb = p.via ? g.cor.P.fwd(p.finish[0], p.finish[1]) : g.cor.b;
     // The ends where one section of a long line meets the next (snap) move to the nearest cell
     // the line may cross, and open only a cell and a half round them; a real end opens the
@@ -1499,7 +1587,7 @@
     classify: classify, overpassQuery: overpassQuery, parseOverpass: parseOverpass, joinWays: joinWays,
     encode: encode, decode: decode, simplify: simplify,
     makeProj: makeProj, haversine: haversine, corridor: corridor, tiles: tiles, boxKm2: boxKm2, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
-    cellOf: cellOf, centre: centre, rasterise: rasterise, paintCustom: paintCustom, MAX_CUSTOM: MAX_CUSTOM, MAX_CUSTOM_CORNERS: MAX_CUSTOM_CORNERS, landTable: landTable, costs: costs, moves: moves,
+    cellOf: cellOf, centre: centre, rasterise: rasterise, paintCustom: paintCustom, MAX_CUSTOM: MAX_CUSTOM, MAX_CUSTOM_CORNERS: MAX_CUSTOM_CORNERS, landTable: landTable, MAX_CLEAR: MAX_CLEAR, costs: costs, clearZones: clearZones, moves: moves,
     search: search, measure: measure, spanCost: spanCost, spanHits: spanHits, straighten: straighten, anglePoints: anglePoints, route: route,
     MASK_SEA: MASK_SEA, MASK_LAND: MASK_LAND, MASK_LAKE: MASK_LAKE, maskTiles: maskTiles, decodeMaskTile: decodeMaskTile, makeMask: makeMask,
     paintSea: paintSea, snapEnd: snapEnd, COARSE_KM: COARSE_KM, coarsePlan: coarsePlan, parkMinLength: parkMinLength, parksQuery: parksQuery,

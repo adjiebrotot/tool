@@ -27,7 +27,7 @@
     {
       "q": "What happens when avoided land closes the corridor?",
       "a": [
-        "The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
+        "The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower a clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
       ]
     },
     {

@@ -266,7 +266,7 @@ async function runLong(m) {
     try { parks = await loadParks(g0); parksNote = parks.length; }
     catch (e) { parks = null; stage('coarse', 0.4, 'No answer for the parks: steering round the sea and lakes only'); }
   }
-  var table = TLR.landTable(p.land, p.buildCost, p.row, p.custom), cellText = g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m';
+  var table = TLR.landTable(p.land, p.buildCost, p.row, p.custom, p.clearance), cellText = g0.cell >= 1000 ? (g0.cell / 1000) + ' km' : g0.cell + ' m';
   var lkey = JSON.stringify([p.start, p.finish, p.buffer]);
   if (longCache.key !== lkey) longCache = { key: lkey, boxes: [], data: { f: [], b: [] }, seen: new Set() };
   var memo = {}, learned = [], best = null, tried = 0, lastLine = null, why = '';

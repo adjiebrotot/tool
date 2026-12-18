@@ -63,18 +63,23 @@ body.light{
 .end-sub:empty{display:none;}
 .end-sub.neg{color:var(--negative-em);}
 
-/* The land table: one row a land type, three narrow inputs. */
-.land-head,.land-row{display:grid;grid-template-columns:minmax(0,1fr) 62px 74px 40px;gap:6px;align-items:center;}
+/* The land table: one row a land type, four narrow inputs and a box. */
+.land-head,.land-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 64px 50px 46px;gap:5px;align-items:center;}
 .land-head{font-size:.74rem;font-weight:700;color:var(--muted);padding:8px 0 4px;}
 .land-head>span:nth-child(n+2){text-align:center;justify-content:center;}
+.land-head>span:last-child{display:flex;justify-content:flex-end;text-align:right;white-space:nowrap;}
+.land-head>span:nth-child(4){display:flex;justify-content:flex-start;}
 .land-row{padding:4px 0;border-top:1px solid var(--border);}
-.land-name{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;min-width:0;line-height:1.25;}
+.land-name{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;min-width:0;line-height:1.25;overflow-wrap:break-word;}
 .land-sw{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
 .land-row input[type=number],.land-row input[type=text]{width:100%;padding:6px 6px;font-size:.84rem;text-align:right;}
 .land-row .affix-wrap .prefix{left:6px;font-size:.78rem;}
 .land-row .affix-wrap .prefix:not([hidden])~.affix-input{padding-left:18px;}
+.land-row .affix-wrap .suffix{right:5px;font-size:.78rem;}
+.land-row .land-clr input.has-suffix{padding-left:4px;padding-right:18px;}
 .land-row .land-avoid{display:flex;justify-content:center;}
-.land-row.is-avoided .land-cost input{opacity:.45;}
+.land-row.is-avoided .land-cost:not(.land-clr) input{opacity:.45;}
+.land-row .land-clr input::placeholder{color:var(--muted);opacity:.55;}
 .land-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent-strong);cursor:pointer;}
 .land-note{margin-top:8px;}
 /* The reader's own land types: the name is typed, with a pencil to draw its areas and a bin to
@@ -92,7 +97,6 @@ body.light{
 .btn-add:active{box-shadow:none;transform:none;}
 .btn-add:disabled{opacity:.5;cursor:not-allowed;}
 .btn-add:disabled:hover{border-color:var(--border);color:var(--muted);}
-.land-clear{margin-top:14px;}
 .terr-table{margin-top:4px;}
 .terr-head,.terr-row{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 60px;gap:6px;align-items:center;}
 .terr-head{font-size:.74rem;font-weight:700;color:var(--muted);padding:8px 0 4px;}
@@ -212,6 +216,12 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .assumptions li{margin:4px 0;}
 
 @media(max-width:600px){
+  .land-head,.land-row{grid-template-columns:minmax(0,1fr) 42px 58px 48px 32px;gap:4px;}
+  .land-name{gap:6px;font-size:.8rem;}
+  .land-head{font-size:.68rem;}
+  .land-head>span:nth-child(n+2){display:flex;gap:2px;white-space:nowrap;}
+  .land-head>span:nth-child(4){justify-content:flex-start;}
+  .land-head .tip-icon{margin-left:0;width:13px;height:13px;font-size:.62rem;}
   .metrics{grid-template-columns:1fr;}
   .map-card{padding:14px 12px 12px;}
   .detail-section{padding:14px 12px;}
@@ -225,7 +235,6 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
   .map-card:not(.is-full) .map-legend{order:2;margin:8px 0 0;font-size:.74rem;}
   .map-card:not(.is-full) .map-foot,.map-card:not(.is-full)>.map-note{order:3;}
   .run-panel{left:8px;bottom:8px;width:calc(100% - 16px);}
-  .land-head,.land-row{grid-template-columns:minmax(0,1fr) 56px 68px 34px;}
 }
 
 /* ── The drawing dialog (areamap.js): a land type's areas on a map ───────────

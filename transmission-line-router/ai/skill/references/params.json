@@ -279,6 +279,17 @@
      "default": "3"
     },
     {
+     "key": "clr_open",
+     "label": "Open land: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_open",
      "label": "Avoid open land",
      "group": "Land: Land types",
@@ -303,6 +314,17 @@
      "min": 0,
      "max": 1000000,
      "default": "6"
+    },
+    {
+     "key": "clr_crop",
+     "label": "Orchards and plantations: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_crop",
@@ -331,6 +353,17 @@
      "default": "2"
     },
     {
+     "key": "clr_forest",
+     "label": "Forest: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_forest",
      "label": "Avoid forest",
      "group": "Land: Land types",
@@ -355,6 +388,17 @@
      "min": 0,
      "max": 1000000,
      "default": "1"
+    },
+    {
+     "key": "clr_wetland",
+     "label": "Wetland: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_wetland",
@@ -383,6 +427,17 @@
      "default": "1"
     },
     {
+     "key": "clr_rock",
+     "label": "Bare rock: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_rock",
      "label": "Avoid bare rock",
      "group": "Land: Land types",
@@ -407,6 +462,17 @@
      "min": 0,
      "max": 1000000,
      "default": "1"
+    },
+    {
+     "key": "clr_scree",
+     "label": "Scree: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_scree",
@@ -435,6 +501,17 @@
      "default": "2"
     },
     {
+     "key": "clr_sand",
+     "label": "Sand: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_sand",
      "label": "Avoid sand",
      "group": "Land: Land types",
@@ -459,6 +536,17 @@
      "min": 0,
      "max": 1000000,
      "default": "40"
+    },
+    {
+     "key": "clr_industrial",
+     "label": "Industrial and commercial: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_industrial",
@@ -487,6 +575,17 @@
      "default": "0"
     },
     {
+     "key": "clr_water",
+     "label": "Lakes and rivers: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_water",
      "label": "Avoid lakes and rivers",
      "group": "Land: Land types",
@@ -511,6 +610,17 @@
      "min": 0,
      "max": 1000000,
      "default": "60"
+    },
+    {
+     "key": "clr_residential",
+     "label": "Residential: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_residential",
@@ -539,6 +649,17 @@
      "default": "20"
     },
     {
+     "key": "clr_special",
+     "label": "Airports, military, cemeteries: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_special",
      "label": "Avoid airports, military, cemeteries",
      "group": "Land: Land types",
@@ -563,6 +684,17 @@
      "min": 0,
      "max": 1000000,
      "default": "5"
+    },
+    {
+     "key": "clr_protected",
+     "label": "Nature reserves: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_protected",
@@ -591,6 +723,17 @@
      "default": "5"
     },
     {
+     "key": "clr_minorroad",
+     "label": "Minor roads: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_minorroad",
      "label": "Avoid minor roads",
      "group": "Land: Land types",
@@ -615,6 +758,17 @@
      "min": 0,
      "max": 1000000,
      "default": "10"
+    },
+    {
+     "key": "clr_majorroad",
+     "label": "Major roads: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_majorroad",
@@ -643,6 +797,17 @@
      "default": "10"
     },
     {
+     "key": "clr_railway",
+     "label": "Railways: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_railway",
      "label": "Avoid railways",
      "group": "Land: Land types",
@@ -667,6 +832,17 @@
      "min": 0,
      "max": 1000000,
      "default": "0"
+    },
+    {
+     "key": "clr_river",
+     "label": "River channels: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
     },
     {
      "key": "avd_river",
@@ -695,6 +871,17 @@
      "default": "1"
     },
     {
+     "key": "clr_powerline",
+     "label": "Existing power lines: clearance in metres",
+     "group": "Land: Land types",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "step": 5,
+     "default": ""
+    },
+    {
      "key": "avd_powerline",
      "label": "Avoid existing power lines",
      "group": "Land: Land types",
@@ -721,15 +908,8 @@
      "default": "60"
     },
     {
-     "key": "avd_building",
-     "label": "Avoid buildings",
-     "group": "Land: Land types",
-     "kind": "checkbox",
-     "default": true
-    },
-    {
      "key": "clearance",
-     "label": "Building clearance",
+     "label": "Buildings: clearance in metres",
      "group": "Land: Land types",
      "kind": "number",
      "unit": "m",
@@ -738,6 +918,13 @@
      "step": 5,
      "default": "15",
      "important": true
+    },
+    {
+     "key": "avd_building",
+     "label": "Avoid buildings",
+     "group": "Land: Land types",
+     "kind": "checkbox",
+     "default": true
     },
     {
      "key": "currency",

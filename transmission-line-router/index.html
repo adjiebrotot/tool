@@ -122,7 +122,7 @@
       "name": "What happens when avoided land closes the corridor?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
+        "text": "The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower a clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart."
       }
     },
     {
@@ -325,16 +325,13 @@
         <span>Land type</span>
         <span class="tip-wrap">Factor <i class="tip-icon" data-tip="Construction cost on this land over open land: 1.5 builds for half as much again (clearing, access, longer spans).">?</i></span>
         <span class="tip-wrap">Price <i class="tip-icon" data-tip="What the easement costs a square metre: buying it, or compensating the owner.">?</i></span>
+        <span class="tip-wrap">Gap <i class="tip-icon" data-tip="Clearance: the gap the line keeps from this land, measured from its edge. Inside the gap the line is counted as on this land, unless the land there costs more already.">?</i></span>
         <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land where the corridor allows. Where it cannot, it crosses at the shortest place, drawn red on the map.">?</i></span>
       </div>
       <div id="landRows"></div>
       <div id="customRows" data-no-persist></div>
       <button type="button" class="btn-secondary btn-add" id="addLandBtn">+ Add land type</button>
       <div class="field-sub land-note" id="landNote"></div>
-      <div class="field-row land-clear">
-        <div class="field-label"><span class="tip-wrap">Building clearance <i class="tip-icon" data-tip="The gap kept round every building while Buildings is avoided, measured from its walls.">?</i></span></div>
-        <div class="affix-wrap"><input class="affix-input has-suffix" id="clearance" type="number" inputmode="decimal" min="0" max="500" step="5" value="15"/><span class="suffix">m</span></div>
-      </div>
     </div>
   </div>
 
@@ -478,7 +475,7 @@
       </div>
       <div class="faq-item">
         <h3>What happens when avoided land closes the corridor?</h3>
-        <p>The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower the building clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart.</p>
+        <p>The search counts every metre across it as dearer than any detour, so the route crosses it only where nothing in the corridor goes round, at the shortest place, drawn red on the map. The Estimated cost prices the crossing like any other land: it is what the line costs to build. Widen the corridor, lower a clearance or price the land in place of avoiding it. On a line over 60 km, the first pass learns the land a section had to cross and searches again, up to three tries. There is no route only where the sea cuts the ends apart.</p>
       </div>
       <div class="faq-item">
         <h3>Can I use the route for a real line?</h3>

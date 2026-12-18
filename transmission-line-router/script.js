@@ -4,9 +4,10 @@
 
    Saved state (the mini cache, scenario files, AI links) is the form's fields by their ids:
    start, finish, corridor, cell, moves, firstPass, approach, slope, slopeRolling, factorRolling, slopeHilly, factorHilly, slopeMountain, factorMountain, maxSlope,
-   currency, buildCost, row, bendCost, clearance, and fac_<land>, prc_<land>, avd_<land> for each
+   currency, buildCost, row, bendCost, clearance (round buildings), and fac_<land>, prc_<land>,
+   avd_<land>, clr_<land> (clearance, not for building) for each
    land type (TLR.LAND keys). The reader's own land types (+ Add land type) are not form fields:
-   they travel in the save's extra as custom, [{ name, factor, price, avoid, col, polys }], and an
+   they travel in the save's extra as custom, [{ name, factor, price, avoid, clear, col, polys }], and an
    AI link sets them with json={"land":[...]} (the adapter at the end).
    These names are what old saves and links are keyed on: never rename one. */
 (function () {
@@ -82,17 +83,29 @@
         '<span class="land-name"><span class="land-sw" style="background:var(--tl-' + t.key + ')"></span>' + esc(t.name) + '</span>' +
         '<span class="land-cost"><input class="affix-input" id="fac_' + t.key + '" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + t.factor + '" aria-label="' + esc(t.name) + ': build factor"/></span>' +
         '<span class="land-cost affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="prc_' + t.key + '" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + t.price + '" autocomplete="off" aria-label="' + esc(t.name) + ': land price a square metre"/></span>' +
+        clearCell(' id="' + (t.key === 'building' ? 'clearance' : 'clr_' + t.key) + '"', t.key === 'building' ? DEF.clearance : '', t.name) +
         '<span class="land-avoid"><input type="checkbox" id="avd_' + t.key + '"' + (t.avoid ? ' checked' : '') + ' aria-label="Avoid ' + esc(t.name.toLowerCase()) + '"/></span>' +
         '</div>';
     });
     host.innerHTML = html;
     LAND.forEach(function (t) { SharedFmt.attachCurrencyInput($('prc_' + t.key), { maxDecimals: 2 }); });
   }
+  // A row's clearance: the gap kept round that land, in metres. Buildings keep the field they
+  // always had (clearance); every other land type has clr_<key>, 0 by default.
+  // attr: the input's id (' id="..."') or its extra class (a custom row's ' cust-clr').
+  function clearCell(attr, v, name) {
+    var cls = attr.indexOf(' id=') === 0 ? '' : attr;
+    return '<span class="land-cost land-clr affix-wrap"><input class="affix-input has-suffix' + cls + '"' + (cls ? '' : attr) + ' type="number" inputmode="decimal" min="0" max="500" step="5" value="' + v + '" placeholder="0" aria-label="' + esc(name) + ': clearance in metres"/><span class="suffix">m</span></span>';
+  }
+  function clearVal(el) { var v = parseFloat(el && el.value); return isFinite(v) ? Math.max(0, Math.min(500, v)) : 0; }
   function landInput() {
     var out = {};
     LAND.forEach(function (t) {
       var f = parseFloat($('fac_' + t.key).value);
       out[t.key] = { factor: isFinite(f) ? Math.max(0, f) : t.factor, price: Math.max(0, num('prc_' + t.key)), avoid: $('avd_' + t.key).checked };
+      // Only a clearance that is set travels, so a run without one keys as it always did.
+      var c = t.key === 'building' ? 0 : clearVal($('clr_' + t.key));
+      if (c > 0) out[t.key].clear = c;
     });
     return out;
   }
@@ -127,7 +140,7 @@
     used[col] = 1;
     return { name: String(c.name == null ? '' : c.name).replace(/\s+/g, ' ').trim().slice(0, 60) || 'Your land ' + (i + 1),
              factor: clampNum(c.factor, 0, 20, 1), price: clampNum(c.price, 0, 1000000, 0), avoid: c.avoid === true || c.avoid === 'true',
-             col: col, polys: cleanPolys(c.polys || c.areas) };
+             clear: clampNum(c.clear, 0, 500, 0), col: col, polys: cleanPolys(c.polys || c.areas) };
   }
   function setCustom(list) {
     var used = {};
@@ -148,6 +161,7 @@
         '<input class="txt-input cust-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="' + nm + '" aria-label="Name of this land type"/></span>' +
         '<span class="land-cost"><input class="affix-input cust-fac" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + c.factor + '" aria-label="' + nm + ': build factor"/></span>' +
         '<span class="land-cost affix-wrap"><span class="prefix cur-sym">' + esc(sym()) + '</span><input class="affix-input cust-prc" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + grp(c.price, c.price % 1 ? 2 : 0) + '" autocomplete="off" aria-label="' + nm + ': land price a square metre"/></span>' +
+        clearCell(' cust-clr', c.clear || '', c.name) +
         '<span class="land-avoid"><input type="checkbox" class="cust-avd"' + (c.avoid ? ' checked' : '') + ' aria-label="Avoid ' + nm + '"/></span>' +
         '<span class="cust-sub' + (c.polys.length ? '' : ' is-empty') + '"><span class="cust-areas">' + esc(areaSummary(c)) + '</span>' +
         SharedIcon.button('edit', 'Draw ' + c.name + ' on the map', 'cust-draw' + (c.polys.length ? '' : ' is-empty')) +
@@ -170,6 +184,7 @@
     var f = parseFloat(row.querySelector('.cust-fac').value);
     c.factor = isFinite(f) ? Math.max(0, Math.min(20, f)) : 1;
     c.price = Math.max(0, Math.min(1000000, SharedFmt.parseFormatted(row.querySelector('.cust-prc').value) || 0));
+    c.clear = clearVal(row.querySelector('.cust-clr'));
     c.avoid = row.querySelector('.cust-avd').checked;
     row.classList.toggle('is-avoided', c.avoid);
   }
@@ -212,11 +227,13 @@
   // The land types that have areas, for the run: only they reach the cost grid.
   function customInput() {
     return custom.filter(function (c) { return c.polys.length; }).map(function (c) {
-      return { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys };
+      var o = { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys };
+      if (c.clear > 0) o.clear = c.clear;
+      return o;
     });
   }
   function customSave() {
-    return custom.map(function (c) { return { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys }; });
+    return custom.map(function (c) { return { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, clear: c.clear, col: c.col, polys: c.polys }; });
   }
   // A land type's name and colour token from a run's table (custom types sit after LAND's).
   function tKey(i, tbl) { return i < LAND.length ? LAND[i].key : 'c' + ((((tbl && tbl[i] && tbl[i].col) | 0) % NCOL + NCOL) % NCOL); }
@@ -1112,7 +1129,7 @@
     } else if (m.type === 'land') {
       var cp = current.p;
       lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present, steep: m.steep || 0,
-                   table: TLR.landTable(cp.land, cp.buildCost, cp.row, cp.custom) };
+                   table: TLR.landTable(cp.land, cp.buildCost, cp.row, cp.custom, cp.clearance) };
       paintLand();
     } else if (m.type === 'done') {
       workerData = current.src;
@@ -1227,7 +1244,7 @@
         var name = o.table[i].avoid ? tLower(i, o.table) : 'ground steeper than ' + grp(o.terrain && o.terrain.limit) + '%';
         crossed.push(name + ' (' + km(v / TLR.AVOID_PENALTY, 2) + ')');
       });
-      body = 'It crosses ' + list(crossed) + ', drawn red on the map. To keep the line off it, widen the corridor, lower the building clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
+      body = 'It crosses ' + list(crossed) + ', drawn red on the map. To keep the line off it, widen the corridor, lower a clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
     } else title = 'The least-cost route costs about <span class="v-num">' + money(o.cost) + '</span>.';
     if ((o.terrain || {}).status === 'none') body += (body ? ' ' : '') + 'The elevation did not load, so the ground counts as flat.';
     SharedVerdict.set('verdict', { tone: tone, title: title, body: body });
@@ -1327,10 +1344,15 @@
     var s = sym(), t = o.table, add = function (lead, rest, html) { li.push('<strong>' + esc(lead) + '</strong> ' + (html ? rest : esc(rest))); };
     add('Construction is ' + s + grp(p.buildCost * 1000) + ' a km on open land,', 'times each land type’s factor, and the land costs its price on an easement ' + p.row + ' m wide.');
     var avoided = [];
-    t.forEach(function (x, i) { if (x.avoid) avoided.push(tLower(i, t) + (i < LAND.length && LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
+    var clr = function (x) { return x.clear > 0 ? ' (with ' + grp(x.clear) + ' m clearance)' : ''; }, kept = [];
+    t.forEach(function (x, i) {
+      if (x.avoid) avoided.push(tLower(i, t) + clr(x));
+      else if (x.clear > 0) kept.push(grp(x.clear) + ' m round ' + tLower(i, t));
+    });
     var t0 = o.terrain || {}, steepOn = (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
     if (avoided.length || steepOn) add((avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.'),
       'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, or within ' + p.approach + ' m of either end so the line can reach its substations, and a crossing costs what building on that land costs.');
+    if (kept.length) add('A clearance of ' + list(kept) + ',', 'where the line is counted as on that land unless the land under it costs more.');
     var own = t.filter(function (x) { return x.custom; });
     if (own.length) add('Your own land, ' + list(own.map(function (x) { return x.name; })) + ',',
       'drawn on the map, takes the place of the land, roads and buildings OpenStreetMap shows under ' + (own.length > 1 ? 'it, each' : 'it') + ' at its own factor and price' +
@@ -1445,7 +1467,7 @@
     $('slope').value = DEF.slope; $('maxSlope').value = DEF.maxSlope;
     TERRAIN.forEach(function (t) { $('slope' + t.key).value = t.from; $('factor' + t.key).value = t.factor; });
     $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
-    LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; });
+    LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; if (t.key !== 'building') $('clr_' + t.key).value = ''; });
     // A Quick Start is its own scenario: land types drawn for another place go with the rest.
     if (custom.length) setCustom([]);
   }
@@ -1575,6 +1597,8 @@
       // State saved before slope existed solves over flat ground, and before bare rock, scree and
       // sand had their own rows it counted them as open land: they take open land's figures.
       if (f && typeof f === 'object' && !has('v:slope')) $('slope').value = 'off';
+      // State saved before every land type had a clearance kept one round buildings only.
+      if (f && typeof f === 'object') LAND.forEach(function (t) { if (t.key !== 'building' && !has('v:clr_' + t.key)) $('clr_' + t.key).value = ''; });
       if (f && typeof f === 'object') GROUND.forEach(function (k) {
         if (!has('v:fac_' + k)) $('fac_' + k).value = $('fac_open').value;
         if (!has('v:prc_' + k)) $('prc_' + k).value = $('prc_open').value;
@@ -1602,7 +1626,7 @@
     tool: TOOL,
     // A Quick Start from a link sets its corridor without running: the link then says whether to run.
     preset: function (key) { return applyPreset(String(key).toLowerCase(), false); },
-    // json={"land":[{ name, factor, price, avoid, areas: [[[lat, lon], ...], ...] }, ...]}: the
+    // json={"land":[{ name, factor, price, avoid, clear, areas: [[[lat, lon], ...], ...] }, ...]}: the
     // reader's own land types, in place of any the page had.
     json: function (obj, extra, api) {
       var list = Array.isArray(obj) ? obj : obj && Array.isArray(obj.land) ? obj.land : null;
@@ -1611,7 +1635,7 @@
       var used = {}, kept = list.slice(0, TLR.MAX_CUSTOM).map(function (c, i) {
         var o = cleanCustom(c, i, used), raw = c && (c.areas || c.polys);
         if (Array.isArray(raw) && raw.length !== o.polys.length) api.error('json: ' + o.name + ': ' + (raw.length - o.polys.length) + ' area(s) skipped, each needs three corners or more as [latitude, longitude]');
-        ['factor', 'price'].forEach(function (k) { if (c && c[k] != null && +c[k] !== o[k] && isFinite(+c[k])) api.clamp('json ' + o.name + ' ' + k, +c[k], o[k]); });
+        ['factor', 'price', 'clear'].forEach(function (k) { if (c && c[k] != null && +c[k] !== o[k] && isFinite(+c[k])) api.clamp('json ' + o.name + ' ' + k, +c[k], o[k]); });
         return o;
       });
       extra.custom = kept;

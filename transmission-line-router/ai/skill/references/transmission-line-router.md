@@ -198,14 +198,24 @@ fac_open: Open land: build factor
   multiple of buildCost. The 18 land keys are open, crop, forest, wetland, rock (bare rock), scree,
   sand, industrial, water, residential, special (airports, military, cemeteries, golf courses),
   protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline
-  (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field. Change a factor
-  only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
+  (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field, and each but
+  building a clr_ field. Change a factor only for a reason the user gives (difficult ground, a
+  cheaper corridor beside an existing line).
 prc_open: Open land: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 3.
   The price of land a square metre on open land, in the chosen currency; the same for every land key
   (prc_crop, prc_forest ...). The defaults are placeholders that rank the land; set the user's own
   land prices where they give them, as the price of the easement (often a share of the freehold
   value).
+clr_open: Open land: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
+  The clearance kept from open land, in metres (0 to 500, 0 by default: none); the same for every
+  land key but building, whose clearance is the clearance field (clr_forest, clr_railway, clr_water
+  ...). Within this distance of the land's edge the line counts as on that land, unless the land
+  there already costs more, so a clearance never opens avoided land or makes a metre cheaper. Set
+  one only where the user asks for a gap (50 m from a nature reserve, 30 m from a railway); on
+  avoided land it keeps the route that far off, on other land it prices the strip beside it as that
+  land.
 avd_open: Avoid open land
   Checkbox: true or false. Default false.
   Whether the route avoids open land (true or false); the same for every land key. By default
@@ -216,110 +226,141 @@ fac_crop: Orchards and plantations: build factor
   Number. 0 to 20, step 0.05. Default 1.1.
 prc_crop: Orchards and plantations: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 6.
+clr_crop: Orchards and plantations: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_crop: Avoid orchards and plantations
   Checkbox: true or false. Default false.
 fac_forest: Forest: build factor
   Number. 0 to 20, step 0.05. Default 1.5.
 prc_forest: Forest: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 2.
+clr_forest: Forest: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_forest: Avoid forest
   Checkbox: true or false. Default false.
 fac_wetland: Wetland: build factor
   Number. 0 to 20, step 0.05. Default 2.
 prc_wetland: Wetland: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 1.
+clr_wetland: Wetland: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_wetland: Avoid wetland
   Checkbox: true or false. Default false.
 fac_rock: Bare rock: build factor
   Number. 0 to 20, step 0.05. Default 1.3.
 prc_rock: Bare rock: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 1.
+clr_rock: Bare rock: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_rock: Avoid bare rock
   Checkbox: true or false. Default false.
 fac_scree: Scree: build factor
   Number. 0 to 20, step 0.05. Default 1.5.
 prc_scree: Scree: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 1.
+clr_scree: Scree: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_scree: Avoid scree
   Checkbox: true or false. Default false.
 fac_sand: Sand: build factor
   Number. 0 to 20, step 0.05. Default 1.2.
 prc_sand: Sand: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 2.
+clr_sand: Sand: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_sand: Avoid sand
   Checkbox: true or false. Default false.
 fac_industrial: Industrial and commercial: build factor
   Number. 0 to 20, step 0.05. Default 1.3.
 prc_industrial: Industrial and commercial: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 40.
+clr_industrial: Industrial and commercial: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_industrial: Avoid industrial and commercial
   Checkbox: true or false. Default false.
 fac_water: Lakes and rivers: build factor
   Number. 0 to 20, step 0.05. Default 2.5.
 prc_water: Lakes and rivers: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 0.
+clr_water: Lakes and rivers: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_water: Avoid lakes and rivers
   Checkbox: true or false. Default false.
 fac_residential: Residential: build factor
   Number. 0 to 20, step 0.05. Default 1.5.
 prc_residential: Residential: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 60.
+clr_residential: Residential: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_residential: Avoid residential
   Checkbox: true or false. Default true.
 fac_special: Airports, military, cemeteries: build factor
   Number. 0 to 20, step 0.05. Default 2.
 prc_special: Airports, military, cemeteries: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 20.
+clr_special: Airports, military, cemeteries: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_special: Avoid airports, military, cemeteries
   Checkbox: true or false. Default true.
 fac_protected: Nature reserves: build factor
   Number. 0 to 20, step 0.05. Default 2.
 prc_protected: Nature reserves: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 5.
+clr_protected: Nature reserves: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_protected: Avoid nature reserves
   Checkbox: true or false. Default true.
 fac_minorroad: Minor roads: build factor
   Number. 0 to 20, step 0.05. Default 1.1.
 prc_minorroad: Minor roads: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 5.
+clr_minorroad: Minor roads: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_minorroad: Avoid minor roads
   Checkbox: true or false. Default false.
 fac_majorroad: Major roads: build factor
   Number. 0 to 20, step 0.05. Default 1.3.
 prc_majorroad: Major roads: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 10.
+clr_majorroad: Major roads: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_majorroad: Avoid major roads
   Checkbox: true or false. Default false.
 fac_railway: Railways: build factor
   Number. 0 to 20, step 0.05. Default 1.6.
 prc_railway: Railways: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 10.
+clr_railway: Railways: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_railway: Avoid railways
   Checkbox: true or false. Default false.
 fac_river: River channels: build factor
   Number. 0 to 20, step 0.05. Default 2.5.
 prc_river: River channels: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 0.
+clr_river: River channels: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_river: Avoid river channels
   Checkbox: true or false. Default false.
 fac_powerline: Existing power lines: build factor
   Number. 0 to 20, step 0.05. Default 0.9.
 prc_powerline: Existing power lines: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 1.
+clr_powerline: Existing power lines: clearance in metres
+  Number (m after it). 0 to 500, step 5. Default blank.
 avd_powerline: Avoid existing power lines
   Checkbox: true or false. Default false.
 fac_building: Buildings: build factor
   Number. 0 to 20, step 0.05. Default 1.5.
 prc_building: Buildings: land price a square metre
   Number ($ before it). 0 to 1,000,000. Default 60.
-avd_building: Avoid buildings
-  Checkbox: true or false. Default true.
-clearance: Building clearance  (most important)
+clearance: Buildings: clearance in metres  (most important)
   Number (m after it). 0 to 500, step 5. Default 15.
   The distance in metres the line must keep from any building. It grows every building by this much
-  on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
-  Tip on the page: The gap kept round every building while Buildings is avoided, measured from its
-  walls.
+  on every side; 15 to 30 is typical. A large clearance can close every gap in a town. It is the
+  building row's clearance; every other land type has its own, clr_<land>.
+avd_building: Avoid buildings
+  Checkbox: true or false. Default true.
 
 [Costs]
 currency: Currency Symbol  (most important)
@@ -358,14 +399,15 @@ JSON
 
 {"land":[<land type>,<land type>,...]}
 
-Each land type is {"name":"<name>","factor":<factor>,"price":<price>,"avoid":<true or false>,"areas":[<area>,<area>,...]}, and each area is a list of its corners as [latitude, longitude] in decimal degrees, three or more, not closed: [[-33.25,115.70],[-33.25,115.76],[-33.245,115.76]].
+Each land type is {"name":"<name>","factor":<factor>,"price":<price>,"avoid":<true or false>,"clear":<clearance>,"areas":[<area>,<area>,...]}, and each area is a list of its corners as [latitude, longitude] in decimal degrees, three or more, not closed: [[-33.25,115.70],[-33.25,115.76],[-33.245,115.76]].
 - name: up to 60 characters, shown in the land table, on the map's key and in the cost breakdown.
 - factor: the build factor, as for fac_<land>, 0 to 20; 1 when left out.
 - price: the land price a square metre in the chosen currency, as for prc_<land>, 0 to 1,000,000; 0 when left out.
 - avoid: true to keep the route off it, as for avd_<land>; false when left out.
+- clear: the clearance kept from its areas in metres, as for clr_<land>, 0 to 500; 0 when left out.
 - areas: up to 50 a land type and 400 corners an area; up to 20 land types. Only the part inside the corridor changes the route.
 Never invent an outline. Use corners the user gives, or a boundary you know well enough to give to four decimal places; otherwise send the land type with no areas ("areas":[]) and tell the user to draw it with the pencil on the Land tab. A number out of range is pulled into range and reported, and an area with fewer than three readable corners is skipped and reported.
-A mine lease kept clear of the Bunbury route, beside the Quick Start (send qs=bunbury first):
-{"land":[{"name":"Mine lease","avoid":true,"areas":[[[-33.25,115.70],[-33.25,115.76],[-33.245,115.76],[-33.245,115.70]]]}]}
+A mine lease kept clear of the Bunbury route by 100 m, beside the Quick Start (send qs=bunbury first):
+{"land":[{"name":"Mine lease","avoid":true,"clear":100,"areas":[[[-33.25,115.70],[-33.25,115.76],[-33.245,115.76],[-33.245,115.70]]]}]}
 
 Generated by _ref/agent-doc.mjs from the page and its agent-notes.md.

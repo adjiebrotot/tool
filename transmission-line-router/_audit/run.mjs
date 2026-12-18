@@ -16,6 +16,8 @@
 //   learn      the first pass learns a reserve it did not know from a section that crossed it
 //   custom     the reader's own land types: drawn areas take the place of the map's land, lines and
 //              buildings, at their own cost; avoided ones are gone round; none changes nothing
+//   clearance  each land type's clearance against a brute-force distance: the zone reaches as far as
+//              it should, over cheaper land only; an avoided zone is gone round; none changes nothing
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -539,6 +541,95 @@ if (run('custom')) {
   check('custom: land of your own that is not avoided leaves the first pass alone', c2.found && c2.line.length === 2);
   // An area wholly outside the grid paints nothing.
   check('custom: an area off the grid paints nothing', T.paintCustom(r0.g, [{ polys: [sq(10, 10, 10.01, 10.01)] }]) === null);
+}
+
+/* ── clearance ── */
+if (run('clearance')) {
+  // The zone, brute force: a cell counts as type t when its centre is within clear + half a cell of
+  // the centre of a cell that is t before any clearance, and t costs more a metre than what is there.
+  const brute = (W, H, cell, base, table) => {
+    const out = base.slice();
+    table.forEach((row, t) => {
+      if (!(row.clear > 0)) return;
+      const D = row.clear / cell + 0.5, src = [];
+      for (let i = 0; i < W * H; i++) if (base[i] === t) src.push([i % W, Math.floor(i / W)]);
+      if (!src.length || D < 1) return;
+      for (let i = 0; i < W * H; i++) {
+        if (base[i] === t) continue;
+        const x = i % W, y = Math.floor(i / W);
+        if (src.some(([sx, sy]) => (sx - x) ** 2 + (sy - y) ** 2 <= D * D) && row.perM > table[out[i]].perM) out[i] = t;
+      }
+    });
+    return out;
+  };
+  // A random patchwork of five land types on a 40 x 30 grid, cell 10 m.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const W = 40, H = 30, g = { W, H, cell: 10 };
+  const ids = ['open', 'forest', 'water', 'residential', 'railway'].map((k) => T.BY_KEY[k].id);
+  const base = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) base[i] = ids[0];
+  for (let k = 0; k < 14; k++) {
+    const t = ids[1 + Math.floor(rnd() * 4)], x0 = Math.floor(rnd() * W), y0 = Math.floor(rnd() * H), w = 1 + Math.floor(rnd() * 6), h = 1 + Math.floor(rnd() * 6);
+    for (let y = y0; y < Math.min(H, y0 + h); y++) for (let x = x0; x < Math.min(W, x0 + w); x++) base[y * W + x] = t;
+  }
+  const land = { forest: { clear: 25 }, water: { clear: 40 }, residential: { clear: 15 }, railway: { clear: 33 } };
+  const table = T.landTable(land, 1000, 40);
+  const got = base.slice(); T.clearZones(g, got, table);
+  const want = brute(W, H, 10, base, table);
+  let diff = 0; for (let i = 0; i < W * H; i++) if (got[i] !== want[i]) diff++;
+  let grown = 0; for (let i = 0; i < W * H; i++) if (got[i] !== base[i]) grown++;
+  check('clearance: zones match a brute-force distance, cell by cell', diff === 0 && grown > 50, `${diff} cells differ, ${grown} taken by a zone`);
+  // Over cheaper land only: avoided residential is never taken by forest's or water's zone.
+  let opened = 0; for (let i = 0; i < W * H; i++) if (base[i] === T.BY_KEY.residential.id && got[i] !== base[i]) opened++;
+  check('clearance: the zone of land that is not avoided never takes avoided land', opened === 0);
+  let cheaper = 0; for (let i = 0; i < W * H; i++) if (table[got[i]].perM < table[base[i]].perM) cheaper++;
+  check('clearance: no cell gets cheaper', cheaper === 0);
+  // No clearance anywhere: the cost grid is the one without clearance, cell for cell.
+  const layers = { area: base.slice(), line: new Uint8Array(W * H).fill(255), bld: new Uint8Array(W * H), inside: new Uint8Array(W * H).fill(1) };
+  const plain = T.landTable({}, 1000, 40), c0 = T.costs(layers, plain), c1 = T.costs(layers, plain, null, null, g);
+  check('clearance: none set leaves every cell as it was', c0.type.every((v, i) => v === c1.type[i]) && c0.cost.every((v, i) => v === c1.cost[i]));
+  // The table: buildings take the run's clearance, others their own clear, a custom type its clear; capped.
+  const tb = T.landTable({ forest: { clear: 50 }, building: { clear: 99 } }, 1000, 40, [{ clear: 70 }, { clear: -5 }], 15);
+  check('clearance: the table reads each land\'s clearance, buildings from the clearance field', tb[T.BY_KEY.forest.id].clear === 50 && tb[T.BY_KEY.building.id].clear === 15 && tb[T.LAND.length].clear === 70 && tb[T.LAND.length + 1].clear === 0 && tb[T.BY_KEY.open.id].clear === 0);
+  check('clearance: capped at MAX_CLEAR', T.landTable({ water: { clear: 1e9 } }, 1000, 40)[T.BY_KEY.water.id].clear === T.MAX_CLEAR);
+  // On a real run: an avoided reserve with 150 m clearance keeps the route 150 m off it.
+  const a = [-33.0, 115.0], b = [-33.0, 115.05];
+  const sq = (la0, lo0, la1, lo1) => [[la0, lo0], [la0, lo1], [la1, lo1], [la1, lo0]];
+  const ring = (pts) => pts.flatMap(([la, lo]) => [lo, la]);
+  const park = sq(-33.004, 115.02, -32.996, 115.03);
+  const data = { f: [['protected', 0, [ring(park)]]], b: [] };
+  const p = { start: a, finish: b, buffer: 1500, cell: 10, k: 2, buildCost: 1000, row: 40, bendCost: 0, approach: 100, clearance: 0, land: {} };
+  const r0 = T.route(p, data, {}).out, r1 = T.route(Object.assign({}, p, { land: { protected: { clear: 150 } } }), data, {}).out;
+  const P = T.makeProj(-33.0, 115.025);
+  const gap = (o) => {
+    const [x0, y0] = P.fwd(-33.004, 115.02), [x1, y1] = P.fwd(-32.996, 115.03);
+    let m = Infinity; const pts = o.line.map(([la, lo]) => P.fwd(la, lo));
+    for (let i = 0; i + 1 < pts.length; i++) for (let s = 0; s <= 50; s++) {
+      const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * s / 50, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * s / 50;
+      const dx = Math.max(Math.min(x0, x1) - x, 0, x - Math.max(x0, x1)), dy = Math.max(Math.min(y0, y1) - y, 0, y - Math.max(y0, y1));
+      m = Math.min(m, Math.hypot(dx, dy));
+    }
+    return m;
+  };
+  check('clearance: an avoided reserve with 150 m clearance keeps the route 150 m off it', r1.found && r1.avoided === 0 && gap(r1) >= 150 - p.cell && gap(r0) < 150 - p.cell, `${gap(r0).toFixed(0)} m without, ${gap(r1).toFixed(0)} m with`);
+  // Land of your own keeps its clearance too, and buildings keep theirs from the clearance field.
+  const own = [{ name: 'Mine', avoid: true, clear: 150, polys: [park] }];
+  const r2 = T.route(Object.assign({}, p, { custom: own }), { f: [], b: [] }, {}).out;
+  check('clearance: land of your own keeps its clearance', r2.found && r2.avoided === 0 && gap(r2) >= 150 - p.cell, gap(r2).toFixed(0) + ' m');
+  const house = { f: [], b: [115.025, -33.0, 8] };
+  const near = (o) => o.line.length;
+  const h0 = T.route(Object.assign({}, p, { clearance: 0 }), house, {}), h1 = T.route(Object.assign({}, p, { clearance: 60 }), house, {});
+  const bc = (r) => { let n = 0; for (let i = 0; i < r.g.N; i++) if (r.cst.type[i] === T.BY_KEY.building.id) n++; return n; };
+  const disc = Math.PI * ((8 + 60) / 10 + 0.5) ** 2;
+  check('clearance: a building\'s clearance grows it to a disc of its radius plus the clearance', bc(h0) < 10 && Math.abs(bc(h1) - disc) < 0.2 * disc && h1.out.avoided === 0 && near(h1.out) > 2, `${bc(h0)} cells, ${bc(h1)} with 60 m (about ${Math.round(disc)})`);
+  // Cheap land of your own beside a building does not take its clearance: the dearer holds.
+  const cheap = [{ name: 'Bought', factor: 0.5, price: 0, avoid: false, clear: 200, polys: [sq(-33.003, 115.026, -32.997, 115.03)] }];
+  const h2 = T.route(Object.assign({}, p, { clearance: 60, custom: cheap }), house, {});
+  check('clearance: a cheap zone beside a building leaves the building\'s cells', bc(h2) === bc(h1));
+  // The first pass, on cells of 250 m or more, ignores a clearance under half a cell.
+  const tt = T.landTable({ forest: { clear: 100 } }, 1000, 40), gg = { W: 5, H: 5, cell: 250 }, ty = new Uint8Array(25);
+  ty[12] = T.BY_KEY.forest.id; T.clearZones(gg, ty, tt);
+  check('clearance: under half a cell, nothing grows', ty.filter((v) => v === T.BY_KEY.forest.id).length === 1);
 }
 
 console.log(`\naudit: ${pass} passed, ${fail} failed`);

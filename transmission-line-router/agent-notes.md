@@ -6,8 +6,8 @@ line in `llms.txt`. Edit here, never the generated text, then run the generator.
 first heading (this) is not published. Same headings as `rentvsownhouse/agent-notes.md`.
 
 Every input but one is a form field, so a link names fields: the two ends, the search settings,
-the slope settings, the line costs, and three fields per land type (fac_<land>, prc_<land>,
-avd_<land>). The reader's own land types (+ Add land type, drawn on a map) are not fields: they
+the slope settings, the line costs, and four fields per land type (fac_<land>, prc_<land>,
+avd_<land> and clr_<land>, whose building field is clearance). The reader's own land types (+ Add land type, drawn on a map) are not fields: they
 travel in the save's extra as custom, and a link sets them with json (the adapter in script.js).
 A Quick Start sets the ends, the corridor, the approach zone and the clearance, and clears any land
 types of the reader's own; the land table keeps the page's defaults. The route is found when the
@@ -52,10 +52,11 @@ The least-cost route for a new overhead power line between two points (usually t
 - buildCost: The cost to build a km of line on open land, in the chosen currency, without land: towers, foundations, conductors, stringing. A 132 kV single circuit is often 0.5 to 1.5 million US dollars a km, 275 to 400 kV double circuits 2 to 4 million; use a figure for the user's voltage, country and year and say where it comes from in why.buildCost.
 - row: The easement width in metres, the strip of land bought or leased under the line. Typical: 30 to 40 for 132 kV, 50 to 70 for 275 to 330 kV, 60 to 80 for 400 to 500 kV, or the width the user's utility uses.
 - bendCost: What an angle point (a tower that turns the line) costs over a straight tower, in the chosen currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
-- clearance: The distance in metres the line must keep from any building. It grows every building by this much on every side; 15 to 30 is typical. A large clearance can close every gap in a town.
-- fac_open: Build factor on open land and land with nothing mapped: what building a metre costs there as a multiple of buildCost. The 18 land keys are open, crop, forest, wetland, rock (bare rock), scree, sand, industrial, water, residential, special (airports, military, cemeteries, golf courses), protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field. Change a factor only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
+- clearance: The distance in metres the line must keep from any building. It grows every building by this much on every side; 15 to 30 is typical. A large clearance can close every gap in a town. It is the building row's clearance; every other land type has its own, clr_<land>.
+- fac_open: Build factor on open land and land with nothing mapped: what building a metre costs there as a multiple of buildCost. The 18 land keys are open, crop, forest, wetland, rock (bare rock), scree, sand, industrial, water, residential, special (airports, military, cemeteries, golf courses), protected (nature reserves and national parks), minorroad, majorroad, railway, river, powerline (beside an existing line) and building; each has a fac_, a prc_ and an avd_ field, and each but building a clr_ field. Change a factor only for a reason the user gives (difficult ground, a cheaper corridor beside an existing line).
 - prc_open: The price of land a square metre on open land, in the chosen currency; the same for every land key (prc_crop, prc_forest ...). The defaults are placeholders that rank the land; set the user's own land prices where they give them, as the price of the easement (often a share of the freehold value).
 - avd_open: Whether the route avoids open land (true or false); the same for every land key. By default residential, special, protected and building are avoided (true) and every other land is not. Avoided land is crossed at its own cost inside the approach zone; elsewhere only where nothing in the corridor goes round it, drawn red on the map; the estimated cost prices it as built.
+- clr_open: The clearance kept from open land, in metres (0 to 500, 0 by default: none); the same for every land key but building, whose clearance is the clearance field (clr_forest, clr_railway, clr_water ...). Within this distance of the land's edge the line counts as on that land, unless the land there already costs more, so a clearance never opens avoided land or makes a metre cheaper. Set one only where the user asks for a gap (50 m from a nature reserve, 30 m from a railway); on avoided land it keeps the route that far off, on other land it prices the strip beside it as that land.
 
 ## Hide
 
@@ -103,12 +104,13 @@ Assumptions:
 
 {"land":[<land type>,<land type>,...]}
 
-Each land type is {"name":"<name>","factor":<factor>,"price":<price>,"avoid":<true or false>,"areas":[<area>,<area>,...]}, and each area is a list of its corners as [latitude, longitude] in decimal degrees, three or more, not closed: [[-33.25,115.70],[-33.25,115.76],[-33.245,115.76]].
+Each land type is {"name":"<name>","factor":<factor>,"price":<price>,"avoid":<true or false>,"clear":<clearance>,"areas":[<area>,<area>,...]}, and each area is a list of its corners as [latitude, longitude] in decimal degrees, three or more, not closed: [[-33.25,115.70],[-33.25,115.76],[-33.245,115.76]].
 - name: up to 60 characters, shown in the land table, on the map's key and in the cost breakdown.
 - factor: the build factor, as for fac_<land>, 0 to 20; 1 when left out.
 - price: the land price a square metre in the chosen currency, as for prc_<land>, 0 to 1,000,000; 0 when left out.
 - avoid: true to keep the route off it, as for avd_<land>; false when left out.
+- clear: the clearance kept from its areas in metres, as for clr_<land>, 0 to 500; 0 when left out.
 - areas: up to 50 a land type and 400 corners an area; up to 20 land types. Only the part inside the corridor changes the route.
 Never invent an outline. Use corners the user gives, or a boundary you know well enough to give to four decimal places; otherwise send the land type with no areas ("areas":[]) and tell the user to draw it with the pencil on the Land tab. A number out of range is pulled into range and reported, and an area with fewer than three readable corners is skipped and reported.
-A mine lease kept clear of the Bunbury route, beside the Quick Start (send qs=bunbury first):
-{"land":[{"name":"Mine lease","avoid":true,"areas":[[[-33.25,115.70],[-33.25,115.76],[-33.245,115.76],[-33.245,115.70]]]}]}
+A mine lease kept clear of the Bunbury route by 100 m, beside the Quick Start (send qs=bunbury first):
+{"land":[{"name":"Mine lease","avoid":true,"clear":100,"areas":[[[-33.25,115.70],[-33.25,115.76],[-33.245,115.76],[-33.245,115.70]]]}]}
