@@ -97,6 +97,7 @@ export function normalise(src) {
     d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
     d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
     if (s.peaks === true) d.site.peaks = true;
+    if (s.ewLink === true) d.site.ewLink = true;   // earthwires strung between the structures; off unless said
     d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
     d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
     if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));

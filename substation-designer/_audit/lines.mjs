@@ -63,6 +63,11 @@ for (const [id, { design, options }] of Object.entries(presets)) {
   assert.deepEqual(runChecks(S, d).filter(f => (f.sev === 'error' || f.sev === 'warn') && (masts || f.title !== unshielded)).map(f => f.title), [], id);
   const ew = S.ew;
   if (ew.n) assert.equal(ew.loose, 0, id + ': an earthwire lands on no structure');
+  // Strung between the structures (site.ewLink), every end still lands on a clamp, in no more runs
+  const dl = normalise(design); dl.site.ewLink = true;
+  const Sl = layout(dl);
+  assert.equal(Sl.ew.loose, 0, id + ' linked: an earthwire lands on no structure');
+  assert.ok(Sl.ew.nets <= ew.nets && Sl.ew.n >= ew.n, id + ' linked');
   if (options.hvMode !== 'indoor') {
     const dm = normalise(generate({ ...options, masts: true }));
     assert.deepEqual(runChecks(layout(dm), dm).filter(f => f.sev === 'error' || f.sev === 'warn').map(f => f.title), [], id + ' with masts');

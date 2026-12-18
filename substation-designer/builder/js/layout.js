@@ -46,6 +46,7 @@ export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
   const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
+  S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
   S.tl = includeSite && !!(d.draw && d.draw.tl);  // the lines and cables outside the fence drawn
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
@@ -848,6 +849,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const tips = portal(g, p.x, p.dir, F, c, leg, S.items && Object.values(S.items).some(R => R.item.type === 'mast') && !S.keepPeaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
     if (tips && tips.length > 1) ptips.push({ x: p.x, tips });
   }
+  // With peaks kept beside the masts and the earthwires not strung between the structures
+  // (site.ewLink), they run along the bay from portal to portal over the high-level spans
+  if (S.keepPeaks && !S.ewLink) {
+    ptips.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < ptips.length - 1; i++) if (ptips[i + 1].x - ptips[i].x > 3) for (const j of [0, 1]) g.tube(bundleSag(ptips[i].tips[j], ptips[i + 1].tips[j]), 0.006, 'steelw');
+  }
   // The structures' earthwire clamps, for the earthwires along the bay (stringEarthwires)
   for (const p of ptips) S.ewTips.push({ yardId: yard.id, o: bay.id, sid: bay.id + '@' + p.x.toFixed(2), pts: p.tips.map(v => W(v)) });
   for (const R of placed) if (R.tips && R.tips.length > 1) S.ewTips.push({ yardId: yard.id, o: R.el.id, sid: R.el.id, pts: R.tips.map(v => W(v)) });
@@ -914,10 +921,11 @@ function portal(g, x, dir, F, c, leg, peak = 0) {
    steel down to a pier whose riser bonds it to the earth grid, so a strike on any earthwire
    has every structure of the network to reach the grid by. Here: on each line of columns at the
    edge of a bay, the clamps of the yard's structures in order along it, each joined to the next
-   where they stand 3 to EW_MAX m apart; and along the row of a structure's own two peaks, on
+   where they stand 3 to EW_MAX m apart (when the site asks for it, site.ewLink); and along the row of a structure's own two peaks, on
    to the next structure in that row up to EW_ROW m away.                                                        */
 const EW_MAX = 90, EW_ROW = 45;
 function stringEarthwires(S, yard) {
+  if (!S.ewLink) return;   // an option: many yards leave each structure's earthwire on its own
   const all = S.ewTips.filter(t => t.yardId === yard.id).flatMap(t => t.pts.map(p => ({ p, o: t.o, sid: t.sid })));
   if (all.length < 2) return;
   const done = new Set(), key = (a, b) => [a, b].map(p => p.map(v => v.toFixed(1)).join(',')).sort().join('|');

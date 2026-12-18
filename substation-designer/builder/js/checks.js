@@ -209,7 +209,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   if (ew && ew.n) {
     const fig = ew.n + ' earthwire span' + (ew.n === 1 ? '' : 's') + ', ' + Math.round(ew.len) + ' m in all, clamped to the peaks of ' + ew.structures + ' structure' + (ew.structures === 1 ? '' : 's') + (ew.nets > 1 ? ' in ' + ew.nets + ' separate runs' : ' as one network') + '. Each clamp is bonded to its peak by a copper jumper, and each column runs down to a pier with a riser to the earth grid.';
     if (ew.loose) add('warn', null, 'Earthwire not landed on a structure', ew.loose + ' earthwire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
-    else add('info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 ? ' Where two runs stand side by side, an earthwire between them shares a strike\'s current over more structures.' : ''), 'IEEE 998, IEEE 80');
+    else add('info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Earthwires between structures, in the site\'s properties, strings them into one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
   }
 
   const order = { error: 0, warn: 1, info: 2 };
