@@ -1,5 +1,6 @@
 /* Writes the component pages: substation-designer/components/ (the library) and
-   components/<slug>/ (one piece, its picture, drawing, sizes and downloads), from
+   components/<slug>/ (one piece, its picture, drawing, sizes and downloads), and the count of
+   models in the Designer's landing page link (substation-designer/index.html), from
    components-list.mjs (what each page offers), components-content.mjs (its words) and
    components.json (what components-assets.mjs measured in the builder).
 
@@ -394,6 +395,17 @@ for (const [f, html] of out) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, html);
   console.log('wrote', path.relative(ROOT, f));
+}
+
+// The landing page's link to the library counts the models, so a new one in components-list.mjs
+// shows there on the next run, and --check fails while the count is behind
+const LANDING = path.join(TOOL, 'index.html');
+const LINK = /(<a href="components\/">Free CAD models of all )\d+( →<\/a>)/;
+const land0 = fs.readFileSync(LANDING, 'utf8');
+if (!LINK.test(land0)) throw new Error('no "Free CAD models of all N →" link in substation-designer/index.html');
+const land1 = land0.replace(LINK, `$1${COMPONENTS.length}$2`);
+if (land1 !== land0) {
+  if (CHECK) { console.log('out of date: substation-designer/index.html (the count of models)'); stale++; } else { fs.writeFileSync(LANDING, land1); console.log('wrote substation-designer/index.html (' + COMPONENTS.length + ' models)'); }
 }
 
 // The sitemap: the Designer, its guide, the library and every component page, in one block

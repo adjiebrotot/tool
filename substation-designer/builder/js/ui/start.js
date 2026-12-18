@@ -237,7 +237,7 @@ export function createStart(app, overlay, body) {
     if (!pane || pane.closest('[hidden]')) return;
     const planBox = pane.querySelector('.sdb-pv-plan'), sldBox = pane.querySelector('.sdb-pv-sld');
     // The words first: the room left for the sketches is measured with them in place
-    pane.querySelector('.sdb-pv-note').textContent = qb.siteMode === 'fixed' ? 'Your plot to the same scale. Build fits the yard into it.' : 'North up, the site sized to fit';
+    pane.querySelector('.sdb-pv-note').textContent = qb.siteMode === 'fixed' ? 'North up. Build fits the yard into your plot.' : 'North up, the site sized to fit';
     const sum = pane.querySelector('.sdb-qb-sum');
     sum.classList.remove('sdb-qb-failed');
     sum.removeAttribute('role');
