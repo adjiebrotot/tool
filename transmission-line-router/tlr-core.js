@@ -528,7 +528,7 @@
      buildCost: construction a metre of line, row: easement width in metres.
      A cell's type: a building over everything; else a line over an area,
      unless the area is avoided (a road through a town does not open the town); else the area.
-     Then each type's clearance reaches past its edge over cheaper land (clearZones).
+     Then each avoided type's clearance reaches past its edge over cheaper land (clearZones).
      Returns the type of each cell (Uint8), its cost a metre (Float32, Infinity outside the
      corridor) and what it is penalised for (pen: 0 nothing, 1 avoided land, 2 too steep).
 
@@ -607,12 +607,13 @@
   }
 
   /* ── Clearance ─────────────────────────────────────────────────────────────
-     A land type with a clearance (table[t].clear, metres) reaches that far past its edge as the
+     A margin round avoided land: an avoided land type with a clearance (table[t].clear, metres)
+     reaches that far past its edge as the
      map shows it: a cell whose centre is within clear of the edge of that type's cells (as
-     near as the cells can say: see D below) counts as that land. It takes the place only of
-     cheaper land (by table's perM, the penalty of avoided land included), so a clearance never
-     opens avoided land or makes a metre cheaper, and where the zones of two types meet the
-     dearer one holds. Distances are measured from the land as the cell types say before any
+     near as the cells can say: see D below) counts as that land, so it is avoided too. Land
+     that is not avoided keeps no clearance (its clear is read and ignored). A zone takes the
+     place only of cheaper land (by table's perM, the penalty of avoided land included), so it
+     never opens other avoided land, and where the zones of two types meet the dearer one holds. Distances are measured from the land as the cell types say before any
      clearance (type, changed in place), so one zone never grows another. A clearance under half
      a cell keeps nothing: the first pass of a long line, on its coarse cells, ignores small ones. */
   function clearZones(g, type, table) {
@@ -624,7 +625,7 @@
       // The edge of land lies up to a cell past the centres of its outermost cells: half a
       // cell more errs on the side of the clearance, never short of it.
       var D = table[k].clear / cell + 0.5;
-      if (present[k] && table[k].clear > 0 && D >= 1) todo.push({ t: k, D: D });
+      if (present[k] && table[k].avoid && table[k].clear > 0 && D >= 1) todo.push({ t: k, D: D });
     }
     if (!todo.length) return;
     base = type.slice();

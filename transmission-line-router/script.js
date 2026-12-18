@@ -80,22 +80,28 @@
     var host = $('landRows'), html = '';
     LAND.forEach(function (t) {
       html += '<div class="land-row" data-land="' + t.key + '">' +
+        '<span class="land-avoid"><input type="checkbox" id="avd_' + t.key + '"' + (t.avoid ? ' checked' : '') + ' aria-label="Avoid ' + esc(t.name.toLowerCase()) + '"/></span>' +
         '<span class="land-name"><span class="land-sw" style="background:var(--tl-' + t.key + ')"></span>' + esc(t.name) + '</span>' +
         '<span class="land-cost"><input class="affix-input" id="fac_' + t.key + '" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + t.factor + '" aria-label="' + esc(t.name) + ': build factor"/></span>' +
         '<span class="land-cost affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="prc_' + t.key + '" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + t.price + '" autocomplete="off" aria-label="' + esc(t.name) + ': land price a square metre"/></span>' +
         clearCell(' id="' + (t.key === 'building' ? 'clearance' : 'clr_' + t.key) + '"', t.key === 'building' ? DEF.clearance : '', t.name) +
-        '<span class="land-avoid"><input type="checkbox" id="avd_' + t.key + '"' + (t.avoid ? ' checked' : '') + ' aria-label="Avoid ' + esc(t.name.toLowerCase()) + '"/></span>' +
         '</div>';
     });
     host.innerHTML = html;
     LAND.forEach(function (t) { SharedFmt.attachCurrencyInput($('prc_' + t.key), { maxDecimals: 2 }); });
   }
-  // A row's clearance: the gap kept round that land, in metres. Buildings keep the field they
-  // always had (clearance); every other land type has clr_<key>, 0 by default.
+  // A row shows what counts for it: Factor and Price while the land is crossed at its cost, its
+  // clearance (the margin kept round it, in metres) in their place once it is avoided. The hidden
+  // fields keep their values. Buildings keep the clearance field they always had (clearance);
+  // every other land type has clr_<key>, 0 by default.
   // attr: the input's id (' id="..."') or its extra class (a custom row's ' cust-clr').
   function clearCell(attr, v, name) {
     var cls = attr.indexOf(' id=') === 0 ? '' : attr;
-    return '<span class="land-cost land-clr affix-wrap"><input class="affix-input has-suffix' + cls + '"' + (cls ? '' : attr) + ' type="number" inputmode="decimal" min="0" max="500" step="5" value="' + v + '" placeholder="0" aria-label="' + esc(name) + ': clearance in metres"/><span class="suffix">m</span></span>';
+    return '<span class="land-clr"><span class="clr-lbl" aria-hidden="true">Gap</span><span class="affix-wrap"><input class="affix-input has-suffix' + cls + '"' + (cls ? '' : attr) + ' type="number" inputmode="decimal" min="0" max="500" step="5" value="' + v + '" placeholder="0" aria-label="' + esc(name) + ': clearance kept round it, in metres"/><span class="suffix">m</span></span></span>';
+  }
+  function clearOn(el, on) {
+    if (!el) return;
+    el.disabled = !on;
   }
   function clearVal(el) { var v = parseFloat(el && el.value); return isFinite(v) ? Math.max(0, Math.min(500, v)) : 0; }
   function landInput() {
@@ -103,8 +109,8 @@
     LAND.forEach(function (t) {
       var f = parseFloat($('fac_' + t.key).value);
       out[t.key] = { factor: isFinite(f) ? Math.max(0, f) : t.factor, price: Math.max(0, num('prc_' + t.key)), avoid: $('avd_' + t.key).checked };
-      // Only a clearance that is set travels, so a run without one keys as it always did.
-      var c = t.key === 'building' ? 0 : clearVal($('clr_' + t.key));
+      // Only a clearance that counts travels (set, on avoided land), so a run without one keys as it always did.
+      var c = t.key === 'building' || !out[t.key].avoid ? 0 : clearVal($('clr_' + t.key));
       if (c > 0) out[t.key].clear = c;
     });
     return out;
@@ -157,12 +163,12 @@
     custom.forEach(function (c, i) {
       var nm = esc(c.name);
       html += '<div class="land-row cust-row' + (c.avoid ? ' is-avoided' : '') + '" data-i="' + i + '">' +
+        '<span class="land-avoid"><input type="checkbox" class="cust-avd"' + (c.avoid ? ' checked' : '') + ' aria-label="Avoid ' + nm + '"/></span>' +
         '<span class="land-name"><span class="land-sw" style="background:var(--tl-c' + (c.col % NCOL) + ')"></span>' +
         '<input class="txt-input cust-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="' + nm + '" aria-label="Name of this land type"/></span>' +
         '<span class="land-cost"><input class="affix-input cust-fac" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + c.factor + '" aria-label="' + nm + ': build factor"/></span>' +
         '<span class="land-cost affix-wrap"><span class="prefix cur-sym">' + esc(sym()) + '</span><input class="affix-input cust-prc" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + grp(c.price, c.price % 1 ? 2 : 0) + '" autocomplete="off" aria-label="' + nm + ': land price a square metre"/></span>' +
         clearCell(' cust-clr', c.clear || '', c.name) +
-        '<span class="land-avoid"><input type="checkbox" class="cust-avd"' + (c.avoid ? ' checked' : '') + ' aria-label="Avoid ' + nm + '"/></span>' +
         '<span class="cust-sub' + (c.polys.length ? '' : ' is-empty') + '"><span class="cust-areas">' + esc(areaSummary(c)) + '</span>' +
         SharedIcon.button('edit', 'Draw ' + c.name + ' on the map', 'cust-draw' + (c.polys.length ? '' : ' is-empty')) +
         SharedIcon.button('trash', 'Remove ' + c.name, 'cust-del') + '</span>' +
@@ -170,6 +176,7 @@
     });
     host.innerHTML = html;
     host.querySelectorAll('.cust-prc').forEach(function (el) { SharedFmt.attachCurrencyInput(el, { maxDecimals: 2 }); });
+    custom.forEach(function (c, i) { clearOn(host.querySelectorAll('.cust-clr')[i], c.avoid); });
     host.querySelectorAll('.cur-sym').forEach(function (el) { el.hidden = !sym(); });
     $('addLandBtn').disabled = custom.length >= TLR.MAX_CUSTOM;
     $('addLandBtn').title = custom.length >= TLR.MAX_CUSTOM ? TLR.MAX_CUSTOM + ' land types of your own at most' : 'A land type of your own, drawn on the map';
@@ -187,6 +194,7 @@
     c.clear = clearVal(row.querySelector('.cust-clr'));
     c.avoid = row.querySelector('.cust-avd').checked;
     row.classList.toggle('is-avoided', c.avoid);
+    clearOn(row.querySelector('.cust-clr'), c.avoid);
   }
   function addCustom() {
     if (custom.length >= TLR.MAX_CUSTOM) return;
@@ -228,7 +236,7 @@
   function customInput() {
     return custom.filter(function (c) { return c.polys.length; }).map(function (c) {
       var o = { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys };
-      if (c.clear > 0) o.clear = c.clear;
+      if (c.avoid && c.clear > 0) o.clear = c.clear;
       return o;
     });
   }
@@ -868,7 +876,7 @@
       approach: Math.max(0, +$('approach').value || 0),
       slope: $('slope').value === 'off' ? 'off' : 'on',
       maxSlope: Math.max(0, +$('maxSlope').value || 0),
-      clearance: Math.max(0, +$('clearance').value || 0),
+      clearance: $('avd_building').checked ? Math.max(0, +$('clearance').value || 0) : 0,
       buildCost: Math.max(0, num('buildCost')) / 1000,
       row: Math.max(0, +$('row').value || 0),
       bendCost: Math.max(0, num('bendCost')),
@@ -953,7 +961,11 @@
     $('firstPassTip').setAttribute('data-tip', FIRST_PASS_TIP[$('firstPass').value] || '');
     $('slopeTip').setAttribute('data-tip', SLOPE_TIP[$('slope').value] || '');
     document.querySelectorAll('.cur-sym').forEach(function (el) { el.textContent = sym(); el.hidden = !sym(); });
-    LAND.forEach(function (t) { var row = document.querySelector('.land-row[data-land="' + t.key + '"]'); if (row) row.classList.toggle('is-avoided', $('avd_' + t.key).checked); });
+    LAND.forEach(function (t) {
+      var row = document.querySelector('.land-row[data-land="' + t.key + '"]'), on = $('avd_' + t.key).checked;
+      if (row) row.classList.toggle('is-avoided', on);
+      clearOn($(t.key === 'building' ? 'clearance' : 'clr_' + t.key), on);
+    });
     var p = params();
     if (p.start && p.finish) {
       var cor = TLR.corridor(p.start, p.finish, p.buffer), cell = p.cell || TLR.autoCell(cor);
@@ -1344,15 +1356,11 @@
     var s = sym(), t = o.table, add = function (lead, rest, html) { li.push('<strong>' + esc(lead) + '</strong> ' + (html ? rest : esc(rest))); };
     add('Construction is ' + s + grp(p.buildCost * 1000) + ' a km on open land,', 'times each land type’s factor, and the land costs its price on an easement ' + p.row + ' m wide.');
     var avoided = [];
-    var clr = function (x) { return x.clear > 0 ? ' (with ' + grp(x.clear) + ' m clearance)' : ''; }, kept = [];
-    t.forEach(function (x, i) {
-      if (x.avoid) avoided.push(tLower(i, t) + clr(x));
-      else if (x.clear > 0) kept.push(grp(x.clear) + ' m round ' + tLower(i, t));
-    });
+    var clr = function (x) { return x.clear > 0 ? ' (with ' + grp(x.clear) + ' m clearance)' : ''; };
+    t.forEach(function (x, i) { if (x.avoid) avoided.push(tLower(i, t) + clr(x)); });
     var t0 = o.terrain || {}, steepOn = (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
     if (avoided.length || steepOn) add((avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.'),
       'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, or within ' + p.approach + ' m of either end so the line can reach its substations, and a crossing costs what building on that land costs.');
-    if (kept.length) add('A clearance of ' + list(kept) + ',', 'where the line is counted as on that land unless the land under it costs more.');
     var own = t.filter(function (x) { return x.custom; });
     if (own.length) add('Your own land, ' + list(own.map(function (x) { return x.name; })) + ',',
       'drawn on the map, takes the place of the land, roads and buildings OpenStreetMap shows under ' + (own.length > 1 ? 'it, each' : 'it') + ' at its own factor and price' +
