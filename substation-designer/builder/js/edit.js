@@ -9,6 +9,7 @@ import { eqFits, itemFits } from './rules.js';
 import { layout } from './layout.js';
 import { gap, run, legOff, lenOf, diameterGeom, diameterEq } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
+import { isIndoor } from './indoor.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -29,8 +30,10 @@ export function freeCol(y, near) {
 }
 
 const KIND_NAME = { line: 'Line', cable: 'Cable', tx: 'Transformer', coupler: 'Bus coupler', spare: 'Future bay' };
+// A switchboard's panels go by what they do
+const PANEL_NAME = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare panel' };
 function nextName(y, kind, preferred) {
-  const base = KIND_NAME[kind] || 'Bay';
+  const base = (isIndoor(y) ? PANEL_NAME[kind] : KIND_NAME[kind]) || 'Bay';
   if (kind === 'coupler' || kind === 'spare') return base;
   const used = name => y.bays.some(b => b.name === name || b.name.includes('(' + name + ',') ||
     b.name.includes('(' + name + ')') || b.name.includes(', ' + name + ')'));
@@ -42,6 +45,7 @@ function nextName(y, kind, preferred) {
 /* The equipment of a new bay of this kind, for the yard it joins: tied to the yard's busbars the
    way its scheme ties them. */
 export function bayEquipment(d, y, kind, side) {
+  if (isIndoor(y)) return panelEquipment(d, y, kind);
   const c = figs(y), sf = safety(y), o = { dsType: y.dsType || 'cb', cbType: 'cb' };
   const pg = o.dsType === 'pg';
   const buses = y.buses.slice();
@@ -89,14 +93,51 @@ export function bayEquipment(d, y, kind, side) {
   return eq;
 }
 
+/* A switchboard panel's equipment, as Quick start makes it: a gas-insulated panel's busbar side is
+   a three-position switch, a metal-clad panel's breaker is withdrawable and isolates by racking out.
+   A feeder ends in its cable terminations, an incomer has its voltage transformers too; a bus
+   section's breaker is on the first busbar section and its riser on the next. */
+function panelEquipment(d, y, kind) {
+  const buses = y.buses.slice(), b1 = buses[0] ? buses[0].id : null;
+  const at = (list, bus) => list.map((e, i) => newEl(d, e.type, R2(0.3 * (i + 1)), Object.assign({ desig: e.desig }, e.bus ? { bus: e.bus } : {})));
+  const head = y.indoor === 'gis' ? [{ type: 'ds', desig: 'Q1', bus: b1 }, { type: 'cb', desig: 'Q0' }] : [{ type: 'cb', desig: 'Q0', bus: b1 }];
+  if (kind === 'spare') return [];
+  if (kind === 'vt') return at([{ type: 'vt', desig: 'T5', bus: b1 }]);
+  if (kind === 'coupler') {
+    const b2 = buses[1] ? buses[1].id : b1;
+    return at([{ type: 'cb', desig: 'Q0', bus: b1 }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q2', bus: b2 }]);
+  }
+  const mid = kind === 'tx' ? [{ type: 'ct', desig: 'T1' }, { type: 'vt', desig: 'T5' }] : [{ type: 'ct', desig: 'T1' }];
+  return at([...head, ...mid, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]);
+}
+
 export function addBay(d, yardId, kind, opts = {}) {
   const y = d.yards.find(v => v.id === yardId) || d.yards[0];
   if (!y) return null;
-  const side = opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' ? -1 : 1);
+  const side = opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' && !isIndoor(y) ? -1 : 1);
   const col = freeCol(y, opts.col);
   const bay = { id: nextId(d, 'b'), name: nextName(y, kind), kind, col, side, eq: bayEquipment(d, y, kind, y.scheme === 'bh' ? 1 : side) };
   if (y.scheme === 'bh') bay.side = 1;
   y.bays.push(bay);
+  if (isIndoor(y)) {
+    // The panel hangs on the busbar section its place in the line-up is on (the nearest, past
+    // the end of the board), and that section runs on to take it
+    const dist = B => B.from != null && col < B.from ? B.from - col : B.to != null && col > B.to ? col - B.to : 0;
+    const B = y.buses.slice().sort((a, b) => dist(a) - dist(b))[0];
+    if (B) {
+      const b1 = y.buses[0].id, i = y.buses.indexOf(B), next = y.buses[i + 1] || y.buses[i - 1] || B;
+      for (const e of bay.eq) if (e.bus) e.bus = kind === 'coupler' && e.desig === 'Q2' ? next.id : e.bus === b1 ? B.id : e.bus;
+      if (B.from != null && col < B.from) B.from = col;
+      if (B.to != null && col > B.to) B.to = col;
+    }
+    // An incomer is fed from the LV side of a transformer of its voltage no other bay takes
+    if (kind === 'tx') {
+      const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds && b.feeds.w === 'lv').map(b => b.feeds.item));
+      const it = d.items.find(i => i.type === 'tx' && !taken.has(i.id) && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv);
+      if (it) bay.feeds = { item: it.id, w: 'lv' };
+    }
+    return bay.id;
+  }
   if (kind === 'tx') addTransformerFor(d, y, bay);
   return bay.id;
 }
@@ -131,7 +172,7 @@ export function duplicateBay(d, bayId) {
   for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
   delete bay.inline; delete bay.span;
   y.bays.push(bay);
-  if (src.feeds && src.feeds.w === 'hv') { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
+  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
   else delete bay.feeds;
   return bay.id;
 }
@@ -283,7 +324,8 @@ export function moveBay(d, bayId, col, side) {
     const c1 = b.col, s1 = b.side;
     b.col = c2; b.side = s2;
     if (s2 !== s1) for (const e of b.eq) if (e.bus) { const bus = y.buses.find(u => u.id === e.bus); if (bus) e.x = R2(s2 * bus.s); }
-    if (!b.feeds) return;
+    // (a switchboard panel moves along the line-up alone: its transformer stays where it stands)
+    if (!b.feeds || isIndoor(y)) return;
     const it = d.items.find(i => i.id === b.feeds.item);
     if (!it) return;
     const r = y.rot * D2R, du = (c2 - c1) * W;
@@ -294,7 +336,7 @@ export function moveBay(d, bayId, col, side) {
       it.rot = ((it.rot + 180) % 360 + 360) % 360;
     } else { it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r)); }
   };
-  if (y.scheme === 'bh') side = 1;
+  if (y.scheme === 'bh' || isIndoor(y)) side = 1;
   place(bay, col, side);
   if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
   return true;

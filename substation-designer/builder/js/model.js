@@ -4,7 +4,7 @@
    reads any older or partial design without throwing.
 
    design { v, meta, site, draw, yards[], items[], seq }
-   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, fig{}, clr{}, buses[], bays[] }
+   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, fig{}, clr{}, buses[], bays[] }
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
@@ -13,7 +13,7 @@
           land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
           the fence is set in from it by fence, as before they existed                        */
 
-import { CLASSES, classOf, levelsFor, ratingsOf } from './classes.js';
+import { CLASSES, classOf, levelsFor, ratingsOf, mvClass } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
@@ -127,6 +127,13 @@ export function normalise(src) {
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
       fig: {}, clr: { basis: y.clr && (y.clr.basis === 'custom' || y.clr.basis === 'au') ? y.clr.basis : 'iec' }, buses: [], bays: [],
     };
+    if (y.indoor === 'mc' || y.indoor === 'gis') yard.indoor = y.indoor;   // indoor switchgear (indoor.js); absent, an outdoor switchyard
+    // A switchboard below 33 kV keeps its own voltage (6.6, 11, 20 kV...), which no outdoor class has
+    if (yard.indoor && num(y.kv, 0) > 0 && num(y.kv, 0) < 30) {
+      const m = mvClass(num(y.kv, 11)), top = levelsFor(num(y.Um, m.Um)).slice(-1)[0];
+      yard.kv = m.kv; yard.Um = num(y.Um, m.Um); yard.LI = num(y.LI, top.LI); yard.SI = 0;
+      if (!str(y.name, '')) yard.name = m.kv + ' kV switchgear';
+    }
     if (y.fig && typeof y.fig === 'object') for (const k of Object.keys(y.fig)) if (isFinite(+y.fig[k]) && +y.fig[k] > 0) yard.fig[k] = +y.fig[k];
     if (y.clr) for (const k of ['Npe', 'Npp', 'hAdd', 'eAdd']) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k];
     for (const b of Array.isArray(y.buses) ? y.buses : []) {

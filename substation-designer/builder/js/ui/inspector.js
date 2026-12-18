@@ -5,7 +5,8 @@
 
 import { DEFS, BAY_KINDS, resolveParams } from '../library.js';
 import { busTieOk, EQ_RULES } from '../rules.js';
-import { CLASSES, levelsFor, safety, classOf } from '../classes.js';
+import { CLASSES, MV_CLASSES, mvClass, levelsFor, safety, classOf } from '../classes.js';
+import { isIndoor, lineup, GEAR, gearText, partName, gearOf } from '../indoor.js';
 import { SCHEMES, figs, findAny } from '../model.js';
 import { SHEETS, SCALES } from '../sheet.js';
 import { ratingsOf } from '../classes.js';
@@ -19,6 +20,8 @@ import { outlineWords } from '../outline.js';
 import { txCabled, retermTx, retermLine } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
+// What a switchboard panel takes (rules.js INDOOR_EQ)
+const PANEL_PARTS = ['cb', 'ds', 'es', 'ct', 'vt', 'sa', 'cse'];
 const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
 const FIG = [
   ['W', 'Bay width', 'm', 'Centre to centre of two bays along the busbars.'],
@@ -54,7 +57,7 @@ export function createInspector(app, host) {
     }
     if (f && (f.kind === 'el' || f.kind === 'item')) {
       const R = f.kind === 'el' ? app.S.els[app.sel] : app.S.items[app.sel];
-      if (R) host.appendChild(reviewPanel(R));
+      if (R && !R.indoor) host.appendChild(reviewPanel(R));
     }
     host.dataset.key = key;
     const panels = host.closest('.sdb-panels');
@@ -184,6 +187,7 @@ export function createInspector(app, host) {
 
   /* ---- A switchyard ---- */
   function yardPanel(y) {
+    if (isIndoor(y)) return boardPanel(y);
     const c = figs(y), c0 = classOf(y.kv), sf = safety(y);
     const set = (label, fn) => edit(label, d => { const f = findAny(d, y.id); if (f) fn(f.yard, d); });
     const wrap = h('div');
@@ -253,6 +257,77 @@ export function createInspector(app, host) {
     return wrap;
   }
 
+  /* ---- An indoor switchboard ----
+     Its voltage from the medium-voltage series too, the kind of gear, the room round the panels
+     (figures kept in the yard's figures, so Restore defaults clears them with the rest), and its
+     panels, added as a switchboard's are. */
+  const ROOM = [
+    ['aisle', 'Operating aisle', 'In front of the panels: room to rack a breaker out on its truck and to pass it, and the escape route (IEC 61936-1 7.5).'],
+    ['rear', 'Behind the panels', 'From the backs of the panels to the back wall, for the busbar and cable compartments\' covers and the pressure relief.'],
+    ['end', 'At each end', 'From the end panels to the end walls.'],
+    ['room', 'Room height', 'Floor to ceiling. The arc gas duct over the panels and its outlet need the space above them.'],
+    ['ext', 'Kept for extension', 'Floor kept clear at the end of the line-up for future panels. Two panels\' width unless you type one.'],
+  ];
+  function boardPanel(y) {
+    const c = figs(y), G = lineup(app.d, y), fig = y.fig || {};
+    const G0 = lineup(app.d, Object.assign({}, y, { fig: Object.fromEntries(Object.entries(fig).filter(([k]) => !ROOM.some(r => r[0] === k))) }));
+    const set = (label, fn) => edit(label, d => { const f = findAny(d, y.id); if (f) fn(f.yard, d); });
+    const wrap = h('div');
+    wrap.appendChild(crumbs([]));
+    wrap.appendChild(head('yard', 'bays', y.name, GEAR[G.gear].short + ' switchboard, ' + y.kv + ' kV'));
+    const rt = ratingsOf(y.Um);
+    const rate = (k, label, unit, tip, min, max) => num({ label, unit, value: c[k], def: rt[k], custom: y.fig && y.fig[k] > 0, min, max, step: k === 'Ik' || k === 'tk' ? 0.5 : 50, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) });
+    const kvs = MV_CLASSES.concat(CLASSES.filter(k => k.kv > 33 && k.Um <= 170));
+    const lv = levelsFor(y.Um), lvOpts = lv.map(l => [l.LI + '|' + l.SI, l.SI ? 'LIWV ' + l.LI + ' kV, SIWV ' + l.SI + ' kV' : 'LIWV ' + l.LI + ' kV']);
+    const gears = [['mc', GEAR.mc.label], ['gis', GEAR.gis.label]].filter(o => o[0] === 'gis' || y.Um <= 40.5);
+    wrap.appendChild(group('Switchboard',
+      text({ label: 'Name', value: y.name, onChange: v => set('Rename the switchboard', yy => { yy.name = v || yy.name; }) }),
+      two(select({ label: 'Nominal voltage', value: y.kv, opts: kvs.map(k => [k.kv, k.kv + ' kV (Um ' + k.Um + ')']), tip: 'The panels\' size and the room round them follow the voltage, and the gear: metal-clad air-insulated is made to 40.5 kV, gas-insulated above that.',
+        onChange: v => set('Change the voltage', yy => { const k = +v < 30 ? mvClass(+v) : classOf(+v); yy.kv = k.kv; yy.Um = k.Um; const l = levelsFor(k.Um); yy.LI = l[l.length - 1].LI; yy.SI = l[l.length - 1].SI || 0; if (k.Um > 40.5) yy.indoor = 'gis'; }) }),
+        select({ label: 'Insulation level', value: y.LI + '|' + y.SI, opts: lvOpts, tip: 'The rated withstand voltages of the panels.', onChange: v => set('Change the insulation level', yy => { const [a, b] = v.split('|').map(Number); yy.LI = a; yy.SI = b; }) })),
+      select({ label: 'Switchgear', value: y.indoor, opts: gears, sub: gearText(y),
+        tipOpts: { mc: 'IEC 62271-200 LSC2B-PM: a breaker on a truck in each panel, racked out to isolate; busbars, breaker and cable each in a compartment of its own. Deep panels, a wide aisle.', gis: 'Busbars and breakers sealed in SF6 or dry air: a three-position switch isolates and earths, the breaker is fixed. Narrow, shallow panels, a smaller room.' },
+        onChange: v => set('Change the switchgear', yy => { yy.indoor = v; }) }),
+      two(num({ label: 'Origin east', unit: 'm', value: y.x, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchboard', yy => { yy.x = v || 0; }) }),
+        num({ label: 'Origin north', unit: 'm', value: y.y, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchboard', yy => { yy.y = v || 0; }) })),
+      two(rate('Ir', 'Busbar rated current', 'A', 'The busbars\' rated normal current (IEC 62271-1). Unless you type one, the largest transformer\'s LV current, rounded up to a standard rating.', 50, 20000),
+        rate('Irf', 'Feeder rated current', 'A', 'The rated normal current of a feeder panel. An incomer follows its transformer.', 50, 20000)),
+      two(rate('Ik', 'Short-time withstand', 'kA', 'The short-time withstand current of the panels, the board\'s short-circuit level.', 1, 100),
+        rate('tk', 'Duration', 's', 'How long the short-time withstand current is carried, 1 s or 3 s.', 0.1, 10)),
+      select({ label: 'Panels run', value: y.rot, opts: [[0, 'East–west, aisle to the south'], [90, 'North–south, aisle to the east'], [180, 'West–east, aisle to the north'], [270, 'South–north, aisle to the west']], onChange: v => set('Turn the switchboard', yy => { yy.rot = +v; }) })));
+    const rg = group(h('div', { class: 'group-title' }, 'The room', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every figure back to the default for this gear', onclick: () => set('Restore the room figures', yy => { for (const [k] of ROOM) delete yy.fig[k]; }) })));
+    const rows = ROOM.map(([k, label, tip]) => num({ label, unit: 'm', value: k === 'ext' ? G.ext : G[k], def: k === 'ext' ? G0.ext : G0[k], custom: fig[k] > 0, min: k === 'ext' ? 0.1 : 0.2, max: k === 'ext' ? 40 : 15, step: 0.05, tip,
+      onChange: v => set('Change ' + label.toLowerCase(), yy => { yy.fig = yy.fig || {}; if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) }));
+    for (let i = 0; i < rows.length; i += 2) rg.appendChild(two(rows[i], rows[i + 1] || h('div')));
+    const dl = h('dl', { class: 'sdb-figs' });
+    const fg = (k, v) => { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); };
+    const o = G.outer, r = G.inner;
+    fg('Panels', G.panels.length + ', ' + R2(G.Lp) + ' m in line');
+    fg('Panel depth and height', R2(G.D) + ' × ' + R2(G.H) + ' m');
+    fg('Room inside', R2(r.u1 - r.u0) + ' × ' + R2(r.s1 - r.s0) + ' × ' + R2(G.room) + ' m');
+    fg('Building outside', R2(o.u1 - o.u0) + ' × ' + R2(o.s1 - o.s0) + ' m, ' + R2(G.Hr) + ' m high');
+    fg('Cable trench', R2(G.F - G.trench.z) + ' m below the floor');
+    fg('Busbars', G.Ibus + ' A');
+    rg.appendChild(dl);
+    wrap.appendChild(rg);
+    // Busbar sections
+    const bl = h('div', { class: 'sdb-list' });
+    for (const b of y.buses) bl.appendChild(row(b.id, b.name, b.from != null ? 'columns ' + (b.from + 1) + ' to ' + (b.to + 1) : 'the whole board', null, [iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
+    if (!y.buses.length) bl.appendChild(h('div', { class: 'sdb-empty', text: 'No busbar. Every panel hangs on a busbar section.' }));
+    wrap.appendChild(group('Busbar sections', bl));
+    // Panels
+    const bays = y.bays.slice().sort((a, b) => a.col - b.col);
+    const bayl = h('div', { class: 'sdb-list' });
+    const KIND = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare' };
+    for (const b of bays) bayl.appendChild(row(b.id, b.name, (KIND[b.kind] || 'Panel') + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1),
+      [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
+    const adds = h('div', { class: 'sdb-adds' });
+    for (const [k, label] of [['cable', 'Feeder'], ['tx', 'Incomer'], ['vt', 'Busbar VT'], ['coupler', 'Bus section'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
+    wrap.appendChild(group('Panels', bayl, adds));
+    wrap.appendChild(actions(delBtn('Delete the switchboard', y.id)));
+    return wrap;
+  }
+
   /* ---- A busbar ---- */
   function busPanel(y, b) {
     const c = figs(y);
@@ -262,8 +337,15 @@ export function createInspector(app, host) {
     const colOpts = [['', 'Every bay']].concat(Array.from({ length: maxC + 1 }, (_, i) => [String(i), 'Column ' + (i + 1)]));
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name]]));
-    wrap.appendChild(head('bus', 'bus', b.name, 'Busbar in ' + y.name, 'Drag it on the plan to move the whole switchyard.'));
-    wrap.appendChild(group('Busbar',
+    const board = isIndoor(y);
+    wrap.appendChild(head('bus', 'bus', b.name, (board ? 'Busbar section in ' : 'Busbar in ') + y.name, board ? 'It runs through the panels from its first to its last. Drag the board on the plan to move it.' : 'Drag it on the plan to move the whole switchyard.'));
+    if (board) {
+      const pOpts = [['', 'Every panel']].concat(Array.from({ length: maxC + 1 }, (_, i) => [String(i), 'Panel ' + (i + 1) + ' in the line-up']));
+      wrap.appendChild(group('Busbar section',
+        text({ label: 'Name', value: b.name, onChange: v => set('Rename the busbar', bb => { bb.name = v || bb.name; }) }),
+        two(select({ label: 'From', value: b.from != null ? String(b.from) : '', opts: pOpts, onChange: v => set('Change where the busbar starts', bb => { if (v === '') delete bb.from; else bb.from = +v; }) }),
+          select({ label: 'To', value: b.to != null ? String(b.to) : '', opts: pOpts, onChange: v => set('Change where the busbar ends', bb => { if (v === '') delete bb.to; else bb.to = +v; }) }))));
+    } else wrap.appendChild(group('Busbar',
       text({ label: 'Name', value: b.name, onChange: v => set('Rename the busbar', bb => { bb.name = v || bb.name; }) }),
       two(num({ label: 'Offset across', unit: 'm', value: b.s, min: -200, max: 200, step: 0.5, tip: 'From the yard origin, across the busbars. Bays on the front side run out from the largest.', onChange: v => set('Move the busbar', bb => { bb.s = v || 0; }) }),
         num({ label: 'Height', unit: 'm', value: b.z != null ? b.z : c.busZ, def: c.busZ, custom: b.z != null, min: 2, max: 40, step: 0.1, onChange: v => set('Change the busbar height', bb => { if (v == null) delete bb.z; else bb.z = v; }) })),
@@ -296,10 +378,13 @@ export function createInspector(app, host) {
     const set = (label, fn) => edit(label, d => { const f = findAny(d, bay.id); if (f) fn(f.bay, f.yard, d); });
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name]]));
-    const kindName = BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
-    wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, 'Drag it on the plan to another column. Double-click it for its section.'));
+    const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: 'Bus section', spare: 'Spare panel' };
+    const kindName = board ? PANEL[bay.kind] || 'Panel' : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
+    wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, board ? 'Double-click it for its section. Its place in the line-up is set below.' : 'Drag it on the plan to another column. Double-click it for its section.'));
     const g = group('Bay', text({ label: 'Name', value: bay.name, onChange: v => set('Rename the bay', b => { b.name = v || b.name; }) }));
-    if (!bay.inline) {
+    if (!bay.inline && board) {
+      g.appendChild(num({ label: 'Place in the line-up', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the first panel. The panels close up in this order.', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }));
+    } else if (!bay.inline) {
       g.appendChild(two(num({ label: 'Column', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the west end of the busbars (or the start, turned).', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }),
         select({ label: 'Side', value: bay.side, opts: [[1, 'Front'], [-1, 'Back']], onChange: v => app.moveBay(bay.id, bay.col, +v) })));
     }
@@ -316,11 +401,12 @@ export function createInspector(app, host) {
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
     const el = h('div', { class: 'sdb-list' });
-    for (const e of list) el.appendChild(row(e.id, e.desig || DEFS[e.type].desig, (DEFS[e.type].short || DEFS[e.type].name) + (e.bus ? ', on ' + busName(y, e.bus) : '') + (e.link ? ', spanned' : ''), e.x.toFixed(2) + ' m', [iconBtn('trash', 'Delete ' + (e.desig || 'it'), () => app.remove(e.id))]));
-    if (!list.length) el.appendChild(h('div', { class: 'sdb-empty', text: bay.kind === 'spare' ? 'A future bay: the column is kept for it. Add equipment when it is built.' : 'No equipment yet. Drag some in from the Components panel.' }));
+    const pn = t => board ? partName(t, gearOf(y), y.Um > 40.5) || DEFS[t].name : DEFS[t].short || DEFS[t].name;
+    for (const e of list) el.appendChild(row(e.id, e.desig || DEFS[e.type].desig, pn(e.type) + (e.bus ? ', on ' + busName(y, e.bus) : '') + (e.link ? ', spanned' : ''), board ? null : e.x.toFixed(2) + ' m', [iconBtn('trash', 'Delete ' + (e.desig || 'it'), () => app.remove(e.id))]));
+    if (!list.length) el.appendChild(h('div', { class: 'sdb-empty', text: bay.kind === 'spare' ? (board ? 'A spare panel: its place is kept in the line-up. Fit it out when it is needed.' : 'A future bay: the column is kept for it. Add equipment when it is built.') : 'No equipment yet. Drag some in from the Components panel.' }));
     const typeSel = h('select', { class: 'sel-sm', 'aria-label': 'Equipment to add' });
-    for (const t of Object.keys(DEFS)) if (DEFS[t].kind === 'bay') typeSel.appendChild(h('option', { value: t, text: DEFS[t].name }));
-    wrap.appendChild(group('Equipment, from the busbars out', el, h('div', { class: 'sdb-adds' }, typeSel, h('button', { type: 'button', class: 'sdb-add', text: '+ Add', onclick: () => app.addEquipment(typeSel.value, bay.id) }))));
+    for (const t of Object.keys(DEFS)) if (DEFS[t].kind === 'bay' && (!board || PANEL_PARTS.includes(t))) typeSel.appendChild(h('option', { value: t, text: pn(t) }));
+    wrap.appendChild(group(board ? 'In the panel, from the busbar out' : 'Equipment, from the busbars out', el, h('div', { class: 'sdb-adds' }, typeSel, h('button', { type: 'button', class: 'sdb-add', text: '+ Add', onclick: () => app.addEquipment(typeSel.value, bay.id) }))));
     wrap.appendChild(actions(
       btn('Section', () => app.showSection('sec:' + bay.id), 'view'),
       bay.inline ? null : btn('Duplicate', () => app.duplicate(bay.id), 'duplicate'),
@@ -349,14 +435,17 @@ export function createInspector(app, host) {
   }
 
   /* ---- Parameters of a component ---- */
-  function params(defn, P, c, apply) {
+  // only: the parameters to show (a switchboard part shows its ratings alone); defs: defaults the
+  // model works out beyond the part's own (a panel's rating, a station service cable)
+  function params(defn, P, c, apply, { only, defs } = {}) {
     const R = resolveParams(defn, P, c);
     const out = [];
     for (const p of defn.params) {
-      if (p.hide || (p.when && !p.when(R))) continue;
+      if (p.hide || (p.when && !p.when(R)) || (only && !only.includes(p.k))) continue;
       const has = P && P[p.k] !== undefined && P[p.k] !== null && P[p.k] !== '';
       const without = Object.assign({}, P); delete without[p.k];
-      const def = resolveParams(defn, without, c)[p.k];
+      const def = defs && defs[p.k] != null ? defs[p.k] : resolveParams(defn, without, c)[p.k];
+      if (!has && defs && defs[p.k] != null) R[p.k] = defs[p.k];
       const label = p.label || p.k;
       if (p.opts) out.push(select({ label, value: R[p.k], def, custom: has, opts: p.opts, tip: p.tip, tipOpts: p.tipOpts, onChange: v => apply('Change ' + label.toLowerCase(), PP => { if (v == null) delete PP[p.k]; else PP[p.k] = v; }) }));
       else if (p.text) out.push(text({ label, value: R[p.k], tip: p.tip, onChange: v => apply('Change ' + label.toLowerCase(), PP => { if (!v) delete PP[p.k]; else PP[p.k] = v; }) }));
@@ -371,8 +460,29 @@ export function createInspector(app, host) {
     return g;
   }
 
+  /* ---- A part of a switchboard panel: its designation, the busbar it plugs onto, its ratings ---- */
+  const PANEL_KEYS = ['state', 'Ir', 'Isc', 'Ik', 'ratio', 'cores', 'cls', 'Ur', 'cable'];
+  function panelPartPanel(y, bay, e) {
+    const defn = DEFS[e.type], c = figs(y), R = app.S.els[e.id], gear = gearOf(y), nm = partName(e.type, gear, y.Um > 40.5) || defn.name;
+    const set = (label, fn) => edit(label, d => { const f = findAny(d, e.id); if (f) fn(f.el, f.bay, f.yard); });
+    const wrap = h('div');
+    wrap.appendChild(crumbs([[y.id, y.name], [bay.id, bay.name]]));
+    wrap.appendChild(head(e.type, defn.group, (e.desig || defn.desig) + ', ' + nm, nm + ' in ' + bay.name, 'Inside the panel, where the gear puts it. Its ratings follow the panel until you type your own.'));
+    const busOpts = busTieOk(e.type) || e.bus ? [['', 'None']].concat(y.buses.map(b => [b.id, b.name])) : [['', 'None (behind the breaker)']];
+    wrap.appendChild(group('In the panel',
+      two(text({ label: 'Designation', value: e.desig, tip: 'IEC 81346 letter code: Q0 breaker, Q1 busbar disconnector, Q8 earthing, T1 CTs, T5 VTs, X1 cable terminations.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
+        select({ label: 'On busbar', value: e.bus || '', opts: busOpts, tip: 'What plugs onto the busbar: the breaker in a metal-clad panel, the three-position switch in a gas-insulated one, a busbar VT.', onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) }))));
+    const apply = (label, fn) => set(label, el => { el.P = Object.assign({}, el.P); fn(el.P); });
+    const defs = R ? { Ir: R.P.Ir, cable: R.P.cable } : {};
+    const fields = params(defn, e.P, c, apply, { only: PANEL_KEYS, defs });
+    wrap.appendChild(group(h('div', { class: 'group-title' }, 'Rating', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every rating back to the panel\'s', onclick: () => set('Restore defaults', el => { el.P = {}; }) })), ...(fields.length ? fields : [h('div', { class: 'sdb-empty', text: 'Nothing to set: it is sized with its panel.' })])));
+    wrap.appendChild(actions(btn('Section', () => app.showSection('sec:' + bay.id), 'view'), delBtn('Delete', e.id)));
+    return wrap;
+  }
+
   /* ---- A piece of bay equipment ---- */
   function elPanel(y, bay, e) {
+    if (isIndoor(y)) return panelPartPanel(y, bay, e);
     const defn = DEFS[e.type], c = figs(y);
     const set = (label, fn) => edit(label, d => { const f = findAny(d, e.id); if (f) fn(f.el, f.bay, f.yard); });
     const wrap = h('div');

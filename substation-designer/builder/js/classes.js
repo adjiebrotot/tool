@@ -19,12 +19,12 @@
    air-insulated outdoor yard, not rules: every one is a parameter the reader can change. */
 
 // Range I: N (mm, outdoor) by rated lightning impulse withstand voltage (kV peak).
-export const N_RANGE1 = { 75: 150, 95: 160, 125: 220, 145: 270, 170: 320, 250: 480, 325: 630, 450: 900,
+export const N_RANGE1 = { 40: 60, 60: 90, 75: 150, 95: 160, 125: 220, 145: 270, 170: 320, 250: 480, 325: 630, 450: 900,
   550: 1100, 650: 1300, 750: 1500, 850: 1700, 950: 1900, 1050: 2100 };
 
 // Range I: the standard lightning impulse levels each Um is offered with (IEC 60071-1 Table 2).
 export const RANGE1 = [
-  { Um: 12, LI: [75] }, { Um: 24, LI: [95, 125] }, { Um: 36, LI: [145, 170] }, { Um: 52, LI: [250] },
+  { Um: 3.6, LI: [40] }, { Um: 7.2, LI: [60] }, { Um: 12, LI: [75] }, { Um: 17.5, LI: [95] }, { Um: 24, LI: [95, 125] }, { Um: 36, LI: [145, 170] }, { Um: 52, LI: [250] },
   { Um: 72.5, LI: [325] }, { Um: 123, LI: [450, 550] }, { Um: 145, LI: [550, 650] },
   { Um: 170, LI: [650, 750] }, { Um: 245, LI: [850, 950, 1050] },
 ];
@@ -68,6 +68,16 @@ export const CLASSES = [
   { kv: 400, Um: 420,  LI: 1425, SI: 1050, p: 7.5, W: 26.0, pitch: 10.0, sup: 3.5,  ins: 3.65, busZ: 15.5, spanZ: 21.5, bp: 6.5, cond: 0.040, tube: 0.250 },
   { kv: 500, Um: 550,  LI: 1550, SI: 1175, p: 9.0, W: 31.0, pitch: 12.0, sup: 3.8,  ins: 4.60, busZ: 18.0, spanZ: 25.0, bp: 8.0, cond: 0.046, tube: 0.250 },
 ];
+
+/* The voltages an indoor switchboard can also be (indoor.js), under the outdoor classes: kv the
+   nominal system voltage, Um the rated voltage of its switchgear (IEC 62271-1). */
+export const MV_CLASSES = [
+  { kv: 3.3, Um: 3.6 }, { kv: 6.6, Um: 7.2 }, { kv: 10, Um: 12 }, { kv: 11, Um: 12 }, { kv: 13.8, Um: 17.5 },
+  { kv: 15, Um: 17.5 }, { kv: 20, Um: 24 }, { kv: 22, Um: 24 }, { kv: 33, Um: 36 },
+];
+export function mvClass(kv) {
+  return MV_CLASSES.reduce((a, b) => Math.abs(b.kv - kv) < Math.abs(a.kv - kv) ? b : a);
+}
 
 export function classOf(kv) {
   let best = CLASSES[0];

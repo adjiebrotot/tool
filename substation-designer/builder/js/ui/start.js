@@ -177,6 +177,11 @@ export function createStart(app, overlay, body) {
       if (qb.lvMode === 'outdoor') lvSide.appendChild(two(at('lvFeeders', num({ label: 'Feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) })),
         qb.lvFeeders > 0 ? at('feederConn', select({ label: 'Feeder connection', value: qb.feederConn,
           opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) })) : h('div')));
+      if (qb.lvMode === 'indoor') lvSide.appendChild(two(at('lvFeeders', num({ label: 'Feeder panels', value: qb.lvFeeders, min: 0, max: 24, step: 1, tip: 'Outgoing cable feeders on the switchboard, shared between its busbar sections. Incomers, bus sections, busbar VTs and station service panels come on top.', onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) })),
+        at('lvGear', select({ label: 'Switchgear type', value: qb.lvGear || 'auto', opts: [['auto', 'Metal-clad to 24 kV, gas-insulated above'], ['mc', 'Metal-clad, air-insulated'], ['gis', 'Gas-insulated']].filter(([k]) => k !== 'mc' || qb.lv <= 33 || qb.lvGear === 'mc'), tip: '', tipOpts: {
+          auto: 'the usual choice at each voltage: withdrawable breakers in air-insulated panels up to 24 kV, gas-insulated panels at 33 kV and above.',
+          mc: 'withdrawable vacuum breakers in air-insulated, metal-clad panels (IEC 62271-200), made up to 40.5 kV. Deeper panels and a wider aisle.',
+          gis: 'fixed breakers in gas-insulated panels, narrow and shallow, for a smaller building.' }, onChange: v => set('lvGear', v) }))));
       left.appendChild(lvSide);
     }
 
@@ -335,7 +340,9 @@ export function createStart(app, overlay, body) {
     if (o.txs) parts.push(o.txs + ' × ' + o.mva + ' MVA ' + o.kv + '/' + o.lv + ' kV transformer' + (o.txs > 1 ? 's' : ''));
     if (o.spares) parts.push(o.spares + ' future bay' + (o.spares > 1 ? 's' : ''));
     if (!n) return 'Add a line, cable or transformer bay.';
-    return SCHEMES[o.scheme] + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.';
+    const nf = Math.max(0, Math.round(+o.lvFeeders || 0));
+    const board = o.txs && o.lvMode === 'indoor' ? ' Indoor ' + o.lv + ' kV switchboard: ' + o.txs + (o.txs > 1 ? ' incomers, ' : ' incomer, ') + nf + (nf === 1 ? ' feeder.' : ' feeders.') : '';
+    return SCHEMES[o.scheme] + ' at ' + o.kv + ' kV: ' + parts.join(', ') + '.' + board;
   }
 
   return { open, close, get isOpen() { return !overlay.hidden; } };

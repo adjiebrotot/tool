@@ -21,6 +21,7 @@ import { DEFS, stateOf, stateTag } from './library.js';
 import { SCHEMES } from './model.js';
 import { designations, eqTag } from './names.js';
 import { ratingsOf as CL_RT } from './classes.js';
+import { isIndoor, gearOf, GEAR } from './indoor.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
 const GAP = 1.8;            // between two stations along a bay
@@ -81,6 +82,19 @@ function contact(sc, F, kind, o, closed) {
   sc.pl([T(0, -2.2), T(0, -4.5)], C_EQ, o);
   if (kind === 'ds') sc.pl([T(-1.4, -2.2), T(1.4, -2.2)], C_EQ, o);
   else { sc.pl([T(-1, -3.2), T(1, -1.2)], C_EQ, o); sc.pl([T(-1, -1.2), T(1, -3.2)], C_EQ, o); }
+}
+// A withdrawable part's isolating contacts (a breaker or an isolating truck racked into a
+// metal-clad panel): a pair of chevrons each side of it, pointing out to the fixed contacts
+function plugs(sc, F, o) {
+  const T = F.T;
+  for (const sg of [1, -1]) for (const b of [3.0, 3.6]) sc.pl([T(-1.0, sg * b), T(0, sg * (b + 0.6)), T(1.0, sg * b)], C_EQ, o);
+}
+// ...on a breaker or truck of a metal-clad switchboard
+function withdrawable(sc, e, F) {
+  const R = sc.X.S.els && sc.X.S.els[e.id];
+  if (!R || !R.indoor || gearOf(R.yard) !== 'mc' || !['cb', 'cbdt', 'ds'].includes(e.type)) return;
+  plugs(sc, F, e.id);
+  sc.used.add('wd');
 }
 function bumps(F, b0, b1, n) {
   const pts = [], L = (b1 - b0) / n;
@@ -641,9 +655,14 @@ function endLen(E) {
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && E.tx.it.type;
-    return 4 + (t === 'tx' ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'reactor' ? 12 : 8);
+    return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (t === 'tx' ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'reactor' ? 12 : 8);
   }
   return (E.endType === 'cable' ? 11.5 : 7) + 2 + names * LINE;
+}
+// A switchboard panel's cable leaving for the transformer it feeds
+function panelCable(S, E) {
+  const R = E.endType === 'cable' && E.endEl && S && S.els && S.els[E.endEl.id];
+  return !!(R && R.indoor);
 }
 function extents(band) {
   const rows = band.rows, last = rows[rows.length - 1].y;
@@ -747,6 +766,24 @@ function drawBand(sc, band) {
   const sub = [SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
   sc.txt(xt, yt, y.name, FS.yard, 'sd-sb', 'end', y.id);
   sc.txt(xt, yt + 3.6, sub, FS.sub, 'sd-s sd-soft', 'end', y.id);
+  if (isIndoor(y)) {
+    // A switchboard: its panels inside one enclosure, dashed, cut by the cables that leave it
+    // Down to the last part held in a panel (its cable terminations), the equipment beyond stays out
+    const els = sc.X.S.els || {}, mine = s => s.e && els[s.e.id] && els[s.e.id].yard && els[s.e.id].yard.id === y.id;
+    const inner = B => {
+      const m = B.ends && B.ends[0], st = m ? m.st : [];
+      let k = st.length; while (k > 0 && !mine(st[k - 1])) k--;
+      const cab = m && m.endType === 'cable' && m.endEl && m.mode !== 'to' && m.mode !== 'zone' && m.mode !== 'lvzone' ? 3.9 : 1;
+      return (B.A && B.A.lead.length ? LEG : 0) + lenOf(st.slice(0, k)) + (k === st.length ? cab : 1);
+    };
+    const up = Math.max(6, ...band.bays.filter(B => B.kind !== 'inline' && B.dir < 0).map(inner));
+    const down = Math.max(6, ...band.bays.filter(B => B.kind !== 'inline' && B.dir > 0).map(inner), band.bays.some(B => B.kind === 'inline') ? 12 : 0);
+    const xs = band.bays.map(B => band.ox + B.x);
+    const x0 = Math.min(...segs.map(s => s.x0), ...xs) - 1, x1 = Math.max(...segs.map(s => s.x1), ...xs.map(v => v + 30));
+    const y0 = yTop - up - 6, y1 = yBot + down;
+    sc.pl([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], 'sd-thin sd-l', y.id, true);
+    sc.txt(x1 - 1.5, y0 + 3, upper(GEAR[gearOf(y)].label) + ', ' + (gearOf(y) === 'gis' && y.Um > 40.5 ? 'IEC 62271-203' : GEAR[gearOf(y)].std), FS.rt, 'sd-s sd-soft', 'end', y.id);
+  }
 }
 
 // The parts of a station row, along a bay at x from y0 in dir. Gives where it ends and the nodes
@@ -763,6 +800,7 @@ function drawStations(sc, x, y0, dir, st, o) {
       sc.pick(x - 3, ya, x + 3, yb, oe);
       series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
       sc.used.add(useOf(e));
+      withdrawable(sc, e, V(x, yc));
       eqLabel(sc, e, o, x + 3.8, yc, 'start', oe);
       if (e.type === 'ct') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'ct', x, y: yc });
       if (e.type === 'ds') esOf(sc, e, x, yc, dir, -1, o);
@@ -825,6 +863,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
       sc.pl([[xi, yb], [xi, yS - dir * 4.5]], C_COND, o);
       series(sc, e.type, V(xi, yS), e.id, 0, isClosed(e));
       sc.used.add(useOf(e));
+      withdrawable(sc, e, V(xi, yS));
       sc.pl([[xi, yS + dir * 4.5], [xi, yN]], C_COND, o);
       sc.dot([xi, yb], o);
       at(e.bus, xi);
@@ -890,6 +929,7 @@ function drawInline(sc, band, B, xc, Y, at) {
     sc.pick(x, yr - 3, x + s.len, yr + 3, e.id);
     series(sc, e.type, H(xm, yr), e.id, e.type === 'ct' ? coresOf((sc.X.S.els[e.id] || { P: {} }).P, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
     sc.used.add(useOf(e));
+    withdrawable(sc, e, H(xm, yr));
     const rl = ratingLines(sc, e);
     sc.txt(xm, yr - 4.6 - rl.length * RP, tagOf(sc, o, e), FS.el, 'sd-s', 'middle', e.id);
     rl.forEach((l, i) => sc.txt(xm, yr - 4.6 - (rl.length - 1 - i) * RP, clip(l), FS.rt, 'sd-s sd-soft', 'middle', e.id));
@@ -952,7 +992,9 @@ function endAt(sc, E, x, y, o) {
     return;
   }
   if (E.mode === 'decor') {
+    // An auxiliary transformer fed by cable: the panel's terminations and the cable, then the transformer
     const p = E.tx;
+    if (panelCable(sc.X.S, E)) y = cableEnd(sc, E, x, y, o);
     sc.pl([[x, y], [x, y + dir * 4]], C_COND, o);
     sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
     drawItem(sc, p, x, y + dir * 4, dir, E.B && E.B.bay.feeds ? E.B.bay.feeds.w : 'hv', E.d, E.S, false);
@@ -968,14 +1010,7 @@ function endAt(sc, E, x, y, o) {
   }
   let yy = y;
   if (E.endType === 'cable') {
-    const oe = E.endEl ? E.endEl.id : o;
-    sc.pl([[x, yy], [x, yy + dir * 0.8]], C_COND, o);
-    sc.pl([[x - 1.6, yy + dir * 0.8], [x + 1.6, yy + dir * 0.8], [x, yy + dir * 3.4], [x - 1.6, yy + dir * 0.8]], C_EQ, oe);
-    if (E.endEl) { sc.pick(x - 2, yy, x + 2, yy + dir * 3.4, oe); sc.txt(x + 3.4, yy + dir * 2 + 0.75, eqTag(sc.X.names, o, E.endEl.desig || 'X1'), FS.el, 'sd-s', 'start', oe); }
-    sc.txt(x + 3, yy + dir * 6.2 + 0.7, cableOf(sc, E.endEl), FS.rt, 'sd-s sd-soft', 'start', o);
-    sc.pl([[x, yy + dir * 3.4], [x, yy + dir * 8.5]], 'sd-cable sd-l', o);
-    sc.used.add('cse');
-    yy += dir * 8.5;
+    yy = cableEnd(sc, E, x, yy, o);
     sc.pl([[x, yy], [x, yy + dir * 1.5]], C_COND, o);
     arrow(sc, x, yy + dir * 1.5, dir, o);
     yy += dir * 3.8;
@@ -986,6 +1021,17 @@ function endAt(sc, E, x, y, o) {
     yy += dir * 6.8;
   }
   nameAt(sc, E.title, x, yy, dir, o);
+}
+// A cable sealing end, its tag and the cable below it; gives where the cable ends
+function cableEnd(sc, E, x, yy, o) {
+  const dir = E.dir, oe = E.endEl ? E.endEl.id : o;
+  sc.pl([[x, yy], [x, yy + dir * 0.8]], C_COND, o);
+  sc.pl([[x - 1.6, yy + dir * 0.8], [x + 1.6, yy + dir * 0.8], [x, yy + dir * 3.4], [x - 1.6, yy + dir * 0.8]], C_EQ, oe);
+  if (E.endEl) { sc.pick(x - 2, yy, x + 2, yy + dir * 3.4, oe); sc.txt(x + 3.4, yy + dir * 2 + 0.75, eqTag(sc.X.names, o, E.endEl.desig || 'X1'), FS.el, 'sd-s', 'start', oe); }
+  sc.txt(x + 3, yy + dir * 6.2 + 0.7, cableOf(sc, E.endEl), FS.rt, 'sd-s sd-soft', 'start', o);
+  sc.pl([[x, yy + dir * 3.4], [x, yy + dir * 8.5]], 'sd-cable sd-l', o);
+  sc.used.add('cse');
+  return yy + dir * 8.5;
 }
 function arrow(sc, x, y, dir, o) { sc.fill([[x - 1.2, y], [x + 1.2, y], [x, y + dir * 2.3]], 'sd-lvl', o); }
 
@@ -1150,6 +1196,7 @@ const KEY = [
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
   ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
+  ['wd', 'Withdrawable, its isolating contacts'],
 ];
 /* The rows of the key for the symbols used, from (x, y) down, at most maxH tall. */
 export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
@@ -1161,6 +1208,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
     const yc = y + i * rowH + rowH / 2 - 1;
     if (k === 'bus') sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], C_BUS);
     else if (['cb', 'ds'].includes(k)) series(sc, k, V(xs, yc, s), undefined, 0, true);
+    else if (k === 'wd') { series(sc, 'cb', V(xs, yc, s), undefined, 0, true); plugs(sc, V(xs, yc, s)); }
     else if (['cbo', 'dso'].includes(k)) series(sc, k.slice(0, 2), V(xs, yc, s));
     else if (['ct', 'lt'].includes(k)) series(sc, k, V(xs, yc, s));
     else if (k === 'esc') shunt(sc, 'es', V(xs, yc - 2.4, s * 0.95), undefined, true);

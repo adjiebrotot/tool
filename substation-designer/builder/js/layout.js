@@ -37,6 +37,7 @@ import { riser } from './parts/common.js';
 import { pickMesh, gridGeom, connectEarth } from './earth.js';
 import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid, segNear, pip, area as pgArea } from './plot.js';
 import { buildLines } from './lines.js';
+import { isIndoor, buildIndoor } from './indoor.js';
 
 const D2R = Math.PI / 180;
 
@@ -156,6 +157,7 @@ function busZ(c, bus) { return bus.z != null ? bus.z : c.busZ; }
 function busType(yard, bus) { return bus.type || yard.busType || 'strung'; }
 
 function buildYard(S, d, yard) {
+  if (isIndoor(yard)) return buildIndoor(S, d, yard);   // a switchboard in its building (indoor.js)
   const c = figs(yard), sf = safety(yard), Y = yard.rot * D2R, yx = yardXf(yard);
   const cols = yard.bays.filter(b => !b.inline).map(b => b.col);
   const inl = yard.bays.filter(b => b.inline);

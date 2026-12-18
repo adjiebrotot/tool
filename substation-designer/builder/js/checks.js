@@ -21,6 +21,7 @@ import { rollingSphere } from './shield.js';
 import { gridCalc, gridCurrent } from './earth.js';
 import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
+import { roleOf, gearText } from './indoor.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -31,6 +32,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
 
   // ---- Per yard: the basis, then each bay
   for (const yi of S.yards) {
+    if (yi.indoor) { indoorChecks(yi, S, add); continue; }   // a switchboard: its panels are type tested, its room is checked
     const y = yi.yard, sf = yi.sf, c = yi.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
     add('info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
     const bays = S.bays.filter(b => b.yardId === y.id);
@@ -102,6 +104,11 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const dd = polyDist(foot(A), foot(Bd));
       if (dd < G.other) add('error', Bd.item.id, A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
       else if (dd < G.combustible) add('info', Bd.item.id, (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
+    }
+    // The building of an indoor switchboard
+    for (const yi of S.yards) if (yi.house) {
+      const A = oily[i], G = oilClearance(A.P.oil), dd = polyDist(foot(A), yi.house), nmB = 'the ' + yi.yard.name + ' building';
+      if (dd < G.other) add('error', yi.id, A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
     }
   }
   // ---- What may connect to what, and what may stand where (rules.js)
@@ -196,6 +203,26 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const order = { error: 0, warn: 1, info: 2 };
   out.sort((a, b) => order[a.sev] - order[b.sev]);
   return out;
+}
+
+/* An indoor switchboard (indoor.js). Its panels are type tested as a whole (IEC 62271-200), so
+   clearances in air inside them are the maker's; what is checked is how the bays are tied, and
+   the room the board stands in: the operating aisle and the clear height. */
+function indoorChecks(yi, S, add) {
+  const y = yi.yard, G = yi.indoor, bays = S.bays.filter(b => b.yardId === y.id);
+  add('info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + ' panels in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
+  if (!y.buses.length && bays.length) add('warn', y.id, y.name + ' has no busbar', 'Add a busbar section so the panels have something to connect to.');
+  for (const b of bays) {
+    const bay = b.bay, role = roleOf(bay);
+    if (!b.placed.length) { if (role !== 'spare') add('info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
+    if (['inc', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
+    if ((role === 'inc' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
+    if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+  }
+  const minAisle = G.gear === 'mc' ? Math.round((0.55 * G.D + 1.2) * 10) / 10 : G.hv ? 2.0 : 1.4;
+  if (G.aisle < minAisle - 0.005) add('warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(G.aisle) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out on its service trolley, with room to pass it, needs about ' : 'Operating the panels and moving one in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions');
+  const minRoom = G.gear === 'mc' ? Math.max(3.0, G.Hd + 0.3) : G.H + 0.5;
+  if (G.room < minRoom - 0.005) add('warn', y.id, y.name + ': room too low', 'The clear height of the room is ' + m2(G.room) + ' m; ' + (G.gear === 'mc' ? 'the arc gas duct over the panels and its way out of the room need at least ' : 'lifting a panel into place and its pressure relief need at least ') + m2(minRoom) + ' m.', 'IEC 62271-200 internal arc classification, maker\'s installation instructions');
 }
 
 function bayChecks(b, yi, S, add) {

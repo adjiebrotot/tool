@@ -33,7 +33,7 @@ function norm(input) {
 const PART = {
   siteMode: 'site', W: 'site', D: 'site', plot: 'site', kv: 'bus', scheme: 'bus', busType: 'bus',
   lines: 'line', cables: 'cable', txs: 'tx', spares: 'spare', lv: 'lv', dsType: 'ds', cbType: 'cb',
-  mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder',
+  mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder', lvGear: 'lv',
   building: 'bld', masts: 'mast', roads: 'road', trenches: 'trench',
 };
 export const partOf = key => PART[key] || null;
@@ -317,6 +317,9 @@ function drawPlan(o, lite, multi) {
       const xa = Math.min(...xs) - 7, xb = Math.max(Math.max(...xs) + 7, xa + 20), yb = roadY + ts * 9;
       const y = ts > 0 ? yb : yb - 10;
       S.rect(xa, y, xb - xa, 10, 'pv-bld', 'lv', 0.6);
+      // The line-up of panels along the room, the aisle on the side away from the transformers
+      const np = Math.max(2, (+o.lvFeeders || 0) + 3 * Math.max(1, o.txs)), pw = (xb - xa - 3) / np, py = ts > 0 ? y + 1.2 : y + 4.8;
+      for (let i = 0; i < np; i++) S.rect(xa + 1.5 + i * pw, py, pw, 4, 'pv-eq', i < (+o.lvFeeders || 0) ? 'feeder' : 'lv');
       xs.forEach((x, j) => S.pl([[x, txs[j][1] + ts * bd * 0.24], [x, ts > 0 ? y : y + 10]], 'pv-cable', 'lvc'));
       lvBox = [xa, y, xb, y + 10];
       rows.push({ y: y + 5, s: o.lv + ' kV', k: 'lv' });
@@ -580,7 +583,7 @@ export function sldSketch(input, opt = {}) {
       const yL = ty + 22, PL = 18;
       const inc = txs.map(t => t[0]), feeders = [];
       const mid = txs.length > 1 ? (inc[Math.floor(txs.length / 2) - 1] + inc[Math.floor(txs.length / 2)]) / 2 : null;
-      if (o.lvSide === 'outdoor') {
+      if (o.lvSide === 'outdoor' || o.lvSide === 'indoor') {
         const free = x => inc.every(v => Math.abs(v - x) > 8) && (mid == null || Math.abs(mid - x) > 12);
         for (let x = inc[0] + PL / 2; feeders.length < o.lvFeeders && x < inc[0] + 2000; x += PL) if (free(x)) feeders.push(x);
       }
@@ -593,12 +596,12 @@ export function sldSketch(input, opt = {}) {
         dot(x, yL, 'feeder');
         wire([[x, yL], [x, yL + 16]], 'feeder');
         sym('cb', x, yL + 8, 'cb');
-        if (o.feederConn === 'open') sym('arrow', x, yL + 18, 'feeder', 180);
+        if (o.feederConn === 'open' && o.lvSide !== 'indoor') sym('arrow', x, yL + 18, 'feeder', 180);
         else { sym('pot', x, yL + 18, 'feeder'); S.line(x, yL + 21, x, yL + 28, 'pv-cable', 'feeder'); }
       });
       lab(xa - 5, yL + 3, o.lv + ' kV', 'end', 'lv');
       if (o.lvSide === 'indoor') {
-        S.rect(xa - 4, yL - 16, xb - xa + 8, 24, 'pv-dash', 'lv', 3);
+        S.rect(xa - 4, yL - 16, xb - xa + 8, feeders.length ? 37 : 24, 'pv-dash', 'lv', 3);
         lab(xb + 8, yL + 3, 'Indoor switchgear', 'start', 'lv');
       }
     }
