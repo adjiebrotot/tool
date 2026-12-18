@@ -70,6 +70,12 @@ export function climbing(g, x, y, wx, wy, z0, z1) {
    spacer about every 6 m. The centre line of the bundle is what the checks and the schedule use. */
 export function bundleN(Um) { return Um >= 500 ? 4 : Um >= 300 ? 2 : 1; }
 export const BUNDLE_SP = 0.45;
+// A transverse yoke binds the sub-conductors to the centre terminal.
+// The bay x axis is transverse to a bus and parallel to an overhead span.
+export function bundleClamp(g, p, c, transverse) {
+  const w = BUNDLE_SP + 0.08, h = bundleN(c.Um) === 4 ? w : 0.1;
+  g.box(p[0], p[1], p[2]-h/2, transverse ? w : 0.12, transverse ? 0.12 : w, h, 'alu');
+}
 /* The primitives of a bundle of n round about the centre line pts (r each): the sub-conductor
    tubes, offset square to the run in plan (and in height for a quad), and the spacers. A run that
    is plumb takes the direction of the last one that was not. Taper t0 / t1 (m) brings the bundle

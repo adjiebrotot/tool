@@ -15,8 +15,8 @@
    shielding study (shield.js), the side elevations (sheet.js) and the design's extent. */
 
 import { DEFS, resolveParams } from './library.js';
-import { place, xf, Geo, hang, lerp, norm, sub, roundedRun } from './geo.js';
-import { bundleN, bundleParts, strainString } from './parts/structures.js';
+import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
+import { bundleN, bundleParts, strainString, bundleClamp } from './parts/structures.js';
 import { formFor, isFlat, towerDims } from './parts/transmission-tower.js';
 
 const LAYER = 'tl';
@@ -143,7 +143,8 @@ export function buildLines(S) {
 
 // The gantry string follows the pull of the actual line, not the slope of a short stub.
 // Leave the bay terminal fixed under the beam. The jumper drops clear of the beam
-// first and rounds smoothly onto that terminal.
+// first and rounds smoothly onto that terminal. Where the bay takes a downlead off the clamp
+// (R.lead), the clamp has moved with the string: the downlead and its taps hang from it here.
 function gantryClamp(S, F, k, to) {
   const R = F.R, pin = R.toWorld(R.pins[k]), t = R.toWorld(R.term[k].t);
   const d = sub(to, pin);
@@ -151,16 +152,53 @@ function gantryClamp(S, F, k, to) {
   const u = norm(d), b = pin.map((v, i) => v + u[i] * R.P.strL);
   const g = new Geo();
   strainString(g, pin, b, F.Um);
-  const jumper = Array.from({ length: 13 }, (_, i) => {
-    const a = i / 12, p = lerp(t, b, a);
-    p[2] = t[2] + (b[2] - t[2]) * a * a;
-    return p;
-  });
-  for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: 0.8 })) g.add({ ...q, phase: k });
+  const lead = R.lead && R.lead[k];
+  if (lead && lead.defer) hangLead(S, R, k, R.toBay(b));
+  else {
+    const jumper = Array.from({ length: 13 }, (_, i) => {
+      const a = i / 12, p = lerp(t, b, a);
+      p[2] = t[2] + (b[2] - t[2]) * a * a;
+      return p;
+    });
+    for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: 0.8 })) g.add({ ...q, phase: k });
+  }
   for (const q of g.p) if (!S.drawingOnly || !q.only3d) S.prims.push(Object.assign(q, { o: R.el.id, L: 'eq' }));
   R.ends[k] = R.toBay(b);
   F.ends[k] = b;
   return b;
+}
+
+// A bay's downlead from the clamp b (bay frame) as layout.js would have hung it from there: the
+// bend off the clamp (the gantry's), the conductor hanging to its terminal and the plumb taps
+// down to the shunt equipment under it (the bay's), and the bay's record of them (conds).
+function hangLead(S, R, k, b) {
+  const lead = R.lead[k], c = R.c, sf = R.sf, nb = bundleN(c.Um), r = c.cond / 2;
+  const L = downleadPath(b, lead.E, { gx: R.el.x, face: R.beam.face, zBot: R.beam.zBot, need: sf.N / 1000 + 0.1, zMin: sf.H / 1000 + 0.1, Um: c.Um });
+  const bendPts = L ? L.bend : [b], hangPts = L ? L.hang.slice().reverse() : hang([lead.E, b], { slack: 0.004, dmax: 1 });
+  const eq = new Geo(), cond = new Geo();
+  if (L) for (const q of bundleParts(bendPts, nb, r, { t0: 0.6, t1: 0 })) eq.add({ ...q, phase: k });
+  for (const q of bundleParts(hangPts, nb, r, { t0: 1, t1: L ? 0 : 0.8 })) cond.add({ ...q, phase: k, ck: 'run' });
+  const zAt = x => {
+    for (let i = 0; i < hangPts.length - 1; i++) {
+      const p = hangPts[i], q = hangPts[i + 1], lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]);
+      if (x >= lo - 1e-6 && x <= hi + 1e-6) return hi - lo < 1e-9 ? p[2] : p[2] + (q[2] - p[2]) * (x - p[0]) / (q[0] - p[0]);
+    }
+    return null;
+  };
+  const W = R.toWorld, bay = R.bay.id, rec = S.bays.find(v => v.id === bay);
+  for (const t of lead.taps) {
+    const z = zAt(t[0]);
+    if (z == null || z < t[2]) continue;
+    const p = [t[0], t[1], z];
+    if (nb > 1) bundleClamp(eq, p, c, false);
+    else eq.box(p[0], p[1], p[2] - 0.05, 0.12, 0.10, 0.10, 'alu');
+    cond.add({ k: 'tube', pts: [t, p], r, m: 'cond', phase: k, ck: 'tee' });
+    if (rec) rec.conds.push({ pts: [t, p].map(W), kind: 'tee', k, local: [t, p], rigid: false });
+  }
+  const keep = q => !S.drawingOnly || !q.only3d;
+  for (const q of place(eq.p.filter(keep), R.F.origin, R.F.yaw, R.el.id, 'eq')) S.prims.push(q);
+  for (const q of place(cond.p.filter(keep), R.F.origin, R.F.yaw, bay, 'cond')) S.prims.push(q);
+  if (lead.cond) { lead.cond.local = hangPts; lead.cond.pts = hangPts.map(W); }
 }
 
 // Slightly more slack in the phases than the earthwires. Limit the sag on long runs
