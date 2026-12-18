@@ -633,8 +633,13 @@ for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListe
 $('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); save(); });
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
-for (const b of document.querySelectorAll('#sdbCambar [data-cam]')) b.addEventListener('click', () => view3d.preset(b.dataset.cam));
-$('sdbRoofs').addEventListener('click', e => { const on = !view3d.roofs; view3d.setRoofs(on); e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.classList.toggle('active', on); });
+// Look: the ready view the camera is in stays marked until the reader moves the eye
+const camBtns = [...document.querySelectorAll('#sdbCambar [data-cam]')];
+const markCam = n => { for (const b of camBtns) { const on = b.dataset.cam === n; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
+for (const b of camBtns) b.addEventListener('click', () => view3d.preset(b.dataset.cam));
+view3d.onCam = markCam;
+markCam(view3d.cam);
+$('sdbRoofs').addEventListener('change', e => view3d.setRoofs(e.currentTarget.checked));
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
 $('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });

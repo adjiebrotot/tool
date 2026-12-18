@@ -171,17 +171,18 @@
   <div class="sdb-viewbar sdb-card" id="sdbCambar" hidden>
     <span class="sdb-viewbar-label">Look</span>
     <div class="seg-group" role="group" aria-label="Camera" data-seg-fit="off">
-      <button class="seg-btn" type="button" data-cam="iso" title="The whole yard from above a corner">Iso</button>
-      <button class="seg-btn" type="button" data-cam="plan" title="Straight down, like the plan">Top</button>
-      <button class="seg-btn" type="button" data-cam="south" title="Low, from the south side">S</button>
-      <button class="seg-btn" type="button" data-cam="east" title="Low, from the east side">E</button>
-      <button class="seg-btn" type="button" data-cam="north" title="Low, from the north side">N</button>
-      <button class="seg-btn" type="button" data-cam="west" title="Low, from the west side">W</button>
-      <button class="seg-btn" type="button" data-cam="walk" title="At eye height inside the gate">Walk</button>
+      <button class="seg-btn" type="button" data-cam="iso" aria-pressed="false" title="The whole yard from above a corner">Iso</button>
+      <button class="seg-btn" type="button" data-cam="plan" aria-pressed="false" title="Straight down, like the plan">Top</button>
+      <button class="seg-btn" type="button" data-cam="south" aria-pressed="false" title="Low, from the south side">S</button>
+      <button class="seg-btn" type="button" data-cam="east" aria-pressed="false" title="Low, from the east side">E</button>
+      <button class="seg-btn" type="button" data-cam="north" aria-pressed="false" title="Low, from the north side">N</button>
+      <button class="seg-btn" type="button" data-cam="west" aria-pressed="false" title="Low, from the west side">W</button>
+      <button class="seg-btn" type="button" data-cam="walk" aria-pressed="false" title="Walk the yard: W A S D or the arrows walk, Shift runs, a drag looks round">Walk</button>
     </div>
-    <div class="seg-group" role="group" aria-label="Buildings" data-seg-fit="off">
-      <button class="seg-btn active" type="button" id="sdbRoofs" aria-pressed="true" title="Roofs on or off: off opens the buildings from above, to look at the switchgear and the rooms inside">Roofs</button>
-    </div>
+    <label class="sdb-roofs" title="Roofs on or off: off opens the buildings from above, to look at the switchgear and the rooms inside">
+      <span>Roofs</span>
+      <span class="toggle-switch"><input type="checkbox" id="sdbRoofs" checked data-no-persist aria-label="Roofs on the buildings"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+    </label>
   </div>
 
   <div class="warning sdb-alert" id="sdbAlert" role="alert"></div>
