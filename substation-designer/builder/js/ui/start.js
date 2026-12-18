@@ -4,15 +4,18 @@
    the voltages and bays, the switchgear, the transformers and their lower voltage, the site
    works), and beside it a sketch of the plan and the single line diagram redraws as it changes
    (preview.js), with a picture of the plant each choice stands for. The templates' cards are the
-   same sketches, small. */
+   same sketches, small. The builder itself runs in a worker (qbworker.js) on every change: its
+   design replaces the plan sketch, drawn in the plot with an arrow to north, says at once whether
+   it builds, and is what Build loads, without making it again. */
 
-import { QB_DEFAULTS, TEMPLATES, generate, lastFit } from '../generator.js';
+import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { CLASSES } from '../classes.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
 import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
-import { planSketch, sldSketch } from './preview.js';
+import { planSketch, sldSketch, fittedSketch } from './preview.js';
+import { footprint } from './footprint.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 
@@ -41,9 +44,15 @@ export function createStart(app, overlay, body) {
   }
   // A plot drawn on the map: { ll: [[lat, lon], ...] anticlockwise, access: road side or -1, name }
   const plotOf = o => o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
-  function designFor(input) {
+  // The options as the builder reads them: a plot and a turn of the yard only for land of the
+  // reader's own, the turn only when they set one (the worked designs have none)
+  function optionsFor(input) {
     const options = { ...QB_DEFAULTS, ...input };
     if (options.siteMode !== 'fixed' || !plotOf(options)) delete options.plot;
+    if (options.siteMode !== 'fixed' || turnOf(options) == null) delete options.turn;
+    return options;
+  }
+  function presetFor(options) {
     if (presets) for (const t of TEMPLATES) {
       const row = presets[t.id];
       if (row?.design && row.options && Object.keys(options).every(k => k === 'title' || options[k] === row.options[k])) {
@@ -51,7 +60,91 @@ export function createStart(app, overlay, body) {
         return { ...row.design, meta: { ...row.design.meta, title: options.title } };
       }
     }
-    return generate(options);
+    return null;
+  }
+  function designFor(input) {
+    const options = optionsFor(input);
+    return presetFor(options) || generate(options);
+  }
+
+  /* The fits, made in the worker so the form never waits on one. The latest options go to it as
+     soon as it is free (what was asked for meanwhile is passed over), and each answer is kept by
+     its options, the name aside: the sketch draws it, Build loads it. Where a worker cannot start
+     (an old browser), the same is made on this thread, after the page has painted. */
+  const keyOf = o => JSON.stringify(Object.keys(o).filter(k => k !== 'title').sort().map(k => [k, o[k]]));
+  const fits = new Map(), wanted = new Map(), waiters = [];
+  let worker, busy = null, next = null, shown = null;
+  function workerOf() {
+    if (worker !== undefined) return worker;
+    try {
+      worker = new Worker(new URL('./qbworker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = e => settle(e.data.key, e.data);
+      // Not started (no module workers here): what it had goes to this thread
+      worker.onerror = e => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (worker) worker.terminate();
+        worker = null;
+        const job = busy;
+        busy = null;
+        if (job) wanted.set(job.key, job.o);
+        pump();
+      };
+    } catch (e) { worker = null; }
+    return worker;
+  }
+  function ask(o, need) {
+    const key = keyOf(o);
+    if (fits.has(key) || (busy && busy.key === key)) return;
+    if (need) wanted.set(key, o);
+    else next = { key, o };
+    pump();
+  }
+  function pump() {
+    if (busy) return;
+    // What Build waits on first, then the form as it is now
+    const w0 = wanted.keys().next();
+    if (!w0.done) { busy = { key: w0.value, o: wanted.get(w0.value) }; wanted.delete(w0.value); }
+    else if (next) { busy = next; next = null; }
+    else return;
+    if (fits.has(busy.key)) { const k = busy.key; busy = null; settle(k, fits.get(k)); return; }
+    const w = workerOf();
+    if (w) { w.postMessage({ key: busy.key, o: busy.o }); return; }
+    const job = busy;
+    setTimeout(() => settle(job.key, fitHere(job.o)), 30);
+  }
+  function fitHere(o) {
+    try {
+      const d = generate(o), fit = lastFit ? JSON.parse(JSON.stringify(lastFit)) : null;
+      let foot = null;
+      try { const s = d || lastTrial; if (s) foot = footprint(s); } catch (e) { console.error(e); }
+      return { ok: !!d, d, fit, foot };
+    } catch (e) { console.error(e); return { ok: false, d: null, fit: null, foot: null, err: String((e && e.message) || e) }; }
+  }
+  function settle(key, res) {
+    if (busy && busy.key === key) busy = null;
+    fits.set(key, res);
+    if (fits.size > 16) fits.delete(fits.keys().next().value);
+    for (let i = waiters.length - 1; i >= 0; i--) if (waiters[i][0] === key) { const [, done] = waiters.splice(i, 1)[0]; done(res); }
+    if (!overlay.hidden && mode === 'qb') drawPreview();
+    pump();
+  }
+  const fitFor = o => {
+    const key = keyOf(o);
+    if (fits.has(key)) return Promise.resolve(fits.get(key));
+    return new Promise(done => { waiters.push([key, done]); ask(o, true); });
+  };
+  // The quarter turn the yard has in its plot, the reader's or the builder's
+  const quarterOf = (o, res) => {
+    const t = turnOf(o);
+    if (t != null) return t;
+    const f = res && res.fit;
+    return f ? (f.turns != null ? f.turns : Math.round((+f.angle || 0) / 90)) % 4 : 0;
+  };
+  function turnBy(dq) {
+    const o = optionsFor(qb), res = fits.get(keyOf(o)) || (shown && shown.res);
+    qb.turn = (((quarterOf(o, res) + dq) % 4) + 4) % 4 * 90;
+    focusKey = 'turn'; app.qb = Object.assign({}, qb);
+    drawPreview();
   }
   function open() {
     lastFocus = document.activeElement;
@@ -222,7 +315,12 @@ export function createStart(app, overlay, body) {
   // The Quick Builder's right side: the two sketches, what it will build, and Build
   function previewPane() {
     return h('div', { class: 'sdb-start-right sdb-pv-pane' },
-      h('figure', { class: 'sdb-pv-fig sdb-pv-fig-plan' }, h('figcaption', {}, h('span', { text: 'Plan' }), h('span', { class: 'sdb-pv-note' })), h('div', { class: 'sdb-pv-box sdb-pv-plan' })),
+      h('figure', { class: 'sdb-pv-fig sdb-pv-fig-plan' }, h('figcaption', {}, h('span', { text: 'Plan' }), h('span', { class: 'sdb-pv-note' }),
+        h('span', { class: 'sdb-pv-turn', hidden: true },
+          h('button', { type: 'button', class: 'sdb-pv-tb', text: '↺', title: 'Turn the plot a quarter anticlockwise', 'aria-label': 'Turn the plot a quarter anticlockwise', onclick: () => turnBy(-1) }),
+          h('button', { type: 'button', class: 'sdb-pv-tb', text: '↻', title: 'Turn the plot a quarter clockwise', 'aria-label': 'Turn the plot a quarter clockwise', onclick: () => turnBy(1) }),
+          h('button', { type: 'button', class: 'sdb-pv-tb sdb-pv-auto', text: 'Auto', title: 'Let the builder choose which way round the yard goes in', onclick: () => { delete qb.turn; focusKey = 'turn'; app.qb = Object.assign({}, qb); drawPreview(); } }))),
+        h('div', { class: 'sdb-pv-box sdb-pv-plan' })),
       h('figure', { class: 'sdb-pv-fig' }, h('figcaption', {}, h('span', { text: 'Single line diagram' })), h('div', { class: 'sdb-pv-box sdb-pv-sld' })),
       h('p', { class: 'sdb-qb-sum', 'aria-live': 'polite' }),
       h('div', { class: 'sdb-qb-go' },
@@ -236,22 +334,45 @@ export function createStart(app, overlay, body) {
     const pane = body.querySelector('.sdb-pv-pane');
     if (!pane || pane.closest('[hidden]')) return;
     const planBox = pane.querySelector('.sdb-pv-plan'), sldBox = pane.querySelector('.sdb-pv-sld');
+    // The builder's answer for the form as it is, or the last one drawn, dimmed, while it comes
+    const o = optionsFor(qb), res = fits.get(keyOf(o));
+    if (!res) ask(o);
+    if (res && res.foot) shown = { res };
+    const view = res ? (res.foot ? res : null) : shown && shown.res;
     // The words first: the room left for the sketches is measured with them in place
-    pane.querySelector('.sdb-pv-note').textContent = qb.siteMode === 'fixed' ? 'North up. Build fits the yard into your plot.' : 'North up, the site sized to fit';
+    pane.querySelector('.sdb-pv-note').textContent = noteFor(o, res);
+    const fixed = qb.siteMode === 'fixed', turn = pane.querySelector('.sdb-pv-turn');
+    turn.hidden = !fixed;
+    turn.querySelector('.sdb-pv-auto').hidden = turnOf(o) == null;
     const sum = pane.querySelector('.sdb-qb-sum');
-    sum.classList.remove('sdb-qb-failed');
     sum.removeAttribute('role');
-    sum.textContent = summary(qb, qb.lines + qb.cables + qb.txs + qb.spares);
+    const failed = !!(res && !res.ok);
+    sum.classList.toggle('sdb-qb-failed', failed);
+    sum.textContent = failed ? 'No feasible layout found. ' + refusalOf(res) : summary(qb, qb.lines + qb.cables + qb.txs + qb.spares);
     const W = planBox.clientWidth || 520;
-    const P = planSketch(qb), D = sldSketch(qb);
+    const P = view ? fittedSketch(view.foot, { short: !view.ok && !!(view.fit && (view.fit.short > 0 || view.fit.off)) }) : planSketch(qb), D = sldSketch(qb);
     let hp = Math.min(P.heightFor(W), Math.round(W * 1.1)), hs = Math.min(D.heightFor(W), Math.round(W * 0.8));
     if (getComputedStyle(pane).position === 'sticky') {
       const room = body.clientHeight - (pane.offsetHeight - planBox.clientHeight - sldBox.clientHeight) - 2;
       if (hp + hs > room) { const sc = room / (hp + hs); hp = Math.max(180, Math.round(hp * sc)); hs = Math.max(110, room - hp); }
     }
-    planBox.innerHTML = P.svg(W, hp, focusKey);
+    planBox.innerHTML = P.svg(W, hp, focusKey, !res && !!view);
     sldBox.innerHTML = D.svg(W, hs, focusKey);
   }
+  // What the plan's caption says of the fit
+  const m = v => (Math.round(v * 10) / 10).toLocaleString('en-GB');
+  function noteFor(o, res) {
+    const fixed = o.siteMode === 'fixed';
+    if (!res) return fixed ? 'Fitting it into the plot…' : 'Laying it out…';
+    const f = res.fit;
+    if (!res.ok) {
+      if (!res.foot) return 'Not built';
+      return f && f.short > 0 ? 'Short of room by ' + m(f.short) + ' m' : f && (f.off || f.looseGate) ? 'Does not fit the plot' : 'Does not build';
+    }
+    if (!fixed) return 'Site sized to fit, ' + m(res.foot.W) + ' × ' + m(res.foot.D) + ' m';
+    return f && f.room > 0.05 ? 'Fits, ' + m(f.room) + ' m to spare' : 'Fits';
+  }
+  const refusalOf = res => (res.fit && res.fit.message) || (res.err ? 'The builder stopped on an error: ' + res.err + '.' : 'The builder could not lay it out.');
   let resizing = 0;
   window.addEventListener('resize', () => {
     if (overlay.hidden || mode !== 'qb' || resizing) return;
@@ -275,38 +396,48 @@ export function createStart(app, overlay, body) {
       .catch(e => { console.error(e); app.toast('The map could not open: ' + (e && e.message ? e.message : 'no connection') + '. Width and depth still work offline.', 'warn'); })
       .finally(() => { drawing = false; dlg.focus(); });
   }
-  // A tight plot can take some seconds to fit (other road layouts, other orders of the bays): the
-  // button says so, and the page paints it before the fit holds the main thread
+  // The design the worker made for the form loads at once; one still being made is waited on,
+  // the button saying so (a tight plot can take some seconds: other road layouts, other orders)
   let fitting = false;
-  function build(e) {
+  async function build(e) {
     if (fitting) return;
-    const btn = e && e.currentTarget;
-    if (!btn) return buildNow();
+    const btn = e && e.currentTarget, o = optionsFor(qb);
+    const busy = t => { if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = t; } };
     fitting = true;
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = qb.siteMode === 'fixed' ? 'Fitting it into the plot…' : 'Checking the layout…';
-    requestAnimationFrame(() => setTimeout(() => {
-      try { buildNow(); } finally {
-        fitting = false;
-        if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Build the substation'; }
-      }
-    }, 0));
-  }
-  // How the design went into a drawn plot, told after it loads
-  function buildNow() {
-    const design = designFor(qb), fit = qb.siteMode === 'fixed' ? lastFit : null;
-    if (!design) {
-      const summary = body.querySelector('.sdb-qb-sum');
-      summary.classList.add('sdb-qb-failed');
-      summary.setAttribute('role', 'alert');
-      summary.textContent = 'No feasible layout found. ' + lastFit.message;
-      summary.scrollIntoView({ block: 'nearest' });
-      return;
+    try { await buildNow(o, busy); } finally {
+      fitting = false;
+      if (btn && btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Build the substation'; }
     }
+  }
+  // How the design went into a drawn plot, told after it loads. Loading it into the editor holds
+  // the page a moment: the button says so first, and the page paints it.
+  async function buildNow(o, busy) {
+    let design = presetFor(o), fit = null;
+    if (!design) {
+      if (!fits.has(keyOf(o))) busy(o.siteMode === 'fixed' ? 'Fitting it into the plot…' : 'Checking the layout…');
+      const res = await fitFor(o);
+      if (overlay.hidden) return;
+      if (!res.ok) {
+        const summary = body.querySelector('.sdb-qb-sum');
+        summary.classList.add('sdb-qb-failed');
+        summary.setAttribute('role', 'alert');
+        summary.textContent = 'No feasible layout found. ' + refusalOf(res);
+        summary.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // (a copy: the kept answer stays as it was, should the form come back to it)
+      design = structuredClone(res.d);
+      design.meta = { ...design.meta, title: o.title || 'New substation' };
+      fit = o.siteMode === 'fixed' ? res.fit : null;
+    }
+    busy('Building…');
+    await new Promise(done => requestAnimationFrame(() => setTimeout(done, 0)));
+    if (overlay.hidden) return;
     app.load(design, 'Quick Builder: ' + qb.title, { qb });
     close();
     if (!fit) return;
     const say = [];
-    if (fit.angle === 90 && !plotOf(qb)) say.push('The switchyard was turned 90° to fit the plot.');
+    if (fit.angle === 90 && !plotOf(o) && turnOf(o) == null) say.push('The switchyard was turned 90° to fit the plot.');
     if (fit.oneRoad) say.push('The plot has no room for a ring road, so one road comes in from the gate and runs along the transformers.');
     const orders = { rev: 'the bays in the other order along the busbar', z: 'the lines at one end of the busbar and the transformers at the other', zr: 'the lines at one end of the busbar and the transformers at the other', mid: 'the transformers in the middle of the busbar', ends: 'the transformers at both ends of the busbar' };
     if (fit.order && orders[fit.order]) say.push('To fit the plot\'s shape, the yard has ' + orders[fit.order] + '.');

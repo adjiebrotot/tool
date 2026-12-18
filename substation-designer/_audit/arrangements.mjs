@@ -98,4 +98,37 @@ for (const code of ['wire','foundation','boundary']) assert.ok(findings.some(f =
 const quad = bundleParts([[0,0,8],[0,0,5]],4,0.02,{t0:0.5,t1:0.5}).filter(p => p.k === 'tube');
 assert.equal(new Set(quad.map(p => p.pts[1].join())).size,4);
 assert.ok(quad.every(p => p.pts[0][2] === 8 && p.pts.at(-1)[2] === 5));
-console.log('Site refusals, rotation, AIS rows, phase contacts, neutral circuits and geometry checks passed.');
+// Forms that once stopped the Quick Builder with a clearance of its own making, on any size of
+// plot: a small transformer at 220 kV (its tank too short for the bushings' spacing), the lower
+// yard's incomers under the road (transfer bus, breaker and a half), station service from a 110 kV
+// board, the 330 kV gantries, the 400 and 500 kV section breaker and its busbar ends, 33 kV
+// double busbar posts and breaker-and-a-half portals, the 275 kV bundles on a 250 MVA tank
+for (const o of [
+  { kv: 220, mva: 15, siteMode: 'fixed', W: 400, D: 300 },
+  { kv: 132, scheme: 'mtb', lvMode: 'outdoor' }, { kv: 132, scheme: 'bh', lvMode: 'outdoor' },
+  { kv: 220, lv: 110, lvMode: 'indoor' }, { kv: 330 },
+  { kv: 400, scheme: 'sbbs' }, { kv: 500, scheme: 'sbbs', busType: 'tubular' },
+  { kv: 33, scheme: 'dbb', lv: 11, lvMode: 'indoor' }, { kv: 33, scheme: 'bh', lv: 11, lvMode: 'indoor' },
+  { kv: 275, lv: 33, mva: 250 },
+]) inspect(generate(o));
+
+// The reader's turn of the yard in a plot of their own: each quarter anticlockwise, the gate going
+// round with it, the land as they gave it; none (or 'auto') builds as before the option
+const own = { siteMode: 'fixed', W: 220, D: 200 };
+for (let q = 0; q < 4; q++) {
+  const t = inspect(generate({ ...own, turn: q * 90 }));
+  assert.equal(lastFit.angle, q * 90);
+  assert.deepEqual([t.d.site.W, t.d.site.D], [220, 200]);
+  assert.equal(t.d.site.gateSide, ['w','s','e','n'][q]);
+  assert.equal(t.d.yards[0].rot, q * 90);
+}
+const plain = generate(own), auto = generate({ ...own, turn: 'auto' });
+assert.deepEqual([auto.site, auto.yards, auto.items], [plain.site, plain.yards, plain.items]);
+const lat = 250 / 111320, lon = 200 / 111320;
+const field = { ll: [[0,0],[0,lon],[lat,lon],[lat,0]].map(([a,b]) => [-6.2 + a, 106.8 + b]), access: -1 };
+for (const q of [1, 2]) {
+  inspect(generate({ ...own, plot: field, turn: q * 90 }));
+  assert.equal(lastFit.turns, q);
+}
+
+console.log('Site refusals, rotation, turns, AIS rows, phase contacts, neutral circuits, geometry checks and the Quick Builder regressions passed.');

@@ -281,11 +281,14 @@ function bayChecks(b, yi, S, add) {
       if (open < Npp - 0.005) { add('error', R.el.id, nm + ': open blade too close to the next phase', 'With the blade open, ' + mm(open) + ' mm to the next phase in ' + bay.name + ', under ' + sf.Npp + ' mm. Use a double break or vertical break disconnector, or widen the phase spacing.', sf.ref); break; }
     }
   }
-  // Outer phase to the gantry legs
+  // Outer phase to the gantry legs: the live parts beside the legs, the gantry's own and any
+  // equipment whose body comes within N of them along the bay (a line trap twenty metres down
+  // the bay is not beside them)
   const g = b.placed.find(R => R.el.type === 'gantry');
   if (g) {
     const cw = Math.min(1.4, Math.max(0.6, 0.5 + 0.0016 * c.Um));
-    const hw = Math.max(...b.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
+    const near = b.placed.filter(R => R === g || Math.abs(R.el.x - g.el.x) - (R.len || 0) / 2 - cw / 2 < N);
+    const hw = Math.max(0, ...near.flatMap(R => R.live.map(l => (l && l.halfW) || 0)));
     const gap = b.F.W / 2 - cw / 2 - c.p - hw;
     if (gap < N) add('error', g.el.id, bay.name + ': phase to earth at the gantry', 'The outer phase is ' + mm(gap) + ' mm from the gantry steel, under N = ' + sf.N + ' mm. Widen the bay or close the phase spacing.', sf.ref);
   }

@@ -33,6 +33,7 @@ import { roundedRun } from '../geo.js';
 import { Detail, boltCircle, bolt, dial, stays, hatch, gland } from './detail.js';
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
+import { bundleN, BUNDLE_SP } from './structures.js';
 
 const RAD_D = 1.15;                     // depth of a radiator bank out from the tank end
 export const ZP = 0.3, ZR = 0.12, ZS = 0.18;   // plinth top over FGL, rail height, skid base depth
@@ -54,10 +55,18 @@ export function txOil(mva, hv, lv, vector) {
   const kA = isAuto(vector) && hv > 0 ? Math.min(1, 1 - (lv || 0) / hv + 0.15) : 1;
   return Math.round(1700 * Math.pow(mva, 0.7) * kHv * kA / 100) * 100;
 }
+/* The tank's length follows the rating, but never so short that the three HV bushings along it
+   lose their spacing: the default spacing (hvGap, the phase to phase clearance N plus the
+   terminals, and from 300 kV, where the bay's conductors are bundles, half the bundle's spread
+   as its sub-conductors close in on a terminal) and 0.9 m from the outer bushings to the tank
+   ends. A small unit at a high voltage (15 MVA at 220 kV) is a long tank, not three bushings
+   closer than N. Width and height stay with the rating. */
+export const hvGap = hv => Math.max(0.45 + hv / 160, bushGap(hv) + (hv > 0 && bundleN(classOf(hv).Um) > 1 ? BUNDLE_SP / 2 : 0));
 function txDefaults(mva, hv, lv, vector) {
-  const L = 2.3 * Math.pow(mva, 0.25);
+  const L0 = 2.3 * Math.pow(mva, 0.25);
+  const L = hv > 0 ? Math.max(r2(L0), Math.ceil(2 * (hvGap(hv) + 0.9) * 20) / 20) : r2(L0);
   // Tank width stays inside what road and rail transport take (about 4.2 m)
-  return { L: r2(L), W: r2(Math.min(4.2, 0.3 * L + 1.0)), H: r2(1.5 + 0.36 * L), oil: txOil(mva, hv, lv, vector) };
+  return { L: r2(L), W: r2(Math.min(4.2, 0.3 * L0 + 1.0)), H: r2(1.5 + 0.36 * L0), oil: txOil(mva, hv, lv, vector) };
 }
 function reactorDims(P) {
   /* A gapped-core shunt reactor in a tank built to the railway profile: a 120 Mvar 420 kV unit is

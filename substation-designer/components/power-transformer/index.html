@@ -245,7 +245,7 @@
 <tr><th scope="row">20 MVA 66/11 kV</th><td data-l="L × W × H, m">8.36 × 11.66 × 5.85</td><td data-l="Tank length, m">4.86</td><td data-l="Tank width, m">2.46</td><td data-l="Tank height, m">3.25</td><td data-l="Oil volume, L">13,800</td></tr>
 <tr><th scope="row">60 MVA 132/33 kV</th><td data-l="L × W × H, m">8.82 × 13.2 × 7.22</td><td data-l="Tank length, m">6.4</td><td data-l="Tank width, m">2.92</td><td data-l="Tank height, m">3.8</td><td data-l="Oil volume, L">29,900</td></tr>
 <tr><th scope="row">160 MVA 220/66 kV</th><td data-l="L × W × H, m">9.35 × 14.98 × 8.76</td><td data-l="Tank length, m">8.18</td><td data-l="Tank width, m">3.45</td><td data-l="Tank height, m">4.44</td><td data-l="Oil volume, L">65,200</td></tr>
-<tr><th scope="row">500 MVA 400/220 kV</th><td data-l="L × W × H, m">10.1 × 17.68 × 11.25</td><td data-l="Tank length, m">10.88</td><td data-l="Tank width, m">4.2</td><td data-l="Tank height, m">5.42</td><td data-l="Oil volume, L">131,200</td></tr>
+<tr><th scope="row">500 MVA 400/220 kV</th><td data-l="L × W × H, m">10.1 × 18.05 × 11.25</td><td data-l="Tank length, m">11.25</td><td data-l="Tank width, m">4.2</td><td data-l="Tank height, m">5.42</td><td data-l="Oil volume, L">131,200</td></tr>
 </tbody></table></div>
     </section>
 
@@ -260,7 +260,7 @@
 <tr><th scope="row">Vector group</th><td data-l="Default">YNd1</td><td>From 220 kV with an LV of 66 kV or more the default is an autotransformer, YNa0d11. A third group starting with d (a delta tertiary) draws its bushings.</td></tr>
 <tr><th scope="row">Tertiary winding</th><td data-l="Default">11 kV</td><td>Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.</td></tr>
 <tr><th scope="row">Cooling</th><td data-l="Default">ONAN/ONAF</td><td>Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).</td></tr>
-<tr><th scope="row">Tank length</th><td data-l="Default">6.4 m</td><td></td></tr>
+<tr><th scope="row">Tank length</th><td data-l="Default">6.4 m</td><td>Follows the rating, and is never so short that the HV bushings lose their phase to phase spacing.</td></tr>
 <tr><th scope="row">Tank width</th><td data-l="Default">2.92 m</td><td></td></tr>
 <tr><th scope="row">Tank height</th><td data-l="Default">3.8 m</td><td></td></tr>
 <tr><th scope="row">HV bushing spacing</th><td data-l="Default">1.6 m</td><td>Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.</td></tr>
@@ -350,7 +350,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"tx","slug":"power-transformer","name":"Power transformer","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"20mva-66-11kv","label":"20 MVA 66/11 kV","P":{"mva":20,"hv":66,"lv":11}},{"id":"60mva-132-33kv","label":"60 MVA 132/33 kV","P":{"mva":60,"hv":132,"lv":33}},{"id":"160mva-220-66kv","label":"160 MVA 220/66 kV","P":{"mva":160,"hv":220,"lv":66}},{"id":"500mva-400-220kv","label":"500 MVA 400/220 kV","P":{"mva":500,"hv":400,"lv":220}}],"main":"60mva-132-33kv","dims":{"power-transformer-20mva-66-11kv":{"L":8.36,"W":11.66,"H":5.85},"power-transformer-60mva-132-33kv":{"L":8.82,"W":13.2,"H":7.22},"power-transformer-160mva-220-66kv":{"L":9.35,"W":14.98,"H":8.76},"power-transformer-500mva-400-220kv":{"L":10.1,"W":17.68,"H":11.25}}}</script>
+<script type="application/json" id="cmpData">{"type":"tx","slug":"power-transformer","name":"Power transformer","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"20mva-66-11kv","label":"20 MVA 66/11 kV","P":{"mva":20,"hv":66,"lv":11}},{"id":"60mva-132-33kv","label":"60 MVA 132/33 kV","P":{"mva":60,"hv":132,"lv":33}},{"id":"160mva-220-66kv","label":"160 MVA 220/66 kV","P":{"mva":160,"hv":220,"lv":66}},{"id":"500mva-400-220kv","label":"500 MVA 400/220 kV","P":{"mva":500,"hv":400,"lv":220}}],"main":"60mva-132-33kv","dims":{"power-transformer-20mva-66-11kv":{"L":8.36,"W":11.66,"H":5.85},"power-transformer-60mva-132-33kv":{"L":8.82,"W":13.2,"H":7.22},"power-transformer-160mva-220-66kv":{"L":9.35,"W":14.98,"H":8.76},"power-transformer-500mva-400-220kv":{"L":10.1,"W":18.05,"H":11.25}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

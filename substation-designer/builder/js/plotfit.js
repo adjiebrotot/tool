@@ -145,7 +145,7 @@ const boxOf = P => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Inf
 
 /* d: the design as the generator laid it out for a rectangle. plot: { ll, access, name }. Gives
    back { ok, short, note } and leaves d fitted to the plot (or the best it could do). */
-export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6' }) {
+export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6', turns = null }) {
   const ll = plot.ll.map(p => [+p[0], +p[1]]);
   const lat0 = ll.reduce((a, p) => a + p[0], 0) / ll.length, lon0 = ll.reduce((a, p) => a + p[1], 0) / ll.length;
   const en = cleanPg(llToXY(ll, { lat: lat0, lon: lon0, a: 0 }));
@@ -196,7 +196,8 @@ export function fitPlot(d, plot, { E, Wr, f, spurId = 'rd6' }) {
       const fb = bbox(fence), pb = boxOf(coarse), fw = fb.x1 - fb.x0, fh = fb.y1 - fb.y0, pw = pb.x1 - pb.x0, ph = pb.y1 - pb.y0;
       if (m.sweep && (pw > fw + 2 || ph > fh + 2) && (ph > fw + 2 || pw > fh + 2)) continue;
       const F = field(fence, 2, step), accS = acc ? acc.map(([x, y]) => [x * c + y * s, -x * s + y * c]) : null;
-      for (let q = 0; q < 4; q++) out.push({ aDeg, a, land, fence, F, q, accS, w: m.w, sweep: !!m.sweep, Pc: turned(coarse, q), Pm: turned(mid, q) });
+      // (only the reader's quarter, when they turned the works themselves)
+      for (let q = 0; q < 4; q++) if (turns == null || q === turns) out.push({ aDeg, a, land, fence, F, q, accS, w: m.w, sweep: !!m.sweep, Pc: turned(coarse, q), Pm: turned(mid, q) });
     }
     return out;
   };
