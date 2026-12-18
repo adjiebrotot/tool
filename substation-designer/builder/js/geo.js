@@ -114,6 +114,56 @@ export function catenary(p, q, s, n = 12) {
   }
   return out;
 }
+/* A short stiff bend from p, leaving along tp, to q, arriving along tq (unit vectors): a cubic
+   Hermite curve, for where a conductor leaves a clamp's pad and turns into the way it hangs. */
+export function bend(p, tp, q, tq, n = 8) {
+  const m = len(sub(q, p)), out = [];
+  for (let j = 0; j <= n; j++) {
+    const t = j / n, t2 = t * t, t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+    out.push([0, 1, 2].map(i => h00 * p[i] + h10 * m * tp[i] + h01 * q[i] + h11 * m * tq[i]));
+  }
+  return out;
+}
+/* A downlead off a line's dead end on a gantry, as it hangs in the yard, in the frame of the bay
+   (x along it, z up): the jumper leaves the clamp's pad at b heading back to the gantry, turns
+   down over a short stiff bend and hangs from there to the terminal E as a catenary. As on a
+   utility's line bay elevation (NGED 145 kV standard GCS0019-2), it is a slack drop: steep, all
+   but plumb where the terminal is close under the clamp, easing onto the terminal at about ten
+   degrees so it puts no pull on its pad, and never hanging below it (nor under zMin unless the
+   terminal is). Where that is not enough to pass under the girder (gx its centre along the bay,
+   face its half width, zBot its underside) need m clear of the steel, it is cut slacker still.
+   Returns the bend (b to q, where it joins the hanging part along tq) and the hanging part (q to
+   E), or null where E is not out in the bay below the clamp. */
+export function downleadPath(b, E, o) {
+  const { gx, face, zBot, need, zMin = -Infinity, Um } = o;
+  const into = Math.sign(gx - b[0]) || 1;
+  if ((E[0] - b[0]) * into < 0.5 || E[2] > b[2] - 0.3) return null;
+  const room = p => Math.hypot(Math.max(0, Math.abs(p[0] - gx) - face), Math.max(0, zBot - p[2]));
+  const pad = [into * 0.985, 0, -0.17];
+  // The pad and the conductor's own stiffness carry it about half a metre out of the clamp (a
+  // little more on the heavier conductors) before it hangs free
+  const Lp = Math.max(0.2, Math.min(0.3 * (Math.abs(b[0] - gx) - face), 0.35 + 0.001 * Um));
+  const b1 = b.map((v, i) => v + pad[i] * Lp);
+  const floor = Math.min(E[2], Math.max(zMin, E[2] - 0.05));
+  let last = null;
+  for (let s = 0.01; s <= 0.4 + 1e-9; s *= 1.12) {
+    const cat = catenary(b1, E, s, 48);
+    if (!cat) break;
+    const low = Math.min(...cat.map(p => p[2]));
+    if (low < floor - 1e-6) break;
+    // The bend joins the hanging conductor a little way along it, matching its slope there
+    let run = 0, i = 1;
+    for (; i < cat.length - 2; i++) { run += len(sub(cat[i], cat[i - 1])); if (run >= 0.5 * Lp) break; }
+    const q = cat[i], tq = norm(sub(cat[i + 1], cat[i - 1]));
+    const bd = bend(b, pad, q, tq, 10), hangs = cat.slice(i);
+    const clear = Math.min(...bd.concat(hangs).map(room));
+    const p = hangs[hangs.length - 2], arrive = Math.atan2(p[2] - E[2], Math.hypot(E[0] - p[0], E[1] - p[1])) * 180 / Math.PI;
+    last = { bend: bd, hang: hangs, q, tq, pad, clear, arrive };
+    if (clear >= need - 1e-6 && arrive <= 10) return last;
+  }
+  return last;
+}
 export function hang(pts, o = {}) {
   const s0 = o.slack == null ? 0.015 : o.slack, dmax = o.dmax == null ? 0.9 : o.dmax;
   const zMin = o.zMin == null ? -Infinity : o.zMin, n0 = o.n || 8;
@@ -121,7 +171,9 @@ export function hang(pts, o = {}) {
   for (let i = 0; i < pts.length - 1; i++) {
     const p = pts[i], q = pts[i + 1], h = Math.hypot(q[0] - p[0], q[1] - p[1]), L = Math.hypot(h, q[2] - p[2]);
     const n = Math.max(n0, Math.min(24, Math.round(L / 0.4)));
-    const floor = Math.min(zMin, p[2], q[2]);
+    // o.floor: a height it keeps above (the earthed base of the equipment it lands on, plus N),
+    // as far as its ends allow
+    const floor = Math.max(Math.min(zMin, p[2], q[2]), o.floor == null ? -Infinity : Math.min(o.floor, p[2], q[2]));
     // How deep a shape hangs off its chord (square to it), and its lowest point
     const fit = s => {
       const c = catenary(p, q, s, n);

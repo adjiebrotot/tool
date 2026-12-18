@@ -33,8 +33,8 @@ def({
     const drop = Math.min(1.4, 0.3 * e), h = 2 * (face + e), tf = e / h;
     const D = r2(Math.max(0.3, 0.15 + N + 0.1 - drop) / (4 * tf * (1 - tf)));
     const nb = bundleN(c.Um), rc = c.cond / 2, ends = [], pins = [];
-    const put = (pts, phase, stub = false) => {
-      for (const q of bundleParts(pts, nb, rc, { t0: 0.6, t1: stub ? 0 : 0.6 })) g.add({ ...q, stub, phase });
+    const put = (pts, phase, stub = false, jl = false) => {
+      for (const q of bundleParts(pts, nb, rc, { t0: 0.6, t1: stub ? 0 : 0.6 })) g.add(jl ? { ...q, stub, phase, jl } : { ...q, stub, phase });
     };
     ctx.ph.forEach((y, k) => {
       // The tension string off the bottom chord towards the line, and the line out of its clamp
@@ -45,11 +45,12 @@ def({
       else strainString(g, pin, b, c.Um);
       ends.push(b);
       if (P.stub > 0 && !ctx.noStub) put(lineStub(b, P.stub, 1, 0), k, true);
-      // The downlead from the dead-end clamp under the girder, N + 0.1 m below its faces, to
-      // the low point under its centre, where the bay's conductor takes over
+      // The jumper from the dead-end clamp under the girder, N + 0.1 m below its faces, to the
+      // low point under its centre, where a span landing on the bay side meets it. A bay that
+      // takes a downlead off the clamp draws its own from the clamp and drops this one (jl).
       const jp = [];
       for (let j = 0; j <= 6; j++) { const u = j / 12; jp.push([b[0] - h * u, y, r2(zc - 4 * D * u * (1 - u))]); }
-      if (!ctx.noStub) put(jp, k);
+      if (!ctx.noStub) put(jp, k, false, true);
       const t = jp[jp.length - 1];
       // d: where the bay's downlead lands
       term.push({ t, d: t });
@@ -61,6 +62,7 @@ def({
     if (P.peak > 0 && P.stub > 0 && !ctx.noStub) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw').stub = true;
     // ends: each phase's dead end on the line side, where a span off the gantry starts (a line to
     // its first tower, or a slack span to a transformer); tips: the earthwire clamps
-    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [] };
+    // beam: the girder's half width along the bay and its underside, which a downlead clears by N
+    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [], beam: { face, zBot } };
   },
 });

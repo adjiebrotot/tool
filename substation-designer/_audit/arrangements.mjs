@@ -106,13 +106,25 @@ for (const b of dbb.S.bays.filter(b => b.bay.kind !== 'coupler' && !b.indoor)) {
 }
 const { d,S } = inspect(templates.zone132.design);
 const incoming = S.bays.find(b => b.bay.kind === 'line');
+// The line's downlead drops off the gantry's dead end onto the equipment nearest it, and the shunt
+// equipment along the bay is looped in on its top terminal at terminal height (NGED 145 kV
+// standard elevation GCS0019-2), with no taps off a lead strung high over it
+const at = (p, t) => p.every((v,i) => Math.abs(v-t[i]) < 1e-6);
+const gan = incoming.placed.find(r => r.el.type === 'gantry');
+const first = incoming.placed.filter(r => r !== gan).sort((a,b) => Math.abs(gan.el.x-a.el.x) - Math.abs(gan.el.x-b.el.x))[0];
+assert.ok(!incoming.conds.some(c => c.kind === 'tee'), 'no shunt taps off the downlead');
+for (const [k,t] of first.term.entries()) {
+  const lead = incoming.conds.find(c => c.kind === 'run' && c.k === k && at(c.local[0], t.t));
+  assert.ok(lead && lead.local.at(-1)[2] > gan.P.beamZ - 3, 'downlead onto the equipment nearest the gantry');
+  // a slack drop: steep off the clamp, easing onto the terminal from above, never below it
+  const pts = lead.local, z0 = t.t[2];
+  assert.ok(pts.every(p => p[2] >= z0 - 1e-6), 'downlead hangs no lower than its terminal');
+  const s = (a, b) => Math.atan2(b[2]-a[2], Math.abs(b[0]-a[0])) * 180 / Math.PI;
+  assert.ok(s(pts.at(-2), pts.at(-1)) > 50 && s(pts[0], pts[1]) < 20, 'downlead steep at the clamp, gentle at the terminal');
+}
 for (const r of incoming.placed.filter(r => ['sa','cvt'].includes(r.el.type))) {
-  for (const [k,t] of r.term.entries()) {
-    const tap = incoming.conds.find(c => c.kind === 'tee' && c.k === k &&
-      c.local[0].every((v,i) => Math.abs(v-t.t[i]) < 1e-6));
-    assert.ok(tap && tap.local.at(-1)[2] > t.t[2], 'individual shunt tap');
-    assert.equal(tap.local.at(-1)[0],t.t[0]);
-  }
+  for (const [k,t] of r.term.entries())
+    assert.ok(incoming.conds.some(c => c.kind === 'run' && c.k === k && [c.local[0],c.local.at(-1)].some(p => at(p,t.t))), 'shunt looped in on its top terminal');
 }
 const buses = d.yards.flatMap(y => y.buses.map(b => b.id));
 assert.equal(new Set(buses).size, buses.length);
