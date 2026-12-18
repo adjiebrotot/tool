@@ -529,9 +529,10 @@ export function createView3d(app, host, msg) {
     if (!renderer) init();
     resize();
     rebuild();
+    if (walking) walkLoop();
     return true;
   }
-  function hide() { shown = false; host.hidden = true; msg.hidden = true; }
+  function hide() { shown = false; host.hidden = true; msg.hidden = true; keys.clear(); }
 
   function init() {
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -553,6 +554,14 @@ export function createView3d(app, host, msg) {
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.minDistance = 0.5;
     controls.addEventListener('change', requestRender);
+    // A drag or a wheel that moves the eye leaves the ready view it was in (walking, it only turns round the figure)
+    let camAt = null;
+    controls.addEventListener('start', () => { camAt = [camera.position.clone(), controls.target.clone()]; });
+    controls.addEventListener('end', () => {
+      if (camAt && !walking && (camAt[0].distanceToSquared(camera.position) > 1e-6 || camAt[1].distanceToSquared(controls.target) > 1e-6)) setCam('');
+      camAt = null;
+    });
+    walkKeys();
     // Changing the drawing buffer on each wheel event stalls rendering and
     // shows a softer image. Keep its resolution stable throughout navigation.
     env = makeEnv();
@@ -604,7 +613,8 @@ export function createView3d(app, host, msg) {
     camera.aspect = w / hh; camera.updateProjectionMatrix();
     requestRender();
   }
-  function requestRender() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); } }); }
+  function draw() { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); }
+  function requestRender() { if (raf || walkRaf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) draw(); }); }
   // The near plane moves out as the eye moves away: depth precision falls with the square of the
   // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
   function nearPlane() {
@@ -736,6 +746,8 @@ export function createView3d(app, host, msg) {
   }
   function fit() {
     if (!camera) return;
+    stopWalk();
+    setCam('iso');
     const st = app.S.site, f = Math.max(0, +app.d.site.fence || 0);
     let x0 = f, y0 = f, x1 = Math.max(f + 1, st.W - f), y1 = Math.max(f + 1, st.D - f);
     if (st.poly) { const xs = st.fence.map(p => p[0]), ys = st.fence.map(p => p[1]); x0 = Math.min(...xs); x1 = Math.max(...xs); y0 = Math.min(...ys); y1 = Math.max(...ys); }
@@ -773,9 +785,14 @@ export function createView3d(app, host, msg) {
     controls.update();
     requestRender();
   }
-  /* Put the eye at `from` looking at `target` (metres, z up). The audit harness and the presets use it. */
+  /* Put the eye at `from` looking at `target` (metres, z up). The audit harness uses it; it leaves the ready views. */
   function look(target, from) {
     if (!camera) return;
+    stopWalk();
+    setCam('');
+    place(target, from);
+  }
+  function place(target, from) {
     controls.target.set(target[0], target[1], target[2]);
     camera.position.set(from[0], from[1], from[2]);
     camera.lookAt(controls.target);
@@ -788,10 +805,207 @@ export function createView3d(app, host, msg) {
     if (!camera) return;
     const st = app.S.site, cx = st.W / 2, cy = st.D / 2, r = Math.hypot(st.W, st.D) / 2;
     const side = { south: [0, -1], north: [0, 1], east: [1, 0], west: [-1, 0] }[name];
-    if (name === 'iso') fit();
-    else if (name === 'plan') look([cx, cy, 0], [cx, cy - 0.01 * r, r * 2.2]);
-    else if (side) look([cx, cy, 4], [cx + side[0] * r * 1.8, cy + side[1] * r * 1.8, r * 0.35]);
-    else if (name === 'walk') look([cx, cy, 3], [cx, st.f + 4, 1.7]);
+    if (name === 'iso') { fit(); return; }
+    if (name === 'walk') { startWalk(); return; }
+    stopWalk();
+    if (name === 'plan') place([cx, cy, 0], [cx, cy - 0.01 * r, r * 2.2]);
+    else if (side) place([cx, cy, 4], [cx + side[0] * r * 1.8, cy + side[1] * r * 1.8, r * 0.35]);
+    else return;
+    setCam(name);
+  }
+  // Which ready view the eye is in ('' once the reader has moved it), for the Look buttons
+  let camName = '', onCam = null;
+  function setCam(n) { if (n === camName) return; camName = n; if (onCam) onCam(n); }
+
+  /* ---- Walk: a figure in a blue safety helmet walks the yard, the eye a few metres behind ----
+     W A S D (or the arrows) walk the way the camera looks, Shift runs, a drag turns the view
+     round the figure and the wheel brings the eye nearer or further. The figure is a rigged
+     mannequin with idle, walk and run clips (models/walker.glb, loaded the first time Walk is
+     asked for); the helmet with the circled A is drawn here and rides on its head bone. */
+  let walker = null, walkerLoad = null, walking = false, walkRaf = 0, walkT = 0, walkHint = false;
+  const keys = new Set();
+  const WALK_KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  const WALK_SPEED = 1.45, RUN_SPEED = 3.9;   // m/s, near what the clips step at
+  function walkKeys() {
+    const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    // Caught before the page's own keys, so the arrows walk rather than nudge the selection
+    window.addEventListener('keydown', e => {
+      if (!walking || !shown || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      if (e.shiftKey) keys.add('run');
+      const k = WALK_KEYS[e.code];
+      if (!k) return;
+      e.preventDefault(); e.stopPropagation();
+      keys.add(k);
+    }, true);
+    window.addEventListener('keyup', e => {
+      if (e.key === 'Shift') keys.delete('run');
+      const k = WALK_KEYS[e.code];
+      if (k) keys.delete(k);
+    }, true);
+    window.addEventListener('blur', () => keys.clear());
+  }
+  function loadWalker() {
+    if (!walkerLoad) walkerLoad = (async () => {
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const gltf = await new GLTFLoader().loadAsync(new URL('../models/walker.glb', import.meta.url).href);
+      return (walker = makeWalker(gltf));
+    })().catch(e => { walkerLoad = null; throw e; });
+    return walkerLoad;
+  }
+  function makeWalker(gltf) {
+    const body = gltf.scene;
+    // Orange coveralls, dark grey joints
+    body.traverse(o => {
+      if (!o.isMesh) return;
+      const joint = /joint/i.test(o.material.name);
+      o.material = new T.MeshStandardMaterial({ color: joint ? 0x2c3034 : 0xe2702a, roughness: joint ? 0.55 : 0.8, metalness: joint ? 0.2 : 0 });
+      o.frustumCulled = false;
+    });
+    const upright = new T.Group();   // glTF is y up, the scene z up; the figure faces -y at yaw 0
+    upright.rotation.x = Math.PI / 2;
+    upright.add(body);
+    const root = new T.Group();
+    root.add(upright);
+    root.updateMatrixWorld(true);
+    const bone = n => body.getObjectByName('mixamorig' + n) || body.getObjectByName('mixamorig:' + n);   // the loader drops the colon
+    const top = bone('HeadTop_End'), head = bone('Head');
+    const s = 1.76 / Math.max(0.5, top.getWorldPosition(new T.Vector3()).z);   // a 1.76 m tall figure
+    upright.scale.setScalar(s);
+    root.updateMatrixWorld(true);
+    if (head && top) {
+      const hat = helmet(), tp = top.getWorldPosition(new T.Vector3()), hp = head.getWorldPosition(new T.Vector3());
+      hat.position.set(tp.x, tp.y + 0.012, hp.z + (tp.z - hp.z) * 0.58);
+      hat.updateMatrixWorld(true);
+      head.attach(hat);
+    }
+    // A soft shadow under the feet: the sun's shadow map is drawn only when the model changes
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    const blob = new T.Mesh(new T.CircleGeometry(0.45, 24), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    blob.position.z = 0.02; blob.renderOrder = 2;
+    root.add(blob);
+    root.traverse(o => { o.raycast = () => {}; });
+    const mixer = new T.AnimationMixer(body), act = {};
+    for (const n of ['idle', 'walk', 'run']) {
+      const clip = T.AnimationClip.findByName(gltf.animations, n);
+      if (!clip) continue;
+      act[n] = mixer.clipAction(clip);
+      act[n].play();
+      act[n].setEffectiveWeight(n === 'idle' ? 1 : 0);
+    }
+    return { root, mixer, act, yaw: 0, w: { idle: 1, walk: 0, run: 0 } };
+  }
+  /* A safety helmet in blue: a shell a little longer than wide, a ridge from the back over the crown (stopping short of the logo), a short
+     peak at the front, and the circled A on its brow. Built z up, facing -y, its base at 0. */
+  function helmet() {
+    const r = 0.122, g = new T.Group();
+    const shell = new T.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.32, metalness: 0 });
+    const zUp = geo => geo.rotateX(Math.PI / 2);   // y up as three.js builds it, to z up
+    const dome = new T.Mesh(zUp(new T.SphereGeometry(r, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2)), shell);
+    const ridge = new T.Mesh(new T.TorusGeometry(r, r * 0.07, 8, 24, Math.PI * 0.55).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), shell);
+    const rim = new T.Mesh(zUp(new T.CylinderGeometry(r * 1.05, r * 1.08, r * 0.1, 40, 1, true)), shell);
+    rim.position.z = r * 0.02;
+    const peak = new T.Mesh(zUp(new T.CylinderGeometry(r * 1.0, r * 1.02, r * 0.05, 40, 1, false, -Math.PI * 0.38, Math.PI * 0.76)), shell);
+    peak.scale.set(1.08, 1.45, 1); peak.position.set(0, -r * 0.02, -r * 0.02);
+    rim.material = peak.material = new T.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.32, side: T.DoubleSide });
+    // The logo: a patch of a slightly larger sphere, as wide as it is tall where it sits
+    const tc = 1.02, half = 0.34, lg = new T.SphereGeometry(r * 1.006, 24, 12, Math.PI / 2 - half / Math.sin(tc), 2 * half / Math.sin(tc), tc - half, 2 * half);
+    const logo = new T.Mesh(zUp(lg), new T.MeshStandardMaterial({ map: logoTexture(), transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    g.add(dome, ridge, rim, peak, logo);
+    g.scale.set(1, 1.12, 1);
+    return g;
+  }
+  // The Adjie Brotools mark (logos/logo.svg) in a white ring
+  function logoTexture() {
+    const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const c = cv.getContext('2d');
+    c.scale(n / 680, n / 680);
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(340, 340, 338, 0, Math.PI * 2); c.fill();
+    c.translate(340, 340); c.scale(0.84, 0.84); c.translate(-340, -340);
+    c.fillStyle = '#0052cc'; c.beginPath(); c.arc(340, 340, 300, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 46;
+    c.stroke(new Path2D('M242 570A250 250 0 0 1 234 113A250 250 0 0 1 446 113A250 250 0 0 1 438 570'));
+    c.lineWidth = 42; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(113, 354); c.lineTo(567, 354); c.stroke();
+    const t = new T.CanvasTexture(cv);
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+  async function startWalk() {
+    const st = app.S.site, cx = st.W / 2, cy = st.D / 2, g = st.gate;
+    // Inside the gate, clear of its open leaves with the eye behind, facing the middle of the yard
+    let p = g && g.a && g.b ? [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2] : [cx, st.f];
+    let d = [cx - p[0], cy - p[1]];
+    const dl = Math.hypot(d[0], d[1]) || 1;
+    d = [d[0] / dl, d[1] / dl];
+    p = [p[0] + d[0] * 9, p[1] + d[1] * 9];
+    walking = true;
+    setCam('walk');
+    controls.enablePan = false; controls.minDistance = 1.2; controls.maxDistance = 30;
+    place([p[0], p[1], 1.45], [p[0] - d[0] * 4.2, p[1] - d[1] * 4.2, 2.5]);
+    if (!walkHint) { walkHint = true; app.toast('W A S D or the arrows walk, Shift runs, a drag looks round.'); }
+    try { await loadWalker(); }
+    catch (e) { console.warn('[Substation Designer] walker:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height by the gate.', 'warn'); return; }
+    if (!walking) return;
+    walker.root.position.set(p[0], p[1], 0);
+    walker.yaw = walker.root.rotation.z = Math.atan2(d[0], -d[1]);
+    scene.add(walker.root);
+    walkLoop();
+  }
+  function stopWalk() {
+    if (!walking) return;
+    walking = false;
+    keys.clear();
+    if (walkRaf) cancelAnimationFrame(walkRaf);
+    walkRaf = 0;
+    if (walker) scene.remove(walker.root);
+    controls.enablePan = true; controls.minDistance = 0.5; controls.maxDistance = Infinity;
+    requestRender();
+  }
+  function walkLoop() { if (!walkRaf && walking && shown && walker && walker.root.parent) { walkT = 0; walkRaf = requestAnimationFrame(walkFrame); } }
+  function walkFrame(now) {
+    walkRaf = 0;
+    if (!walking || !shown || !renderer) return;
+    const dt = walkT ? Math.min(0.1, (now - walkT) / 1000) : 0;
+    walkT = now;
+    const W = walker, root = W.root, st = app.S.site;
+    // Flat forward and right of the camera
+    let fx = controls.target.x - camera.position.x, fy = controls.target.y - camera.position.y;
+    const fl = Math.hypot(fx, fy) || 1;
+    fx /= fl; fy /= fl;
+    let mx = 0, my = 0;
+    if (keys.has('f')) { mx += fx; my += fy; }
+    if (keys.has('b')) { mx -= fx; my -= fy; }
+    if (keys.has('r')) { mx += fy; my -= fx; }
+    if (keys.has('l')) { mx -= fy; my += fx; }
+    const ml = Math.hypot(mx, my), run = ml > 0 && keys.has('run');
+    if (ml > 0) {
+      const v = (run ? RUN_SPEED : WALK_SPEED) * dt;
+      const m = 1;   // keep to the land, a metre in from its edge
+      const nx = Math.max(m, Math.min(st.W - m, root.position.x + mx / ml * v)), ny = Math.max(m, Math.min(st.D - m, root.position.y + my / ml * v));
+      const dx = nx - root.position.x, dy = ny - root.position.y;
+      root.position.x = nx; root.position.y = ny;
+      camera.position.x += dx; camera.position.y += dy;
+      controls.target.x += dx; controls.target.y += dy;
+      // Turn to face the way it walks, the short way round
+      const want = Math.atan2(mx, -my);
+      let da = want - W.yaw;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      W.yaw += da * Math.min(1, dt * 10);
+      root.rotation.z = W.yaw;
+    }
+    // Blend the clips toward what it is doing
+    const goal = { idle: ml > 0 ? 0 : 1, walk: ml > 0 && !run ? 1 : 0, run: run ? 1 : 0 };
+    for (const n of Object.keys(W.act)) {
+      W.w[n] += (goal[n] - W.w[n]) * Math.min(1, dt * 8);
+      W.act[n].setEffectiveWeight(W.w[n]);
+    }
+    W.mixer.update(dt);
+    controls.update();
+    draw();
+    walkRaf = requestAnimationFrame(walkFrame);
   }
   function pick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -1365,7 +1579,8 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, get shown() { return shown; } };
+  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, get shown() { return shown; },
+    get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; } };
   app.view3d = api;
   return api;
 }
