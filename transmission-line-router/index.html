@@ -95,10 +95,10 @@
     },
     {
       "@type": "Question",
-      "name": "Where does the land use come from, and how current is it?",
+      "name": "Where does the land use come from, and can I correct it?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
+        "text": "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026; any other corridor is downloaded from an Overpass server when you press Find route. Land nobody has mapped counts as open land. Where the map is silent or wrong, such as a mine lease or an easement already bought, add a land type of your own on the Land tab, then draw its areas with its pencil: each takes the place of whatever the map shows under it. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
       }
     },
     {
@@ -328,6 +328,8 @@
         <span class="tip-wrap">Avoid <i class="tip-icon" data-tip="The route goes round this land where the corridor allows. Where it cannot, it crosses at the shortest place, drawn red on the map.">?</i></span>
       </div>
       <div id="landRows"></div>
+      <div id="customRows" data-no-persist></div>
+      <button type="button" class="btn-secondary btn-add" id="addLandBtn">+ Add land type</button>
       <div class="field-sub land-note" id="landNote"></div>
       <div class="field-row land-clear">
         <div class="field-label"><span class="tip-wrap">Building clearance <i class="tip-icon" data-tip="The gap kept round every building while Buildings is avoided, measured from its walls.">?</i></span></div>
@@ -463,8 +465,8 @@
         <p>It follows pyorps. The corridor is cut into square cells, and each cell takes a cost a metre from the land type at its centre. Every cell is joined to 16 neighbours, so the search turns in steps no coarser than 26.6° (8 neighbours give 45°, 32 give 18.4°). Each step costs its length times the mean cost of the cells it passes. An A* search, which returns the same answer as Dijkstra, finds the cheapest chain of steps.</p>
       </div>
       <div class="faq-item">
-        <h3>Where does the land use come from, and how current is it?</h3>
-        <p>From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel.</p>
+        <h3>Where does the land use come from, and can I correct it?</h3>
+        <p>From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026; any other corridor is downloaded from an Overpass server when you press Find route. Land nobody has mapped counts as open land. Where the map is silent or wrong, such as a mine lease or an easement already bought, add a land type of your own on the Land tab, then draw its areas with its pencil: each takes the place of whatever the map shows under it. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel.</p>
       </div>
       <div class="faq-item">
         <h3>What do the build factor, the land price and the slope do?</h3>
@@ -515,6 +517,7 @@
 <script src="../shared.js?v=20261212"></script>
 <script src="abbr.js"></script>
 <script src="tlr-core.js"></script>
+<script src="areamap.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../tour-shared.js"></script>

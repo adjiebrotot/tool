@@ -878,7 +878,7 @@
    ],
    "lists": [],
    "families": [],
-   "json": false,
+   "json": true,
    "run": false,
    "quickStarts": [
     {

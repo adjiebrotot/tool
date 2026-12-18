@@ -361,6 +361,50 @@
   }
   function centre(g, idx) { var c = idx % g.W, r = (idx - c) / g.W; return [g.x0 + (c + 0.5) * g.cell, g.y0 + (r + 0.5) * g.cell]; }
 
+  // Even-odd scanline fill of rings (grid units) on a grid W x H, calling paint(idx) for each
+  // covered cell centre.
+  function scanFill(W, H, rings, paint) {
+    var yMin = Infinity, yMax = -Infinity, i, r;
+    for (i = 0; i < rings.length; i++) { r = rings[i]; for (var j = 1; j < r.length; j += 2) { if (r[j] < yMin) yMin = r[j]; if (r[j] > yMax) yMax = r[j]; } }
+    var row0 = Math.max(0, Math.ceil(yMin - 0.5)), row1 = Math.min(H - 1, Math.floor(yMax - 0.5));
+    var xs = [];
+    for (var row = row0; row <= row1; row++) {
+      var yc = row + 0.5; xs.length = 0;
+      for (i = 0; i < rings.length; i++) {
+        r = rings[i]; var n = r.length;
+        for (var k = 0; k < n; k += 2) {
+          var k2 = (k + 2) % n, ay = r[k + 1], by = r[k2 + 1];
+          if ((ay <= yc) !== (by <= yc)) xs.push(r[k] + (yc - ay) / (by - ay) * (r[k2] - r[k]));
+        }
+      }
+      if (xs.length < 2) continue;
+      xs.sort(function (p, q) { return p - q; });
+      for (i = 0; i + 1 < xs.length; i += 2) {
+        var c0 = Math.max(0, Math.ceil(xs[i] - 0.5)), c1 = Math.min(W - 1, Math.floor(xs[i + 1] - 0.5));
+        for (var c = c0; c <= c1; c++) paint(row * W + c);
+      }
+    }
+  }
+  // A thick polyline (grid units): every cell whose centre lies within half the width of it.
+  // At least 0.75 of a cell, so the cells it covers always touch by an edge and no diagonal
+  // move can slip between two of them.
+  function strokeRing(W, H, r, halfW, closed, paint) {
+    var hw = Math.max(0.75, halfW), n = r.length / 2, segs = closed ? n : n - 1;
+    for (var s = 0; s < segs; s++) {
+      var ax = r[2 * s], ay = r[2 * s + 1], bx = r[2 * ((s + 1) % n)], by = r[2 * ((s + 1) % n) + 1];
+      var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      var c0 = Math.max(0, Math.floor(Math.min(ax, bx) - hw)), c1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + hw));
+      var r0 = Math.max(0, Math.floor(Math.min(ay, by) - hw)), r1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + hw));
+      if (c0 > c1 || r0 > r1) continue;
+      for (var row = r0; row <= r1; row++) for (var c = c0; c <= c1; c++) {
+        var px = c + 0.5 - ax, py = row + 0.5 - ay;
+        var t = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0;
+        var ex = px - t * dx, ey = py - t * dy;
+        if (ex * ex + ey * ey <= hw * hw) paint(row * W + c);
+      }
+    }
+  }
+
   /* ── Rasterise ─────────────────────────────────────────────────────────────
      Three layers of one byte a cell: area (the highest-ranked area type over the cell's
      centre, open land where none), line (the last linear feature drawn over it, 255 for
@@ -383,48 +427,8 @@
       }
       return out;
     }
-    // Even-odd scanline fill of rings (grid units), calling paint(idx) for each covered cell centre.
-    function fill(rings, paint) {
-      var yMin = Infinity, yMax = -Infinity, i, r;
-      for (i = 0; i < rings.length; i++) { r = rings[i]; for (var j = 1; j < r.length; j += 2) { if (r[j] < yMin) yMin = r[j]; if (r[j] > yMax) yMax = r[j]; } }
-      var row0 = Math.max(0, Math.ceil(yMin - 0.5)), row1 = Math.min(H - 1, Math.floor(yMax - 0.5));
-      var xs = [];
-      for (var row = row0; row <= row1; row++) {
-        var yc = row + 0.5; xs.length = 0;
-        for (i = 0; i < rings.length; i++) {
-          r = rings[i]; var n = r.length;
-          for (var k = 0; k < n; k += 2) {
-            var k2 = (k + 2) % n, ay = r[k + 1], by = r[k2 + 1];
-            if ((ay <= yc) !== (by <= yc)) xs.push(r[k] + (yc - ay) / (by - ay) * (r[k2] - r[k]));
-          }
-        }
-        if (xs.length < 2) continue;
-        xs.sort(function (p, q) { return p - q; });
-        for (i = 0; i + 1 < xs.length; i += 2) {
-          var c0 = Math.max(0, Math.ceil(xs[i] - 0.5)), c1 = Math.min(W - 1, Math.floor(xs[i + 1] - 0.5));
-          for (var c = c0; c <= c1; c++) paint(row * W + c);
-        }
-      }
-    }
-    // A thick polyline (grid units): every cell whose centre lies within half the width of it.
-    // At least 0.75 of a cell, so the cells it covers always touch by an edge and no diagonal
-    // move can slip between two of them.
-    function stroke(r, halfW, closed, paint) {
-      var hw = Math.max(0.75, halfW), n = r.length / 2, segs = closed ? n : n - 1;
-      for (var s = 0; s < segs; s++) {
-        var ax = r[2 * s], ay = r[2 * s + 1], bx = r[2 * ((s + 1) % n)], by = r[2 * ((s + 1) % n) + 1];
-        var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
-        var c0 = Math.max(0, Math.floor(Math.min(ax, bx) - hw)), c1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + hw));
-        var r0 = Math.max(0, Math.floor(Math.min(ay, by) - hw)), r1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + hw));
-        if (c0 > c1 || r0 > r1) continue;
-        for (var row = r0; row <= r1; row++) for (var c = c0; c <= c1; c++) {
-          var px = c + 0.5 - ax, py = row + 0.5 - ay;
-          var t = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0;
-          var ex = px - t * dx, ey = py - t * dy;
-          if (ex * ex + ey * ey <= hw * hw) paint(row * W + c);
-        }
-      }
-    }
+    function fill(rings, paint) { scanFill(W, H, rings, paint); }
+    function stroke(r, halfW, closed, paint) { strokeRing(W, H, r, halfW, closed, paint); }
     var gx0 = -2, gy0 = -2, gx1 = W + 2, gy1 = H + 2;
     function outside(r) {
       var a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
@@ -483,6 +487,41 @@
     return { area: area, line: line, bld: bld, inside: inside };
   }
 
+  /* ── The reader's own land types ───────────────────────────────────────────
+     custom: [{ name, factor, price, avoid, polys: [[[lat, lon], ...], ...] }], in the page's
+     order. Custom type j is type LAND.length + j. Each polygon takes every cell whose centre
+     it holds and every cell its outline passes through, so an area narrower than a cell, or a
+     thin strip, still stands in the way. Where two of the reader's types overlap, the later
+     one wins. Returns a layer of one byte a cell (255 where no area is drawn), or null when
+     nothing drawn reaches the grid. */
+  var MAX_CUSTOM = 20, MAX_CUSTOM_CORNERS = 400;
+  function paintCustom(g, custom) {
+    if (!custom || !custom.length) return null;
+    var P = g.cor.P, W = g.W, H = g.H, cell = g.cell, out = null;
+    custom.slice(0, MAX_CUSTOM).forEach(function (c, j) {
+      var id = LAND.length + j;
+      ((c && c.polys) || []).forEach(function (poly) {
+        if (!Array.isArray(poly) || poly.length < 3) return;
+        var r = new Float64Array(2 * Math.min(poly.length, MAX_CUSTOM_CORNERS)), ok = true;
+        for (var k = 0; k < r.length / 2; k++) {
+          var q = poly[k];
+          if (!q || !isFinite(+q[0]) || !isFinite(+q[1])) { ok = false; break; }
+          var xy = P.fwd(+q[0], +q[1]);
+          r[2 * k] = (xy[0] - g.x0) / cell; r[2 * k + 1] = (xy[1] - g.y0) / cell;
+        }
+        if (!ok) return;
+        var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); y0 = Math.min(y0, r[k + 1]); y1 = Math.max(y1, r[k + 1]); }
+        if (x1 < -1 || y1 < -1 || x0 > W + 1 || y0 > H + 1) return;
+        if (!out) out = new Uint8Array(g.N).fill(255);
+        var paint = function (i) { out[i] = id; };
+        scanFill(W, H, [r], paint);
+        strokeRing(W, H, r, 0.5, true, paint);
+      });
+    });
+    return out;
+  }
+
   /* ── Costs ─────────────────────────────────────────────────────────────────
      land: { key: { factor, price, avoid } } (missing keys take LAND's defaults),
      buildCost: construction a metre of line, row: easement width in metres.
@@ -500,28 +539,39 @@
      route's cost is what the line costs to build (measure() leaves the penalty out), and the
      crossing is marked on the map. */
   var AVOID_PENALTY = 1e15;
-  function landTable(land, buildCost, row) {
-    return LAND.map(function (t) {
-      var u = (land && land[t.key]) || {};
-      var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : t.factor;
-      var price = isFinite(+u.price) ? Math.max(0, +u.price) : t.price;
-      var avoid = typeof u.avoid === 'boolean' ? u.avoid : t.avoid;
+  // custom (optional): the reader's own land types (paintCustom), each a row after LAND's,
+  // with its name, its colour (col) and custom: true.
+  function landTable(land, buildCost, row, custom) {
+    var one = function (key, u, d) {
+      var factor = isFinite(+u.factor) ? Math.max(0, +u.factor) : d.factor;
+      var price = isFinite(+u.price) ? Math.max(0, +u.price) : d.price;
+      var avoid = typeof u.avoid === 'boolean' ? u.avoid : d.avoid;
       var build = buildCost * factor, landM = price * row, open = build + landM, pen = avoid ? AVOID_PENALTY : 0;
-      return { key: t.key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, pen: pen, perM: open + pen };
+      return { key: key, factor: factor, price: price, avoid: avoid, build: build, land: landM, open: open, pen: pen, perM: open + pen };
+    };
+    var out = LAND.map(function (t) { return one(t.key, (land && land[t.key]) || {}, t); });
+    (custom || []).slice(0, MAX_CUSTOM).forEach(function (c, j) {
+      var r = one('custom' + j, c || {}, { factor: 1, price: 0, avoid: false });
+      r.custom = true; r.name = String((c && c.name) || 'Custom land ' + (j + 1)).slice(0, 60); r.col = (c && c.col) | 0;
+      out.push(r);
     });
+    return out;
   }
   // terr (optional): { slope: Float32Array (rise over run, each cell), classes, max } from
   // terrainOpts(): the construction part of a cell's cost is multiplied by the factor of its
   // terrain class (flat ground is 1), and a cell steeper than max (rise over run, 0 for no
   // limit) is avoided. Lakes and rivers keep no slope: the line spans them.
-  function costs(layers, table, terr) {
+  // cust (optional): the reader's own areas (paintCustom), over every other land type, line
+  // and building.
+  function costs(layers, table, terr, cust) {
     var N = layers.area.length, type = new Uint8Array(N), cost = new Float32Array(N), pen = new Uint8Array(N);
     var slope = terr && terr.slope, max = slope ? terr.max : 0, cls = slope ? terr.classes : null;
     var mult = slope ? new Float32Array(N) : null, steep = slope ? new Uint8Array(N) : null;
     var minCost = Infinity;
     for (var i = 0; i < N; i++) {
       var a = layers.area[i], l = layers.line[i], ty;
-      if (layers.bld[i]) ty = BLD_ID;
+      if (cust && cust[i] !== 255) ty = cust[i];
+      else if (layers.bld[i]) ty = BLD_ID;
       else if (l !== 255 && !table[a].avoid) ty = l;
       else ty = a;
       type[i] = ty;
@@ -849,7 +899,7 @@
      them), for the first pass to learn from. runs: the stretches of the line on penalised
      cells, each a polyline in plane metres, for the map. */
   function measure(g, cst, pts) {
-    var NL = LAND.length, byType = new Float64Array(NL), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
+    var NL = cst.table ? cst.table.length : LAND.length, byType = new Float64Array(NL), costSum = 0, blocked = 0, length = 0, W = g.W, H = g.H;
     var byCost = new Float64Array(NL), byBuild = new Float64Array(NL), bySlope = new Float64Array(NL), byLand = new Float64Array(NL), byPen = new Float64Array(NL);
     var maxSlope = 0, steep = 0, avoided = 0, hits = [], lastHit = -Infinity, hitStep = 2 * g.cell, runs = [], run = null;
     var table = cst.table, mult = cst.mult, slope = cst.slope, pen = cst.pen, cls = cst.classes;
@@ -1116,7 +1166,10 @@
     var simp = function (f) { return [f[0], f[1], f[2].map(function (r) { return simplify(r, g.cell / 3); })]; };
     var feats = (parks || []).map(simp), learned = (hooks.learned || []).map(simp);
     var layers = rasterise(g, { f: feats.concat(learned), b: [] }, { clearance: 0 }, function (fr) { if (hooks.stage) hooks.stage(0.3 + 0.3 * fr); });
-    var table = landTable(p.land, p.buildCost, p.row);
+    var table = landTable(p.land, p.buildCost, p.row, p.custom);
+    // The reader's avoided areas stand in the first pass's way as the parks do; the rest of
+    // their land types are left to the detailed search, like every other land.
+    var cust = paintCustom(g, (p.custom || []).map(function (c) { return c && c.avoid === true ? c : { polys: [] }; }));
     // A learned area also takes every cell its outline passes through, so one narrower than a
     // cell, or a string of them, still stands in the first pass's way.
     learned.forEach(function (f) {
@@ -1150,7 +1203,7 @@
       else if (m === MASK_LAKE && layers.area[i] === open) layers.area[i] = water;
     }
     if (hooks.stage) hooks.stage(0.65);
-    var cst = costs(layers, table);
+    var cst = costs(layers, table, null, cust);
     for (i = 0; i < g.N; i++) if (sea[i]) { cst.cost[i] = Infinity; cst.pen[i] = 0; }
     var sa = g.cor.a, fb = g.cor.b;
     // An end on the coast may fall in a sea cell this coarse: open a few cells round each end.
@@ -1238,7 +1291,8 @@
 
   // The detailed results of the sections (route's out, in order) as one route.
   function joinRoutes(parts, bendCost) {
-    var zero = function () { return new Array(LAND.length).fill(0); };
+    var NT = parts.length ? parts[0].byType.length : LAND.length;
+    var zero = function () { return new Array(NT).fill(0); };
     var o = { found: true, length: 0, lineCost: 0, gridCost: 0, gridLength: 0, explored: 0, blocked: 0, avoided: 0,
               byType: zero(), byCost: zero(), byBuild: zero(), bySlope: zero(), byLand: zero(), byPen: zero(),
               buildPart: 0, landPart: 0, slopePart: 0, penaltyPart: 0, avoidPts: [], avoidRuns: [], line: [] };
@@ -1249,7 +1303,7 @@
       o.avoided += q.avoided || 0; o.penaltyPart += q.penaltyPart || 0;
       if (q.avoidPts) o.avoidPts = o.avoidPts.concat(q.avoidPts);
       if (q.avoidRuns) o.avoidRuns = o.avoidRuns.concat(q.avoidRuns);
-      for (var t = 0; t < LAND.length; t++) {
+      for (var t = 0; t < NT; t++) {
         o.byType[t] += q.byType[t]; o.byCost[t] += q.byCost[t];
         o.byBuild[t] += q.byBuild[t]; o.bySlope[t] += q.bySlope[t]; o.byLand[t] += q.byLand[t]; o.byPen[t] += q.byPen[t];
       }
@@ -1349,7 +1403,15 @@
     if (layers.nInside == null) { var ni = 0; for (var q = 0; q < g.N; q++) if (layers.inside[q]) ni++; layers.nInside = ni; }
     var t1 = Date.now();
     if (hooks.mask && !layers.sea) { paintSea(g, layers, hooks.mask); layers.sea = true; }
-    var table = landTable(p.land, p.buildCost, p.row);
+    var table = landTable(p.land, p.buildCost, p.row, p.custom);
+    // The reader's own areas, over the map's land: painted afresh each run (they are cheap),
+    // and kept in the cache while they and the grid stay the same.
+    var cust = null;
+    if (p.custom && p.custom.length) {
+      var ckey = lkey + '|' + JSON.stringify(p.custom.map(function (c) { return c && c.polys; }));
+      if (cache && cache.custKey === ckey) cust = cache.cust;
+      else { cust = paintCustom(g, p.custom); if (cache) { cache.custKey = ckey; cache.cust = cust; } }
+    }
     // The ground's slope, from hooks.dem (a mosaic, or tiles), unless the run asks for flat ground.
     var topts = terrainOpts(p), dem = null, terr = null;
     if (topts && hooks.dem) {
@@ -1362,7 +1424,7 @@
       }
       terr = { slope: sl, classes: topts.classes, max: topts.max };
     }
-    var cst = costs(layers, table, terr);
+    var cst = costs(layers, table, terr, cust);
     var sa = p.via ? g.cor.P.fwd(p.start[0], p.start[1]) : g.cor.a, fb = p.via ? g.cor.P.fwd(p.finish[0], p.finish[1]) : g.cor.b;
     // The ends where one section of a long line meets the next (snap) move to the nearest cell
     // the line may cross, and open only a cell and a half round them; a real end opens the
@@ -1394,7 +1456,7 @@
       out.terrain.steepCells = ns;
     }
     if (!res.found) {
-      out.startType = LAND[cst.type[si]].key; out.finishType = LAND[cst.type[fi]].key;
+      out.startType = table[cst.type[si]].key; out.finishType = table[cst.type[fi]].key;
       return { out: out, g: g, cst: cst, res: res };
     }
     // The grid path runs between cell centres: the line starts and ends at the points themselves.
@@ -1437,7 +1499,7 @@
     classify: classify, overpassQuery: overpassQuery, parseOverpass: parseOverpass, joinWays: joinWays,
     encode: encode, decode: decode, simplify: simplify,
     makeProj: makeProj, haversine: haversine, corridor: corridor, tiles: tiles, boxKm2: boxKm2, autoCell: autoCell, makeGrid: makeGrid, plan: plan,
-    cellOf: cellOf, centre: centre, rasterise: rasterise, landTable: landTable, costs: costs, moves: moves,
+    cellOf: cellOf, centre: centre, rasterise: rasterise, paintCustom: paintCustom, MAX_CUSTOM: MAX_CUSTOM, MAX_CUSTOM_CORNERS: MAX_CUSTOM_CORNERS, landTable: landTable, costs: costs, moves: moves,
     search: search, measure: measure, spanCost: spanCost, spanHits: spanHits, straighten: straighten, anglePoints: anglePoints, route: route,
     MASK_SEA: MASK_SEA, MASK_LAND: MASK_LAND, MASK_LAKE: MASK_LAKE, maskTiles: maskTiles, decodeMaskTile: decodeMaskTile, makeMask: makeMask,
     paintSea: paintSea, snapEnd: snapEnd, COARSE_KM: COARSE_KM, coarsePlan: coarsePlan, parkMinLength: parkMinLength, parksQuery: parksQuery,

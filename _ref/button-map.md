@@ -14,7 +14,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 
 | Job | Picture | Weight | Where |
 | --- | --- | --- | --- |
-| Close a panel, modal or card; nothing is lost | ✕ (`SharedIcon` close) | bare | Finance vs Cash scenario editor (top right) · Rent vs Own Sensitivity chart and compare popups · World Clock Time Travel panel, pinned place card |
+| Close a panel, modal or card; nothing is lost | ✕ (`SharedIcon` close) | bare | Finance vs Cash scenario editor (top right) · Rent vs Own Sensitivity chart and compare popups · World Clock Time Travel panel, pinned place card · Transmission Line Router drawing dialog |
 | Finish an editor; the work is already kept | `✓ Done`, pinned to the bottom of the scroll | primary | Finance vs Cash scenario editor |
 | Close and keep (worded) | `Keep it, close` | primary | Random Picker winner banner |
 | Back out of a confirmation | `Cancel` beside the action | secondary | Markdown to PDF print tip (`Cancel` · `Open print dialog`) · Canvas Builder confirm (`Cancel` · `Proceed`) |
@@ -25,9 +25,9 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 
 | Job | Picture | Weight | Where |
 | --- | --- | --- | --- |
-| Delete one item | bin | bare, red on hover | Finance vs Cash scenario card, rate and repayment periods · Rent vs Own rate periods, cost items, CAGR rows · Sensitivity scenario header, periods, cost items · Financial Freedom stages (both sides) · DCA scenario, ticker chips · Portfolio portfolio, assets, ticker chips · Egg Price sizes · Cost of Living destinations, expense rows · Sankey rows · PowerFactory input variables, element types, output variables, constraints · Canvas Builder item (hover) and format bar |
-| Delete with a word | bin + `Remove from list` | secondary | Random Picker winner banner |
-| Empty a whole list or document | bin + `Clear` / `Clear all` | secondary or bare-with-label | DCA and Portfolio `Clear all` (loaded assets) · Sankey `Clear` · Load Flow Simulator `Clear` (the diagram, asks first, undoable) · JSON Visualiser bin (in a boxed row, so boxed) |
+| Delete one item | bin | bare, red on hover | Finance vs Cash scenario card, rate and repayment periods · Rent vs Own rate periods, cost items, CAGR rows · Sensitivity scenario header, periods, cost items · Financial Freedom stages (both sides) · DCA scenario, ticker chips · Portfolio portfolio, assets, ticker chips · Egg Price sizes · Cost of Living destinations, expense rows · Sankey rows · PowerFactory input variables, element types, output variables, constraints · Canvas Builder item (hover) and format bar · Transmission Line Router land types of your own |
+| Delete with a word | bin + `Remove from list` | secondary | Random Picker winner banner · Transmission Line Router drawing dialog (`Remove area`) |
+| Empty a whole list or document | bin + `Clear` / `Clear all` | secondary or bare-with-label | DCA and Portfolio `Clear all` (loaded assets) · Sankey `Clear` · Load Flow Simulator `Clear` (the diagram, asks first, undoable) · JSON Visualiser bin (in a boxed row, so boxed) · Transmission Line Router drawing dialog (`Clear`) |
 | Empty a search field | backspace key, inside the field | bare | Cost of Living From / To / destination pickers · World Clock place search |
 | Put a value back to automatic | anticlockwise arrow, on the swatch | badge | Sankey row colour |
 | Restore the whole form to defaults | `↺ Reset` / `↺` | secondary | Egg Price · Sankey · PowerFactory (asks first) |
@@ -36,11 +36,11 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 
 | Job | Picture | Weight | Where |
 | --- | --- | --- | --- |
-| Add an item | `+ Add …` / `+` | primary or secondary (dashed for an inline add) | `+ Add Scenario`, `+ Add Period` (Finance vs Cash) · `+ Add Period`, `+ Add setup cost`, `+ Add ongoing cost`, `+ Row` (Rent vs Own) · `+ Scenario` (Sensitivity) · `+ Add stage` (Financial Freedom) · `+` new scenario / portfolio, `+ Add`, `+ Add Simulated Asset` (DCA, Portfolio) · `+ Add size` (Egg Price) · `+ Add Flow` (Sankey) · `+ Add Input Variable`, `+ Add Element Type`, `+ Add Output Variable`, `+ Add Constraint` (PowerFactory) · `+ New file` (Markdown to PDF) |
+| Add an item | `+ Add …` / `+` | primary or secondary (dashed for an inline add) | `+ Add Scenario`, `+ Add Period` (Finance vs Cash) · `+ Add Period`, `+ Add setup cost`, `+ Add ongoing cost`, `+ Row` (Rent vs Own) · `+ Scenario` (Sensitivity) · `+ Add stage` (Financial Freedom) · `+` new scenario / portfolio, `+ Add`, `+ Add Simulated Asset` (DCA, Portfolio) · `+ Add size` (Egg Price) · `+ Add Flow` (Sankey) · `+ Add Input Variable`, `+ Add Element Type`, `+ Add Output Variable`, `+ Add Constraint` (PowerFactory) · `+ New file` (Markdown to PDF) · Transmission Line Router `+ Add land type` (dashed) |
 | Duplicate an item beside itself | two sheets and a plus | bare | Finance vs Cash scenario card · Sensitivity scenario header · DCA scenario · Portfolio portfolio · Load Flow Simulator element |
 | Undo / redo an edit | `↶` / `↷` | bare | Load Flow Simulator diagram toolbar (Ctrl+Z, Ctrl+Shift+Z) |
 | Add a part to a diagram | the part's own symbol and word, dragged out | secondary tile | Load Flow Simulator toolbar (Bus, Line, Transformer, Generator, Grid, Load, Shunt, Storage, HVDC link) |
-| Edit an item | pencil | bare (icon only) or secondary (worded) | Finance vs Cash scenario card · Portfolio `Change method` · Markdown to PDF `Edit` (toggles with eye `Preview`) · JSON Visualiser `Edit as text` (toggles with eye `Tree view`) · DCA and Portfolio `Edit list` |
+| Edit an item | pencil | bare (icon only) or secondary (worded) | Finance vs Cash scenario card · Portfolio `Change method` · Markdown to PDF `Edit` (toggles with eye `Preview`) · JSON Visualiser `Edit as text` (toggles with eye `Tree view`) · DCA and Portfolio `Edit list` · Transmission Line Router land types of your own (draw on the map) |
 | Reorder by dragging | `⠿` | bare | Sensitivity scenario columns · Portfolio assets · Cost of Living destination columns |
 
 ## Files

@@ -5,7 +5,9 @@
    Saved state (the mini cache, scenario files, AI links) is the form's fields by their ids:
    start, finish, corridor, cell, moves, firstPass, approach, slope, slopeRolling, factorRolling, slopeHilly, factorHilly, slopeMountain, factorMountain, maxSlope,
    currency, buildCost, row, bendCost, clearance, and fac_<land>, prc_<land>, avd_<land> for each
-   land type (TLR.LAND keys).
+   land type (TLR.LAND keys). The reader's own land types (+ Add land type) are not form fields:
+   they travel in the save's extra as custom, [{ name, factor, price, avoid, col, polys }], and an
+   AI link sets them with json={"land":[...]} (the adapter at the end).
    These names are what old saves and links are keyed on: never rename one. */
 (function () {
   'use strict';
@@ -94,6 +96,133 @@
     });
     return out;
   }
+
+  /* ── The reader's own land types ──
+     Each is a row under the map's land types: a name, a factor, a price and Avoid, as theirs,
+     and areas drawn on a map (the pencil opens areamap.js). Where an area is drawn it takes the
+     place of whatever OpenStreetMap shows under it, land, roads and buildings alike, and where
+     two of them overlap the one lower in the list wins (TLR.paintCustom). Each keeps the colour
+     it was given (col, one of NCOL tokens --tl-c0 ...), so removing one recolours none. */
+  var NCOL = 8, custom = [];
+  function cleanPolys(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).slice(0, 50).forEach(function (q) {
+      if (!Array.isArray(q)) return;
+      var r = [];
+      q.slice(0, TLR.MAX_CUSTOM_CORNERS).forEach(function (pt) {
+        if (!Array.isArray(pt)) return;
+        var a = +pt[0], b = +pt[1];
+        if (isFinite(a) && isFinite(b) && Math.abs(a) <= 85 && Math.abs(b) <= 180) r.push([+a.toFixed(6), +b.toFixed(6)]);
+      });
+      if (r.length >= 3) out.push(r);
+    });
+    return out;
+  }
+  function clampNum(v, lo, hi, d) { var x = typeof v === 'number' ? v : SharedFmt.parseFormatted(String(v == null ? '' : v)); return isFinite(x) && String(v).trim() !== '' ? Math.max(lo, Math.min(hi, x)) : d; }
+  // One land type as saved, from whatever a save, a file or a link holds: missing or odd values take a default.
+  function cleanCustom(c, i, used) {
+    c = c && typeof c === 'object' ? c : {};
+    var col = Number.isInteger(c.col) && c.col >= 0 ? c.col % NCOL : -1;
+    if (col < 0 || used[col]) { col = 0; while (used[col] && col < NCOL - 1) col++; if (used[col]) col = i % NCOL; }
+    used[col] = 1;
+    return { name: String(c.name == null ? '' : c.name).replace(/\s+/g, ' ').trim().slice(0, 60) || 'Your land ' + (i + 1),
+             factor: clampNum(c.factor, 0, 20, 1), price: clampNum(c.price, 0, 1000000, 0), avoid: c.avoid === true || c.avoid === 'true',
+             col: col, polys: cleanPolys(c.polys || c.areas) };
+  }
+  function setCustom(list) {
+    var used = {};
+    custom = (Array.isArray(list) ? list : []).slice(0, TLR.MAX_CUSTOM).map(function (c, i) { return cleanCustom(c, i, used); });
+    renderCustom();
+  }
+  function custColour(c) { return cssVar('--tl-c' + (c.col % NCOL)); }
+  function areaSummary(c) {
+    var F = TLRAreaMap.figures(c.polys);
+    return F.n ? F.n + (F.n === 1 ? ' area, ' : ' areas, ') + TLRAreaMap.areaText(F.m2) + (F.n > 1 ? ' in all' : '') : 'No area drawn yet. Draw it on the map with the pencil.';
+  }
+  function renderCustom() {
+    var host = $('customRows'), html = '';
+    custom.forEach(function (c, i) {
+      var nm = esc(c.name);
+      html += '<div class="land-row cust-row' + (c.avoid ? ' is-avoided' : '') + '" data-i="' + i + '">' +
+        '<span class="land-name"><span class="land-sw" style="background:var(--tl-c' + (c.col % NCOL) + ')"></span>' +
+        '<input class="txt-input cust-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="' + nm + '" aria-label="Name of this land type"/></span>' +
+        '<span class="land-cost"><input class="affix-input cust-fac" type="number" inputmode="decimal" min="0" max="20" step="0.05" value="' + c.factor + '" aria-label="' + nm + ': build factor"/></span>' +
+        '<span class="land-cost affix-wrap"><span class="prefix cur-sym">' + esc(sym()) + '</span><input class="affix-input cust-prc" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="' + grp(c.price, c.price % 1 ? 2 : 0) + '" autocomplete="off" aria-label="' + nm + ': land price a square metre"/></span>' +
+        '<span class="land-avoid"><input type="checkbox" class="cust-avd"' + (c.avoid ? ' checked' : '') + ' aria-label="Avoid ' + nm + '"/></span>' +
+        '<span class="cust-sub' + (c.polys.length ? '' : ' is-empty') + '"><span class="cust-areas">' + esc(areaSummary(c)) + '</span>' +
+        SharedIcon.button('edit', 'Draw ' + c.name + ' on the map', 'cust-draw' + (c.polys.length ? '' : ' is-empty')) +
+        SharedIcon.button('trash', 'Remove ' + c.name, 'cust-del') + '</span>' +
+        '</div>';
+    });
+    host.innerHTML = html;
+    host.querySelectorAll('.cust-prc').forEach(function (el) { SharedFmt.attachCurrencyInput(el, { maxDecimals: 2 }); });
+    host.querySelectorAll('.cur-sym').forEach(function (el) { el.hidden = !sym(); });
+    $('addLandBtn').disabled = custom.length >= TLR.MAX_CUSTOM;
+    $('addLandBtn').title = custom.length >= TLR.MAX_CUSTOM ? TLR.MAX_CUSTOM + ' land types of your own at most' : 'A land type of your own, drawn on the map';
+    drawCustom();
+  }
+  // What a row's inputs say, into its land type, before the form's own listener sees the change.
+  function readCustomRow(row) {
+    var c = custom[+row.getAttribute('data-i')];
+    if (!c) return;
+    var nm = row.querySelector('.cust-name').value.replace(/\s+/g, ' ').trim().slice(0, 60);
+    c.name = nm || 'Your land ' + (+row.getAttribute('data-i') + 1);
+    var f = parseFloat(row.querySelector('.cust-fac').value);
+    c.factor = isFinite(f) ? Math.max(0, Math.min(20, f)) : 1;
+    c.price = Math.max(0, Math.min(1000000, SharedFmt.parseFormatted(row.querySelector('.cust-prc').value) || 0));
+    c.avoid = row.querySelector('.cust-avd').checked;
+    row.classList.toggle('is-avoided', c.avoid);
+  }
+  function addCustom() {
+    if (custom.length >= TLR.MAX_CUSTOM) return;
+    var used = {};
+    custom.forEach(function (c) { used[c.col] = 1; });
+    var f = parseFloat($('fac_open').value);
+    custom.push(cleanCustom({ name: 'Your land ' + (custom.length + 1), factor: isFinite(f) ? f : 1, price: num('prc_open'), avoid: false }, custom.length, used));
+    renderCustom();
+    changed();
+    var rows = $('customRows').querySelectorAll('.cust-name');
+    if (rows.length) { rows[rows.length - 1].focus(); rows[rows.length - 1].select(); }
+  }
+  function removeCustom(i) {
+    var c = custom[i];
+    if (!c) return;
+    if (c.polys.length && !window.confirm('Remove ' + c.name + ' and its ' + (c.polys.length === 1 ? 'area' : c.polys.length + ' areas') + '?')) return;
+    custom.splice(i, 1);
+    renderCustom();
+    changed();
+  }
+  function drawCustomAreas(i) {
+    var c = custom[i];
+    if (!c || !window.TLRAreaMap) return;
+    readEnd('start'); readEnd('finish');
+    var a = ends.start ? [ends.start.lat, ends.start.lon] : null, b = ends.finish ? [ends.finish.lat, ends.finish.lon] : null;
+    TLRAreaMap.open({
+      title: 'Draw ' + c.name + ' on the map', colour: custColour(c), polys: c.polys,
+      ends: { start: a, finish: b }, ring: a && b ? corridorRing(a, b) : null, lineColour: cssVar('--tl-straight'),
+      view: map ? { center: [map.getCenter().lat, map.getCenter().lng], zoom: map.getZoom() } : null,
+      others: custom.filter(function (o) { return o !== c; }).map(function (o) { return { name: o.name, colour: custColour(o), polys: o.polys }; })
+    }).then(function (polys) {
+      if (!polys || custom.indexOf(c) < 0) return;
+      c.polys = cleanPolys(polys);
+      renderCustom();
+      changed();
+    });
+  }
+  // The land types that have areas, for the run: only they reach the cost grid.
+  function customInput() {
+    return custom.filter(function (c) { return c.polys.length; }).map(function (c) {
+      return { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys };
+    });
+  }
+  function customSave() {
+    return custom.map(function (c) { return { name: c.name, factor: c.factor, price: c.price, avoid: c.avoid, col: c.col, polys: c.polys }; });
+  }
+  // A land type's name and colour token from a run's table (custom types sit after LAND's).
+  function tKey(i, tbl) { return i < LAND.length ? LAND[i].key : 'c' + ((((tbl && tbl[i] && tbl[i].col) | 0) % NCOL + NCOL) % NCOL); }
+  function tName(i, tbl) { return i < LAND.length ? LAND[i].name : (tbl && tbl[i] && tbl[i].name) || 'Your own land'; }
+  function tLower(i, tbl) { return i < LAND.length ? LAND[i].name.toLowerCase() : tName(i, tbl); }
+  function tKind(i) { return i < LAND.length ? LAND[i].kind : 'area'; }
 
   /* ── The ends ──
      Each end is its field (what saved state keeps) and, once known, a point and a name.
@@ -367,12 +496,30 @@
     if (!ends.start || !ends.finish) return;
     var a = [ends.start.lat, ends.start.lon], b = [ends.finish.lat, ends.finish.lon];
     layers.straight = L.polyline([a, b], { color: cssVar('--tl-straight'), weight: 2, dashArray: '6 6', opacity: 0.9, interactive: false }).addTo(map);
-    // The corridor's outline: every point within its width of the straight line.
+    layers.corridor = L.polygon(corridorRing(a, b), { color: cssVar('--tl-straight'), weight: 1, opacity: 0.6, fill: false, dashArray: '2 5', interactive: false }).addTo(map);
+  }
+  // The corridor's outline: every point within its width of the straight line.
+  function corridorRing(a, b) {
     var cor = TLR.corridor(a, b, (+$('corridor').value || 3) * 1000), P = cor.P, ring = [];
     var ang = Math.atan2(cor.b[1] - cor.a[1], cor.b[0] - cor.a[0]), r = cor.buffer;
     for (var i = 0; i <= 24; i++) { var t = ang + Math.PI / 2 + Math.PI * i / 24; ring.push(P.inv(cor.b[0] + r * Math.cos(t), cor.b[1] + r * Math.sin(t))); }
     for (i = 0; i <= 24; i++) { t = ang - Math.PI / 2 + Math.PI * i / 24; ring.push(P.inv(cor.a[0] + r * Math.cos(t), cor.a[1] + r * Math.sin(t))); }
-    layers.corridor = L.polygon(ring, { color: cssVar('--tl-straight'), weight: 1, opacity: 0.6, fill: false, dashArray: '2 5', interactive: false }).addTo(map);
+    return ring;
+  }
+  // The reader's own areas over the route map, outlined in their colours, avoided ones striped
+  // by the land picture once a route is found.
+  function drawCustom() {
+    if (!map) return;
+    if (layers.custom) { map.removeLayer(layers.custom); layers.custom = null; }
+    var g = L.layerGroup();
+    custom.forEach(function (c) {
+      c.polys.forEach(function (q) {
+        L.polygon(q, { color: custColour(c), weight: 2, opacity: 0.95, fillOpacity: 0.08, dashArray: c.avoid ? '6 4' : null })
+          .bindTooltip(c.name + (c.avoid ? ' (avoided)' : ''), { sticky: true }).addTo(g);
+      });
+    });
+    layers.custom = g.addTo(map);
+    if (layers.route) { if (layers.halo) layers.halo.bringToFront(); layers.route.bringToFront(); if (layers.avoid) layers.avoid.bringToFront(); }
   }
   function setPicking(which) {
     picking = which;
@@ -458,29 +605,32 @@
     if (layers.avoid) layers.avoid.setStyle({ color: cssVar('--negative') });
     if (layers.first) layers.first.setStyle({ color: cssVar('--tl-straight') });
     drawStraight();
+    drawCustom();
     if (lastLand) paintLand();
     drawShare();
   }
   new MutationObserver(function () { recolour(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   /* ── Land colours for the worker's picture, and the legend ── */
-  function landColours() {
-    return LAND.map(function (t) {
-      var c = rgbOf(cssVar('--tl-' + t.key));
-      return [c[0], c[1], c[2], t.key === 'open' ? 0 : 150];
-    });
+  function landColours(tbl) {
+    var n = Math.max(LAND.length, tbl ? tbl.length : 0), out = [];
+    for (var i = 0; i < n; i++) {
+      var key = tKey(i, tbl), c = rgbOf(cssVar('--tl-' + key));
+      out.push([c[0], c[1], c[2], key === 'open' ? 0 : i >= LAND.length ? 185 : 150]);
+    }
+    return out;
   }
   var lastLand = null;
   // Open land is left clear; avoided land is striped, so it reads as closed at a glance.
   function paintLand() {
     if (!lastLand) return;
-    var cols = landColours(), steepC = rgbOf(cssVar('--tl-steep')), w = lastLand.w, h = lastLand.h, types = lastLand.types, off = lastLand.off;
+    var cols = landColours(lastLand.table), grey = [128, 128, 128, 150], steepC = rgbOf(cssVar('--tl-steep')), w = lastLand.w, h = lastLand.h, types = lastLand.types, off = lastLand.off;
     var px = new Uint8ClampedArray(w * h * 4);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var j = y * w + x, t = types[j];
       if (t === 255) continue;
       // Too steep (off 2): striped in the steep colour over whatever land it is.
-      var c = off[j] === 2 ? [steepC[0], steepC[1], steepC[2], 150] : cols[t], o = j * 4, stripe = off[j] && ((x + y) % 6) < 3;
+      var c = off[j] === 2 ? [steepC[0], steepC[1], steepC[2], 150] : cols[t] || grey, o = j * 4, stripe = off[j] && ((x + y) % 6) < 3;
       if (!off[j] && !c[3]) continue;
       var k = stripe ? 0.55 : 1;
       px[o] = c[0] * k; px[o + 1] = c[1] * k; px[o + 2] = c[2] * k; px[o + 3] = off[j] ? 215 : c[3];
@@ -493,11 +643,13 @@
   function keyGroups(present, table, steep, withOpen) {
     var lines = [{ line: '', label: 'Route' }].concat(avoidRuns().length ? [{ line: 'avoid', label: 'Across avoided land' }] : []).concat(first ? [{ line: 'first', label: 'First pass' }] : []).concat([{ line: 'straight', label: 'Straight line' }]);
     var land = [], cross = [], avoid = [];
-    LAND.forEach(function (t, i) {
-      if (!present || !present[i]) return;
-      if (t.key === 'open' && !withOpen) return;
-      var off = table && table[i] && table[i].avoid, it = { key: t.key, label: t.name, off: off };
-      (off ? avoid : t.kind === 'line' ? cross : land).push(it);
+    var tbl = table || (lastLand && lastLand.table);
+    (present || []).forEach(function (n, i) {
+      if (!n) return;
+      var key = tKey(i, tbl);
+      if (key === 'open' && !withOpen) return;
+      var off = table && table[i] && table[i].avoid, it = { key: key, label: tName(i, tbl), off: off };
+      (off ? avoid : tKind(i) === 'line' ? cross : land).push(it);
     });
     if (steep && out && out.terrain && out.terrain.limit > 0) avoid.push({ key: 'steep', label: 'Steeper than ' + grp(out.terrain.limit) + '%', off: true });
     return [{ name: 'Lines', items: lines, lines: true }, { name: 'Land', items: land }, { name: 'Crossings', items: cross }, { name: 'Avoided', items: avoid }]
@@ -570,7 +722,7 @@
       var cls = function (bx, by) {
         var x = Math.min(w - 1, Math.floor(bx * f + f / 2)), yy = Math.min(h - 1, Math.floor(by * f + f / 2)), j = yy * w + x, t = lastLand.types[j];
         if (t === 255) return '';
-        return lastLand.off[j] === 2 ? 'steep|1' : LAND[t].key + '|' + (lastLand.off[j] ? 1 : 0);
+        return lastLand.off[j] === 2 ? 'steep|1' : tKey(t, lastLand.table) + '|' + (lastLand.off[j] ? 1 : 0);
       };
       for (var by = 0; by < bh; by++) {
         var row = {}, bx = 0;
@@ -703,7 +855,8 @@
       buildCost: Math.max(0, num('buildCost')) / 1000,
       row: Math.max(0, +$('row').value || 0),
       bendCost: Math.max(0, num('bendCost')),
-      land: landInput()
+      land: landInput(),
+      custom: customInput()
     };
     TERRAIN.forEach(function (t) { o['slope' + t.key] = $('slope' + t.key).value; o['factor' + t.key] = $('factor' + t.key).value; });
     return o;
@@ -748,7 +901,7 @@
     var pts = o.classes.map(function (c) { return c.pct; }).concat(p.maxSlope > 0 ? [p.maxSlope] : []);
     return pts.map(function (q) { return q + '% is ' + deg(q); }).join(', ') + (p.maxSlope > 0 ? '.' : '; nothing is too steep.');
   }
-  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope]); }
+  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope].concat(p.custom.length ? [p.custom] : [])); }
   var out = null, solvedKey = null, running = false;
   function isStale() { return !out || keyOf(params()) !== solvedKey; }
   function updateStale() {
@@ -957,7 +1110,9 @@
     } else if (m.type === 'first') {
       drawFirst(m.line);
     } else if (m.type === 'land') {
-      lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present, steep: m.steep || 0 };
+      var cp = current.p;
+      lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present, steep: m.steep || 0,
+                   table: TLR.landTable(cp.land, cp.buildCost, cp.row, cp.custom) };
       paintLand();
     } else if (m.type === 'done') {
       workerData = current.src;
@@ -1019,7 +1174,6 @@
   // where nothing goes round, at its built cost, so a result kept from before (a No route among
   // them) is solved again rather than shown.
   var ENGINE = 3;
-  function nameOf(i) { return LAND[i].name; }
   function setKpi(id, v, sub, neg) {
     $(id).textContent = v; $(id).classList.toggle('neg', !!neg);
     $(id + 'Sub').textContent = sub || '';
@@ -1070,7 +1224,7 @@
       var crossed = [];
       o.byPen.forEach(function (v, i) {
         if (v <= 0) return;
-        var name = o.table[i].avoid ? LAND[i].name.toLowerCase() : 'ground steeper than ' + grp(o.terrain && o.terrain.limit) + '%';
+        var name = o.table[i].avoid ? tLower(i, o.table) : 'ground steeper than ' + grp(o.terrain && o.terrain.limit) + '%';
         crossed.push(name + ' (' + km(v / TLR.AVOID_PENALTY, 2) + ')');
       });
       body = 'It crosses ' + list(crossed) + ', drawn red on the map. To keep the line off it, widen the corridor, lower the building clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
@@ -1087,13 +1241,13 @@
      so they add up to the cost in the answer. A run saved before the parts
      existed (the last run kept in this browser) shows its cost alone. */
   function tableRows() {
-    var o = out, rows = [], has = !!(o.byBuild && o.byLand);
-    LAND.forEach(function (t, i) {
-      var a = o.byType ? o.byType[i] : 0, b = o.straight.byType[i];
-      if (a < 0.5 && b < 0.5) return;
-      rows.push({ i: i, name: t.name, len: a, share: o.length ? a / o.length : 0, straight: b, avoid: o.table[i].avoid, cost: o.byCost ? o.byCost[i] : 0,
+    var o = out, rows = [], has = !!(o.byBuild && o.byLand), n = Math.max(LAND.length, o.table ? o.table.length : 0);
+    for (var i = 0; i < n; i++) {
+      var a = o.byType ? o.byType[i] || 0 : 0, b = o.straight.byType[i] || 0;
+      if (a < 0.5 && b < 0.5) continue;
+      rows.push({ i: i, key: tKey(i, o.table), name: tName(i, o.table), len: a, share: o.length ? a / o.length : 0, straight: b, avoid: o.table[i].avoid, cost: o.byCost ? o.byCost[i] : 0,
                   build: has ? o.byBuild[i] : null, slope: has ? o.bySlope[i] : null, land: has ? o.byLand[i] : null, pen: has ? o.byPen[i] : null });
-    });
+    }
     rows.sort(function (x, y) { return y.len - x.len || y.straight - x.straight; });
     return rows;
   }
@@ -1133,7 +1287,7 @@
     var num = function (v) { return '<td class="num">' + (v == null ? '' : v) + '</td>'; };
     var html = '<div class="table-wrap cost-wrap"><table class="data-table land-table cost-table"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h[0]) + (h[1] ? ' <span class="th-unit">' + esc(h[1]) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
     rows.forEach(function (r) {
-      html += '<tr><td class="name"><span class="sw" style="background:var(--tl-' + LAND[r.i].key + ')"></span>' + esc(r.name) + (r.avoid ? ' (avoided)' : '') + '</td>' +
+      html += '<tr><td class="name"><span class="sw" style="background:var(--tl-' + r.key + ')"></span>' + esc(r.name) + (r.avoid ? ' (avoided)' : '') + '</td>' +
         num((r.len / 1000).toFixed(2)) + num((r.share * 100).toFixed(1));
       if (c.parts) {
         html += num(grp(r.build));
@@ -1173,10 +1327,14 @@
     var s = sym(), t = o.table, add = function (lead, rest, html) { li.push('<strong>' + esc(lead) + '</strong> ' + (html ? rest : esc(rest))); };
     add('Construction is ' + s + grp(p.buildCost * 1000) + ' a km on open land,', 'times each land type’s factor, and the land costs its price on an easement ' + p.row + ' m wide.');
     var avoided = [];
-    t.forEach(function (x, i) { if (x.avoid) avoided.push(LAND[i].name.toLowerCase() + (LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
+    t.forEach(function (x, i) { if (x.avoid) avoided.push(tLower(i, t) + (i < LAND.length && LAND[i].key === 'building' ? ' (with ' + p.clearance + ' m clearance)' : '')); });
     var t0 = o.terrain || {}, steepOn = (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
     if (avoided.length || steepOn) add((avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.'),
       'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, or within ' + p.approach + ' m of either end so the line can reach its substations, and a crossing costs what building on that land costs.');
+    var own = t.filter(function (x) { return x.custom; });
+    if (own.length) add('Your own land, ' + list(own.map(function (x) { return x.name; })) + ',',
+      'drawn on the map, takes the place of the land, roads and buildings OpenStreetMap shows under ' + (own.length > 1 ? 'it, each' : 'it') + ' at its own factor and price' +
+      (own.length > 1 ? '; where two overlap, the one lower in the list wins.' : '.'));
     if (p.bendCost > 0) add('An angle point costs ' + money(p.bendCost) + ' extra,', 'so the route keeps a bend only where it saves more than that.');
     add((o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? 'Grids of ' + o.grid.cell + ' to ' + o.grid.cellMax + ' m, ' + (p.buffer / 1000) + ' km either side of each section:' : 'A ' + o.grid.cell + ' m grid, ' + (p.buffer / 1000) + ' km either side of the ' + (o.coarse ? 'path' : 'straight line') + ':'), grp(o.grid.inside || o.grid.N) + ' cells, each taking the land type at its centre and joined to ' + ({ 1: 8, 2: 16, 3: 32 }[p.k]) + ' neighbours, so the search turns in steps no coarser than ' + ({ 1: '45', 2: '26.6', 3: '18.4' }[p.k]) + '°.');
     if (o.coarse) {
@@ -1288,6 +1446,8 @@
     TERRAIN.forEach(function (t) { $('slope' + t.key).value = t.from; $('factor' + t.key).value = t.factor; });
     $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
     LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; });
+    // A Quick Start is its own scenario: land types drawn for another place go with the rest.
+    if (custom.length) setCustom([]);
   }
   function applyPreset(key, go) {
     var q = QUICK[key];
@@ -1312,6 +1472,31 @@
 
   /* ── Wiring ── */
   buildLandRows();
+  $('addLandBtn').addEventListener('click', addCustom);
+  ['input', 'change'].forEach(function (ev) {
+    $('customRows').addEventListener(ev, function (e) {
+      var row = e.target.closest('.cust-row');
+      if (!row) return;
+      readCustomRow(row);
+      if (ev === 'change') {
+        // The names on the buttons, the map's tooltips and the area line follow the row.
+        var c = custom[+row.getAttribute('data-i')];
+        row.querySelector('.cust-draw').setAttribute('title', 'Draw ' + c.name + ' on the map');
+        row.querySelector('.cust-draw').setAttribute('aria-label', 'Draw ' + c.name + ' on the map');
+        row.querySelector('.cust-del').setAttribute('title', 'Remove ' + c.name);
+        row.querySelector('.cust-del').setAttribute('aria-label', 'Remove ' + c.name);
+        if (e.target.classList.contains('cust-name')) e.target.value = c.name;
+        drawCustom();
+      }
+    });
+  });
+  $('customRows').addEventListener('click', function (e) {
+    var b = e.target.closest('button'), row = e.target.closest('.cust-row');
+    if (!b || !row) return;
+    var i = +row.getAttribute('data-i');
+    if (b.classList.contains('cust-draw')) drawCustomAreas(i);
+    else if (b.classList.contains('cust-del')) removeCustom(i);
+  });
   SharedSeg.fromSelect($('moves'), { ariaLabel: 'Angle resolution', labelOf: function (o) { return o.textContent.trim(); } });
   SharedSeg.fromSelect($('firstPass'), { ariaLabel: 'First pass round sea and parks', labelOf: function (o) { return o.textContent.trim(); } });
   SharedSeg.fromSelect($('slope'), { ariaLabel: 'Slope', labelOf: function (o) { return o.textContent.trim(); } });
@@ -1372,7 +1557,7 @@
   var persist = null, restored = false;
   persist = Persist.init(TOOL, {
     extra: {
-      save: function () { return { labels: { start: labels.start, finish: labels.finish } }; },
+      save: function () { return { labels: { start: labels.start, finish: labels.finish }, custom: customSave() }; },
       restore: function (d) {
         if (!d || typeof d !== 'object' || !d.labels) return;
         labels.start = typeof d.labels.start === 'string' ? d.labels.start.slice(0, 200) : '';
@@ -1381,6 +1566,9 @@
     },
     onRestore: function (saved) {
       restored = true;
+      // The reader's own land types; a save from before they existed has none.
+      var ex = saved && saved.__extra;
+      setCustom(ex && typeof ex === 'object' && Array.isArray(ex.custom) ? ex.custom : []);
       // State saved before the first pass existed solves as it did then: one straight corridor.
       var f = saved && (saved.__fields || saved), has = function (k) { return Object.prototype.hasOwnProperty.call(f, k); };
       if (f && typeof f === 'object' && !has('v:firstPass')) $('firstPass').value = 'off';
@@ -1413,7 +1601,24 @@
   if (window.SharedAgent) SharedAgent.register({
     tool: TOOL,
     // A Quick Start from a link sets its corridor without running: the link then says whether to run.
-    preset: function (key) { return applyPreset(String(key).toLowerCase(), false); }
+    preset: function (key) { return applyPreset(String(key).toLowerCase(), false); },
+    // json={"land":[{ name, factor, price, avoid, areas: [[[lat, lon], ...], ...] }, ...]}: the
+    // reader's own land types, in place of any the page had.
+    json: function (obj, extra, api) {
+      var list = Array.isArray(obj) ? obj : obj && Array.isArray(obj.land) ? obj.land : null;
+      if (!list) { api.error('json: no "land" list of land types'); return false; }
+      if (list.length > TLR.MAX_CUSTOM) api.error('json: ' + list.length + ' land types, of which the first ' + TLR.MAX_CUSTOM + ' are used');
+      var used = {}, kept = list.slice(0, TLR.MAX_CUSTOM).map(function (c, i) {
+        var o = cleanCustom(c, i, used), raw = c && (c.areas || c.polys);
+        if (Array.isArray(raw) && raw.length !== o.polys.length) api.error('json: ' + o.name + ': ' + (raw.length - o.polys.length) + ' area(s) skipped, each needs three corners or more as [latitude, longitude]');
+        ['factor', 'price'].forEach(function (k) { if (c && c[k] != null && +c[k] !== o[k] && isFinite(+c[k])) api.clamp('json ' + o.name + ' ' + k, +c[k], o[k]); });
+        return o;
+      });
+      extra.custom = kept;
+      var areas = kept.reduce(function (s, c) { return s + c.polys.length; }, 0);
+      return { value: kept.length + (kept.length === 1 ? ' land type, ' : ' land types, ') + areas + (areas === 1 ? ' area' : ' areas') };
+    },
+    describe: function (key) { return key === 'json' ? { label: 'Your own land types', el: $('customRows').closest('.field-group') } : null; }
   });
 
   /* ── Start ── */
@@ -1449,6 +1654,7 @@
   // For the guide's scenes and the checks.
   window.TLRApp = {
     get out() { return out; }, get running() { return running; }, get stale() { return isStale(); },
-    run: run, cancel: cancel, applyPreset: applyPreset, params: params, map: function () { return map; }, setEnd: setEnd
+    run: run, cancel: cancel, applyPreset: applyPreset, params: params, map: function () { return map; }, setEnd: setEnd,
+    get custom() { return customSave(); }, setCustom: function (list) { setCustom(list); changed(); }
   };
 })();

@@ -14,6 +14,8 @@
 //   first      the first pass: Perth to Sydney goes round the Bight, its sections join end to end
 //   avoid      avoided land closing the corridor is crossed at its narrowest; the cost is as built, the stretch marked
 //   learn      the first pass learns a reserve it did not know from a section that crossed it
+//   custom     the reader's own land types: drawn areas take the place of the map's land, lines and
+//              buildings, at their own cost; avoided ones are gone round; none changes nothing
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -478,6 +480,65 @@ if (run('learn')) {
   check('learn: the second try goes round it', r2.found && r2.out.avoided === 0 && r2.out.avoidRuns.length === 0, r2.found ? (r2.out.length / 1000).toFixed(1) + ' km, ' + r2.out.avoided + ' m avoided' : 'none');
   check('learn: going round costs less than 10% more length', r2.found && r2.out.length < 1.1 * r1.out.length);
   check('learn: open land is never learnt', T.learnAvoided({ f: [['crop', 0, reserve[2]]], b: [] }, table, r1.out.avoidPts).length === 0);
+}
+
+/* ── custom: the reader's own land types ── */
+if (run('custom')) {
+  // A grid of open land with a residential block and a road across it, all 10 m cells.
+  const a = [-33.0, 115.0], b = [-33.0, 115.05];
+  const sq = (la0, lo0, la1, lo1) => [[la0, lo0], [la0, lo1], [la1, lo1], [la1, lo0]];
+  const ring = (pts) => pts.flatMap(([la, lo]) => [lo, la]);
+  const town = sq(-33.006, 115.02, -32.994, 115.03);
+  const data = { f: [['residential', 0, [ring(town)]], ['majorroad', 22, [[115.025, -33.02, 115.025, -32.98]]]], b: [] };
+  const base = { start: a, finish: b, buffer: 1500, cell: 10, k: 2, buildCost: 1000, row: 40, bendCost: 0, approach: 100, clearance: 0, land: {} };
+  const r0 = T.route(base, data, {}), o0 = r0.out;
+  check('custom: the town is gone round without any land of your own', o0.found && o0.avoided === 0 && o0.length > 4700);
+  const same = T.route(Object.assign({}, base, { custom: [] }), data, {}).out;
+  check('custom: an empty list routes exactly as none', same.found && same.cost === o0.cost && same.length === o0.length && same.table.length === T.LAND.length);
+  // The same block drawn as land of your own, not avoided, at open land's figures: the line goes straight through.
+  const own = { name: 'Bought out', factor: 1, price: 3, avoid: false, col: 2, polys: [town] };
+  const r1 = T.route(Object.assign({}, base, { custom: [own] }), data, {}), o1 = r1.out, id = T.LAND.length;
+  check('custom: its row follows the map\'s, with its name and colour', o1.table.length === id + 1 && o1.table[id].custom && o1.table[id].name === 'Bought out' && o1.table[id].col === 2);
+  check('custom: drawn over an avoided town, it opens the town', o1.found && o1.avoided === 0 && o1.angles.count === 0 && Math.abs(o1.length - o0.straight.length) < 1, (o1.length / 1000).toFixed(3) + ' km');
+  const span = (115.03 - 115.02) * 111320 * Math.cos(33 * Math.PI / 180);
+  check('custom: the line through it is counted as its land', Math.abs(o1.byType[id] - span) < 2 * base.cell, Math.round(o1.byType[id]) + ' m of ' + Math.round(span));
+  // Over the road too: with the town not avoided the road shows through it, and under the drawn area it does not.
+  const roads = (r) => { let n = 0; for (let i = 0; i < r.g.N; i++) if (r.cst.type[i] === T.BY_KEY.majorroad.id) n++; return n; };
+  const open = { residential: { avoid: false } };
+  const rOpen = T.route(Object.assign({}, base, { land: open }), data, {}), rOwn = T.route(Object.assign({}, base, { land: open, custom: [own] }), data, {});
+  const townRoad = (0.012 * 110540) / base.cell;
+  check('custom: it takes the place of the road under it', roads(rOpen) - roads(rOwn) > 0.8 * townRoad, roads(rOpen) + ' road cells, ' + roads(rOwn) + ' with the area drawn');
+  // Its cost: building times its factor plus its price times the easement, a metre.
+  const dear = T.landTable({}, 1000, 40, [{ factor: 2.5, price: 7, avoid: false, polys: [] }])[id];
+  check('custom: a metre costs building × factor + price × easement', dear.open === 1000 * 2.5 + 7 * 40 && dear.pen === 0);
+  check('custom: missing figures take factor 1, price 0, not avoided', (() => { const t = T.landTable({}, 1000, 40, [{}])[id]; return t.factor === 1 && t.price === 0 && t.avoid === false && t.name === 'Custom land 1'; })());
+  // Avoided land of your own across the open ground: the route goes round it.
+  const wall = sq(-33.004, 115.01, -32.990, 115.012);
+  const r2 = T.route(Object.assign({}, base, { custom: [{ name: 'Mine', factor: 1, price: 0, avoid: true, polys: [wall] }] }), data, {}).out;
+  check('custom: avoided land of your own is gone round', r2.found && r2.avoided === 0 && (r2.byType[id] || 0) === 0 && r2.length > o0.length);
+  // Closing the whole corridor: crossed at its narrowest, marked, priced as built.
+  const shut = sq(-33.02, 115.012, -32.98, 115.013);
+  const r3 = T.route(Object.assign({}, base, { custom: [{ name: 'Fence', factor: 1, price: 0, avoid: true, polys: [shut] }] }), data, {}).out;
+  check('custom: an avoided strip across the corridor is crossed where it must be, and marked', r3.found && r3.avoided > 0 && r3.avoided < 0.001 * 111320 * Math.cos(33 * Math.PI / 180) + 3 * base.cell && r3.avoidRuns.length >= 1, r3.avoided.toFixed(1) + ' m');
+  check('custom: the crossing is priced as built, not penalised', r3.cost < 1e12);
+  // Two of your own overlapping: the later one wins.
+  const r4 = T.route(Object.assign({}, base, { custom: [{ name: 'A', factor: 1, price: 0, avoid: true, polys: [town] }, { name: 'B', factor: 1, price: 3, avoid: false, polys: [town] }] }), data, {}).out;
+  check('custom: where two overlap, the later in the list wins', r4.found && r4.avoided === 0 && (r4.byType[id] || 0) === 0 && r4.byType[id + 1] > 0);
+  // An area narrower than a cell still takes the cells its outline crosses.
+  const thin = sq(-33.02, 115.0151, -32.98, 115.01512);
+  const r5 = T.route(Object.assign({}, base, { custom: [{ name: 'Pipeline', factor: 1, price: 0, avoid: true, polys: [thin] }] }), data, {}).out;
+  check('custom: an area narrower than a cell still stands in the way', r5.found && r5.avoided > 0);
+  // A long line's first pass goes round avoided land of your own, as it goes round a park.
+  const la = [-30.0, 120.0], lb = [-30.0, 121.2], land = { get: () => T.MASK_LAND };
+  const lp = { start: la, finish: lb, buffer: 3000, k: 2, buildCost: 1000, row: 40, bendCost: 0, approach: 300, land: {} };
+  const barrier = sq(-30.15, 120.6, -29.93, 120.62);
+  const c0 = T.coarse(lp, land, []), c1 = T.coarse(Object.assign({}, lp, { custom: [{ name: 'Range', avoid: true, polys: [barrier] }] }), land, []);
+  const round = (c) => c.line.some((q) => q[0] > -29.93 || q[0] < -30.15);
+  check('custom: the first pass goes round avoided land of your own', c0.found && c1.found && c0.line.length === 2 && round(c1), c1.found ? c1.line.length + ' points' : 'none');
+  const c2 = T.coarse(Object.assign({}, lp, { custom: [{ name: 'Cheap', avoid: false, factor: 0, polys: [barrier] }] }), land, []);
+  check('custom: land of your own that is not avoided leaves the first pass alone', c2.found && c2.line.length === 2);
+  // An area wholly outside the grid paints nothing.
+  check('custom: an area off the grid paints nothing', T.paintCustom(r0.g, [{ polys: [sq(10, 10, 10.01, 10.01)] }]) === null);
 }
 
 console.log(`\naudit: ${pass} passed, ${fail} failed`);

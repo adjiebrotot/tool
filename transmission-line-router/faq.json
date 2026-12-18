@@ -7,9 +7,9 @@
       ]
     },
     {
-      "q": "Where does the land use come from, and how current is it?",
+      "q": "Where does the land use come from, and can I correct it?",
       "a": [
-        "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026. Any other corridor is downloaded from an Overpass server when you press Find route, so it is as current as the map. Land nobody has mapped counts as open land, so a corridor through a poorly mapped region looks cheaper and straighter than it is. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
+        "From OpenStreetMap. A Quick Start carries its own copy, baked in December 2026; any other corridor is downloaded from an Overpass server when you press Find route. Land nobody has mapped counts as open land. Where the map is silent or wrong, such as a mine lease or an easement already bought, add a land type of your own on the Land tab, then draw its areas with its pencil: each takes the place of whatever the map shows under it. The height of the ground comes from AWS Terrain Tiles, about 30 m a pixel."
       ]
     },
     {
