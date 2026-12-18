@@ -955,12 +955,28 @@
     on: '<strong>From elevation:</strong> ground heights from AWS Terrain Tiles, about 30 m a pixel, so steep ground costs more to build on.',
     off: '<strong>Flat:</strong> slope is left out; every cell builds at the flat rate.'
   };
+  // The land prices' currency symbol is drawn over the field, so the field keeps its number clear
+  // of it by the symbol's own width (style.css reads --sym-w): Rp and CHF need more room than $.
+  var symCtx = null, symKey = '';
+  function symWidth() {
+    var pre = document.querySelector('#landGroup .cur-sym'), s = sym();
+    if (!pre || !s) return;
+    var cs = getComputedStyle(pre), font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    if (font + '|' + s === symKey) return;
+    symCtx = symCtx || document.createElement('canvas').getContext('2d');
+    symCtx.font = font;
+    $('landGroup').style.setProperty('--sym-w', Math.ceil(symCtx.measureText(s).width) + 'px');
+    symKey = font + '|' + s;
+  }
+  // Measured again once DM Sans has loaded, in case the first measure used a fallback font.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { symKey = ''; symWidth(); });
   function syncForm() {
     $('corridorValue').textContent = (+$('corridor').value) + ' km';
     $('movesTip').setAttribute('data-tip', MOVES_TIP[$('moves').value] || '');
     $('firstPassTip').setAttribute('data-tip', FIRST_PASS_TIP[$('firstPass').value] || '');
     $('slopeTip').setAttribute('data-tip', SLOPE_TIP[$('slope').value] || '');
     document.querySelectorAll('.cur-sym').forEach(function (el) { el.textContent = sym(); el.hidden = !sym(); });
+    symWidth();
     LAND.forEach(function (t) {
       var row = document.querySelector('.land-row[data-land="' + t.key + '"]'), on = $('avd_' + t.key).checked;
       if (row) row.classList.toggle('is-avoided', on);
