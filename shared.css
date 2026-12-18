@@ -846,6 +846,7 @@ html{scrollbar-gutter:stable;}
    control a reader uses. */
 .seg-count{display:flex;width:100%;}
 .seg-count .seg-btn{flex:1 1 0;padding:6px 6px;min-width:2.2em;font-family:'DM Mono',monospace;font-variant-numeric:tabular-nums;}
+.seg-count.seg-words .seg-btn{font-family:inherit;font-variant-numeric:normal;padding-left:10px;padding-right:10px;}
 .seg-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;}
 .seg-host{position:relative;}
 
