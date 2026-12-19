@@ -24,6 +24,7 @@
    drags along the fence, round a corner onto the next side. */
 
 import { draw, ghostSvg, effSheet, elevOrigin } from '../sheet.js';
+import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
@@ -168,8 +169,8 @@ export function createStage(app, host) {
   function status() {
     const el = document.getElementById('sdbStatus');
     if (!el || !map) return;
-    const shn = effSheet(app.S, app.d);
-    let s = map.kind === 'sld' ? 'Not to scale, on ' + shn : '1:' + map.scale + ' on ' + shn;
+    const st = styleOf(app.d), shn = sheetLabel(effSheet(app.S, app.d));
+    let s = map.kind === 'sld' ? 'Not to scale, on ' + shn : scaleText(map.scale, st) + ' on ' + shn;
     if (lastPt && map.kind !== 'sld') {
       const m = map.toModel(lastPt[0], lastPt[1]);
       s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';

@@ -29,6 +29,13 @@ exits in both arms, the gate, the original land corners and the electrical clear
 Add `--masts` to exercise mast siting near inward corners. Use `--verbose` to see any
 remaining lightning shielding warnings. A successful fit still needs a shielding review.
 
+Run `node substation-designer/_audit/drawstyle.mjs` (no browser, about two minutes) after any change to the
+drawing style (`builder/js/drawstyle.js`, `drawwords.js`, or the words a sheet prints): a design with no
+style keys still draws as before and bad keys are dropped, lengths, levels, scales and dates come out as
+each standard and language writes them, every template draws in every look with nothing undefined, and
+every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text left in English is listed.
+`WORDS=1` runs the last part alone, in seconds.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 

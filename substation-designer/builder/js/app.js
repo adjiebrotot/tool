@@ -22,6 +22,8 @@ import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
+import { createDrawStyle } from './ui/drawstyle.js';
+import { LOOK_KEYS, SHOW_KEYS, sheetFor } from './drawstyle.js';
 import { createView3d } from './view3d.js';
 import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
@@ -45,7 +47,9 @@ app.commit = function (label, fn, opts = {}) {
   if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
   let scene, rules;
-  if (!opts.force) {
+  // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were
+  if (opts.style) { scene = app.S; rules = app.rules; }
+  else if (!opts.force) {
     let nb = [];
     try {
       scene = layout(app.d);
@@ -74,11 +78,17 @@ function restoreTo(entry, from, to) {
 app.doUndo = () => { const e = app.undo.pop(); if (!e) return; restoreTo(e, app.undo, app.redo); toast('Undone: ' + e.label); };
 app.doRedo = () => { const e = app.redo.pop(); if (!e) return; restoreTo(e, app.redo, app.undo); toast('Redone: ' + e.label); };
 
-// A whole new design (Quick Builder, a template, a file, Clear): one undo step.
+// A whole new design (Quick Builder, a template, a file, Clear): one undo step. Every one but a
+// file keeps the drawing style the reader set (opts.file: the file's own style)
 app.load = function (design, label, opts = {}) {
   const had = app.d.yards.length || app.d.items.length;
+  const look = opts.file ? null : app.d.draw;
   app.commit(label, () => {
     app.d = normalise(design);
+    if (look) {
+      for (const k of LOOK_KEYS.concat(SHOW_KEYS, ['screen'])) { if (look[k] !== undefined) app.d.draw[k] = clone(look[k]); else delete app.d.draw[k]; }
+      app.d.draw.sheet = sheetFor(app.d.draw.std || 'iso', app.d.draw.sheet);
+    }
     app.sel = null;
     if (opts.qb) app.qb = opts.qb;
   }, { force: true, view: 'plan', fit: true });
@@ -87,19 +97,22 @@ app.load = function (design, label, opts = {}) {
 app.blank = function () { app.load(blankDesign(), 'A blank site'); };
 
 /* ---- Layout, checks, redraw ---- */
-let schedDirty = true;
+let schedDirty = true, stageStale = false;
 // A successful edit already laid out this exact revision to check it.
 function refresh(opts = {}, scene, rules) {
   try { app.S = scene || layout(app.d); }
   catch (e) { console.error(e); showAlert('The design could not be laid out: ' + (e && e.message ? e.message : e)); return; }
   showAlert('');
   try { app.rules = rules || ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
-  try { app.checks = runChecks(app.S, app.d, app.rules); } catch (e) { console.error(e); app.checks = []; }
+  if (!opts.style) try { app.checks = runChecks(app.S, app.d, app.rules); } catch (e) { console.error(e); app.checks = []; }
   app.rev++;
   if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
   if (opts.view) setView(opts.view, true);
   sections();
-  if (app.view === '3d') view3d.rebuild(); else stage.render({ fit: opts.fit });
+  // (while the Drawing style is open, the sheet behind it is drawn again once it closes)
+  if (opts.style && app.drawStyle && app.drawStyle.isOpen()) { if (app.view !== '3d') stageStale = true; }
+  else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
+  else stage.render({ fit: opts.fit });
   rsNote();
   if (!opts.keepPanel) inspector.render();
   const n = renderChecks(app, $('sdbChecks'));
@@ -112,6 +125,7 @@ function refresh(opts = {}, scene, rules) {
   $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
   $('sdbRedo').title = app.redo.length ? 'Redo: ' + app.redo[app.redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
   emptyMsg();
+  if (app.drawStyle) app.drawStyle.sync();
 }
 function badge(el, n, one, many) {
   el.hidden = !n;
@@ -583,6 +597,10 @@ app.view3d = view3d;
 app.partDrag = { mime: PART_MIME, dragging };
 const inspector = createInspector(app, $('sdbInspector'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
+const drawStyle = createDrawStyle(app);
+app.drawStyle = drawStyle;
+app.openDrawStyle = () => drawStyle.open();
+app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !== '3d') stage.render(); } };
 createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
 
 // Tabs
@@ -681,7 +699,7 @@ $('sdbOpenInput').addEventListener('change', e => {
     let obj;
     try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
     if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
-    app.load(obj, 'Opened ' + file.name);
+    app.load(obj, 'Opened ' + file.name, { file: true });
   });
 });
 $('sdbClear').addEventListener('click', () => {
@@ -738,6 +756,8 @@ document.addEventListener('keydown', e => {
   if (start.isOpen) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   const mod = e.ctrlKey || e.metaKey;
+  // (the Drawing style takes Undo and Redo, and no other key of the editor)
+  if (drawStyle.isOpen() && !(mod && !typing && /^[zZyY]$/.test(e.key))) return;
   if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z')) { if (typing) return; e.preventDefault(); if (e.shiftKey) app.doRedo(); else app.doUndo(); return; }
   if (mod && (e.key === 'y' || e.key === 'Y')) { if (typing) return; e.preventDefault(); app.doRedo(); return; }
   if (typing) return;

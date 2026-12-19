@@ -17,6 +17,7 @@ import { CLASSES, classOf, levelsFor, ratingsOf, mvClass } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
+import { cleanStyle } from './drawstyle.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -111,12 +112,16 @@ export function normalise(src) {
   if (!src.draw) delete d.draw.egrid;
   if (src.draw) {
     const w = src.draw;
-    d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
+    // (B to E: the ANSI sizes, for a sheet to ASME)
+    d.draw.sheet = ['A0', 'A1', 'A2', 'A3', 'B', 'C', 'D', 'E', 'auto'].includes(w.sheet) ? w.sheet : 'A1';
     d.draw.scale = num(w.scale, 0);
     for (const k of ['dims', 'labels', 'sheetOn', 'clear', 'levels', 'cl', 'prot']) if (typeof w[k] === 'boolean') d.draw[k] = w[k];
     if (w.egrid !== false) delete d.draw.egrid;   // the earth grid left off the drawings; on unless said
     if (w.tl === true) d.draw.tl = true;            // the lines outside the fence drawn; off unless said
-    if (w.phases === 'RWB' || w.phases === 'RST') d.draw.phases = w.phases;
+    if (w.phases === 'RWB' || w.phases === 'RST' || w.phases === 'ABC') d.draw.phases = w.phases;
+    // The drawing style (drawstyle.js): the standard, language, units, lettering, weights,
+    // colours and what the sheet carries; each absent key draws as before it existed
+    cleanStyle(w, d.draw);
   }
   const v1 = !(num(src.v, 1) >= 2);
   let maxId = 1;

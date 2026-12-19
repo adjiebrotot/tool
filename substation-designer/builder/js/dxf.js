@@ -1,12 +1,14 @@
-/* DXF for CAD: a view as layered outlines in model units (metres, $INSUNITS 6), plan in x-y and a
-   section in x-z, written as R12 entities (POLYLINE, CIRCLE, TEXT, LINE) that every CAD program
-   reads. Outlines only: the hidden parts of a section are drawn too, on their own layers, so a
-   drafter can freeze what is behind. The single line diagram is written as it stands on the
-   sheet, in paper millimetres ($INSUNITS 4). */
+/* DXF for CAD: a view as layered outlines in model units (metres, $INSUNITS 6; feet, $INSUNITS 2,
+   when the drawing style is imperial), plan in x-y and a section in x-z, written as R12 entities
+   (POLYLINE, CIRCLE, TEXT, LINE) that every CAD program reads. Outlines only: the hidden parts of
+   a section are drawn too, on their own layers, so a drafter can freeze what is behind. The single
+   line diagram is written as it stands on the sheet, in paper millimetres ($INSUNITS 4). Every
+   text is in the style's words, units and lettering (drawstyle.js). */
 
 import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
 import { viewShapes, sldLaid } from './sheet.js';
 import { rsGeom, rsRuns } from './rolling.js';
+import { styleOf, say } from './drawstyle.js';
 
 // Layers named the way utility CAD standards do: discipline-type (E electrical, S structural,
 // C civil, A architectural, G general annotation)
@@ -16,13 +18,13 @@ const LAYER = {
   bld: ['A-BLDG', 2], wall: ['S-WALL', 1], stone: ['C-GRVL', 254], bus: ['E-BUS', 4], egrid: ['E-GRND', 3],
   tl: ['E-OHL', 6],
 };
-const caps = s => String(s).toUpperCase().replace(/(\d\s?)(KV|MM|KA|M)(?![A-Z0-9])/g, (m, a, u) => a + u.toLowerCase());
 
 // opts.rs: the rolling sphere too (rolling.js), on layers of its own: the shielded zone's lines
 // (the plan's at each switchyard's height, an elevation's lowest reach of the sphere) and the
 // stretches the sphere reaches
 export function dxf(S, d, view, opts = {}) {
   if (view === 'sld') return sldDxf(S, d);
+  const st = styleOf(d), imp = st.units === 'imperial', caps = s => say(s, st);
   const V = viewShapes(S, view, d);
   const RS = opts.rs ? rsGeom(S, d, V) : null;
   const out = [];
@@ -36,8 +38,8 @@ export function dxf(S, d, view, opts = {}) {
   // Header
   g(0, 'SECTION'); g(2, 'HEADER');
   g(9, '$ACADVER'); g(1, 'AC1009');
-  g(9, '$INSUNITS'); g(70, 6);
-  g(9, '$MEASUREMENT'); g(70, 1);
+  g(9, '$INSUNITS'); g(70, imp ? 2 : 6);
+  g(9, '$MEASUREMENT'); g(70, imp ? 0 : 1);
   g(0, 'ENDSEC');
   // Layers
   g(0, 'SECTION'); g(2, 'TABLES');
@@ -48,7 +50,7 @@ export function dxf(S, d, view, opts = {}) {
   g(0, 'ENDSEC');
   // Entities
   g(0, 'SECTION'); g(2, 'ENTITIES');
-  const n = v => (Math.round(v * 10000) / 10000).toString();
+  const n = imp ? v => (Math.round(v / 0.3048 * 10000) / 10000).toString() : v => (Math.round(v * 10000) / 10000).toString();
   const poly = (pts, closed, layer) => {
     if (pts.length < 2) return;
     g(0, 'POLYLINE'); g(8, layer); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, closed ? 1 : 0);
@@ -100,6 +102,7 @@ export function dxf(S, d, view, opts = {}) {
 /* The single line diagram: its lines, circles and words, as on the sheet (y up from the sheet's
    bottom edge), on layers for busbars, conductors, cables, symbols and text. */
 function sldDxf(S, d) {
+  const st = styleOf(d), caps = s => say(s, st);
   const L = sldLaid(S, d), k = L.k;
   const X = x => L.ox + x * k, Y = y => L.SH - (L.oy + y * k);
   const layerOfCls = c => /sd-bus/.test(c) ? 'E-BUS' : /sd-cond|sd-dot/.test(c) ? 'E-COND' : /sd-cable/.test(c) ? 'E-CABL' : /sd-future/.test(c) ? 'E-FUTR' : 'E-SYMB';
