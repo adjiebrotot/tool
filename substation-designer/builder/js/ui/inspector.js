@@ -8,7 +8,7 @@ import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, MV_CLASSES, mvClass, levelsFor, safety, classOf } from '../classes.js';
 import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
 import { SCHEMES, figs, findAny } from '../model.js';
-import { SHEETS, SCALES } from '../sheet.js';
+import { styleOf, styleName, sheetLabel, scaleText } from '../drawstyle.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
 import { endsOf, paramsOf } from '../net.js';
@@ -150,26 +150,15 @@ export function createInspector(app, host) {
       poly ? actions(btn('Draw the land on a map', () => app.drawPlot()), s.fenceLine ? btn('Set the fence back from the land', () => app.siteShape('setback')) : null, btn('Make it a rectangle', () => app.siteShape('rect')))
         : actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true)), btn('Draw the land on a map', () => app.drawPlot())));
     wrap.appendChild(site);
-    const scales = [['0', 'Auto, the largest that fits']].concat(SCALES.map(v => [String(v), '1:' + v]));
-    // The drawing options, grouped by the sheets they change, so each says where to look.
-    const part = (title, ...rows) => h('div', { class: 'fg-sub sdb-part' }, h('div', { class: 'sdb-part-title', text: title }), ...rows);
+    // The drawing style, in its own modal (ui/drawstyle.js): one button here, with the style's
+    // card, its name and the sheet it takes
+    const dst = styleOf(d);
+    const sheetWords = (w.sheet === 'auto' ? 'Auto sheet' : sheetLabel(w.sheet)) + ', ' + (w.scale > 0 ? scaleText(w.scale, dst) : 'auto scale') + (w.sheetOn === false ? ', no frame' : '');
     wrap.appendChild(group('Drawing',
-      part('Every sheet',
-        select({ label: 'Sheet', value: w.sheet, opts: [['auto', 'Auto, A1 or A0']].concat(Object.keys(SHEETS).map(k => [k, k + ', ' + SHEETS[k][0] + ' × ' + SHEETS[k][1] + ' mm'])), tip: 'Auto takes A1, or A0 when A1 would draw the plan smaller than 1:500 or a section smaller than 1:250.', onChange: v => edit('Change the sheet', d => { d.draw.sheet = v; }) }),
-        toggle({ label: 'Frame and title block', value: w.sheetOn !== false, onChange: v => edit('Frame ' + (v ? 'on' : 'off'), d => { d.draw.sheetOn = v; }) }),
-        select({ label: 'Scale', value: String(w.scale || 0), opts: scales, onChange: v => edit('Change the scale', d => { d.draw.scale = +v; }) }),
-        toggle({ label: 'Dimensions', value: w.dims !== false, onChange: v => edit('Dimensions ' + (v ? 'on' : 'off'), d => { d.draw.dims = v; }) }),
-        toggle({ label: 'Labels', value: w.labels !== false, onChange: v => edit('Labels ' + (v ? 'on' : 'off'), d => { d.draw.labels = v; }) }),
-        toggle({ label: 'Earth grid', value: w.egrid !== false, tip: 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.', onChange: v => edit('Earth grid ' + (v ? 'on' : 'off'), d => { if (v) delete d.draw.egrid; else d.draw.egrid = false; }) })),
-      part('Plan',
-        toggle({ label: 'Bay centre lines', value: w.cl !== false, onChange: v => edit('Centre lines ' + (v ? 'on' : 'off'), d => { d.draw.cl = v; }) }),
-        toggle({ label: 'Transmission lines outside the fence', value: w.tl === true, tip: 'The first tower or pole of every line and cable that leaves the site, sized for its voltage, with the slack span, earthwires or buried cable to it. On the plan and in 3D; sections and elevations stay inside the land.', onChange: v => edit('Transmission lines ' + (v ? 'on' : 'off'), d => { if (v) d.draw.tl = true; else delete d.draw.tl; }) })),
-      part('Sections',
-        toggle({ label: 'Height chain and levels', value: w.levels !== false, tip: 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.', onChange: v => edit('Levels ' + (v ? 'on' : 'off'), d => { d.draw.levels = v; }) }),
-        toggle({ label: 'Clearance line (H)', value: w.clear !== false, tip: 'The dash-dot line in a section at H, the least height of live parts over access ways.', onChange: v => edit('Clearance line ' + (v ? 'on' : 'off'), d => { d.draw.clear = v; }) }),
-        select({ label: 'Phase names', value: w.phases || 'L', tip: 'Written beside the busbars and conductors the section cuts.', opts: [['L', 'L1, L2, L3 (IEC)'], ['RWB', 'R, W, B: red, white, blue (Australia)'], ['RST', 'R, S, T (PLN)']], onChange: v => edit('Change the phase names', d => { if (v === 'L') delete d.draw.phases; else d.draw.phases = v; }) })),
-      part('Single line diagram',
-        toggle({ label: 'Protection and metering', value: w.prot === true, tip: 'Adds the protection relays, metering and their current and voltage transformer circuits to the single line diagram.', onChange: v => edit('Protection layer ' + (v ? 'on' : 'off'), d => { d.draw.prot = v; }) }))));
+      h('button', { type: 'button', class: 'btn-secondary sdb-ds-open', title: 'The standard, language, units, lettering, colours and what the sheets show', onclick: () => app.openDrawStyle() },
+        h('span', { class: 'sdb-ds-open-thumb', html: app.drawStyle ? app.drawStyle.specimen(dst) : '' }),
+        h('span', { class: 'sdb-ds-open-text' }, h('span', { class: 'sdb-ds-open-name', text: styleName(w) }), h('span', { class: 'sdb-ds-open-sub', text: sheetWords })),
+        h('span', { class: 'sdb-ds-open-go', text: 'Edit' }))));
     const yl = h('div', { class: 'sdb-list' });
     for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
     if (!d.yards.length) yl.appendChild(h('div', { class: 'sdb-empty', text: 'No switchyard yet. One holds the busbars and the bays of one voltage.' }));

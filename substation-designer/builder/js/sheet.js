@@ -14,51 +14,69 @@ import { SCHEMES } from './model.js';
 import { DEFS, BAY_KINDS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
-import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
+import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
 import { rsGeom, rsRuns } from './rolling.js';
+import { styleOf, say, caps, len, ftin, level as levelText, dateText, scaleText, scalesFor, limits, pen, greyOf, mix, SCALES_METRIC, sheetLabel } from './drawstyle.js';
 
-export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
-// 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section below 1:250
+// ISO 216 A sizes and, for a sheet to ASME Y14.1, the ANSI sizes B to E (mm)
+export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], E: [1117.6, 863.6], D: [863.6, 558.8], C: [558.8, 431.8], B: [431.8, 279.4] };
+// 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section
+// below 1:250 (ANSI D or E for a sheet to ASME)
 export const SHEET_AUTO = 'auto';
-export const SCALES = [50, 100, 200, 250, 500, 1000, 1250, 2000, 2500, 5000];
+export const SCALES = SCALES_METRIC;
+export { caps };
+
+/* The drawing style of the design being drawn (drawstyle.js). Each entry point sets it from the
+   design before it draws anything (use), so every helper below reads the same one. */
+let ST = styleOf(null);
+const MEMO = new Map();
+function use(d) {
+  const s = styleOf(d);
+  if (s !== ST) { ST = s; MEMO.clear(); }
+  return s;
+}
+/* A text as the sheet writes it: in the style's words, units, decimal marker and case. The result
+   carries an invisible mark at its front, so a text already written that way (cut to a width,
+   wrapped, measured) is never written over again. */
+const MK = '\u2063';
+function said(s) {
+  s = String(s == null ? '' : s);
+  if (s[0] === MK) return s;
+  let t = MEMO.get(s);
+  if (t === undefined) { t = MK + say(s, ST); if (MEMO.size > 4000) MEMO.clear(); MEMO.set(s, t); }
+  return t;
+}
+const plain = s => String(s).replace(/\u2063/g, '');
 
 const f2 = v => (Math.round(v * 100) / 100).toString();
-/* Lettering is upper case (ISO 3098, AS 1100.101). Unit symbols and the symbols of quantities
-   keep their case (kV, mm, Um), or the drawing would say a megavolt-ampere is a milli-anything. */
-const UNIT = { KV: 'kV', MM: 'mm', KA: 'kA', HZ: 'Hz', M: 'm', S: 's', KN: 'kN', KG: 'kg', KM: 'km', MW: 'MW', MVA: 'MVA', MVAR: 'MVAr', A: 'A' };
-const KEEP = /\b(Um|Ur|Ik|Ir|Irf|tk|ph|Ik'')\b/g;
-export function caps(s) {
-  s = String(s == null ? '' : s);
-  const keep = [];
-  let t = s.replace(KEEP, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
-  t = t.toUpperCase().replace(/(\d(?:\.\d+)?\s?)(KV|MM|KA|HZ|KN|KG|KM|MVAR|M|S|A)(?![A-Za-z0-9])/g, (m, a, u) => a + UNIT[u]);
-  return t.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
-}
-const FONT = 'ISOCPEUR, osifont, Arial, Helvetica, sans-serif';
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fm = v => (Math.round(v * 100) / 100).toFixed(2);
+// A length the sheet writes bare (a dimension's figure): metres, millimetres or feet and inches
+const fl = v => len(v, ST);
 
 /* Line weight of each class: [paper mm when printed, screen px]. ISO 128-20's series (0.13,
    0.18, 0.25, 0.35, 0.5, 0.7 mm), thick to thin 2:1: the outlines of equipment and plant the
    view cuts or stands nearest 0.35, buildings and walls 0.5, structures and foundations a step
    lighter, every conductor one weight whatever its size (a busbar heavier), and what lies beyond
-   a section's cutting plane thin and grey (bey). */
+   a section's cutting plane thin and grey (bey). The style's pens and weight factor apply on
+   printing (pen). */
 const WT = {
   eq: [0.35, 1.0], ins: [0.25, 0.75], st: [0.25, 0.75], conc: [0.25, 0.6], cond: [0.35, 1.2], cable: [0.35, 1.0],
   thin: [0.18, 0.5], fence: [0.35, 1.0], road: [0.25, 0.7], trench: [0.25, 0.7], bld: [0.5, 1.3], wall: [0.5, 1.3],
   stone: [0.13, 0.45], bus: [0.5, 1.7], sub: [0.13, 0.4], kerb: [0.35, 0.9], cover: [0.18, 0.5], drain: [0.25, 0.7],
   grid: [0.18, 0.5], hid: [0.25, 0.6], bey: [0.18, 0.5],
 };
+const swOf = print => cls => print ? 'stroke-width="' + pen((WT[cls] || WT.eq)[0], ST) + '"' : '';
 
 /* Character heights on the printed sheet, in mm. Each is ISO 3098-0's nominal height h, the
    height of a capital, at the minimum AS 1100.101 and BS EN ISO 3098-0 give for the sheet:
    notes, labels and dimensions 2.5 mm (3.5 on A0), titles and headings a size up, the drawing
    number a size above that. ASME Y14.2 lands in the same place (3 mm text, a 6 mm drawing
    number from D size up). Field names in the title block may go down to 1.8 mm. Lines of text
-   sit 1.6 h apart; ISO 3098-0 asks at least 1.5 h. */
+   sit 1.6 h apart; ISO 3098-0 asks at least 1.5 h. The style's text size scales them all. */
 const HEIGHTS = {
   A0: { note: 3.5, head: 5, title: 5, num: 7, lab: 2.5, zone: 5, sec: 7 },
   A1: { note: 2.5, head: 3.5, title: 3.5, num: 5, lab: 1.8, zone: 3.5, sec: 5 },
@@ -66,18 +84,20 @@ const HEIGHTS = {
 const CAP = 0.7;   // a capital's height in DM Sans (and Arial) as a share of the font size
 // Font sizes for the sheet: T.note is the font size whose capitals stand h.note high
 export function textSizes(sheet) {
-  const h = HEIGHTS[sheet === 'A0' ? 'A0' : 'A1'], T = { h, sheet };
-  for (const k of Object.keys(h)) T[k] = h[k] / CAP;
+  const base = HEIGHTS[sheet === 'A0' || sheet === 'E' ? 'A0' : 'A1'], k = ST.tsize || 1, h = {}, T = { h, sheet };
+  for (const key of Object.keys(base)) h[key] = Math.round(base[key] * k * 100) / 100;
+  for (const key of Object.keys(h)) T[key] = h[key] / CAP;
   T.pitch = 1.6 * h.note;
   return T;
 }
 // Roughly how wide a line of text runs at font size fs, for wrapping and keeping labels apart
 // Width of a text in mm at size fs: advances per character, the wider of DM Sans and the Arial
-// a sheet falls back to where DM Sans is missing
+// a sheet falls back to where DM Sans is missing, times the style's font's own width
 const tw = (s, fs, bold) => {
   let w = 0;
-  for (const ch of caps(s)) w += ch === ' ' ? 0.28 : /[A-Z]/.test(ch) ? 0.69 : /[0-9]/.test(ch) ? 0.56 : /[iljtf.,:;|!'()-]/.test(ch) ? (bold ? 0.31 : 0.27) : /[a-z]/.test(ch) ? (bold ? 0.57 : 0.52) : 0.6;
-  return w * fs;
+  // (measured in capitals again: a text cut short in a unit, "3 k", is measured as it prints, "3 K")
+  for (const ch of ST.case === 'mixed' ? plain(said(s)) : caps(plain(said(s)))) w += ch === ' ' ? 0.28 : /[A-Z]/.test(ch) ? 0.69 : /[0-9]/.test(ch) ? 0.56 : /[iljtf.,:;|!'()-]/.test(ch) ? (bold ? 0.31 : 0.27) : /[a-z]/.test(ch) ? (bold ? 0.57 : 0.52) : 0.6;
+  return w * fs * (ST.fw || 1);
 };
 
 export function viewsOf(S) {
@@ -225,11 +245,11 @@ function fitView(want, V, bb, G, canTurn) {
   else {
     // (a switchroom's section and front view are drawn as building drawings are, down to 1:20)
     const inside = (V.kind === 'sec' && V.bay && V.bay.indoor) || (V.kind === 'side' && V.yard && V.yard.indoor);
-    const list = inside ? [20, 25].concat(SCALES) : SCALES;
+    const list = scalesFor(ST, inside), all = scalesFor(ST);
     const a = list.find(v => fits(v, 0)), b = turn ? list.find(v => fits(v, 1)) : undefined;
     scale = a;
     if (b && (!a || b < a)) { scale = b; rot = 1; }
-    if (!scale) scale = SCALES[SCALES.length - 1];
+    if (!scale) scale = all[all.length - 1];
   }
   return { scale, rot, mw, mh, aw, ah };
 }
@@ -237,26 +257,31 @@ function fitView(want, V, bb, G, canTurn) {
    below 1:500 or a section below 1:250; every sheet of the set takes the same size. */
 const sheetCache = new WeakMap();
 export function effSheet(S, d) {
+  use(d);
   const s = d.draw.sheet;
   if (s !== SHEET_AUTO) return SHEETS[s] ? s : 'A1';
-  let c = sheetCache.get(S);
-  if (c) return c;
-  c = 'A1';
+  // (worked out once a scene, for each size family, set of scales and text size)
+  const ansi = ST.family === 'ansi', key = ST.family + ST.units + ST.tsize, lim = limits(ST);
+  let cs = sheetCache.get(S);
+  if (!cs) { cs = {}; sheetCache.set(S, cs); }
+  if (cs[key]) return cs[key];
+  let c = ansi ? 'D' : 'A1';
   try {
-    const G = sheetGeom(d, 'A1');
+    const G = sheetGeom(d, c);
     const pv = viewShapes(S, 'plan');
-    if (fitView(0, pv, modelBox(d, pv), G, true).scale > 500) c = 'A0';
+    if (fitView(0, pv, modelBox(d, pv), G, true).scale > lim.plan) c = ansi ? 'E' : 'A0';
     else for (const b of S.bays) {
       const sv = viewShapes(S, 'sec:' + b.id, d);
-      if (sv.kind === 'sec' && fitView(0, sv, modelBox(d, sv), G, false).scale > 250) { c = 'A0'; break; }
+      if (sv.kind === 'sec' && fitView(0, sv, modelBox(d, sv), G, false).scale > lim.sec) { c = ansi ? 'E' : 'A0'; break; }
     }
-  } catch (e) { c = 'A1'; }
-  sheetCache.set(S, c);
+  } catch (e) { c = ansi ? 'D' : 'A1'; }
+  cs[key] = c;
   return c;
 }
 
 /* The single line diagram fitted in the drawing area: diagram units to paper mm by k. */
 export function sldLaid(S, d) {
+  use(d);
   const G = sheetGeom(d, effSheet(S, d)), scn = sldScene(S, d), pad = 14;
   const aw = G.area.x1 - G.area.x0 - 2 * pad, ah = G.area.y1 - G.area.y0 - 2 * pad;
   const k = Math.max(0.25, Math.min(aw / scn.W, ah / scn.H, G.small ? 1.25 : 1.7));
@@ -265,18 +290,18 @@ export function sldLaid(S, d) {
 }
 
 function drawSLD(S, d, opts) {
+  use(d);
   const print = !!opts.print, L = sldLaid(S, d), { SW, SH, fr, colW, area } = L;
   const V = { kind: 'sld', legend: L.scn.legend }, T = textSizes(L.sh);
-  const sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
+  const sw = swOf(print);
   const out = [];
-  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg sd-sld' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
-  if (print) out.push('<style>' + PRINT_CSS + '</style>');
+  out.push(svgHead(SW, SH, print, ' sd-sld'));
   out.push('<defs><clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath></defs>');
   out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
   // Labels at least the sheet's text height where the diagram has to shrink to fit
-  const ts = Math.min(1.6, Math.max(1, T.note / (SLD_FS_MIN * L.k)));
-  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts) + '</g>');
+  const ts = Math.min(SLD_TS_MAX, Math.max(1, T.note / (SLD_FS_MIN * L.k)));
+  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST) + '</g>');
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'sld', print, T));
   out.push('</svg>');
@@ -288,10 +313,46 @@ function drawSLD(S, d, opts) {
 
 // A phase's name on the drawings, as the yard's utility writes it: L1 L2 L3 (IEC), red white blue
 // (Australia), R S T (PLN)
-const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'] };
+const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'], ABC: ['A', 'B', 'C'] };
 export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[i] || 'L' + (i + 1);
+const CSS_CACHE = new Map();
+function printCss(st) {
+  const key = JSON.stringify(st.col) + st.pal + st.pens + st.lw;
+  let css = CSS_CACHE.get(key);
+  if (css != null) return css;
+  css = PRINT_CSS;
+  if (st.pens !== 'iso' || st.lw !== 1) css = css.replace(/stroke-width:([\d.]+)/g, (m, w) => 'stroke-width:' + pen(w, st));
+  if (st.pal !== 'std') {
+    // Each colour of the standard sheet to the style's: ink, paper and the greys mixed from the
+    // two, the conductors, cables, earth grid, clearance line and rolling sphere their own
+    const c = st.col, own = { '#ffffff': c.paper, '#111111': c.ink, '#173f8a': c.cond, '#3b5fa8': c.cond, '#5a3b16': c.cable, '#1a7a3a': c.earth, '#b45309': c.safe, '#1f7f63': c.rs, '#c6382f': c.hit };
+    css = css.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, h) => {
+      const x = '#' + (h.length === 3 ? h.split('').map(q => q + q).join('') : h).toLowerCase();
+      if (own[x]) return own[x];
+      return x.slice(1, 3) === x.slice(3, 5) && x.slice(3, 5) === x.slice(5, 7) ? greyOf(x, c) : m;
+    });
+  }
+  CSS_CACHE.set(key, css);
+  return css;
+}
+// The sheet's <svg> opening, in the style's lettering, with the printed colours and weights in a file
+// On screen the sheet follows the day and night theme, or with the style's "screen: paper" it
+// takes the sheet's own colours (the custom properties of style.css, set on the drawing itself)
+function screenVars(st) {
+  if (st.screen !== 'paper') return '';
+  const c = st.col, m = t => mix(c.paper, c.ink, t);
+  return ';--sd-paper:' + c.paper + ';--sd-ink:' + c.ink + ';--sd-soft:' + m(0.62) + ';--sd-faint:' + m(0.3) + ';--sd-fill:' + c.paper +
+    ';--sd-cond:' + c.cond + ';--sd-cable:' + c.cable + ';--sd-earth:' + c.earth + ';--sd-safe:' + c.safe + ';--sd-rs:' + c.rs + ';--sd-rs-hit:' + c.hit +
+    ';--sd-road:' + m(0.08) + ';--sd-stone:' + m(0.04) + ';--sd-bund:' + m(0.06);
+}
+function svgHead(SW, SH, print, cls) {
+  const font = esc(ST.fontCss);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + cls + (print ? ' sd-print' : '') + '" font-family="' + font + '" style="font-family:' + font + (print ? '' : screenVars(ST)) + '">' +
+    (print ? '<style>' + printCss(ST) + '</style>' : '');
+}
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
+  use(d);
   const V = viewShapes(S, view || 'plan', d);
   if (opts.rs) V.rs = rsGeom(S, d, V);
   const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh);
@@ -301,7 +362,7 @@ export function draw(S, d, view, opts = {}) {
   const fit = fitView(d.draw.scale > 0 ? d.draw.scale : 0, V, bb, G, !opts.idp);
   // A long section or elevation that would land below 1:250 goes in two strips at the next larger
   // scale, cut in a gap between items (the reader's own scale is left alone)
-  if ((V.kind === 'sec' || V.kind === 'side') && !(d.draw.scale > 0) && fit.scale > 250) {
+  if ((V.kind === 'sec' || V.kind === 'side') && !(d.draw.scale > 0) && fit.scale > limits(ST).sec) {
     const st = planStrips(V, bb, G, fit);
     if (st) return drawStrips(S, d, V, view, opts, G, bb, st, T, sh);
   }
@@ -333,10 +394,9 @@ export function draw(S, d, view, opts = {}) {
     dPaper: rot ? (dx, dy) => [-dy * k, -dx * k] : (dx, dy) => [dx * k, -dy * k],
   };
 
-  const sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
+  const sw = swOf(print);
   const out = [];
-  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
-  if (print) out.push('<style>' + PRINT_CSS + '</style>');
+  out.push(svgHead(SW, SH, print, ''));
   out.push('<defs><clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath>' +
     '<pattern id="sdEarth" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" class="sd-hatch"/></pattern>' +
     '<pattern id="sdWall" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.6" class="sd-hatch"/></pattern></defs>');
@@ -385,9 +445,9 @@ export function draw(S, d, view, opts = {}) {
 /* Two strips for a long view: the next larger standard scale, and a cut in a gap between items
    near the middle, when two strips at that scale fit the drawing area. */
 function planStrips(V, bb, G, fit) {
-  const i = SCALES.indexOf(fit.scale);
+  const list = scalesFor(ST), i = list.indexOf(fit.scale);
   if (i < 1) return null;
-  const sc = SCALES[i - 1], k = 1000 / sc, mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0;
+  const sc = list[i - 1], k = 1000 / sc, mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0;
   const iv = [];
   for (const s of V.shapes) {
     // Only what the plane cuts has to stay whole: plant beyond it is drawn thin on both strips
@@ -408,7 +468,7 @@ function planStrips(V, bb, G, fit) {
 
 /* The strips drawn: each its own part of the length, both at the one scale, with a match line at the cut */
 function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
-  const print = !!opts.print, { SW, SH, fr, colW, area } = G, k = 1000 / st.scale, sw = cls => print ? 'stroke-width="' + (WT[cls] || WT.eq)[0] + '"' : '';
+  const print = !!opts.print, { SW, SH, fr, colW, area } = G, k = 1000 / st.scale, sw = swOf(print);
   const mh = bb.y1 - bb.y0, H = mh * k, gap = 30, total = 2 * H + gap + 24 + 34;
   const top1 = area.y0 + Math.max(6, (area.y1 - area.y0 - total) / 2), cx = (area.x0 + area.x1) / 2 - 12;
   const strips = [[bb.x0, st.xc], [st.xc, bb.x1]].map(([lo, hi], i) => {
@@ -416,8 +476,7 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
     return { lo, hi, top, X: x => cx + (x - mid) * k, Y: y => top + (bb.y1 - y) * k, bb: { x0: lo, x1: hi, y0: bb.y0, y1: bb.y1 } };
   });
   const out = [];
-  out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SW + ' ' + SH + '"' + (print ? ' width="' + SW + 'mm" height="' + SH + 'mm"' : '') + ' class="sd-svg' + (print ? ' sd-print' : '') + '" font-family="' + FONT + '">');
-  if (print) out.push('<style>' + PRINT_CSS + '</style>');
+  out.push(svgHead(SW, SH, print, ''));
   out.push('<defs>' + strips.map((q, i) => '<clipPath id="sdClipS' + i + '"><rect x="' + f2(q.X(q.lo)) + '" y="' + f2(q.top - 8) + '" width="' + f2((q.hi - q.lo) * k) + '" height="' + f2(H + 12) + '"/></clipPath>').join('') +
     '<clipPath id="sdClip"><rect x="' + area.x0 + '" y="' + area.y0 + '" width="' + (area.x1 - area.x0) + '" height="' + (area.y1 - area.y0) + '"/></clipPath>' +
     '<pattern id="sdEarth" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" class="sd-hatch"/></pattern>' +
@@ -581,9 +640,16 @@ function shapeSvg(s, P, C, k, sw, print) {
 /* ---- Sheet frame and zones ------------------------------------------------------------------ */
 function frame(fr, SW, SH, sw, T) {
   const o = [], zs = T.zone, zh2 = T.h.zone / 2;
-  o.push('<rect class="sd-frame" x="' + fr.x0 + '" y="' + fr.y0 + '" width="' + (fr.x1 - fr.x0) + '" height="' + (fr.y1 - fr.y0) + '" ' + sw('bld').replace('0.5', '0.7') + '/>');
+  o.push('<rect class="sd-frame" x="' + fr.x0 + '" y="' + fr.y0 + '" width="' + (fr.x1 - fr.x0) + '" height="' + (fr.y1 - fr.y0) + '" ' + (sw('bld') ? 'stroke-width="' + pen(0.7, ST) + '"' : '') + '/>');
   const zw = (fr.x1 - fr.x0), zh = (fr.y1 - fr.y0);
   const nx = Math.max(4, Math.round(zw / 50)), ny = Math.max(3, Math.round(zh / 50));
+  // Centring marks
+  const centring = '<line class="sd-frame" x1="' + (SW / 2) + '" y1="0" x2="' + (SW / 2) + '" y2="' + (fr.y0 + 5) + '"/><line class="sd-frame" x1="' + (SW / 2) + '" y1="' + (fr.y1 - 5) + '" x2="' + (SW / 2) + '" y2="' + SH + '"/>';
+  if (!ST.zones) return o.join('') + centring;
+  // ISO 5457 numbers the zones from the left and letters them from the top; ASME Y14.1 numbers
+  // them from the right and letters them from the bottom
+  const asme = ST.zorder === 'asme';
+  const numAt = i => String(asme ? nx - i : i + 1), letAt = j => String.fromCharCode(65 + (asme ? ny - 1 - j : j));
   for (let i = 1; i < nx; i++) {
     const x = fr.x0 + zw * i / nx;
     o.push('<line class="sd-zone" x1="' + f2(x) + '" y1="' + (fr.y0 - 5) + '" x2="' + f2(x) + '" y2="' + fr.y0 + '"/><line class="sd-zone" x1="' + f2(x) + '" y1="' + fr.y1 + '" x2="' + f2(x) + '" y2="' + (fr.y1 + 5) + '"/>');
@@ -592,19 +658,17 @@ function frame(fr, SW, SH, sw, T) {
   const yTop = fr.y0 / 2 + zh2, yBot = (fr.y1 + SH) / 2 + zh2;
   for (let i = 0; i < nx; i++) {
     const x = fr.x0 + zw * (i + 0.5) / nx;
-    o.push(textAt(x, yTop, String(i + 1), 'sd-zt', 'middle', 0, zs) + textAt(x, yBot, String(i + 1), 'sd-zt', 'middle', 0, zs));
+    o.push(textAt(x, yTop, numAt(i), 'sd-zt', 'middle', 0, zs) + textAt(x, yBot, numAt(i), 'sd-zt', 'middle', 0, zs));
   }
   for (let j = 1; j < ny; j++) {
     const y = fr.y0 + zh * j / ny;
     o.push('<line class="sd-zone" x1="' + (fr.x0 - 5) + '" y1="' + f2(y) + '" x2="' + fr.x0 + '" y2="' + f2(y) + '"/><line class="sd-zone" x1="' + fr.x1 + '" y1="' + f2(y) + '" x2="' + (fr.x1 + 5) + '" y2="' + f2(y) + '"/>');
   }
   for (let j = 0; j < ny; j++) {
-    const y = fr.y0 + zh * (j + 0.5) / ny + zh2, L = String.fromCharCode(65 + j);
+    const y = fr.y0 + zh * (j + 0.5) / ny + zh2, L = letAt(j);
     o.push(textAt(fr.x0 - 3.5, y, L, 'sd-zt', 'middle', 0, zs) + textAt((fr.x1 + SW) / 2, y, L, 'sd-zt', 'middle', 0, zs));
   }
-  // Centring marks
-  o.push('<line class="sd-frame" x1="' + (SW / 2) + '" y1="0" x2="' + (SW / 2) + '" y2="' + (fr.y0 + 5) + '"/><line class="sd-frame" x1="' + (SW / 2) + '" y1="' + (fr.y1 - 5) + '" x2="' + (SW / 2) + '" y2="' + SH + '"/>');
-  return o.join('');
+  return o.join('') + centring;
 }
 
 /* ---- Site in plan: boundary, fence symbols, gate ----------------------------------------- */
@@ -725,11 +789,15 @@ function haloed(x, y, s, cls, anchor, rot, size) {
 function textAt(x, y, s, cls = 'sd-t', anchor = 'middle', rot = 0, size) {
   const t = rot ? ' transform="rotate(' + f2(rot) + ' ' + f2(x) + ' ' + f2(y) + ')"' : '';
   const fs = size ? ' font-size="' + f2(size) + '"' : '';
-  return '<text class="' + cls + '" x="' + f2(x) + '" y="' + f2(y) + '" text-anchor="' + anchor + '"' + t + fs + '>' + esc(caps(s)) + '</text>';
+  return '<text class="' + cls + '" x="' + f2(x) + '" y="' + f2(y) + '" text-anchor="' + anchor + '"' + t + fs + '>' + esc(ST.case === 'mixed' ? plain(said(s)) : caps(plain(said(s)))) + '</text>';
 }
 /* A linear dimension between paper points a and b, its line offset by off (mm) to the left of
    a→b, value in metres. The value stands over the line, read from the bottom or the right
-   (ISO 129-1), and goes outside the extension lines when it would not fit between them. */
+   (ISO 129-1), and goes outside the extension lines when it would not fit between them. With
+   the style's figures always level (ASME Y14.5, unidirectional), a figure on a line that is not
+   level stands level across it, the line broken round it by the paper's colour. The line's ends
+   are the style's terminator: a filled arrow, a narrow one (3:1), an open one, an oblique tick
+   or a dot. */
 function dim(a, b, off, value, sw, label, T, lettering = text) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   if (L < 0.5) return '';
@@ -738,10 +806,10 @@ function dim(a, b, off, value, sw, label, T, lettering = text) {
   const A = [a[0] + nx * off, a[1] + ny * off], B = [b[0] + nx * off, b[1] + ny * off];
   const sg = Math.sign(off) || 1;
   const ext = (p, q) => '<line class="sd-dimx" x1="' + f2(p[0] + nx * sg * 1) + '" y1="' + f2(p[1] + ny * sg * 1) + '" x2="' + f2(q[0] + nx * sg * 1.5) + '" y2="' + f2(q[1] + ny * sg * 1.5) + '"/>';
-  const ar = (p, s) => { const x = p[0], y = p[1], ax = ux * s, ay = uy * s, w = ah * 0.24; return '<path class="sd-arrow" d="M' + f2(x) + ' ' + f2(y) + 'L' + f2(x + ax * ah - ay * w) + ' ' + f2(y + ay * ah + ax * w) + 'L' + f2(x + ax * ah + ay * w) + ' ' + f2(y + ay * ah - ax * w) + 'Z"/>'; };
+  const ar = (p, s) => terminator(p, ux * s, uy * s, ah);
   let ang = Math.atan2(dy, dx) * 180 / Math.PI;
   if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
-  const tx = label != null ? label : fm(value);
+  const tx = label != null ? label : fl(value);
   const w = tw(tx, fs);
   const inside = L > 2 * ah + 2;
   // Over the line: "up" for text turned by ang
@@ -760,9 +828,28 @@ function dim(a, b, off, value, sw, label, T, lettering = text) {
     const e = ux * Math.cos(r) + uy * Math.sin(r) >= 0 ? B : A, dir = e === B ? 1 : -1;
     mx = e[0] + ux * dir * (w / 2 + ah + 1); my = e[1] + uy * dir * (w / 2 + ah + 1);
   }
-  return ext(a, A) + ext(b, B) + '<line class="sd-dim" x1="' + f2(A[0]) + '" y1="' + f2(A[1]) + '" x2="' + f2(B[0]) + '" y2="' + f2(B[1]) + '"/>' +
-    (inside ? ar(A, 1) + ar(B, -1) : ar(A, -1) + ar(B, 1)) +
-    lettering(mx + upx * gap, my + upy * gap, tx, 'sd-dt', 'middle', ang, fs);
+  const line = ext(a, A) + ext(b, B) + '<line class="sd-dim" x1="' + f2(A[0]) + '" y1="' + f2(A[1]) + '" x2="' + f2(B[0]) + '" y2="' + f2(B[1]) + '"/>' +
+    (inside ? ar(A, 1) + ar(B, -1) : ar(A, -1) + ar(B, 1));
+  if (ST.dimText === 'horiz' && Math.abs(ang) > 1) {
+    // Level across a line that is not: centred on it, the line broken round the figure
+    const cx = w + 2 > L ? mx : (A[0] + B[0]) / 2, cy = w + 2 > L ? my : (A[1] + B[1]) / 2;
+    return line + haloed(cx, cy + hc / 2, tx, 'sd-dt', 'middle', 0, fs);
+  }
+  return line + lettering(mx + upx * gap, my + upy * gap, tx, 'sd-dt', 'middle', ang, fs);
+}
+// A dimension line's end at p, pointing along (ux, uy) into the line, ah long
+function terminator(p, ux, uy, ah) {
+  const x = p[0], y = p[1], t = ST.term;
+  if (t === 'tick') {
+    // An oblique stroke through the end, 45° clockwise from the dimension line (AS 1100.301)
+    const c = Math.SQRT1_2, h = ah * 0.5, vx = (ux - uy) * c * h, vy = (uy + ux) * c * h;
+    return '<line class="sd-dimx sd-tick" x1="' + f2(x - vx) + '" y1="' + f2(y - vy) + '" x2="' + f2(x + vx) + '" y2="' + f2(y + vy) + '" stroke-width="' + pen(0.35, ST) + '"/>';
+  }
+  if (t === 'dot') return '<circle class="sd-arrow" cx="' + f2(x) + '" cy="' + f2(y) + '" r="' + f2(ah * 0.18) + '"/>';
+  const w = ah * (t === 'narrow' ? 1 / 6 : 0.24);
+  const p1 = f2(x + ux * ah - uy * w) + ' ' + f2(y + uy * ah + ux * w), p2 = f2(x + ux * ah + uy * w) + ' ' + f2(y + uy * ah - ux * w);
+  if (t === 'open') return '<path class="sd-dimx" d="M' + p1 + 'L' + f2(x) + ' ' + f2(y) + 'L' + p2 + '"/>';
+  return '<path class="sd-arrow" d="M' + f2(x) + ' ' + f2(y) + 'L' + p1 + 'L' + p2 + 'Z"/>';
 }
 
 /* ---- Plan annotation ----------------------------------------------------------------------- */
@@ -1312,7 +1399,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
       if (!L.length || (v - L[L.length - 1][0]) * k >= T.pitch + 0.5) L.push([v, n]);
     }
     // A step too short for its figure has it level beside the chain: room for it off the view
-    const turned = L.slice(1).map((v, i) => tw(fm(v[0] - L[i][0]), T.note)).filter((w, i) => w + 2 > (L[i + 1][0] - L[i][0]) * k);
+    const turned = L.slice(1).map((v, i) => tw(fl(v[0] - L[i][0]), T.note)).filter((w, i) => w + 2 > (L[i + 1][0] - L[i][0]) * k);
     const xr = X(bb.x1) + 8 + (turned.length ? Math.max(...turned) + 1 : 0);
     for (let i = 0; i < L.length - 1; i++) o.push(dim([xr, Y(L[i][0])], [xr, Y(L[i + 1][0])], 0, L[i + 1][0] - L[i][0], sw, null, T));
     for (const [v, n] of L) o.push(level(xr + 9, Y(v), v, T, '', false, v ? n : ''));
@@ -1417,7 +1504,7 @@ function indoorSideAnnot(S, d, V, X, Y, k, sw, bb, T) {
     for (const p of ps) o.push(dim([X(p.u0), yb], [X(p.u1), yb], -4, p.w, sw, null, T));
     o.push(dim([X(ps[0].u0), yb], [X(ps[ps.length - 1].u1), yb], -12, ps[ps.length - 1].u1 - ps[0].u0, sw, null, T));
     const ext = [ps[ps.length - 1].u1, ps[ps.length - 1].u1 + G.ext];
-    if (G.ext > 0.1) o.push(dim([X(ext[0]), yb], [X(ext[1]), yb], -4, G.ext, sw, 'Extension ' + fm(G.ext), T));
+    if (G.ext > 0.1) o.push(dim([X(ext[0]), yb], [X(ext[1]), yb], -4, G.ext, sw, 'Extension ' + fl(G.ext), T));
     if (d.draw.levels !== false) drawLevels(o, roomLevels(G, yi), Y, k, T, X(bb.x1) + 8 + T.note * 2, sw);
   }
   if (d.draw.labels !== false) {
@@ -1437,7 +1524,7 @@ function indoorSideAnnot(S, d, V, X, Y, k, sw, bb, T) {
    metres beside it, then what the level is, if named. pre goes before the figure (FGL). */
 function level(x, y, v, T, pre = '', zero = false, name = '') {
   const h = T.h.note, w = 0.65 * h;
-  const fig = pre + (zero && !v ? '±' : v >= 0 ? '+' : '') + Math.abs(v).toFixed(3).replace(/^/, v < 0 ? '-' : '');
+  const fig = pre + levelText(v, ST, zero);
   return '<path class="sd-lvl" d="M' + f2(x - w) + ' ' + f2(y - h) + 'h' + f2(2 * w) + 'l' + f2(-w) + ' ' + f2(h) + 'z"/>' +
     '<line class="sd-lvll" x1="' + f2(x - w - 1) + '" y1="' + f2(y) + '" x2="' + f2(x + w + 1 + (name ? 0 : 0)) + '" y2="' + f2(y) + '"/>' +
     text(x + w + 0.8, y - 0.9, fig, 'sd-t sd-t-lvl', 'start', 0, T.note) +
@@ -1492,11 +1579,11 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
     }
     return null;
   };
-  if (V.kind === 'plan') {
+  if (V.kind === 'plan' && ST.north) {
     const b = corner(22, 26, [[1, 0], [0, 0], [1, 1], [0, 1]]);
     if (b) o.push(north((b[0] + b[2]) / 2, b[1] + 15, (d.site.north || 0) - 90 * (rot || 0), T));
   }
-  const rows = legendItems(S, V);
+  const rows = ST.legend ? legendItems(S, V) : [];
   if (!rows.length) return o.join('');
   const rh = Math.max(T.pitch * 1.25, 5), sx = 14, pad = 2.5;
   const w = pad * 2 + sx + 3 + Math.max(tw('LEGEND', T.head, true) - sx - 3, ...rows.map(r => tw(r[1], T.note))), h = pad * 2 + T.h.head + 2 + rows.length * rh;
@@ -1553,7 +1640,7 @@ function legendBase(S, V) {
   const inside = V.kind === 'sec' ? V.bay.indoor : V.yard && V.yard.indoor;
   if (V.kind === 'sec' && !inside) rows.push(['buscut', 'Busbar cut, its phase']);
   if (!inside) rows.push(['safe', 'H, least height of live parts']);
-  rows.push(['lvl', 'Level above FGL, m'], ['ground', 'Finished ground level']);
+  rows.push(['lvl', ST.units === 'imperial' ? 'Level above FGL, ft' : 'Level above FGL, m'], ['ground', 'Finished ground level']);
   if (inside && V.kind === 'side') { rows[0][1] = 'The switchboard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows; }
   if (V.kind === 'side') { rows[0][1] = 'This switchyard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows.filter(r => r[0] !== 'safe'); }
   return rows;
@@ -1602,19 +1689,19 @@ function viewTitle(d, V, X, Y, bb, area, scale, T) {
   let o = text(x, y1, name, 'sd-t sd-head', 'middle', 0, T.head) +
     '<line class="sd-uline" x1="' + f2(x - w / 2) + '" y1="' + f2(y1 + 1) + '" x2="' + f2(x + w / 2) + '" y2="' + f2(y1 + 1) + '"/>';
   if (sub) o += text(x, y2, sub, 'sd-t', 'middle', 0, T.note);
-  o += text(x, y3, 'Scale 1:' + scale, 'sd-t', 'middle', 0, T.note);
-  if (ybar + 3 + T.h.note < area.y1 - 2) o += scaleBar(x, ybar, scale, T);
+  o += text(x, y3, 'Scale ' + scaleText(scale, ST), 'sd-t', 'middle', 0, T.note);
+  if (ST.sbar && ybar + 3 + T.h.note < area.y1 - 2) o += scaleBar(x, ybar, scale, T);
   return o;
 }
-/* A scale bar of five parts, about 60 to 120 mm long, its ends figured in metres */
+/* A scale bar of five parts, about 60 to 120 mm long, its ends figured in metres (feet in imperial) */
 function scaleBar(xc, y, scale, T) {
-  const k = 1000 / scale, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  const imp = ST.units === 'imperial', k = (imp ? 304.8 : 1000) / scale, steps = imp ? [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000] : [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
   const L = steps.find(m => m * k >= 60) || steps[steps.length - 1], n = 5, seg = L * k / n, x0 = xc - L * k / 2, hb = 1.2;
   let o = '';
   for (let i = 0; i < n; i++) o += '<rect class="sd-sbar' + (i % 2 ? '' : ' sd-sbar-on') + '" x="' + f2(x0 + i * seg) + '" y="' + f2(y) + '" width="' + f2(seg) + '" height="' + hb + '"/>';
   const yn = y + hb + 1 + T.h.note;
   o += text(x0, yn, '0', 'sd-t sd-dt', 'middle', 0, T.note) + text(x0 + 2 * seg, yn, String(Math.round(2 * L / n * 100) / 100), 'sd-t sd-dt', 'middle', 0, T.note) +
-    text(x0 + L * k, yn, L + ' m', 'sd-t sd-dt', 'middle', 0, T.note);
+    text(x0 + L * k, yn, imp ? MK + L + ' ft' : L + ' m', 'sd-t sd-dt', 'middle', 0, T.note);
   return o;
 }
 
@@ -1629,7 +1716,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const cp = 1.2, rH = h.lab + 2.8, rV = h.note + 2.8, mid = (y, rh, cap) => y + (rh + cap) / 2;
   // Text that fits a width: at its size, else down to the smallest allowed, else cut short
   const fit = (s, w, fs, min, bold) => {
-    s = String(s);
+    s = said(s);
     while (tw(s, fs, bold) > w && fs > min + 0.01) fs = Math.max(min, fs / Math.SQRT2);
     let n = s.length;
     while (n > 1 && tw(clip(s, n), fs, bold) > w) n--;
@@ -1651,10 +1738,10 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     { h: 14, cells: [{ w: 0.26, kind: 'logo', lab: 'Owner logo' }, { w: 0.74, lab: 'Owner / client', val: nm(m.client || m.owner), size: 'title' }] },
     { cells: [{ w: 0.5, lab: 'Project', val: nm(m.project) }, { w: 0.5, lab: 'Site / location', val: nm(m.site) }] },
     { cells: [{ w: 1, lab: 'Drawing title', lines: [t1, t2, t3], size: 'title' }] },
-    { cells: [['Designed', m.designed], ['Drawn', m.drawn], ['Checked', m.checked], ['Approved', m.approved]].map(([lab, v]) => ({ w: 0.25, lab, val: nm(v), date: m.date && v ? fmtDate(m.date) : '' })) },
-    { h: 11, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sh, val: V.kind === 'sld' ? 'NTS' : '1:' + scale }, { w: 0.14, lab: 'Size', val: sh }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
+    { cells: [['Designed', m.designed], ['Drawn', m.drawn], ['Checked', m.checked], ['Approved', m.approved]].map(([lab, v]) => ({ w: 0.25, lab, val: nm(v), date: m.date && v ? dateText(m.date, ST) : '' })) },
+    { h: 11, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
     { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: nth + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: m.rev || 'A', size: 'num' }] },
-    { foot: ['Do not scale. Use figured dimensions.', 'Levels in metres to FGL ±0.000. Copyright reserved.', 'File ' + fileName] },
+    { foot: ['Do not scale. Use figured dimensions.', (ST.units === 'imperial' ? 'Levels in feet to FGL ' : 'Levels in metres to FGL ') + levelText(0, ST, true) + '. Copyright reserved.', 'File ' + fileName] },
   ];
   const rowH = r => r.foot ? 3 * (h.lab + 1.1) + 1 : Math.max(r.h || 0, ...r.cells.map(c => h.lab + 2.6 + (c.lines ? c.lines.length * (h[c.size || 'note'] + 1.4) : h[c.size || 'note'] + 1.4)));
   const tbH = rows.reduce((t, r) => t + rowH(r), 0);
@@ -1677,12 +1764,15 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       if (c.kind === 'logo') {
         o.push('<rect class="sd-tbc" x="' + f2(x + cp) + '" y="' + f2(y + 2.6 + h.lab) + '" width="' + f2(cw2 - 2 * cp) + '" height="' + f2(rh - 4 - h.lab) + '" stroke-dasharray="1 1"/>');
       } else if (c.kind === 'proj') {
-        // First angle projection (ISO 5456-2): the side of a truncated cone, then its end view
-        const pw = Math.min(cw2 - 2 * cp, 16), ph = Math.min(rh - 3.4 - h.lab, 8), px = x + cw2 / 2 - pw / 2;
-        const cy = y + 1.8 + h.lab + (rh - h.lab - 2.4) / 2, hh = Math.min(ph, 8) / 2, w1 = pw * 0.42, cxr = px + pw - hh * 1.0;
-        o.push('<path class="sd-tbc" stroke-width="0.25" d="M' + f2(px) + ' ' + f2(cy - hh) + 'L' + f2(px + w1) + ' ' + f2(cy - hh * 0.6) + 'L' + f2(px + w1) + ' ' + f2(cy + hh * 0.6) + 'L' + f2(px) + ' ' + f2(cy + hh) + 'Z"/>' +
-          '<circle class="sd-tbc" stroke-width="0.25" cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh) + '"/><circle class="sd-tbc" stroke-width="0.25" cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh * 0.6) + '"/>' +
-          '<line class="sd-dimx" x1="' + f2(px - 1) + '" y1="' + f2(cy) + '" x2="' + f2(cxr + hh + 1) + '" y2="' + f2(cy) + '"/>');
+        // The projection symbol (ISO 5456-2): a truncated cone's side view and its end view. First
+        // angle draws the end view right of the side view, third angle left of it.
+        const pw = Math.min(cw2 - 2 * cp, 16), ph = Math.min(rh - 3.4 - h.lab, 8), third = ST.proj === 'third';
+        const cy = y + 1.8 + h.lab + (rh - h.lab - 2.4) / 2, hh = Math.min(ph, 8) / 2, w1 = pw * 0.42;
+        const px = third ? x + cw2 / 2 + pw / 2 - w1 : x + cw2 / 2 - pw / 2, cxr = third ? x + cw2 / 2 - pw / 2 + hh : px + pw - hh;
+        const lw = 'stroke-width="' + pen(0.25, ST) + '"';
+        o.push('<path class="sd-tbc" ' + lw + ' d="M' + f2(px) + ' ' + f2(cy - hh) + 'L' + f2(px + w1) + ' ' + f2(cy - hh * 0.6) + 'L' + f2(px + w1) + ' ' + f2(cy + hh * 0.6) + 'L' + f2(px) + ' ' + f2(cy + hh) + 'Z"/>' +
+          '<circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh) + '"/><circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh * 0.6) + '"/>' +
+          '<line class="sd-dimx" x1="' + f2(Math.min(px, cxr - hh) - 1) + '" y1="' + f2(cy) + '" x2="' + f2(Math.max(px + w1, cxr + hh) + 1) + '" y2="' + f2(cy) + '"/>');
       } else if (c.lines) {
         let yy = y + 2.4 + h.lab + h[c.size || 'note'];
         for (const ln of c.lines) { const v = fit(ln, cw2 - 2 * cp, T[c.size || 'note'], T.lab, true); o.push(text(x + cp, yy, v.s, 'sd-tbv', 'start', 0, v.fs)); yy += h[c.size || 'note'] + 1.4; }
@@ -1700,10 +1790,10 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   /* Revisions, over the title block: its headings next to the title block and the revisions
      going up from them, the newest on top, with ruled rows kept for the ones to come */
   const rvCols = [['Rev', 0.08], ['Date', 0.16], ['Description', 0.42], ['Drn', 0.1], ['Chk', 0.1], ['App', 0.14]];
-  const rvHead = rH, rvRow = rV, rvN = 4, rvTop = tbTop - rvHead - rvN * rvRow;
-  {
+  const rvHead = rH, rvRow = rV, rvN = 4, rvTop = ST.revs ? tbTop - rvHead - rvN * rvRow : tbTop;
+  if (ST.revs) {
     let x = x0;
-    const vals = [m.rev || 'A', fmtDate(m.date), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
+    const vals = [m.rev || 'A', dateText(m.date, ST), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
     const yHead = tbTop - rvHead, yRow = yHead - rvRow;
     rvCols.forEach(([lab, w], i) => {
       const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
@@ -1729,7 +1819,9 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     'Symbols to IEC 60617. Designations as on the plan (IEC 81346).',
     'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'),
   ] : [
-    'All dimensions in metres and levels in metres above finished ground level (FGL ±0.000), unless noted.',
+    ST.units === 'imperial' ? 'All dimensions in feet and inches and levels in feet above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.'
+      : ST.dimu === 'mm' ? 'All dimensions in millimetres and levels in metres above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.'
+      : 'All dimensions in metres and levels in metres above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.',
     'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
   ];
   if (V.kind === 'sec' && V.bay.indoor) notes.push('Section cut on the middle phase of the panel, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Panel outline and compartments are typical of the gear named; the maker\'s drawings govern.');
@@ -1746,13 +1838,14 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
     notes.push((G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
   }
-  {
+  if (ST.notes) {
     let y = heading('NOTES');
-    const ind = 2.6 * h.note, per = Math.floor((cw - ind) / (T.note * 0.62));
+    const ind = 2.6 * h.note, per = Math.floor((cw - ind) / (T.note * 0.62 * (ST.fw || 1)));
     notes.forEach((n, i) => {
-      wrap(n, per).forEach((l, j) => {
+      // (written out whole first, then wrapped: a line's words are never looked up on their own)
+      wrap(plain(said(n)), per).forEach((l, j) => {
         if (!j) o.push(text(x0 + pad, y, (i + 1) + '.', 'sd-note', 'start', 0, T.note));
-        o.push(text(x0 + pad + ind, y, l, 'sd-note', 'start', 0, T.note));
+        o.push(text(x0 + pad + ind, y, MK + l, 'sd-note', 'start', 0, T.note));
         y += T.pitch;
       });
       y += 0.35 * h.note;
@@ -1760,12 +1853,12 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     top = y - h.note + gapB;
   }
   /* Electrical clearances, one row a switchyard */
-  if (V.kind !== 'sld' && S.yards.length) {
-    const si = S.yards.some(yi => yi.yard.SI);
+  if (V.kind !== 'sld' && S.yards.length && ST.ctab) {
+    const si = S.yards.some(yi => yi.yard.SI), imp = ST.units === 'imperial', mmv = v => imp && isFinite(+v) ? MK + ftin(+v / 1000) : v;
     // Each heading over its unit, so the figures' columns stay narrow on a small sheet
     const cols = [['Switchyard', '', yi => yi.yard.name], ['Um', 'kV', yi => yi.yard.Um], ['LIWV', 'kV', yi => yi.yard.LI]]
       .concat(si ? [['SIWV', 'kV', yi => yi.yard.SI || '–']] : [])
-      .concat([['N ph–e', 'mm', yi => yi.sf.N], ['N ph–ph', 'mm', yi => yi.sf.Npp], ['H', 'mm', yi => yi.sf.H], ['E', 'mm', yi => yi.sf.E]]
+      .concat([['N ph–e', imp ? 'ft-in' : 'mm', yi => mmv(yi.sf.N)], ['N ph–ph', imp ? 'ft-in' : 'mm', yi => mmv(yi.sf.Npp)], ['H', imp ? 'ft-in' : 'mm', yi => mmv(yi.sf.H)], ['E', imp ? 'ft-in' : 'mm', yi => mmv(yi.sf.E)]]
         // (a switchboard's clearances are inside its type-tested panels, IEC 62271-200)
         .map(([l, u, f]) => [l, u, yi => yi.indoor ? '–' : f(yi)]));
     const nv = cols.length - 1, vMin = Math.max(...cols.slice(1).map(c => tw(c[0], T.lab) + 2 * cp), tw('00000', T.note) + 2 * cp);
@@ -1794,11 +1887,11 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   /* What is left down to the revisions: the legend, the key plan and the list of the other
      drawings share it, each given what it needs at least before any gets more. */
   const room = yBottom - top;
-  const kp = V.kind === 'sec' || V.kind === 'side';
-  const legRows = V.kind === 'sld' ? null : legendRows(S, V, d);
+  const kp = (V.kind === 'sec' || V.kind === 'side') && ST.kplan;
+  const legRows = V.kind === 'sld' ? null : ST.etab ? legendRows(S, V, d) : [];
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
-  const legNeed = V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
-  const others = setOf(S).filter(v => v !== viewIdOf(V));
+  const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
+  const others = ST.refs ? setOf(S).filter(v => v !== viewIdOf(V)) : [];
   const refNeed = others.length ? headH + others.length * T.pitch + gapB : 0;
   const kb = keyBounds(S, d), kpNeed = kp ? headH + 2 * h.head + Math.min(cw * kb.h / kb.w, 200) + gapB : 0;
   const want = [legNeed, kpNeed, refNeed];
@@ -1826,7 +1919,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       const y = heading('SYMBOLS');
       // The symbols drawn a little larger than on the diagram, their names at the notes' size
       const kx = x0 + pad, ky = y - h.note - 1.2;
-      const K = sldKey(V.legend, kx, ky, cw / kf, (yEnd - ky) / kf, print, keyRowH, T.note / kf);
+      const K = sldKey(V.legend, kx, ky, cw / kf, (yEnd - ky) / kf, print, keyRowH, T.note / kf, ST);
       o.push('<g transform="translate(' + f2(kx) + ' ' + f2(ky) + ') scale(' + kf + ') translate(' + f2(-kx) + ' ' + f2(-ky) + ')">' + K.svg + '</g>');
       if (K.more > 0) o.push(text(kx, ky + K.h * kf + h.note, '+ ' + K.more + ' more', 'sd-note', 'start', 0, T.note));
     } else {
@@ -1873,7 +1966,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     const nw = Math.max(10, ...nums.map(q => tw(q.no, T.note, true) + 3));
     for (const q of nums) {
       o.push(text(x0 + pad, y, q.no, 'sd-note sd-b', 'start', 0, T.note));
-      o.push(text(x0 + pad + nw, y, clip(q.name, Math.floor((cw - nw) / (T.note * 0.62))), 'sd-note', 'start', 0, T.note));
+      o.push(text(x0 + pad + nw, y, clipW(q.name, cw - nw, T.note), 'sd-note', 'start', 0, T.note));
       y += T.pitch;
     }
     if (shown < others.length) o.push(text(x0 + pad, y, '+ ' + (others.length - shown) + ' more', 'sd-note', 'start', 0, T.note));
@@ -2015,18 +2108,12 @@ function paramNote(R) {
   return st;
 }
 
-function fmtDate(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-  if (!m) return iso || '–';
-  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1];
-  return +m[3] + ' ' + mon + ' ' + m[1];
-}
 function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s; }
 // Cut a string to a width on the sheet (mm at font size fs), measured the way the sheet measures
 function clipW(s, w, fs, bold) {
-  s = String(s);
+  s = said(s);
   if (tw(s, fs, bold) <= w) return s;
-  while (s.length > 1 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
+  while (s.length > 2 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
   return s.replace(/[\s,;:]+$/, '') + '…';
 }
 function wrap(s, n) {
@@ -2037,7 +2124,8 @@ function wrap(s, n) {
   return out;
 }
 
-/* Colours and weights for a file: black and white, the conductors in a dark blue. */
+/* Colours and weights for a file: black and white, the conductors in a dark blue. These are the
+   standard palette's; printCss() puts the style's colours and line weights in their place. */
 const PRINT_CSS = [
   '.sd-paper{fill:#fff}', 'text{fill:#111}',
   'polygon,circle,path,polyline,rect{stroke:#111;fill:#fff;stroke-linejoin:round;stroke-linecap:round}',

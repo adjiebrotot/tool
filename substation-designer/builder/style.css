@@ -75,7 +75,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg { font-family: ISOCPEUR, osifont, Arial, Helvetica, sans-serif; }
 .sd-svg .sd-match { stroke: var(--sd-ink); stroke-width: 1.4; stroke-dasharray: 14 3 3 3; fill: none; }
 .sd-svg .sd-rock { stroke: var(--sd-soft); stroke-width: .4; stroke-dasharray: .8 1.6; fill: none; }
-.sd-svg .sd-egrid { stroke: var(--sd-cable); stroke-width: .6; stroke-dasharray: 10 2 2 2; fill: none; }
+.sd-svg .sd-egrid { stroke: var(--sd-earth, var(--sd-cable)); stroke-width: .6; stroke-dasharray: 10 2 2 2; fill: none; }
 .sd-svg text { fill: var(--sd-ink); }
 .sd-svg polygon, .sd-svg circle, .sd-svg path, .sd-svg polyline, .sd-svg rect, .sd-svg line {
   stroke: var(--sd-ink); fill: var(--sd-fill); stroke-linejoin: round; stroke-linecap: round;
@@ -753,12 +753,84 @@ body.sdb-modal-open { overflow: hidden; }
 /* The gate: a wide band across its opening to pick it up by (stage.js drawGate) */
 .sd-gate-ui .sd-gate-hit { stroke: transparent; stroke-linecap: butt; pointer-events: stroke; cursor: grab; }
 .sd-gate-ui .sd-gate-hit:hover { stroke: color-mix(in srgb, var(--sd-sel) 18%, transparent); }
-/* The Drawing group's parts: each heads the options of the sheets it names */
-.sdb-insp .sdb-part-title { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); }
-.sdb-insp .sdb-part:first-of-type .sdb-part-title { margin-top: 2px; }
+/* A group's parts (the Drawing style's): each heads the options of the sheets it names */
+.sdb-insp .sdb-part-title, .sdb-ds-form .sdb-part-title { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.sdb-insp .sdb-part:first-of-type .sdb-part-title, .sdb-ds-form .sdb-part:first-of-type .sdb-part-title { margin-top: 2px; }
 /* Hairlines only between parts, not between every row in one */
-.sdb-insp .field-group > .sdb-part > .field-row, .sdb-insp .field-group > .sdb-part > .toggle-row, .sdb-insp .field-group > .sdb-part > .slider-block { border-top: 0; }
-.sdb-insp .sdb-part + .sdb-part { border-top: 1px solid var(--border); margin-top: 8px; }
+.sdb-insp .field-group > .sdb-part > .field-row, .sdb-insp .field-group > .sdb-part > .toggle-row, .sdb-insp .field-group > .sdb-part > .slider-block,
+.sdb-ds-form .field-group > .sdb-part > .field-row, .sdb-ds-form .field-group > .sdb-part > .toggle-row { border-top: 0; }
+.sdb-insp .sdb-part + .sdb-part, .sdb-ds-form .sdb-part + .sdb-part { border-top: 1px solid var(--border); margin-top: 8px; }
+
+/* ---- The Drawing style (ui/drawstyle.js): its button in Properties, and the modal with the
+   templates, the form and a sample sheet drawn as an export draws it ----------------------- */
+.sdb-ds-open { width: 100%; display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; padding: 6px 10px 6px 6px; text-align: left; }
+.sdb-ds-open-thumb { flex: none; width: 72px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); line-height: 0; }
+.sdb-ds-open-thumb svg, .sdb-ds-thumb svg { display: block; width: 100%; height: auto; }
+.sdb-ds-open-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sdb-ds-open-name { font-weight: 700; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdb-ds-open-sub { font-size: .74rem; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdb-ds-open-go { flex: none; color: var(--accent-strong); font-size: .8rem; font-weight: 700; }
+#sdbDrawStyle .sdb-ds { width: min(1240px, 100%); }
+.sdb-ds-name { margin-right: auto; min-width: 0; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-text); font-size: .76rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sdbDrawStyle .sdb-dlg-head h2 { margin: 0; white-space: nowrap; }
+.sdb-ds-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 390px); }
+.sdb-ds-view { min-width: 0; overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-subtle); border-right: 1px solid var(--border); }
+.sdb-ds-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sdb-ds-kinds { width: auto; max-width: 100%; }
+.sdb-ds-lab { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.sdb-ds-spots .seg-btn { padding: 4px 12px; font-size: .8rem; }
+.sdb-ds-whole { position: relative; flex: none; align-self: center; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: #fff; cursor: crosshair; touch-action: none; aspect-ratio: 841 / 594; }
+.sdb-ds-detail { flex: 1 1 200px; min-height: 200px; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: #fff; }
+.sdb-ds-img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.sdb-ds-whole .sdb-ds-img { pointer-events: none; }
+.sdb-ds-mark { position: absolute; border: 2px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 0 1px rgba(255, 255, 255, .8); pointer-events: none; }
+.sdb-ds-cap { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.sdb-ds-form { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+.sdb-ds-form .field-group { margin-top: 12px; }
+.sdb-ds-form .field-row { padding: 8px 0 10px; gap: 6px; }
+.sdb-ds-form select { width: 100%; }
+.sdb-ds-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 0 12px; }
+.sdb-ds-tpl { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 8px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--motion-fast); min-width: 0; }
+.sdb-ds-tpl:hover { border-color: var(--accent); }
+.sdb-ds-tpl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sdb-ds-tpl.on { border-color: var(--accent-strong); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
+.sdb-ds-thumb { display: block; line-height: 0; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+.sdb-ds-tpl-name { font-size: .8rem; font-weight: 700; line-height: 1.3; }
+.sdb-ds-tpl-desc { font-size: .7rem; color: var(--muted); line-height: 1.35; }
+.sdb-ds-tpl-tag { position: absolute; top: 10px; right: 10px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent-strong); color: var(--text-inv); font-size: .66rem; font-weight: 700; line-height: 1.6; }
+.sdb-ds-form .sdb-ds-colgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.sdb-ds-colcell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sdb-ds-color { display: flex; align-items: center; gap: 6px; }
+.sdb-ds-pick { width: 32px; height: 32px; padding: 0; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: none; cursor: pointer; flex: none; }
+.sdb-ds-pick::-webkit-color-swatch-wrapper { padding: 2px; }
+.sdb-ds-pick::-webkit-color-swatch { border: none; border-radius: 5px; }
+.sdb-ds-pick::-moz-color-swatch { border: none; border-radius: 5px; }
+.sdb-ds-form .sdb-ds-hex { flex: 1 1 auto; min-width: 0; width: auto; padding: 6px 9px; font-family: var(--sdb-mono); font-size: .82rem; text-transform: uppercase; }
+.sdb-ds-hex.sdb-invalid { border-color: var(--negative-em); }
+.sdb-ds-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--panel); }
+.sdb-ds-note { margin-right: auto; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sdb-ds-foot .btn-primary, .sdb-ds-foot .btn-secondary { padding: 8px 16px; flex-shrink: 0; white-space: nowrap; }
+/* Narrow: one column that scrolls, the sample held at the top so every change shows: the whole
+   sheet at a set height with the closer look beside it */
+@media (max-width: 860px) {
+  .sdb-ds-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; overscroll-behavior: contain; }
+  .sdb-ds-view { position: sticky; top: 0; z-index: 2; overflow: visible; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 6px 10px; }
+  .sdb-ds-view > .sdb-ds-bar:first-child, .sdb-ds-cap { grid-column: 1 / -1; }
+  .sdb-ds-whole { grid-column: 1; grid-row: 2 / span 2; height: 210px; width: auto; justify-self: start; align-self: start; }
+  .sdb-ds-view > .sdb-ds-bar:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .sdb-ds-detail { grid-column: 2; grid-row: 3; min-height: 0; height: auto; }
+  .sdb-ds-form { overflow: visible; }
+}
+@media (max-width: 600px) {
+  .sdb-ds-note, .sdb-ds-cap { display: none; }
+  .sdb-ds-view { padding: 8px 10px; gap: 5px 8px; }
+  .sdb-ds-whole { height: 128px; }
+  .sdb-ds-lab { display: none; }
+  .sdb-ds-spots .seg-btn { padding: 3px 8px; font-size: .74rem; }
+  .sdb-ds-foot .btn-primary { flex: 1 1 auto; }
+  .sdb-ds-form { padding: 0 12px 12px; }
+}
 
 /* The plot on a map (plotmap.js): search and tools over the map, what to do and the plot's
    figures under it. Leaflet's own panes sit at z-index 400 to 1000, so the suggestions go over them. */

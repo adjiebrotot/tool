@@ -22,6 +22,7 @@ import { SCHEMES } from './model.js';
 import { designations, eqTag } from './names.js';
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
+import { say, pen, styleOf } from './drawstyle.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
 const GAP = 1.8;            // between two stations along a bay
@@ -35,9 +36,23 @@ const SHUNT = 12;           // a station with a branch to earth
 const SLEN = { cb: 9, cbdt: 9, ds: 9, ct: 9, lt: 9 };
 const FS = { el: 2.1, bay: 2.5, bus: 2.4, yard: 3.4, sub: 2.2, item: 2.3, rt: 1.8, dev: 1.7 };
 export const SLD_FS_MIN = FS.dev;   // the smallest label, for the sheet to keep at its text height
+export const SLD_TS_MAX = 1.6;      // the most the sheet enlarges the diagram's lettering to keep it at that height
 const LINE = 2.9;           // text line pitch
 const RP = 3.0;             // the pitch of the small rating lines
-const tw = (s, size) => String(s).length * size * 0.56;
+// A label's width. The words it prints in (the drawing style's language and units) can be longer
+// or shorter than the English it is made in: the width the English was given, plus the difference,
+// with capitals wider than small letters and at the largest the sheet letters it (SLD_TS_MAX), so an
+// English sheet keeps its spacing and a longer word still clears its neighbour.
+let WST = null;
+const cw = s => { let w = 0; for (const c of s) w += /[A-Z]/.test(c) ? 0.68 : /[a-z]/.test(c) ? (/[ijlft]/.test(c) ? 0.3 : 0.52) : /\d/.test(c) ? 0.56 : c === ' ' ? 0.28 : 0.34; return w; };
+const tw = (s, size) => {
+  const t = String(s), w = t.length * size * 0.56;
+  if (!WST) return w;
+  const u = say(t, WST).replace(/\u2063/g, '');
+  return u === t ? w : Math.max(0, w + (cw(u) - cw(t)) * size * SLD_TS_MAX);
+};
+// The room a label takes at the most the sheet letters it, for one that must clear its neighbour
+const lw = (s, size, bold) => cw(WST ? say(String(s), WST).replace(/\u2063/g, '') : String(s)) * size * SLD_TS_MAX * (bold ? 1.08 : 1);
 const f2 = v => (Math.round(v * 100) / 100).toString();
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const kvs = v => (Math.round(v * 100) / 100) + ' kV';
@@ -437,6 +452,7 @@ function wrapName(s, w, size) {
 /* ---- The diagram ------------------------------------------------------------------------- */
 export function sldScene(S, d) {
   const sc = scene();
+  WST = Object.assign({}, styleOf(d), { case: 'mixed' });
   // What every drawing routine reads: the design, its tags, the protection switch, and the points
   // a bay's CTs and VTs sit at (for the secondary leaders)
   sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map() };
@@ -701,7 +717,7 @@ function drawBand(sc, band) {
   }
   // Busbars
   sc.used.add('bus');
-  let left = Infinity;
+  let left = Infinity, room = Infinity;
   const segs = [];
   rows.forEach((r, i) => {
     const yr = Y(i);
@@ -734,6 +750,7 @@ function drawBand(sc, band) {
       if (j === 0) {
         sc.txt(s.x0 - 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'end', s.bus.id); sc.txt(s.x0 - 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'end', s.bus.id);
         left = Math.min(left, s.x0 - 2 - tw(nm, FS.bus), s.x0 - 2 - tw(rt, FS.rt));
+        room = Math.min(room, s.x0 - 2 - lw(nm, FS.bus, true), s.x0 - 2 - lw(rt, FS.rt));
       } else { sc.txt(s.x1 + 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'start', s.bus.id); sc.txt(s.x1 + 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'start', s.bus.id); }
     });
     if (!rs.length) left = Math.min(left, band.ox);
@@ -761,8 +778,8 @@ function drawBand(sc, band) {
       sc.used.add('p:87BC');
     }
   }
-  // The yard: its name and arrangement, left of its busbars
-  const xt = Math.min(left, ...segs.map(s => s.x0)) - 14;
+  // The yard: its name and arrangement, left of its busbars and clear of the first one's name
+  const xt = Math.min(Math.min(left, ...segs.map(s => s.x0)) - 14, room - 4);
   const yt = rows.length > 1 ? (yTop + yBot) / 2 - 1.2 : yTop - 0.6;
   const sub = [SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
   sc.txt(xt, yt, y.name, FS.yard, 'sd-sb', 'end', y.id);
@@ -1175,18 +1192,23 @@ function bboxOf(prims) {
 
 // Line weights for a file, in millimetres
 const PW = cls => /sd-bus/.test(cls) ? 0.7 : /sd-cond|sd-cable/.test(cls) ? 0.35 : /sd-future/.test(cls) ? 0.25 : 0.25;
-export function sldSvg(prims, k, ox, oy, print, ts = 1) {
+// st: the drawing style (drawstyle.js): the words as it writes them, its line weights in print
+export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null) {
   const X = x => f2(ox + x * k), Y = y => f2(oy + y * k);
   const P = pts => pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ');
   const out = [];
   const dat = p => p.o && !print ? ' data-o="' + esc(p.o) + '"' : '';
-  const sw = cls => print ? ' stroke-width="' + PW(cls) + '"' : '';
+  const sw = cls => print ? ' stroke-width="' + (st ? pen(PW(cls), st) : PW(cls)) + '"' : '';
+  // The diagram's labels are written in capitals where they are made (upper()); the ratings and
+  // notes as written. Both follow the style's words, units and decimal marker; mixed lettering
+  // leaves them as they are made.
+  const word = s => st ? say(s, Object.assign({}, st, { case: 'mixed' })) : s;
   for (const p of prims) if (p.t === 'pk' && !print) out.push('<rect class="sd-pick"' + dat(p) + ' x="' + X(p.x0) + '" y="' + Y(p.y0) + '" width="' + f2((p.x1 - p.x0) * k) + '" height="' + f2((p.y1 - p.y0) * k) + '"/>');
   for (const p of prims) {
     if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
     else if (p.t === 'pg') out.push('<polygon class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
     else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
-    else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '">' + esc(p.s) + '</text>');
+    else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '">' + esc(word(p.s)) + '</text>');
   }
   return out.join('');
 }
@@ -1202,7 +1224,7 @@ const KEY = [
   ['wd', 'Withdrawable, its isolating contacts'],
 ];
 /* The rows of the key for the symbols used, from (x, y) down, at most maxH tall. */
-export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
+export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = null) {
   const sc = scene(), have = new Set(used);
   const rows = KEY.filter(r => have.has(r[0]));
   const n = Math.min(rows.length, Math.max(0, Math.floor(maxH / rowH)));
@@ -1228,5 +1250,5 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4) {
     sc.txt(x + 11, yc + fs * 0.35, name, fs, 'sd-s', 'start');
   });
   void w;
-  return { svg: sldSvg(sc.prims, 1, 0, 0, print), h: n * rowH, more: rows.length - n };
+  return { svg: sldSvg(sc.prims, 1, 0, 0, print, 1, st), h: n * rowH, more: rows.length - n };
 }

@@ -247,7 +247,7 @@
         <li>In Quick Builder, choose Open-air conductor or Cable sealing end under Feeder connection for an outdoor lower voltage yard. To change one circuit, select its bay or end equipment and set Line connection in Properties. A breaker-and-a-half diameter can have an open-air conductor at each end.</li>
         <li>The lower voltage side can be an indoor switchboard: choose Indoor switchgear building under Switchgear in Quick Builder, then the number of feeder panels and the switchgear type. Every panel is drawn with what it holds: in its enclosure on the single line diagram, in the switchroom on the plan, cut at 1:20 for each kind of panel in Section, and the whole line-up from the front. In 3D, Roofs takes the roofs off to look inside.</li>
         <li>For a substation under one roof, choose Indoor, gas-insulated under Substation in Quick Builder. The higher voltage bays stand in a hall between the control rooms and the lower voltage switchroom, and the transformers outside behind the building are cabled to both boards. Lines and cables come in underground, so there are no masts: nothing live stands in the open. It is made from 33 to 150 kV, on a single busbar, sectionalised or not.</li>
-        <li>Turn on Transmission lines outside the fence under Drawing in Properties to see the first support in plan and in 3D. A single circuit lands on a pole or a lattice portal. Two adjacent overhead circuits can share a steel monopole or a double-circuit lattice tower. A cable runs underground from its sealing ends to the transition structure.</li>
+        <li>Turn on Transmission lines outside the fence in Drawing style (the button under Drawing in Properties) to see the first support in plan and in 3D. A single circuit lands on a pole or a lattice portal. Two adjacent overhead circuits can share a steel monopole or a double-circuit lattice tower. A cable runs underground from its sealing ends to the transition structure.</li>
       </ul>
     </section>
 
@@ -271,7 +271,8 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>The DXF is in metres, one layer for each kind of line (E-EQPT, S-FDN, E-COND, C-ROAD and so on), so a maker's drawing inserted at 1:1 lands at true size.</li>
+        <li>Drawing style, the button under Drawing in Properties, sets how every sheet is drawn: the drafting standard (ISO, AS 1100, BS 8888, ASME Y14 or SNI), the sheet and scale, the language printed on the sheets (Australian, British or American English, or Bahasa Indonesia), metric or imperial, lettering, line weights and colours, and which parts each sheet shows. A sample sheet beside the settings redraws as you change them, with a closer look at one spot, so you see the result before you click Done. A template loaded later keeps the style; a design file opened brings its own.</li>
+        <li>The DXF is in metres, or in feet when the drawing style is imperial, one layer for each kind of line (E-EQPT, S-FDN, E-COND, C-ROAD and so on), so a maker's drawing inserted at 1:1 lands at true size.</li>
         <li>The GLB keeps one node per piece of equipment, named by its designation, and opens in Blender and most 3D viewers.</li>
         <li>The design is kept in this browser between visits. Save it to a file to move it to another computer.</li>
       </ul>
@@ -302,7 +303,7 @@
         <li>Lightning masts and earth wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
         <li>Each gantry and portal carries its own earth wire across its peaks. Some utilities also string it between the structures, peak to peak: turn on Earthwires between structures in the site's properties to run it along each bay from the line gantry to the busbar's portals, across the busbars and along the row of gantries. Either way, each clamp is bonded to its peak and each column goes down to a pier with a riser to the earth grid. Checks reports the spans, the structures they land on and any end that lands on none.</li>
         <li>A new design has no lightning masts, so its earth wires alone shield it. Where they do not reach (a tubular busbar, a transformer bay with no portal), the check names the conductors left open; turn on Lightning masts in Quick Builder to place masts over them.</li>
-        <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design. A new design leaves the grid off the drawings (Earth grid, under Drawing); it is still sized and checked, and turning the toggle on draws it.</li>
+        <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design. A new design leaves the grid off the drawings (Earth grid, in Drawing style); it is still sized and checked, and turning the toggle on draws it.</li>
         <li>A fence lower than 1.8 m is reported, and lower than 2.5 m on an Australian basis.</li>
       </ul>
     </section>
