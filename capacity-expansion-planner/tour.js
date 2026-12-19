@@ -13,7 +13,7 @@ function cxResults() {
   if (window.__CX_TOUR) window.__CX_TOUR.ensureResults();
 }
 window.__TOUR = {
-  seenKey: 'capacityexpansion-planner-tour-v3-seen',
+  seenKey: 'capacityexpansion-planner-tour-v4-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
@@ -44,7 +44,7 @@ window.__TOUR = {
       title: '③ Supply',
       body: '<ul><li>What is in service and when it retires</li>' +
             '<li>What can be built, at what cost</li>' +
-            '<li>Solar and wind: the climate’s profile or your own file</li>' +
+            '<li>Solar and wind: Based on location runs a farm on NASA POWER’s hourly weather where it stands; or the climate’s profile, or your own file</li>' +
             '<li>Detailed for lifetimes, limits and unit sizes</li></ul>'
     },
     {

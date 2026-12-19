@@ -142,13 +142,19 @@ function scaleTo(raw, w, cf) {
    load's peak day holds its highest hour whether the still day runs or not. */
 const FINE = { day: 0, day2: 1, week: 2 }, NDAYS = { day: 1, day2: 2, week: 7 };
 const isFile = p => p.base === 'custom' && !!p.ts;
-function needOf(p, kind) { return isFile(p) ? p.ts.r : !p.dv ? 'day' : kind === 'load' ? p.dm : 'week'; }
+/* A farm based on location runs its hours as a file's while they were worked out (lb) for seasons
+   named and dated as the plan's climate's, at the sampling daily variability asks for (one mean
+   day a season, or a week of real days); otherwise it runs as the climate's, at its capacity factor. */
+const seasonsSig = c => CX.CLIMATES[c] ? CX.CLIMATES[c].seasons.map(s => s.name + ':' + s.mon.join('.')).join('|') : '';
+const placed = (p, climate) => p.base === 'loc' && !!p.loc && !!p.ts && !!p.lb && seasonsSig(p.lb) === seasonsSig(climate) && p.ts.r === (p.dv ? 'week' : 'day');
+const hoursOf = (p, climate) => isFile(p) || placed(p, climate) ? p.ts : null;
+function needOf(p, kind, climate) { const ts = hoursOf(p, climate); return ts ? ts.r : !p.dv ? 'day' : kind === 'load' ? p.dm : 'week'; }
 function samplingOf(model, o) {
   const P = periodsOf(o), last = P[P.length - 1].year;
   let r = needOf(model.load, 'load');
   for (const e of model.tech) {
     if (e.kind !== 'pv' && e.kind !== 'wind') continue;
-    if ((e.exist > 0 && (!e.retire || e.retire > o.start)) || (e.build && (!e.from || e.from <= last))) { const q = needOf(e.prof, e.kind); if (FINE[q] > FINE[r]) r = q; }
+    if ((e.exist > 0 && (!e.retire || e.retire > o.start)) || (e.build && (!e.from || e.from <= last))) { const q = needOf(e.prof, e.kind, o.climate); if (FINE[q] > FINE[r]) r = q; }
   }
   return r;
 }
@@ -195,23 +201,23 @@ function sampleOf(model, o) {
   const top = Math.max(...load, ...(isFile(L) && L.ts.pk ? L.ts.pk.h : []));
   for (const e of model.tech) {
     if (e.kind !== 'pv' && e.kind !== 'wind') continue;
-    const pv = e.kind === 'pv', p = e.prof, still = pv ? CX.STRESS.sun : CX.STRESS.wind, out = [];
+    const pv = e.kind === 'pv', p = e.prof, still = pv ? CX.STRESS.sun : CX.STRESS.wind, out = [], ts = hoursOf(p, o.climate);
     let clear = 0;
-    if (isFile(p)) { const v = fileSeries(p.ts, seasons[peak].name); let most = -1; for (let q = 0; q < NDAYS[p.ts.r]; q++) { let t = 0; for (let h = 0; h < 24; h++) t += v[q * 24 + h]; if (t > most) { most = t; clear = q; } } }
+    if (ts) { const v = fileSeries(ts, seasons[peak].name); let most = -1; for (let q = 0; q < NDAYS[ts.r]; q++) { let t = 0; for (let h = 0; h < 24; h++) t += v[q * 24 + h]; if (t > most) { most = t; clear = q; } } }
     const week = p.dv && r === 'week' ? (Array.isArray(p.f7) ? p.f7 : pv ? [1, 0.9, 0.6, 1, 0.95, 0.75, 1] : [1, 0.75, 1.2, 0.55, 0.9, 1.25, 0.8]) : null;
     for (const dy of days) for (let h = 0; h < 24; h++) {
-      if (isFile(p) && dy.stress && p.ts.pk) { out.push(Math.max(0, p.ts.pk.h[h])); continue; }
-      if (isFile(p)) { const v = fileSeries(p.ts, dy.s.name); out.push(Math.max(0, v[(dy.stress ? clear : fileDay(p.ts.r, dy.d)) * 24 + h]) * (dy.stress ? still : 1)); continue; }
+      if (ts && dy.stress && ts.pk) { out.push(Math.max(0, ts.pk.h[h])); continue; }
+      if (ts) { const v = fileSeries(ts, dy.s.name); out.push(Math.max(0, v[(dy.stress ? clear : fileDay(ts.r, dy.d)) * 24 + h]) * (dy.stress ? still : 1)); continue; }
       let x = (pv ? CX.PROFILES[dy.s.sol].h[h] * dy.s.solf : CX.PROFILES.wnd.h[h] * dy.s.wind) * (dy.stress ? still : 1);
       if (week && !dy.stress) x *= week[dy.d];
       out.push(x);
     }
     gen[e.id] = out;
   }
-  return { H: w.length, w, load: load.map(v => v / top), gen, sample: r };
+  return { H: w.length, w, load: load.map(v => v / top), gen, sample: r, climate: o.climate };
 }
-// A farm's availability in each sampled hour: its file's as it is, else scaled to its capacity factor.
-function availOf(e, S) { return isFile(e.prof) ? S.gen[e.id].map(x => Math.min(1, x)) : scaleTo(S.gen[e.id], S.w, e.cf); }
+// A farm's availability in each sampled hour: its file's or its location's as it is, else scaled to its capacity factor.
+function availOf(e, S) { return hoursOf(e.prof, S.climate) ? S.gen[e.id].map(x => Math.min(1, x)) : scaleTo(S.gen[e.id], S.w, e.cf); }
 
 // Seeded random profiles: built in, edited, with daily variability, or a file of any sampling and seasons.
 function randomProfile(R, kind, climate) {
@@ -325,7 +331,7 @@ console.log('\n── A0 saved plans ──');
 console.log('\n── A1 the typical days ──');
 {
   let worst = 0, sums = 0, peaks = 0, cfBad = 0, shapeBad = 0, litBad = 0, sampBad = 0, n = 0;
-  const seen = { day: 0, day2: 0, week: 0 }, kinds = { file: 0, edited: 0, daily: 0, mean: 0, peak: 0 };
+  const seen = { day: 0, day2: 0, week: 0 }, kinds = { file: 0, edited: 0, daily: 0, mean: 0, peak: 0 }, where = { ran: 0, shape: 0 };
   const cases = [];
   // Every climate, sampling, still day and load shape, built in.
   for (const climate of Object.keys(CX.CLIMATES)) for (const dm of ['', 'day2', 'week']) for (const stress of [true, false]) for (const base of CX.LOAD_KEYS)
@@ -336,6 +342,15 @@ console.log('\n── A1 the typical days ──');
     cases.push({ climate, stress: R() < 0.7, plan: { v: 2, load: randomProfile(R, 'load', climate), tech: [
       { id: 1, kind: 'pv', cf: +(0.12 + R() * 0.25).toFixed(3), prof: randomProfile(R, 'pv', climate), exist: R() < 0.5 ? 100 : 0, build: R() < 0.8 ? 1 : 0 },
       { id: 2, kind: 'wind', cf: +(0.2 + R() * 0.3).toFixed(3), prof: randomProfile(R, 'wind', climate) }] } });
+  }
+  // Every Quick Start's farms based on location, in every climate, with and without daily variability:
+  // their own hours where those fit the plan's seasons and sampling, the climate's at their capacity factor elsewhere.
+  for (const [key, q] of Object.entries(CX.PRESETS)) for (const climate of Object.keys(CX.CLIMATES)) for (const dv of [0, 1]) for (const stress of [true, false]) {
+    const plan = JSON.parse(JSON.stringify(q.plan));
+    if (!(plan.tech || []).some(e => e.prof && e.prof.base === 'loc')) continue;
+    plan.tech = plan.tech.filter(e => e.kind === 'pv' || e.kind === 'wind');
+    plan.tech.forEach(e => { if (e.prof && e.prof.base === 'loc') e.prof.dv = dv; });
+    cases.push({ climate, stress, plan, key });
   }
   for (const c of cases) {
     const model = CX.load(c.plan), o = CX.options({ climate: c.climate, stress: c.stress });
@@ -355,7 +370,8 @@ console.log('\n── A1 the typical days ──');
       for (let t = 0; t < R.H; t++) worst = Math.max(worst, Math.abs(a.a[t] - b[t]));
       let en = 0;
       for (let t = 0; t < S.H; t++) en += S.w[t] * a.a[t];
-      if (isFile(e.prof)) { if (!a.literal || Math.abs(en / 8760 - a.cf) > 1e-9 || a.a.some((v, t) => Math.abs(v - Math.min(1, R.gen[e.id][t])) > 1e-12)) litBad++; continue; }
+      if (e.prof && e.prof.base === 'loc') where[placed(e.prof, c.climate) ? 'ran' : 'shape']++;
+      if (hoursOf(e.prof, c.climate)) { if (!a.literal || Math.abs(en / 8760 - a.cf) > 1e-9 || a.a.some((v, t) => Math.abs(v - Math.min(1, R.gen[e.id][t])) > 1e-12)) litBad++; continue; }
       if (!a.reach) continue;
       if (Math.abs(en / 8760 - e.cf) > 1e-6 || a.a.some(v => v > 1 + 1e-12 || v < 0)) cfBad++;
       // Below its cap, every hour is the same multiple of its raw shape.
@@ -370,6 +386,8 @@ console.log('\n── A1 the typical days ──');
   check('A1 solar and wind give their capacity factor over the year, no hour above their rating', cfBad === 0, cfBad + ' off');
   check('A1 solar and wind keep their shape below the rating', shapeBad === 0, shapeBad + ' hours off shape');
   check('A1 a farm from a file runs on its file\'s hours, as they are, and reports their capacity factor', litBad === 0, litBad + ' off');
+  check('A1 a farm based on location runs on its weather\'s hours where they fit the plan\'s seasons and sampling, and as the climate\'s at its capacity factor elsewhere',
+        where.ran > 0 && where.shape > 0 && litBad === 0 && cfBad === 0 && worst < 1e-12, where.ran + ' farms on their own hours, ' + where.shape + ' on the climate\'s');
 }
 
 /* ── A2: the replay ── */
@@ -1055,7 +1073,7 @@ console.log('\n── B the page ──');
   const browser = await pw.chromium.launch();
   const open = async (init, arg) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true });
-    await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); localStorage.setItem('capacityexpansion-planner-tour-v3-seen', '1'); } catch (e) {} });
+    await ctx.addInitScript(() => { try { localStorage.setItem('abt:ctrl:' + location.pathname.replace(/index\.html?$/, ''), '1'); localStorage.setItem('capacityexpansion-planner-tour-v4-seen', '1'); } catch (e) {} });
     if (init) await ctx.addInitScript(init, arg);
     await ctx.route('**', async route => {
       const url = route.request().url();
@@ -1078,13 +1096,15 @@ console.log('\n── B the page ──');
   await solved(page);
   const marked = await page.evaluate(() => !!performance.getEntriesByName('cx-solved').length);
   check('B the first plan solves on arrival', marked && await page.evaluate(() => __cx.app.res.report.ok), await page.evaluate(() => __cx.app.res.report.ms + ' ms'));
+  // The same plan to rounding: the browser's V8 and this one may differ in the last place of a power or a sine.
+  const samePlan = (a, b) => a[0] === b[0] && a[1] === b[1] && Math.abs(a[2] - b[2]) <= 1e-9 * Math.abs(b[2]) && a[3].length === b[3].length && a[3].every((x, i) => x[0] === b[3][i][0] && Math.abs(x[1] - b[3][i][1]) < 1e-4);
   for (const key of Object.keys(CX.PRESETS)) {
     await page.click('.quick-start-btn[data-preset="' + key + '"]');
     await page.waitForFunction(k => document.querySelector('.quick-start-btn.active') && document.querySelector('.quick-start-btn.active').dataset.preset === k && __cx.app.res && __cx.app.res.report && !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), key, { timeout: 90000 });
     const got = await page.evaluate(() => ({ raw: __cx.app.res.raw, npv: __cx.app.res.totals.npv, kpi: document.getElementById('mNpv').textContent, built: (document.querySelector('#verdict .v-num') || { textContent: '0 MW' }).textContent }));
     const p = CX.PRESETS[key], here = await CX.solve(psa, CX.load(p.plan), Object.assign({}, p.fields));
-    const same = JSON.stringify(got.raw) === JSON.stringify(here.raw);
-    check('B "' + key + '" solved in the page is the same plan as here, to the number', same, same ? got.built + ' built, ' + got.kpi : 'differs');
+    const same = samePlan(got.raw, here.raw);
+    check('B "' + key + '" solved in the page is the same plan as here, to the number', same, same ? got.built + ' built, ' + got.kpi + (JSON.stringify(got.raw) === JSON.stringify(here.raw) ? '' : ', the objective ' + e1(Math.abs(got.raw[2] - here.raw[2])) + ' apart') : 'differs');
     check('B "' + key + '" Present cost reads the result', got.kpi === CX.fmt.big(here.totals.npv, '$') && got.built === CX.fmt.mw(here.totals.built) + ' MW', got.kpi + ' / ' + CX.fmt.big(here.totals.npv, '$'));
   }
   // The capacity table adds up to what the result says is in service.
@@ -1183,8 +1203,6 @@ console.log('\n── B the page ──');
   await page.waitForFunction(() => !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), null, { timeout: 90000 });
   const fileRun = await page.evaluate(() => ({ raw: __cx.app.res.raw, sample: __cx.app.res.sample, peak: __cx.plan().peak, model: CX.compact(__cx.app.model), opts: __cx.plan() }));
   const here2 = await CX.solve(psa, CX.load(fileRun.model), fileRun.opts);
-  // The same plan to rounding: the browser's V8 and this one may differ in the last place of a power or a sine.
-  const samePlan = (a, b) => a[0] === b[0] && a[1] === b[1] && Math.abs(a[2] - b[2]) <= 1e-9 * Math.abs(b[2]) && a[3].length === b[3].length && a[3].every((x, i) => x[0] === b[3][i][0] && Math.abs(x[1] - b[3][i][1]) < 1e-4);
   check('B a week of the load in MW from a file sets the peak and the week, and solves as here', fileRun.sample === 'week' && fileRun.peak === 1320 && samePlan(fileRun.raw, here2.raw),
     fileRun.sample + ', peak ' + fileRun.peak + ', objective ' + e1(fileRun.raw[2]) + ' to ' + e1(Math.abs(fileRun.raw[2] - here2.raw[2])));
   // The climate sits in the load profile, one select that names its months, so the seasons' dates follow it.

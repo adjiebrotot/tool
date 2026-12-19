@@ -73,9 +73,12 @@ QUICK STARTS (qs)
 There are four networks. pjm5 is the PJM 5-bus system from Li and Bo (2010): five buses, six lines,
 five generators and three loads, solved as an economic dispatch over a day. uc3 is a coal unit, a
 combined cycle and a peaker on one bus, solved as a unit commitment over a day. solar is a solar
-farm, a battery and two gas units serving homes and shops, solved as a unit commitment over a day.
-areas is a windy north and a gas-fired south joined by a 250 MW HVDC link, solved as a unit
-commitment over three days.
+farm, a battery and two gas units serving homes and shops, solved as a unit commitment over a day;
+its solar farm stands at Broken Hill, Australia, on NASA POWER's weather of 1 January 2025, a clear
+summer day. areas is a windy north and a gas-fired south joined by a 250 MW HVDC link, solved as a
+unit commitment over three days; its wind farms stand at Whitelee, Scotland, on NASA POWER's weather
+from 1 January 2025. A horizon moved to other dates (edStart) or made longer takes those dates from
+the weather year, fetched when the link opens.
 Start from the one closest to the user's network, then change its parts by name with the
 el.<name>.<param> keys. Their names, buses and ratings are under QUICK START FIGURES, so read the
 part the user means from there: in pjm5 the generator at bus E is Brighton, at bus A are Alta and
@@ -195,6 +198,8 @@ Transformer parameters: s_nom (MVA, 0 to 100000, above 0), x (per unit on s_nom,
 
 Generator parameters: p_nom (MW, rating, 0 to 100000), marginal_cost (cost per MWh, -10000 to 100000), committable (1 or 0, or on or off: whether unit commitment may switch it off; read only in uc and lin), p_min_pu (minimum stable loading as a fraction of p_nom, 0 to 1, so 0.4 is 40%), start_up_cost and shut_down_cost (cost per start or stop, 0 to 100000000), stand_by_cost (cost per hour while on, 0 to 10000000), min_up_time and min_down_time (hours, whole numbers 0 to 168), ramp_limit_up and ramp_limit_down (the most it may move in an hour, as a fraction of p_nom, 0.01 to 1; 1 means no limit), init (1 if the unit was running before the first hour, else 0) and prof (its availability through the day: flat, or one of pv, pvs, pvw, pveq for solar, wnd for wind). The commitment values apply only to a committable unit.
 
+A solar or wind unit (a Generator drawn as solar or wind) can be based on location: it then runs on NASA POWER's hourly weather where it stands, the horizon's own dates and hours read in the weather year on the clock at the place. location sets it: latitude,longitude in degrees, north and east positive, as -31.95,141.45 (none puts the unit back on its prof shape). The rest are read only for a unit with a location, so send location first: place (a name shown for it), year (the weather year, 2001 to last year; the default is the last whole year NASA has sunlight for), for solar tracking (single for single-axis trackers, the default and what most new farms are built with; fixed; or dual), tilt (degrees for fixed panels, 0 to 90; blank takes the latitude's) and dcac (the DC:AC ratio, 0.8 to 2.5, default 1.3), and for wind hub (hub height in m, 10 to 250, default 100), cutin, rated and cutout (winds in m/s, defaults 3, 11 and 25). Use it when the user names where their farm is, or asks for real weather. The weather is fetched when the link opens and Run dispatch waits for it; a prof key puts the unit back on that shape.
+
 Load parameters: p_set (MW, the peak demand, 0 to 100000) and prof (the shape through the day and the week: flat, or one of sys for a system day, res residential, com commercial, ind industrial, respv residential with rooftop solar, resev residential with electric cars).
 
 Storage parameters: p_nom (MW, power rating, 0 to 100000), max_hours (hours of energy at full power, 0 to 1000), eff (round-trip efficiency as a fraction, 0.01 to 1, so 0.88 is 88%), soc0 (the starting charge as a fraction of its energy, 0 to 1; used when it is not cyclic) and cyclic (1 if it must end where it started, else 0).
@@ -216,6 +221,7 @@ Each part is {"c":<class>,"id":<whole number>, ...}. The class is Bus, Line, Tra
 - The other keys are the parameters listed under COMPACT LISTS, in the same units. A Bus needs "v_nom" in kV (its default is 1). Give every Line an "x" (and "s_nom" for a limit) and every Transformer an "s_nom" and "x". A Generator costs nothing and has no rating by default, so give "p_nom" and "marginal_cost"; "committable":1 with "p_min_pu", "start_up_cost" and the up and down times makes it a unit that edMode uc or lin commits. A Load needs "p_set" and usually "prof".
 - Leave out "at" and the tool lays the buses out in rows from the first bus, with devices and branches placed automatically.
 - Generator "style":"pv" or "wind" only draws the unit as solar or wind; its "prof" (pv, wnd) is what makes it follow the sun or the wind.
+- A solar or wind Generator based on location adds "loc":{"lat":<degrees>,"lon":<degrees>,"name":"<place>","yr":<weather year>} with any figure the user gives ("trk":"1ax", "fix" or "2ax", "tilt" and "ilr" for solar; "hub", "ci", "vr" and "co" for wind), each left out at its default. Its hours are fetched from NASA POWER when the link opens; keep its "prof" beside it, which it runs on until they come.
 At least one bus is needed; the tool optimises up to 300 buses and 120 generators. An unknown class, a missing bus or a number out of range is reported or pulled into range, never a failure. A network that cannot be read at all leaves the tool on its Quick Start.
 Two buses joined by a line, a gas unit and wind at the first and a town load at the second, solved as a unit commitment over a day (send edMode=uc with it):
 {"v":2,"name":"Hub and town","el":[{"c":"Bus","id":1,"name":"Hub","v_nom":110},{"c":"Bus","id":2,"name":"Town","v_nom":110},{"c":"Line","id":3,"bus0":1,"bus1":2,"x":12,"s_nom":120},{"c":"Generator","id":4,"name":"Gas","bus":1,"p_nom":150,"marginal_cost":45,"committable":1,"p_min_pu":0.3,"start_up_cost":2000,"min_up_time":2},{"c":"Generator","id":5,"name":"Wind","bus":1,"p_nom":80,"prof":"wnd","style":"wind"},{"c":"Load","id":6,"name":"Town load","bus":2,"p_set":100,"prof":"res"}]}
@@ -234,11 +240,11 @@ uc3: Three units. edMode=uc edSpan=1 Parts: Buses: System (220 kV).
     Generators: Coal (at System, 380 MW, 28 per MWh, committable), Combined cycle (at System, 240 MW, 52 per MWh, committable), Peaker (at System, 120 MW, 115 per MWh, committable).
     Loads: Demand (at System, peak 640 MW, system day).
 solar: Solar and battery. edMode=uc edSpan=1 Parts: Buses: Town (132 kV).
-    Generators: Solar farm (at Town, 420 MW, 0 per MWh, solar (spring or autumn)), Gas turbine (at Town, 260 MW, 62 per MWh, committable), Peaker (at Town, 150 MW, 140 per MWh, committable).
+    Generators: Solar farm (at Town, 420 MW, 0 per MWh, based on location at Broken Hill, New South Wales (-31.95,141.45), weather year 2025), Gas turbine (at Town, 260 MW, 62 per MWh, committable), Peaker (at Town, 150 MW, 140 per MWh, committable).
     Loads: Homes (at Town, peak 300 MW, residential), Shops and offices (at Town, peak 180 MW, commercial).
     Storage: Battery (at Town, 100 MW, 4 h, efficiency 0.88).
 areas: Two areas. edMode=uc edSpan=3 Parts: Buses: North (275 kV), South (275 kV).
-    Generators: Wind farms (at North, 600 MW, 0 per MWh, wind), Hydro (at North, 150 MW, 18 per MWh), Combined cycle (at South, 350 MW, 55 per MWh, committable), Peakers (at South, 250 MW, 120 per MWh, committable).
+    Generators: Wind farms (at North, 600 MW, 0 per MWh, based on location at Whitelee, Scotland (55.68,-4.27), weather year 2025), Hydro (at North, 150 MW, 18 per MWh), Combined cycle (at South, 350 MW, 55 per MWh, committable), Peakers (at South, 250 MW, 120 per MWh, committable).
     Loads: North load (at North, peak 220 MW, industrial), South load (at South, peak 620 MW, system day).
     Links: HVDC link (North to South, 250 MW, efficiency 0.97).
 

@@ -34,7 +34,10 @@ PSA.js or PyPSA:
   counted from its state before the first hour;
 - start-ups and shut-downs follow the commitment;
 - storage energy follows what flows in and out at the square root of the round-trip efficiency,
-  stays within its capacity and ends where it started when it is cyclic;
+  stays within its capacity and ends where it started when it is cyclic; as PyPSA defines it,
+  charging and discharging are two flows, each from 0 to the rating, so with output to spare both
+  may run in one hour (losing energy as spilling it would, at the same cost): each hour's change of
+  energy and net output give the two, and each must lie inside its limits;
 - a cost curve is its definition's pieces: 16 in all, equal from 0 MW to the minimum stable loading
   and on to the rating, each at the chord of a·P + q·P² + k·P³, never falling, so they fill in order;
 - the cost recomputed from all of that, each curve piece by piece, equals the tool's cost, which
@@ -135,7 +138,8 @@ unit never above 1), and one from a file gives each hour the value its date and 
 file. 80% at 14:00 on a 50% Thursday is 40%. A profile with neither computes what it did before,
 bit for bit; turning daily variability on starts from the profile's own days, so no hour moves;
 both survive saving and reading back, a network saved before them writes neither, and broken
-values never throw. A file that stops short of the horizon is an error naming both spans. Solved:
+values never throw. A unit based on location keeps its place, its farm and its hours through
+saving and reading back, and a broken place reads as none or as one held to its limits. A file that stops short of the horizon is an error naming both spans. Solved:
 the 80% × 50% example dispatches 80 MW at that hour; every Quick Start with daily variability on
 from its own days costs the same to the cent, and with its profiles given as a file the same to
 the file's rounding; 15 seeded networks with daily variability and files pass the A2 replay, with

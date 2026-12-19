@@ -897,7 +897,9 @@ export function edQuickStarts() {
     const values = { edMode: o.mode, edSpan: String(days ? o.hours / 24 : o.hours), edSpanUnit: days ? 'd' : 'h' };
     const on = e => 'at ' + (byId[e.bus] ? nm(byId[e.bus]) : 'no bus');
     const ends = e => nm(byId[e.bus0]) + ' to ' + nm(byId[e.bus1]);
-    const shape = e => e.prof && ED.PROFILES[e.prof] ? ED.PROFILES[e.prof].label.toLowerCase() : '';
+    // A unit Based on location: where it stands (its weather from NASA POWER), else its shape.
+    const shape = e => e.loc ? 'based on location at ' + (e.loc.name ? e.loc.name + ' ' : '') + '(' + e.loc.lat + ',' + e.loc.lon + '), weather year ' + (e.loc.yr || 2025)
+      : e.prof && ED.PROFILES[e.prof] ? ED.PROFILES[e.prof].label.toLowerCase() : '';
     const text = {
       Bus: e => nm(e) + ' (' + num(e.v_nom) + ' kV)',
       Line: e => nm(e) + ' (' + [ends(e), e.s_nom > 0 ? num(e.s_nom) + ' MW' : 'no limit'].join(', ') + ')',
@@ -976,6 +978,9 @@ export function cxQuickStarts() {
       if (e.exist > 0) bits.push('existing ' + num(e.exist) + ' MW' + (e.retire ? ', retires ' + e.retire : ''));
       if (e.build) bits.push('can build at ' + num(e.capex) + ' per kW' + (e.from ? ' from ' + e.from : '') + (e.max ? ', at most ' + num(e.max) + ' MW' : '') + (e.unit ? ', in ' + num(e.unit) + ' MW units' : ''));
       else bits.push('no new build');
+      // A farm Based on location: where it stands, the weather year and the capacity factor that weather gives.
+      const l = (e.kind === 'pv' || e.kind === 'wind') && CX.isLoc(e.prof) ? e.prof.loc : null;
+      if (l) bits.push('based on location at ' + (l.name ? l.name + ' ' : '') + '(' + l.lat + ',' + l.lon + '), weather year ' + (l.yr || 2025) + ', capacity factor ' + num(e.cf));
       return CX.nameOf(e) + ': ' + bits.join(', ');
     });
     const shape = CX.PROFILES[CX.loadBase(plan.load)].label.toLowerCase();
@@ -995,6 +1000,8 @@ export function cxProbe() {
   m.tech.forEach(e => {
     const o = {};
     Object.keys(CX.DEFAULTS).forEach(k => { o[k] = e[k]; });
+    // A solar or wind farm's place, when it is based on location (null on the climate's sun or wind or a file).
+    if (e.kind === 'pv' || e.kind === 'wind') o.loc = CX.isLoc(e.prof) ? e.prof.loc : null;
     out.tech[CX.nameOf(e)] = o;
   });
   const btn = document.getElementById('runBtn');

@@ -27,6 +27,10 @@ finest any profile in the plan asks for; every hour's weight, demand, sun and wi
 weights add up to 8,760 hours; the highest hour of demand is the year's peak; solar and wind
 farms on the climate give exactly their capacity factor over the year, never above their
 rating, keeping their shape below it; a farm from a file runs on its file's hours as they are.
+Every Quick Start's farms based on location, in every climate and with daily variability on and
+off, run on the hours worked out from their weather where those were made for seasons dated as
+the plan's climate's, at the sampling daily variability asks for, and as the climate's at their
+capacity factor everywhere else.
 
 **A2. Every plan replayed from its definition,** by code that shares nothing with PSA.js:
 - the decision years, the years each stands for, and the discount factors;

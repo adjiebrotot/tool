@@ -206,13 +206,16 @@
      A profile is a built-in shape (the load's 24 bars, or the climate's sun
      or wind), with daily variability to make the days of a week differ, or
      Custom, which takes its hours from a CSV or Excel file (cx-profiles.js),
-     by season and day. Every editor sits in an element marked data-prof
+     by season and day; a farm's may also be Based on location, its hours
+     worked out from NASA POWER's weather there (../re-weather.js, below).
+     Every editor sits in an element marked data-prof
      ('load', or a technology's id), so one set of listeners serves them all,
      and its drawings redraw in place as the plan changes (drawProfiles).
      Picking Custom shows the file buttons and changes nothing until a file
      is opened, as on the ED/UC Simulator; a file opened this visit comes
-     back when Custom is picked again. */
-  var customPick = {}, lastTs = {}, fileMsg = {};
+     back when Custom is picked again. Based on location waits the same way
+     for a place, and a place left this visit comes back with it. */
+  var customPick = {}, lastTs = {}, fileMsg = {}, locPick = {}, lastLoc = {}, locJob = {}, locInfo = {};
   function techFor(id){ return app.model.tech.filter(function(x){ return x.id === id; })[0] || null; }
   function profAt(scope){
     if(scope === 'load') return { p: app.model.load, kind: 'load', e: null, who: 'the load profile', Who: 'The load profile' };
@@ -220,14 +223,22 @@
     return e && (e.kind === 'pv' || e.kind === 'wind') ? { p: e.prof, kind: e.kind, e: e, who: CX.nameOf(e), Who: CX.nameOf(e) } : null;
   }
   function scopeOf(el){ var c = el && el.closest && el.closest('[data-prof]'); return c ? c.getAttribute('data-prof') : null; }
-  function showsCustom(scope, p){ return CX.isCustom(p) || !!customPick[scope]; }
+  // What a profile's select shows: what was just picked, else what it runs on.
+  function shownBase(scope, p){
+    if(customPick[scope]) return 'custom';
+    if(locPick[scope]) return 'loc';
+    return CX.isCustom(p) ? 'custom' : CX.isLoc(p) ? 'loc' : '';
+  }
+  function showsCustom(scope, p){ return shownBase(scope, p) === 'custom'; }
   function round2(v){ return Math.round(v * 100) / 100; }
   var DAILY_TIP = {
     off: 'On, the days of a week differ: a weekday and a weekend day, or each day from Monday to Sunday. Each season is then sampled that way.',
     day2: 'Each hour is its bar × its day’s bar: 80% at 18:00 on a 90% weekend is 72%. A built-in shape has a weekend day of its own, which its bar scales.',
     week: 'Each hour is its bar × its day’s bar: 80% at 18:00 on a 90% Sunday is 72%. A built-in shape has a weekend day of its own for Saturday and Sunday.',
     genOff: 'On, seven bars set the weather of each day, Monday to Sunday, so storage meets a run of cloudy or calm days. Each season is then a week.',
-    gen: 'Each hour is the climate’s × its day’s bar, then scaled to the capacity factor: a 60% day gives 60% of a clear one.'
+    gen: 'Each hour is the climate’s × its day’s bar, then scaled to the capacity factor: a 60% day gives 60% of a clear one.',
+    locOff: 'Off, each season is its mean day over the weather year. On, it is seven days in a row from that year, so storage meets the weather’s own cloudy or calm runs. Each season is then a week.',
+    loc: 'Each season is the seven days in a row from the weather year whose daily output comes nearest the season’s mean and spread, scaled to the season’s mean.'
   };
   var SAMPLE_PHRASE = { day: 'one typical day', day2: 'a weekday and a weekend day', week: 'a typical week' };
   // A profile's hours, as "a typical week (168 hours) for each of its 4 seasons".
@@ -349,7 +360,7 @@
   function lineSegs(scope, which){
     var x = profAt(scope), S = app.S || (app.S = CX.sample(app.model, plan()));
     if(!x) return [];
-    var a = x.kind === 'load' ? S.load : CX.avail(x.e, S).a, r = CX.need(x.p, x.kind === 'load' ? 'load' : x.kind), g = CX.gridOf(S, a, r);
+    var a = x.kind === 'load' ? S.load : CX.avail(x.e, S).a, r = CX.need(x.p, x.kind === 'load' ? 'load' : x.kind, S.climate), g = CX.gridOf(S, a, r);
     if(which === 'w') return [{ name: S.peakSeason, vals: g.s[S.peakSeason], r: r }];
     return S.seasons.map(function(sn){ return { name: sn.name, vals: g.s[sn.name], r: r }; });
   }
@@ -361,13 +372,14 @@
   function drawSvg(svg, at){
     var scope = scopeOf(svg), x = profAt(scope);
     if(!x) return;
+    if(svg.hasAttribute('data-curve')){ var cl = REW.read(x.p.loc, 'wind'); if(cl) svg.innerHTML = REW.curveSvg(cl, windShare(x.e, cl), at); return; }
     var bars = svg.getAttribute('data-bars');
     if(bars === 'h') svg.innerHTML = barsSvg(CX.loadHours(x.p), at);
     else if(bars === 'd'){ var d = dayBars(x); svg.innerHTML = daysSvg(d.vals, d.names, at); }
     else svg.innerHTML = linesSvg(lineSegs(scope, svg.getAttribute('data-line')), at);
   }
   function drawProfiles(){
-    Array.prototype.forEach.call(document.querySelectorAll('[data-prof] svg[data-bars], [data-prof] svg[data-line]'), function(svg){ drawSvg(svg, null); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-prof] svg[data-bars], [data-prof] svg[data-line], [data-prof] svg[data-curve]'), function(svg){ drawSvg(svg, null); });
   }
 
   /* The editors' markup: drawings left empty, drawn once they are in. */
@@ -375,11 +387,12 @@
   // The Share button's chevron, which turns over while the template menu is open.
   var CHEVRON = '<svg class="share-chev" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function dailyHtml(scope, x){
-    var on = !!x.p.dv, load = x.kind === 'load';
+    var on = !!x.p.dv, load = x.kind === 'load', loc = !load && shownBase(scope, x.p) === 'loc';
     var html = '<div class="toggle-row prof-toggle"><div class="toggle-label"><span class="tip-wrap">Daily variability' +
-      tipHtml(load ? DAILY_TIP[on ? x.p.dm : 'off'] : DAILY_TIP[on ? 'gen' : 'genOff']) + '</span></div>' +
+      tipHtml(load ? DAILY_TIP[on ? x.p.dm : 'off'] : loc ? DAILY_TIP[on ? 'loc' : 'locOff'] : DAILY_TIP[on ? 'gen' : 'genOff']) + '</span></div>' +
       '<label class="toggle-switch"><input type="checkbox" data-pk="dv" aria-label="Daily variability"' + (on ? ' checked' : '') + '/><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>';
-    if(!on) return html;
+    // A location's week is its weather's own: it has no bars to drag.
+    if(!on || loc) return html;
     if(load) html += '<div class="seg-group prof-seg" data-pk="dm" role="group" aria-label="Which days differ">' +
       [['day2', 'Weekdays/end'], ['week', 'Full week']].map(function(o){ return '<button type="button" class="seg-btn' + (x.p.dm === o[0] ? ' active' : '') + '" data-val="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
     html += '<svg class="prof-bars" data-bars="d"' + SVG_BARS + ' aria-label="' + (load && x.p.dm !== 'week' ? 'Demand on a weekday and at the weekend' : load ? 'Demand each day, Monday to Sunday' : 'The weather each day, Monday to Sunday') + ', as a share of the bars above. Drag a bar to change it."></svg>';
@@ -395,7 +408,7 @@
       '<svg class="prof-line" data-line="t"' + SVG_LINE + ' aria-label="' + esc(x.Who) + ' through each season’s typical days, hour by hour"></svg>';
     if(has) html += '<p class="derived">From its file: ' + describe(x.p.ts, o.climate) + (x.p.ts.pk ? ', and its own still, overcast peak day' : '') + (x.kind === 'load' ? ', its highest hour the peak.' : ', as a share of its rating.') + '</p>';
     else html += '<p class="derived">Open a file, or start from the template, which holds it as it runs now. Until then it runs as ' +
-      (x.kind === 'load' ? 'the ' + esc(CX.PROFILES[CX.loadBase(x.p)].label) + (Array.isArray(x.p.hrs) ? ', edited' : '') : 'the climate’s ' + (x.kind === 'pv' ? 'sun' : 'wind')) + '.</p>';
+      (x.kind === 'load' ? 'the ' + esc(CX.PROFILES[CX.loadBase(x.p)].label) + (Array.isArray(x.p.hrs) ? ', edited' : '') : CX.isLoc(x.p) ? 'its location’s weather' : 'the climate’s ' + (x.kind === 'pv' ? 'sun' : 'wind')) + '.</p>';
     return html;
   }
   // The load's editor, under its select.
@@ -416,13 +429,61 @@
   }
   // A farm's: its select and its line (and its file), then after the capacity factor its daily variability.
   function genProfHtml(e){
-    var scope = String(e.id), x = profAt(scope), custom = showsCustom(scope, e.prof), word = e.kind === 'pv' ? 'sun' : 'wind';
+    var scope = String(e.id), x = profAt(scope), b = shownBase(scope, e.prof), word = e.kind === 'pv' ? 'sun' : 'wind';
+    var opt = function(v, label){ return '<option value="' + v + '"' + (b === v ? ' selected' : '') + '>' + label + '</option>'; };
     var html = '<div class="field-row prof-row" data-prof="' + e.id + '"><div class="field-label"><span class="tip-wrap">Profile' + tipHtml(TIP.prof) + '</span></div>' +
-      '<select class="sel-input" data-pk="base" aria-label="Profile"><option value=""' + (custom ? '' : ' selected') + '>The climate’s ' + word + '</option><option value="custom"' + (custom ? ' selected' : '') + '>Custom</option></select>';
-    html += custom ? fileHtml(scope, x) : '<svg class="prof-line" data-line="s"' + SVG_LINE + ' aria-label="Its output through each season’s typical days, hour by hour, as a share of its rating"></svg>';
+      '<select class="sel-input" data-pk="base" aria-label="Profile">' + opt('', 'The climate’s ' + word) + opt('loc', 'Based on location') + opt('custom', 'Custom') + '</select>';
+    html += b === 'custom' ? fileHtml(scope, x) : b === 'loc' ? locHtml(scope, x) : '<svg class="prof-line" data-line="s"' + SVG_LINE + ' aria-label="Its output through each season’s typical days, hour by hour, as a share of its rating"></svg>';
     return html + '</div>';
   }
   function genDailyHtml(e){ return '<div class="prof-daily" data-prof="' + e.id + '">' + dailyHtml(String(e.id), profAt(String(e.id))) + '</div>'; }
+  /* Based on location: the place, the weather year and the farm (for solar
+     its tracking and DC:AC ratio, for wind its hub and its turbine's curve,
+     drawn), where its weather is coming from, and its line through the
+     seasons once worked out. */
+  var TRACK_WORD = { '1ax': 'Single-axis', fix: 'Fixed tilt', '2ax': 'Dual-axis' };
+  var FIND_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
+  function pct1(x){ return (Math.round(x * 1000) / 10).toFixed(1); }
+  function locRow(label, tip, ctl){ return '<div class="field-row inline"><div class="field-label"><span class="tip-wrap">' + label + tipHtml(tip) + '</span></div>' + ctl + '</div>'; }
+  function locNum(k, v, unit, o){
+    return '<div class="affix-wrap"' + (unit ? '' : ' data-unitless') + '><input class="affix-input' + (unit ? ' has-suffix' : '') + '" type="text" inputmode="decimal" data-lk="' + k + '"' +
+      ' data-min="' + o.min + '" data-max="' + o.max + '" data-step="' + o.step + '" value="' + (v === '' ? '' : fmtField(v)) + '"' + (o.ph ? ' placeholder="' + o.ph + '"' : '') + ' aria-label="' + o.aria + '"/>' +
+      (unit ? '<span class="suffix">' + unit + '</span>' : '') + '</div>';
+  }
+  function locHtml(scope, x){
+    var e = x.e, p = x.p, loc = window.REW && CX.isLoc(p) ? REW.read(p.loc, e.kind) : null, id = 'loc' + e.id, job = locJob[e.id], fits = CX.locFits(p, plan().climate), sun = e.kind === 'pv', word = sun ? 'sun' : 'wind';
+    var html = '<div class="loc-box"><div class="loc-wrap"><input class="txt-input loc-input" type="text" data-lk="place" autocomplete="off" spellcheck="false" placeholder="A place, or latitude, longitude"' +
+      ' aria-label="Where it stands: a place, or latitude, longitude" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + 'List" value="' + esc(loc ? loc.name || REW.coordText(loc.lat, loc.lon) : '') + '"/>' +
+      '<button type="button" class="btn-bare loc-find" data-act="locFind" title="Find this place" aria-label="Find this place">' + FIND_ICON + '</button>' +
+      '<div class="combo-list loc-list" id="' + id + 'List" role="listbox" hidden data-no-abbr></div></div>';
+    if(!loc) return html + '<p class="derived">Type a town, a region or its latitude and longitude, then pick the place. Until then it runs as ' + (CX.isCustom(p) ? 'its file' : 'the climate’s ' + word) + '.</p></div>';
+    var clock = REW.clock(loc);
+    html += '<div class="field-sub loc-sub">' + (loc.name ? REW.coordText(loc.lat, loc.lon) + ' · hours' : 'Hours') + ' on ' + esc(clock.label) + (clock.zone ? ' time' : '') + '</div>';
+    var yrs = '';
+    for(var y = REW.lastYear(); y >= REW.FIRST_YEAR; y--) yrs += '<option value="' + y + '"' + (y === loc.yr ? ' selected' : '') + '>' + y + '</option>';
+    html += locRow('Weather year', TIP.locYr, '<select class="sel-input" data-lk="yr" aria-label="Weather year">' + yrs + '</select>');
+    if(sun){
+      html += locRow('Tracking', TIP.trk, '<select class="sel-input" data-lk="trk" aria-label="Tracking">' + REW.TRACKS.map(function(k){ return '<option value="' + k + '"' + (k === loc.trk ? ' selected' : '') + '>' + TRACK_WORD[k] + '</option>'; }).join('') + '</select>');
+      if(loc.trk === 'fix') html += locRow('Tilt', TIP.tilt, locNum('tilt', loc.tilt, '°', { min: 0, max: 90, step: 1, ph: String(REW.tiltOf({ tilt: '', lat: loc.lat })), aria: 'Tilt' }));
+      html += locRow('DC:AC ratio', TIP.ilr, locNum('ilr', loc.ilr, '', { min: 0.8, max: 2.5, step: 0.05, aria: 'DC:AC ratio' }));
+    } else {
+      html += locRow('Hub height', TIP.hub, locNum('hub', loc.hub, 'm', { min: 10, max: 250, step: 1, aria: 'Hub height' }));
+      html += locRow('Cut-in wind', TIP.ci, locNum('ci', loc.ci, 'm/s', { min: 0.5, max: 10, step: 0.5, aria: 'Cut-in wind' }));
+      html += locRow('Rated wind', TIP.vr, locNum('vr', loc.vr, 'm/s', { min: 1, max: 30, step: 0.5, aria: 'Rated wind' }));
+      html += locRow('Cut-out wind', TIP.co, locNum('co', loc.co, 'm/s', { min: 1.5, max: 40, step: 0.5, aria: 'Cut-out wind' }));
+      html += '<svg class="prof-line loc-curve" data-curve' + SVG_LINE + ' aria-label="Its power curve: output as a share of the rating at each wind at the hub, the turbine’s dashed and the farm’s solid, over bars of how often each wind blows once the weather is in"></svg>';
+    }
+    if(!fits && job && job.busy) html += '<div class="up-msg loc-msg" role="status" aria-live="polite">Fetching NASA POWER’s ' + loc.yr + ' weather here…</div>';
+    else if(!fits && job && job.err) html += '<div class="up-msg loc-msg is-err" role="status" aria-live="polite"><b>Its weather did not come.</b> ' + esc(job.err) + ' Until it does, it runs as the climate’s ' + word + ' at ' + pct1(e.cf) + '%. ' +
+      '<button type="button" class="btn-secondary btn-sm loc-retry" data-act="locRetry">Try again</button></div>';
+    html += '<svg class="prof-line' + (fits ? '' : ' is-wait') + '" data-line="s"' + SVG_LINE + ' aria-label="Its output through each season’s typical days, hour by hour, as a share of its rating"></svg>';
+    if(fits){
+      var info = locInfo[e.id];
+      html += '<p class="derived">NASA POWER’s ' + loc.yr + ' weather here gives a capacity factor of <b>' + pct1(e.cf) + '%</b>, each season ' + (p.dv ? 'a week of its real days' : 'its mean day') + '.' +
+        (info && info.gaps ? ' NASA has no value for ' + info.gaps + ' of its hours, which take the same hour a day away.' : '') + '</p>';
+    }
+    return html + '</div>';
+  }
   function renderProfile(scope){ if(scope === 'load') renderLoadProf(); else renderTechs(); }
   function setFileMsg(scope, html, err){
     fileMsg[scope] = { html: html, err: !!err };
@@ -432,26 +493,76 @@
 
   /* Picking a shape: a built-in one starts from its own hours and days; the
      daily variability chosen stays. Custom waits for a file. */
+  // A farm leaving its location keeps it, its hours and its capacity factor, to come back to.
+  function leaveLoc(scope, x){
+    if(x.kind === 'load') return;
+    if(CX.isLoc(x.p)) lastLoc[scope] = { loc: x.p.loc, ts: x.p.ts, lb: x.p.lb, cf: x.e.cf };
+    x.p.loc = null; x.p.lb = '';
+  }
   function pickBase(scope, x, v){
     var p = x.p;
+    delete customPick[scope]; delete locPick[scope];
     if(v === 'custom'){
-      if(CX.isCustom(p)) return;
-      if(lastTs[scope]){ p.base = 'custom'; p.ts = lastTs[scope]; delete customPick[scope]; changed(); renderProfile(scope); return; }
+      if(CX.isCustom(p)){ renderProfile(scope); return; }
+      if(lastTs[scope]){ leaveLoc(scope, x); p.base = 'custom'; p.ts = lastTs[scope]; changed(); renderProfile(scope); return; }
       customPick[scope] = 1;
       renderProfile(scope);
       return;
     }
-    var was = CX.isCustom(p) ? 'custom' : x.kind === 'load' ? CX.loadBase(p) : '';
-    delete customPick[scope];
+    if(v === 'loc'){
+      var k = lastLoc[scope];
+      if(CX.isLoc(p) || x.kind === 'load'){ renderProfile(scope); return; }
+      if(k){
+        if(CX.isCustom(p)) lastTs[scope] = p.ts;
+        p.base = 'loc'; p.loc = k.loc; p.ts = k.ts; p.lb = k.lb; x.e.cf = k.cf;
+        changed(); renderProfile(scope); return;
+      }
+      locPick[scope] = 1;
+      renderProfile(scope);
+      return;
+    }
+    var was = CX.isCustom(p) ? 'custom' : CX.isLoc(p) ? 'loc' : x.kind === 'load' ? CX.loadBase(p) : '';
     if(v === was && p.base !== 'custom'){ renderProfile(scope); return; }
     if(CX.isCustom(p)) lastTs[scope] = p.ts;
+    leaveLoc(scope, x);
     p.ts = null; p.base = v;
     if(x.kind === 'load'){ p.hrs = ''; p.f2 = ''; p.f7 = ''; p.sd = ''; }
     changed(); renderProfile(scope);
   }
+  /* A place picked: the farm is Based on location there, on the weather year
+     it had (the last full year for a first place) and its own figures, the
+     clock looked up again. */
+  function pickPlace(scope, at){
+    var x = profAt(scope);
+    if(!x || x.kind === 'load') return;
+    var p = x.p, old = CX.isLoc(p) ? REW.read(p.loc, x.kind) : lastLoc[scope] ? REW.read(lastLoc[scope].loc, x.kind) : null, raw = {};
+    if(old) Object.keys(old).forEach(function(k){ raw[k] = old[k]; });
+    else raw.yr = REW.lastYear();
+    raw.lat = at.lat; raw.lon = at.lon; raw.name = at.name || ''; raw.tz = ''; raw.zone = '';
+    var next = REW.read(raw, x.kind);
+    delete locPick[scope]; delete customPick[scope];
+    if(CX.isLoc(p) && old.lat === next.lat && old.lon === next.lon && old.name === next.name){ renderProfile(scope); return; }
+    if(CX.isCustom(p)) lastTs[scope] = p.ts;
+    p.base = 'loc'; p.loc = REW.compact(next, x.kind); p.ts = null; p.lb = '';
+    changed(); renderProfile(scope);
+  }
+  // A location's figure, committed: its hours are worked out again.
+  function setLocField(scope, x, el){
+    var k = el.getAttribute('data-lk'), p = x.p, loc = CX.isLoc(p) ? REW.read(p.loc, x.kind) : null;
+    if(!loc || k === 'place') return;
+    var raw = String(el.value).trim(), before = REW.sig(loc, x.kind), v = CX.num(raw);
+    if(k === 'trk') loc.trk = raw;
+    else if(k === 'yr') loc.yr = v;
+    else if(k === 'tilt') loc.tilt = raw === '' || !isFinite(v) ? '' : v;
+    else if(isFinite(v)) loc[k] = v;
+    var next = REW.read(loc, x.kind);
+    if(REW.sig(next, x.kind) !== before){ p.loc = REW.compact(next, x.kind); p.ts = null; p.lb = ''; changed(); }
+    renderProfile(scope);
+  }
   var ctl = document.querySelector('.controls');
   ctl.addEventListener('change', function(ev){
     var t = ev.target, scope = scopeOf(t), x = scope && profAt(scope);
+    if(x && t.hasAttribute('data-lk')){ setLocField(scope, x, t); return; }
     if(!x || !t.hasAttribute('data-pk')) return;
     var pk = t.getAttribute('data-pk');
     if(pk === 'base') pickBase(scope, x, t.value);
@@ -464,6 +575,8 @@
     if(seg){ var v = seg.getAttribute('data-val'); if(x.p.dm !== v){ x.p.dm = v; changed(); renderProfile(scope); } return; }
     var act = t.closest('[data-act]');
     if(!act) return;
+    if(act.getAttribute('data-act') === 'locFind'){ var inp = act.parentNode.querySelector('[data-lk="place"]'); if(inp && inp.__rewH){ inp.focus(); inp.__rewH.choose(); } return; }
+    if(act.getAttribute('data-act') === 'locRetry'){ delete locJob[x.e.id]; changed(); refreshTechs(); return; }
     if(act.getAttribute('data-act') === 'open') openFile(scope);
     else if(tplAt && tplAt.btn === act) closeTpl();
     else { openTpl(act); tplRows()[0].focus({ preventScroll: true }); }
@@ -490,6 +603,7 @@
     if(!pt || !x) return null;
     if(bars === 'h') return { i: Math.max(0, Math.min(23, Math.floor(pt.x / 10))), v: Math.max(0, Math.min(1.2, (58 - pt.y) / 54)) };
     if(bars === 'd'){ var n = dayBars(x).vals.length; return { i: Math.max(0, Math.min(n - 1, Math.floor(pt.x / (240 / n)))), v: Math.max(0, Math.min(DAY_MAX, (58 - pt.y) / 54)) }; }
+    if(svg.hasAttribute('data-curve')){ var cl = REW.read(x.p.loc, 'wind'); return cl ? { i: REW.curveAt(cl, pt.x) } : null; }
     var i = lineHit(lineSegs(scope, svg.getAttribute('data-line')), pt.x);
     return i === null ? null : { i: i };
   }
@@ -521,7 +635,7 @@
       return;
     }
     if(drag || ev.pointerType !== 'mouse') return;
-    var svg = ev.target.closest && ev.target.closest('[data-prof] svg[data-bars], [data-prof] svg[data-line]');
+    var svg = ev.target.closest && ev.target.closest('[data-prof] svg[data-bars], [data-prof] svg[data-line], [data-prof] svg[data-curve]');
     if(!svg){ if(peek){ drawSvg(peek.svg, null); peek = null; } return; }
     var h = hitOf(svg, ev);
     if(!h || (peek && peek.svg === svg && peek.i === h.i)) return;
@@ -563,12 +677,12 @@
     return sheetP;
   }
   // A profile as the run takes it now, for the plan's climate or another, through its own days or the days r asks for.
-  function needOf(x){ return CX.need(x.p, x.kind === 'load' ? 'load' : x.kind); }
+  function needOf(x, climate){ return CX.need(x.p, x.kind === 'load' ? 'load' : x.kind, climate || plan().climate); }
   function gridNow(scope, climate, r){
     var x = profAt(scope), o = plan();
     if(climate) o.climate = climate;
     var S = CX.sample(app.model, o);
-    return CX.gridOf(S, x.kind === 'load' ? S.load : CX.avail(x.e, S).a, r || needOf(x));
+    return CX.gridOf(S, x.kind === 'load' ? S.load : CX.avail(x.e, S).a, r || needOf(x, o.climate));
   }
   function slug(t){ return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile'; }
   function downloadAs(blob, name){
@@ -730,8 +844,9 @@
       if(out.errors.length){ setFileMsg(scope, '<b>' + esc(file.name) + ' was not used.</b> ' + out.errors.map(esc).join(' '), true); return out; }
       if(out.climate) $('cxClimate').value = out.climate;
       if(out.peak) $('cxPeak').value = String(out.peak);
+      leaveLoc(scope, x);
       x.p.base = 'custom'; x.p.ts = out.ts; lastTs[scope] = out.ts;
-      delete customPick[scope];
+      delete customPick[scope]; delete locPick[scope];
       fileMsg[scope] = { html: ['<b>' + esc(file.name) + '</b> is in use.'].concat(out.notes.map(esc)).join(' '), err: false };
       changed();
       renderProfile(scope);
@@ -757,7 +872,15 @@
     max: 'The most of it in service at any one time, existing included: a limit of land, fuel or connection. Blank is no limit.',
     unit: 'Built only in whole units of this size, as large plants are. It makes the plan a mixed-integer problem, which takes longer.',
     cf: 'Its year’s output over its rating × 8,760 hours. The climate’s sun or wind through the typical days is scaled to give it.',
-    prof: 'Its output through each season’s days, as a share of its rating: the climate’s, scaled to the capacity factor, or Custom, from a CSV or Excel file of typical days or a full year.',
+    prof: 'Its output through each season’s days, as a share of its rating: the climate’s, scaled to the capacity factor; Based on location, from NASA POWER’s hourly weather where it stands; or Custom, from a CSV or Excel file of typical days or a full year.',
+    locYr: 'The year of NASA POWER’s hourly weather it runs on, from 2001 to last year. Every decision year runs this one year, worked into the climate’s seasons.',
+    trk: 'Single-axis: rows on a north–south axis that turn from east to west through the day, up to 60° each way, backtracking so they do not shade each other, as most new utility farms are built. Fixed tilt: facing the equator. Dual-axis: always facing the sun.',
+    tilt: 'Degrees from flat, facing the equator. Blank takes the latitude’s, up to 60°.',
+    ilr: 'The panels’ DC rating over the inverters’ AC rating. Above 1 the inverters clip the brightest hours. Its capacity here is the AC rating.',
+    hub: 'Height of the rotor’s centre. NASA gives the wind at 10 and 50 m, and each hour’s own change between the two carries it up to the hub.',
+    ci: 'The wind the turbines start giving power at.',
+    vr: 'The wind they reach their rating at. Between cut-in and rated, output rises with the cube of the wind.',
+    co: 'The wind they stop at, to protect themselves.',
     vom: 'Fuel and variable O&M for each MWh it generates, before any carbon price. The same in every year, at {y} prices.',
     co2: 'CO2 for each MWh it generates. The carbon price and the net-zero year apply to it.',
     avail: 'Share of its rating it can give in any hour, after outages and maintenance.',
@@ -766,8 +889,10 @@
   };
   function F_(k, label, unit, o){ o = o || {}; o.k = k; o.label = label; o.unit = unit; return o; }
   var isPvWind = function(e){ return e.kind === 'pv' || e.kind === 'wind'; };
-  // A farm on the climate's sun or wind: a file, or Custom picked for one, has no capacity factor to set.
-  var onClimate = function(e){ return isPvWind(e) && !showsCustom(String(e.id), e.prof); };
+  // A farm on the climate's sun or wind: a file or a location, or either picked for one, has no capacity factor to set.
+  var onClimate = function(e){ return isPvWind(e) && shownBase(String(e.id), e.prof) === ''; };
+  // Daily variability: the climate's week of weather, or a location's real week.
+  var hasDays = function(e){ return isPvWind(e) && !showsCustom(String(e.id), e.prof); };
   var builds = function(e){ return !!e.build; };
   var FIELDS = [
     F_('kind', 'Kind', '', { kind: 'seg', opts: [['pv', 'Solar'], ['wind', 'Wind'], ['firm', 'Firm'], ['store', 'Storage']], detail: true }),
@@ -783,7 +908,7 @@
     F_('unit', 'Unit size', 'MW', { min: 0, max: 1e5, tip: TIP.unit, show: builds, detail: true, blank: 'Any size', zeroBlank: true }),
     F_('prof', 'Profile', '', { kind: 'profile', show: isPvWind, group: 'Running' }),
     F_('cf', 'Capacity factor', '%', { scale: 100, min: 1, max: 95, step: 0.1, tip: TIP.cf, show: onClimate }),
-    F_('dv', 'Daily variability', '', { kind: 'daily', show: onClimate }),
+    F_('dv', 'Daily variability', '', { kind: 'daily', show: hasDays }),
     F_('vom', 'Running cost', '/MWh', { money: true, min: 0, max: 1e5, tip: TIP.vom, show: function(e){ return e.kind === 'firm' || detailed(); }, group: 'Running' }),
     F_('co2', 'Emissions', 't/MWh', { min: 0, max: 3, step: 0.001, tip: TIP.co2, show: function(e){ return e.kind === 'firm'; } }),
     F_('avail', 'Availability', '%', { scale: 100, min: 1, max: 100, step: 0.1, tip: TIP.avail, show: function(e){ return e.kind === 'firm'; }, detail: true }),
@@ -894,7 +1019,105 @@
     if(!app.model.tech.length){ list.innerHTML = '<p class="note">No technologies yet. Add one below.</p>'; return; }
     list.innerHTML = app.model.tech.map(cardHtml).join('');
     SharedIcon.hydrate(list);
+    attachPlaces(list);
     drawProfiles();
+  }
+  // Each place field searches as it is typed in (re-weather.js), near the place it has.
+  function attachPlaces(root){
+    if(!window.REW) return;
+    Array.prototype.forEach.call(root.querySelectorAll('input[data-lk="place"]'), function(input){
+      var scope = scopeOf(input), box = input.parentNode.querySelector('.combo-list');
+      input.__rewH = REW.placeField(input, box, function(at){ pickPlace(scope, at); }, function(){ var x = profAt(scope); return x && CX.isLoc(x.p) ? x.p.loc : null; });
+    });
+  }
+  // The list drawn again with the field being typed in, or the button pressed, still in hand.
+  function refreshTechs(){
+    var a = document.activeElement, card = a && a.closest && a.closest('.tech-card'), keep = null;
+    if(card){
+      var attr = ['data-k', 'data-lk', 'data-pk', 'data-act'].filter(function(k){ return a.hasAttribute(k); })[0];
+      if(attr) keep = { id: card.getAttribute('data-id'), sel: '[' + attr + '="' + a.getAttribute(attr) + '"]', text: a.tagName === 'INPUT' && a.type === 'text', val: a.value, s0: a.selectionStart, s1: a.selectionEnd };
+    }
+    renderTechs();
+    if(!keep) return;
+    var el = document.querySelector('.tech-card[data-id="' + keep.id + '"] ' + keep.sel);
+    if(!el) return;
+    if(keep.text) el.value = keep.val;
+    el.focus({ preventScroll: true });
+    if(keep.text) try { el.setSelectionRange(keep.s0, keep.s1); } catch(e){}
+  }
+
+  /* ── Based on location: NASA POWER's weather, worked into the plan's seasons ──
+     A farm Based on location runs on its hours (prof.ts) once they are worked
+     out for seasons dated as the plan's climate dates them, at the sampling its
+     daily variability asks for (CX.locFits). ensureLoc works them out for each
+     farm whose hours do not fit: at once when its weather is here (fetched this
+     visit, or kept from the last few) and its clock known, else once the zone
+     at the place and the weather have come. It sets the farm's capacity factor
+     to the weather year's, which it runs at as the climate's until its hours
+     fit. Run plan waits for them. A fetch that failed is tried again when the
+     reader asks, or the location, the climate's seasons or the sampling change. */
+  function locSig(e, climate){
+    var l = REW.read(e.prof.loc, e.kind);
+    l.zone = '';
+    return REW.sig(l, e.kind) + '|' + CX.seasonSig(climate) + '|' + (e.prof.dv ? 'week' : 'day');
+  }
+  function locApply(e, loc, climate, wx){
+    var y = REW.year(wx, loc, e.kind), gaps = REW.gaps(wx, loc, e.kind);
+    if(gaps > y.v.length / 4) throw new Error('NASA POWER has no ' + (e.kind === 'pv' ? 'sunlight' : 'wind') + ' for ' + Math.round(100 * gaps / y.v.length) + '% of ' + loc.yr + ' here.');
+    var mean = REW.mean(y.v);
+    e.prof.ts = CX.locTs(y.v, loc.yr, climate, e.prof.dv);
+    e.prof.lb = climate;
+    e.cf = Math.round(Math.min(0.95, Math.max(0.01, mean)) * 1e4) / 1e4;
+    locInfo[e.id] = { cf: mean, gaps: gaps };
+  }
+  function ensureLoc(){
+    if(!window.REW) return;
+    var climate = plan().climate;
+    app.model.tech.forEach(function(e){
+      if(!isPvWind(e) || !CX.isLoc(e.prof) || CX.locFits(e.prof, climate)) return;
+      var sig = locSig(e, climate), job = locJob[e.id];
+      if(job && job.sig === sig) return;
+      job = locJob[e.id] = { sig: sig, busy: true, err: '' };
+      var loc = REW.read(e.prof.loc, e.kind), z = loc.tz !== '' || loc.zone ? loc.zone : REW.zoneCached(loc.lat, loc.lon), wx = REW.have(loc);
+      // The zone found is kept with the place, so a link opens on the same clock.
+      var setZone = function(zone){
+        if(!zone || loc.tz !== '' || loc.zone) return;
+        loc.zone = zone;
+        var cur = REW.read(e.prof.loc, e.kind); cur.zone = zone; e.prof.loc = REW.compact(cur, e.kind);
+      };
+      if(wx && z !== undefined){
+        setZone(z);
+        try { locApply(e, loc, climate, wx); } catch(err){ job.err = err.message; }
+        job.busy = false;
+        return;
+      }
+      job.p = (z === undefined ? REW.findZone(loc.lat, loc.lon) : Promise.resolve(z)).then(function(zone){
+        if(locJob[e.id] === job) setZone(zone);
+        return REW.weather(loc);
+      }).then(function(got){
+        if(locJob[e.id] !== job || techFor(e.id) !== e || !CX.isLoc(e.prof) || locSig(e, plan().climate) !== sig) return;
+        locApply(e, loc, climate, got);
+      }).then(null, function(err){ job.err = err && err.message || String(err); }).then(function(){
+        job.busy = false;
+        if(locJob[e.id] !== job) return;
+        shareMemo = {};
+        changed();
+        refreshTechs();
+      });
+    });
+  }
+  // Once every fetch under way is in; null when none is.
+  function locWait(){
+    ensureLoc();
+    var ps = Object.keys(locJob).map(function(k){ return locJob[k]; }).filter(function(j){ return j.busy && j.p; }).map(function(j){ return j.p; });
+    return ps.length ? Promise.all(ps) : null;
+  }
+  // How often each wind blows at a wind farm's hub, once its weather is here.
+  var shareMemo = {};
+  function windShare(e, loc){
+    var k = REW.sig(loc, 'wind');
+    if(!Object.prototype.hasOwnProperty.call(shareMemo, k)){ var wx = REW.have(loc); shareMemo[k] = wx ? REW.windShare(wx, loc) : null; }
+    return shareMemo[k];
   }
   function techOf(el){ var c = el.closest('.tech-card'); if(!c) return null; var id = +c.getAttribute('data-id'); return app.model.tech.filter(function(e){ return e.id === id; })[0] || null; }
   $('techList').addEventListener('click', function(ev){
@@ -995,8 +1218,8 @@
   function solveKey(){ return JSON.stringify(CX.compact(app.model)) + '|' + JSON.stringify(plan()); }
   function isStale(){ return !app.res || solveKey() !== app.solvedKey; }
   var running = false, runQueued = null, queuedResolve = null, current = null;
-  // The solve in hand and any queued behind it, done when they are.
-  function solved(){ return running ? (runQueued || current) : Promise.resolve(); }
+  // The solve in hand and any queued behind it, done when they are; first any weather it waits for.
+  function solved(){ return locWaiting || (running ? (runQueued || current) : Promise.resolve()); }
   function updateStale(){
     var stale = !running && isStale();
     document.body.classList.toggle('is-stale', stale && !!app.res);
@@ -1005,12 +1228,31 @@
     if(!app.res) document.body.classList.toggle('is-stale', false);
   }
   function changed(){
+    ensureLoc();
     syncForm();
     updateStale();
     renderChecks(CX.validate(app.model, plan()));
     if(persist) persist.schedule();
   }
+  /* A farm Based on location whose weather is still coming holds the run
+     until it is in, and its hours with it. */
+  var locWaiting = null;
   function run(){
+    var w = locWaiting || locWait();
+    if(!w) return solveNow();
+    if(!locWaiting){
+      $('runBtn').disabled = true;
+      $('runBtn').textContent = '▶ Fetching weather…';
+      locWaiting = w.then(function(){
+        locWaiting = null;
+        $('runBtn').disabled = false;
+        $('runBtn').textContent = '▶ Run plan';
+        return run();
+      });
+    }
+    return locWaiting;
+  }
+  function solveNow(){
     if(running){
       if(!runQueued) runQueued = new Promise(function(r){ queuedResolve = r; });
       return runQueued;
@@ -1047,7 +1289,7 @@
       $('runBtn').textContent = '▶ Run plan';
       showResults();
       updateStale();
-      if(runQueued){ var q = queuedResolve; runQueued = null; queuedResolve = null; run().then(q); }
+      if(runQueued){ var q = queuedResolve; runQueued = null; queuedResolve = null; solveNow().then(q); }
       return app.res;
     });
   }
@@ -1084,8 +1326,10 @@
 
   /* ── Checks: what stops a run, and what the run will do ── */
   function renderChecks(v){
+    // A farm whose weather is on its way says so in its own card.
+    var warn = v.warnings.filter(function(x){ return !(x.wait && locJob[x.id] && locJob[x.id].busy); });
     var items = v.errors.map(function(x){ return '<li class="err">' + esc(x.msg) + '</li>'; })
-      .concat(v.warnings.map(function(x){ return '<li>' + esc(x.msg) + '</li>'; }));
+      .concat(warn.map(function(x){ return '<li>' + esc(x.msg) + '</li>'; }));
     $('issueList').innerHTML = items.join('');
     $('checksCard').hidden = !items.length;
   }
@@ -1336,12 +1580,31 @@
       (o.rate > 0 ? '. The first payment falls in the year it enters service, so a plant that lives out its life inside the plan pays ' + String(+(1 + o.rate / 100).toFixed(4)) + ' times its overnight cost, valued in the year it is built: in effect a year’s interest at the discount rate.' : '.'));
     if(o.step > 1) li.push('<strong>A decision year counts in whole:</strong> a plant in service in it runs, and is paid for, in every year it stands for, so a retirement or a life that ends partway through a step runs on to the step’s end.');
     var sol = m.tech.filter(function(e){ return isPvWind(e) && (e.exist > 0 || e.build); });
-    var own = sol.filter(function(e){ return !CX.isCustom(e.prof); }), filed = sol.filter(function(e){ return CX.isCustom(e.prof); });
+    var placed = window.REW ? sol.filter(function(e){ return CX.locFits(e.prof, o.climate); }) : [];
+    var own = sol.filter(function(e){ return !CX.isCustom(e.prof) && placed.indexOf(e) < 0; }), filed = sol.filter(function(e){ return CX.isCustom(e.prof); });
     var weather = own.filter(function(e){ return e.prof.dv && S.sample === 'week'; });
     if(own.length) li.push('<strong>Solar and wind follow the climate’s sun and wind</strong> through each typical day' + (weather.length ? ', with ' + list(weather.map(function(e){ return esc(CX.nameOf(e)); })) + ' over a week of weather,' : '') +
       ' scaled so a year gives ' + list(own.map(function(e){ return esc(CX.nameOf(e)) + ' ' + F.pct(100 * e.cf) + '%'; })) + ' of its rating × 8,760 h. Output may be spilled.');
     if(filed.length) li.push('<strong>' + list(filed.map(function(e){ return esc(CX.nameOf(e)); })) + ' follow' + (filed.length === 1 ? 's its file' : ' their files') + '</strong>, as a share of the rating each hour: ' +
       list(filed.map(function(e){ return esc(CX.nameOf(e)) + ' a capacity factor of ' + F.pct(100 * CX.avail(e, S).cf) + '%'; })) + '. Output may be spilled.');
+    // Based on location: where and when, then how the weather becomes each farm's output.
+    if(placed.length){
+      var at = function(e){ return REW.read(e.prof.loc, e.kind); }, nm = function(e){ return esc(CX.nameOf(e)); };
+      var wk = placed.filter(function(e){ return e.prof.dv; });
+      li.push('<strong>' + list(placed.map(nm)) + ' follow' + (placed.length === 1 ? 's' : '') + ' NASA POWER’s hourly weather where ' + (placed.length === 1 ? 'it stands' : 'they stand') + '</strong>, on the clock there: ' +
+        list(placed.map(function(e){ var l = at(e); return nm(e) + ' at ' + esc(l.name || REW.coordText(l.lat, l.lon)) + ' in ' + l.yr + ', a capacity factor of ' + pct1(e.cf) + '%'; })) +
+        '. Each season is ' + (!wk.length ? 'its months’ mean day' : wk.length === placed.length ? 'seven days in a row from its months, the run nearest the season’s mean and spread' :
+          'its months’ mean day, or for ' + list(wk.map(nm)) + ' seven days in a row from them, the run nearest the season’s mean and spread') +
+        ', and every decision year runs the same year of weather. Output may be spilled.');
+      var pvs = placed.filter(function(e){ return e.kind === 'pv'; }), wds = placed.filter(function(e){ return e.kind === 'wind'; });
+      var rig = function(l){ return l.trk === 'fix' ? 'panels fixed at ' + REW.tiltOf(l) + '° facing the equator' : l.trk === '2ax' ? 'dual-axis trackers' : 'single-axis trackers turning up to 60° each way, backtracking'; };
+      if(pvs.length) li.push('<strong>Solar from the weather</strong> takes each hour’s sunlight on the ground and its diffuse part, with the sun’s place every 10 minutes, onto ' +
+        list(pvs.map(function(e){ var l = at(e); return nm(e) + '’s ' + rig(l) + ' at a DC:AC ratio of ' + l.ilr; })) +
+        '. The cells lose 0.35% of their power for each °C above 25 °C, warmed by the sun and cooled by the wind; 14% is lost on the DC side and 4% in the inverters, which clip anything above their rating.');
+      if(wds.length) li.push('<strong>Wind from the weather</strong> takes NASA’s wind at 50 m to the hub with each hour’s own shear from 10 m, corrected to the air’s density, through ' +
+        list(wds.map(function(e){ var l = at(e); return nm(e) + '’s turbines at a ' + l.hub + ' m hub, cutting in at ' + l.ci + ' m/s, rated at ' + l.vr + ' m/s and cutting out at ' + l.co + ' m/s'; })) +
+        '. A farm’s turbines meet a spread of winds, so the curve is smoothed, and 15% is lost to wakes, outages and the electrical system.');
+    }
     var firm = m.tech.filter(function(e){ return e.kind === 'firm' && (e.exist > 0 || e.build); });
     if(firm.some(function(e){ return e.avail < 1; })) li.push('<strong>Firm plants give at most their availability in any hour</strong>: ' + list(firm.filter(function(e){ return e.avail < 1; }).map(function(e){ return CX.nameOf(e) + ' ' + F.pct(100 * e.avail) + '%'; })) + '. They can run anywhere from zero to that, with no start-up costs or minimum output.');
     else if(firm.length) li.push('<strong>Firm plants can run anywhere from zero to their rating</strong> in any hour, with no start-up costs, minimum output or outages.');
@@ -1371,8 +1634,9 @@
     app.model = CX.load(p.plan);
     app.open = null;
     app.year = 0;
-    customPick = {}; lastTs = {}; fileMsg = {};
+    customPick = {}; lastTs = {}; fileMsg = {}; locPick = {}; lastLoc = {}; locJob = {}; locInfo = {};
     app.res = null; app.solvedKey = null;
+    ensureLoc();
     syncForm();
     renderLoadProf();
     renderTechs();
@@ -1459,8 +1723,9 @@
     app.open = null;
     app.year = 0;
     app.res = null; app.solvedKey = null;
-    customPick = {}; lastTs = {}; fileMsg = {};
+    customPick = {}; lastTs = {}; fileMsg = {}; locPick = {}; lastLoc = {}; locJob = {}; locInfo = {};
     fixSelects();
+    ensureLoc();
     syncForm();
     renderLoadProf();
     renderTechs();
@@ -1500,11 +1765,24 @@
       from:   ['earliest year', ''],                 max:    ['most in service', 'MW'],
       unit:   ['unit size', 'MW'],                   cf:     ['capacity factor', '%', 100],
       avail:  ['availability', '%', 100],            co2:    ['emissions', 't/MWh'],
-      hours:  ['hours at full power', 'h'],          rte:    ['round-trip efficiency', '%', 100]
+      hours:  ['hours at full power', 'h'],          rte:    ['round-trip efficiency', '%', 100],
+      // Based on location (LOC_KEY): the place, then the farm's figures there.
+      location: ['location', ''],                    place:  ['place name', ''],
+      year:   ['weather year', ''],                  tracking: ['tracking', ''],
+      tilt:   ['tilt', '°'],                         dcac:   ['DC:AC ratio', ''],
+      hub:    ['hub height', 'm'],                   cutin:  ['cut-in wind', 'm/s'],
+      rated:  ['rated wind', 'm/s'],                 cutout: ['cut-out wind', 'm/s']
     };
-    var ORDER = ['exist', 'retire', 'build', 'capex', 'fom', 'vom', 'life', 'learn', 'from', 'max', 'unit', 'cf', 'avail', 'co2', 'hours', 'rte'];
+    var ORDER = ['exist', 'retire', 'build', 'capex', 'fom', 'vom', 'life', 'learn', 'from', 'max', 'unit', 'cf', 'avail', 'co2', 'hours', 'rte',
+                 'location', 'place', 'year', 'tracking', 'tilt', 'dcac', 'hub', 'cutin', 'rated', 'cutout'];
     // Which kinds of technology take the ones that are not for all.
-    var ONLY = { cf: ['pv', 'wind'], avail: ['firm'], co2: ['firm'], hours: ['store'], rte: ['store'] };
+    var ONLY = { cf: ['pv', 'wind'], avail: ['firm'], co2: ['firm'], hours: ['store'], rte: ['store'],
+                 location: ['pv', 'wind'], place: ['pv', 'wind'], year: ['pv', 'wind'], tracking: ['pv'], tilt: ['pv'], dcac: ['pv'],
+                 hub: ['wind'], cutin: ['wind'], rated: ['wind'], cutout: ['wind'] };
+    // A location's own keys (re-weather.js), and the words tracking takes.
+    var LOC_KEY = { place: 'name', year: 'yr', tracking: 'trk', tilt: 'tilt', dcac: 'ilr', hub: 'hub', cutin: 'ci', rated: 'vr', cutout: 'co' };
+    var TRACK = { '1ax': '1ax', single: '1ax', 'single-axis': '1ax', 'single axis': '1ax', tracker: '1ax', tracking: '1ax',
+                  fix: 'fix', fixed: 'fix', 'fixed tilt': 'fix', 'fixed-tilt': 'fix', '2ax': '2ax', dual: '2ax', 'dual-axis': '2ax', 'dual axis': '2ax' };
     var KIND_WORD = { pv: 'a solar technology', wind: 'a wind technology', firm: 'a firm technology', store: 'a storage technology' };
     var YEAR = { retire: 1, from: 1 };
     // What 0 means for the ones where it is not a number.
@@ -1516,8 +1794,8 @@
     var list = function(){ return $('techList'); };
     function takes(kind){ return ORDER.filter(function(p){ return !has(ONLY, p) || ONLY[p].indexOf(kind) >= 0; }); }
     function paramOf(p){
-      var low = String(p).toLowerCase();
-      return has(PARAM, p) ? p : (ORDER.filter(function(k){ return k === low; })[0] || null);
+      var low = String(p).toLowerCase().replace(/[\s_-]+/g, '');
+      return has(PARAM, p) ? p : (ORDER.filter(function(k){ return k === low; })[0] || { dcacratio: 'dcac', ilr: 'dcac', hubheight: 'hub', weatheryear: 'year', track: 'tracking' }[low] || null);
     }
     function replaceWith(extra, next){
       Object.keys(extra).forEach(function(k){ delete extra[k]; });
@@ -1565,8 +1843,9 @@
         api.error(key + ': ' + shownName + ' is ' + KIND_WORD[kind] + ' and takes ' + takes(kind).join(', '));
         return false;
       }
-      var text = String(raw).trim(), v, given, shown;
-      if(param === 'build'){
+      var text = String(raw).trim(), v, given, shown, isLocP = param === 'location' || has(LOC_KEY, param);
+      if(isLocP){ /* read below, once the technology is in hand */ }
+      else if(param === 'build'){
         v = /^(1|true|on|yes)$/i.test(text) ? 1 : /^(0|false|off|no)$/i.test(text) ? 0 : NaN;
         if(isNaN(v)){ api.error(key + ': "' + text.slice(0, 40) + '" is not 0 or 1'); return false; }
         shown = v ? 'yes' : 'no';
@@ -1584,6 +1863,10 @@
         m.tech.push(hits[0]);
       }
       var e = hits[0];
+      if(isLocP) return locPatch(m, e, param, text, raw, extra, api, key, shownName, made);
+      // A capacity factor is the climate's: a farm Based on location goes back to it.
+      var toClimate = param === 'cf' && CX.isLoc(e.prof);
+      if(toClimate){ e.prof.base = ''; e.prof.loc = null; e.prof.ts = null; e.prof.lb = ''; }
       e[param] = v;
       var back = CX.load(CX.compact(m)), got = null;
       back.tech.forEach(function(x){ if(x.id === e.id) got = x; });
@@ -1593,7 +1876,55 @@
       var P = PARAM[param], figure = short(used * (P[2] || 1)), unit = P[1];
       if(shown === undefined) shown = !unit ? figure : unit.charAt(0) === '$' ? symbol(api) + figure + unit.slice(1) : unit.charAt(0) === '%' ? figure + unit : figure + ' ' + unit;
       if(!used && has(ZERO, param)) shown = ZERO[param];
-      return { label: shownName + ': ' + P[0], value: shown + (made ? ' (added to the plan)' : ''), el: list() };
+      return { label: shownName + ': ' + P[0], value: shown + (made ? ' (added to the plan)' : '') + (toClimate ? ' (now on the climate’s ' + (kind === 'pv' ? 'sun' : 'wind') + ', not its location)' : ''), el: list() };
+    }
+    /* A farm Based on location: location=<lat>,<lon> puts it there (none takes it
+       back to the climate's), and the rest change its figures there. Its hours
+       are worked out on opening, from NASA POWER's weather. */
+    function locPatch(m, e, param, text, raw, extra, api, key, shownName, made){
+      // A link hands the value over as written: a place name may still be percent-encoded.
+      text = String(raw == null ? '' : raw).replace(/\+/g, ' ');
+      try { text = decodeURIComponent(text); } catch(err){ /* left as written */ }
+      text = text.replace(/[\u0000-\u001f]/g, ' ').trim();
+      var p = e.prof, given, shown, word = e.kind === 'pv' ? 'sun' : 'wind', mark = made ? ' (added to the plan)' : '';
+      var done = function(){ replaceWith(extra, CX.compact(CX.load(CX.compact(m)))); return { label: shownName + ': ' + PARAM[param][0], value: shown + mark, el: list() }; };
+      if(param === 'location'){
+        if(/^(none|climate|off|no)$/i.test(text)){
+          p.base = ''; p.loc = null; p.ts = null; p.lb = '';
+          shown = 'none, the climate’s ' + word;
+          return done();
+        }
+        var c = REW.parseCoord(text.replace(/[()\[\]]/g, ''));
+        if(!c){ api.error(key + ': "' + text.slice(0, 40) + '" is not a latitude and longitude such as -31.48,118.28, or none'); return false; }
+        var old = CX.isLoc(p) ? REW.read(p.loc, e.kind) : null, at = {};
+        if(old) Object.keys(old).forEach(function(k){ at[k] = old[k]; }); else at.yr = REW.lastYear();
+        at.lat = c[0]; at.lon = c[1]; at.name = ''; at.tz = ''; at.zone = '';
+        if(CX.isCustom(p)) p.ts = null;
+        p.base = 'loc'; p.loc = REW.compact(REW.read(at, e.kind), e.kind); p.ts = null; p.lb = '';
+        shown = REW.coordText(c[0], c[1]);
+        return done();
+      }
+      if(!CX.isLoc(p)){ api.error(key + ': ' + shownName + ' is not Based on location; give tech.' + shownName + '.location=<lat>,<lon> before it'); return false; }
+      var loc = REW.read(p.loc, e.kind), k = LOC_KEY[param];
+      if(param === 'place'){ loc.name = text; shown = text.slice(0, 80) || 'its coordinates'; }
+      else if(param === 'tracking'){
+        var t = TRACK[tidy(text)];
+        if(!t){ api.error(key + ': "' + text.slice(0, 40) + '" is not fixed, single or dual'); return false; }
+        loc.trk = t; shown = TRACK_WORD[t];
+      } else if(param === 'tilt' && /^(|latitude|auto|blank)$/i.test(text)){ loc.tilt = ''; shown = 'the latitude’s'; }
+      else {
+        given = api.number(raw);
+        if(!isFinite(given)){ api.error(key + ': "' + text.slice(0, 40) + '" is not a number'); return false; }
+        loc[k] = given;
+      }
+      var next = REW.read(loc, e.kind);
+      if(given !== undefined){
+        if(next[k] !== given) api.clamp(key, given, next[k]);
+        var u = PARAM[param][1];
+        shown = short(next[k]) + (u ? (u === '°' ? '' : ' ') + u : '');
+      }
+      p.loc = REW.compact(next, e.kind); p.ts = null; p.lb = '';
+      return done();
     }
 
     // loadShape=<shape>: the demand through the day, as picking it in the Profile list does.
@@ -1657,6 +1988,7 @@
     Object.keys(p0.fields || {}).forEach(function(k){ setField(k, p0.fields[k]); });
   }
   fixSelects();
+  ensureLoc();
   syncForm();
   renderLoadProf();
   renderTechs();

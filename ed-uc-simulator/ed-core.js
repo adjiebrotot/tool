@@ -33,6 +33,15 @@
      pbase  (Load, Generator) the built-in shape 24 edited hours in prof
             started from, so they keep its days and its weekend: '' for none,
             and a custom shape saved before it existed repeats every day
+     loc    (Generator, solar or wind) Based on location: the place and the
+            farm as ../re-weather.js reads them (lat, lon, name, yr, tz, zone,
+            and for solar trk, tilt and ilr, for wind hub, ci, vr and co, only
+            those off their defaults), or null. The page works ts out from
+            NASA POWER's weather there, the horizon's dates in the weather
+            year yr, and works it out again whenever loc or the horizon
+            changes. While ts does not cover the horizon (not yet worked out,
+            or a link that moved the horizon) the unit runs on prof, its shape,
+            as it would without loc.
      init   (Generator) 1 if the unit was running before the first hour
      mcurve (Generator) how its marginal cost follows its output: '' a
             scalar (marginal_cost), 'lin' marginal_cost + 2 × the quadratic
@@ -78,7 +87,7 @@
     Generator:   { p_nom: 0, marginal_cost: 0, committable: 0, p_min_pu: 0, start_up_cost: 0, shut_down_cost: 0,
                    stand_by_cost: 0, min_up_time: 0, min_down_time: 0, ramp_limit_up: 1, ramp_limit_down: 1,
                    init: 1, prof: '', grid: 0, style: '', dprof: '', ts: null, pbase: '',
-                   mcurve: '', marginal_cost_quadratic: 0, marginal_cost_cubic: 0 },
+                   mcurve: '', marginal_cost_quadratic: 0, marginal_cost_cubic: 0, loc: null },
     Load:        { p_set: 0, prof: '', dprof: '', ts: null, pbase: '' },
     StorageUnit: { p_nom: 0, max_hours: 1, eff: 1, soc0: 0, cyclic: 1 },
     Link:        { p_nom: 0, efficiency: 1, both: 1 }
@@ -86,7 +95,7 @@
   ED.DEFAULTS = DEFAULTS;
 
   // How each saved value is read back: [kind, min, max], ['e', options], ['p'] (a profile),
-  // ['w'] (a week of daily factors) or ['t'] (an uploaded series).
+  // ['w'] (a week of daily factors), ['t'] (an uploaded series) or ['l'] (a location).
   var BIG = 1e5;
   // The built-in shapes an edited one can start from (ED.PROFILES' keys, frozen).
   var PBASE = ['', 'sys', 'res', 'com', 'ind', 'solars', 'solar', 'solarw', 'wind', 'respv', 'resev', 'pvs', 'pv', 'pvw', 'pveq', 'wnd'];
@@ -98,7 +107,7 @@
                    start_up_cost: ['n', 0, 1e8], shut_down_cost: ['n', 0, 1e8], stand_by_cost: ['n', 0, 1e7],
                    min_up_time: ['i', 0, 168], min_down_time: ['i', 0, 168], ramp_limit_up: ['n', 0.01, 1], ramp_limit_down: ['n', 0.01, 1],
                    init: ['e', [0, 1]], prof: ['p'], grid: ['e', [0, 1]], style: ['e', ['', 'pv', 'wind']], dprof: ['w'], ts: ['t'], pbase: ['e', PBASE],
-                   mcurve: ['e', ['', 'lin', 'quad']], marginal_cost_quadratic: ['n', -1e3, 1e3], marginal_cost_cubic: ['n', -1e3, 1e3] },
+                   mcurve: ['e', ['', 'lin', 'quad']], marginal_cost_quadratic: ['n', -1e3, 1e3], marginal_cost_cubic: ['n', -1e3, 1e3], loc: ['l'] },
     Load:        { p_set: ['n', 0, BIG], prof: ['p'], dprof: ['w'], ts: ['t'], pbase: ['e', PBASE] },
     StorageUnit: { p_nom: ['n', 0, BIG], max_hours: ['n', 0, 1000], eff: ['n', 0.01, 1], soc0: ['n', 0, 1], cyclic: ['e', [0, 1]] },
     Link:        { p_nom: ['n', 0, BIG], efficiency: ['n', 0.01, 1], both: ['e', [0, 1]] }
@@ -260,7 +269,7 @@
      hours: this is what the optimiser, the checks and the charts all read. */
   ED.series = function(e, H, start, cap){
     var c = ED.cal(start), out = new Array(H), t, v;
-    if(ED.hasTs(e)){
+    if(ED.hasTs(e) && !(e.loc && !ED.locCovers(e, H, c))){
       var a = startMs(e.ts.at), off = isFinite(c.ms) ? Math.round((c.ms - a) / 3600000) : 0, vs = e.ts.v, n = vs.length;
       for(t = 0; t < H; t++){ var i = off + t; out[t] = fin(i >= 0 && i < n ? +vs[i] : 0, cap); }
       return out;
@@ -305,6 +314,13 @@
     if(ED.hasTs(e)) return false;
     if(!Array.isArray(e.dprof)) return ED.ownWeek(e);
     return !(ED.ownWeek(e) && e.dprof.every(function(v){ return +v === 1; }));
+  };
+  // Whether a farm Based on location has its hours for a horizon of H hours from start.
+  ED.locCovers = function(e, H, start){
+    if(!e.loc || !ED.hasTs(e)) return false;
+    var c = ED.cal(start), a = startMs(e.ts.at);
+    if(!isFinite(c.ms)) return true;
+    return c.ms >= a && c.ms + H * 3600000 <= a + e.ts.v.length * 3600000;
   };
   // Where an uploaded series fails to cover a horizon: null when it covers it.
   ED.tsGap = function(e, H, start){
@@ -366,6 +382,7 @@
       if(!isFinite(ms)) return dflt;
       return { at: isoOf(ms), v: v.v.slice(0, ED.MAX_HOURS).map(function(x){ var n = num(x); return isNaN(n) ? 0 : r6(clamp(n, 0, 100)); }) };
     }
+    if(k === 'l') return readLoc(v, dflt);
     if(k === 'e'){
       var opts = spec[1];
       if(opts.indexOf(v) >= 0) return v;
@@ -386,6 +403,25 @@
     if(isNaN(n)) return dflt;
     return clamp(n, spec[1], spec[2]);
   }
+
+  /* A location as saved: a place, and the farm's figures kept as numbers or
+     their keys' own words, as the Capacity Expansion Planner keeps them.
+     ../re-weather.js reads it with every default. */
+  var LOC_NUM = { yr: [2001, 2100], tilt: [0, 90], ilr: [0.8, 2.5], hub: [10, 250], ci: [0.5, 10], vr: [1, 30], co: [1.5, 40] };
+  function readLoc(v, dflt){
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return dflt;
+    var lat = num(v.lat), lon = num(v.lon);
+    if(isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90) return dflt;
+    var o = { lat: Math.round(clamp(lat, -89.9, 89.9) * 1e4) / 1e4, lon: Math.round((((lon + 540) % 360) - 180) * 1e4) / 1e4 };
+    if(typeof v.name === 'string' && v.name.trim()) o.name = str(v.name, 80).trim();
+    Object.keys(LOC_NUM).forEach(function(k){ var x = num(v[k]); if(!isNaN(x)) o[k] = clamp(x, LOC_NUM[k][0], LOC_NUM[k][1]); });
+    var tz = num(v.tz);
+    if(!isNaN(tz)) o.tz = clamp(Math.round(tz * 4) / 4, -12, 14);
+    if(typeof v.zone === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(v.zone)) o.zone = v.zone.slice(0, 40);
+    if(v.trk === 'fix' || v.trk === '1ax' || v.trk === '2ax') o.trk = v.trk;
+    return o;
+  }
+  ED.readLoc = function(v){ return readLoc(v, null); };
 
   ED.autoName = function(e){ return WORD[e.c] + ' ' + e.id; };
   ED.nameOf = function(e){ return e.name || ED.autoName(e); };
@@ -483,7 +519,7 @@
 
   /* ── Writing it back, only what differs from the defaults ── */
   function same(a, b){ return (a && typeof a === 'object') || (b && typeof b === 'object') ? JSON.stringify(a) === JSON.stringify(b) : a === b; }
-  function copy(x){ return Array.isArray(x) ? x.slice() : x && typeof x === 'object' ? { at: x.at, v: x.v.slice() } : x; }
+  function copy(x){ return Array.isArray(x) ? x.slice() : x && typeof x === 'object' ? (Array.isArray(x.v) ? { at: x.at, v: x.v.slice() } : JSON.parse(JSON.stringify(x))) : x; }
   ED.compact = function(model){
     var out = { v: ED.VERSION };
     if(model.name) out.name = model.name;
@@ -520,7 +556,8 @@
       if(BRANCH[e.c]) o.push(e.bus0, e.bus1);
       if(DEVICE[e.c]) o.push(e.bus === null || e.bus === undefined ? null : e.bus);
       var d = DEFAULTS[e.c];
-      for(var k in d) if(!DRAW_ONLY[k]) o.push(e[k]);
+      // A location counts once it is set, so a network without one keys as it always has.
+      for(var k in d) if(!DRAW_ONLY[k] && !(k === 'loc' && !e.loc)) o.push(e[k]);
       return o;
     }));
   };
@@ -730,7 +767,11 @@
         if(e.c === 'Link' && !(e.p_nom > 0)) warnings.push({ id: e.id, msg: n + ' has no rating, so it carries nothing.' });
       }
       if(DEVICE[e.c] && !ED.onBus(model, e)) warnings.push({ id: e.id, msg: n + ' is not on a bus, so it is left out.' });
-      var gap = DEVICE[e.c] && ED.onBus(model, e) ? ED.tsGap(e, H, o.start) : null;
+      var gap = DEVICE[e.c] && ED.onBus(model, e) && !e.loc ? ED.tsGap(e, H, o.start) : null;
+      if(e.c === 'Generator' && e.loc && ED.onBus(model, e) && !ED.locCovers(e, H, o.start)){
+        var sh = ED.baseOf(e);
+        warnings.push({ id: e.id, wait: 1, msg: n + '’s weather from NASA POWER has not been worked out for this horizon yet, so it runs as ' + (sh ? 'its ' + sh.label + ' shape' : 'always available') + '.' });
+      }
       if(gap) errors.push({ id: e.id, msg: n + '’s uploaded profile runs from ' + ED.msLabel(gap.from) + ' to ' + ED.msLabel(gap.to - 3600000) +
         ', which does not cover the horizon, ' + ED.msLabel(gap.start) + ' to ' + ED.msLabel(gap.end - 3600000) + '. Open a file that covers it, or set the horizon inside it.' });
       if(e.c === 'Generator' && ED.onBus(model, e) && !(e.p_nom > 0)) warnings.push({ id: e.id, msg: n + ' has no rating, so it supplies nothing.' });
@@ -1208,10 +1249,21 @@
       { c: 'Load', id: 5, name: 'Demand', bus: 1, p_set: 640, prof: 'sys', at: [0, 0] }
     ] };
   }
+  /* The solar and wind farms of the Quick Starts stand at real places and run
+     on NASA POWER's 2025 weather there through the Quick Start's horizon,
+     worked out ahead as Based on location works it out (_ref/qs-weather.mjs),
+     so a Quick Start opens with no download. */
+  // qs-weather:begin (written by _ref/qs-weather.mjs, NASA POWER 2025)
+  var QW = {
+    brokenhill: {"loc":{"lat":-31.95,"lon":141.45,"name":"Broken Hill, New South Wales","zone":"Australia/Broken_Hill"},"ts":{"at":"2026-01-01T00:00","v":[0,0,0,0,0,0.0041,0.1556,0.6135,0.9146,0.939,0.9864,1,1,1,1,1,1,0.9916,0.7723,0.3024,0.0217,0,0,0]}},
+    whitelee: {"loc":{"lat":55.68,"lon":-4.27,"name":"Whitelee, Scotland","zone":"Europe/London"},"ts":{"at":"2026-01-01T00:00","v":[0.825,0.8272,0.8239,0.8125,0.791,0.7653,0.7136,0.6069,0.4052,0.2403,0.3457,0.574,0.6608,0.6646,0.626,0.58,0.5455,0.5633,0.5752,0.5671,0.5537,0.5391,0.5177,0.4824,0.4428,0.4057,0.3821,0.3787,0.4107,0.4558,0.4918,0.5272,0.5421,0.5147,0.4172,0.3015,0.2637,0.2742,0.3456,0.4456,0.5028,0.5046,0.4889,0.4836,0.5412,0.614,0.6696,0.7213,0.7586,0.7812,0.7664,0.7466,0.7337,0.7363,0.7058,0.6244,0.4885,0.3153,0.1647,0.106,0.0797,0.1007,0.1287,0.0942,0.0369,0.0072,0.0092,0.0408,0.0986,0.1874,0.2905,0.3889]}}
+  };
+  // qs-weather:end
+  function placed(e, k){ if(!QW[k]) return e; var q = JSON.parse(JSON.stringify(QW[k])); e.loc = q.loc; e.ts = q.ts; return e; }
   function solar(){
     return { v: 2, name: 'Solar and a battery', el: [
       { c: 'Bus', id: 1, name: 'Town', v_nom: 132, at: [40, 24, 34] },
-      { c: 'Generator', id: 2, name: 'Solar farm', bus: 1, p_nom: 420, marginal_cost: 0, prof: 'pv', style: 'pv', at: [-12, 1] },
+      placed({ c: 'Generator', id: 2, name: 'Solar farm', bus: 1, p_nom: 420, marginal_cost: 0, prof: 'pv', style: 'pv', at: [-12, 1] }, 'brokenhill'),
       { c: 'Generator', id: 3, name: 'Gas turbine', bus: 1, p_nom: 260, marginal_cost: 62, committable: 1, p_min_pu: 0.35,
         start_up_cost: 4000, min_up_time: 4, min_down_time: 2, ramp_limit_up: 0.6, ramp_limit_down: 0.6, at: [-3, 1] },
       { c: 'Generator', id: 4, name: 'Peaker', bus: 1, p_nom: 150, marginal_cost: 140, committable: 1, p_min_pu: 0.2,
@@ -1226,7 +1278,7 @@
       { c: 'Bus', id: 1, name: 'North', v_nom: 275, at: [16, 26, 14, 1] },
       { c: 'Bus', id: 2, name: 'South', v_nom: 275, at: [76, 26, 14, 1] },
       { c: 'Link', id: 3, name: 'HVDC link', bus0: 1, bus1: 2, p_nom: 250, efficiency: 0.97 },
-      { c: 'Generator', id: 4, name: 'Wind farms', bus: 1, p_nom: 600, marginal_cost: 0, prof: 'wnd', style: 'wind', at: [-4, 1] },
+      placed({ c: 'Generator', id: 4, name: 'Wind farms', bus: 1, p_nom: 600, marginal_cost: 0, prof: 'wnd', style: 'wind', at: [-4, 1] }, 'whitelee'),
       { c: 'Generator', id: 5, name: 'Hydro', bus: 1, p_nom: 150, marginal_cost: 18, ramp_limit_up: 0.5, ramp_limit_down: 0.5, at: [3, 1] },
       { c: 'Load', id: 6, name: 'North load', bus: 1, p_set: 220, prof: 'ind', at: [5, 1] },
       { c: 'Generator', id: 7, name: 'Combined cycle', bus: 2, p_nom: 350, marginal_cost: 55, committable: 1, p_min_pu: 0.4,
