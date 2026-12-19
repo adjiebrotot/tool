@@ -111,14 +111,21 @@ function d2(F, o, x, y, z) {
 /* Can the sphere touch P? Gives back the centre it rests on, or null when P is shielded. segs is
    the list from earthed(), or the same packed once by packSegs() when many points are tested. */
 export function exposedAt(P, Rs, segs) {
-  const F = segs instanceof Float64Array ? segs : packSegs(segs), n = F.length / 7;
+  const F = segs instanceof Float64Array ? segs : packSegs(segs);
+  return rollAt(P, Rs, F, nearOf(P, Rs, F));
+}
+// Only objects within 2 Rs can touch a sphere that touches P
+function nearOf(P, Rs, F) {
+  const n = F.length / 7, R4 = 4 * Rs * Rs, near = [];
+  for (let i = 0; i < n; i++) if (d2(F, i * 7, P[0], P[1], P[2]) < R4) near.push(i * 7);
+  return near;
+}
+function rollAt(P, Rs, F, near) {
   // (an object a quarter of a percent inside the radius still lets the sphere by: a point exactly
   // on the protected zone's surface counts as exposed)
-  const R2 = Rs * Rs * 0.995, Re = Math.sqrt(R2), zMin = Rs - P[2], R4 = 4 * Rs * Rs;
-  // Only objects within 2 Rs can touch a sphere that touches P; the last one that blocked a
-  // direction is tried first on the next, as neighbouring directions are mostly blocked by it
-  const near = [];
-  for (let i = 0; i < n; i++) if (d2(F, i * 7, P[0], P[1], P[2]) < R4) near.push(i * 7);
+  const R2 = Rs * Rs * 0.995, Re = Math.sqrt(R2), zMin = Rs - P[2];
+  // The last object that blocked a direction is tried first on the next, as neighbouring
+  // directions are mostly blocked by it
   const dirs = zMin < 0 ? DIRS_ALL : DIRS, lim = -Rs * ANG;
   // The directions where the sphere came within Rs·ANG of free, by an upper bound on how far it
   // was held off (the object found first, not always the one holding it furthest)
@@ -194,14 +201,51 @@ function margin(x, y, z, Rs, Re, F, near, thr) {
    reaches (ex), the count, the exposed points, and the protected zone's surface on demand. Kept
    with the scene, so the checks and the views roll the sphere once per edit. */
 const studies = new WeakMap();
+/* A point's answer rests on its height, the radius and the objects near it, in their order, as
+   they stand from it, and nothing else: the ground is level and the sphere rolls the same way
+   anywhere along it. The answers of the study before are kept under those (to a micrometre), so
+   an edit rolls the sphere again only at the points whose surroundings it changed, and a bay put
+   in, which moves the bays after it along unchanged, leaves theirs as they were. */
+let memo = new Map();
+// Each segment's own shape (its height and its run), hashed once a study
+function shapes(F) {
+  const n = F.length / 7, H = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = i * 7;
+    let a = 0x811c9dc5;
+    for (let j = 2; j < 6; j++) a = Math.imul(a ^ Math.round(F[o + j] * 1e6), 0x01000193);
+    H[i] = a;
+  }
+  return H;
+}
+function pointKey(P, Rs, near, F, H) {
+  let a = 0x811c9dc5, b = 0x9747b28c;
+  const px = P[0], py = P[1];
+  for (let i = 0; i < near.length; i++) {
+    const o = near[i], h = H[o / 7], x = Math.round((F[o] - px) * 1e6), y = Math.round((F[o + 1] - py) * 1e6);
+    a = Math.imul(a ^ h, 0x01000193); a = Math.imul(a ^ x, 0x01000193); a = Math.imul(a ^ y, 0x01000193);
+    b = Math.imul(b ^ h, 0x5bd1e995); b ^= b >>> 13; b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; b = Math.imul(b ^ y, 0x5bd1e995); b ^= b >>> 13;
+  }
+  return Math.round(P[2] * 1e6) + ',' + Rs + '|' + near.length + ':' + (a >>> 0).toString(36) + ':' + (b >>> 0).toString(36);
+}
 export function study(S, Rs, step = 2) {
   let m = studies.get(S);
   if (!m) studies.set(S, m = new Map());
   const key = Rs + ':' + step;
   if (m.has(key)) return m.get(key);
-  const segs = earthed(S), F = packSegs(segs), runs = liveRuns(S, step), exposed = [];
+  const segs = earthed(S), F = packSegs(segs), H = shapes(F), runs = liveRuns(S, step), exposed = [], seen = new Map();
   let n = 0;
-  for (const r of runs) r.ex = r.pts.map(P => { n++; if (!exposedAt(P, Rs, F)) return false; exposed.push(P); return true; });
+  for (const r of runs) r.ex = r.pts.map(P => {
+    n++;
+    const near = nearOf(P, Rs, F), k = pointKey(P, Rs, near, F, H);
+    let ex = seen.get(k);
+    if (ex === undefined) ex = memo.get(k);
+    if (ex === undefined) ex = !!rollAt(P, Rs, F, near);
+    seen.set(k, ex);
+    if (ex) exposed.push(P);
+    return ex;
+  });
+  memo = seen;
   let surf = null;
   const st = { Rs, step, segs, runs, n, exposed, surface: () => surf || (surf = surface(segs, runs, Rs)) };
   m.set(key, st);

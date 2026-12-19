@@ -457,7 +457,7 @@ export function createStart(app, overlay, body) {
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
     pane.appendChild(grid);
-    pane.appendChild(h('div', { class: 'sdb-blank' }, h('p', { text: 'Or start from an empty site and drag in a switchyard, bays and plant yourself.' }),
+    pane.appendChild(h('div', { class: 'sdb-blank' }, h('p', { text: 'Or start from an empty site: draw its single line diagram first, voltage levels, bays and plant wired together, and Arrange lays the plan out from it.' }),
       h('button', { type: 'button', class: 'btn-secondary', text: 'Blank site', onclick: () => { app.blank(); close(); } })));
     return pane;
   }

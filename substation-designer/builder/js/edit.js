@@ -4,9 +4,9 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { newEl, newYard, nextId, figs, findAny } from './model.js';
-import { classOf, safety, oilClearance } from './classes.js';
-import { eqFits, itemFits } from './rules.js';
-import { layout } from './layout.js';
+import { classOf, safety, oilClearance, mvClass, levelsFor } from './classes.js';
+import { eqFits, itemFits, itemFoot } from './rules.js';
+import { layout, layoutItem } from './layout.js';
 import { gap, run, legOff, lenOf, diameterGeom, diameterEq } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { isIndoor } from './indoor.js';
@@ -42,6 +42,12 @@ function nextName(y, kind, preferred) {
   return base + ' ' + n;
 }
 
+// The breaker a yard's bays use: a dead tank where most of them have one
+export function yardBreaker(y) {
+  let live = 0, dead = 0;
+  for (const b of y.bays) for (const e of b.eq) { if (e.type === 'cb') live++; else if (e.type === 'cbdt') dead++; }
+  return dead > live ? 'cbdt' : 'cb';
+}
 /* The equipment of a new bay of this kind, for the yard it joins: tied to the yard's busbars the
    way its scheme ties them. */
 export function bayEquipment(d, y, kind, side) {
@@ -79,16 +85,22 @@ export function bayEquipment(d, y, kind, side) {
     if (other) eq.push(newEl(d, 'ds', R2(out[out.length - 1].x + gap(c, list[list.length - 1], { type: 'ds' })), { bus: other.id, desig: 'Q2', link: { from: out[out.length - 1].id }, P: { variant: pg ? 'cb' : o.dsType } }));
     return eq;
   }
-  const list = [{ type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }];
-  if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, (c.Um || 145) >= 72.5 ? { type: 'cvt', desig: 'T5' } : { type: 'vt', desig: 'T5' }, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+  /* The feeder's run as the Quick Builder makes it for this yard: the yard's breaker (a dead tank
+     breaker carries its own CTs), a line trap on a line from 220 kV, CVTs from 72.5 kV and an
+     inductive VT below, so a bay added later stands like the bays beside it */
+  const cbT = yardBreaker(y), withCT = cbT === 'cb';
+  const vt = (c.Um || 145) >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
+  const list = [{ type: cbT, desig: 'Q0' }].concat(kind === 'tx' && c.kv === 33 ? [vt] : [], withCT ? [{ type: 'ct', desig: 'T1' }] : []);
+  if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'post', phases: 'L1L2' } }] : []), vt, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
   else if (kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
   else if (kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
   eq.push(...run(d, c, front + (head ? gap(c, head, list[0]) : 0), list));
   // A transfer busbar: bypass to the line side by a span over the main busbar
   if (y.scheme === 'mtb' && buses.length >= 2) {
     const tr = buses.find(b => b.id !== tied[0].id);
-    const src = eq.find(e => e.desig === 'Q9') || eq.find(e => e.type === 'ct');
-    if (tr && src) eq.push(newEl(d, 'ds', R2(bx(tr) / 2), { bus: tr.id, desig: 'Q7', link: { from: src.id }, P: { variant: pg ? 'cb' : o.dsType } }));
+    const src = eq.find(e => e.desig === 'Q9') || eq.find(e => e.type === 'ct') || eq.find(e => e.type === 'cb' || e.type === 'cbdt');
+    // (a pantograph right under the transfer busbar, normally open, as the Quick Builder has it)
+    if (tr && src) eq.push(newEl(d, 'ds', R2(bx(tr)), { bus: tr.id, desig: 'Q7', link: { from: src.id }, P: { variant: 'pg', state: 'open' } }));
   }
   return eq;
 }
@@ -111,14 +123,20 @@ function panelEquipment(d, y, kind) {
   return at([...head, ...mid, { type: 'es', desig: 'Q8' }, { type: 'cse', desig: 'X1' }]);
 }
 
+/* A bay added at a column of the single line diagram (opts.insert): the bays from that column on
+   move along one, with what they feed and their kiosks, so the new bay takes its place in the row.
+   opts.feeds: the plant it connects to (no transformer is made for it); opts.name its name. */
 export function addBay(d, yardId, kind, opts = {}) {
   const y = d.yards.find(v => v.id === yardId) || d.yards[0];
   if (!y) return null;
   const side = opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' && !isIndoor(y) ? -1 : 1);
-  const col = freeCol(y, opts.col);
-  const bay = { id: nextId(d, 'b'), name: nextName(y, kind), kind, col, side, eq: bayEquipment(d, y, kind, y.scheme === 'bh' ? 1 : side) };
+  let col;
+  if (opts.insert != null) { col = Math.max(0, Math.round(opts.insert)); if (usedCols(y).has(col)) shiftCols(d, y, col, 1); }
+  else col = freeCol(y, opts.col);
+  const bay = { id: nextId(d, 'b'), name: opts.name || nextName(y, kind), kind, col, side, eq: bayEquipment(d, y, kind, y.scheme === 'bh' ? 1 : side) };
   if (y.scheme === 'bh') bay.side = 1;
   y.bays.push(bay);
+  if (!isIndoor(y)) retie(y, bay);
   if (isIndoor(y)) {
     // The panel hangs on the busbar section its place in the line-up is on (the nearest, past
     // the end of the board), and that section runs on to take it
@@ -132,7 +150,8 @@ export function addBay(d, yardId, kind, opts = {}) {
     }
     // An incomer is fed from the LV side of a transformer of its voltage no other bay takes; on
     // the higher voltage side of an indoor substation, the panel feeds a transformer's HV side
-    if (kind === 'tx') {
+    if (kind === 'tx' && opts.feeds) { bay.feeds = Object.assign({}, opts.feeds); if (bay.feeds.w === 'hv') { if (!opts.name) bay.name = nextName(y, 'txf'); bay.eq = bay.eq.filter(e => e.type !== 'vt'); } }
+    else if (kind === 'tx') {
       const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
       const free = w => d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':' + w) && i.P && Math.abs(+i.P[w] - y.kv) <= 0.15 * y.kv);
       const lv = free('lv'), hv = !lv && free('hv');
@@ -141,8 +160,122 @@ export function addBay(d, yardId, kind, opts = {}) {
     }
     return bay.id;
   }
-  if (kind === 'tx') addTransformerFor(d, y, bay);
+  if (opts.feeds) bay.feeds = Object.assign({}, opts.feeds);
+  else if (kind === 'tx') addTransformerFor(d, y, bay);
   return bay.id;
+}
+
+/* The bays of a yard from column `from` on move along n columns, the busbar ranges with them (a
+   busbar section that starts at that column keeps its start and runs on over the new columns);
+   outdoors, the plant they feed (and its earthing resistor) and the kiosks that serve only them
+   move the same way. Gives the ids of the bays moved. */
+export function shiftCols(d, y, from, n) {
+  const moved = new Set();
+  for (const b of y.bays) if (b.col >= from) { b.col += n; moved.add(b.id); }
+  for (const u of y.buses) { if (u.from != null && u.from > from) u.from += n; if (u.to != null && u.to >= from) u.to += n; }
+  if (!moved.size || isIndoor(y)) return moved;
+  const r = y.rot * D2R, du = n * figs(y).W, go = new Set();
+  // (plant that stands at the end of a bay of this yard: a transformer fed from a lower yard stays)
+  const here = id => { const it = d.items.find(i => i.id === id); return it && (!it.yard || it.yard === y.id); };
+  for (const b of y.bays) if (moved.has(b.id) && b.feeds && b.feeds.item && here(b.feeds.item)) go.add(b.feeds.item);
+  for (const it of d.items) if (go.has(it.id) && it.ner) go.add(it.ner);
+  for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length && it.bays.every(id => moved.has(id)))) {
+    it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
+  }
+  return moved;
+}
+
+/* A bay's busbar ties, after it moves along a sectionalised busbar: a tie to a section that does
+   not reach its column goes to the section of that busbar row that does, else the section it is
+   tied to runs on one column to take it (a bay put in right beside its end). */
+export function retie(y, bay) {
+  const covers = (u, col) => (u.from == null || col >= u.from) && (u.to == null || col <= u.to);
+  for (const e of bay.eq) {
+    const u = e.bus && y.buses.find(v => v.id === e.bus);
+    if (!u || covers(u, bay.col)) continue;
+    const alt = y.buses.find(v => v !== u && Math.abs(v.s - u.s) < 0.01 && covers(v, bay.col));
+    if (alt) e.bus = alt.id;
+    else if (u.to != null && u.to === bay.col - 1) u.to = bay.col;
+    else if (u.from != null && u.from === bay.col + 1) u.from = bay.col;
+  }
+  if (bay.bus && !bay.inline) { const u = y.buses.find(v => v.id === bay.bus); if (u && !covers(u, bay.col)) { const alt = y.buses.find(v => Math.abs(v.s - u.s) < 0.01 && covers(v, bay.col)); if (alt) bay.bus = alt.id; } }
+}
+
+/* Bays of one yard put in a new order along the busbars (the single line diagram's order): they
+   keep the columns they had between them, given out in the new order, so only the bays between
+   the old place and the new one move, each with what it feeds. Gives the ids that moved. */
+export function reorderBays(d, yardId, ids) {
+  const y = d.yards.find(v => v.id === yardId);
+  if (!y) return [];
+  const bays = ids.map(id => y.bays.find(b => b.id === id)).filter(b => b && !b.inline);
+  const slots = bays.map(b => b.col).sort((a, b) => a - b), W = figs(y).W, r = y.rot * D2R, out = [];
+  bays.forEach((b, i) => {
+    const dc = slots[i] - b.col;
+    if (!dc) return;
+    b.col = slots[i];
+    out.push(b.id);
+    if (!isIndoor(y)) {
+      retie(y, b);
+      const fed = b.feeds && b.feeds.item && d.items.find(i => i.id === b.feeds.item);
+      const go = new Set(fed && (!fed.yard || fed.yard === y.id) ? [fed.id] : []);
+      for (const it of d.items) if (go.has(it.id) && it.ner) go.add(it.ner);
+      for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length === 1 && it.bays[0] === b.id)) {
+        it.x = R2(it.x + dc * W * Math.cos(r)); it.y = R2(it.y + dc * W * Math.sin(r));
+      }
+    }
+  });
+  return out;
+}
+
+/* A bay's equipment in a new order along it (the single line diagram's order, busbar side first):
+   the pieces keep the places they had between them, given out in the new order, and what follows
+   moves out only as far as the working clearance asks. Busbar ties and spans keep theirs. */
+export function reorderEq(d, bayId, ids) {
+  const f = findAny(d, bayId);
+  if (!f || f.kind !== 'bay') return [];
+  const bay = f.bay, c = figs(f.yard);
+  const list = ids.map(id => bay.eq.find(e => e.id === id)).filter(e => e && !e.bus && !e.link);
+  const slots = list.map(e => e.x).sort((a, b) => a - b), out = [];
+  list.forEach((e, i) => { if (Math.abs(e.x - slots[i]) > 1e-6) { e.x = slots[i]; out.push(e.id); } });
+  if (isIndoor(f.yard)) return out;
+  // Then out from the busbar, each clear of the one before it
+  const sorted = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
+  for (let i = 1; i < sorted.length; i++) {
+    const need = R2(sorted[i - 1].x + gap(c, sorted[i - 1], sorted[i]));
+    if (sorted[i].x < need - 0.01) { sorted[i].x = need; if (!out.includes(sorted[i].id)) out.push(sorted[i].id); }
+  }
+  return out;
+}
+
+/* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
+   centred on its column, its near side 2.5 m past the bay's last piece. */
+export function placeAtEnd(d, y, bay, it) {
+  if (isIndoor(y)) return false;
+  const c = figs(y), yaw = y.rot * D2R;
+  const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
+  it.rot = (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360;
+  it.x = 0; it.y = 0; it.yard = y.id;
+  let near = -2;
+  try {
+    const R = layoutItem(d, it).items[it.id];
+    if (R) { const ox = -Math.sin(yaw) * bay.side, oy = Math.cos(yaw) * bay.side; near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy)); }
+  } catch (e) { /* a plain allowance */ }
+  const sx = last + 2.5 - near, u = (bay.col + 0.5) * c.W, sv = bay.side * sx;
+  it.x = R2(y.x + u * Math.cos(yaw) - sv * Math.sin(yaw)); it.y = R2(y.y + u * Math.sin(yaw) + sv * Math.cos(yaw));
+  return true;
+}
+
+/* An indoor switchboard of a medium voltage: metal-clad to 24 kV, gas-insulated above, one busbar. */
+export function addBoard(d, kv, at) {
+  const cl = kv < 30 ? mvClass(kv) : classOf(kv);
+  const y = newYard(d, cl.kv, { scheme: 'sbb', x: at ? at[0] : 10, y: at ? at[1] : 10, name: cl.kv + ' kV switchgear' });
+  if (cl.kv !== y.kv) { const top = levelsFor(cl.Um).slice(-1)[0]; Object.assign(y, { kv: cl.kv, Um: cl.Um, LI: top.LI, SI: 0 }); }
+  y.indoor = cl.Um > 24 ? 'gis' : 'mc';
+  y.buses.push({ id: nextId(d, 'u'), name: cl.kv + ' kV bus', s: 0 });
+  let name = y.name, n = 2; while (d.yards.some(v => v.name === name)) name = y.name + ' ' + n++;
+  y.name = name;
+  d.yards.push(y);
+  return y.id;
 }
 
 /* A transformer at the end of a transformer bay, its HV side to the bay, and the bay fed to it. */

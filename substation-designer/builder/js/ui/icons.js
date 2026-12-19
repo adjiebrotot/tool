@@ -35,6 +35,7 @@ const P = {
   'bay:spare': '<path d="M6 3h12v18H6z" stroke-dasharray="2.6 2.2"/><path d="M12 9v6M9 12h6"/>',
   bus: '<path d="M2.5 7h19M2.5 12h19M2.5 17h19"/><path d="M6 7v-3M12 12V4M18 17V4" stroke-width="1.2"/>',
   yard: '<path d="M3 20V8M10 20V8M14 20V8M21 20V8M2 9h9M13 9h9M2 13h20"/><path d="M6.5 13v4M17.5 13v4"/>',
+  board: '<rect x="3" y="4.5" width="18" height="15" rx="1"/><path d="M9 4.5v15M15 4.5v15M4.8 8.5h2.4M10.8 8.5h2.4M16.8 8.5h2.4"/><circle cx="6" cy="14" r="1.1"/><circle cx="12" cy="14" r="1.1"/><circle cx="18" cy="14" r="1.1"/>',
   site: '<path d="M3 5h18v14H3z" stroke-dasharray="3 1.6 1 1.6"/><path d="M7 9h10v6H7z"/>',
   design: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M13 21v-6h8M13 18h8"/>',
 };

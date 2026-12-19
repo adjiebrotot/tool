@@ -10,10 +10,11 @@ import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, eqFits } from './rules.js';
 import { blankDesign, normalise, findAny, clone } from './model.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
-import { CLASSES } from './classes.js';
 import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
+import * as SL from './sldedit.js';
+import { arrange, isFresh } from './arrange.js';
 import * as NET from './net.js';
 import { applyGrip, gateAt } from './grips.js';
 import * as OL from './outline.js';
@@ -39,12 +40,21 @@ const app = {
 window.SDB = app;
 
 /* ---- Changes ---- */
+// Rules about where things stand on the plan: a change made on the single line diagram does not
+// wait for them (its plan is provisional until Arrange lays it out)
+const PLACE_RULES = new Set(['road-over', 'stands-on', 'in-bay']);
 app.commit = function (label, fn, opts = {}) {
   const before = JSON.stringify(app.d);
+  // What the single line diagram shows of each part, to see what this change does to it (sldedit.js)
+  const sig0 = opts.track === false || opts.style ? null : SL.sigOf(app.d);
+  const onSld = app.view === 'sld' || !!opts.sld;
   let res;
+  laid = null;
   try { res = fn(app.d); }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
-  if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
+  const after = JSON.stringify(app.d), pre = laid && laid.key === after ? laid.S : null;
+  laid = null;
+  if (after === before) { refresh(opts); return res; }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
   let scene, rules;
   // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were
@@ -52,9 +62,10 @@ app.commit = function (label, fn, opts = {}) {
   else if (!opts.force) {
     let nb = [];
     try {
-      scene = layout(app.d);
+      scene = pre || layout(app.d);
       rules = ruleIssues(app.d, scene);
       nb = newBlocks(app.rules || [], rules);
+      if (onSld) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
@@ -63,6 +74,8 @@ app.commit = function (label, fn, opts = {}) {
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
   app.last = { key: opts.merge || null, t: now };
   app.redo = [];
+  if (sig0) SL.track(app.d, sig0, onSld);
+  if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
   refresh(opts, scene, rules);
   save();
   return res;
@@ -91,10 +104,13 @@ app.load = function (design, label, opts = {}) {
     }
     app.sel = null;
     if (opts.qb) app.qb = opts.qb;
-  }, { force: true, view: 'plan', fit: true });
+  }, { force: true, view: opts.view || 'plan', fit: true, track: false });
   if (had) toast(label, 'ok', true); else toast(label);
 };
-app.blank = function () { app.load(blankDesign(), 'A blank site'); };
+/* An empty site starts on the single line diagram, the way a substation is designed: the circuit
+   first, then Arrange lays out the plan from it */
+const blankSld = () => Object.assign(blankDesign(), { arr: { fresh: true } });
+app.blank = function () { app.load(blankSld(), 'A blank site', { view: 'sld' }); };
 
 /* ---- Layout, checks, redraw ---- */
 let schedDirty = true, stageStale = false;
@@ -114,6 +130,7 @@ function refresh(opts = {}, scene, rules) {
   else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
   else stage.render({ fit: opts.fit });
   rsNote();
+  arrNote();
   if (!opts.keepPanel) inspector.render();
   const n = renderChecks(app, $('sdbChecks'));
   badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
@@ -138,13 +155,16 @@ function emptyMsg() {
   if (app.view === '3d') return;
   const empty = !app.d.yards.length && !app.d.items.length;
   m.hidden = !empty;
-  if (empty && !m.dataset.empty) {
-    m.dataset.empty = '1';
+  const k = app.view === 'sld' ? 'sld' : 'plan';
+  if (empty && m.dataset.empty !== k) {
+    m.dataset.empty = k;
     m.innerHTML = '';
     const box = document.createElement('div');
     box.className = 'sdb-card';
     box.style.cssText = 'padding:16px 18px;text-align:left;box-shadow:var(--shadow-lg)';
-    box.innerHTML = '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Drag a Switchyard in from Components, then its bays, or let the Quick Builder lay one out.</p>';
+    box.innerHTML = k === 'sld'
+      ? '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Draw the single line diagram first. Drag a Voltage level in from Components, then its bays and plant, and drag from the free end of a bay to what it connects to. Arrange then lays out the plan from it.</p>'
+      : '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Drag a Switchyard in from Components, then its bays, or let the Quick Builder lay one out.</p>';
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn-primary'; b.textContent = 'Open Quick start';
     b.addEventListener('click', () => start.open());
@@ -233,6 +253,8 @@ function setView(v, quiet) {
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  if (app.palette) app.palette.sync();
+  if (was === 'sld' && v !== 'sld' && !quiet) arrNudge();
   $('sdbPlanbar').hidden = v !== 'plan';
   $('sdbViewbar').hidden = v !== 'sec';
   $('sdbCambar').hidden = v !== '3d';
@@ -262,17 +284,15 @@ function selBay() {
   const f = app.sel && findAny(app.d, app.sel);
   return f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null;
 }
-function nextKv() {
-  if (!app.d.yards.length) return 132;
-  const lo = Math.min(...app.d.yards.map(y => y.kv));
-  const down = CLASSES.filter(c => c.kv < lo).map(c => c.kv);
-  return down.length ? (down.includes(33) && lo >= 110 ? 33 : down[down.length - 1]) : lo;
-}
+const nextKv = () => SL.nextKv(app.d);
 // Grow the land round what was just added, so a one-click add never lands outside the fence.
+// (where the land already fits, the layout it was measured on is the one the change is checked on)
+let laid = null;
 function growLand(d) {
   const before = d.site.W + 'x' + d.site.D;
-  const S = layout(d);
+  const S = layout(d), key = JSON.stringify(d);
   E.fitLand(d, S, extent(d, S), false);
+  laid = JSON.stringify(d) === key ? { key, S } : null;
   return before !== d.site.W + 'x' + d.site.D ? d.site.W + ' × ' + d.site.D + ' m' : '';
 }
 function ensureYard(d) {
@@ -329,6 +349,7 @@ app.addItem = function (type, at) {
   if (id) app.select(id);
 };
 app.addPart = function (part) {
+  if (app.view === 'sld') { sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
   if (part.kind === 'bay') app.addBay(part.type);
   else if (part.kind === 'bus') app.addBus();
@@ -432,6 +453,7 @@ function dropTarget(part, at) {
   return { yard: y, spot: spot ? { col: spot.col, side: spot.side } : {} };
 }
 app.dropPart = function (part, at) {
+  if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
@@ -451,6 +473,7 @@ function ownerIds(d) {
   return s;
 }
 app.previewDrop = function (part, at) {
+  if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
   if (t.warn) return { warn: t.warn };
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
@@ -493,6 +516,117 @@ app.previewDrop = function (part, at) {
   if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
   return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
 };
+
+/* ---- The single line diagram, edited like a diagram (sldedit.js) ----
+   A part dropped where it goes in the circuit, a wire drawn from a free end to what it connects
+   to, a bay or a piece of equipment dragged to its place in the order. Each is one undo step;
+   what it adds or changes is marked for Arrange to lay out on the plan. */
+const sldHit = () => (stage.map && stage.map.kind === 'sld' && stage.map.sld) || null;
+function sldApply(part, t, quiet) {
+  let res = null, grown = '';
+  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); if (res.id) grown = growLand(d); return res.id; }, { sld: true, label: () => res.label });
+  if (!id) return null;
+  app.select(id);
+  if (!quiet) toast(res.text + '.' + (grown ? ' The land grew to ' + grown + '.' : ''), 'ok', true);
+  return id;
+}
+// A click on a part in Components, on the diagram: into what is selected, or at the end
+function sldAdd(part) {
+  const f = app.sel && findAny(app.d, app.sel);
+  const y = selYard(), bay = selBay();
+  let t;
+  if (part.kind === 'yard' || part.kind === 'board') t = { kind: part.kind };
+  else if (part.kind === 'bus') {
+    if (y && y.indoor) { toast('A switchboard has one busbar, sectioned by its bus section panels.', 'warn'); return; }
+    t = { kind: 'bus', yard: y ? y.id : null };
+  } else if (part.kind === 'bay') t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined };
+  else if (part.kind === 'eq') {
+    if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
+    const by = findAny(app.d, bay.id).yard, type = part.brk ? SL.breakerOf(by) : part.type;
+    const fit = eqFits(by, bay, type);
+    if (fit && fit.level === 'block') { toast(fit.text, 'warn'); return; }
+    t = { kind: 'eq', bay: bay.id, type, after: f && f.kind === 'el' && f.bay.id === bay.id && !(DEFS[type] && DEFS[type].role === 'end') ? f.el.id : undefined };
+  } else if (part.kind === 'item' && part.type === 'ner') {
+    const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
+    if (!tx) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
+    if (tx.ner && app.d.items.some(i => i.id === tx.ner)) { toast(tx.desig + ' has its earthing resistor already.', 'warn'); return; }
+    t = { kind: 'ner', tx: tx.id };
+  } else if (part.kind === 'item' && SL.PLANT.includes(part.type)) {
+    if (bay && !(bay.feeds && app.d.items.some(i => i.id === bay.feeds.item)) && !bay.inline && bay.kind !== 'coupler' && bay.kind !== 'spare') t = { kind: 'feed', type: part.type, bay: bay.id };
+    else if (f && f.kind === 'bus') t = { kind: 'busBay', type: part.type, yard: f.yard.id, bus: f.bus.id, insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 };
+    else t = { kind: 'loose', type: part.type };
+  } else { toast('That part belongs on the plan.', 'warn'); return; }
+  sldApply(part, t);
+}
+/* A preview on the diagram: the change made on a copy, whose diagram the ghost is drawn from. Its
+   result stays while the target is the same, so a drag over the diagram costs one layout a target. */
+let sldPv = { key: '', res: null };
+function sldPreview(t, make) {
+  if (t.warn != null) return { warn: t.warn || '' };
+  const key = app.rev + '|' + JSON.stringify(t);
+  if (sldPv.key === key) return sldPv.res;
+  const d = clone(app.d);
+  let res, S;
+  try { res = make(d, t); if (!res || !res.id) return { warn: 'That cannot go there.' }; S = layout(d); }
+  catch (e) { return { warn: e && e.message ? e.message : 'That cannot go there.' }; }
+  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !PLACE_RULES.has(f.rule)); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
+  const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
+  // A wire adds nothing: what it connects lights up, and the diagram shows the new connection
+  const lit = ids.length ? ids : [res.id];
+  const out = { S, d, id: res.id, ids: lit, moved: [], target: res.target || (t.bay || t.item || null), text: res.text };
+  sldPv = { key, res: out };
+  return out;
+}
+// A wire from a free end ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
+app.previewWire = function (from, at) {
+  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at), (d, t) => SL.applyWire(d, t));
+};
+app.connect = function (from, at) {
+  const t = SL.wireTarget(app.d, sldHit(), from, at);
+  if (t.warn != null) { if (t.warn) toast(t.warn, 'warn'); return null; }
+  let res = null;
+  const id = app.commit('Connect', d => { res = SL.applyWire(d, t); return res.id; }, { sld: true, label: () => res.label });
+  if (id) { app.select(id); toast(res.text + '.', 'ok', true); }
+  return id;
+};
+// A bay dragged along its busbars, a piece of equipment along its bay: the order it would take
+app.sldBayOrder = (bayId, m) => SL.bayOrder(app.d, sldHit(), bayId, m);
+app.sldEqOrder = (elId, m) => SL.eqOrder(app.d, sldHit(), elId, m);
+app.reorder = function (o) {
+  if (!o) return;
+  app.commit(o.label, d => { if (o.yard) E.reorderBays(d, o.yard, o.ids); else E.reorderEq(d, o.bay, o.ids); }, { sld: true });
+};
+
+/* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ---- */
+const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
+app.arrange = function () {
+  if (!app.d.yards.length && !app.d.items.length) { toast('Draw the single line diagram first: there is nothing to lay out yet.', 'warn'); return null; }
+  if (!arrDue()) { toast('The plan matches the single line diagram already.'); return null; }
+  let rep = null;
+  app.commit('Arrange the plan', d => { rep = arrange(d); }, { force: true, fit: true, track: false });
+  // (the line that said the plan was behind is put away with it)
+  if (rep && arrToast) { arrToast.remove(); arrToast = null; }
+  if (rep) toast(rep.text, rep.warn ? 'warn' : 'ok', true);
+  return rep;
+};
+// The Arrange buttons, and the views that are behind the diagram: marked while the plan is behind
+let arrToldRev = -1, arrToast = null;
+function arrNote() {
+  const n = SL.staleCount(app.d), due = arrDue();
+  const txt = !due ? '' : isFresh(app.d) ? 'Not laid out yet' : n === 1 ? '1 change on the diagram' : n + ' changes on the diagram';
+  for (const b of document.querySelectorAll('[data-arrange]')) {
+    b.classList.toggle('is-due', due);
+    b.title = !due ? 'The plan matches the single line diagram.' : isFresh(app.d) ? 'Lay out the plan from the single line diagram, the way the Quick Builder lays out its own.' : 'Lay out the plan from the single line diagram: ' + txt + '. What is placed already moves only as far as its clearances ask.';
+  }
+  for (const nEl of document.querySelectorAll('[data-arr-note]')) { nEl.textContent = txt; nEl.hidden = !txt; }
+  for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.classList.toggle('is-due', due && b.dataset.view !== 'sld');
+}
+// Leaving the diagram with the plan behind it: one line says so, once a change
+function arrNudge() {
+  if (!arrDue() || arrToldRev === app.rev) return;
+  arrToldRev = app.rev;
+  arrToast = toast(isFresh(app.d) ? 'The plan is not laid out yet. Arrange lays it out from the single line diagram.' : 'The single line diagram changed. Arrange lays the plan out to match it.', 'warn');
+}
 
 app.remove = function (id) {
   const f = findAny(app.d, id);
@@ -580,6 +714,7 @@ function toast(msg, sev = 'ok', withUndo) {
   box.appendChild(t);
   requestAnimationFrame(() => t.classList.add('show'));
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, withUndo ? 6000 : 3500);
+  return t;
 }
 
 /* ---- Persist: the design in the mini cache, as one object ---- */
@@ -601,7 +736,9 @@ const drawStyle = createDrawStyle(app);
 app.drawStyle = drawStyle;
 app.openDrawStyle = () => drawStyle.open();
 app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !== '3d') stage.render(); } };
-createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
+const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
+app.palette = palette;
+for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
 
 // Tabs
 let activeTab = 'props';
@@ -705,7 +842,7 @@ $('sdbOpenInput').addEventListener('change', e => {
 $('sdbClear').addEventListener('click', () => {
   if (!app.d.yards.length && !app.d.items.length) return;
   if (!confirm('Clear the whole design? Undo brings it back.')) return;
-  app.load(blankDesign(), 'Cleared the design');
+  app.load(blankSld(), 'Cleared the design', { view: 'sld' });
 });
 
 // Export menu

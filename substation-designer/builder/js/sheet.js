@@ -307,7 +307,8 @@ function drawSLD(S, d, opts) {
   out.push('</svg>');
   let svg = out.join('');
   if (opts.idp) svg = svg.replace(/\bsdClip(\w*)\b/g, opts.idp + 'Clip$1');
-  const map = { k: L.k, ox: L.ox, oy: L.oy, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], kind: 'sld', V };
+  // (sld: where the bays, symbols, free ends and windings are, in the diagram's own units)
+  const map = { k: L.k, ox: L.ox, oy: L.oy, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], kind: 'sld', V, sld: L.scn.hit };
   return { svg, map };
 }
 

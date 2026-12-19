@@ -249,9 +249,9 @@ function candidate(o) {
   return { d, fit };
 }
 
-function sizeSwitchgear(y) {
+function sizeSwitchgear(y, only) {
   const c = figs(y), sf = safety(y);
-  for (const bay of y.bays) for (const el of bay.eq) {
+  for (const bay of y.bays) if (!only || only(bay)) for (const el of bay.eq) {
     // On the wider collector pitch, a compact dead tank would pull the
     // outer jumpers back into the neighbouring phase's collector.
     if (el.type === 'cbdt' && y.scheme === 'dbb') el.P.frame = 'pole';
@@ -1032,9 +1032,13 @@ function placeSecondary(ctx) {
   }
   let n = 0;
   const unplaced = [];
+  // (Arrange: kiosks for the bays in ctx.only alone, numbered on from those the site has)
+  const taken = new Set(d.items.flatMap(i => [i.id, i.desig]));
+  const nextK = () => { do n++; while (taken.has('mk' + n) || taken.has('K' + n)); };
   for (const B of S.bays) {
     const bay = B.bay, F = B.F;
     if (bay.kind === 'spare' || B.indoor) continue;   // (a panel's wiring is in its own low-voltage compartment)
+    if (ctx.only && !ctx.only.has(bay.id)) continue;
     for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
     const inv = v => { const dx = v[0] - F.origin[0], dy = v[1] - F.origin[1], c = Math.cos(F.yaw), s = Math.sin(F.yaw); return [dx * c + dy * s, -dx * s + dy * c]; };
     // Everything taken, as boxes in this bay's frame
@@ -1073,7 +1077,7 @@ function placeSecondary(ctx) {
     if (!at) { unplaced.push(B); continue; }
     const w = F.toWorld([at[0], at[1], 0]);
     const rot = ((F.yaw * 180 / Math.PI + 90 * at[2]) % 360 + 360) % 360;
-    n++;
+    nextK();
     d.items.push({ id: 'mk' + n, type: 'kiosk', x: R2(w[0]), y: R2(w[1]), rot: R2(rot), desig: 'K' + n, yard: B.yardId, bays: [bay.id], P: { L: KL, W: KW, H: 1.5 } });
     polys.push([[-hy, -hx], [hy, -hx], [hy, hx], [-hy, hx]].map(v => F.toWorld([at[0] + v[0], at[1] + v[1], 0])));
     }
@@ -1207,16 +1211,19 @@ function fitSite(ctx) {
   // switchboard in its building (indoor.js), the panels' backs and cable entries to the
   // transformers, its doors and feeder cables away from them
   let lvb = ctx.lvb || null;
-  if (o.txs > 0 && o.lvMode === 'indoor' && txs.length && !lvb) {
+  // (Arrange: ctx.board, a switchboard drawn on the single line diagram, goes where the builder's own would)
+  const own = ctx.board || null;
+  if (!lvb && (own || (o.txs > 0 && o.lvMode === 'indoor' && txs.length))) {
     const rot = sd > 0 ? 180 : 0, ux = rot ? -1 : 1;
     // Sections in the order the transformers stand along the board's u
     const order = txs.slice().sort((a, b) => ux * (a.x - b.x)).map(T => T.t.it);
-    const lvy = indoorBoard(ctx, order, c.kv >= 132 ? 2 : 1);
+    const lvy = own || indoorBoard(ctx, order, c.kv >= 132 ? 2 : 1);
     lvy.rot = rot;
     const H = houseOf(lineup(d, lvy)), Lb = H.L, Wb = H.W;
     let face = (o.roads ? roadOut : inner) + ROAD.setback;
     for (const T of txs) face = Math.max(face, out(edgeOut(T.tank)) + oilClearance(T.oil).other + 0.6);
-    const yc = sd * (face + Wb / 2), x0 = o.switchNearGate ? y.x + c.W : txs.reduce((a, T) => a + T.x, 0) / txs.length;
+    const bbH = txs.length ? null : extent(d, sc.S);
+    const yc = sd * (face + Wb / 2), x0 = o.switchNearGate ? y.x + c.W : txs.length ? txs.reduce((a, T) => a + T.x, 0) / txs.length : (bbH.x0 + bbH.x1) / 2;
     const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]));
     let at = null;
     for (let k = 0; k <= 400 && at == null; k++) {
@@ -1227,7 +1234,7 @@ function fitSite(ctx) {
     // The yard's origin from the building's centre: the house's middle in the yard frame, turned
     const um = (H.u0 + H.u1) / 2, smid = (H.s0 + H.s1) / 2;
     lvy.x = R2(at - ux * um); lvy.y = R2(yc - ux * smid);
-    d.yards.push(lvy);
+    if (!own) d.yards.push(lvy);
     lvb = { id: lvy.id, x: R2(at), y: R2(yc), yard: lvy, r: rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2) };
     ctx.lvb = lvb;
   }
@@ -1850,3 +1857,8 @@ export function extent(d, S = layoutPlant(d)) {
   if (!isFinite(b.x0)) return { x0: 0, y0: 0, x1: 10, y1: 10 };
   return b;
 }
+
+/* The builder's own steps, for Arrange (arrange.js) to lay out a design drawn on the single line
+   diagram the way the builder lays out its own: kiosks beside the breakers, the transformer row's
+   outlines, the civil works and the land round it all. */
+export { placeSecondary as placeKiosks, fitSite as siteWorks, sizeSwitchgear, txOutline, layoutPlant, itemBounds as plantBounds, ROAD };

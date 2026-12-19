@@ -15,14 +15,14 @@
   "light": {
    "name": "start",
    "theme": "light",
-   "duration": 20.72,
+   "duration": 21.13,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 10.06,
+     "t": 10.24,
      "label": "step 2"
     }
    ],
@@ -33,14 +33,14 @@
   "dark": {
    "name": "start",
    "theme": "dark",
-   "duration": 20.5,
+   "duration": 20.99,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 10.06,
+     "t": 10.15,
      "label": "step 2"
     }
    ],
@@ -145,22 +145,22 @@
   "light": {
    "name": "views",
    "theme": "light",
-   "duration": 19.77,
+   "duration": 21.81,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 4.73,
+     "t": 4.81,
      "label": "step 2"
     },
     {
-     "t": 7.93,
+     "t": 8.06,
      "label": "step 3"
     },
     {
-     "t": 11.32,
+     "t": 11.56,
      "label": "step 4"
     }
    ],
@@ -171,22 +171,22 @@
   "dark": {
    "name": "views",
    "theme": "dark",
-   "duration": 19.67,
+   "duration": 21.56,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 4.83,
+     "t": 4.79,
      "label": "step 2"
     },
     {
-     "t": 8.06,
+     "t": 8.08,
      "label": "step 3"
     },
     {
-     "t": 11.44,
+     "t": 11.57,
      "label": "step 4"
     }
    ],

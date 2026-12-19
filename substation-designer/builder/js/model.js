@@ -9,6 +9,8 @@
    bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }
+   arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
+                         (np) and added (nw) that the plan has not laid out yet; absent, none
    site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, ..., land?, fenceLine?, gateEdge?, geo? }
           land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
           the fence is set in from it by fence, as before they existed                        */
@@ -184,6 +186,9 @@ export function normalise(src) {
     if (it.type === 'road' && it.P && (it.P.e1 === 'bendL' || it.P.e1 === 'bendR')) bends.push({ item, sd: it.P.e1 === 'bendL' ? 1 : -1 });
   }
   d.seq = Math.max(num(src.seq, 1), maxId + 1);
+  // What the plan has not caught up with (arrange.js): absent, the plan is the design as it is
+  const arr = cleanArr(d, src.arr);
+  if (arr) d.arr = arr;
   migrateBends(d, bends);
   settleLand(d);
   return d;
@@ -212,6 +217,24 @@ function migrateBends(d, bends) {
       d.items.push(it);
     }
   }
+}
+
+/* The single line diagram drawn ahead of the plan. arr { np?, fresh? }: np, the owners added or
+   changed on the diagram since the plan was last arranged (ids, those still in the design);
+   fresh, a design begun on the diagram and never arranged, which Arrange lays out whole. */
+function cleanArr(d, a) {
+  if (!a || typeof a !== 'object') return null;
+  const out = {};
+  const have = new Set();
+  for (const y of d.yards) { have.add(y.id); for (const b of y.buses) have.add(b.id); for (const b of y.bays) { have.add(b.id); for (const e of b.eq) have.add(e.id); } }
+  for (const it of d.items) have.add(it.id);
+  for (const k of ['np', 'nw']) {
+    if (!Array.isArray(a[k])) continue;
+    const ids = [...new Set(a[k].filter(id => typeof id === 'string' && have.has(id)))].slice(0, 5000);
+    if (ids.length) out[k] = ids;
+  }
+  if (a.fresh === true) out.fresh = true;
+  return Object.keys(out).length ? out : null;
 }
 
 // Keep only parameters the component knows, as numbers or one of its options.

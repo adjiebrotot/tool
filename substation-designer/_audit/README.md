@@ -36,6 +36,13 @@ each standard and language writes them, every template draws in every look with 
 every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text left in English is listed.
 `WORDS=1` runs the last part alone, in seconds.
 
+Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
+diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator
+steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings, and
+every template edited on the diagram (a line bay put in between its first bays, a transformer on its
+busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
+what was added placed, and the transformers no edit touched where they stood.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 
