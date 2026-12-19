@@ -28,17 +28,18 @@ function viewName(S, view) {
   return 'view';
 }
 
-export function printSVG(S, d, view) {
-  return '<?xml version="1.0" encoding="UTF-8"?>\n' + draw(S, d, view, { print: true }).svg;
+// opts.rs: the rolling sphere drawn on the sheet, as the reader has it on screen
+export function printSVG(S, d, view, opts = {}) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + draw(S, d, view, { print: true, rs: !!opts.rs }).svg;
 }
 
-export function exportSVG(S, d, view) {
-  download(new Blob([printSVG(S, d, view)], { type: 'image/svg+xml' }), sheetFile(S, d, view) + '.svg');
+export function exportSVG(S, d, view, opts = {}) {
+  download(new Blob([printSVG(S, d, view, opts)], { type: 'image/svg+xml' }), sheetFile(S, d, view) + '.svg');
 }
 
-export function exportPNG(S, d, view) {
+export function exportPNG(S, d, view, opts = {}) {
   return new Promise((resolve, reject) => {
-    const out = draw(S, d, view, { print: true });
+    const out = draw(S, d, view, { print: true, rs: !!opts.rs });
     const [SW, SH] = [out.map.SW, out.map.SH];
     const pxmm = Math.min(6000 / Math.max(SW, SH), 8);
     const W = Math.round(SW * pxmm), H = Math.round(SH * pxmm);
@@ -64,8 +65,8 @@ export function exportPNGData(dataUrl, d) {
 }
 
 /* PDF: the browser prints the sheet at its true size (Save as PDF in the print dialog). */
-export function exportPDF(S, d, view) {
-  const out = draw(S, d, view, { print: true });
+export function exportPDF(S, d, view, opts = {}) {
+  const out = draw(S, d, view, { print: true, rs: !!opts.rs });
   const f = document.createElement('iframe');
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   f.setAttribute('aria-hidden', 'true');
@@ -80,8 +81,8 @@ export function exportPDF(S, d, view) {
   }, 250);
 }
 
-export function exportDXF(S, d, view) {
-  download(new Blob([dxf(S, d, view)], { type: 'application/dxf' }), sheetFile(S, d, view) + '.dxf');
+export function exportDXF(S, d, view, opts = {}) {
+  download(new Blob([dxf(S, d, view, { rs: !!opts.rs })], { type: 'application/dxf' }), sheetFile(S, d, view) + '.dxf');
 }
 
 export function exportCSV(S, d) {

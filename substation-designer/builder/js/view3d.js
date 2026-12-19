@@ -14,6 +14,7 @@ export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
 import * as OL from './outline.js';
+import { solidGeom } from './rolling.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -476,6 +477,81 @@ export function createView3d(app, host, msg) {
   // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
   let roofs = true;
   function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
+  // Rolling sphere (rolling.js): over the model while the switch is on, the surface the sphere
+  // cannot get under (a thin green tent over the yard, from the lowest switchyard's zone line up:
+  // lower down it spreads round every pole and says nothing), each switchyard's zone line at its
+  // height, and in red each stretch of busbar or conductor the sphere touches, a few with a ball
+  // that shows through, to find them by. Never in a GLB: that is made from the scene's prims,
+  // not from what the view adds.
+  let rsOn = false, rsMats = null;
+  function setRs(on) { rsOn = !!on; if (renderer) rebuild(true); }
+  function rsColours() {
+    if (!rsMats) return;
+    const g = cssColor('--accent2', '#1F7F63');
+    rsMats.canopy.color.copy(g); rsMats.zone.color.copy(g);
+    rsMats.hit.color.copy(cssColor('--negative-em', '#C6382F')); rsMats.mark.color.copy(rsMats.hit.color);
+  }
+  function rsLayer() {
+    const R = solidGeom(app.S, app.d), grp = new T.Group(), w = host.clientWidth || 1, hh = host.clientHeight || 1;
+    rsFree();
+    rsMats = {
+      canopy: new T.MeshLambertMaterial({ transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }),
+      zone: new L2.Mat({ linewidth: 2, worldUnits: false, fog: true }),
+      hit: new L2.Mat({ linewidth: 4, worldUnits: false, fog: true }),
+      mark: new T.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthTest: false, depthWrite: false }),
+    };
+    for (const k of ['zone', 'hit']) { rsMats[k].resolution.set(w, hh); lineMats.push(rsMats[k]); }
+    rsColours();
+    // The surface from the lowest zone line up: each cell's two triangles cut at that height
+    const sf = R.sf, L0 = R.zones.length ? Math.min(...R.zones.map(z => z.level)) : null;
+    if (sf && L0 != null) {
+      const { x0, y0, g, nx, ny, h } = sf, pos = [];
+      const P = (i, j) => [x0 + i * g, y0 + j * g, h[j * nx + i]];
+      const tri = (A, B, C) => {
+        // (the part of the triangle at or over L0: none, the whole, or a piece cut on the level)
+        const v = [A, B, C], out = [];
+        for (let k = 0; k < 3; k++) {
+          const p = v[k], q = v[(k + 1) % 3], pi = p[2] >= L0, qi = q[2] >= L0;
+          if (pi) out.push(p);
+          if (pi !== qi) { const t = (L0 - p[2]) / (q[2] - p[2]); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, L0]); }
+        }
+        for (let k = 1; k + 1 < out.length; k++) pos.push(...out[0], ...out[k], ...out[k + 1]);
+      };
+      for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+        const k = j * nx + i;
+        if (Math.max(h[k], h[k + 1], h[k + nx], h[k + nx + 1]) < L0) continue;
+        const a = P(i, j), b = P(i + 1, j), c = P(i, j + 1), e = P(i + 1, j + 1);
+        tri(a, b, e); tri(a, e, c);
+      }
+      if (pos.length) {
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        const mesh = new T.Mesh(geo, rsMats.canopy);
+        mesh.renderOrder = 2; mesh.raycast = () => {};
+        grp.add(mesh);
+      }
+    }
+    const lines = (pos, mat) => {
+      if (!pos.length) return;
+      const lg = new L2.Geo(); lg.setPositions(pos);
+      const ls = new L2.Seg(lg, mat);
+      ls.frustumCulled = false; ls.raycast = () => {}; ls.renderOrder = 3;
+      grp.add(ls);
+    };
+    const zp = [], hp = [];
+    for (const z of R.zones) for (const r of z.rings) for (let i = 0; i + 1 < r.length; i++) zp.push(r[i][0], r[i][1], z.level, r[i + 1][0], r[i + 1][1], z.level);
+    for (const l of R.hits) for (let i = 0; i + 1 < l.length; i++) hp.push(...l[i], ...l[i + 1]);
+    lines(zp, rsMats.zone);
+    lines(hp, rsMats.hit);
+    if (R.hits.length <= 12) for (const l of R.hits) {
+      const m = l[Math.floor(l.length / 2)], ball = new T.Mesh(new T.SphereGeometry(0.9, 16, 12), rsMats.mark);
+      ball.position.set(m[0], m[1], m[2]); ball.renderOrder = 4; ball.raycast = () => {};
+      grp.add(ball);
+    }
+    return grp;
+  }
+  function rsFree() { if (rsMats) { rsMats.canopy.dispose(); rsMats.mark.dispose(); rsMats = null; } }
 
   function cssColor(name, fallback) {
     const v = getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -600,6 +676,7 @@ export function createView3d(app, host, msg) {
       ground.grass.material.color.set(dark ? 0x6f7a69 : 0xcfd6c4);
       ground.yard.material.color.set(0xb0aa9c).multiplyScalar(dark ? 1.5 : 2.5);   // the rock texture averages mid grey
     }
+    rsColours();
   }
   function resize() {
     if (!renderer || !shown) return;
@@ -702,6 +779,8 @@ export function createView3d(app, host, msg) {
       ls.frustumCulled = false; ls.raycast = () => {};
       model.add(ls);
     }
+    if (rsOn) { try { model.add(rsLayer()); } catch (e) { console.error(e); } }
+    else rsFree();
     scene.add(model);
     // Ground: grass to the horizon, crushed rock inside the fence
     if (sk !== siteKey) {
@@ -1579,7 +1658,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, get shown() { return shown; },
+  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; } };
   app.view3d = api;
   return api;

@@ -6,6 +6,7 @@
 
 import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
 import { viewShapes, sldLaid } from './sheet.js';
+import { rsGeom, rsRuns } from './rolling.js';
 
 // Layers named the way utility CAD standards do: discipline-type (E electrical, S structural,
 // C civil, A architectural, G general annotation)
@@ -17,12 +18,17 @@ const LAYER = {
 };
 const caps = s => String(s).toUpperCase().replace(/(\d\s?)(KV|MM|KA|M)(?![A-Z0-9])/g, (m, a, u) => a + u.toLowerCase());
 
-export function dxf(S, d, view) {
+// opts.rs: the rolling sphere too (rolling.js), on layers of its own: the shielded zone's lines
+// (the plan's at each switchyard's height, an elevation's lowest reach of the sphere) and the
+// stretches the sphere reaches
+export function dxf(S, d, view, opts = {}) {
   if (view === 'sld') return sldDxf(S, d);
   const V = viewShapes(S, view, d);
+  const RS = opts.rs ? rsGeom(S, d, V) : null;
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
   const layers = new Map([['G-ANNO-TEXT', 7], ['C-SITE', 6], ['G-ANNO-CLRN', 30]]);
+  if (RS) { layers.set('G-LPS-ZONE', 3); layers.set('G-LPS-EXPD', 1); }
   for (const s of V.shapes) {
     const [name, colour] = layerOf(s);
     layers.set(name, colour);
@@ -65,8 +71,10 @@ export function dxf(S, d, view) {
       text([Lb.at[0], Lb.at[1]], h, Lb.text, 'G-ANNO-TEXT', Lb.kind === 'bay' ? (Lb.yaw || 0) * 180 / Math.PI : 0);
     }
   } else {
-    const xs = V.shapes.flatMap(s => s.pts ? s.pts.map(p => p[0]) : s.c ? [s.c[0]] : []);
-    const x0 = Math.min(...xs) - 3, x1 = Math.max(...xs) + 3;
+    // (a loop, not Math.min(...xs): a big switchyard's elevation has more points than a call takes)
+    let x0 = Infinity, x1 = -Infinity;
+    for (const s of V.shapes) for (const p of s.pts || (s.c ? [s.c] : [])) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; }
+    x0 -= 3; x1 += 3;
     g(0, 'LINE'); g(8, 'C-SITE'); g(10, n(x0)); g(20, 0); g(30, 0); g(11, n(x1)); g(21, 0); g(31, 0);
     if (V.kind === 'sec' && d.draw.clear !== false) {
       const H = V.bay.sf.H / 1000;
@@ -74,6 +82,15 @@ export function dxf(S, d, view) {
       text([x0, H + 0.15], 0.35, 'H = ' + H.toFixed(2) + ' m, minimum height of live parts', 'G-ANNO-CLRN');
       for (const R of V.bay.placed) text([R.el.x, 0.3 + Math.max(...R.term.flatMap(t => Object.values(t).map(v => v[2])), 1) + 0.8], 0.4, R.el.desig || R.defn.desig, 'G-ANNO-TEXT');
     }
+  }
+  if (RS) {
+    if (RS.kind === 'plan') for (const z of RS.zones) for (const r of z.rings) {
+      poly(r.slice(0, -1), true, 'G-LPS-ZONE');
+      const top = r.reduce((a, b) => b[1] > a[1] ? b : a);
+      text([top[0], top[1] + 0.3], 0.6, 'Shielded to ' + z.level.toFixed(1) + ' m, sphere R ' + RS.Rs + ' m', 'G-LPS-ZONE');
+    }
+    else for (const r of rsRuns(RS.profile || [])) poly(r, false, 'G-LPS-ZONE');
+    for (const l of RS.hits || []) poly(l.length > 1 ? l : [l[0], [l[0][0] + 0.05, l[0][1]]], false, 'G-LPS-EXPD');
   }
   g(0, 'ENDSEC');
   g(0, 'EOF');

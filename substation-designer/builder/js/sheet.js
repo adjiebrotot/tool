@@ -5,8 +5,9 @@
 
    draw(S, design, view, opts) gives { svg, map } where map turns model to paper and back, for
    the pointer. opts.print draws for a file: black on white, line weights in millimetres, no
-   pick targets. The view 'sld' is the single line diagram (sld.js), on the same sheet, not to
-   scale. */
+   pick targets. opts.rs draws the rolling sphere over the view (rolling.js): the zone it
+   shields, and in red what it reaches. The view 'sld' is the single line diagram (sld.js), on
+   the same sheet, not to scale. */
 
 import { project, bboxOf, below } from './project.js';
 import { SCHEMES } from './model.js';
@@ -17,6 +18,7 @@ import { sldScene, sldSvg, sldKey, SLD_FS_MIN, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
+import { rsGeom, rsRuns } from './rolling.js';
 
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297] };
 // 'auto' is a sheet option too: A1, or A0 where A1 would force the plan below 1:500 or a section below 1:250
@@ -291,6 +293,7 @@ export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
   const V = viewShapes(S, view || 'plan', d);
+  if (opts.rs) V.rs = rsGeom(S, d, V);
   const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh);
   const G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G;
   const bb = modelBox(d, V);
@@ -347,11 +350,13 @@ export function draw(S, d, view, opts = {}) {
   }
   if (V.kind !== 'plan') out.push(ground(bb, X, Y, k, sw, T, d));
   if (V.kind === 'plan') out.push(sitePlan(S, d, C, sw, print));
+  if (V.rs) out.push(rsUnder(V.rs, P));
   // The drawing itself, far to near
   // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
   const rank = s => s.ly === 'bey' ? 0 : 1;
   const shapes = V.shapes.slice().sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
   out.push(shapesSvg(shapes, P, C, k, sw, print));
+  if (V.rs) out.push(rsOver(V.rs, P, C, T, undefined, V.kind === 'plan' ? busyOf(V, S, C) : null));
   out.push('</g>');
 
   // Furniture and the view's title go by the extent of the drawing on paper, whichever way it lies
@@ -424,8 +429,11 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
     const C = p => [q.X(p[0]), q.Y(p[1])], P = p => { const c = C(p); return f2(c[0]) + ',' + f2(c[1]); };
     out.push('<g clip-path="url(#sdClipS' + i + ')">');
     out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T, d));
+    if (V.rs) out.push(rsUnder(V.rs, P));
     const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
     out.push(shapesSvg(shapes, P, C, k, sw, print));
+    // (the lowest point is written on the strip it falls in)
+    if (V.rs) out.push(rsOver(V.rs, P, C, T, x => x >= q.lo && x <= q.hi));
     out.push('</g>');
   });
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
@@ -627,6 +635,83 @@ function ground(bb, X, Y, k, sw, T, d) {
     '<line class="sd-rock" x1="' + f2(x0) + '" y1="' + f2(yr) + '" x2="' + f2(x1) + '" y2="' + f2(yr) + '"/>' +
     (eg ? '<line class="sd-egrid" x1="' + f2(x0) + '" y1="' + f2(ye) + '" x2="' + f2(x1) + '" y2="' + f2(ye) + '"/>' : '') +
     textAt(x0 + 1, (eg ? ye : yr) + T.h.lab + 1.2, eg ? 'Earth grid 0.6 m below FGL. 150 mm crushed rock' : '150 mm crushed rock', 'sd-tbl', 'start', 0, T.lab);
+}
+
+/* ---- The rolling sphere (rolling.js), when the reader has it on ------------------------------
+   A light tint under the drawing where the sphere cannot reach; over it, the edge of that zone
+   (the plan's line at each switchyard's height, an elevation's lowest reach of the sphere) and, in
+   red, each stretch of busbar or conductor the sphere touches. */
+const ringD = (rings, P) => rings.map(r => 'M' + r.map(P).join('L') + 'Z').join('');
+function rsUnder(R, P) {
+  const o = [];
+  if (R.kind === 'plan') for (const z of R.zones) o.push('<path class="sd-rs-fill" fill-rule="evenodd" d="' + ringD(z.rings, P) + '"/>');
+  else for (const r of rsRuns(R.profile || [])) o.push('<polygon class="sd-rs-fill" points="' + [[r[0][0], 0]].concat(r, [[r[r.length - 1][0], 0]]).map(P).join(' ') + '"/>');
+  return o.length ? '<g class="sd-rs">' + o.join('') + '</g>' : '';
+}
+function rsOver(R, P, C, T, here = () => true, busy = null) {
+  const o = [], fs = T.note, h = T.h.note;
+  if (R.kind === 'plan') {
+    // Each level written once, on one of its rings where the words cover the least of the
+    // drawing (and none of another level's words): the longer rings first, then the top
+    R.zones.forEach(z => {
+      o.push('<path class="sd-rs-line" d="' + ringD(z.rings, P) + '"/>');
+      const w = tw(rsLabel(z.level), fs), len = r => r.reduce((a, p, j) => j ? a + Math.hypot(p[0] - r[j - 1][0], p[1] - r[j - 1][1]) : 0, 0);
+      let best = null;
+      z.rings.map(r => [len(r), r]).sort((a, b) => b[0] - a[0]).forEach(([, r], ri) => {
+        const step = Math.max(1, Math.floor(r.length / 160));
+        for (let j = 0; j < r.length - 1; j += step) {
+          const q = C(r[j]), box = [q[0] - w / 2 - 1, q[1] - h * 0.9, q[0] + w / 2 + 1, q[1] + h * 0.9];
+          const score = (busy ? busy.count(box) : 0) + ri * 0.5 + q[1] * 1e-4;
+          if (!best || score < best[0]) best = [score, q, box];
+        }
+      });
+      if (!best) return;
+      z.label = best[1];
+      if (busy) busy.take(best[2]);
+    });
+  } else {
+    for (const r of rsRuns(R.profile || [])) o.push('<polyline class="sd-rs-line" points="' + r.map(P).join(' ') + '"/>');
+  }
+  // The parts the sphere reaches; a stretch seen end on is a dot. A few are ringed as well, so a
+  // two-metre stretch is found on the whole sheet (many need no help)
+  const hits = R.hits || [];
+  for (const l of hits) o.push('<polyline class="sd-rs-hit" points="' + (l.length > 1 ? l : [l[0], l[0]]).map(P).join(' ') + '"/>');
+  if (hits.length <= 12) for (const l of hits) {
+    const ps = l.map(C), x0 = Math.min(...ps.map(p => p[0])), x1 = Math.max(...ps.map(p => p[0])), y0 = Math.min(...ps.map(p => p[1])), y1 = Math.max(...ps.map(p => p[1]));
+    o.push('<circle class="sd-rs-ring" cx="' + f2((x0 + x1) / 2) + '" cy="' + f2((y0 + y1) / 2) + '" r="' + f2(Math.max(3, Math.hypot(x1 - x0, y1 - y0) / 2 + 1.5)) + '"/>');
+  }
+  if (R.kind === 'plan') {
+    for (const z of R.zones) if (z.label) o.push(haloed(z.label[0], z.label[1] + h / 2, rsLabel(z.level), 'sd-t sd-t-rs', 'middle', 0, fs));
+  } else if (R.low && here(R.low[0])) {
+    const q = C(R.low);
+    o.push(haloed(q[0], q[1] - h * 0.8, rsLabel(R.low[1]), 'sd-t sd-t-rs', 'middle', 0, fs));
+  }
+  return '<g class="sd-rs">' + o.join('') + '</g>';
+}
+const rsLabel = v => 'Shielded to ' + (Math.floor(v * 10 + 1e-6) / 10).toFixed(1) + ' m';
+/* How much of the plan lies under a box on the paper: the drawing's linework, sampled every
+   couple of millimetres, and the labels' places, counted in 2 mm cells; take() marks a box as
+   used, so the next label keeps off it. */
+function busyOf(V, S, C) {
+  const cell = 2, m = new Map(), key = (i, j) => i * 100003 + j;
+  const mark = (q, n = 1) => { const k = key(Math.floor(q[0] / cell), Math.floor(q[1] / cell)); m.set(k, (m.get(k) || 0) + n); };
+  for (const s of V.shapes) {
+    if (s.c) mark(C(s.c));
+    const pts = s.pts ? s.pts.map(C) : [];
+    for (let j = 0; j < pts.length; j++) {
+      const a = pts[j], b = pts[j + 1] || (s.t === 'poly' ? pts[0] : null);
+      mark(a);
+      if (!b) continue;
+      const n = Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / cell);
+      for (let t = 1; t < n && t < 400; t++) mark([a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n]);
+    }
+  }
+  for (const L of S.labels || []) if (L.at) mark(C(L.at), 4);
+  const each = (b, f) => { for (let i = Math.floor(b[0] / cell); i <= Math.floor(b[2] / cell); i++) for (let j = Math.floor(b[1] / cell); j <= Math.floor(b[3] / cell); j++) f(key(i, j)); };
+  return {
+    count: b => { let n = 0; each(b, k => { n += m.get(k) || 0; }); return n; },
+    take: b => each(b, k => m.set(k, (m.get(k) || 0) + 1000)),
+  };
 }
 
 /* ---- Annotation helpers -------------------------------------------------------------------- */
@@ -1440,11 +1525,22 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
     else if (k === 'safe') g = ln('sd-safe');
     else if (k === 'lvl') g = '<path class="sd-lvl" d="M' + f2(xm - 1.2) + ' ' + f2(yc - 1.8) + 'h2.4l-1.2 1.8z"/><line class="sd-lvll" x1="' + f2(x0 + 2) + '" y1="' + f2(yc) + '" x2="' + f2(x1 - 2) + '" y2="' + f2(yc) + '"/>';
     else if (k === 'ground') g = '<rect class="sd-earth" x="' + f2(x0) + '" y="' + f2(yc) + '" width="' + sx + '" height="2"/>' + ln('sd-ground');
+    else if (k === 'rsz') g = '<rect class="sd-rs-fill" x="' + f2(x0) + '" y="' + f2(yc - 1.6) + '" width="' + sx + '" height="3.2"/><rect class="sd-rs-line" x="' + f2(x0) + '" y="' + f2(yc - 1.6) + '" width="' + sx + '" height="3.2"/>';
+    else if (k === 'rsl') g = '<rect class="sd-rs-fill" x="' + f2(x0) + '" y="' + f2(yc) + '" width="' + sx + '" height="1.8"/>' + ln('sd-rs-line');
+    else if (k === 'rshit') g = ln('sd-rs-hit');
     o.push(g + text(x1 + 3, yc + T.h.note / 2, label, 'sd-t', 'start', 0, T.note));
   });
   return o.join('');
 }
 function legendItems(S, V) {
+  const rows = legendBase(S, V), R = V.rs;
+  if (R) {
+    if (R.kind === 'plan' ? R.zones.length : (R.profile || []).some(q => q[1] > 0.05)) rows.push(R.kind === 'plan' ? ['rsz', 'Shielded to the height marked, sphere R ' + R.Rs + ' m'] : ['rsl', 'Lowest reach of the sphere, R ' + R.Rs + ' m']);
+    if ((R.hits || []).length) rows.push(['rshit', 'Reached by the sphere']);
+  }
+  return rows;
+}
+function legendBase(S, V) {
   const has = t => Object.values(S.items).some(R => R.item.type === t);
   if (V.kind === 'plan') {
     return [['boundary', 'Site boundary'], ['fence', 'Perimeter fence'], ['cl', 'Bay centre line'], ['secm', 'Section mark'],
@@ -1972,5 +2068,8 @@ const PRINT_CSS = [
   '.sd-t-lvn{fill:#444}', '.sd-uline{stroke:#111;stroke-width:0.35}', '.sd-sbar{fill:#fff;stroke:#111;stroke-width:0.18}', '.sd-sbar-on{fill:#111}',
   '.sd-kerb{fill:none;stroke:#111}', '.sd-cover{fill:#f4f4f4;stroke:#444}', '.sd-drain{fill:none;stroke:#444;stroke-dasharray:3 1}', '.sd-grid{fill:none;stroke:#666;stroke-dasharray:4 1}',
   '.sd-secm{stroke:#111;stroke-width:0.7;fill:none}', '.sd-secon{stroke:#173f8a}', '.sd-gbub{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-gl{stroke:#777;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}',
+  // The rolling sphere: the zone it shields in green, what it reaches in red
+  '.sd-rs-fill{fill:#1f7f63;fill-opacity:0.08;stroke:none}', '.sd-rs-line{fill:none;stroke:#1f7f63;stroke-width:0.3;stroke-dasharray:3 1.2}',
+  '.sd-rs-hit{fill:none;stroke:#c6382f;stroke-width:0.9;stroke-linecap:round}', '.sd-rs-ring{fill:none;stroke:#c6382f;stroke-width:0.3}', '.sd-t-rs{fill:#1f7f63;font-weight:700}',
   '.sd-na{fill:#111;stroke:#111;stroke-width:0.25}', '.sd-na-o{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-lgb{fill:#fff;stroke:#111;stroke-width:0.35}',
 ].join('');
