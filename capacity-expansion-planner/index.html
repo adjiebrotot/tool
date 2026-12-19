@@ -54,7 +54,7 @@
   "applicationCategory": "EngineeringApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-10-16",
+  "dateModified": "2026-12-19",
   "screenshot": "https://tool.adjiebrotots.com/og/capacity-expansion-planner.jpg",
   "inLanguage": "en",
   "alternateName": ["Generation Expansion Planner", "Capacity Expansion Model Online", "Power System Expansion Planning Tool", "Least-Cost Generation Planning", "Multi-Period Investment Optimisation"],
@@ -62,6 +62,7 @@
   "featureList": [
     "The size and the year of every new plant and battery, for 1 to 60 years ahead in steps of 1 to 10 years",
     "Existing capacity with a retirement year, and new builds with capital cost, fixed and running costs, lifetime and a yearly cost decline",
+    "Solar and wind based on location, on NASA POWER's hourly weather where they stand, with single-axis, fixed or dual-axis tracking and a DC:AC ratio for solar, a hub height and a power curve for wind",
     "Solar and wind following the climate's sun and wind scaled to their capacity factors, with a week of cloudier and calmer days, or their own hourly profiles from a CSV or Excel file of typical days or a full year; firm plants derated for outages, storage with its hours and round-trip efficiency",
     "Build limits, whole units of a set size, an earliest build year",
     "Peak demand growing every year with a load profile built in or drawn hour by hour, with daily variability by weekday and weekend or Monday to Sunday, or from your own CSV or Excel file by season and day, or a full year of 8,760 hours averaged into a typical week for each season",
@@ -622,6 +623,7 @@
 <script src="abbr.js"></script>
 <script src="../solve-cache.js"></script>
 <script src="cx-core.js"></script>
+<script src="../re-weather.js"></script>
 <script src="cx-charts.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>

@@ -377,12 +377,14 @@
     if(r) r.disabled = hIdx >= history.length - 1;
   }
   function afterChange(){
+    ensureLoc();
     render();
     renderInspector();
     updateStale();
     if(persist) persist.schedule();
   }
   app.change = function(kind, mergeKey){
+    ensureLoc();
     pushHistory(mergeKey);
     afterChange();
   };
@@ -409,8 +411,21 @@
     if(svg.pauseAnimations){ if(stale && app.res) svg.pauseAnimations(); else svg.unpauseAnimations(); }
   }
   app.updateStale = updateStale;
-  var running = false, runQueued = null;
+  var running = false, runQueued = null, locWaiting = null;
+  /* Run dispatch waits for any unit's weather still on its way from NASA
+     POWER, then solves what is on screen. */
   function run(){
+    var w = window.REW ? locWait() : null;
+    if(!w) return solveNow();
+    if(!locWaiting){
+      $('runBtn').disabled = true;
+      $('runBtn').textContent = '▶ Fetching weather…';
+      setSub('Fetching NASA POWER’s weather…');
+      locWaiting = w.then(function(){ locWaiting = null; $('runBtn').disabled = false; $('runBtn').textContent = '▶ Run dispatch'; return run(); });
+    }
+    return locWaiting;
+  }
+  function solveNow(){
     if(running){
       // A second press while solving waits for the first, then solves what is on screen.
       if(!runQueued) runQueued = new Promise(function(r){ queuedResolve = r; });
@@ -846,15 +861,32 @@
       (has('Link', function(e){ return e.both && e.efficiency < 1; }) ? ' A lossy one that runs both ways costs a token ' + ED.LINK_EPS + ' per MWh sent, so it never sends both ways at once.' : ''));
     // Each profile by what sets its days: a file, daily variability, or its shape alone.
     var shaped = m.el.filter(function(e){ return (e.c === 'Load' || e.c === 'Generator') && ED.onBus(m, e); });
-    var fromFile = shaped.some(ED.hasTs), plain = shaped.filter(function(e){ return !ED.hasTs(e) && !Array.isArray(e.dprof); });
+    var placed = window.REW ? shaped.filter(function(e){ return placeable(e) && ED.locCovers(e, o.hours, o.start); }) : [];
+    var fromFile = shaped.some(function(e){ return ED.hasTs(e) && !e.loc; }), plain = shaped.filter(function(e){ return !ED.hasTs(e) && !Array.isArray(e.dprof); });
     var daily = shaped.some(function(e){ return !ED.hasTs(e) && Array.isArray(e.dprof) && ED.dailyOn(e); });
     var builtIn = plain.some(ED.ownWeek), weather = plain.some(function(e){ return ED.ownWeek(e) && ED.baseOf(e).kind === 'gen'; });
     var custom = plain.some(function(e){ return Array.isArray(e.prof) && !ED.baseOf(e); });
     if(fromFile) li.push('<strong>Profiles from a file are taken hour by hour</strong> as the file gives them, each row placed on its hour by its date and time.');
+    // Based on location: where and when, then how the weather becomes each unit's output.
+    if(placed.length){
+      var list = function(parts){ return parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]; };
+      var at = function(e){ return REW.read(e.loc, ED.genType(e)); }, nm = function(e){ return esc(ED.nameOf(e)); };
+      li.push('<strong>' + list(placed.map(nm)) + ' follow' + (placed.length === 1 ? 's' : '') + ' NASA POWER’s hourly weather where ' + (placed.length === 1 ? 'it stands' : 'they stand') + ',</strong> on the clock there: ' +
+        list(placed.map(function(e){ var l = at(e), sp = locSpan(l, o); return nm(e) + ' at ' + esc(l.name || REW.coordText(l.lat, l.lon)) + ' ' + sp.words; })) +
+        ', the horizon’s own dates and hours in the weather year. Output may be spilled.');
+      var pvs = placed.filter(function(e){ return ED.genType(e) === 'pv'; }), wds = placed.filter(function(e){ return ED.genType(e) === 'wind'; });
+      var rig = function(l){ return l.trk === 'fix' ? 'panels fixed at ' + REW.tiltOf(l) + '° facing the equator' : l.trk === '2ax' ? 'dual-axis trackers' : 'single-axis trackers turning up to 60° each way, backtracking'; };
+      if(pvs.length) li.push('<strong>Solar from the weather</strong> takes each hour’s sunlight on the ground and its diffuse part, with the sun’s place every 10 minutes, onto ' +
+        list(pvs.map(function(e){ var l = at(e); return nm(e) + '’s ' + rig(l) + ' at a DC:AC ratio of ' + l.ilr; })) +
+        '. The cells lose 0.35% of their power for each °C above 25 °C, warmed by the sun and cooled by the wind; 14% is lost on the DC side and 4% in the inverters, which clip anything above their rating.');
+      if(wds.length) li.push('<strong>Wind from the weather</strong> takes NASA’s wind at 50 m to the hub with each hour’s own shear from 10 m, corrected to the air’s density, through ' +
+        list(wds.map(function(e){ var l = at(e); return nm(e) + '’s turbines at a ' + l.hub + ' m hub, cutting in at ' + l.ci + ' m/s, rated at ' + l.vr + ' m/s and cutting out at ' + l.co + ' m/s'; })) +
+        '. A farm’s turbines meet a spread of winds, so the curve is smoothed, and 15% is lost to wakes, outages and the electrical system.');
+    }
     if(daily) li.push('<strong>Daily variability multiplies the hourly profile:</strong> 80% at 14:00 on a 50% day is 40% of the peak or rating. The days run Monday to Sunday by the calendar.');
     if(builtIn && o.hours > 24) li.push('<strong>Built-in profiles change from day to day:</strong> ' + (weather ? 'demand follows the weekday, with a weekend day of its own that wakes later and runs lower, and the older solar and wind shapes have cloudier and calmer days.' : 'demand follows the weekday, with a weekend day of its own that wakes later and runs lower.'));
     else if(custom && o.hours > 24) li.push('<strong>Custom profiles repeat every day</strong> of the horizon' + (daily ? ' unless daily variability is on.' : '.'));
-    li.push('<strong>No reserve is held</strong> and forecasts are perfect: every unit may run to its rating, and solar, wind and demand are known for every hour.');
+    li.push('<strong>No reserve is held</strong> and forecasts are perfect: every unit may run to its rating, and solar, wind and demand are known for every hour' + (placed.length ? ', the weather included' : '') + '.');
     if(has('Line', function(e){ return !!ED.lineType(e); }))
       li.push('<strong>Standard line types use 50 Hz data.</strong> A typed line is rated √3 × voltage × rated current × circuits.');
     $('assumptions').innerHTML = li.map(function(x){ return '<li>' + x + '</li>'; }).join('');
@@ -1012,6 +1044,14 @@
 
   /* ── The inspector ── */
   var TIP = {
+    locYr: 'The year of NASA POWER’s hourly weather it runs on, from 2001 to last year. The horizon’s dates and hours are taken from that year.',
+    trk: 'Single-axis: rows on a north–south axis that turn from east to west through the day, up to 60° each way, backtracking so they do not shade each other, as most new utility farms are built. Fixed tilt: facing the equator. Dual-axis: always facing the sun.',
+    tilt: 'Degrees from flat, facing the equator. Blank takes the latitude’s, up to 60°.',
+    ilr: 'The panels’ DC rating over the inverters’ AC rating. Above 1 the inverters clip the brightest hours. Its rating here is the AC rating.',
+    hub: 'Height of the rotor’s centre. NASA gives the wind at 10 and 50 m, and each hour’s own change between the two carries it up to the hub.',
+    ci: 'The wind the turbines start giving power at.',
+    vr: 'The wind they reach their rating at. Between cut-in and rated, output rises with the cube of the wind.',
+    co: 'The wind they stop at, to protect themselves.',
     v_nom: 'The line-to-line voltage the bus is rated at. Line types and per-unit values are on it.',
     length: 'Route length. A line type gives its reactance per kilometre.',
     num_parallel: 'Identical circuits side by side: reactance divides and rating multiplies.',
@@ -1148,7 +1188,7 @@
      still apply; the list shows it as that shape, edited. */
   var PROFILE_TIP = {
     load: 'Demand as a share of its peak. Built-in shapes come with daily variability, lower at the weekend; drag a bar to adjust one. Custom takes every hour from a file.',
-    gen: 'What share of its rating the unit can produce, the same every day. Drag a bar to adjust it. Custom takes every hour from a file.'
+    gen: 'What share of its rating the unit can produce, the same every day. Drag a bar to adjust it. Based on location takes every hour from NASA POWER’s weather where a solar or wind farm stands. Custom takes every hour from a file.'
   };
   var DAILY_TIP = {
     off: 'On, seven bars set Monday to Sunday and each hour is hourly × daily. Off, every weekday is the same.',
@@ -1156,8 +1196,15 @@
   };
   function profKind(e){ return e.c === 'Load' ? 'load' : 'gen'; }
   // Custom picked, and no file opened yet: shown, not saved, so nothing changes until one is.
-  var customPick = {};
-  function isCustom(e){ return ED.hasTs(e) || !!customPick[e.id]; }
+  // Based on location picked, and no place yet, the same.
+  var customPick = {}, locPick = {}, lastLoc = {}, locJob = {}, locInfo = {};
+  // What a profile's list shows beyond the shapes: what was just picked, else what it runs on.
+  function shownProf(e){
+    if(customPick[e.id]) return 'custom';
+    if(locPick[e.id] || e.loc) return 'loc';
+    return ED.hasTs(e) ? 'custom' : null;
+  }
+  function isCustom(e){ return shownProf(e) === 'custom'; }
   function round2(v){ return Math.round(v * 100) / 100; }
   // One bar an hour, 10 units wide, on a baseline at y 58; 100% is 54 units tall.
   // The axis runs 00 to 24 under the hour boundaries, and the bar being dragged
@@ -1253,10 +1300,10 @@
       (fileMsg.scope === scope && fileMsg.html ? '' : ' hidden') + '>' + (fileMsg.scope === scope ? fileMsg.html : '') + '</div>';
   }
   function profileHtml(e){
-    var kind = profKind(e), custom = isCustom(e), daily = ED.dailyOn(e);
+    var kind = profKind(e), custom = isCustom(e), daily = ED.dailyOn(e), shown = shownProf(e);
     // Edited bars show as the shape they started from; ones saved before that was kept, as Flat.
-    var edited = !custom && Array.isArray(e.prof);
-    var curK = custom ? 'custom' : edited ? (ED.baseOf(e) ? e.pbase : '') : e.prof;
+    var edited = !shown && Array.isArray(e.prof);
+    var curK = shown ? shown : edited ? (ED.baseOf(e) ? e.pbase : '') : e.prof;
     // An old shape is offered only to the element that already has it.
     // A unit is offered the shapes of its type: the sun's to Solar, the wind's to Wind, none to a Generator or a Grid.
     var keys = Object.keys(ED.PROFILES).filter(function(k){
@@ -1264,11 +1311,13 @@
       if(k === curK) return true;
       return p.kind === kind && !p.old && (kind === 'load' || shapeType(p) === ED.genType(e));
     });
-    var opts = [['', kind === 'load' ? 'Flat' : 'Always available']].concat(keys.map(function(k){ return [k, ED.PROFILES[k].label]; })).concat([['custom', 'Custom']]);
+    var opts = [['', kind === 'load' ? 'Flat' : 'Always available']].concat(keys.map(function(k){ return [k, ED.PROFILES[k].label]; }))
+      .concat(placeable(e) || shown === 'loc' ? [['loc', 'Based on location']] : []).concat([['custom', 'Custom']]);
     var label = kind === 'load' ? 'Profile' : 'Availability';
     var html = '<div class="field-row prof-row"><div class="field-label"><span class="tip-wrap">' + label + tipHtml(PROFILE_TIP[kind]) + '</span></div>' +
       '<select class="sel-input" id="f_prof" data-k="prof">' + opts.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === curK ? ' selected' : '') + '>' + o[1] + (edited && o[0] === curK ? ', edited' : '') + '</option>'; }).join('') + '</select>';
-    if(custom){
+    if(shown === 'loc') html += locHtml(e, label);
+    else if(custom){
       html += '<div class="prof-file"><button type="button" class="btn-secondary btn-sm" data-icon="open" id="profOpen" title="Take every hour of the horizon from an Excel or CSV file">Open file</button>' +
         '<button type="button" class="btn-secondary btn-sm" id="profTpl" title="A CSV with a row for each hour of the horizon, filled with this profile">⬇ Template (.csv)</button></div>' +
         fileMsgHtml(e.id, 'profMsg') +
@@ -1283,6 +1332,213 @@
       }
     }
     return html + '</div>';
+  }
+  /* Based on location: the place, the weather year and the farm (for solar
+     its tracking and DC:AC ratio, for wind its hub and its turbine's curve,
+     drawn), where its weather is coming from, and its line through the
+     horizon once worked out. */
+  var TRACK_WORD = { '1ax': 'Single-axis', fix: 'Fixed tilt', '2ax': 'Dual-axis' };
+  var FIND_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
+  function pct1(x){ return (Math.round(x * 1000) / 10).toFixed(1); }
+  function locRow(label, tip, ctl){ return '<div class="field-row inline"><div class="field-label"><span class="tip-wrap">' + label + tipHtml(tip) + '</span></div>' + ctl + '</div>'; }
+  function locNum(k, v, unit, o){
+    return '<div class="affix-wrap"><input class="affix-input' + (unit ? ' has-suffix' : '') + '" type="text" inputmode="decimal" data-lk="' + k + '"' +
+      ' data-min="' + o.min + '" data-max="' + o.max + '" data-step="' + o.step + '" value="' + (v === '' ? '' : fmtField(v)) + '"' + (o.ph ? ' placeholder="' + o.ph + '"' : '') + ' aria-label="' + o.aria + '"/>' +
+      (unit ? '<span class="suffix">' + unit + '</span>' : '') + '</div>';
+  }
+  // The horizon's first and last hours as they fall in the weather year.
+  function locSpan(loc, o){
+    var a = ED.startMs(ED.parseStart(o.start)), d = new Date(a), L0 = Date.UTC(loc.yr, d.getUTCMonth(), d.getUTCDate(), d.getUTCHours());
+    var from = ED.msLabel(L0).slice(0, 10), to = ED.msLabel(L0 + (o.hours - 1) * 3600000).slice(0, 10);
+    return { L0: L0, from: from, to: to, words: from === to ? 'on ' + from : 'from ' + from + ' to ' + to };
+  }
+  function locHtml(e, label){
+    var loc = window.REW && e.loc ? REW.read(e.loc, ED.genType(e)) : null, job = locJob[e.id], o = solveOptions(), sun = ED.genType(e) === 'pv';
+    var fits = !!loc && ED.locCovers(e, o.hours, o.start), sh = ED.baseOf(e), fall = sh ? 'its ' + sh.label + ' shape' : 'always available';
+    var html = '<div class="loc-box"><div class="loc-wrap"><input class="txt-input loc-input" type="text" id="locPlace" data-lk="place" autocomplete="off" spellcheck="false" placeholder="A place, or latitude, longitude"' +
+      ' aria-label="Where it stands: a place, or latitude, longitude" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="locList" value="' + esc(loc ? loc.name || REW.coordText(loc.lat, loc.lon) : '') + '"/>' +
+      '<button type="button" class="btn-bare loc-find" id="locFind" title="Find this place" aria-label="Find this place">' + FIND_ICON + '</button>' +
+      '<div class="combo-list loc-list" id="locList" role="listbox" hidden data-no-abbr></div></div>';
+    if(!loc) return html + '<p class="derived">Type a town, a region or its latitude and longitude, then pick the place. Until then it runs as ' + (ED.hasTs(e) ? 'its file' : fall) + '.</p></div>';
+    var clock = REW.clock(loc), span = locSpan(loc, o);
+    html += '<div class="field-sub loc-sub">' + (loc.name ? REW.coordText(loc.lat, loc.lon) + ' · hours' : 'Hours') + ' on ' + esc(clock.label) + (clock.zone ? ' time' : '') + '</div>';
+    var yrs = '';
+    for(var y = REW.lastYear(); y >= REW.FIRST_YEAR; y--) yrs += '<option value="' + y + '"' + (y === loc.yr ? ' selected' : '') + '>' + y + '</option>';
+    html += locRow('Weather year', TIP.locYr, '<select class="sel-input" data-lk="yr" aria-label="Weather year">' + yrs + '</select>');
+    if(sun){
+      html += locRow('Tracking', TIP.trk, '<select class="sel-input" data-lk="trk" aria-label="Tracking">' + REW.TRACKS.map(function(k){ return '<option value="' + k + '"' + (k === loc.trk ? ' selected' : '') + '>' + TRACK_WORD[k] + '</option>'; }).join('') + '</select>');
+      if(loc.trk === 'fix') html += locRow('Tilt', TIP.tilt, locNum('tilt', loc.tilt, '°', { min: 0, max: 90, step: 1, ph: String(REW.tiltOf({ tilt: '', lat: loc.lat })), aria: 'Tilt' }));
+      html += locRow('DC:AC ratio', TIP.ilr, locNum('ilr', loc.ilr, '', { min: 0.8, max: 2.5, step: 0.05, aria: 'DC:AC ratio' }));
+    } else {
+      html += locRow('Hub height', TIP.hub, locNum('hub', loc.hub, 'm', { min: 10, max: 250, step: 1, aria: 'Hub height' }));
+      html += locRow('Cut-in wind', TIP.ci, locNum('ci', loc.ci, 'm/s', { min: 0.5, max: 10, step: 0.5, aria: 'Cut-in wind' }));
+      html += locRow('Rated wind', TIP.vr, locNum('vr', loc.vr, 'm/s', { min: 1, max: 30, step: 0.5, aria: 'Rated wind' }));
+      html += locRow('Cut-out wind', TIP.co, locNum('co', loc.co, 'm/s', { min: 1.5, max: 40, step: 0.5, aria: 'Cut-out wind' }));
+      html += '<svg class="prof-line loc-curve" id="locCurve" viewBox="-8 -6 256 62" role="img" aria-label="Its power curve: output as a share of the rating at each wind at the hub, the turbine’s dashed and the farm’s solid, over bars of how often each wind blows once the weather is in">' + REW.curveSvg(loc, windShare(loc)) + '</svg>';
+    }
+    if(!fits && job && job.busy) html += '<div class="up-msg loc-msg" role="status" aria-live="polite">Fetching NASA POWER’s ' + loc.yr + ' weather here…</div>';
+    else if(!fits && job && job.err) html += '<div class="up-msg loc-msg is-err" role="status" aria-live="polite"><b>Its weather did not come.</b> ' + esc(job.err) + ' Until it does, it runs as ' + fall + '. ' +
+      '<button type="button" class="btn-secondary btn-sm loc-retry" id="locRetry">Try again</button></div>';
+    html += '<svg class="prof-line' + (fits ? '' : ' is-wait') + '" id="tsLine" viewBox="-8 -6 256 62" role="img" aria-label="' + label + ', hour by hour through the horizon">' + profLineSvg(e) + '</svg>';
+    if(fits){
+      var v = ED.series(e, o.hours, o.start, 1), info = locInfo[e.id];
+      html += '<p class="derived">NASA POWER’s weather here ' + span.words + ' gives <b>' + pct1(v.reduce(function(a, b){ return a + b; }, 0) / v.length) + '%</b> of its rating on average' +
+        (info && info.sig === REW.sig(loc, ED.genType(e)) ? ', against <b>' + pct1(info.cf) + '%</b> over ' + loc.yr : '') + '.' + (info && info.miss ? ' NASA has no value for ' + info.miss + ' of its hours, which run at nothing.' : '') + '</p>';
+    }
+    return html + '</div>';
+  }
+  /* ── Based on location: NASA POWER's weather, worked into the horizon ──
+     A solar or wind unit Based on location (e.loc) runs on its hours (e.ts)
+     once they are worked out for the horizon: its dates and hours in the
+     weather year, on the clock where it stands (ED.locCovers). ensureLoc works
+     them out for each unit whose hours do not cover the horizon: at once when
+     its weather is here (fetched this visit, or kept from the last few) and
+     its clock known, else once the zone at the place and the weather have
+     come. Until then it runs on its shape, and Run dispatch waits for them. */
+  var outMemo = {}, outKeys = [];
+  function locOut(loc, kind, wx){
+    var k = REW.sig(loc, kind);
+    if(!Object.prototype.hasOwnProperty.call(outMemo, k)){
+      outMemo[k] = REW.output(wx, loc, kind); outKeys.push(k);
+      if(outKeys.length > 8) delete outMemo[outKeys.shift()];
+    }
+    return outMemo[k];
+  }
+  function placeable(e){ return e.c === 'Generator' && (ED.genType(e) === 'pv' || ED.genType(e) === 'wind'); }
+  function locSig(e, o){ var kind = ED.genType(e), l = REW.read(e.loc, kind); if(!l) return ''; l.zone = ''; return REW.sig(l, kind) + '|' + ED.parseStart(o.start) + '|' + o.hours; }
+  function locApply(e, loc, wx, o){
+    var kind = ED.genType(e), out = locOut(loc, kind, wx), clock = REW.clock(loc), span = locSpan(loc, o);
+    var got = REW.local(wx, out, clock, span.L0, o.hours);
+    if(got.miss > o.hours / 4) throw new Error('NASA POWER has no ' + (kind === 'pv' ? 'sunlight' : 'wind') + ' for ' + Math.round(100 * got.miss / o.hours) + '% of these hours here.');
+    e.ts = { at: ED.parseStart(o.start), v: got.v.map(function(x){ return Math.round(Math.max(0, Math.min(1, x)) * 1e4) / 1e4; }) };
+    var sig = REW.sig(loc, kind), info = locInfo[e.id];
+    if(!info || info.sig !== sig){
+      var y0 = Date.UTC(loc.yr, 0, 1);
+      info = { sig: sig, cf: REW.mean(REW.local(wx, out, clock, y0, Math.round((Date.UTC(loc.yr + 1, 0, 1) - y0) / 3600000)).v) };
+    }
+    info.miss = got.miss;
+    locInfo[e.id] = info;
+  }
+  function ensureLoc(){
+    if(!window.REW) return;
+    var o = solveOptions();
+    app.model.el.forEach(function(e){
+      if(!e.loc || !placeable(e) || ED.locCovers(e, o.hours, o.start)) return;
+      var id = e.id, kind = ED.genType(e), sig = locSig(e, o), job = locJob[id];
+      if(!sig || (job && job.sig === sig)) return;
+      job = locJob[id] = { sig: sig, busy: true, err: '' };
+      var loc = REW.read(e.loc, kind), z = loc.tz !== '' || loc.zone ? loc.zone : REW.zoneCached(loc.lat, loc.lon), wx = REW.have(loc);
+      // The unit as it is now: undo puts a copy of it on screen.
+      var now = function(){ var x = ED.byId(app.model)[id]; return locJob[id] === job && x && x.loc && placeable(x) && locSig(x, solveOptions()) === sig ? x : null; };
+      // The zone found is kept with the place, so a link opens on the same clock.
+      var setZone = function(x, zone){
+        if(!x || !zone || loc.tz !== '' || loc.zone) return;
+        loc.zone = zone;
+        var cur = REW.read(x.loc, kind); cur.zone = zone; x.loc = REW.compact(cur, kind);
+      };
+      if(wx && z !== undefined){
+        setZone(e, z);
+        try { locApply(e, loc, wx, o); } catch(err){ job.err = err.message; }
+        job.busy = false;
+        return;
+      }
+      job.p = (z === undefined ? REW.findZone(loc.lat, loc.lon) : Promise.resolve(z)).then(function(zone){
+        setZone(now(), zone);
+        return REW.weather(loc);
+      }).then(function(got){
+        var x = now();
+        if(x) locApply(x, loc, got, solveOptions());
+      }).then(null, function(err){ job.err = err && err.message || String(err); }).then(function(){
+        job.busy = false;
+        if(locJob[id] === job) locSettled();
+      });
+    });
+  }
+  // Its hours are in (or did not come): the step it belongs to keeps them, and the page shows them.
+  function locSettled(){
+    windMemo = {};
+    if(hIdx >= 0) history[hIdx] = snap();
+    keepFocus(renderInspector);
+    app.renderSoon();
+    updateStale();
+    if(persist) persist.schedule();
+  }
+  // Once every fetch under way is in; null when none is.
+  function locWait(){
+    ensureLoc();
+    var ps = Object.keys(locJob).map(function(k){ return locJob[k]; }).filter(function(j){ return j.busy && j.p; }).map(function(j){ return j.p; });
+    return ps.length ? Promise.all(ps) : null;
+  }
+  // A fetch in progress for this unit's hours.
+  function locBusy(id){ var j = locJob[id]; return !!(j && j.busy); }
+  // How often each wind blows at a wind farm's hub, once its weather is here.
+  var windMemo = {};
+  function windShare(loc){
+    var k = REW.sig(loc, 'wind');
+    if(!Object.prototype.hasOwnProperty.call(windMemo, k)){ var wx = REW.have(loc); windMemo[k] = wx ? REW.windShare(wx, loc) : null; }
+    return windMemo[k];
+  }
+  // The inspector drawn again with the field being typed in still in hand.
+  function keepFocus(fn){
+    var a = document.activeElement, keep = null;
+    if(a && insp.contains(a)){
+      var sel = a.id ? '#' + a.id : a.hasAttribute('data-lk') ? '[data-lk="' + a.getAttribute('data-lk') + '"]' : a.hasAttribute('data-k') ? '[data-k="' + a.getAttribute('data-k') + '"]' : '';
+      if(sel) keep = { sel: sel, text: a.tagName === 'INPUT' && a.type === 'text', val: a.value, s0: a.selectionStart, s1: a.selectionEnd };
+    }
+    fn();
+    if(!keep) return;
+    var el = insp.querySelector(keep.sel);
+    if(!el) return;
+    if(keep.text) el.value = keep.val;
+    el.focus({ preventScroll: true });
+    if(keep.text) try { el.setSelectionRange(keep.s0, keep.s1); } catch(e){}
+  }
+  // Based on location picked: the place it stood at before, else a place to find.
+  function pickLoc(e){
+    delete customPick[e.id];
+    if(e.loc){ delete locPick[e.id]; renderInspector(); return; }
+    var k = lastLoc[e.id];
+    if(k){ delete locPick[e.id]; e.loc = k.loc; e.ts = k.ts; app.change('elec'); return; }
+    locPick[e.id] = 1;
+    renderInspector();
+  }
+  // A shape or a file picked: the place is kept to come back to.
+  function leaveLoc(e){
+    if(e.loc) lastLoc[e.id] = { loc: e.loc, ts: e.ts };
+    e.loc = null;
+  }
+  /* A place picked: the unit is Based on location there, on the weather year
+     it had (the last full year for a first place) and its own figures, the
+     clock looked up again. */
+  function pickPlace(e, at){
+    var kind = ED.genType(e), old = e.loc ? REW.read(e.loc, kind) : lastLoc[e.id] ? REW.read(lastLoc[e.id].loc, kind) : null, raw = {};
+    if(old) Object.keys(old).forEach(function(k){ raw[k] = old[k]; });
+    else raw.yr = REW.lastYear();
+    raw.lat = at.lat; raw.lon = at.lon; raw.name = at.name || ''; raw.tz = ''; raw.zone = '';
+    var next = REW.read(raw, kind);
+    delete locPick[e.id]; delete customPick[e.id];
+    if(e.loc && old.lat === next.lat && old.lon === next.lon && old.name === next.name){ renderInspector(); return; }
+    e.loc = REW.compact(next, kind); e.ts = null;
+    app.change('elec');
+  }
+  // A location's figure, committed: its hours are worked out again.
+  function setLocField(e, el){
+    var k = el.getAttribute('data-lk'), kind = ED.genType(e), loc = e.loc ? REW.read(e.loc, kind) : null;
+    if(!loc || k === 'place') return;
+    var raw = String(el.value).trim(), before = REW.sig(loc, kind), v = parseFloat(raw.replace(/−/g, '-').replace(/,/g, ''));
+    if(k === 'trk') loc.trk = raw;
+    else if(k === 'yr') loc.yr = v;
+    else if(k === 'tilt') loc.tilt = raw === '' || !isFinite(v) ? '' : v;
+    else if(isFinite(v)) loc[k] = v;
+    var next = REW.read(loc, kind);
+    if(REW.sig(next, kind) !== before){ e.loc = REW.compact(next, kind); e.ts = null; app.change('elec'); return; }
+    renderInspector();
+  }
+  function attachPlace(e){
+    var input = $('locPlace'), list = $('locList'), id = e.id;
+    if(!input || !list || !window.REW) return;
+    input.__rewH = REW.placeField(input, list, function(at){ var x = ED.byId(app.model)[id]; if(x) pickPlace(x, at); },
+      function(){ var x = ED.byId(app.model)[id]; return x && x.loc ? x.loc : null; });
   }
   function fieldHtml(e, f){
     var id = 'f_' + f.k;
@@ -1434,12 +1690,13 @@
     var box = $('inspector');
     if(app.readOnly){ box.innerHTML = ''; return; }
     var m = app.model, byId = ED.byId(m);
-    if(app.sel.size !== 1) customPick = {};
+    if(app.sel.size !== 1){ customPick = {}; locPick = {}; }
     if(app.sel.size === 1){
       var e = byId[app.sel.values().next().value];
-      // A Custom pick with no file yet lasts while its element stays selected.
+      // A Custom or Based on location pick with nothing in it yet lasts while its element stays selected.
       Object.keys(customPick).forEach(function(id){ if(!e || +id !== e.id) delete customPick[id]; });
-      if(e){ box.innerHTML = elementHtml(e); SharedIcon.hydrate(box); return; }
+      Object.keys(locPick).forEach(function(id){ if(!e || +id !== e.id) delete locPick[id]; });
+      if(e){ box.innerHTML = elementHtml(e); SharedIcon.hydrate(box); attachPlace(e); return; }
     }
     if(app.sel.size > 1){
       box.innerHTML = '<div class="insp-head"><strong style="flex:1">' + app.sel.size + ' elements selected</strong><span class="insp-actions">' +
@@ -1454,7 +1711,7 @@
     var html = '<div class="field-row"><div class="field-label">Network name</div><input class="txt-input" type="text" id="netName" maxlength="60" value="' + esc(m.name) + '" placeholder="My network"/></div>' +
       '<p class="stat-line"><strong>' + (counts.Bus || 0) + '</strong> buses, <strong>' + ((counts.Line || 0) + (counts.Transformer || 0) + (counts.Link || 0)) + '</strong> branches, <strong>' +
       (counts.Generator || 0) + '</strong> generators, <strong>' + (counts.Load || 0) + '</strong> loads, <strong>' + (counts.StorageUnit || 0) + '</strong> storage, <strong>' + isl + '</strong> island' + (isl === 1 ? '' : 's') + '.</p>';
-    html += '<div class="field-group" id="checksGroup"' + (v.errors.length || v.warnings.length ? '' : ' hidden') + '><div class="group-title">Checks</div><div class="fg-body"><ul class="issue-list" id="issueList">' + issuesHtml(v) + '</ul></div></div>';
+    html += '<div class="field-group" id="checksGroup"' + (v.errors.length || shownWarnings(v).length ? '' : ' hidden') + '><div class="group-title">Checks</div><div class="fg-body"><ul class="issue-list" id="issueList">' + issuesHtml(v) + '</ul></div></div>';
     html += '<div class="field-group"><div class="group-title">Elements</div>';
     EL_GROUPS.forEach(function(gr){
       var list = m.el.filter(gr[1]);
@@ -1472,15 +1729,17 @@
     ['Generators', function(x){ return x.c === 'Generator' && !x.grid; }], ['External grids', function(x){ return x.c === 'Generator' && !!x.grid; }],
     ['Loads', isC('Load')], ['Storage', isC('StorageUnit')], ['HVDC links', isC('Link')]];
   function doneHtml(){ return '<div class="insp-done"><button type="button" class="btn-primary" id="inspDone" style="width:100%;margin-top:10px">✓ Done</button></div>'; }
+  // A unit's weather still on its way is no problem yet: its fetch says so on the unit.
+  function shownWarnings(v){ return v.warnings.filter(function(x){ return !(x.wait && locBusy(x.id)); }); }
   function issuesHtml(v){
     var items = v.errors.map(function(x){ return '<li class="err" data-sel="' + (x.id === null ? '' : x.id) + '">' + esc(x.msg) + '</li>'; })
-      .concat(v.warnings.map(function(x){ return '<li data-sel="' + (x.id === null ? '' : x.id) + '">' + esc(x.msg) + '</li>'; }));
+      .concat(shownWarnings(v).map(function(x){ return '<li data-sel="' + (x.id === null ? '' : x.id) + '">' + esc(x.msg) + '</li>'; }));
     return items.length ? items.join('') : '<li class="none">No problems found.</li>';
   }
   function renderIssues(v){
     var el = $('issueList'), grp = $('checksGroup');
     if(el) el.innerHTML = issuesHtml(v);
-    if(grp) grp.hidden = !(v.errors.length || v.warnings.length);
+    if(grp) grp.hidden = !(v.errors.length || shownWarnings(v).length);
   }
   function elementHtml(e){
     var byId = ED.byId(app.model);
@@ -1557,13 +1816,16 @@
       app.change('elec');
       return;
     }
+    if(t.hasAttribute('data-lk')){ setLocField(e, t); return; }
     var k = t.getAttribute('data-k');
     if(!k) return;
     if(t.type === 'checkbox'){ e[k] = t.checked ? 1 : 0; app.change('elec'); return; }
     if(t.tagName === 'SELECT' && k === 'prof'){
       // Custom keeps the profile as it is until a file is opened; the template starts from it.
-      if(t.value === 'custom'){ customPick[e.id] = 1; renderInspector(); return; }
-      delete customPick[e.id];
+      if(t.value === 'custom'){ delete locPick[e.id]; customPick[e.id] = 1; renderInspector(); return; }
+      if(t.value === 'loc'){ pickLoc(e); return; }
+      delete customPick[e.id]; delete locPick[e.id];
+      leaveLoc(e);
       // A shape comes with its own days: a demand shape's daily variability, none for a unit's.
       e.ts = null; e.prof = t.value; e.pbase = ''; e.dprof = '';
       app.change('elec');
@@ -1593,6 +1855,8 @@
     if(t.closest('.insp-dup')){ app.duplicateSelected(); return; }
     if(t.closest('.insp-close') || t.closest('#inspDone')){ app.select([]); return; }
     if(t.closest('#profOpen')){ var pe = selectedEl(); if(pe) openProfileFile(pe.id); return; }
+    if(t.closest('#locFind')){ var lp = $('locPlace'); if(lp && lp.__rewH){ lp.focus(); lp.__rewH.choose(); } return; }
+    if(t.closest('#locRetry')){ var le = selectedEl(); if(le){ delete locJob[le.id]; ensureLoc(); afterChange(); } return; }
     if(t.closest('#profTpl')){ var te = selectedEl(); if(te) downloadTemplate('csv', te); return; }
     var seg = t.closest('.seg-group[data-k] .seg-btn');
     if(seg){
@@ -1619,6 +1883,7 @@
     e.style = v === 'pv' || v === 'wind' ? v : '';
     if(v) GEN_ONLY.forEach(function(k){ e[k] = d[k]; });
     else ['committable', 'p_min_pu', 'min_up_time', 'min_down_time', 'start_up_cost'].forEach(function(k){ e[k] = ED.NEW.Generator[k]; });
+    if(e.loc && shapeType(ED.baseOf(e)) !== (v === 'pv' || v === 'wind' ? v : '')){ e.loc = null; e.ts = null; }
     if(!ED.hasTs(e) && shapeType(ED.baseOf(e)) !== (v === 'pv' || v === 'wind' ? v : '')){
       e.prof = v === 'pv' ? 'pv' : v === 'wind' ? 'wnd' : '';
       e.pbase = ''; e.dprof = '';
@@ -1639,12 +1904,12 @@
 
   // Dragging a profile bar sets that hour's value, or that day's.
   var profDrag = null, peek = null;
-  var BAR_IDS = { profBars: 'h', dayBars: 'd', tsLine: 't', weekLine: 'w' };
-  function barOf(ev){ var el = ev.target && ev.target.closest && ev.target.closest('#profBars, #dayBars, #tsLine, #weekLine'); return el ? BAR_IDS[el.id] : null; }
+  var BAR_IDS = { profBars: 'h', dayBars: 'd', tsLine: 't', weekLine: 'w', locCurve: 'c' };
+  function barOf(ev){ var el = ev.target && ev.target.closest && ev.target.closest('#profBars, #dayBars, #tsLine, #weekLine, #locCurve'); return el ? BAR_IDS[el.id] : null; }
   // The pointer in the bars' own units, through the SVG's transform, so it holds
   // at any width the inspector gives them.
   function profAt(ev, which){
-    var id = which === 'd' ? 'dayBars' : which === 't' ? 'tsLine' : which === 'w' ? 'weekLine' : 'profBars';
+    var id = which === 'd' ? 'dayBars' : which === 't' ? 'tsLine' : which === 'w' ? 'weekLine' : which === 'c' ? 'locCurve' : 'profBars';
     var bars = $(id), m = bars && bars.getScreenCTM && bars.getScreenCTM();
     if(!m) return null;
     var pt = bars.createSVGPoint();
@@ -1656,6 +1921,7 @@
       return { h: Math.max(0, Math.min(n - 1, Math.round(pt.x / 240 * (n - 1)))) };
     }
     if(which === 'w') return { h: Math.max(0, Math.min(167, Math.round(pt.x / 240 * 167))) };
+    if(which === 'c'){ var ce = selectedEl(), cl = ce && ce.loc && REW.read(ce.loc, 'wind'); return cl ? { h: REW.curveAt(cl, pt.x) } : null; }
     return { h: Math.max(0, Math.min(23, Math.floor(pt.x / 10))), v: Math.max(0, Math.min(1, (58 - pt.y) / 54)) };
   }
   function drawProf(e, which, at){
@@ -1663,6 +1929,8 @@
     if($('dayBars')) $('dayBars').innerHTML = daysSvg(weekShown(e), which === 'd' ? at : null);
     if($('weekLine')) $('weekLine').innerHTML = weekLineSvg(e, which === 'w' ? at : null);
     if($('tsLine')) $('tsLine').innerHTML = profLineSvg(e, which === 't' ? at : null);
+    var cl = $('locCurve') && e.loc && REW.read(e.loc, 'wind');
+    if(cl) $('locCurve').innerHTML = REW.curveSvg(cl, windShare(cl), which === 'c' ? at : null);
   }
   function profSet(ev){
     var e = selectedEl(), which = profDrag && profDrag.which, p = which && profAt(ev, which);
@@ -1811,6 +2079,8 @@
       out.changes.forEach(function(ch){
         var e = byId[ch.id];
         if(!e) return;
+        if(e.loc){ lastLoc[e.id] = { loc: e.loc, ts: e.ts }; e.loc = null; }
+        delete locPick[e.id];
         e.ts = ch.ts;
         if(ch.p_set !== undefined) e.p_set = ch.p_set;
       });
@@ -1883,7 +2153,7 @@
     this.dataset.prev = u;
   });
   ['edMode', 'edSpan', 'edSpanUnit', 'edStart', 'edLimits', 'edShed', 'edVoll', 'edGap', 'edTime'].forEach(function(id){
-    $(id).addEventListener('change', function(){ syncDispatchForm(); updateStale(); renderInspector(); if(!running && app.res) renderAssumptions(); });
+    $(id).addEventListener('change', function(){ syncDispatchForm(); ensureLoc(); updateStale(); renderInspector(); if(!running && app.res) renderAssumptions(); });
   });
   // The currency and the display options read the result; they never send it back to be solved.
   $('edCur').addEventListener('change', function(){ syncDispatchForm(); render(); renderInspector(); if(app.res) showResults(); });
@@ -1920,6 +2190,8 @@
     app.model = ED.load(p.model);
     app.sel = new Set();
     app.res = null; app.solvedKey = null;
+    locPick = {}; lastLoc = {}; locJob = {}; locInfo = {};
+    ensureLoc();
     $('edHour').max = String(Math.max(0, (p.opts.hours || 24) - 1));
     $('edHour').value = String(p.hour || 0);
     pushHistory();
@@ -2192,6 +2464,9 @@
     stopPlay();
     app.sel = new Set();
     app.res = null; app.solvedKey = null;
+    locPick = {}; lastLoc = {}; locJob = {}; locInfo = {};
+    syncDispatchForm();
+    ensureLoc();
     history = []; hIdx = -1;
     pushHistory();
     syncDispatchForm();
@@ -2225,13 +2500,21 @@
       Generator:   { p_nom: ['rating', 'MW'], marginal_cost: ['marginal cost', '$/MWh'], committable: ['committable', ''], p_min_pu: ['minimum stable loading', 'p.u.'],
                      start_up_cost: ['start-up cost', '$'], shut_down_cost: ['shut-down cost', '$'], stand_by_cost: ['no-load cost', '$/h'],
                      min_up_time: ['minimum up time', 'h'], min_down_time: ['minimum down time', 'h'],
-                     ramp_limit_up: ['ramp up limit', 'p.u./h'], ramp_limit_down: ['ramp down limit', 'p.u./h'], init: ['before the first hour', ''], prof: ['availability', ''] },
+                     ramp_limit_up: ['ramp up limit', 'p.u./h'], ramp_limit_down: ['ramp down limit', 'p.u./h'], init: ['before the first hour', ''], prof: ['availability', ''],
+                     // Based on location (LOC_KEY), solar and wind only: the place, then the farm's figures there.
+                     location: ['location', ''], place: ['place name', ''], year: ['weather year', ''], tracking: ['tracking', ''], tilt: ['tilt', '°'], dcac: ['DC:AC ratio', ''],
+                     hub: ['hub height', 'm'], cutin: ['cut-in wind', 'm/s'], rated: ['rated wind', 'm/s'], cutout: ['cut-out wind', 'm/s'] },
       Load:        { p_set: ['peak demand', 'MW'], prof: ['profile', ''] },
       StorageUnit: { p_nom: ['power rating', 'MW'], max_hours: ['hours at full power', 'h'], eff: ['round-trip efficiency', 'p.u.'],
                      soc0: ['starting charge', 'p.u.'], cyclic: ['end where it started', ''] },
       Link:        { p_nom: ['rating', 'MW'], efficiency: ['efficiency', 'p.u.'], both: ['direction', ''] }
     };
     var FLAG = { committable: ['no', 'yes'], init: ['off', 'running'], cyclic: ['no', 'yes'], both: ['one way', 'both ways'] };
+    var LOC_KEY = { place: 'name', year: 'yr', tracking: 'trk', tilt: 'tilt', dcac: 'ilr', hub: 'hub', cutin: 'ci', rated: 'vr', cutout: 'co' };
+    var LOC_ONLY = { tracking: 'pv', tilt: 'pv', dcac: 'pv', hub: 'wind', cutin: 'wind', rated: 'wind', cutout: 'wind' };
+    var LOC_ALIAS = { dcacratio: 'dcac', ilr: 'dcac', hubheight: 'hub', weatheryear: 'year', track: 'tracking' };
+    var TRACK = { '1ax': '1ax', single: '1ax', 'single-axis': '1ax', 'single axis': '1ax', tracker: '1ax', tracking: '1ax',
+                  fix: 'fix', fixed: 'fix', 'fixed tilt': 'fix', 'fixed-tilt': 'fix', '2ax': '2ax', dual: '2ax', 'dual-axis': '2ax', 'dual axis': '2ax' };
     var has = function(o, k){ return Object.prototype.hasOwnProperty.call(o, k); };
     var norm = function(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); };
     var squash = function(s){ return norm(s).replace(/[ _]/g, ''); };
@@ -2245,6 +2528,10 @@
       var list = has(PARAM, c) ? PARAM[c] : {}, low = String(p).toLowerCase(), hit = null;
       if(has(list, p)) return p;
       Object.keys(list).forEach(function(k){ if(!hit && k.toLowerCase() === low) hit = k; });
+      if(!hit && c === 'Generator'){
+        var bare = low.replace(/[\s_-]+/g, '');
+        hit = has(LOC_KEY, bare) || bare === 'location' ? bare : has(LOC_ALIAS, bare) ? LOC_ALIAS[bare] : null;
+      }
       return hit;
     }
     // The elements called this: the name as written (any case), else with spaces and underscores ignored (Load B, LoadB).
@@ -2278,6 +2565,7 @@
       if(fits.length > 1){ api.error(key + ': ' + fits.length + ' elements are called "' + name + '"'); return false; }
       var e = fits[0], param = paramOf(e.c, pname), spec = ED.SPEC[e.c][param], text = String(raw).trim();
       var v, given, shown;
+      if(param === 'location' || has(LOC_KEY, param)) return locPatch(net, e, param, text, raw, extra, api, key);
       if(param === 'prof'){
         var low = text.toLowerCase();
         v = /^(flat|none|)$/.test(low) ? '' : shapesOf(e).filter(function(k){ return k === text || k.toLowerCase() === low; })[0];
@@ -2292,8 +2580,8 @@
         if(!isFinite(v)){ api.error(key + ': "' + text.slice(0, 40) + '" is not a number'); return false; }
       }
       e[param] = v;
-      // A shape the link names replaces whatever an edited or uploaded one held.
-      if(param === 'prof'){ e.pbase = ''; e.ts = null; }
+      // A shape the link names replaces whatever an edited or uploaded one held, a location's included.
+      if(param === 'prof'){ e.pbase = ''; e.ts = null; e.loc = null; }
       var back = ED.load(ED.compact(net)), got = null;
       back.el.forEach(function(x){ if(x.id === e.id) got = x; });
       var used = got ? got[param] : v;
@@ -2301,6 +2589,59 @@
       replaceWith(extra, ED.compact(back));
       var unit = PARAM[e.c][param][1].replace(/^\$/, cur());
       return { label: ED.nameOf(e) + ': ' + PARAM[e.c][param][0], value: shown !== undefined ? shown : short(used) + (unit ? ' ' + unit : ''), el: sld() };
+    }
+
+    /* el.<name>.location=<lat>,<lon>, then its place name, weather year and
+       farm: a solar or wind unit Based on location. Its hours are fetched
+       from NASA POWER once the link has opened. */
+    function locPatch(net, e, param, text, raw, extra, api, key){
+      // A link hands the value over as written: a place name may still be percent-encoded.
+      text = String(raw == null ? '' : raw).replace(/\+/g, ' ');
+      try { text = decodeURIComponent(text); } catch(err){ /* left as written */ }
+      text = text.replace(/[\u0000-\u001f]/g, ' ').trim();
+      var kind = ED.genType(e), nm = ED.nameOf(e), given, shown;
+      var done = function(){
+        var back = ED.load(ED.compact(net));
+        replaceWith(extra, ED.compact(back));
+        return { label: nm + ': ' + PARAM.Generator[param][0], value: shown, el: sld() };
+      };
+      if(kind !== 'pv' && kind !== 'wind'){ api.error(key + ': ' + nm + ' is not a solar or wind unit, so it has no location'); return false; }
+      if(has(LOC_ONLY, param) && LOC_ONLY[param] !== kind){
+        api.error(key + ': ' + nm + ' is ' + (kind === 'pv' ? 'solar and takes tracking, tilt and dcac' : 'wind and takes hub, cutin, rated and cutout') + ' with its location');
+        return false;
+      }
+      if(param === 'location'){
+        if(/^(none|shape|off|no)$/i.test(text)){ e.loc = null; e.ts = null; shown = 'none, its shape'; return done(); }
+        var c = REW.parseCoord(text.replace(/[()\[\]]/g, ''));
+        if(!c){ api.error(key + ': "' + text.slice(0, 40) + '" is not a latitude and longitude such as -31.48,118.28, or none'); return false; }
+        var old = e.loc ? REW.read(e.loc, kind) : null, at = {};
+        if(old) Object.keys(old).forEach(function(k){ at[k] = old[k]; }); else at.yr = REW.lastYear();
+        at.lat = c[0]; at.lon = c[1]; at.name = ''; at.tz = ''; at.zone = '';
+        e.loc = REW.compact(REW.read(at, kind), kind); e.ts = null;
+        shown = REW.coordText(c[0], c[1]);
+        return done();
+      }
+      if(!e.loc){ api.error(key + ': ' + nm + ' is not Based on location; give el.' + nm + '.location=<lat>,<lon> before it'); return false; }
+      var loc = REW.read(e.loc, kind), k = LOC_KEY[param];
+      if(param === 'place'){ loc.name = text; shown = text.slice(0, 80) || 'its coordinates'; }
+      else if(param === 'tracking'){
+        var t = TRACK[norm(text)];
+        if(!t){ api.error(key + ': "' + text.slice(0, 40) + '" is not fixed, single or dual'); return false; }
+        loc.trk = t; shown = TRACK_WORD[t];
+      } else if(param === 'tilt' && /^(|latitude|auto|blank)$/i.test(text)){ loc.tilt = ''; shown = 'the latitude’s'; }
+      else {
+        given = api.number(raw);
+        if(!isFinite(given)){ api.error(key + ': "' + text.slice(0, 40) + '" is not a number'); return false; }
+        loc[k] = given;
+      }
+      var next = REW.read(loc, kind);
+      if(given !== undefined){
+        if(next[k] !== given) api.clamp(key, given, next[k]);
+        var u = PARAM.Generator[param][1];
+        shown = short(next[k]) + (u ? (u === '°' ? '' : ' ') + u : '');
+      }
+      e.loc = REW.compact(next, kind); e.ts = null;
+      return done();
     }
 
     // Buses written without coordinates are laid out in rows by their distance from the first bus.
@@ -2413,6 +2754,7 @@
     $('edHour').max = String(p0.opts.hours - 1); $('edHour').value = String(p0.hour);
   }
   syncDispatchForm();
+  ensureLoc();
   pushHistory();
   syncHourRange();
   render();

@@ -13,7 +13,7 @@ function edResults() {
   if (window.__ED_TOUR) window.__ED_TOUR.ensureResults();
 }
 window.__TOUR = {
-  seenKey: 'educ-tour-v2-seen',
+  seenKey: 'educ-tour-v3-seen',
   launchLabel: '🧭 Tour',
   guide: 'guides/',
   steps: [
@@ -42,6 +42,7 @@ window.__TOUR = {
       onEnter: function () { edTab('element'); },
       title: '③ Element',
       body: '<ul><li>A unit’s type, rating, minimum stable loading, marginal cost (flat, or rising with its output), commitment and ramp limits</li>' +
+            '<li>A solar or wind unit’s availability: Based on location runs it on NASA POWER’s hourly weather where it stands</li>' +
             '<li>A load’s profile: pick one and drag its bars, vary it by weekday, or Custom to take every hour from a file</li></ul>'
     },
     {

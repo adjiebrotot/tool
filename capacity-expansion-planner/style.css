@@ -117,6 +117,20 @@ body.is-stale .cx-result,body.is-stale #verdict{opacity:.45;}
 .up-msg.is-err{background:var(--error-bg);color:var(--error-text);}
 .up-msg[hidden]{display:none;}
 .prof-body>.derived{margin-top:8px;}
+/* Based on location: the place (a search with its list under it), the farm's
+   figures, the power curve, and the line dimmed until the weather is in. */
+.loc-box{margin-top:8px;}
+.loc-wrap{position:relative;}
+.loc-input{padding-right:40px;}
+.loc-find{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;color:var(--muted);}
+.loc-find:hover{color:var(--text);background:var(--input-bg);}
+.loc-list{position:absolute;left:0;right:0;top:calc(100% + 4px);}
+.loc-list[hidden]{display:none;}
+.loc-sub{margin:4px 0 2px;font-variant-numeric:tabular-nums;}
+.tech-body .loc-box>.field-row.inline{padding:5px 0;border-top:none;}
+.loc-msg .loc-retry{margin-left:6px;}
+.prof-line.is-wait{opacity:.4;}
+.loc-curve .lc-turb{stroke-opacity:.8;stroke-width:.9;}
 
 /* ── Checks ── */
 .checks{padding:12px 14px;margin-bottom:18px;}

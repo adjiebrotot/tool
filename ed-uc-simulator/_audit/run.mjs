@@ -230,14 +230,21 @@ function replay(model, opts, res) {
       }
     }
   });
-  // Storage: the energy follows the flows in and out, inside its capacity.
+  // Storage: the energy follows the flows in and out, inside its capacity. As PyPSA defines it, a
+  // StorageUnit charges and discharges as two flows, each from 0 to its rating, and the net of the two
+  // is its output: with output to spare (sun that would be spilled) both may run in one hour, losing
+  // energy as spilling it would, at the same cost. So the hour's change of energy and its net output
+  // give the two flows, and each must lie between 0 and the rating; one flow alone is the usual case.
   stores.forEach(e => {
     const d = res.dev[e.id], eta = Math.sqrt(e.eff), cap = e.p_nom * e.max_hours;
     let soc = e.cyclic ? d.soc[H - 1] : e.soc0 * cap;
     for (let t = 0; t < H; t++) {
-      const p = d.p[t];
-      soc = soc + (p < 0 ? -p * eta : -p / eta);
-      bump('store', Math.abs(soc - d.soc[t]) / Math.max(1, cap));
+      const p = d.p[t], dE = d.soc[t] - soc;
+      // dE = eta·in − out/eta and p = out − in; with eta = 1 both at once change nothing, so take one.
+      const into = eta < 1 - 1e-12 ? (dE + p / eta) / (eta - 1 / eta) : Math.max(0, -p), out = p + into;
+      const scale = Math.max(1, e.p_nom);
+      bump('store', Math.max(0, -into, -out, into - e.p_nom, out - e.p_nom) / scale);
+      if (eta >= 1 - 1e-12) bump('store', Math.abs(dE + p) / Math.max(1, cap));
       soc = d.soc[t];
       bump('store', Math.max(0, -d.soc[t] - 1e-6, d.soc[t] - cap - 1e-6, Math.abs(p) - e.p_nom - 1e-6));
     }
@@ -774,24 +781,38 @@ const STARTS = ['2026-01-01T00:00', '2026-01-03T06:00', '2025-12-29T00:00', '202
   const back = ED.load(JSON.parse(JSON.stringify(ED.compact(m))));
   check('A7 daily variability and a file’s hours survive saving and reading back', JSON.stringify(ED.compact(back)) === JSON.stringify(ED.compact(m)) &&
     back.el[1].dprof[6] === 0.4 && back.el[2].ts.v[2] === 0.3 && back.el[2].ts.at === '2026-01-01T00:00');
-  const old = ED.compact(ED.load(ED.PRESETS.areas.model));
-  check('A7 a network saved before them writes neither key and reads them as off', !JSON.stringify(old).includes('dprof') && !JSON.stringify(old).includes('"ts"') &&
-    ED.load(old).el.filter(e => e.c === 'Load' || e.c === 'Generator').every(e => e.dprof === '' && e.ts === null));
+  // Two areas as it was saved before these keys and a place to stand: its wind farms now carry the weather where they stand, so those go.
+  const before = JSON.parse(JSON.stringify(ED.PRESETS.areas.model));
+  before.el.forEach(e => { delete e.dprof; delete e.ts; delete e.loc; });
+  const old = ED.compact(ED.load(before));
+  check('A7 a network saved before them writes neither key and reads them as off', !JSON.stringify(old).includes('dprof') && !JSON.stringify(old).includes('"ts"') && !JSON.stringify(old).includes('"loc"') &&
+    ED.load(old).el.filter(e => e.c === 'Load' || e.c === 'Generator').every(e => e.dprof === '' && e.ts === null && (e.c === 'Load' || e.loc === null)));
+  // A unit based on location: its place and farm survive saving and reading back with the hours worked out from its weather.
+  const placed = ED.load({ v: 2, el: [{ c: 'Bus', id: 1 }, { c: 'Generator', id: 2, bus: 1, p_nom: 50, prof: 'sol', pbase: 'sol',
+    loc: { lat: -31.95, lon: 141.45, name: 'Broken Hill', zone: 'Australia/Broken_Hill', trk: 'fix', tilt: 30, ilr: 1.2 }, ts: { at: '2026-01-01T00:00', v: [0, 0.4, 0.8] } }] });
+  const placedBack = ED.load(JSON.parse(JSON.stringify(ED.compact(placed)))).el[1];
+  check('A7 a unit based on location keeps its place, its farm and its hours through saving and reading back',
+    JSON.stringify(placedBack.loc) === JSON.stringify(placed.el[1].loc) && placedBack.loc.trk === 'fix' && placedBack.loc.tilt === 30 && placedBack.ts.v[2] === 0.8,
+    JSON.stringify(placedBack.loc));
   const junk = [{ dprof: [1, 2] }, { dprof: 'x' }, { dprof: [1, 1, 1, 1, 1, 1, 'a'] }, { dprof: [-1, 9, 1, 1, 1, 1, 1] }, { ts: 'x' }, { ts: { at: 'soon', v: [1] } },
     { ts: { at: '2026-02-30T00:00', v: [1] } }, { ts: { at: '2026-01-01T00:00', v: [] } }, { ts: { at: '2026-01-01T00:00', v: ['a', -5, 1e9, null] } },
     { ts: { at: '2026-01-01T00:00', v: new Array(5000).fill(0.5) } }, { ts: [1, 2, 3] }, { ts: { at: '2026-01-01T05:30', v: [1] } },
-    { pbase: 'toString', prof: Array(24).fill(1) }, { pbase: 7 }, { pbase: 'nope', prof: 'res' }];
+    { pbase: 'toString', prof: Array(24).fill(1) }, { pbase: 7 }, { pbase: 'nope', prof: 'res' },
+    { loc: 'x' }, { loc: [1, 2] }, { loc: { lat: 'a', lon: 3 } }, { loc: { lat: 95, lon: 3 } }, { loc: { lat: 10, lon: 700, trk: 'nope', hub: -5, tilt: 400, ilr: 'big', zone: '../x' } },
+    { loc: { lat: 10, lon: 20, name: 'x'.repeat(500), yr: 1900 } }];
   let threw = 0, wrong = [];
   for (const j of junk) {
     try {
       const e = ED.load({ v: 1, el: [{ c: 'Bus', id: 1 }, { c: 'Generator', id: 2, bus: 1, p_nom: 5, ...j }] }).el[1];
       const okD = (e.pbase === '' || Object.hasOwn(ED.PROFILES, e.pbase)) && (e.dprof === '' || (Array.isArray(e.dprof) && e.dprof.length === 7 && e.dprof.every(x => x >= 0 && x <= 2)));
       const okT = e.ts === null || (typeof e.ts.at === 'string' && /T\d\d:00$/.test(e.ts.at) && e.ts.v.length >= 1 && e.ts.v.length <= ED.MAX_HOURS && e.ts.v.every(x => x >= 0 && x <= 100));
+      const L = e.loc, okL = L === null || (Math.abs(L.lat) <= 90 && Math.abs(L.lon) <= 180 && (!L.name || L.name.length <= 80) && (L.trk === undefined || ['fix', '1ax', '2ax'].includes(L.trk)) &&
+        (L.hub === undefined || (L.hub >= 10 && L.hub <= 250)) && (L.tilt === undefined || (L.tilt >= 0 && L.tilt <= 90)) && (L.yr === undefined || L.yr >= 2001) && (L.zone === undefined || !L.zone.includes('.')));
       ED.series(e, 48, '2026-01-01T00:00', 1); ED.validate({ el: [{ c: 'Bus', id: 1, at: [0, 0, 8, 0] }, e] }, { hours: 48 });
-      if (!okD || !okT) wrong.push(JSON.stringify(j).slice(0, 40));
+      if (!okD || !okT || !okL) wrong.push(JSON.stringify(j).slice(0, 40));
     } catch (err) { threw++; wrong.push(err.message); }
   }
-  check('A7 broken daily factors, file hours or edited-from shapes in saved state never throw, and read as something valid', !threw && !wrong.length, wrong.slice(0, 3).join(' | '));
+  check('A7 broken daily factors, file hours, edited-from shapes or places in saved state never throw, and read as something valid', !threw && !wrong.length, wrong.slice(0, 3).join(' | '));
   // A file that stops short of the horizon stops the run, naming the element and both spans.
   const v = ED.validate(m, { hours: 48, start: '2026-01-01T00:00' });
   const err = v.errors.find(x => x.id === 3);
@@ -1086,7 +1107,7 @@ const LIBS = join(ROOT, '_ref', '.libcache');
 const browser = await pw.chromium.launch();
 async function fresh(init) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
-  await ctx.addInitScript(`try { localStorage.setItem('abt:ctrl:/ed-uc-simulator/', '1'); localStorage.setItem('educ-tour-v2-seen', '1'); } catch(e){}
+  await ctx.addInitScript(`try { localStorage.setItem('abt:ctrl:/ed-uc-simulator/', '1'); localStorage.setItem('educ-tour-v3-seen', '1'); } catch(e){}
     window.__workers = 0; (function(W){ window.Worker = function(u, o){ window.__workers++; return new W(u, o); }; window.Worker.prototype = W.prototype; })(window.Worker);
     ${init || ''}`);
   await ctx.route(/cdnjs\.cloudflare\.com/, r => {

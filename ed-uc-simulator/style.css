@@ -342,6 +342,21 @@ html.abt-embed .sld-embed-chart .fold-btn{display:none !important;}
 .up-msg{font-size:.78rem;line-height:1.45;margin-top:8px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--info-bg);color:var(--info-text);}
 .up-msg.is-err{background:var(--error-bg);color:var(--error-text);}
 .up-msg[hidden]{display:none;}
+/* Based on location: the place (a search with its list under it), the farm's
+   figures, the power curve, and the line dimmed until the weather is in. */
+.loc-box{margin-top:8px;}
+.loc-wrap{position:relative;}
+.loc-input{padding-right:40px;}
+.loc-find{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;color:var(--muted);}
+.loc-find:hover{color:var(--text);background:var(--input-bg);}
+.loc-list{position:absolute;left:0;right:0;top:calc(100% + 4px);}
+.loc-list[hidden]{display:none;}
+.loc-sub{margin:4px 0 2px;font-variant-numeric:tabular-nums;}
+.loc-box>.field-row.inline{margin-top:6px;}
+.loc-msg .loc-retry{margin-left:6px;}
+.loc-box>.derived{margin-top:8px;}
+.prof-line.is-wait{opacity:.4;}
+.loc-curve .lc-turb{stroke-opacity:.8;stroke-width:.9;}
 
 /* Storage card: which store the chart shows, when there are several. */
 .store-pick{margin-top:10px;}

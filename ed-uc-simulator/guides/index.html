@@ -213,6 +213,7 @@
       </div>
       <ul class="gd-facts">
         <li>The PJM 5-bus is a check. At its 18:00 peak it reproduces the nodal prices published by Li and Bo (2010).</li>
+        <li>The solar farm stands at Broken Hill and the wind farms at Whitelee, near Glasgow, each on NASA POWER's weather there from 1 January 2025, so their hours are real ones: a clear summer day, and three winter days whose wind falls from 61% to 35% of the rating, to a near calm on the third evening.</li>
         <li>Then make it yours. Change anything over the top of an example; Undo brings the last step back.</li>
       </ul>
     </section>
@@ -231,7 +232,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>Solar and wind follow the weather. Their availability is a profile, so they run only as far as the sun or the wind allows; what they could have given and did not is curtailment.</li>
+        <li>Solar and wind follow the weather. Their availability is a profile, or the weather where they stand, so they run only as far as the sun or the wind allows; what they could have given and did not is curtailment.</li>
         <li>Move and arrange. Drag anything to move it, empty space to pan, scroll to zoom. The arrow keys nudge a selection, <kbd>R</kbd> turns a bus upright.</li>
         <li>Mistakes are cheap. Undo and redo sit under the parts. Clear empties the diagram after asking, and Undo brings it back.</li>
       </ul>
@@ -269,6 +270,10 @@
           <li><h3>Vary it by weekday</h3><p>Daily variability adds a factor for each day of the week, under the week it makes.</p></li>
         </ol>
       </div>
+      <ul class="gd-facts">
+        <li>Based on location: a solar or wind unit can take its availability from NASA POWER's hourly weather where it stands. Type a town, or a latitude and longitude, and pick the weather year; the horizon's dates and hours are read in that year, on the clock at the place.</li>
+        <li>Solar takes its tracking (single-axis, as most new farms are built, fixed tilt or dual-axis) and its DC:AC ratio; wind its hub height and its turbines' cut-in, rated and cut-out winds, drawn as a power curve. Run dispatch waits for the weather to come.</li>
+      </ul>
     </section>
 
     <!-- Dispatch tab -->
@@ -406,7 +411,7 @@
         <li>\(D_{b,t}\) the loads at the bus: peak × profile in that hour</li>
         <li>\(f,\ x,\ F\) flow, reactance and rating of a branch</li>
         <li>\(\overline{P},\ \underline{P}\) rating, and minimum stable loading × rating</li>
-        <li>\(a_{g,t}\) availability: the solar or wind profile, or 1</li>
+        <li>\(a_{g,t}\) availability: the solar or wind profile or its location's weather, or 1</li>
         <li>\(\mathit{UT},\ \mathit{DT},\ \mathit{RU},\ \mathit{RD}\) minimum up and down times; ramp limits as a share of the rating</li>
         <li>\(\pi_{b,t}\) the price at bus \(b\) in hour \(t\)</li>
       </ul>

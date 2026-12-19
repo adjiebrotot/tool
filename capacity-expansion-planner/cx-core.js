@@ -61,7 +61,8 @@
    A profile says how a load or a farm moves through the hours of each
    season's typical days:
      base    load: a key of CX.PROFILES ('sys' … 'flat'), or 'custom' (ts);
-             pv, wind: '' the climate's sun or wind, scaled to cf, or 'custom'
+             pv, wind: '' the climate's sun or wind, scaled to cf, 'custom',
+             or 'loc' Based on location (loc, below)
      hrs     (load) a weekday's 24 hours, edited from base's (absent: base's)
      dv      1: daily variability, the days of a week differ
      dm      (load) 'day2' a weekday and a weekend day, or 'week' Monday to
@@ -80,6 +81,19 @@
              load's highest hour may then be on it alone, and its typical
              days stay below; without it the still day is built as ever.
              Values are kept as read, so a template reads back exactly.
+             Based on location, ts is the location's weather year worked out
+             into the seasons of climate lb ('day': each season's mean day;
+             'week': a week of real days), as a share of the rating, and is
+             run only while the plan's climate dates its seasons the same way
+             (CX.locFits). Until then the farm runs as the climate's, at cf,
+             which the page sets to the location's capacity factor.
+     loc     (pv, wind) the place and the farm as ../re-weather.js reads
+             them: lat, lon, name, yr, tz, zone, and for solar trk, tilt and
+             ilr, for wind hub, ci, vr and co, only those off their defaults.
+             The page works ts out again whenever loc, the climate or daily
+             variability changes, and a link that names a loc without ts
+             fetches its weather on opening.
+     lb      (pv, wind) the climate ts was worked out for, '' for none
    Only values that differ from DEFAULTS, or from a blank profile, are written. */
 (function(root){
   'use strict';
@@ -302,16 +316,23 @@
 
   /* ── Profiles: a load's, or a solar or wind farm's (kind 'gen') ── */
   CX.blankProfile = function(kind){
-    return kind === 'load' ? { base: 'sys', hrs: '', dv: 0, dm: 'day2', f2: '', f7: '', ts: null, sd: '' } : { base: '', dv: 0, f7: '', ts: null };
+    return kind === 'load' ? { base: 'sys', hrs: '', dv: 0, dm: 'day2', f2: '', f7: '', ts: null, sd: '' } : { base: '', dv: 0, f7: '', ts: null, loc: null, lb: '' };
   };
   CX.readProfile = function(raw, kind){
     var load = kind === 'load', p = CX.blankProfile(kind);
     if(!raw || typeof raw !== 'object') return p;
     if(load) p.base = CX.LOAD_KEYS.indexOf(raw.base) >= 0 || raw.base === 'custom' ? raw.base : 'sys';
-    else p.base = raw.base === 'custom' ? 'custom' : '';
+    else p.base = raw.base === 'custom' || raw.base === 'loc' ? raw.base : '';
     p.dv = flag(raw.dv, false) ? 1 : 0;
     p.f7 = readFactors(raw.f7, 7);
     p.ts = readTs(raw.ts, load ? 100 : 1);
+    if(!load){
+      p.loc = readLoc(raw.loc);
+      p.lb = typeof raw.lb === 'string' && own.call(CX.CLIMATES, raw.lb) ? raw.lb : '';
+      // Based on location with no place is the climate's again.
+      if(p.base === 'loc' && !p.loc){ p.base = ''; p.ts = null; }
+      if(p.base !== 'loc'){ p.loc = null; p.lb = ''; }
+    }
     if(load){
       p.hrs = readProf(raw.hrs);
       p.dm = raw.dm === 'week' ? 'week' : 'day2';
@@ -331,12 +352,39 @@
     }
     return any ? o : null;
   }
+  /* A location as saved: a place, and the farm's figures kept as numbers or
+     their keys' own words. ../re-weather.js reads it with every default. */
+  var LOC_NUM = { yr: [2001, 2100], tilt: [0, 90], ilr: [0.8, 2.5], hub: [10, 250], ci: [0.5, 10], vr: [1, 30], co: [1.5, 40] };
+  function readLoc(v){
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    var lat = num(v.lat), lon = num(v.lon);
+    if(isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90) return null;
+    var o = { lat: Math.round(clamp(lat, -89.9, 89.9) * 1e4) / 1e4, lon: Math.round((((lon + 540) % 360) - 180) * 1e4) / 1e4 };
+    if(typeof v.name === 'string' && v.name.trim()) o.name = str(v.name, 80).trim();
+    Object.keys(LOC_NUM).forEach(function(k){ var x = num(v[k]); if(!isNaN(x)) o[k] = clamp(x, LOC_NUM[k][0], LOC_NUM[k][1]); });
+    var tz = num(v.tz);
+    if(!isNaN(tz)) o.tz = clamp(Math.round(tz * 4) / 4, -12, 14);
+    if(typeof v.zone === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(v.zone)) o.zone = v.zone.slice(0, 40);
+    if(v.trk === 'fix' || v.trk === '1ax' || v.trk === '2ax') o.trk = v.trk;
+    return o;
+  }
+  CX.readLoc = readLoc;
   // Whether a profile takes its hours from a file it has.
   CX.isCustom = function(p){ return !!(p && p.base === 'custom' && p.ts); };
+  CX.isLoc = function(p){ return !!(p && p.base === 'loc' && p.loc); };
+  // Two climates whose seasons have the same names and months take the same hours.
+  CX.seasonSig = function(climate){ return own.call(CX.CLIMATES, climate) ? CX.CLIMATES[climate].seasons.map(function(s){ return s.name + ':' + s.mon.join('.'); }).join('|') : ''; };
+  // A location's hours fit the plan when they were worked out for seasons dated as the climate's are, at the sampling daily variability asks for.
+  CX.locFits = function(p, climate){
+    return CX.isLoc(p) && !!p.ts && !!p.lb && CX.seasonSig(p.lb) === CX.seasonSig(climate) && p.ts.r === (p.dv ? 'week' : 'day');
+  };
+  // The hours a farm or a load takes as they are, a file's or a location's; null when it follows a shape.
+  CX.tsOf = function(p, climate){ return CX.isCustom(p) || CX.locFits(p, climate) ? p.ts : null; };
   /* The sampling a profile asks for: a file's own, one typical day without
      daily variability, and with it a load's choice, or a farm's week of weather. */
-  CX.need = function(p, kind){
-    if(CX.isCustom(p)) return p.ts.r;
+  CX.need = function(p, kind, climate){
+    var ts = CX.tsOf(p, climate);
+    if(ts) return ts.r;
     if(!p || !p.dv) return 'day';
     return kind === 'load' ? p.dm : 'week';
   };
@@ -528,7 +576,7 @@
   CX.sampling = function(model, o){
     var P = CX.periods(o), last = P[P.length - 1].year, list = [{ who: null, r: CX.need(model.load, 'load') }], r = 'day';
     model.tech.forEach(function(e){
-      if((e.kind === 'pv' || e.kind === 'wind') && CX.inPlan(e, o, last)) list.push({ who: e.id, r: CX.need(e.prof, e.kind) });
+      if((e.kind === 'pv' || e.kind === 'wind') && CX.inPlan(e, o, last)) list.push({ who: e.id, r: CX.need(e.prof, e.kind, o.climate) });
     });
     list.forEach(function(x){ r = CX.finer(r, x.r); });
     return { r: r, by: r === 'day' ? [] : list.filter(function(x){ return x.r === r; }).map(function(x){ return x.who; }) };
@@ -546,6 +594,58 @@
   CX.tsMissing = function(ts, seasons){
     if(!ts || own.call(ts.s, '*')) return [];
     return seasons.filter(function(s){ return !own.call(ts.s, s.name); }).map(function(s){ return s.name; });
+  };
+  /* A location's weather year, hour by hour on its clock from 1 January
+     00:00 (365 or 366 days, re-weather.js's REW.year), as the typical days of
+     each of a climate's seasons, the days falling in the season its month
+     does. Without daily variability ('day') each hour is that hour's mean
+     over the season. With it ('week') the season is a week of real days in a
+     row: of every seven days in a row inside the season, the run whose mean
+     and spread of daily output come nearest the season's (the mean counting
+     double), scaled so its mean is the season's, so a calm or a cloudy run of
+     days is kept as the weather had it. */
+  CX.locTs = function(vals, yr, climate, dv){
+    var seasons = CX.CLIMATES[climate].seasons, nd = Math.floor(vals.length / 24), d0 = Math.floor(Date.UTC(yr, 0, 1) / 86400000), out = {};
+    var mon = [], tot = [], d, h;
+    for(d = 0; d < nd; d++){
+      mon.push(new Date((d0 + d) * 86400000).getUTCMonth());
+      var t = 0;
+      for(h = 0; h < 24; h++) t += Math.max(0, +vals[d * 24 + h] || 0);
+      tot.push(t);
+    }
+    var r4 = function(x){ return Math.round(Math.min(1, Math.max(0, x)) * 1e4) / 1e4; };
+    seasons.forEach(function(s){
+      var days = [];
+      for(d = 0; d < nd; d++) if(s.mon.indexOf(mon[d]) >= 0) days.push(d);
+      var a = [];
+      if(!days.length){ for(h = 0; h < 24 * (dv ? 7 : 1); h++) a.push(0); out[s.name] = a; return; }
+      if(!dv){
+        for(h = 0; h < 24; h++){ var m = 0; days.forEach(function(x){ m += Math.max(0, +vals[x * 24 + h] || 0); }); a.push(r4(m / days.length)); }
+        out[s.name] = a;
+        return;
+      }
+      var mu = 0, sd = 0;
+      days.forEach(function(x){ mu += tot[x]; });
+      mu /= days.length;
+      days.forEach(function(x){ sd += (tot[x] - mu) * (tot[x] - mu); });
+      sd = Math.sqrt(sd / days.length);
+      var best = -1, score = Infinity, bm = 0;
+      for(var i = 0; i + 6 < days.length; i++){
+        if(days[i + 6] - days[i] !== 6) continue;
+        var wm = 0, ws = 0, k;
+        for(k = 0; k < 7; k++) wm += tot[days[i + k]];
+        wm /= 7;
+        for(k = 0; k < 7; k++) ws += (tot[days[i + k]] - wm) * (tot[days[i + k]] - wm);
+        ws = Math.sqrt(ws / 7);
+        var sc = 2 * Math.abs(wm - mu) + Math.abs(ws - sd);
+        if(sc < score - 1e-12){ score = sc; best = days[i]; bm = wm; }
+      }
+      if(best < 0){ best = days[0]; bm = mu; }
+      var f = bm > 0 ? Math.min(2, Math.max(0.5, mu / bm)) : 1;
+      for(h = 0; h < 168; h++){ var dd = Math.min(nd - 1, best + Math.floor(h / 24)); a.push(r4(Math.max(0, +vals[dd * 24 + h % 24] || 0) * f)); }
+      out[s.name] = a;
+    });
+    return { r: dv ? 'week' : 'day', s: out };
   };
   // A load's built-in shape: its base, or for Custom with no file the System day.
   CX.loadBase = function(L){ return L && L.base !== 'custom' && own.call(CX.PROFILES, L.base) ? L.base : 'sys'; };
@@ -624,14 +724,14 @@
     var gen = {};
     model.tech.forEach(function(e){
       if(e.kind !== 'pv' && e.kind !== 'wind') return;
-      var p = e.prof, isPv = e.kind === 'pv', base = isPv ? sun : wind, out = new Array(H), k = 0;
-      if(CX.isCustom(p)){
+      var p = e.prof, isPv = e.kind === 'pv', base = isPv ? sun : wind, out = new Array(H), k = 0, ts = CX.tsOf(p, o.climate);
+      if(ts){
         // The still day takes the file's peak day as it is, else the clearest (or windiest) of the season's days in it, as the climate's takes a clear one.
-        var ser = seasons.map(function(s){ return CX.tsSeries(p.ts, s.name); }), nd = CX.RES_DAYS[p.ts.r], best = 0, most = -1, pk = p.ts.pk;
+        var ser = seasons.map(function(s){ return CX.tsSeries(ts, s.name); }), nd = CX.RES_DAYS[ts.r], best = 0, most = -1, pk = ts.pk;
         for(var q = 0; q < nd; q++){ var tot = 0; for(var hq = 0; hq < 24; hq++) tot += +ser[peakS][q * 24 + hq] || 0; if(tot > most){ most = tot; best = q; } }
         days.forEach(function(dy){
           if(dy.stress && pk){ for(var hp = 0; hp < 24; hp++) out[k++] = Math.max(0, +pk.h[hp] || 0); return; }
-          var at = (dy.stress ? best : CX.dayOf(p.ts.r, dy.wd)) * 24, still = dy.stress ? (isPv ? CX.STRESS.sun : CX.STRESS.wind) : 1;
+          var at = (dy.stress ? best : CX.dayOf(ts.r, dy.wd)) * 24, still = dy.stress ? (isPv ? CX.STRESS.sun : CX.STRESS.wind) : 1;
           for(var h = 0; h < 24; h++) out[k++] = Math.max(0, +ser[dy.s][at + h] || 0) * still;
         });
       } else {
@@ -655,7 +755,7 @@
     var energy = 0;
     for(var t2 = 0; t2 < H; t2++) energy += w[t2] * load[t2];
     return { H: H, w: w, load: load, sun: sun, wind: wind, gen: gen, blocks: blocks, peakSeason: seasons[peakS].name,
-             energy: energy, loadFactor: energy / 8760, days: days, sample: r, sampleBy: smp.by, seasons: seasons };
+             energy: energy, loadFactor: energy / 8760, days: days, sample: r, sampleBy: smp.by, seasons: seasons, climate: o.climate };
   };
   /* Any hourly series of a sample, through each season's days at sampling r
      (coarser or finer than the sample's: a day stands for the weekdays it
@@ -685,7 +785,7 @@
     if(e.kind === 'store'){ for(t = 0; t < H; t++) out[t] = 1; return { a: out, reach: true }; }
     var raw = S.gen && e.id != null && S.gen[e.id] ? S.gen[e.id] : e.kind === 'pv' ? S.sun : S.wind;
     var energy = function(k){ var s = 0; for(var i = 0; i < H; i++) s += S.w[i] * Math.min(1, k * raw[i]); return s / 8760; };
-    if(CX.isCustom(e.prof)){
+    if(CX.tsOf(e.prof, S.climate)){
       for(t = 0; t < H; t++) out[t] = Math.min(1, raw[t]);
       return { a: out, reach: true, cf: energy(1), literal: true };
     }
@@ -716,6 +816,17 @@
       if(miss.length) warnings.push({ id: id, msg: who + '’s file has no ' + list(miss) + ', so ' + (miss.length > 1 ? 'they take' : 'it takes') + ' the average of its ' + list(Object.keys(p.ts.s)) + '.' });
     };
     if(L) checkProfile(L, null, 'The load profile', 'the System day');
+    // Based on location: its hours, once worked out for this climate; and seasons dated for the other hemisphere.
+    var checkLoc = function(e, n){
+      var p = e.prof;
+      if(!CX.isLoc(p)) return;
+      if(!CX.locFits(p, o.climate)) warnings.push({ id: e.id, wait: 1, msg: n + '’s weather from NASA POWER has not been worked into this climate’s seasons yet, so it runs as the climate’s ' + (e.kind === 'pv' ? 'sun' : 'wind') + ' at ' + (Math.round(e.cf * 1000) / 10) + '%.' });
+      if(Math.abs(p.loc.lat) >= 5 && (p.loc.lat > 0) !== !!Cl.north){
+        var s0 = Cl.seasons[0];
+        warnings.push({ id: e.id, msg: n + ' is ' + (p.loc.lat > 0 ? 'north' : 'south') + ' of the equator, but the climate dates its seasons for the ' + (Cl.north ? 'north' : 'south') +
+          ', so its ' + s0.name.toLowerCase() + ' (' + CX.MONTHS[s0.mon[0]] + ' to ' + CX.MONTHS[s0.mon[s0.mon.length - 1]] + ') is the other half of the year there. The climate for the ' + (Cl.north ? 'south' : 'north') + ' has the same seasons on the right months.' });
+      }
+    };
     var supply = false;
     model.tech.forEach(function(e){
       var n = CX.nameOf(e);
@@ -745,6 +856,7 @@
       }
       if((e.kind === 'pv' || e.kind === 'wind') && (existsAtStart || canBuild)){
         checkProfile(e.prof, e.id, n + '’s profile', 'the climate’s ' + (e.kind === 'pv' ? 'sun' : 'wind'));
+        checkLoc(e, n);
         var av = CX.avail(e, S);
         if(!av.reach) warnings.push({ id: e.id, msg: n + ': the ' + (e.kind === 'pv' ? 'sun' : 'wind') + ' shape gives at most ' + Math.round(av.cf * 1000) / 10 + '% capacity factor, so it runs at that, not ' + Math.round(e.cf * 1000) / 10 + '%.' });
       }
@@ -1095,6 +1207,20 @@
      Each is the plan's form fields and its technologies and load profile, in
      the saved form, read through CX.load like any saved plan. A field a
      preset leaves out takes its default. */
+  /* The Quick Starts' solar and wind farms stand at real places and run on
+     NASA POWER's 2025 weather there, worked out ahead as Based on location
+     works it out (_ref/qs-weather.mjs), so a Quick Start opens with no
+     download. placed() gives a farm its place, hours and capacity factor. */
+  // qs-weather:begin (written by _ref/qs-weather.mjs, NASA POWER 2025)
+  var QW = {
+    merredin: {"cf":0.3202,"prof":{"base":"loc","loc":{"lat":-31.48,"lon":118.28,"name":"Merredin, Western Australia","zone":"Australia/Perth"},"ts":{"r":"day","s":{"Summer":[0,0,0,0,0,0.0612,0.4846,0.8607,0.9315,0.9605,0.9701,0.9695,0.9587,0.9448,0.9214,0.881,0.8029,0.5903,0.1403,0,0,0,0,0],"Autumn":[0,0,0,0,0,0,0.0339,0.3733,0.6799,0.7293,0.7291,0.7062,0.6857,0.6812,0.6758,0.6427,0.4324,0.1122,0.0025,0,0,0,0,0],"Winter":[0,0,0,0,0,0,0.0017,0.1379,0.4938,0.5843,0.5864,0.5677,0.55,0.5369,0.5128,0.4871,0.2405,0.0118,0,0,0,0,0,0],"Spring":[0,0,0,0,0,0.0499,0.3988,0.7655,0.8641,0.8838,0.894,0.8941,0.8811,0.8607,0.8329,0.8154,0.701,0.2864,0.0153,0,0,0,0,0]}},"lb":"sum"}},
+    badgingarra: {"cf":0.3756,"prof":{"base":"loc","loc":{"lat":-30.38,"lon":115.48,"name":"Badgingarra, Western Australia","zone":"Australia/Perth"},"ts":{"r":"day","s":{"Summer":[0.4035,0.4067,0.4086,0.4178,0.4333,0.4166,0.3711,0.3795,0.336,0.2731,0.222,0.1947,0.1809,0.1902,0.221,0.2608,0.3025,0.3532,0.4493,0.5358,0.5139,0.4733,0.4332,0.4077],"Autumn":[0.4391,0.4474,0.4619,0.4773,0.4855,0.4817,0.4645,0.3745,0.3088,0.3101,0.2835,0.2269,0.1915,0.1785,0.1808,0.1921,0.2198,0.3276,0.4554,0.4821,0.4758,0.4605,0.4456,0.4345],"Winter":[0.4782,0.4806,0.4824,0.4788,0.4815,0.4855,0.4903,0.4397,0.274,0.2551,0.3252,0.3341,0.3224,0.3112,0.2993,0.2864,0.2795,0.3397,0.3903,0.4215,0.4365,0.4496,0.4616,0.4759],"Spring":[0.4621,0.4617,0.463,0.4573,0.4502,0.4323,0.3541,0.2941,0.2735,0.2748,0.2619,0.2483,0.2459,0.2552,0.2757,0.3026,0.3309,0.391,0.4982,0.5321,0.5046,0.4805,0.4672,0.4635]}},"lb":"sum"}},
+    numurkah: {"cf":0.277,"prof":{"base":"loc","loc":{"lat":-36.09,"lon":145.44,"name":"Numurkah, Victoria","zone":"Australia/Melbourne"},"ts":{"r":"day","s":{"Summer":[0,0,0,0,0,0,0.0459,0.3621,0.7063,0.8217,0.8611,0.8734,0.8853,0.8809,0.8652,0.8503,0.823,0.7641,0.6266,0.2609,0.0097,0,0,0],"Autumn":[0,0,0,0,0,0,0.0002,0.0822,0.4553,0.6495,0.6659,0.6531,0.6427,0.6419,0.6469,0.6305,0.4757,0.2737,0.1304,0.0085,0,0,0,0],"Winter":[0,0,0,0,0,0,0,0.0449,0.3203,0.4815,0.4842,0.4643,0.4541,0.4463,0.4459,0.4273,0.2095,0.0133,0,0,0,0,0,0],"Spring":[0,0,0,0,0,0,0.0434,0.3523,0.6082,0.6676,0.7249,0.7519,0.7585,0.744,0.7163,0.6651,0.5797,0.4076,0.2232,0.037,0,0,0,0]}},"lb":"win"}},
+    macarthur: {"cf":0.3758,"prof":{"base":"loc","loc":{"lat":-38.03,"lon":142,"name":"Macarthur, Victoria","zone":"Australia/Melbourne"},"ts":{"r":"day","s":{"Summer":[0.3242,0.334,0.3412,0.3453,0.3498,0.3607,0.3644,0.3097,0.2921,0.2893,0.2898,0.2895,0.2954,0.308,0.3062,0.3071,0.3207,0.34,0.3607,0.373,0.3863,0.3645,0.3375,0.3191],"Autumn":[0.3245,0.3215,0.325,0.3335,0.3425,0.3474,0.3488,0.3388,0.2628,0.2468,0.2667,0.2809,0.2811,0.2788,0.2738,0.2665,0.2618,0.2806,0.3077,0.3329,0.3333,0.324,0.3237,0.3281],"Winter":[0.4627,0.4594,0.454,0.4464,0.4411,0.4426,0.4456,0.4448,0.3961,0.3175,0.3332,0.3798,0.3917,0.3894,0.383,0.369,0.3716,0.411,0.4325,0.4454,0.4561,0.463,0.466,0.4643],"Spring":[0.4306,0.44,0.4471,0.4538,0.46,0.4706,0.4781,0.4322,0.3893,0.4326,0.4594,0.4692,0.4701,0.4712,0.4707,0.4652,0.4525,0.4442,0.4361,0.4335,0.4428,0.4419,0.437,0.4328]}},"lb":"win"}},
+    maumere: {"cf":0.2665,"prof":{"base":"loc","loc":{"lat":-8.62,"lon":122.21,"name":"Maumere, Flores","zone":"Asia/Makassar"},"ts":{"r":"day","s":{"Dry season":[0,0,0,0,0,0.002,0.1207,0.4682,0.657,0.7358,0.7802,0.7876,0.7774,0.7473,0.6847,0.5613,0.3221,0.0229,0,0,0,0,0,0],"Wet season":[0,0,0,0,0,0.0038,0.1259,0.3963,0.5796,0.6892,0.7389,0.745,0.7301,0.6816,0.6044,0.485,0.2873,0.054,0,0,0,0,0,0]}},"lb":"trop"}}
+  };
+  // qs-weather:end
+  function placed(k, extra){ var q = QW[k], o = q ? { cf: q.cf, prof: JSON.parse(JSON.stringify(q.prof)) } : {}; for(var x in extra) o[x] = extra[x]; return o; }
   function T(id, key, extra){
     var t = { id: id }, nw = CX.NEW[key];
     for(var k in nw) t[k] = nw[k];
@@ -1108,8 +1234,8 @@
         T(1, 'coal', { name: 'Coal', exist: 700, retire: 2036, build: 0 }),
         T(2, 'ccgt', { exist: 300 }),
         T(3, 'ocgt'),
-        T(4, 'solar'),
-        T(5, 'wind', { max: 1500 }),
+        T(4, 'solar', placed('merredin')),
+        T(5, 'wind', placed('badgingarra', { max: 1500 })),
         T(6, 'battery')
       ] } },
     // The same grid with a rising carbon price and no CO2 from 2041.
@@ -1118,8 +1244,8 @@
         T(1, 'coal', { name: 'Coal', exist: 700, retire: 2036, build: 0 }),
         T(2, 'ccgt', { exist: 300 }),
         T(3, 'ocgt'),
-        T(4, 'solar'),
-        T(5, 'wind', { max: 1500 }),
+        T(4, 'solar', placed('merredin')),
+        T(5, 'wind', placed('badgingarra', { max: 1500 })),
         T(6, 'battery'),
         T(7, 'phes', { from: 2031 })
       ] } },
@@ -1130,15 +1256,15 @@
         T(2, 'coal', { name: 'Coal, newer station', exist: 1500, retire: 2041, build: 0 }),
         T(3, 'ccgt', { exist: 800, unit: 400 }),
         T(4, 'ocgt', { exist: 400 }),
-        T(5, 'wind', { exist: 600, max: 4000 }),
-        T(6, 'solar', { cf: 0.16 }),
+        T(5, 'wind', placed('macarthur', { exist: 600, max: 4000 })),
+        T(6, 'solar', placed('numurkah')),
         T(7, 'battery')
       ] } },
     // A tropical island grid on diesel, growing fast, with sun and geothermal to build.
     island: { fields: { peak: 120, growth: 6, climate: 'trop', start: 2026, end: 2045 },
       plan: { v: 2, load: { base: 'res' }, tech: [
         T(1, 'diesel', { exist: 150 }),
-        T(2, 'solar', { cf: 0.18 }),
+        T(2, 'solar', placed('maumere')),
         T(3, 'battery'),
         T(4, 'geo', { max: 60, unit: 20, from: 2031 })
       ] } }

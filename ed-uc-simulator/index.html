@@ -54,7 +54,7 @@
   "applicationCategory": "EngineeringApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-10-15",
+  "dateModified": "2026-12-19",
   "screenshot": "https://tool.adjiebrotots.com/og/ed-uc-simulator.jpg",
   "inLanguage": "en",
   "alternateName": ["Economic Dispatch & Unit Commitment Simulator", "Economic Dispatch Simulator", "Unit Commitment Simulator", "Online Unit Commitment Solver", "LMP Calculator", "DC Optimal Power Flow Online"],
@@ -66,6 +66,7 @@
     "Scalar, linear or quadratic marginal cost curves, solved in straight pieces as PyPSA's piecewise marginal cost",
     "Start-up, shut-down and stand-by costs, minimum stable loading, minimum up and down times and ramp limits",
     "Hourly load, solar (summer, spring or autumn, winter, equator) and wind profiles over 1 hour to 30 days from any start date, or your own",
+    "Solar and wind based on location: NASA POWER's hourly weather where they stand, with single-axis, fixed or dual-axis tracking and a DC:AC ratio for solar, a hub height and a power curve for wind",
     "Built-in demand profiles that follow the weekday, with a weekend day of their own",
     "Daily variability: Monday to Sunday factors that multiply any hourly profile",
     "Hourly load and generation profiles from Excel or CSV, matched to the horizon by date and time, with a template to fill in",
@@ -544,6 +545,7 @@
 <script src="abbr.js"></script>
 <script src="../solve-cache.js"></script>
 <script src="ed-core.js"></script>
+<script src="../re-weather.js"></script>
 <script src="ed-draw.js"></script>
 <script src="ed-editor.js"></script>
 <script src="ed-charts.js"></script>
